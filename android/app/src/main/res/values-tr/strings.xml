@@ -62,7 +62,6 @@
     <string name="settings_language">Dil</string>
     <string name="settings_dynamic_color">Duvar kağıdından renkler</string>
     <string name="settings_dynamic_color_hint">Duvar kağıdınızın renklerini kullanın.</string>
-    <string name="settings_devices">Bilgisayarlar</string>
     <string name="settings_about">Hakkında</string>
     <string name="settings_notifications">Bildirimler</string>
     <string name="notifications_title">Bildirimleri bilgisayarınızda göster</string>
@@ -86,7 +85,6 @@
     <string name="action_send_folder">Klasör gönder</string>
     <string name="input_service_label">NectarLink: bilgisayarınızdan kontrol</string>
     <string name="input_service_description">Ekranını eşleştirilmiş bir bilgisayarla paylaşırken bilgisayarınızın fare ve klavyesinin bu telefonda dokunmasına, kaydırmasına ve yazmasına olanak tanır. Başka hiçbir şeyi okumaz.</string>
-    <string name="settings_control">Bilgisayarınızdan kontrol</string>
     <string name="control_title">Bilgisayarınızın fare ve klavyesini kullanın</string>
     <string name="control_off">Bu ekranı gösterirken bilgisayarınızdan dokunun, kaydırın ve yazın. Erişilebilirlik bölümünde NectarLink\'i açın.</string>
     <string name="control_harmony_blocked">HarmonyOS\'ta kullanılamaz. HarmonyOS, Android uygulamalarının ekranı kontrol etmesine izin vermez.</string>
@@ -157,14 +155,12 @@
     <string name="app_windows_text">%1$s cihazında gösteriliyor. Burada, ekranınızdakilerin yanında çalışırlar.</string>
     <string name="app_window_locked">Telefon kilitli. Kilidini açın, ardından uygulamayı yeniden açın.</string>
     <string name="action_close_all">Tümünü kapat</string>
-    <string name="settings_calls_and_contacts">Aramalar, kişiler ve mesajlar</string>
     <string name="sms_title">Bilgisayarınızdan mesajlaşın</string>
     <string name="sms_off">Bilgisayarınızdan mesaj okuyun ve gönderin. Mesajlara ve kişilere erişim gerekir.</string>
     <string name="calls_title">Bilgisayarınızda aramalar</string>
     <string name="calls_off">Kimin aradığını görün ve bilgisayarınızdan arama başlatın veya yanıtlayın. Ses telefonda kalır. Aramalara, arama geçmişine ve kişilere erişim gerekir.</string>
     <string name="contacts_title">Bilgisayarınızda kişiler</string>
     <string name="contacts_off">Bilgisayarınızdan kişilerde arayın, arama yapın veya mesaj gönderin. Kişilere erişim gerekir.</string>
-    <string name="settings_photos">Fotoğraflar ve videolar</string>
     <string name="photos_title">Bilgisayarınızda fotoğraflar ve videolar</string>
     <string name="photos_partial">Yalnızca bazı fotoğraflar paylaşılıyor. Tüm galerinize bilgisayarınızdan göz atmak için tümüne izin verin.</string>
     <string name="photos_off">Fotoğraf ve videolara bilgisayarınızdan göz atın, yeni ekran görüntülerini anında alın. Fotoğraflara ve videolara erişim gerekir.</string>
@@ -236,7 +232,6 @@
     <string name="background_title">Arka planda ulaşılabilir kalın</string>
     <string name="background_text">Android pil tasarrufu için NectarLink\'i duraklatıyor, bu yüzden bilgisayarınız ona ulaşamıyor. Arka planda çalışmasına izin verin.</string>
     <string name="background_on">Arka planda bağlı kalmasına izin verildi</string>
-    <string name="settings_background_title">Arka plan ve pil</string>
     <string name="settings_run_in_background">Arka planda çalıştır</string>
     <string name="settings_run_in_background_hint">Bu telefonu bilgisayarınızdan ulaşılabilir tutar. Kapalıyken NectarLink yalnızca açıkken bağlanır ve bildirim kaybolur.</string>
     <string name="home_background_off_title">Arka plan bağlantısı kapalı</string>
@@ -404,7 +399,6 @@
     <!-- Remote input (touchpad, air mouse, keyboard, voice typing & presentation) -->
     <string name="action_remote_pc">Bilgisayarı kontrol et</string>
     <string name="action_back">Geri</string>
-    <string name="settings_remote">Bilgisayarınızı kontrol edin</string>
     <string name="settings_pc_media_notification">Bilgisayar medyasını bildirimlerde göster</string>
     <string name="settings_pc_media_notification_hint">Bilgisayarınızda çalan medyayı telefonunuzun bildirimlerinde ve medya denetimlerinde gösterir. Kapatıldığında uygulamadaki “Şimdi çalıyor” ve araç takımları çalışmaya devam eder.</string>
     <string name="settings_volume_keys_control_pc">Ses düğmeleri bilgisayarınızı kontrol eder</string>
@@ -691,7 +685,6 @@
     <string name="timeline_yesterday">Dün</string>
 
     <!-- Data & storage -->
-    <string name="settings_data_storage_title">Veri ve depolama</string>
     <string name="data_action_clear">Temizle</string>
     <string name="data_notifications_title">Bildirim geçmişi</string>
     <string name="data_notifications_subtitle">Eşleştirilmiş bilgisayarlara canlı yansıtılır · bu telefonda saklanmaz (bilgisayarlar kapatılan bildirimleri en fazla 24 saat / 300 öğe saklar)</string>
@@ -1536,7 +1529,6 @@
     <string name="settings_mobile_data_body">Wi-Fi\'dan uzaktayken LTE/5G veya aktarma sunucusu üzerinden bağlı kalın</string>
     <string name="settings_bluetooth_link_title">Ağ yokken Bluetooth</string>
     <string name="settings_bluetooth_link_body">Bluetooth ayarlarında bu telefonla eşlenen bir bilgisayar, Wi-Fi veya veri olmadan bildirimler, mesajlar, aramalar ve pano için bağlı kalır</string>
-    <string name="settings_background_clipboard_title">Arka planda pano erişimi</string>
     <string name="settings_guide_card_body">Tüm özelliklere göz atın, gereksinimleri canlı olarak kontrol edin veya doğrudan kontrollerine gidin.</string>
     <string name="settings_walkthrough_body">İzinler, eşleştirme ve yetki düzeyleri için kurulum rehberini yeniden açın.</string>
     <string name="desk_customize">Özelleştir</string>
@@ -1628,7 +1620,6 @@
     <string name="profile_work">İş</string>
     <string name="profile_other">İkinci profil</string>
 
-    <string name="relay_settings_title">Iroh aktarma sunucuları</string>
     <string name="relay_waiting">Bağlantı hizmeti bekleniyor…</string>
     <string name="relay_away_hint">Etkin aktarma sunucularını kullanmak için “Mobil veri üzerinden bağlan” seçeneğini açın.</string>
     <string name="relay_selection_hint">Anahtarlar, Iroh’un bu cihaz için hangi sunucuları ana aktarma sunucusu olarak seçebileceğini belirler.</string>

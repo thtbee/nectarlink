@@ -59,7 +59,6 @@
 <string name="settings_language">Ngôn ngữ</string>
 <string name="settings_dynamic_color">Màu từ ảnh nền</string>
 <string name="settings_dynamic_color_hint">Dùng màu của ảnh nền.</string>
-<string name="settings_devices">PC</string>
 <string name="settings_about">Giới thiệu</string>
 <string name="settings_notifications">Thông báo</string>
 <string name="notifications_title">Hiển thị thông báo trên PC của bạn</string>
@@ -83,7 +82,6 @@
 <string name="action_send_folder">Gửi một thư mục</string>
 <string name="input_service_label">NectarLink: điều khiển từ PC của bạn</string>
 <string name="input_service_description">Cho phép chuột và bàn phím của PC chạm, vuốt và gõ trên điện thoại này khi bạn chia sẻ màn hình với một PC đã ghép nối. Nó không đọc bất cứ thứ gì khác.</string>
-<string name="settings_control">Điều khiển từ PC của bạn</string>
 <string name="control_title">Dùng chuột và bàn phím của PC</string>
 <string name="control_off">Chạm, vuốt và gõ từ PC của bạn khi nó hiển thị màn hình này. Bật NectarLink trong Trợ năng.</string>
 <string name="control_harmony_blocked">Không dùng được trên HarmonyOS. HarmonyOS không cho ứng dụng Android điều khiển màn hình.</string>
@@ -154,14 +152,12 @@
 <string name="app_windows_text">Được hiển thị trên %1$s. Chúng chạy ở đây, bên cạnh những gì trên màn hình của bạn.</string>
 <string name="app_window_locked">Điện thoại đang khóa. Hãy mở khóa rồi mở lại ứng dụng.</string>
 <string name="action_close_all">Đóng tất cả</string>
-<string name="settings_calls_and_contacts">Cuộc gọi, danh bạ và tin nhắn</string>
 <string name="sms_title">Nhắn tin từ PC của bạn</string>
 <string name="sms_off">Đọc và gửi tin nhắn từ PC của bạn. Cần quyền truy cập tin nhắn và danh bạ.</string>
 <string name="calls_title">Cuộc gọi trên PC của bạn</string>
 <string name="calls_off">Xem ai đang gọi và bắt đầu hoặc trả lời cuộc gọi từ PC của bạn. Âm thanh vẫn ở trên điện thoại. Cần quyền truy cập cuộc gọi, lịch sử cuộc gọi và danh bạ.</string>
 <string name="contacts_title">Danh bạ trên PC của bạn</string>
 <string name="contacts_off">Tìm kiếm danh bạ và gọi hoặc nhắn tin từ PC của bạn. Cần quyền truy cập danh bạ.</string>
-<string name="settings_photos">Ảnh và video</string>
 <string name="photos_title">Ảnh và video trên PC của bạn</string>
 <string name="photos_partial">Chỉ một số ảnh được chia sẻ. Cho phép tất cả để duyệt toàn bộ thư viện trên PC của bạn.</string>
 <string name="photos_off">Duyệt ảnh và video trên PC của bạn và nhận ảnh chụp màn hình mới ngay lập tức. Cần quyền truy cập ảnh và video.</string>
@@ -233,7 +229,6 @@
 <string name="background_title">Luôn truy cập được trong nền</string>
 <string name="background_text">Android đang tạm dừng NectarLink để tiết kiệm pin, nên PC của bạn không thể truy cập nó. Hãy cho phép nó chạy trong nền.</string>
 <string name="background_on">Được phép giữ kết nối trong nền</string>
-<string name="settings_background_title">Chạy nền &amp; pin</string>
 <string name="settings_run_in_background">Chạy trong nền</string>
 <string name="settings_run_in_background_hint">Giữ điện thoại này luôn truy cập được từ PC của bạn. Khi tắt, NectarLink chỉ kết nối khi nó đang mở, và thông báo biến mất.</string>
 <string name="home_background_off_title">Kết nối nền đang tắt</string>
@@ -398,7 +393,6 @@
 <!-- Remote input (touchpad, air mouse, keyboard, voice typing & presentation) -->
 <string name="action_remote_pc">Điều khiển PC</string>
 <string name="action_back">Quay lại</string>
-<string name="settings_remote">Điều khiển PC của bạn</string>
     <string name="settings_pc_media_notification">Hiện phương tiện trên PC trong thông báo</string>
     <string name="settings_pc_media_notification_hint">Hiện nội dung đang phát trên PC trong thông báo và trình điều khiển phương tiện của điện thoại. “Đang phát” trong ứng dụng và tiện ích vẫn hoạt động khi tắt.</string>
 <string name="settings_volume_keys_control_pc">Nút âm lượng điều khiển PC</string>
@@ -679,7 +673,6 @@
 <string name="timeline_today">Hôm nay</string>
 <string name="timeline_yesterday">Hôm qua</string>
 <!-- Data & storage -->
-<string name="settings_data_storage_title">Dữ liệu &amp; bộ nhớ</string>
 <string name="data_action_clear">Xóa</string>
 <string name="data_notifications_title">Lịch sử thông báo</string>
 <string name="data_notifications_subtitle">Đồng bộ trực tiếp tới các PC đã ghép nối · không lưu trên điện thoại này (PC lưu thông báo đã vuốt bỏ tối đa 24 giờ / 300 mục)</string>
@@ -1464,7 +1457,6 @@
 <string name="settings_mobile_data_body">Giữ kết nối qua LTE/5G hoặc chuyển tiếp khi không có Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth khi không có mạng</string>
     <string name="settings_bluetooth_link_body">Máy tính đã ghép nối với điện thoại này trong cài đặt Bluetooth vẫn kết nối khi không có Wi-Fi hay dữ liệu, cho thông báo, tin nhắn, cuộc gọi và bộ nhớ tạm</string>
-<string name="settings_background_clipboard_title">Truy cập bảng nhớ tạm ở chế độ nền</string>
 <string name="settings_guide_card_body">Duyệt mọi tính năng, kiểm tra yêu cầu trực tiếp hoặc chuyển thẳng đến các điều khiển của tính năng đó.</string>
 <string name="settings_walkthrough_body">Mở lại hướng dẫn thiết lập dành cho quyền, ghép nối và mức nguồn.</string>
 <string name="desk_customize">Tùy chỉnh</string>
@@ -1554,7 +1546,6 @@
 <string name="profile_work">Công việc</string>
 <string name="profile_other">Hồ sơ thứ hai</string>
 
-<string name="relay_settings_title">Máy chủ chuyển tiếp Iroh</string>
 <string name="relay_waiting">Đang chờ dịch vụ kết nối…</string>
 <string name="relay_away_hint">Bật “Kết nối qua dữ liệu di động” để sử dụng các máy chủ chuyển tiếp đã bật.</string>
 <string name="relay_selection_hint">Các công tắc xác định máy chủ mà Iroh có thể chọn làm máy chủ chuyển tiếp chính cho thiết bị này.</string>

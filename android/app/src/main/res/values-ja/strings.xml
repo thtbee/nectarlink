@@ -62,7 +62,6 @@
     <string name="settings_language">言語</string>
     <string name="settings_dynamic_color">壁紙の色</string>
     <string name="settings_dynamic_color_hint">壁紙の色を使用します。</string>
-    <string name="settings_devices">PC</string>
     <string name="settings_about">概要</string>
     <string name="settings_notifications">通知</string>
     <string name="notifications_title">PCに通知を表示する</string>
@@ -86,7 +85,6 @@
     <string name="action_send_folder">フォルダを送信</string>
     <string name="input_service_label">NectarLink：PCから操作</string>
     <string name="input_service_description">ペアリング済みのPCと画面を共有しながら、PCのマウスやキーボードでこのスマートフォンを操作したり、タップ、スワイプ、入力したりできます。それ以外のものは認識しません。</string>
-    <string name="settings_control">PCからの操作</string>
     <string name="control_title">PCのマウスとキーボードを使う</string>
     <string name="control_off">PCにこの画面を表示している間、PCからタップ、スワイプ、入力ができます。「ユーザー補助」でNectarLinkをオンにしてください。</string>
     <string name="control_harmony_blocked">HarmonyOSでは使えません。HarmonyOSはAndroidアプリに画面の操作を許可していません。</string>
@@ -156,14 +154,12 @@
     <string name="app_windows_text">%1$sに表示されます。画面の内容と並んで、ここで動作します。</string>
     <string name="app_window_locked">スマートフォンがロックされています。ロックを解除してから、もう一度アプリを開いてください。</string>
     <string name="action_close_all">すべて閉じる</string>
-    <string name="settings_calls_and_contacts">通話、連絡先、メッセージ</string>
     <string name="sms_title">PCからのテキスト</string>
     <string name="sms_off">PCでテキストの閲覧や送信が可能です。メッセージと連絡先へのアクセス権限が必要です。</string>
     <string name="calls_title">PCでの通話</string>
     <string name="calls_off">誰から電話がかかってきたかを確認し、PCから発信や着信に対応できます。音声はスマートフォン側で処理されます。通話、通話履歴、および連絡先へのアクセス権限が必要です。</string>
     <string name="contacts_title">PC上の連絡先</string>
     <string name="contacts_off">PCから連絡先を検索し、電話やメッセージを送信できます。連絡先へのアクセス権限が必要です。</string>
-    <string name="settings_photos">写真と動画</string>
     <string name="photos_title">PC上の写真と動画</string>
     <string name="photos_partial">一部の写真しか共有されません。PCでギャラリー全体を閲覧できるようにするには、「すべて」を許可してください。</string>
     <string name="photos_off">PCで写真や動画を閲覧し、新しいスクリーンショットをすぐに受け取れます。写真と動画へのアクセス権限が必要です。</string>
@@ -235,7 +231,6 @@
     <string name="background_title">バックグラウンドでも連絡可能な状態を維持</string>
     <string name="background_text">Androidがバッテリー節約のためNectarLinkを一時停止しているため、PCから接続できません。バックグラウンドで動作させたままにしてください。</string>
     <string name="background_on">バックグラウンドでの接続維持を許可</string>
-    <string name="settings_background_title">バックグラウンドとバッテリー</string>
     <string name="settings_run_in_background">バックグラウンドで動作する</string>
     <string name="settings_run_in_background_hint">このスマートフォンをPCから操作可能な状態に保ちます。オフの状態では、NectarLinkは起動中のみ接続され、通知は表示されなくなります。</string>
     <string name="home_background_off_title">バックグラウンド接続はオフです</string>
@@ -399,7 +394,6 @@
     <!-- Remote input (touchpad, air mouse, keyboard, voice typing & presentation) -->
     <string name="action_remote_pc">PCの操作</string>
     <string name="action_back">戻る</string>
-    <string name="settings_remote">PCを操作する</string>
     <string name="settings_pc_media_notification">PCのメディアを通知に表示</string>
     <string name="settings_pc_media_notification_hint">PCで再生中のメディアをスマートフォンの通知やメディアコントロールに表示します。オフにしてもアプリ内の「再生中」やウィジェットは引き続き使えます。</string>
     <string name="settings_volume_keys_control_pc">音量ボタンでPCを操作</string>
@@ -685,7 +679,6 @@
     <string name="timeline_yesterday">昨日</string>
 
     <!-- Data & storage -->
-    <string name="settings_data_storage_title">データとストレージ</string>
     <string name="data_action_clear">クリア</string>
     <string name="data_notifications_title">通知履歴</string>
     <string name="data_notifications_subtitle">ペアリング済みのPCにライブミラーリング · この端末には保存されません（PCは消去した通知を最大24時間／300件まで保持します）</string>
@@ -1529,7 +1522,6 @@
     <string name="settings_mobile_data_body">Wi-Fi環境外でもLTE/5Gやリレーで接続を維持</string>
     <string name="settings_bluetooth_link_title">ネットワークがないときは Bluetooth</string>
     <string name="settings_bluetooth_link_body">Bluetooth 設定でこのスマートフォンとペアリングした PC は、Wi-Fi やモバイルデータがなくても通知、メッセージ、通話、クリップボードのために接続されたままになります</string>
-    <string name="settings_background_clipboard_title">バックグラウンドでのクリップボードアクセス</string>
     <string name="settings_guide_card_body">すべての機能を閲覧したり、リアルタイムの要件を確認したり、あるいは直接操作画面へ進んだりできます。</string>
     <string name="settings_walkthrough_body">権限、ペアリング、パワーレベルに関するセットアップガイドを再表示します。</string>
     <string name="desk_customize">カスタマイズ</string>
@@ -1619,7 +1611,6 @@
     <string name="device_name_in_profile">%1$s (%2$s)</string>
     <string name="profile_work">仕事用</string>
     <string name="profile_other">2つ目のプロファイル</string>
-    <string name="relay_settings_title">Irohリレーサーバー</string>
     <string name="relay_waiting">接続サービスを待機中…</string>
     <string name="relay_away_hint">「モバイルデータ通信で接続」をオンにして、有効化済みのリレーをご利用ください。</string>
     <string name="relay_selection_hint">これらのスイッチで、irohがこのデバイスのホームリレーとして選択できるサーバーを制御します。</string>

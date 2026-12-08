@@ -62,7 +62,6 @@
     <string name="settings_language">Idioma</string>
     <string name="settings_dynamic_color">Colores del fondo de pantalla</string>
     <string name="settings_dynamic_color_hint">Usa los colores de tu fondo de pantalla.</string>
-    <string name="settings_devices">PC</string>
     <string name="settings_about">Acerca de</string>
     <string name="settings_notifications">Notificaciones</string>
     <string name="notifications_title">Mostrar notificaciones en tu PC</string>
@@ -86,7 +85,6 @@
     <string name="action_send_folder">Enviar una carpeta</string>
     <string name="input_service_label">NectarLink: control desde tu PC</string>
     <string name="input_service_description">Permite usar el ratón y el teclado del PC para tocar, deslizar y escribir en este teléfono mientras compartes la pantalla con un PC emparejado. No lee nada más.</string>
-    <string name="settings_control">Control desde tu PC</string>
     <string name="control_title">Usar el ratón y el teclado del PC</string>
     <string name="control_off">Toca, desliza y escribe desde tu PC mientras se muestra esta pantalla. Activa NectarLink en Accesibilidad.</string>
     <string name="control_harmony_blocked">No disponible en HarmonyOS. HarmonyOS no deja que las apps de Android controlen la pantalla.</string>
@@ -160,14 +158,12 @@
     <string name="app_windows_text">Se muestran en %1$s. Se ejecutan aquí, junto a lo que hay en tu pantalla.</string>
     <string name="app_window_locked">El teléfono está bloqueado. Desbloquéalo y vuelve a abrir la app.</string>
     <string name="action_close_all">Cerrar todo</string>
-    <string name="settings_calls_and_contacts">Llamadas, contactos y mensajes</string>
     <string name="sms_title">Enviar mensajes desde tu PC</string>
     <string name="sms_off">Lee y envía mensajes de texto desde tu PC. Necesita acceso a mensajes y contactos.</string>
     <string name="calls_title">Llamadas en tu PC</string>
     <string name="calls_off">Mira quién llama e inicia o responde llamadas desde tu PC. El audio permanece en el teléfono. Necesita acceso a llamadas, historial de llamadas y contactos.</string>
     <string name="contacts_title">Contactos en tu PC</string>
     <string name="contacts_off">Busca contactos y llama o envía mensajes de texto desde tu PC. Necesita acceso a los contactos.</string>
-    <string name="settings_photos">Fotos y vídeos</string>
     <string name="photos_title">Fotos y vídeos en tu PC</string>
     <string name="photos_partial">Solo se comparten algunas fotos. Permite el acceso a todas para explorar toda tu galería en el PC.</string>
     <string name="photos_off">Explora fotos y vídeos en tu PC y recibe las nuevas capturas de pantalla al instante. Necesita acceso a fotos y vídeos.</string>
@@ -239,7 +235,6 @@
     <string name="background_title">Mantente accesible en segundo plano</string>
     <string name="background_text">Android está pausando NectarLink para ahorrar batería, por lo que el PC no puede conectar con él. Permite que se ejecute en segundo plano.</string>
     <string name="background_on">Conexión en segundo plano permitida</string>
-    <string name="settings_background_title">Segundo plano y batería</string>
     <string name="settings_run_in_background">Ejecutar en segundo plano</string>
     <string name="settings_run_in_background_hint">Mantiene este teléfono accesible desde tu PC. Si lo desactivas, NectarLink solo se conecta mientras está abierto y desaparece la notificación.</string>
     <string name="home_background_off_title">La conexión en segundo plano está desactivada</string>
@@ -411,7 +406,6 @@
     <!-- Remote input (touchpad, air mouse, keyboard, voice typing & presentation) -->
     <string name="action_remote_pc">Controlar PC</string>
     <string name="action_back">Atrás</string>
-    <string name="settings_remote">Controlar tu PC</string>
     <string name="settings_pc_media_notification">Mostrar contenido multimedia del PC en las notificaciones</string>
     <string name="settings_pc_media_notification_hint">Muestra lo que se reproduce en tu PC en las notificaciones y los controles multimedia del teléfono. «Reproduciendo» en la app y los widgets siguen funcionando al desactivarlo.</string>
     <string name="settings_volume_keys_control_pc">Los botones de volumen controlan tu PC</string>
@@ -699,7 +693,6 @@
     <string name="timeline_yesterday">Ayer</string>
 
     <!-- Data & storage -->
-    <string name="settings_data_storage_title">Datos y almacenamiento</string>
     <string name="data_action_clear">Borrar</string>
     <string name="data_notifications_title">Historial de notificaciones</string>
     <string name="data_notifications_subtitle">Se muestran en tiempo real en los PC emparejados · no se almacenan en este teléfono (los PC conservan las notificaciones descartadas hasta 24 horas o 300 elementos)</string>
@@ -1546,7 +1539,6 @@
     <string name="settings_mobile_data_body">Mantén la conexión mediante LTE/5G o un servidor de retransmisión cuando estés fuera de la red Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth cuando no hay red</string>
     <string name="settings_bluetooth_link_body">Un PC emparejado con este teléfono en los ajustes de Bluetooth sigue conectado sin Wi-Fi ni datos, para notificaciones, mensajes, llamadas y el portapapeles</string>
-    <string name="settings_background_clipboard_title">Acceso al portapapeles en segundo plano</string>
     <string name="settings_guide_card_body">Explora todas las funciones, comprueba sus requisitos o accede directamente a sus controles.</string>
     <string name="settings_walkthrough_body">Vuelve a abrir la guía de configuración de permisos, emparejamiento y niveles de acceso.</string>
     <string name="desk_customize">Personalizar</string>
@@ -1639,7 +1631,6 @@
     <string name="profile_work">Trabajo</string>
     <string name="profile_other">Segundo perfil</string>
 
-    <string name="relay_settings_title">Servidores relay de iroh</string>
     <string name="relay_waiting">Esperando al servicio de conexión…</string>
     <string name="relay_away_hint">Activa Conectar mediante datos móviles para usar los relays activados.</string>
     <string name="relay_selection_hint">Los interruptores deciden qué servidores puede elegir iroh como relay principal de este dispositivo.</string>

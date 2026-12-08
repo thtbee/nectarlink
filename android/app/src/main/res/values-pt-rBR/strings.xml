@@ -62,7 +62,6 @@
     <string name="settings_language">Idioma</string>
     <string name="settings_dynamic_color">Cores do papel de parede</string>
     <string name="settings_dynamic_color_hint">Usar as cores do papel de parede.</string>
-    <string name="settings_devices">PCs</string>
     <string name="settings_about">Sobre</string>
     <string name="settings_notifications">Notificações</string>
     <string name="notifications_title">Mostrar notificações no PC</string>
@@ -86,7 +85,6 @@
     <string name="action_send_folder">Enviar uma pasta</string>
     <string name="input_service_label">NectarLink: controle pelo PC</string>
     <string name="input_service_description">Permite que o mouse e o teclado do PC toquem, deslizem e digitem neste celular enquanto você compartilha a tela com um PC pareado. Ele não lê mais nada.</string>
-    <string name="settings_control">Controle pelo PC</string>
     <string name="control_title">Usar o mouse e o teclado do PC</string>
     <string name="control_off">Toque, deslize e digite pelo PC enquanto ele mostra esta tela. Ative o NectarLink em Acessibilidade.</string>
     <string name="control_harmony_blocked">Indisponível no HarmonyOS. O HarmonyOS não deixa apps Android controlarem a tela.</string>
@@ -157,14 +155,12 @@
     <string name="app_windows_text">Aparecem em %1$s, mas rodam aqui, ao lado do que está na sua tela.</string>
     <string name="app_window_locked">O celular está bloqueado. Desbloqueie e abra o app de novo.</string>
     <string name="action_close_all">Fechar tudo</string>
-    <string name="settings_calls_and_contacts">Chamadas, contatos e mensagens</string>
     <string name="sms_title">Mensagens pelo PC</string>
     <string name="sms_off">Leia e envie mensagens pelo PC. Precisa de acesso às mensagens e aos contatos.</string>
     <string name="calls_title">Chamadas no PC</string>
     <string name="calls_off">Veja quem está ligando e inicie ou atenda chamadas pelo PC. O áudio continua no celular. Precisa de acesso às chamadas, ao histórico e aos contatos.</string>
     <string name="contacts_title">Contatos no seu PC</string>
     <string name="contacts_off">Busque contatos e ligue ou envie mensagens pelo PC. Precisa de acesso aos contatos.</string>
-    <string name="settings_photos">Fotos e vídeos</string>
     <string name="photos_title">Fotos e vídeos no seu PC</string>
     <string name="photos_partial">Só algumas fotos estão compartilhadas. Permita o acesso a todas para ver a galeria inteira no PC.</string>
     <string name="photos_off">Veja fotos e vídeos pelo PC e receba as novas capturas de tela na hora. Precisa de acesso a fotos e vídeos.</string>
@@ -236,7 +232,6 @@
     <string name="background_title">Continue conectado em segundo plano</string>
     <string name="background_text">O Android está pausando o NectarLink para economizar bateria, então o PC não consegue se conectar. Permita que o app continue em segundo plano.</string>
     <string name="background_on">Pode ficar conectado em segundo plano</string>
-    <string name="settings_background_title">Segundo plano e bateria</string>
     <string name="settings_run_in_background">Manter em segundo plano</string>
     <string name="settings_run_in_background_hint">Mantém este celular acessível pelo PC. Se desativar, o NectarLink só se conecta enquanto estiver aberto e a notificação desaparece.</string>
     <string name="home_background_off_title">Conexão em segundo plano desativada</string>
@@ -405,7 +400,6 @@
     <!-- Remote input (touchpad, air mouse, keyboard, voice typing & presentation) -->
     <string name="action_remote_pc">Controlar o PC</string>
     <string name="action_back">Voltar</string>
-    <string name="settings_remote">Controlar o PC</string>
     <string name="settings_pc_media_notification">Mostrar mídia do PC nas notificações</string>
     <string name="settings_pc_media_notification_hint">Mostra o que está tocando no seu PC nas notificações e nos controles de mídia do celular. “Tocando agora” no app e os widgets continuam funcionando quando desativado.</string>
     <string name="settings_volume_keys_control_pc">Botões de volume controlam o PC</string>
@@ -692,7 +686,6 @@
     <string name="timeline_yesterday">Ontem</string>
 
     <!-- Data & storage -->
-    <string name="settings_data_storage_title">Dados e armazenamento</string>
     <string name="data_action_clear">Limpar</string>
     <string name="data_notifications_title">Histórico de notificações</string>
     <string name="data_notifications_subtitle">Espelhadas em tempo real nos PCs pareados · não ficam salvas neste celular (os PCs mantêm as notificações dispensadas por até 24 horas / 300 itens)</string>
@@ -1537,7 +1530,6 @@
     <string name="settings_mobile_data_body">Continue conectado por LTE/5G ou retransmissor quando estiver fora do Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth quando não há rede</string>
     <string name="settings_bluetooth_link_body">Um PC pareado com este celular nas configurações de Bluetooth continua conectado sem Wi-Fi ou dados, para notificações, mensagens, chamadas e a área de transferência</string>
-    <string name="settings_background_clipboard_title">Acesso à área de transferência em segundo plano</string>
     <string name="settings_guide_card_body">Explore todos os recursos, confira os requisitos em tempo real ou abra direto os controles.</string>
     <string name="settings_walkthrough_body">Reabra o passo a passo de permissões, pareamento e níveis de acesso.</string>
     <string name="desk_customize">Personalizar</string>
@@ -1629,7 +1621,6 @@
     <string name="profile_work">Trabalho</string>
     <string name="profile_other">Segundo perfil</string>
 
-    <string name="relay_settings_title">Servidores de retransmissão do iroh</string>
     <string name="relay_waiting">Aguardando o serviço de conexão…</string>
     <string name="relay_away_hint">Ative “Conectar usando dados móveis” para usar os retransmissores ativados.</string>
     <string name="relay_selection_hint">As chaves definem quais servidores o iroh pode escolher como retransmissor principal deste dispositivo.</string>

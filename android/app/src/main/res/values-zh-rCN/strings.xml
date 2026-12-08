@@ -56,7 +56,6 @@
     <string name="settings_language">语言</string>
     <string name="settings_dynamic_color">壁纸取色</string>
     <string name="settings_dynamic_color_hint">使用壁纸的颜色。</string>
-    <string name="settings_devices">电脑</string>
     <string name="settings_about">关于</string>
     <string name="settings_notifications">通知</string>
     <string name="notifications_title">在电脑上显示通知</string>
@@ -80,7 +79,6 @@
     <string name="action_send_folder">发送文件夹</string>
     <string name="input_service_label">NectarLink：从电脑控制</string>
     <string name="input_service_description">在你将本手机屏幕共享给已配对电脑时，允许电脑的鼠标和键盘在本手机上点按、滑动和输入。它不会读取其他内容。</string>
-    <string name="settings_control">从电脑控制</string>
     <string name="control_title">使用电脑的鼠标和键盘</string>
     <string name="control_off">在电脑显示本手机屏幕时，从电脑上点按、滑动和输入。请在无障碍设置中启用NectarLink。</string>
     <string name="control_harmony_blocked">在 HarmonyOS 上不可用。HarmonyOS 不允许 Android 应用控制屏幕。</string>
@@ -151,14 +149,12 @@
     <string name="app_windows_text">显示在 %1$s 上。它们在这里运行，与屏幕上的内容并排显示。</string>
     <string name="app_window_locked">手机已锁定。请解锁后再打开应用。</string>
     <string name="action_close_all">全部关闭</string>
-    <string name="settings_calls_and_contacts">通话、联系人和消息</string>
     <string name="sms_title">从电脑收发短信</string>
     <string name="sms_off">从电脑阅读和发送短信。需要访问消息和联系人。</string>
     <string name="calls_title">电脑上的通话</string>
     <string name="calls_off">在电脑上查看来电者，并拨打或接听电话。音频仍在手机上。需要访问通话、通话记录和联系人。</string>
     <string name="contacts_title">电脑上的联系人</string>
     <string name="contacts_off">从电脑搜索联系人并拨打电话或发送短信。需要访问联系人。</string>
-    <string name="settings_photos">照片和视频</string>
     <string name="photos_title">电脑上的照片和视频</string>
     <string name="photos_partial">仅共享了部分照片。允许全部即可在电脑上浏览整个相册。</string>
     <string name="photos_off">在电脑上浏览照片和视频，并即时获取新截图。需要访问照片和视频。</string>
@@ -230,7 +226,6 @@
     <string name="background_title">在后台保持可连接</string>
     <string name="background_text">Android为省电暂停了NectarLink，导致电脑无法连接。请允许它在后台运行。</string>
     <string name="background_on">已允许在后台保持连接</string>
-    <string name="settings_background_title">后台与电池</string>
     <string name="settings_run_in_background">在后台运行</string>
     <string name="settings_run_in_background_hint">让此手机可以被电脑访问。关闭时，NectarLink 仅在打开时连接，通知也会消失。</string>
     <string name="home_background_off_title">后台连接已关闭</string>
@@ -390,7 +385,6 @@
     </plurals>
     <string name="action_remote_pc">控制电脑</string>
     <string name="action_back">返回</string>
-    <string name="settings_remote">控制你的电脑</string>
     <string name="settings_pc_media_notification">在通知中显示电脑媒体</string>
     <string name="settings_pc_media_notification_hint">在手机的通知和媒体控制中显示电脑正在播放的内容。关闭后，应用内的“正在播放”和小组件仍可正常使用。</string>
     <string name="settings_volume_keys_control_pc">音量键控制电脑</string>
@@ -664,7 +658,6 @@
     <string name="timeline_action_load_more">加载更多</string>
     <string name="timeline_today">今天</string>
     <string name="timeline_yesterday">昨天</string>
-    <string name="settings_data_storage_title">数据和存储</string>
     <string name="data_action_clear">清除</string>
     <string name="data_notifications_title">通知历史记录</string>
     <string name="data_notifications_subtitle">实时镜像到已配对的电脑 · 不存储在此手机上（电脑最多保留已清除的通知 24 小时 / 300 条）</string>
@@ -1398,7 +1391,6 @@
     <string name="settings_mobile_data_body">离开 Wi-Fi 时通过 LTE/5G 或中继保持连接</string>
     <string name="settings_bluetooth_link_title">没有网络时使用蓝牙</string>
     <string name="settings_bluetooth_link_body">在蓝牙设置中与此手机配对的电脑，在没有 Wi-Fi 或移动数据时仍保持连接，用于通知、短信、通话和剪贴板</string>
-    <string name="settings_background_clipboard_title">后台剪贴板权限</string>
     <string name="settings_guide_card_body">浏览全部功能、查看实时要求，或直接跳到对应开关。</string>
     <string name="settings_walkthrough_body">重新打开设置向导，处理权限、配对和省电级别。</string>
     <string name="desk_customize">自定义</string>
@@ -1487,7 +1479,6 @@
     <string name="profile_work">工作</string>
     <string name="profile_other">第二资料</string>
 
-    <string name="relay_settings_title">Iroh 中继服务器</string>
     <string name="relay_waiting">正在等待连接服务…</string>
     <string name="relay_away_hint">开启“通过移动数据连接”后，即可使用已启用的中继服务器。</string>
     <string name="relay_selection_hint">开关决定 Iroh 可以为此设备选择哪些服务器作为主中继。</string>

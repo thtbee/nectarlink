@@ -62,7 +62,6 @@
     <string name="settings_language">Język</string>
     <string name="settings_dynamic_color">Kolory z tapety</string>
     <string name="settings_dynamic_color_hint">Używaj kolorów tapety.</string>
-    <string name="settings_devices">Komputery</string>
     <string name="settings_about">O aplikacji</string>
     <string name="settings_notifications">Powiadomienia</string>
     <string name="notifications_title">Wyświetlaj powiadomienia na komputerze</string>
@@ -86,7 +85,6 @@
     <string name="action_send_folder">Wyślij folder</string>
     <string name="input_service_label">NectarLink: sterowanie z komputera</string>
     <string name="input_service_description">Umożliwia dotykanie, przesuwanie i pisanie na tym telefonie za pomocą myszy i klawiatury komputera podczas udostępniania ekranu sparowanemu komputerowi. Nie odczytuje żadnych innych danych.</string>
-    <string name="settings_control">Sterowanie z komputera</string>
     <string name="control_title">Używaj myszy i klawiatury komputera</string>
     <string name="control_off">Dotykaj, przesuwaj i pisz z komputera, gdy wyświetla ten ekran. Włącz NectarLink w ustawieniach ułatwień dostępu.</string>
     <string name="control_harmony_blocked">Niedostępne w HarmonyOS. HarmonyOS nie pozwala aplikacjom na Androida sterować ekranem.</string>
@@ -159,14 +157,12 @@
     <string name="app_windows_text">Wyświetlane na urządzeniu %1$s. Działają tutaj, niezależnie od tego, co widać na ekranie telefonu.</string>
     <string name="app_window_locked">Telefon jest zablokowany. Odblokuj go, a potem ponownie otwórz aplikację.</string>
     <string name="action_close_all">Zamknij wszystkie</string>
-    <string name="settings_calls_and_contacts">Rozmowy, kontakty i wiadomości</string>
     <string name="sms_title">Wiadomości z komputera</string>
     <string name="sms_off">Czytaj i wysyłaj wiadomości z komputera. Wymaga dostępu do wiadomości i kontaktów.</string>
     <string name="calls_title">Rozmowy na komputerze</string>
     <string name="calls_off">Sprawdzaj, kto dzwoni, oraz nawiązuj i odbieraj rozmowy z komputera. Dźwięk pozostaje w telefonie. Wymaga dostępu do rozmów, historii rozmów i kontaktów.</string>
     <string name="contacts_title">Kontakty na komputerze</string>
     <string name="contacts_off">Wyszukuj kontakty, dzwoń i pisz wiadomości z komputera. Wymaga dostępu do kontaktów.</string>
-    <string name="settings_photos">Zdjęcia i filmy</string>
     <string name="photos_title">Zdjęcia i filmy na komputerze</string>
     <string name="photos_partial">Udostępniane są tylko niektóre zdjęcia. Zezwól na dostęp do wszystkich, aby przeglądać całą galerię na komputerze.</string>
     <string name="photos_off">Przeglądaj zdjęcia i filmy na komputerze i otrzymuj nowe zrzuty ekranu od razu. Wymaga dostępu do zdjęć i filmów.</string>
@@ -238,7 +234,6 @@
     <string name="background_title">Zachowaj połączenie w tle</string>
     <string name="background_text">Android wstrzymuje NectarLink, aby oszczędzać baterię, więc komputer nie może się z nim połączyć. Zezwól na działanie w tle.</string>
     <string name="background_on">Zezwolono na utrzymywanie połączenia w tle</string>
-    <string name="settings_background_title">Działanie w tle i bateria</string>
     <string name="settings_run_in_background">Działaj w tle</string>
     <string name="settings_run_in_background_hint">Umożliwia komputerowi łączenie się z tym telefonem. Gdy ta opcja jest wyłączona, NectarLink łączy się tylko wtedy, gdy aplikacja jest otwarta, a powiadomienie znika.</string>
     <string name="home_background_off_title">Połączenie w tle jest wyłączone</string>
@@ -414,7 +409,6 @@
     <!-- Remote input (touchpad, air mouse, keyboard, voice typing & presentation) -->
     <string name="action_remote_pc">Steruj komputerem</string>
     <string name="action_back">Wróć</string>
-    <string name="settings_remote">Sterowanie komputerem</string>
     <string name="settings_pc_media_notification">Pokazuj multimedia komputera w powiadomieniach</string>
     <string name="settings_pc_media_notification_hint">Pokazuje odtwarzane multimedia z komputera w powiadomieniach i elementach sterowania multimediami telefonu. „Teraz odtwarzane” w aplikacji i widżety działają nadal po wyłączeniu.</string>
     <string name="settings_volume_keys_control_pc">Przyciski głośności sterują komputerem</string>
@@ -703,7 +697,6 @@
     <string name="timeline_yesterday">Wczoraj</string>
 
     <!-- Data & storage -->
-    <string name="settings_data_storage_title">Dane i pamięć</string>
     <string name="data_action_clear">Wyczyść</string>
     <string name="data_notifications_title">Historia powiadomień</string>
     <string name="data_notifications_subtitle">Przesyłane na bieżąco do sparowanych komputerów · nie są zapisywane na tym telefonie (komputery przechowują usunięte powiadomienia przez maksymalnie 24 godziny, do 300 pozycji)</string>
@@ -1550,7 +1543,6 @@
     <string name="settings_mobile_data_body">Utrzymuj połączenie przez LTE/5G lub serwer pośredniczący poza zasięgiem Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth, gdy nie ma sieci</string>
     <string name="settings_bluetooth_link_body">Komputer sparowany z tym telefonem w ustawieniach Bluetooth pozostaje połączony bez Wi-Fi i danych komórkowych: powiadomienia, SMS-y, połączenia i schowek</string>
-    <string name="settings_background_clipboard_title">Dostęp do schowka w tle</string>
     <string name="settings_guide_card_body">Poznaj wszystkie funkcje, sprawdź aktualne wymagania lub przejdź od razu do ich ustawień.</string>
     <string name="settings_walkthrough_body">Otwórz ponownie przewodnik konfiguracji uprawnień, parowania i poziomów zasilania.</string>
     <string name="desk_customize">Dostosuj</string>
@@ -1643,7 +1635,6 @@
     <string name="device_name_in_profile">%1$s (%2$s)</string>
     <string name="profile_work">Służbowy</string>
     <string name="profile_other">Drugi profil</string>
-    <string name="relay_settings_title">Serwery pośredniczące Iroh</string>
     <string name="relay_waiting">Oczekiwanie na usługę połączenia…</string>
     <string name="relay_away_hint">Włącz opcję Łącz przez dane komórkowe, aby korzystać z włączonych serwerów pośredniczących.</string>
     <string name="relay_selection_hint">Przełączniki określają, które serwery iroh może wybrać jako podstawowy serwer pośredniczący dla tego urządzenia.</string>

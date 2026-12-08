@@ -61,7 +61,6 @@
     <string name="settings_language">Мова</string>
     <string name="settings_dynamic_color">Кольори зі шпалер</string>
     <string name="settings_dynamic_color_hint">Використовувати кольори ваших шпалер.</string>
-    <string name="settings_devices">ПК</string>
     <string name="settings_about">Про застосунок</string>
     <string name="settings_notifications">Сповіщення</string>
     <string name="notifications_title">Показувати сповіщення на ПК</string>
@@ -85,7 +84,6 @@
     <string name="action_send_folder">Надіслати папку</string>
     <string name="input_service_label">NectarLink: керування з ПК</string>
     <string name="input_service_description">Дає миші й клавіатурі ПК торкатися, гортати й друкувати на цьому телефоні, поки ви показуєте його екран на спареному ПК. Більше нічого не читає.</string>
-    <string name="settings_control">Керування з ПК</string>
     <string name="control_title">Миша й клавіатура ПК</string>
     <string name="control_off">Торкайтеся, гортайте й друкуйте з ПК, поки він показує цей екран. Увімкніть NectarLink у спеціальних можливостях.</string>
     <string name="control_harmony_blocked">Недоступно в HarmonyOS. HarmonyOS не дає застосункам Android керувати екраном.</string>
@@ -159,14 +157,12 @@
     <string name="app_windows_text">Показано на %1$s. Вони працюють тут, поруч із тим, що на екрані.</string>
     <string name="app_window_locked">Телефон заблоковано. Розблокуйте його й знову відкрийте застосунок.</string>
     <string name="action_close_all">Закрити всі</string>
-    <string name="settings_calls_and_contacts">Дзвінки, контакти й повідомлення</string>
     <string name="sms_title">SMS з ПК</string>
     <string name="sms_off">Читайте й надсилайте SMS з ПК. Потрібен доступ до повідомлень і контактів.</string>
     <string name="calls_title">Дзвінки на ПК</string>
     <string name="calls_off">Бачте, хто дзвонить, і дзвоніть чи відповідайте з ПК. Звук лишається на телефоні. Потрібен доступ до дзвінків, журналу дзвінків і контактів.</string>
     <string name="contacts_title">Контакти на ПК</string>
     <string name="contacts_off">Шукайте контакти й дзвоніть чи пишіть з ПК. Потрібен доступ до контактів.</string>
-    <string name="settings_photos">Фото й відео</string>
     <string name="photos_title">Фото й відео на ПК</string>
     <string name="photos_partial">Доступ надано лише до частини фото. Дозвольте всі, щоб переглядати всю галерею на ПК.</string>
     <string name="photos_off">Переглядайте фото й відео на ПК і одразу отримуйте нові знімки екрана. Потрібен доступ до фото й відео.</string>
@@ -238,7 +234,6 @@
     <string name="background_title">Лишатися доступним у фоні</string>
     <string name="background_text">Android призупиняє NectarLink, щоб заощадити заряд, тож ПК не може до нього дістатися. Дозвольте йому працювати у фоні.</string>
     <string name="background_on">Дозволено лишатися на зв\'язку у фоні</string>
-    <string name="settings_background_title">Фон і батарея</string>
     <string name="settings_run_in_background">Працювати у фоні</string>
     <string name="settings_run_in_background_hint">Тримає цей телефон доступним для ПК. Коли вимкнено, NectarLink підключається лише тоді, коли відкритий, і сповіщення зникає.</string>
     <string name="home_background_off_title">Фонове з\'єднання вимкнено</string>
@@ -414,7 +409,6 @@
     <!-- Remote input (touchpad, air mouse, keyboard, voice typing & presentation) -->
     <string name="action_remote_pc">Керувати ПК</string>
     <string name="action_back">Назад</string>
-    <string name="settings_remote">Керування ПК</string>
     <string name="settings_pc_media_notification">Показувати медіа ПК у сповіщеннях</string>
     <string name="settings_pc_media_notification_hint">Показує, що грає на ПК, у сповіщеннях і елементах керування медіа на телефоні. «Зараз грає» в застосунку та віджети продовжать працювати, якщо вимкнути.</string>
     <string name="settings_volume_keys_control_pc">Кнопки гучності керують ПК</string>
@@ -703,7 +697,6 @@
     <string name="timeline_yesterday">Учора</string>
 
     <!-- Data & storage -->
-    <string name="settings_data_storage_title">Дані й сховище</string>
     <string name="data_action_clear">Очистити</string>
     <string name="data_notifications_title">Історія сповіщень</string>
     <string name="data_notifications_subtitle">Дублюється наживо на спарені ПК · не зберігається на цьому телефоні (ПК зберігають закриті сповіщення до 24 годин / 300 записів)</string>
@@ -1548,7 +1541,6 @@
     <string name="settings_usb_only_body">Підключатися до ПК лише USB-кабелем: без Wi-Fi, мобільного інтернету й виявлення в мережі</string>
     <string name="usb_only_tile_label">Лише USB</string>
     <string name="settings_mobile_data_body">Лишатися на зв\'язку через LTE/5G або ретранслятор поза Wi-Fi</string>
-    <string name="settings_background_clipboard_title">Доступ до буфера обміну у фоні</string>
     <string name="settings_guide_card_body">Перегляньте всі функції, перевірте вимоги або переходьте просто до керування.</string>
     <string name="settings_walkthrough_body">Знову відкрити посібник з налаштування дозволів, спарювання й рівнів можливостей.</string>
     <string name="desk_customize">Налаштувати</string>
@@ -1641,7 +1633,6 @@
     <string name="device_name_in_profile">%1$s (%2$s)</string>
     <string name="profile_work">Робочий</string>
     <string name="profile_other">Другий профіль</string>
-    <string name="relay_settings_title">Ретранслятори iroh</string>
     <string name="relay_waiting">Чекаємо на службу з\'єднання…</string>
     <string name="relay_away_hint">Увімкніть «Підключатися через мобільний інтернет», щоб користуватися ввімкненими ретрансляторами.</string>
     <string name="relay_selection_hint">Перемикачі визначають, які сервери iroh може вибрати як домашній ретранслятор для цього пристрою.</string>

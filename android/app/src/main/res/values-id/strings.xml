@@ -254,7 +254,6 @@
     <string name="update_current_version">Anda memakai NectarLink %1$s.</string>
     <string name="update_check_failed">Tidak dapat memeriksa pembaruan. Periksa koneksi internet Anda.</string>
     <string name="update_unverified">Tidak dapat memeriksa pembaruan: daftar pembaruan tidak ditandatangani oleh NectarLink. Coba lagi nanti.</string>
-    <string name="settings_remote">Kendali PC Anda</string>
     <string name="settings_pc_media_notification">Tampilkan media PC di notifikasi</string>
     <string name="settings_pc_media_notification_hint">Tampilkan yang sedang diputar di PC Anda pada notifikasi dan kontrol media ponsel. “Sedang diputar” di aplikasi dan widget tetap berfungsi saat dimatikan.</string>
     <string name="settings_volume_keys_control_pc">Tombol volume mengendalikan PC Anda</string>
@@ -276,7 +275,6 @@
     <string name="settings_hide_phone_keyboard_hint">Menyembunyikan keyboard di layar saat PC mengetik di ponsel ini, lalu menampilkannya lagi begitu Anda berhenti. Memerlukan Assist.</string>
     <string name="settings_touchpad_sensitivity">Kecepatan touchpad</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
-    <string name="settings_data_storage_title">Data &amp; penyimpanan</string>
     <string name="settings_localsend_title">LocalSend</string>
     <string name="settings_localsend_subtitle">Kirim dan terima berkas dengan perangkat LocalSend di sekitar. Nonaktif secara default. Berkas masuk selalu meminta persetujuan terlebih dahulu.</string>
     <string name="settings_seed_honey">Madu</string>
@@ -312,11 +310,9 @@
     <string name="settings_mobile_data_body">Tetap terhubung lewat LTE/5G atau relay saat jauh dari Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth saat tidak ada jaringan</string>
     <string name="settings_bluetooth_link_body">PC yang dipasangkan dengan ponsel ini di pengaturan Bluetooth tetap terhubung tanpa Wi-Fi atau data, untuk notifikasi, pesan teks, panggilan, dan papan klip</string>
-    <string name="settings_background_clipboard_title">Akses papan klip di latar belakang</string>
     <string name="settings_guide_card_body">Telusuri setiap fitur, periksa persyaratan secara langsung, atau langsung ke kontrolnya.</string>
     <string name="settings_walkthrough_body">Buka kembali panduan penyiapan untuk izin, pemasangan, dan tingkat daya.</string>
     <string name="settings_theme_artwork_body">Sinkronkan warna aplikasi &amp; kaca dengan sampul media yang diputar</string>
-    <string name="relay_settings_title">Server relay Iroh</string>
     <string name="relay_waiting">Menunggu layanan koneksi…</string>
     <string name="relay_away_hint">Aktifkan Hubungkan lewat data seluler untuk memakai relay yang Anda aktifkan.</string>
     <string name="relay_selection_hint">Sakelar ini mengatur server mana yang dapat dipilih iroh sebagai relay utama untuk perangkat ini.</string>
@@ -1369,7 +1365,6 @@
     <string name="settings_language">Bahasa</string>
     <string name="settings_dynamic_color">Warna dari wallpaper</string>
     <string name="settings_dynamic_color_hint">Gunakan warna dari wallpaper Anda.</string>
-    <string name="settings_devices">PC</string>
     <string name="settings_about">Tentang</string>
     <string name="settings_notifications">Notifikasi</string>
     <string name="notifications_title">Tampilkan notifikasi di PC Anda</string>
@@ -1398,7 +1393,6 @@
     <string name="action_send_folder">Kirim folder</string>
     <string name="input_service_label">NectarLink: kontrol dari PC Anda</string>
     <string name="input_service_description">Mengizinkan mouse dan keyboard PC mengetuk, mengusap, dan mengetik di ponsel ini saat Anda berbagi layar ke PC yang terpasang. Tidak membaca hal lain.</string>
-    <string name="settings_control">Kontrol dari PC Anda</string>
     <string name="control_title">Gunakan mouse dan keyboard PC</string>
     <string name="control_off">Ketuk, usap, dan ketik dari PC saat layar ini ditampilkan. Aktifkan NectarLink di Aksesibilitas.</string>
     <string name="control_harmony_blocked">Tidak tersedia di HarmonyOS. HarmonyOS tidak mengizinkan aplikasi Android mengontrol layar.</string>
@@ -1468,14 +1462,12 @@
     <string name="app_windows_text">Ditampilkan di %1$s. Aplikasi tetap berjalan di sini di samping tampilan layar Anda.</string>
     <string name="app_window_locked">Ponsel terkunci. Buka kuncinya, lalu buka aplikasinya lagi.</string>
     <string name="action_close_all">Tutup semua</string>
-    <string name="settings_calls_and_contacts">Panggilan, kontak, dan pesan</string>
     <string name="sms_title">SMS dari PC Anda</string>
     <string name="sms_off">Baca dan kirim SMS dari PC Anda. Memerlukan akses pesan dan kontak.</string>
     <string name="calls_title">Panggilan di PC Anda</string>
     <string name="calls_off">Lihat siapa yang menelepon dan mulai atau jawab panggilan dari PC Anda. Audio tetap di ponsel. Memerlukan akses panggilan, riwayat panggilan, dan kontak.</string>
     <string name="contacts_title">Kontak di PC Anda</string>
     <string name="contacts_off">Cari kontak serta telepon atau kirim pesan dari PC Anda. Memerlukan akses kontak.</string>
-    <string name="settings_photos">Foto dan video</string>
     <string name="photos_title">Foto dan video di PC Anda</string>
     <string name="photos_partial">Hanya sebagian foto yang dibagikan. Izinkan semua untuk menelusuri seluruh galeri di PC Anda.</string>
     <string name="photos_off">Telusuri foto dan video di PC Anda dan terima tangkapan layar baru secara langsung. Memerlukan akses foto dan video.</string>
@@ -1547,7 +1539,6 @@
     <string name="background_title">Tetap terjangkau di latar belakang</string>
     <string name="background_text">Android menjeda NectarLink untuk menghemat baterai, sehingga PC Anda tidak dapat menjangkaunya. Izinkan berjalan di latar belakang.</string>
     <string name="background_on">Diizinkan tetap terhubung di latar belakang</string>
-    <string name="settings_background_title">Latar belakang &amp; baterai</string>
     <string name="settings_run_in_background">Berjalan di latar belakang</string>
     <string name="settings_run_in_background_hint">Menjaga ponsel tetap terjangkau dari PC Anda. Saat nonaktif, NectarLink hanya terhubung saat terbuka dan notifikasi menghilang.</string>
     <string name="home_background_off_title">Koneksi latar belakang nonaktif</string>

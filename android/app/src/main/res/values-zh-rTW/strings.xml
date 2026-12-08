@@ -56,7 +56,6 @@
     <string name="settings_language">語言</string>
     <string name="settings_dynamic_color">桌布取色</string>
     <string name="settings_dynamic_color_hint">使用桌布的顏色。</string>
-    <string name="settings_devices">電腦</string>
     <string name="settings_about">關於</string>
     <string name="settings_notifications">通知</string>
     <string name="notifications_title">在電腦上顯示通知</string>
@@ -80,7 +79,6 @@
     <string name="action_send_folder">傳送資料夾</string>
     <string name="input_service_label">NectarLink：從電腦控制</string>
     <string name="input_service_description">在你將本手機螢幕分享給已配對電腦時，允許電腦的滑鼠和鍵盤在本手機上輕觸、滑動和輸入。它不會讀取其他內容。</string>
-    <string name="settings_control">從電腦控制</string>
     <string name="control_title">使用電腦的滑鼠和鍵盤</string>
     <string name="control_off">在電腦顯示本手機螢幕時，從電腦上輕觸、滑動和輸入。請在無障礙設定中啟用 NectarLink。</string>
     <string name="control_harmony_blocked">在 HarmonyOS 上不可用。HarmonyOS 不允許 Android 應用程式控制螢幕。</string>
@@ -151,14 +149,12 @@
     <string name="app_windows_text">顯示在 %1$s 上。它們在這裡執行，與螢幕上的內容並排顯示。</string>
     <string name="app_window_locked">手機已鎖定。請解鎖後再開啟應用程式。</string>
     <string name="action_close_all">全部關閉</string>
-    <string name="settings_calls_and_contacts">通話、聯絡人和訊息</string>
     <string name="sms_title">從電腦收發簡訊</string>
     <string name="sms_off">從電腦閱讀和傳送簡訊。需要存取訊息和聯絡人。</string>
     <string name="calls_title">電腦上的通話</string>
     <string name="calls_off">在電腦上查看來電者，並撥打或接聽電話。音訊仍在手機上。需要存取通話、通話紀錄和聯絡人。</string>
     <string name="contacts_title">電腦上的聯絡人</string>
     <string name="contacts_off">從電腦搜尋聯絡人並撥打電話或傳送簡訊。需要存取聯絡人。</string>
-    <string name="settings_photos">照片和影片</string>
     <string name="photos_title">電腦上的照片和影片</string>
     <string name="photos_partial">僅分享了部分照片。允許全部即可在電腦上瀏覽整個相簿。</string>
     <string name="photos_off">在電腦上瀏覽照片和影片，並即時取得新截圖。需要存取照片和影片。</string>
@@ -230,7 +226,6 @@
     <string name="background_title">在背景保持可連線</string>
     <string name="background_text">Android 為省電暫停了 NectarLink，導致電腦無法連線。請允許它在背景執行。</string>
     <string name="background_on">已允許在背景保持連線</string>
-    <string name="settings_background_title">背景與電池</string>
     <string name="settings_run_in_background">在背景執行</string>
     <string name="settings_run_in_background_hint">讓此手機可以被電腦存取。關閉時，NectarLink 僅在開啟時連線，通知也會消失。</string>
     <string name="home_background_off_title">背景連線已關閉</string>
@@ -390,7 +385,6 @@
     </plurals>
     <string name="action_remote_pc">控制電腦</string>
     <string name="action_back">返回</string>
-    <string name="settings_remote">控制你的電腦</string>
     <string name="settings_pc_media_notification">在通知中顯示電腦媒體</string>
     <string name="settings_pc_media_notification_hint">在手機的通知和媒體控制中顯示電腦正在播放的內容。關閉後，應用程式內的「正在播放」和小工具仍可正常使用。</string>
     <string name="settings_volume_keys_control_pc">音量鍵控制電腦</string>
@@ -664,7 +658,6 @@
     <string name="timeline_action_load_more">載入更多</string>
     <string name="timeline_today">今天</string>
     <string name="timeline_yesterday">昨天</string>
-    <string name="settings_data_storage_title">資料和儲存</string>
     <string name="data_action_clear">清除</string>
     <string name="data_notifications_title">通知歷史紀錄</string>
     <string name="data_notifications_subtitle">即時同步到已配對的電腦 · 不儲存在此手機上（電腦最多保留已清除的通知 24 小時 / 300 筆）</string>
@@ -1398,7 +1391,6 @@
     <string name="settings_mobile_data_body">離開 Wi-Fi 時透過 LTE/5G 或中繼保持連線</string>
     <string name="settings_bluetooth_link_title">沒有網路時使用藍牙</string>
     <string name="settings_bluetooth_link_body">在藍牙設定中與此手機配對的電腦，在沒有 Wi-Fi 或行動數據時仍保持連線，用於通知、簡訊、通話和剪貼簿</string>
-    <string name="settings_background_clipboard_title">背景剪貼簿權限</string>
     <string name="settings_guide_card_body">瀏覽全部功能、查看即時要求，或直接跳到對應開關。</string>
     <string name="settings_walkthrough_body">重新開啟設定精靈，處理權限、配對和省電等級。</string>
     <string name="desk_customize">自訂</string>
@@ -1487,7 +1479,6 @@
     <string name="profile_work">工作</string>
     <string name="profile_other">其他設定檔</string>
 
-    <string name="relay_settings_title">Iroh 中繼伺服器</string>
     <string name="relay_waiting">正在等待連線服務…</string>
     <string name="relay_away_hint">開啟「透過行動數據連線」後，即可使用已啟用的中繼伺服器。</string>
     <string name="relay_selection_hint">開關決定 Iroh 可以為此裝置選擇哪些伺服器作為主中繼。</string>

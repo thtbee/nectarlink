@@ -59,7 +59,6 @@
     <string name="settings_language">اللغة</string>
     <string name="settings_dynamic_color">ألوان خلفية الشاشة</string>
     <string name="settings_dynamic_color_hint">استخدم ألوان خلفية الشاشة.</string>
-    <string name="settings_devices">أجهزة الكمبيوتر</string>
     <string name="settings_about">حول التطبيق</string>
     <string name="settings_notifications">الإشعارات</string>
     <string name="notifications_title">عرض الإشعارات على الكمبيوتر</string>
@@ -83,7 +82,6 @@
     <string name="action_send_folder">إرسال مجلد</string>
     <string name="input_service_label">\u200FNectarLink: التحكم من جهاز الكمبيوتر الخاص بك</string>
     <string name="input_service_description">يتيح للماوس ولوحة المفاتيح في جهاز الكمبيوتر الخاص بك النقر والتمرير والكتابة على هذا الهاتف أثناء مشاركة شاشته مع جهاز كمبيوتر مقترن. ولا يقرأ شيئا آخر.</string>
-    <string name="settings_control">التحكم من جهاز الكمبيوتر الخاص بك</string>
     <string name="control_title">استخدم الماوس ولوحة المفاتيح بجهاز الكمبيوتر الخاص بك</string>
     <string name="control_off">انقر واسحب واكتب من الكمبيوتر أثناء عرضه لهذه الشاشة. فعّل NectarLink في إعدادات سهولة الاستخدام.</string>
     <string name="control_harmony_blocked">غير متوفر على HarmonyOS. لا يسمح نظام HarmonyOS لتطبيقات Android بالتحكم في الشاشة.</string>
@@ -157,14 +155,12 @@
     </plurals>
     <string name="app_windows_text">تظهر على %1$s. وتعمل هنا، بجانب ما يظهر على شاشتك.</string>
     <string name="action_close_all">إغلاق الكل</string>
-    <string name="settings_calls_and_contacts">المكالمات وجهات الاتصال والرسائل</string>
     <string name="sms_title">الرسائل النصية من الكمبيوتر</string>
     <string name="sms_off">اقرأ الرسائل النصية وأرسلها من الكمبيوتر. يحتاج إلى الوصول إلى الرسائل وجهات الاتصال.</string>
     <string name="calls_title">المكالمات على جهاز الكمبيوتر الخاص بك</string>
     <string name="calls_off">اعرف من المتصل، وابدأ المكالمات أو رُدّ عليها من الكمبيوتر. يبقى الصوت على الهاتف. يحتاج إلى الوصول إلى المكالمات وسجل المكالمات وجهات الاتصال.</string>
     <string name="contacts_title">جهات الاتصال على جهاز الكمبيوتر الخاص بك</string>
     <string name="contacts_off">ابحث في جهات الاتصال واتصل أو أرسل رسالة نصية من جهاز الكمبيوتر الخاص بك. يحتاج إلى الوصول إلى جهات الاتصال.</string>
-    <string name="settings_photos">الصور ومقاطع الفيديو</string>
     <string name="photos_title">الصور ومقاطع الفيديو على جهاز الكمبيوتر الخاص بك</string>
     <string name="photos_partial">تتم مشاركة بعض الصور فقط. اسمح بالوصول إلى الكل لتصفح معرض الصور بالكامل على الكمبيوتر.</string>
     <string name="photos_off">تصفح الصور ومقاطع الفيديو على جهاز الكمبيوتر الخاص بك واحصل على لقطات شاشة جديدة على الفور. يحتاج إلى الوصول إلى الصور ومقاطع الفيديو.</string>
@@ -236,7 +232,6 @@
     <string name="background_title">البقاء متاحًا في الخلفية</string>
     <string name="background_text">يوقف Android تطبيق NectarLink مؤقتًا لتوفير البطارية، لذا لا يمكن للكمبيوتر الوصول إليه. اسمح له بالعمل في الخلفية.</string>
     <string name="background_on">مسموح له بالبقاء على اتصال في الخلفية</string>
-    <string name="settings_background_title">الخلفية والبطارية</string>
     <string name="settings_run_in_background">تشغيل في الخلفية</string>
     <string name="settings_run_in_background_hint">يُبقي هذا الهاتف متاحًا للكمبيوتر. عند إيقافه، لا يتصل NectarLink إلا وهو مفتوح، ويختفي الإشعار.</string>
     <string name="home_background_off_title">اتصال الخلفية متوقف</string>
@@ -412,7 +407,6 @@
     </plurals>
     <string name="action_remote_pc">التحكم بالكمبيوتر</string>
     <string name="action_back">رجوع</string>
-    <string name="settings_remote">التحكم في الكمبيوتر</string>
     <string name="settings_pc_media_notification">إظهار وسائط الكمبيوتر في الإشعارات</string>
     <string name="settings_pc_media_notification_hint">اعرض ما يُشغَّل على الكمبيوتر في إشعارات هاتفك وعناصر التحكم في الوسائط. تظل بطاقة قيد التشغيل الآن في التطبيق والأدوات تعمل عند إيقافه.</string>
     <string name="settings_volume_keys_control_pc">أزرار مستوى الصوت تتحكم في الكمبيوتر</string>
@@ -688,7 +682,6 @@
     <string name="timeline_action_load_more">تحميل المزيد</string>
     <string name="timeline_today">اليوم</string>
     <string name="timeline_yesterday">أمس</string>
-    <string name="settings_data_storage_title">البيانات والتخزين</string>
     <string name="data_action_clear">مسح</string>
     <string name="data_notifications_title">سجل الإشعارات</string>
     <string name="data_notifications_subtitle">تُعرض مباشرة على أجهزة الكمبيوتر المقترنة · لا تُخزَّن على هذا الهاتف (تحتفظ أجهزة الكمبيوتر بالإشعارات التي تم تجاهلها لمدة تصل إلى 24 ساعة / 300 عنصر)</string>
@@ -1425,7 +1418,6 @@
     <string name="settings_mobile_data_body">ابقَ متصلًا عبر LTE/5G أو خادم الترحيل عندما تكون بعيدًا عن Wi-Fi</string>
     <string name="settings_bluetooth_link_title">\u200FBluetooth عند عدم توفر شبكة</string>
     <string name="settings_bluetooth_link_body">يظل الكمبيوتر المقترن بهذا الهاتف في إعدادات Bluetooth متصلًا دون Wi-Fi أو بيانات الجوال، لتلقي الإشعارات والرسائل النصية والمكالمات والحافظة</string>
-    <string name="settings_background_clipboard_title">الوصول إلى الحافظة في الخلفية</string>
     <string name="settings_guide_card_body">تصفّح كل ميزة، وتحقق من متطلباتها مباشرةً، أو انتقل مباشرة إلى عناصر التحكم فيها.</string>
     <string name="settings_walkthrough_body">أعد فتح دليل الإعداد للأذونات والإقران ومستويات الطاقة.</string>
     <string name="desk_customize">تخصيص</string>
@@ -1485,7 +1477,6 @@
     <string name="device_name_in_profile">%1$s (%2$s)</string>
     <string name="profile_work">العمل</string>
     <string name="profile_other">ملف شخصي ثانٍ</string>
-    <string name="relay_settings_title">خوادم ترحيل Iroh</string>
     <string name="relay_waiting">في انتظار خدمة الاتصال…</string>
     <string name="relay_away_hint">فعّل الاتصال عبر بيانات الجوال لاستخدام خوادم الترحيل المفعّلة.</string>
     <string name="relay_selection_hint">تتحكم المفاتيح في الخوادم التي يمكن لـ iroh اختيارها كخادم ترحيل أساسي لهذا الجهاز.</string>

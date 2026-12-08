@@ -66,7 +66,6 @@
     <string name="settings_language">Language</string>
     <string name="settings_dynamic_color">Colors from wallpaper</string>
     <string name="settings_dynamic_color_hint">Use your wallpaper\'s colors.</string>
-    <string name="settings_devices">PCs</string>
     <string name="settings_about">About</string>
     <string name="settings_notifications">Notifications</string>
     <string name="notifications_title">Show notifications on your PC</string>
@@ -90,7 +89,6 @@
     <string name="action_send_folder">Send a folder</string>
     <string name="input_service_label">NectarLink: control from your PC</string>
     <string name="input_service_description">Lets your PC\'s mouse and keyboard tap, swipe and type on this phone while you share its screen with a paired PC. It reads nothing else.</string>
-    <string name="settings_control">Control from your PC</string>
     <string name="control_title">Use your PC\'s mouse and keyboard</string>
     <string name="control_off">Tap, swipe and type from your PC while it shows this screen. Turn on NectarLink in Accessibility.</string>
     <string name="control_harmony_blocked">Not available on HarmonyOS. HarmonyOS doesn\'t let Android apps control the screen.</string>
@@ -163,14 +161,12 @@
     <string name="app_windows_text">Shown on %1$s. They run here, beside what\'s on your screen.</string>
     <string name="app_window_locked">The phone is locked. Unlock it, then open the app again.</string>
     <string name="action_close_all">Close all</string>
-    <string name="settings_calls_and_contacts">Calls, contacts and messages</string>
     <string name="sms_title">Text from your PC</string>
     <string name="sms_off">Read and send texts from your PC. Needs access to messages and contacts.</string>
     <string name="calls_title">Calls on your PC</string>
     <string name="calls_off">See who\'s calling and start or answer calls from your PC. Audio stays on the phone. Needs access to calls, call history and contacts.</string>
     <string name="contacts_title">Contacts on your PC</string>
     <string name="contacts_off">Search contacts and call or text from your PC. Needs access to contacts.</string>
-    <string name="settings_photos">Photos and videos</string>
     <string name="photos_title">Photos and videos on your PC</string>
     <string name="photos_partial">Only some photos are shared. Allow all to browse your whole gallery on your PC.</string>
     <string name="photos_off">Browse photos and videos on your PC and get new screenshots right away. Needs access to photos and videos.</string>
@@ -242,7 +238,6 @@
     <string name="background_title">Stay reachable in the background</string>
     <string name="background_text">Android is pausing NectarLink to save battery, so your PC can\'t reach it. Let it run in the background.</string>
     <string name="background_on">Allowed to stay connected in the background</string>
-    <string name="settings_background_title">Background &amp; battery</string>
     <string name="settings_run_in_background">Run in the background</string>
     <string name="settings_run_in_background_hint">Keeps this phone reachable from your PC. When off, NectarLink connects only while it\'s open, and the notification goes away.</string>
     <string name="home_background_off_title">Background connection is off</string>
@@ -410,7 +405,6 @@
     <!-- Remote input (touchpad, air mouse, keyboard, voice typing & presentation) -->
     <string name="action_remote_pc">Control PC</string>
     <string name="action_back">Back</string>
-    <string name="settings_remote">Control your PC</string>
     <string name="settings_pc_media_notification">Show PC media in notifications</string>
     <string name="settings_pc_media_notification_hint">Show what\'s playing on your PC in your phone\'s notifications and media controls. Now playing in the app and widgets still work when off.</string>
     <string name="settings_volume_keys_control_pc">Volume buttons control your PC</string>
@@ -697,7 +691,6 @@
     <string name="timeline_yesterday">Yesterday</string>
 
     <!-- Data & storage -->
-    <string name="settings_data_storage_title">Data &amp; storage</string>
     <string name="data_action_clear">Clear</string>
     <string name="data_notifications_title">Notification history</string>
     <string name="data_notifications_subtitle">Mirrored live to paired PCs · not stored on this phone (PCs keep dismissed notifications for up to 24 hours / 300 items)</string>
@@ -1543,7 +1536,6 @@
     <string name="settings_mobile_data_body">Stay connected over LTE/5G or relay when away from Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth when there\'s no network</string>
     <string name="settings_bluetooth_link_body">A PC paired with this phone in Bluetooth settings stays connected without Wi-Fi or data, for notifications, texts, calls and the clipboard</string>
-    <string name="settings_background_clipboard_title">Background clipboard access</string>
     <string name="settings_guide_card_body">Browse every feature, check live requirements, or jump straight to its controls.</string>
     <string name="settings_walkthrough_body">Reopen the setup guide for permissions, pairing, and power levels.</string>
     <string name="desk_customize">Customize</string>
@@ -1634,7 +1626,6 @@
     <string name="device_name_in_profile">%1$s (%2$s)</string>
     <string name="profile_work">Work</string>
     <string name="profile_other">Second profile</string>
-    <string name="relay_settings_title">Iroh relay servers</string>
     <string name="relay_waiting">Waiting for the connection service…</string>
     <string name="relay_away_hint">Turn on Connect over mobile data to use your enabled relays.</string>
     <string name="relay_selection_hint">The switches control which servers iroh can select as a home relay for this device.</string>
