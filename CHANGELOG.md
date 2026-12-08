@@ -667,6 +667,13 @@ change things that need a step from you, and its notes say so.
   [@aihehye](https://github.com/aihehye) for the fix
   ([#1161](https://github.com/thtbee/nectarlink/issues/1161)).
 
+- **The phone keeps its Wi-Fi awake while files move.** A file sent to the phone over Wi-Fi could
+  crawl at 1 to 4 MB/s, with round trips of 100 to 300 ms, the sign of a phone's Wi-Fi in power
+  save. The phone now keeps Wi-Fi out of power save, and itself awake,
+  for as long as a file moves to or from a PC or a LocalSend device, and lets go when the last one
+  ends. A transfer over a USB cable, Bluetooth or mobile data doesn't change anything. Android 14
+  and later allow this only while NectarLink is open on the phone's screen, so a big file goes
+  fastest with the app open.
 - **The app shows only replies from the NectarLink team and from people who sent reports.** A
   report's conversation in the app, and its notification, also showed comments anyone on GitHub left
   on the issue. Someone used that to post a harmful command on reports. Other people's comments now
