@@ -455,6 +455,14 @@ QtObject {
     property bool syncWifiOnly: false
     function testObs() {}
     property int timelineRetentionDays: 30
+    property int chatRetentionDays: 0
+    // What chatNotesOlderThan answers, and the days it was last asked about.
+    property int chatNotesToDelete: 0
+    property int chatNotesAskedDays: -1
+    function chatNotesOlderThan(days) {
+        chatNotesAskedDays = days
+        return chatNotesToDelete
+    }
     property bool trayOneColour: false
     property string typeOtpHotkey: ""
     property bool typeOtpHotkeyOn: false

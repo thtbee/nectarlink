@@ -18,6 +18,24 @@ change things that need a step from you, and its notes say so.
   search. On a tablet, the list and the page sit side by side. Everything keeps its value, and a
   guide's **Show me** or a PC's **Ask on phone** opens the right page and row. **Quit NectarLink**
   is now the last row of **Help and about**.
+- **Pause other apps' accessibility services for banking apps.** Under **Pause for banking apps**,
+  **Choose services** lets you pick accessibility services from other apps that a banking app
+  objects to. NectarLink turns them off while the banking app is open and back on, in the same
+  order, when you leave, and also after a crash or a restart. Screen readers, switch access and
+  other services people rely on are never offered. Off until you pick some. Needs Elevated running,
+  **Run in the background** and Android 12 or later. Not in the Google Play build. Thanks to
+  [@UmarAlMukhtar](https://github.com/UmarAlMukhtar)
+  ([#1236](https://github.com/thtbee/nectarlink/pull/1236)), and to
+  [@jed84](https://github.com/jed84) for asking
+  ([#1187](https://github.com/thtbee/nectarlink/issues/1187)).
+- **Clear a chat, and let old chat notes go on their own.** **Clear chat** at the top of a chat
+  on the PC deletes its notes on this PC. Files you sent each other stay, and the other device
+  keeps its copy. **Delete chat notes after** in **Settings › Storage and privacy** deletes notes
+  older than a day, a week or 30 days, and it's off until you pick one. A shorter period asks
+  first and says how many notes go. Thanks to [@aihehye](https://github.com/aihehye), and to
+  [@jed84](https://github.com/jed84) for asking
+  ([#1235](https://github.com/thtbee/nectarlink/pull/1235),
+  [#1195](https://github.com/thtbee/nectarlink/issues/1195)).
 - **Drop things onto the phone app to send them, and Send to PC from selected text.** In split
   screen or a floating window, drag text, a link, a picture or files from another app onto
   NectarLink's Home or a device's chat, and they go the way a share does: files start right away

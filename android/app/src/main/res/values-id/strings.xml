@@ -1743,6 +1743,12 @@
     <string name="banking_partly_paused">Dijeda sekarang, tetapi Android membiarkan beberapa pengaturan ini tetap aktif, jadi aplikasi perbankan mungkin masih mendeteksinya.</string>
     <string name="banking_not_paused">Android tidak mengizinkan NectarLink mematikan pengaturan ini, jadi aplikasi perbankan masih melihatnya. Matikan Opsi pengembang dan Assist secara manual sebelum membukanya.</string>
     <string name="banking_cant_change">Beberapa aplikasi perbankan juga memeriksa hal yang tidak bisa dimatikan NectarLink, seperti root, Shizuku, atau aplikasi yang dipasang dari luar Play Store.</string>
+    <string name="banking_other_accessibility_title">Jeda layanan aksesibilitas lain</string>
+    <string name="banking_other_accessibility_text">Opsional. Pilih layanan aplikasi yang ingin dijeda saat aplikasi perbankan pilihan terbuka. Pilih hanya layanan yang aman untuk dimatikan. Pembaca layar dan layanan bantu lainnya tetap aktif. Elevated harus berjalan dan Berjalan di latar belakang harus diaktifkan.</string>
+    <string name="banking_other_accessibility_choose">Pilih layanan</string>
+    <string name="banking_other_accessibility_empty">Tidak ada layanan aksesibilitas yang memenuhi syarat dan aktif.</string>
+    <string name="banking_other_accessibility_none">Belum ada yang dipilih, jadi layanan aplikasi lain tetap aktif.</string>
+    <string name="banking_other_accessibility_chosen">Dimatikan saat aplikasi perbankan terbuka, lalu diaktifkan lagi saat keluar:</string>
     <string name="banking_paused_shortcut">Jika %1$s tetap tidak mau dibuka, tambahkan pintasannya di NectarLink pada Jeda untuk aplikasi perbankan, lalu buka dari situ.</string>
     <string name="banking_channel">Jeda untuk aplikasi perbankan</string>
     <string name="banking_paused_title">Dijeda untuk aplikasi perbankan</string>

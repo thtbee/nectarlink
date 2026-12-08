@@ -60,6 +60,8 @@ The chat between two devices shows the files, photos and recordings they sent ea
 
 A long press on the phone, or the buttons beside a file on the PC, still offers Open, Show in folder or Share, and Remove from chat.
 
+**Clear chat** in the PC's title bar deletes the chat's notes on this PC. Files stay, and the other device keeps its copy. To let old notes go on their own, pick a period under **Delete chat notes after** in **Settings › Storage and privacy**.
+
 ### Browsing the Phone's Files in NectarLink
 
 The **Photos** page has a **Files** view of the phone's storage, on Windows, Linux and macOS alike:

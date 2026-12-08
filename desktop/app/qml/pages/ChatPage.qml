@@ -27,11 +27,18 @@ Item {
     readonly property int maxChars: 8192
     readonly property int typedChars: Array.from(input.text).length
     readonly property bool tooLong: typedChars > maxChars
+    // The title bar's Clear chat (#1195): only with notes to clear.
+    readonly property bool canClearChat: ChatModel.hasNotes
+    function askClearChat() {
+        clearChatSheet.open()
+        cancelClearChat.forceActiveFocus()
+    }
 
     // In front: a note that comes in needs no notification.
     readonly property bool inFront: active && Window.window !== null && Window.window.visible && Window.window.active
     onInFrontChanged: ChatModel.setInFront(inFront)
     onDeviceIdChanged: {
+        clearChatSheet.close()
         pictureViewer.close()
         stopEditing()
         input.text = ""
@@ -535,6 +542,53 @@ Item {
                 role: "headline"
                 color: Theme.primaryContainerContent
                 text: qsTr("Drop to send to %1").arg(page.name)
+            }
+        }
+    }
+
+    // Clearing the chat: its notes go from this PC only.
+    Sheet {
+        id: clearChatSheet
+        cardWidth: 400
+        onOpenedChanged: if (!opened) input.forceActiveFocus()
+        Column {
+            width: parent.width
+            spacing: 18
+            Txt {
+                width: parent.width
+                role: "headline"
+                wrapMode: Text.WordWrap
+                text: qsTr("Clear chat with %1?").arg(page.name)
+            }
+            Txt {
+                width: parent.width
+                role: "body"
+                muted: true
+                wrapMode: Text.WordWrap
+                text: qsTr("Deletes the notes on this PC. Files you sent each other stay, and %1 keeps its copy.").arg(page.name)
+            }
+            Row {
+                anchors.right: parent.right
+                spacing: 8
+                Button {
+                    id: cancelClearChat
+                    variant: "text"
+                    text: qsTr("Cancel")
+                    KeyNavigation.tab: confirmClearChat
+                    KeyNavigation.backtab: confirmClearChat
+                    onClicked: clearChatSheet.close()
+                }
+                Button {
+                    id: confirmClearChat
+                    iconPath: Icons.trash
+                    text: qsTr("Clear chat")
+                    onClicked: {
+                        if (ChatModel.clearNotes()) {
+                            page.stopEditing()
+                            clearChatSheet.close()
+                        }
+                    }
+                }
             }
         }
     }

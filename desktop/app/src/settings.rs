@@ -1801,6 +1801,8 @@ pub struct Settings {
     /// Days to keep timeline entries before auto-purging (`0` = keep up to max entries).
     #[serde(alias = "timeline_retention_days")]
     pub timeline_retention_days: u32,
+    /// Days to keep chat notes before auto-purging (`0` disables this age limit).
+    pub chat_retention_days: u32,
     /// Global hotkey to trigger "Take photo with phone" (e.g. `"Ctrl+Alt+C"`, or `""` to disable).
     #[serde(alias = "continuity_photo_hotkey")]
     pub continuity_photo_hotkey: String,
@@ -2179,6 +2181,7 @@ impl Default for Settings {
             phone_mic_gain: crate::phone_mic::DEFAULT_GAIN,
             call_mic: None,
             timeline_retention_days: 90,
+            chat_retention_days: 0,
             continuity_photo_hotkey: "Ctrl+Alt+C".into(),
             continuity_scan_hotkey: "Ctrl+Alt+D".into(),
             command_palette_hotkey: "Ctrl+Alt+Space".into(),
@@ -2822,6 +2825,7 @@ mod tests {
             phone_mic_gain: 250,
             call_mic: Some("{0.0.1.00000000}.{headset}".into()),
             timeline_retention_days: 30,
+            chat_retention_days: 7,
             continuity_photo_hotkey: "Ctrl+Alt+P".into(),
             continuity_scan_hotkey: "Ctrl+Alt+S".into(),
             command_palette_hotkey: "Ctrl+Shift+Space".into(),

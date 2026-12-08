@@ -154,6 +154,7 @@ android {
             buildConfigField("String", "STORE_PAGE", "\"\"")
             buildConfigField("boolean", "SERVICES_ADDON", "true")
             buildConfigField("boolean", "BANKING_PAUSE", "true")
+            buildConfigField("boolean", "BANKING_PAUSE_OTHER_ACCESSIBILITY", "true")
             buildConfigField("boolean", "DAILY_COUNT_DEFAULT", "true")
             proguardFiles("proguard-services.pro")
             signingConfig = if (keystore != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
@@ -166,6 +167,7 @@ android {
             // Nectarlink Services is a separate app: the Play build doesn't look for it.
             buildConfigField("boolean", "SERVICES_ADDON", "false")
             buildConfigField("boolean", "BANKING_PAUSE", playBankingPause.toString())
+            buildConfigField("boolean", "BANKING_PAUSE_OTHER_ACCESSIBILITY", "false")
             buildConfigField("boolean", "DAILY_COUNT_DEFAULT", "true")
             signingConfig = if (playUploadKeystore != null) signingConfigs.getByName("playUpload") else null
         }
@@ -176,6 +178,7 @@ android {
             buildConfigField("String", "STORE_PAGE", "\"https://f-droid.org/packages/app.nectarlink/\"")
             buildConfigField("boolean", "SERVICES_ADDON", "true")
             buildConfigField("boolean", "BANKING_PAUSE", "true")
+            buildConfigField("boolean", "BANKING_PAUSE_OTHER_ACCESSIBILITY", "true")
             // F-Droid users expect nothing sent unasked: the daily count starts off there.
             buildConfigField("boolean", "DAILY_COUNT_DEFAULT", "false")
             proguardFiles("proguard-services.pro")

@@ -6068,6 +6068,42 @@ impl Node {
         Ok(())
     }
 
+    /// Whether the local chat with this device contains any notes.
+    pub fn has_chat_notes(&self, peer: DeviceId) -> Result<bool> {
+        self.shared.store.has_chat_notes(&peer)
+    }
+
+    /// Clears local notes in the chat with this device.
+    pub fn clear_chat_notes(&self, peer: DeviceId) -> Result<()> {
+        if self.shared.store.clear_chat_notes(&peer)? > 0 {
+            self.shared.emit(NodeEvent::TimelineChanged);
+        }
+        Ok(())
+    }
+
+    /// Sets the local age limit for chat notes and immediately applies it.
+    /// Zero disables this limit.
+    pub fn set_chat_retention_days(&self, days: u32) -> Result<()> {
+        if self.shared.store.set_chat_retention_days(days, crate::now_unix())? > 0 {
+            self.shared.emit(NodeEvent::TimelineChanged);
+        }
+        Ok(())
+    }
+
+    /// Expires local notes even when no new timeline entry is recorded.
+    pub fn purge_chat_notes(&self) -> Result<()> {
+        if self.shared.store.purge_chat_notes(crate::now_unix())? > 0 {
+            self.shared.emit(NodeEvent::TimelineChanged);
+        }
+        Ok(())
+    }
+
+    /// How many chat notes keeping them `days` days would delete now, in
+    /// every chat on this device. Zero for `0` (no age limit).
+    pub fn chat_notes_older_than(&self, days: u32) -> Result<u64> {
+        self.shared.store.count_chat_notes_older_than(days, crate::now_unix())
+    }
+
     // ---- Timeline ----
 
     /// Returns the current retention policy for the local timeline.
