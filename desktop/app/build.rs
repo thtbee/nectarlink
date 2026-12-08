@@ -753,6 +753,7 @@ fn main() {
     }
     println!("cargo:rerun-if-changed=cpp/app_helpers.h");
     println!("cargo:rerun-if-changed=cpp/app_helpers.cpp");
+    println!("cargo:rerun-if-changed=cpp/frame_stats.h");
     println!("cargo:rerun-if-changed=cpp/input_region.h");
     println!("cargo:rerun-if-changed=cpp/input_region.cpp");
     println!("cargo:rerun-if-changed=cpp/native_window.h");

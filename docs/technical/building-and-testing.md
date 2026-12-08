@@ -188,6 +188,11 @@ cargo test -p nectarlink-ffi
 cargo test -p nectarlink-desktop -p nectarlink-vcam
 ```
 
+### Frame Times
+
+To measure how smoothly the desktop app draws before and after a change, see
+[Measuring Smoothness](measuring-smoothness.md).
+
 ### Android Lint and Unit Tests
 
 ```powershell
