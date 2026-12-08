@@ -212,9 +212,12 @@
 
         <!-- Sending text to the PC: shared from other apps, or the clipboard
              (from the tile and the connection notification). No screen of
-             its own. -->
+             its own. It stays while shared files open, so turning the phone
+             or resizing split screen then mustn't start it again: that
+             would send the files twice. -->
         <activity
             android:name=".clipboard.SendActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
             android:exported="true"
             android:excludeFromRecents="true"
             android:label="@string/clip_share_label"

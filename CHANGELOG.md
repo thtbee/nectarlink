@@ -721,6 +721,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Sharing several pictures or files to the PC sends all of them.** The share screen closed
+  while the files were still opening, and Android took back NectarLink's access to the rest with
+  it, so a share of three pictures could arrive as two. It now waits until they're open. Thanks
+  to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
 - **The phone app no longer crashes drawing the air mouse pad when it's very small.** In split screen or on the first layout, its aim dot was kept in an empty range, which threw. Thanks to whoever sent the report ([#1244](https://github.com/thtbee/nectarlink/issues/1244)).
 - **Elevated through Shizuku keeps running when Android closes the phone app in the background.**
   Shizuku ended the helper along with NectarLink, and the app Android started again couldn't start
