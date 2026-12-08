@@ -16,10 +16,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,8 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,7 +38,7 @@ import app.nectarlink.android.notifications.BatteryLimits
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.nectarSwitchColors
 
-/** Settings › Background & battery › Battery limit alerts (#1219). */
+/** Settings › Battery and background › Battery limit alerts (#1219), a page of its own. */
 @Composable
 internal fun BatteryLimitsSetting() {
     val context = LocalContext.current
@@ -66,6 +63,7 @@ internal fun BatteryLimitsControls(limits: BatteryLimits, onChange: (BatteryLimi
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         LimitSwitchRow(
+            key = "lim.on",
             title = stringResource(R.string.battery_limits_title),
             hint = stringResource(R.string.battery_limits_hint),
             checked = limits.enabled,
@@ -91,6 +89,7 @@ internal fun BatteryLimitsControls(limits: BatteryLimits, onChange: (BatteryLimi
                     )
                 }
                 LimitSwitchRow(
+                    key = SettingRow.LIMIT_UPPER.key,
                     title = stringResource(R.string.battery_limits_upper),
                     checked = limits.upperOn,
                     onChecked = { onChange(limits.copy(upperOn = it)) },
@@ -102,6 +101,7 @@ internal fun BatteryLimitsControls(limits: BatteryLimits, onChange: (BatteryLimi
                     onSelect = { onChange(limits.copy(upper = it)) },
                 )
                 LimitSwitchRow(
+                    key = SettingRow.LIMIT_LOWER.key,
                     title = stringResource(R.string.battery_limits_lower),
                     checked = limits.lowerOn,
                     onChecked = { onChange(limits.copy(lowerOn = it)) },
@@ -113,12 +113,14 @@ internal fun BatteryLimitsControls(limits: BatteryLimits, onChange: (BatteryLimi
                     onSelect = { onChange(limits.copy(lower = it)) },
                 )
                 LimitSwitchRow(
+                    key = SettingRow.LIMIT_SILENT.key,
                     title = stringResource(R.string.battery_limits_silent),
                     hint = stringResource(R.string.battery_limits_silent_hint),
                     checked = limits.silentAtNight,
                     onChecked = { onChange(limits.copy(silentAtNight = it)) },
                 )
                 LimitSwitchRow(
+                    key = SettingRow.LIMIT_PC.key,
                     title = stringResource(R.string.battery_limits_pc),
                     hint = stringResource(R.string.battery_limits_pc_hint),
                     checked = limits.alertPc,
@@ -129,46 +131,39 @@ internal fun BatteryLimitsControls(limits: BatteryLimits, onChange: (BatteryLimi
     }
 }
 
+/** One alert's switch: the whole row toggles it, for touch and for TalkBack. */
 @Composable
-private fun LimitSwitchRow(title: String, checked: Boolean, onChecked: (Boolean) -> Unit, hint: String? = null) {
+private fun LimitSwitchRow(key: String, title: String, checked: Boolean, onChecked: (Boolean) -> Unit, hint: String? = null) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .settingsRow(key)
+            .heightIn(min = 56.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChecked),
     ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(title, style = MaterialTheme.typography.bodyLarge)
             if (hint != null) {
                 Text(
                     hint,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        Switch(
-            checked = checked,
-            onCheckedChange = onChecked,
-            colors = nectarSwitchColors(),
-            modifier = Modifier.semantics { contentDescription = title },
-        )
+        Switch(checked = checked, onCheckedChange = null, colors = nectarSwitchColors())
     }
 }
 
-/** A row of levels ("80%"), each a full 48 dp target. */
+/** The levels ("80%") as chips that wrap rather than squeeze, each a full 48 dp target. */
 @Composable
 private fun LevelChoice(levels: List<Int>, selected: Int, enabled: Boolean, onSelect: (Int) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        levels.forEachIndexed { index, level ->
-            SegmentedButton(
-                selected = level == selected,
-                onClick = { onSelect(level) },
-                enabled = enabled,
-                shape = SegmentedButtonDefaults.itemShape(index, levels.size),
-                icon = {},
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.battery_limits_level, level), maxLines = 1, softWrap = false)
-            }
-        }
-    }
+    ChoiceChips(
+        options = levels.map { it.toString() to stringResource(R.string.battery_limits_level, it) },
+        selected = selected.toString(),
+        enabled = enabled,
+        contentLabel = stringResource(R.string.battery_limits_title),
+        onSelect = { value -> value.toIntOrNull()?.let(onSelect) },
+    )
 }

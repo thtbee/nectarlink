@@ -60,14 +60,12 @@
     <string name="settings_theme">Design</string>
     <string name="settings_mode">Modus</string>
     <string name="settings_language">Sprache</string>
-    <string name="settings_language_more">Mehr</string>
     <string name="settings_dynamic_color">Farben aus Hintergrundbild</string>
     <string name="settings_dynamic_color_hint">Farben deines Hintergrundbilds verwenden.</string>
     <string name="settings_devices">PCs</string>
     <string name="settings_about">Info</string>
     <string name="settings_notifications">Benachrichtigungen</string>
     <string name="notifications_title">Benachrichtigungen auf deinem PC anzeigen</string>
-    <string name="notifications_on">Ein: Benachrichtigungen erscheinen auf deinen gekoppelten PCs, wo du darauf antworten und sie verwerfen kannst.</string>
     <string name="notifications_off">NectarLink benötigt Benachrichtigungszugriff, um die Benachrichtigungen dieses Geräts auf deinem PC anzuzeigen.</string>
     <string name="notifications_restricted">Schalter ausgegraut? Öffne „App-Info“, tippe auf ⋮, wähle „Eingeschränkte Einstellungen zulassen“ und versuche es erneut.</string>
     <string name="action_allow">Erlauben</string>
@@ -90,15 +88,12 @@
     <string name="input_service_description">Ermöglicht es Maus und Tastatur deines PCs, auf diesem Gerät zu tippen, zu wischen und zu schreiben, während du den Bildschirm mit einem gekoppelten PC teilst. Es werden keine anderen Inhalte gelesen.</string>
     <string name="settings_control">Steuerung vom PC</string>
     <string name="control_title">Maus und Tastatur deines PCs verwenden</string>
-    <string name="control_on">Ein: Solange dein Bildschirm auf deinem PC angezeigt wird, kannst du von dort aus tippen, wischen und schreiben.</string>
     <string name="control_off">Tippe, wische und schreibe von deinem PC aus, während er diesen Bildschirm anzeigt. Aktiviere NectarLink in den Bedienungshilfen.</string>
     <string name="control_harmony_blocked">Auf HarmonyOS nicht verfügbar. HarmonyOS lässt Android-Apps den Bildschirm nicht steuern.</string>
     <string name="elevated_harmony_unavailable">Braucht das Kabellose Debugging von Android, das HarmonyOS Android-Apps nicht anbietet.</string>
     <string name="dnd_access_title">Bitte nicht stören und Lautlos-Modus</string>
-    <string name="dnd_access_on">Ein: Dein PC kann „Bitte nicht stören“ ein- oder ausschalten und den Klingelton lautlos stellen.</string>
     <string name="dnd_access_off">Erlaube deinem PC, „Bitte nicht stören“ ein- oder auszuschalten und den Klingelton lautlos zu stellen.</string>
     <string name="write_settings_title">Bildschirmhelligkeit</string>
-    <string name="write_settings_on">Ein: Dein PC kann die Bildschirmhelligkeit dieses Geräts anpassen.</string>
     <string name="write_settings_off">Erlaube deinem PC, die Bildschirmhelligkeit dieses Geräts anzupassen.</string>
     <string name="local_network_title">Deinen PC in diesem Netzwerk erreichen</string>
     <string name="local_network_text">Android fragt nach, bevor eine App mit Geräten in deinem Netzwerk kommuniziert. NectarLink benötigt dies, um deinen PC zu erreichen.</string>
@@ -164,17 +159,13 @@
     <string name="action_close_all">Alle schließen</string>
     <string name="settings_calls_and_contacts">Anrufe, Kontakte und Nachrichten</string>
     <string name="sms_title">SMS am PC schreiben</string>
-    <string name="sms_on">Ein: Unterhaltungen erscheinen auf deinem PC, wo du SMS lesen und senden kannst.</string>
     <string name="sms_off">Lies und sende SMS an deinem PC. Benötigt Zugriff auf Nachrichten und Kontakte.</string>
     <string name="calls_title">Anrufe auf deinem PC</string>
-    <string name="calls_on">Ein: Dein PC zeigt eingehende und letzte Anrufe an und kann Anrufe starten oder annehmen.</string>
     <string name="calls_off">Sieh am PC, wer anruft, und starte oder nimm Anrufe an. Der Ton bleibt auf dem Gerät. Benötigt Zugriff auf Telefon, Anrufliste und Kontakte.</string>
     <string name="contacts_title">Kontakte auf deinem PC</string>
-    <string name="contacts_on">Ein: Deine Kontakte stehen in „Anrufe“ und „Nachrichten“ auf deinem PC zur Verfügung.</string>
     <string name="contacts_off">Durchsuche Kontakte und rufe vom PC aus an oder schreibe Nachrichten. Benötigt Zugriff auf Kontakte.</string>
     <string name="settings_photos">Fotos und Videos</string>
     <string name="photos_title">Fotos und Videos auf deinem PC</string>
-    <string name="photos_on">Ein: Deine Fotos, Screenshots und Videos sind auf deinem PC verfügbar.</string>
     <string name="photos_partial">Nur ausgewählte Fotos sind freigegeben. Erlaube alle, um deine gesamte Galerie am PC zu durchsuchen.</string>
     <string name="photos_off">Durchsuche Fotos und Videos auf deinem PC und erhalte neue Screenshots sofort. Benötigt Zugriff auf Fotos und Videos.</string>
     <string name="action_select_photos">Alle erlauben</string>
@@ -430,7 +421,6 @@
     <string name="settings_ring_sound_custom">Spielt %1$s, wenn ein PC dein Smartphone klingeln lässt.</string>
     <string name="settings_ring_sound_unnamed">den gewählten Ton</string>
     <string name="settings_ring_sound_picker">Ton, wenn ein PC dein Smartphone klingeln lässt</string>
-    <string name="action_change">Ändern</string>
     <string name="settings_hide_from_recents">In den letzten Apps ausblenden</string>
     <string name="settings_hide_from_recents_hint">NectarLink erscheint nicht in der Übersicht der letzten Apps und wird beim Leeren nicht versehentlich geschlossen.</string>
     <string name="settings_assist_on_demand">Assist nur, während ein PC das Smartphone nutzt</string>
@@ -639,7 +629,6 @@
 
     <!-- Phone storage in File Explorer -->
     <string name="storage_all_files_title">Zugriff auf alle Dateien</string>
-    <string name="storage_all_files_on">Ein: Von dir autorisierte PCs können die Dateien dieses Geräts im Datei-Explorer durchsuchen, öffnen und kopieren.</string>
     <string name="storage_all_files_off">Durchsuche die Ordner dieses Geräts im Datei-Explorer auf deinem PC. Benötigt „Zugriff auf alle Dateien“ oder wähle unten bestimmte Ordner aus.</string>
     <string name="storage_saf_title">Nur ausgewählte Ordner</string>
     <string name="storage_saf_hint">Teile nur die Ordner, die du auswählst.</string>
@@ -700,10 +689,6 @@
     <string name="timeline_action_load_more">Mehr laden</string>
     <string name="timeline_today">Heute</string>
     <string name="timeline_yesterday">Gestern</string>
-    <string name="timeline_retention_30d">30 T.</string>
-    <string name="timeline_retention_90d">90 T.</string>
-    <string name="timeline_retention_1y">1 J.</string>
-    <string name="timeline_retention_all">Alle</string>
 
     <!-- Data & storage -->
     <string name="settings_data_storage_title">Daten &amp; Speicher</string>
@@ -1545,8 +1530,6 @@
     <string name="home_section_transfer">Schnellübertragung &amp; Zwischenablage</string>
     <string name="home_section_system">System &amp; Energie</string>
     <string name="home_section_sound">Ton &amp; Medien</string>
-    <string name="settings_category_devices">Geräte</string>
-    <string name="settings_category_features">Funktionen &amp; Daten</string>
     <string name="settings_usb_only_title">Nur USB</string>
     <string name="settings_usb_only_body">Nur über ein USB-Kabel mit PCs verbinden: kein WLAN, keine mobilen Daten, keine lokale Erkennung</string>
     <string name="usb_only_tile_label">Nur USB</string>
@@ -1613,8 +1596,6 @@
     <string name="queue_kind_camera_request">Kameraanfrage</string>
 
     <string name="settings_theme_artwork_body">App- &amp; Glasfarben an das aktuelle Mediencover anpassen</string>
-    <string name="settings_wireless_debugging_active">Elevated ist aktiv · Zwischenablage wird automatisch synchronisiert</string>
-    <string name="settings_wireless_debugging_hint">Richte Elevated ein (Kabelloses Debugging, Shizuku oder Root), damit die Zwischenablage im Hintergrund synchronisiert wird, oder nutze „Zwischenablage senden“ in der Benachrichtigung</string>
 
     <!-- Pause for banking apps -->
     <string name="banking_title">Für Banking-Apps pausieren</string>
@@ -1669,7 +1650,6 @@
     <string name="relay_unreachable">Nicht erreichbar</string>
     <string name="relay_address">Adresse des eigenen Relays</string>
     <string name="relay_add">Relay hinzufügen</string>
-    <string name="relay_enable">%1$s aktivieren</string>
     <string name="relay_invalid_address">Gib eine HTTP- oder HTTPS-Adresse für das Relay ein. Zugangsdaten, Pfade und Abfrageparameter sind unzulässig.</string>
     <string name="relay_duplicate">Dieses Relay steht bereits in der Liste.</string>
     <string name="relay_limit">Die Liste kann bis zu 16 eigene Relays enthalten.</string>
@@ -1859,7 +1839,6 @@
     <string name="peer_control">Steuern</string>
     <string name="remote_unsupported_device_text">Schalte Elevated auf %1$s ein, um es von diesem Telefon aus zu steuern.</string>
     <string name="settings_own_name">Name dieses Telefons</string>
-    <string name="settings_own_name_change">Ändern</string>
     <string name="settings_own_name_hint">So erscheint dieses Telefon auf deinen PCs. Leer lassen, um %1$s zu verwenden.</string>
     <string name="action_chat">Chat</string>
     <string name="channel_chat">Chat</string>
@@ -1911,7 +1890,6 @@
     <string name="settings_received_folder_downloads">Android-Downloads</string>
     <string name="settings_received_folder_hint">Die App, die „Im Ordner anzeigen“ öffnet, in der Benachrichtigung einer empfangenen Datei oder in Timeline.</string>
     <string name="settings_received_folder_none">Keine andere App auf diesem Smartphone kann einen Ordner anzeigen.</string>
-    <string name="app_menu">Weitere Optionen</string>
     <string name="app_quit">NectarLink beenden</string>
     <string name="app_quit_confirm_title">Möchtest du NectarLink beenden?</string>
     <string name="app_quit_confirm_text">Deine PCs bekommen keine Anrufe, Nachrichten oder Benachrichtigungen von diesem Gerät, bis du NectarLink wieder öffnest.</string>
@@ -2086,4 +2064,125 @@
     <string name="report_failed_play">Der Bericht konnte nicht gesendet werden. Versuche es später noch einmal.</string>
     <string name="elevated_steps_play">1. Entwickleroptionen aktivieren: Tippe in „Einstellungen › Über das Telefon“ 7-mal auf „Build-Nummer“.\n2. Aktiviere in den Entwickleroptionen „Kabelloses Debugging“ (im WLAN), öffne es und tippe auf „Gerät mit Kopplungscode koppeln“.\n3. Gib den 6-stelligen Code in die Benachrichtigung von NectarLink ein, ohne den Code-Dialog zu schließen.</string>
     <string name="report_copied_play">Der Bericht ist kopiert.</string>
+    <string name="settings_section_power">Leistung und Berechtigungen</string>
+    <string name="settings_section_calls">Anrufe und Nachrichten</string>
+    <string name="settings_section_files">Dateien und Fotos</string>
+    <string name="settings_section_screen">Bildschirm und Steuerung</string>
+    <string name="settings_section_sound">Ton und Medien</string>
+    <string name="settings_section_connection">Verbindung</string>
+    <string name="settings_section_battery">Akku und Hintergrund</string>
+    <string name="settings_section_storage">Speicher und Datenschutz</string>
+    <string name="settings_section_help">Hilfe und Info</string>
+    <string name="settings_group_devices">Deine Geräte</string>
+    <string name="settings_group_phone">Dieses Telefon</string>
+    <string name="settings_group_app">App</string>
+    <string name="settings_pair_device">Gerät koppeln</string>
+    <string name="settings_no_devices_title">Noch keine Geräte gekoppelt</string>
+    <string name="settings_no_devices_body">Kopple deinen PC, um die Benachrichtigungen, Nachrichten und Dateien dieses Telefons dort zu sehen.</string>
+    <string name="settings_needs_none">%1$s auf diesem Telefon. Alles ist erlaubt.</string>
+    <string name="needs_notifications_title">Benachrichtigungen kommen nicht auf deinem PC an</string>
+    <string name="needs_notifications_body">Benachrichtigungszugriff ist aus</string>
+    <string name="needs_background_title">Android pausiert NectarLink</string>
+    <string name="needs_background_body">Deine PCs erreichen es im Hintergrund nicht</string>
+    <string name="needs_elevated_title">Elevated wurde beendet</string>
+    <string name="needs_elevated_body">Es muss neu gestartet werden</string>
+    <string name="needs_sms_title">Nachrichten kommen nicht auf deinem PC an</string>
+    <string name="needs_sms_body">Die SMS-Berechtigung ist aus</string>
+    <string name="needs_calls_title">Anrufe erscheinen nicht auf deinem PC</string>
+    <string name="needs_calls_body">Die Telefon-Berechtigung ist aus</string>
+    <string name="needs_contacts_title">Dein PC zeigt Nummern statt Namen</string>
+    <string name="needs_contacts_body">Die Kontakte-Berechtigung ist aus</string>
+    <string name="needs_photos_title">Fotos erscheinen nicht auf deinem PC</string>
+    <string name="needs_photos_body">Die Berechtigung für Fotos und Videos ist aus</string>
+    <string name="settings_power_level">Leistungsstufe</string>
+    <string name="settings_power_always_on">Immer an</string>
+    <string name="settings_state_off">Aus</string>
+    <string name="settings_sum_on">An</string>
+    <string name="settings_elevated_state_none">Nicht eingerichtet</string>
+    <string name="settings_elevated_state_waiting">Wartet</string>
+    <string name="settings_elevated_state_starting">Startet</string>
+    <string name="settings_elevated_state_stopped">Beendet</string>
+    <string name="settings_elevated_by_system">An über das System-Add-on dieses Telefons.</string>
+    <string name="settings_android_permissions">Android-Berechtigungen</string>
+    <string name="settings_perm_overlay">Über anderen Apps einblenden</string>
+    <string name="settings_allowed">Erlaubt</string>
+    <string name="settings_none">Keine</string>
+    <string name="banking_row_hint">Schaltet Debugging und Assist aus, solange sie geöffnet sind.</string>
+    <string name="settings_needs_elevated">Braucht Elevated</string>
+    <string name="settings_needs_assist">Braucht Assist</string>
+    <string name="settings_needs_photos">Braucht Fotos</string>
+    <string name="settings_background_sync">Synchronisierung im Hintergrund</string>
+    <string name="settings_background_sync_on">Was du kopierst, geht von selbst an deine PCs.</string>
+    <string name="settings_background_sync_off">Ohne sie sendest du über die Benachrichtigung oder die Karte auf dem Startbildschirm.</string>
+    <string name="settings_background_sync_with_elevated">An mit Elevated</string>
+    <string name="settings_in_storage">Unter Speicher und Datenschutz</string>
+    <string name="settings_xref_away">Ausblenden, wenn du weg bist</string>
+    <string name="settings_xref_clipboard">Teilen und annehmen</string>
+    <string name="settings_xref_files">Dieses Telefon von dort durchsuchen</string>
+    <string name="settings_xref_screen">Bildschirmfreigabe und Steuerung</string>
+    <string name="settings_group_received">Von deinen PCs empfangen</string>
+    <string name="settings_group_nearby">In der Nähe</string>
+    <string name="settings_group_pc_screen">Der Bildschirm deines PCs auf diesem Telefon</string>
+    <string name="settings_group_phone_from_pc">Dieses Telefon vom PC aus</string>
+    <string name="settings_group_ways">Verbindungswege</string>
+    <string name="settings_group_looking">Nach deinen PCs suchen</string>
+    <string name="settings_group_charging">Laden</string>
+    <string name="settings_group_history">Verlauf</string>
+    <string name="settings_group_caches">Caches</string>
+    <string name="settings_group_privacy">Datenschutz</string>
+    <string name="settings_group_updates">Updates</string>
+    <string name="settings_keep_30_days">30 Tage</string>
+    <string name="settings_keep_90_days">90 Tage</string>
+    <string name="settings_keep_1_year">1 Jahr</string>
+    <string name="settings_keep_always">Immer</string>
+    <string name="settings_color_swatches">Farbe</string>
+    <string name="settings_relay_servers">Relay-Server</string>
+    <string name="settings_relay_hint">Für mobile Daten, wenn du nicht im WLAN bist.</string>
+    <string name="settings_away_page_title">Wenn du weg bist</string>
+    <string name="settings_away_intro">Für %1$s. Das Telefon erkennt, wann du in der Nähe bist, und hält diese Grenzen ein.</string>
+    <string name="settings_device_intro">Was %1$s auf diesem Telefon darf.</string>
+    <string name="settings_device_files">Dateien</string>
+    <string name="settings_device_mic_camera">Mikrofon und Kamera</string>
+    <string name="settings_device_clipboard_links">Zwischenablage und Links</string>
+    <string name="settings_device_unlock">Entsperren</string>
+    <string name="settings_unpair_hint">%1$s auf diesem Telefon vergessen.</string>
+    <string name="settings_quit_hint">Beendet es, bis du es wieder öffnest.</string>
+    <string name="settings_updates_from_play">Updates kommen über Google Play.</string>
+    <string name="settings_updates_from_fdroid">Updates kommen über F-Droid.</string>
+    <string name="settings_search_try">Versuch \"Fingerabdruck\", \"Akku\", \"Dunkel\" oder den Namen eines Geräts.</string>
+    <string name="settings_search_clear">Suche löschen</string>
+    <string name="settings_sum_all_allowed">Alles erlaubt</string>
+    <string name="settings_sum_calls_allowed">Anrufe, Kontakte und Nachrichten erlaubt</string>
+    <string name="settings_sum_clip_background">Synchronisiert im Hintergrund</string>
+    <string name="settings_sum_clip_by_hand">Senden von Hand · Hintergrund braucht Elevated</string>
+    <string name="settings_sum_localsend_on">LocalSend an</string>
+    <string name="settings_sum_received_downloads">Empfangene Dateien in Downloads</string>
+    <string name="settings_sum_received_in">Empfangene Dateien in %1$s</string>
+    <string name="settings_sum_touchpad">Touchpad %1$.1f×</string>
+    <string name="settings_sum_pc_media">PC-Medien in Benachrichtigungen</string>
+    <string name="settings_sum_buffer">Puffer %1$s</string>
+    <string name="settings_sum_wifi">WLAN</string>
+    <string name="settings_sum_wifi_and_data">WLAN und mobile Daten</string>
+    <string name="settings_sum_bluetooth">Bluetooth</string>
+    <string name="settings_sum_runs_in_background">Läuft im Hintergrund</string>
+    <string name="settings_sum_only_while_open">Verbindet sich nur, wenn geöffnet</string>
+    <string name="settings_sum_unplug_at">Abstecken bei %1$d %%</string>
+    <string name="settings_sum_timeline">Timeline: %1$s</string>
+    <string name="settings_sum_daily_count">Tägliche Zählung an</string>
+    <plurals name="settings_needs_you">
+        <item quantity="one">%1$d Sache braucht dich</item>
+        <item quantity="other">%1$d Sachen brauchen dich</item>
+    </plurals>
+    <plurals name="settings_needs_more">
+        <item quantity="one">Und %1$d weitere</item>
+        <item quantity="other">Und %1$d weitere</item>
+    </plurals>
+    <plurals name="settings_sum_off">
+        <item quantity="one">%1$d aus</item>
+        <item quantity="other">%1$d aus</item>
+    </plurals>
+    <plurals name="settings_limits_on">
+        <item quantity="one">%1$d an</item>
+        <item quantity="other">%1$d an</item>
+    </plurals>
 </resources>

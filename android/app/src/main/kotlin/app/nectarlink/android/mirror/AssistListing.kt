@@ -89,7 +89,7 @@ object AssistListing {
     fun isAlwaysListed(context: Context): Boolean = prefs(context).getBoolean(ALWAYS_LISTED, false)
 
     /**
-     * The switch in Settings › Permissions › Control from your PC: on, Assist
+     * The switch in Settings › Power and permissions: on, Assist
      * stays in Android's Accessibility list while it's off, so it can be
      * turned on from there at any time, and banking apps see it installed.
      */

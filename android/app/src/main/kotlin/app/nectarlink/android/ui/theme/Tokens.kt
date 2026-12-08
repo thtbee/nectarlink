@@ -309,6 +309,9 @@ object Tokens {
 
     val warningLight = Color(0xFF7D5200)
     val warningDark = Color(0xFFF2C14E)
+    /** Graphite's warning ink on paper and on slate (themes.graphite in tokens.json). */
+    val graphitePaperWarning = Color(0xFF705516)
+    val graphiteSlateWarning = Color(0xFFE2C47A)
     val errorLight = Color(0xFFBA1A1A)
     val errorDark = Color(0xFFFFB4AB)
 }

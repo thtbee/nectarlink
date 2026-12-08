@@ -1,68 +1,125 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.settings
 
-import app.nectarlink.android.BuildConfig
-import app.nectarlink.android.R
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Settings search (#522): every row, by its words, landing on the row itself. */
 class SettingsSearchTest {
-    private val entries = listOf(
-        SettingsSearchEntry("clipboard", 1),
-        SettingsSearchEntry("clipboard", 2),
-        SettingsSearchEntry("remote", 3),
-        SettingsSearchEntry("control", 4),
-        SettingsSearchEntry("control", 5),
-    )
-    private val labels = mapOf(
-        1 to "Clipboard",
-        2 to "Sync copied passwords",
-        3 to "Volume buttons control your PC",
-        4 to "Control from your PC",
-        5 to "Clipboard",
-    )
-    private val sections = mapOf("clipboard" to "Clipboard", "remote" to "Remote", "control" to "Control your PC")
 
-    private fun search(query: String) =
-        searchSettings(query, entries, { sections[it].orEmpty() }, { labels.getValue(it) }).map { it.title }
+    private fun search(query: String, context: RowContext = GITHUB, devices: List<SettingsDevice> = BOTH) =
+        searchRows(query, context, devices, English::label)
 
     @Test
-    fun findsByEveryWordInTitleOrSectionAnyCase() {
-        assertEquals(listOf(2), search("PASSWORDS"))
-        // 5 is in the "Control your PC" section, so the section name finds it too.
-        assertEquals(listOf(3, 4, 5), search("control pc"))
-        // A section's name finds what's in it; a title shows once.
-        assertEquals(listOf(1, 2), search("clipboard"))
-        assertTrue(search("   ").isEmpty())
-        assertTrue(search("bluetooth").isEmpty())
-    }
-
-    @Test
-    fun everySectionHasAPlaceInItsCategory() {
-        SETTINGS_SEARCH_INDEX.map { it.section }.toSet().forEach { section ->
-            val (category, index) = settingsSectionPlace(section)
-            assertTrue(section, category != "all" && index > 0)
+    fun everyRowIsFoundByItsTitleInEveryBuild() {
+        for (context in listOf(GITHUB, PLAY, FDROID)) {
+            for (row in SettingRow.entries.filter { context.allows(it.gate) }) {
+                val hits = search(English.label(row.title), context).filter { it.row == row }
+                val expected = when (val place = row.place) {
+                    is RowPlace.OnDevice -> BOTH.count {
+                        when (place.kind) {
+                            DeviceKinds.ANY -> true
+                            DeviceKinds.PC -> it.isPc
+                            DeviceKinds.PEER -> !it.isPc
+                        }
+                    }
+                    is RowPlace.OnDeviceSub -> BOTH.count { it.isPc }
+                    else -> 1
+                }
+                assertEquals("${row.key} in $context", expected, hits.size)
+            }
         }
     }
 
     @Test
-    fun findsTheRowsItUsedToMiss() {
-        val titles = SETTINGS_SEARCH_INDEX.map { it.title }.toSet()
+    fun aResultLandsOnItsOwnRowAndPage() {
+        val usb = search("usb only").single { it.row == SettingRow.USB_ONLY }
+        assertEquals(SettingsLink(SettingsPage.Section(SettingsSection.CONNECTION), "conn.usb"), usb.link)
+        assertEquals("Connection", usb.crumb)
+
+        val unlock = search("fingerprint").single { it.row == SettingRow.DEV_UNLOCK }
+        assertEquals(SettingsLink(SettingsPage.Device("studio"), "dev.unlock"), unlock.link)
+        assertEquals("Studio PC", unlock.crumb)
+
+        val away = search("hide notifications while").single { it.row == SettingRow.AWAY_NOTIFY }
+        assertEquals(SettingsPage.Sub(SettingsSub.AWAY, "studio"), away.link.page)
+        assertEquals("Studio PC › When you're away", away.crumb)
+
+        val silent = search("silent at night").single { it.row == SettingRow.LIMIT_SILENT }
+        assertEquals(SettingsLink(SettingsPage.Sub(SettingsSub.BATTERY_LIMITS), "lim.silent"), silent.link)
+    }
+
+    @Test
+    fun plainWordsFindWhatTheyMean() {
+        assertTrue(search("battery").any { it.row == SettingRow.BATTERY_LIMITS })
+        assertTrue(search("battery").any { it.row == SettingRow.PERM_BACKGROUND })
+        assertTrue(search("dark").any { it.row == SettingRow.MODE })
+        assertTrue(search("OLED").any { it.row == SettingRow.AMOLED })
+        assertTrue(search("adb").any { it.row == SettingRow.POWER_LEVEL })
+        assertTrue(search("shizuku").any { it.row == SettingRow.POWER_ELEVATED })
+        assertTrue(search("banking").any { it.row == SettingRow.BANKING })
+        // A device's name finds what that device may do.
+        val studio = search("studio")
+        assertTrue(studio.any { it.row == SettingRow.DEV_MIC })
+        assertTrue(studio.none { it.row == SettingRow.DEV_CONTROL })
+        assertTrue(search("pixel tablet").any { it.row == SettingRow.DEV_CONTROL })
+    }
+
+    @Test
+    fun anyCaseEveryWordAndNothingForBlankOrNonsense() {
+        assertEquals(search("RELAY servers").map { it.row }, search("relay SERVERS").map { it.row })
+        assertTrue(search("relay servers").any { it.row == SettingRow.RELAY })
+        assertTrue(search("   ").isEmpty())
+        assertTrue(search("zzqxv").isEmpty())
+    }
+
+    @Test
+    fun thisPhonesSectionsComeBeforePowerAndPagesOfTheirOwn() {
+        val hits = search("notification")
+        val firstPower = hits.indexOfFirst { it.link.page == SettingsPage.Section(SettingsSection.POWER) }
+        val firstSection = hits.indexOfFirst {
+            val page = it.link.page
+            page is SettingsPage.Section && page.section != SettingsSection.POWER
+        }
+        assertTrue(firstSection >= 0)
+        assertTrue(firstPower == -1 || firstSection < firstPower)
+    }
+
+    @Test
+    fun eachBuildFindsOnlyItsOwnRows() {
+        fun rows(context: RowContext) = SettingRow.entries.filter { context.allows(it.gate) }.toSet()
+        val play = rows(PLAY)
+        val github = rows(GITHUB)
+        val fdroid = rows(FDROID)
+        // What the Play build leaves out, and what only it has.
         listOf(
-            R.string.settings_usb_only_title,
-            R.string.settings_bluetooth_link_title,
-            R.string.reconnect_known_only_title,
-            R.string.reconnect_give_up_title,
-            R.string.proximity_notify_title,
-            R.string.settings_received_folder,
-            R.string.battery_limits_upper,
-            R.string.settings_daily_count_title,
-            R.string.your_reports_title,
-            R.string.app_quit,
-        ).forEach { assertTrue(it.toString(), it in titles) }
-        // Pause for banking apps was filtered for the Play build but never indexed.
-        assertEquals(BuildConfig.BANKING_PAUSE, R.string.banking_title in titles)
-        assertEquals(BuildConfig.STORE == "github", R.string.update_check in titles)
+            SettingRow.KEEP_LISTED, SettingRow.GITHUB, SettingRow.SUPPORT, SettingRow.DEV_MANAGE_APPS,
+            SettingRow.DEV_AUTO_START, SettingRow.PERM_OVERLAY, SettingRow.PERM_ALL_FILES,
+            SettingRow.UPDATE_CHECK, SettingRow.UPDATE_AUTO_CHECK, SettingRow.UPDATE_AUTO_INSTALL, SettingRow.UPDATE_CHANNEL,
+        ).forEach { assertFalse(it.key, it in play) }
+        listOf(SettingRow.PERM_APPS, SettingRow.PRIVACY_POLICY).forEach {
+            assertTrue(it.key, it in play)
+            assertFalse(it.key, it in github)
+            assertFalse(it.key, it in fdroid)
+        }
+        // Only the GitHub build updates itself.
+        assertTrue(SettingRow.UPDATE_CHECK in github)
+        assertFalse(SettingRow.UPDATE_CHECK in fdroid)
+        // Search follows: Play doesn't find GitHub, GitHub finds it.
+        assertTrue(search("github", PLAY).none { it.row == SettingRow.GITHUB })
+        assertTrue(search("github", GITHUB).any { it.row == SettingRow.GITHUB })
+        // A Play build made without the banking pause has neither it nor Assist on demand.
+        val noPause = rows(PLAY.copy(bankingPause = false))
+        listOf(SettingRow.BANKING, SettingRow.ON_DEMAND, SettingRow.BANKING_CHOOSE).forEach { assertFalse(it.key, it in noPause) }
+        // With the system add-on covering Elevated, its setup isn't there to find.
+        assertFalse(SettingRow.POWER_ELEVATED in rows(GITHUB.copy(elevatedSetupShown = false)))
+    }
+
+    @Test
+    fun withNothingPairedDeviceRowsStayOut() {
+        assertTrue(search("unlock", devices = emptyList()).none { it.row.place is RowPlace.OnDevice })
+        assertTrue(search("pair a device", devices = emptyList()).any { it.row == SettingRow.PAIR })
     }
 }

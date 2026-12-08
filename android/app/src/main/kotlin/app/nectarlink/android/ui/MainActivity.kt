@@ -45,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -92,8 +93,10 @@ import app.nectarlink.android.ui.pairing.PairingScreen
 import app.nectarlink.android.ui.recorder.RecorderScreen
 import app.nectarlink.android.ui.remote.RemoteMode
 import app.nectarlink.android.ui.remote.RemoteScreen
-import app.nectarlink.android.ui.settings.RelaySettingsDialog
+import app.nectarlink.android.ui.settings.SettingsLink
 import app.nectarlink.android.ui.settings.SettingsScreen
+import app.nectarlink.android.ui.settings.awayLinkFor
+import app.nectarlink.android.ui.settings.settingsLinkFor
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.theme.GlassBackdrop
 import app.nectarlink.android.ui.theme.LocalReducedMotion
@@ -328,11 +331,17 @@ class MainActivity : ComponentActivity() {
     private fun handlePermissionAskIntent(intent: Intent?) {
         val name = intent?.getStringExtra(app.nectarlink.android.notifications.PermissionAsks.EXTRA_OPEN_TARGET) ?: return
         intent.removeExtra(app.nectarlink.android.notifications.PermissionAsks.EXTRA_OPEN_TARGET)
+        val row = intent.getStringExtra(app.nectarlink.android.notifications.PermissionAsks.EXTRA_OPEN_ROW)
+        val pc = intent.getStringExtra(app.nectarlink.android.notifications.PermissionAsks.EXTRA_OPEN_PC)
+        intent.removeExtra(app.nectarlink.android.notifications.PermissionAsks.EXTRA_OPEN_ROW)
+        intent.removeExtra(app.nectarlink.android.notifications.PermissionAsks.EXTRA_OPEN_PC)
         val target = GuideHighlightTarget.entries.firstOrNull { it.name == name } ?: return
-        app.nectarlink.android.notifications.PermissionAsks.requestOpen(target)
+        app.nectarlink.android.notifications.PermissionAsks.requestOpen(
+            app.nectarlink.android.notifications.PermissionAsks.Ask(target, row, pc),
+        )
     }
 
-    /** A PC's "Ask on phone" (#862): Settings opens at that PC's away limits. */
+    /** A PC's "Ask on phone" (#862): Settings opens that PC's away limits. */
     private fun handleProximityIntent(intent: Intent?) {
         val pc = intent?.getStringExtra(app.nectarlink.android.proximity.ProximitySettingsAsks.EXTRA_OPEN_PC) ?: return
         intent.removeExtra(app.nectarlink.android.proximity.ProximitySettingsAsks.EXTRA_OPEN_PC)
@@ -509,18 +518,32 @@ private fun App(
             }
         }
     }
+    // Home's guide targets; Settings' go through settingsLink, which lands on a row.
     var pendingHighlightTarget by rememberSaveable { mutableStateOf<GuideHighlightTarget?>(null) }
+    var settingsLink by remember { mutableStateOf<SettingsLink?>(null) }
+    // Taps on the Settings tab while it shows: search from its home, home from deeper.
+    var settingsReselect by remember { mutableIntStateOf(0) }
+    // A Settings page covers its home list: the dock steps aside.
+    var settingsDeep by remember { mutableStateOf(false) }
+    /** Opens a guide's or an ask's place: Home's highlight, or Settings' page and row. */
+    fun showTarget(target: GuideHighlightTarget, row: String? = null, pcId: String? = null) {
+        tab = tabFor(target)
+        if (tab == Tab.Settings) {
+            settingsLink = settingsLinkFor(target, row, pcId)
+        } else {
+            pendingHighlightTarget = target
+        }
+    }
     // A PC asked to allow something here (perm.ask): go where it's allowed.
     val permissionAsked by app.nectarlink.android.notifications.PermissionAsks.open.collectAsStateWithLifecycle()
     LaunchedEffect(permissionAsked) {
-        permissionAsked?.let { target ->
+        permissionAsked?.let { ask ->
             if (pairing) {
                 core.resetPairing()
                 pairing = false
             }
             featuresGuideOpen = false
-            pendingHighlightTarget = target
-            tab = tabFor(target)
+            showTarget(ask.target, ask.row, ask.pcId)
             app.nectarlink.android.notifications.PermissionAsks.opened()
         }
     }
@@ -538,13 +561,12 @@ private fun App(
             app.nectarlink.android.chat.ChatNotifications.opened()
         }
     }
-    var proximityFocusPc by remember { mutableStateOf<String?>(null) }
     val proximityAsked by app.nectarlink.android.proximity.ProximitySettingsAsks.open.collectAsStateWithLifecycle()
     val appContext = LocalContext.current.applicationContext
     LaunchedEffect(proximityAsked) {
         proximityAsked?.let {
             tab = Tab.Settings
-            proximityFocusPc = it
+            settingsLink = awayLinkFor(it)
             app.nectarlink.android.proximity.ProximitySettingsAsks.opened()
             app.nectarlink.android.proximity.ProximitySettingsAsks.dismiss(appContext, it)
         }
@@ -814,8 +836,7 @@ private fun App(
                             core.resetPairing()
                             pairing = false
                             featuresGuideOpen = false
-                            pendingHighlightTarget = target
-                            tab = tabFor(target)
+                            showTarget(target)
                         },
                         onOpenWalkthrough = {
                             core.resetPairing()
@@ -1008,7 +1029,7 @@ private fun App(
                     snackbarHost = { SnackbarHost(snackbar) },
                     bottomBar = {
                         androidx.compose.animation.AnimatedVisibility(
-                            visible = !(tab == Tab.Home && homeEditing),
+                            visible = !(tab == Tab.Home && homeEditing) && !(tab == Tab.Settings && settingsDeep),
                             enter = if (reducedMotion) {
                                 EnterTransition.None
                             } else {
@@ -1022,7 +1043,9 @@ private fun App(
                         ) {
                             FloatingBottomPillDock(
                                 selectedTab = tab,
-                                onSelectTab = { tab = it },
+                                onSelectTab = { picked ->
+                                    if (picked == Tab.Settings && tab == Tab.Settings) settingsReselect++ else tab = picked
+                                },
                                 onlineCount = onlineCount,
                                 pairedCount = pairedCount,
                                 isGlass = isGlass,
@@ -1285,14 +1308,6 @@ private fun App(
                                 }
                             }
                             Tab.Settings -> saveableStateHolder.SaveableStateProvider("tab_settings") {
-                                var relaySettingsOpen by remember { mutableStateOf(false) }
-                                if (relaySettingsOpen) {
-                                    RelaySettingsDialog(
-                                        core = core,
-                                        awayMode = state.awayMode,
-                                        onDismiss = { relaySettingsOpen = false },
-                                    )
-                                }
                                 val resetAllMessage = stringResource(R.string.settings_reset_home_all_snackbar)
                                 val homeUndoLabel = stringResource(R.string.home_undo)
                                 val knownDeviceKinds = remember(state.devices) {
@@ -1389,7 +1404,6 @@ private fun App(
                                     onToggleAwayMode = core::setAwayMode,
                                     onToggleUsbOnly = core::setUsbOnly,
                                     onToggleBluetoothLink = core::setBluetoothLink,
-                                    onOpenRelaySettings = { relaySettingsOpen = true },
                                     onOpenWalkthrough = {
                                         preferences.updateWalkthrough { it.goToStep(WalkthroughStep.Welcome) }
                                         manualWalkthroughOpen = true
@@ -1398,11 +1412,12 @@ private fun App(
                                         featuresGuideOpen = true
                                     },
                                     onReportProblem = { reportOpen = true },
+                                    onYourReports = { yourReports = "" },
                                     onQuitApp = onQuitApp,
-                                    highlightTarget = pendingHighlightTarget,
-                                    onHighlightConsumed = { pendingHighlightTarget = null },
-                                    proximityFocusPc = proximityFocusPc,
-                                    onProximityFocused = { proximityFocusPc = null },
+                                    link = settingsLink,
+                                    onLinkConsumed = { settingsLink = null },
+                                    reselect = settingsReselect,
+                                    onDepthChange = { settingsDeep = it },
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }

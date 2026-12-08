@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -36,8 +39,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.nectarlink.android.NectarlinkApplication
@@ -62,9 +63,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * Settings › PCs › <PC>: "When you're away from <PC>" (#862). The phone
- * judges nearness and enforces these limits; the PC only shows them.
- * [focused] scrolls here, for a PC's "Ask on phone".
+ * Settings › <PC> › When you're away (#862). The phone judges nearness and
+ * enforces these limits; the PC only shows them. Each row carries its key, so
+ * search and a PC's "Ask on phone" land on it. [showTitle] repeats the PC's
+ * name above them where the page's title doesn't. [focused] scrolls here.
  */
 @Composable
 internal fun ProximitySection(
@@ -73,6 +75,7 @@ internal fun ProximitySection(
     view: ProximityView?,
     focused: Boolean = false,
     onFocused: () -> Unit = {},
+    showTitle: Boolean = true,
 ) {
     val context = LocalContext.current
     val core = remember(context) { (context.applicationContext as NectarlinkApplication).core }
@@ -120,25 +123,30 @@ internal fun ProximitySection(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxWidth().bringIntoViewRequester(bringIntoView),
     ) {
-        Text(
-            stringResource(R.string.proximity_section_title, name),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(top = 6.dp),
-        )
+        if (showTitle) {
+            Text(
+                stringResource(R.string.proximity_section_title, name),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
         LimitRow(
+            key = SettingRow.AWAY_NOTIFY.key,
             title = stringResource(R.string.proximity_notify_title),
             hint = stringResource(R.string.proximity_notify_hint, name),
             checked = settings.notify,
             onChange = { change(settings.copy(notify = it)) },
         )
         LimitRow(
+            key = SettingRow.AWAY_CONTROL.key,
             title = stringResource(R.string.proximity_control_title),
             hint = stringResource(R.string.proximity_control_hint, name),
             checked = settings.control,
             onChange = { change(settings.copy(control = it)) },
         )
         LimitRow(
+            key = SettingRow.AWAY_CLIPBOARD.key,
             title = stringResource(R.string.proximity_clipboard_title),
             hint = stringResource(R.string.proximity_clipboard_hint, name),
             checked = settings.clipboard,
@@ -171,8 +179,12 @@ internal fun ProximitySection(
                 }) { Text(stringResource(R.string.proximity_override_button, name)) }
             }
 
-            Text(stringResource(R.string.proximity_level_title), style = MaterialTheme.typography.bodyMedium)
-            Column {
+            Text(
+                stringResource(R.string.proximity_level_title),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.settingsRow(SettingRow.AWAY_LEVEL.key),
+            )
+            Column(Modifier.selectableGroup()) {
                 LevelRow(stringResource(R.string.proximity_level_room), settings.shownLevel == ProximityLevel.ROOM, choices.room) {
                     change(settings.copy(level = ProximityLevel.ROOM))
                 }
@@ -200,7 +212,7 @@ internal fun ProximitySection(
             if (choices.room) {
                 var measuring by remember { mutableStateOf(false) }
                 var missed by remember { mutableStateOf(false) }
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().settingsRow(SettingRow.AWAY_MEASURE.key)) {
                     Note(
                         when {
                             measuring -> stringResource(R.string.proximity_measuring)
@@ -226,22 +238,29 @@ internal fun ProximitySection(
     }
 }
 
+/** One away limit: the whole row is its switch, for touch and for TalkBack. */
 @Composable
-private fun LimitRow(title: String, hint: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+private fun LimitRow(key: String, title: String, hint: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .settingsRow(key)
+            .heightIn(min = ROW_MIN_HEIGHT)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+    ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(
                 hint,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Switch(
             checked = checked,
-            onCheckedChange = onChange,
+            onCheckedChange = null,
             colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
-            modifier = Modifier.semantics { contentDescription = title },
         )
     }
 }
@@ -252,6 +271,7 @@ private fun LevelRow(label: String, selected: Boolean, enabled: Boolean, onSelec
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onSelect)
             .padding(vertical = 6.dp),
     ) {

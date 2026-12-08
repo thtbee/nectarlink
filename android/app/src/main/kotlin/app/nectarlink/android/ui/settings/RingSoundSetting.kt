@@ -9,26 +9,14 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import app.nectarlink.android.R
@@ -38,12 +26,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * The sound that rings this phone when a PC finds it, picked with
- * Android's ringtone picker, which previews each sound as it's tapped.
- * "Default" keeps the alarm sound it always rang with.
+ * Settings › Sound and media › Ring sound: the sound that rings this phone when a PC
+ * finds it, picked with Android's ringtone picker, which previews each sound as it's
+ * tapped. "Default" keeps the alarm sound it always rang with.
  */
 @Composable
-internal fun RingSoundSetting() {
+internal fun SettingsCardScope.RingSoundRow() {
     val context = LocalContext.current
     var picked by remember { mutableStateOf(Ringer.ringSound(context)) }
     val name by produceState<String?>(initialValue = null, picked) {
@@ -59,31 +47,16 @@ internal fun RingSoundSetting() {
         Ringer.setRingSound(context, chosen)
         picked = chosen
     }
-    val title = stringResource(R.string.settings_ring_sound)
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(
-                if (picked == null) {
-                    stringResource(R.string.settings_ring_sound_default)
-                } else {
-                    stringResource(
-                        R.string.settings_ring_sound_custom,
-                        name ?: stringResource(R.string.settings_ring_sound_unnamed),
-                    )
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        val changeLabel = stringResource(R.string.action_change)
-        OutlinedButton(
-            onClick = { runCatching { launcher.launch(pickerIntent(picked, pickerTitle)) } },
-            modifier = Modifier.semantics { contentDescription = "$changeLabel, $title" },
-        ) {
-            Text(changeLabel)
-        }
-    }
+    NavRow(
+        key = SettingRow.RING_SOUND.key,
+        title = stringResource(R.string.settings_ring_sound),
+        hint = if (picked == null) {
+            stringResource(R.string.settings_ring_sound_default)
+        } else {
+            stringResource(R.string.settings_ring_sound_custom, name ?: stringResource(R.string.settings_ring_sound_unnamed))
+        },
+        onClick = { runCatching { launcher.launch(pickerIntent(picked, pickerTitle)) } },
+    )
 }
 
 /** Android's addresses that follow the system's default sounds. */

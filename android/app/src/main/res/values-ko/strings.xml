@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="app_menu">옵션 더보기</string>
     <string name="app_quit">NectarLink 종료</string>
     <string name="app_quit_confirm_title">NectarLink를 종료할까요?</string>
     <string name="app_quit_confirm_text">NectarLink를 다시 열 때까지 PC에서 이 휴대폰의 전화, 메시지, 알림을 받을 수 없습니다.</string>
@@ -65,14 +64,12 @@
     <string name="settings_theme">테마</string>
     <string name="settings_mode">모드</string>
     <string name="settings_language">언어</string>
-    <string name="settings_language_more">더보기</string>
     <string name="settings_dynamic_color">배경화면 색상</string>
     <string name="settings_dynamic_color_hint">배경화면의 색상을 사용합니다.</string>
     <string name="settings_devices">PC</string>
     <string name="settings_about">정보</string>
     <string name="settings_notifications">알림</string>
     <string name="notifications_title">PC에 알림 표시</string>
-    <string name="notifications_on">켜짐. 페어링된 PC에 알림이 표시되며, PC에서 알림에 답장하거나 알림을 닫을 수 있습니다.</string>
     <string name="notifications_off">이 휴대폰의 알림을 PC에 표시하려면 NectarLink에 알림 접근 권한이 필요합니다.</string>
     <string name="notifications_restricted">스위치가 회색으로 표시되나요? 앱 정보를 열고 ⋮를 탭한 다음 “제한된 설정 허용”을 선택하고 다시 시도하세요.</string>
     <string name="action_allow">허용</string>
@@ -95,15 +92,12 @@
     <string name="input_service_description">페어링된 PC와 화면을 공유하는 동안 PC의 마우스와 키보드로 이 휴대폰에서 탭, 스와이프, 입력을 할 수 있게 합니다. 그 밖의 내용은 읽지 않습니다.</string>
     <string name="settings_control">PC에서 제어</string>
     <string name="control_title">PC의 마우스와 키보드 사용</string>
-    <string name="control_on">켜짐: PC에 화면이 표시되는 동안 PC에서 탭, 스와이프, 입력을 할 수 있습니다.</string>
     <string name="control_off">PC에 이 화면이 표시되는 동안 PC에서 탭, 스와이프, 입력을 할 수 있습니다. 접근성에서 NectarLink를 켜세요.</string>
     <string name="control_harmony_blocked">HarmonyOS에서는 사용할 수 없습니다. HarmonyOS는 Android 앱이 화면을 제어하도록 허용하지 않습니다.</string>
     <string name="elevated_harmony_unavailable">Android의 무선 디버깅이 필요하지만 HarmonyOS는 Android 앱에 이 기능을 제공하지 않습니다.</string>
     <string name="dnd_access_title">방해 금지 및 무음 모드</string>
-    <string name="dnd_access_on">켜짐: PC에서 방해 금지를 켜거나 끄고 벨소리를 무음으로 설정할 수 있습니다.</string>
     <string name="dnd_access_off">PC에서 방해 금지를 켜거나 끄고 벨소리를 무음으로 설정할 수 있게 합니다.</string>
     <string name="write_settings_title">화면 밝기</string>
-    <string name="write_settings_on">켜짐: PC에서 이 휴대폰의 화면 밝기를 조절할 수 있습니다.</string>
     <string name="write_settings_off">PC에서 이 휴대폰의 화면 밝기를 조절할 수 있게 합니다.</string>
     <string name="local_network_title">이 네트워크에서 PC에 연결</string>
     <string name="local_network_text">Android는 앱이 네트워크의 기기와 통신하기 전에 허용 여부를 묻습니다. NectarLink가 PC에 연결하려면 이 권한이 필요합니다.</string>
@@ -168,17 +162,13 @@
     <string name="action_close_all">모두 닫기</string>
     <string name="settings_calls_and_contacts">전화, 연락처 및 메시지</string>
     <string name="sms_title">PC에서 문자 메시지</string>
-    <string name="sms_on">켜짐. PC에 대화가 표시되며 PC에서 문자 메시지를 읽고 보낼 수 있습니다.</string>
     <string name="sms_off">PC에서 문자 메시지를 읽고 보낼 수 있습니다. 메시지 및 연락처 접근 권한이 필요합니다.</string>
     <string name="calls_title">PC에서 전화</string>
-    <string name="calls_on">켜짐. PC에 수신 전화와 최근 통화가 표시되며, PC에서 전화를 걸거나 받을 수 있습니다.</string>
     <string name="calls_off">PC에서 발신자를 확인하고 전화를 걸거나 받을 수 있습니다. 오디오는 휴대폰에서 재생됩니다. 전화, 통화 기록 및 연락처 접근 권한이 필요합니다.</string>
     <string name="contacts_title">PC에서 연락처</string>
-    <string name="contacts_on">켜짐. PC의 전화 및 메시지에서 연락처를 사용할 수 있습니다.</string>
     <string name="contacts_off">PC에서 연락처를 검색하고 전화를 걸거나 문자를 보낼 수 있습니다. 연락처 접근 권한이 필요합니다.</string>
     <string name="settings_photos">사진 및 동영상</string>
     <string name="photos_title">PC에서 사진 및 동영상</string>
-    <string name="photos_on">켜짐. PC에서 사진, 스크린샷, 동영상을 볼 수 있습니다.</string>
     <string name="photos_partial">일부 사진만 공유됩니다. PC에서 전체 갤러리를 보려면 모두 허용하세요.</string>
     <string name="photos_off">PC에서 사진과 동영상을 보고 새 스크린샷을 바로 받을 수 있습니다. 사진 및 동영상 접근 권한이 필요합니다.</string>
     <string name="action_select_photos">모두 허용</string>
@@ -430,7 +420,6 @@
     <string name="settings_ring_sound_custom">PC에서 이 휴대폰의 벨을 울리면 %1$s을(를) 재생합니다.</string>
     <string name="settings_ring_sound_unnamed">선택한 소리</string>
     <string name="settings_ring_sound_picker">PC에서 이 휴대폰의 벨을 울릴 때 재생할 소리</string>
-    <string name="action_change">변경</string>
     <string name="settings_hide_from_recents">최근 앱에서 숨기기</string>
     <string name="settings_hide_from_recents_hint">NectarLink가 최근 앱 화면에 표시되지 않으므로 최근 앱을 모두 닫아도 실수로 종료되지 않습니다.</string>
     <string name="settings_assist_on_demand">PC에서 휴대폰을 사용할 때만 Assist 사용</string>
@@ -638,7 +627,6 @@
 
     <!-- Phone storage in File Explorer -->
     <string name="storage_all_files_title">모든 파일 접근 권한</string>
-    <string name="storage_all_files_on">켜짐. 허용한 PC는 파일 탐색기에서 이 휴대폰의 파일을 탐색하고 열고 복사할 수 있습니다.</string>
     <string name="storage_all_files_off">PC의 파일 탐색기에서 이 휴대폰의 폴더를 탐색합니다. 모든 파일 접근 권한이 필요합니다. 또는 아래에서 특정 폴더를 선택하세요.</string>
     <string name="storage_saf_title">선택한 폴더만</string>
     <string name="storage_saf_hint">선택한 폴더만 공유합니다.</string>
@@ -699,10 +687,6 @@
     <string name="timeline_action_load_more">더 보기</string>
     <string name="timeline_today">오늘</string>
     <string name="timeline_yesterday">어제</string>
-    <string name="timeline_retention_30d">30일</string>
-    <string name="timeline_retention_90d">90일</string>
-    <string name="timeline_retention_1y">1년</string>
-    <string name="timeline_retention_all">전체</string>
 
     <!-- Data & storage -->
     <string name="settings_data_storage_title">데이터 및 저장공간</string>
@@ -1542,8 +1526,6 @@
     <string name="home_section_transfer">빠른 전송 및 클립보드</string>
     <string name="home_section_system">시스템 및 전원</string>
     <string name="home_section_sound">소리 및 미디어</string>
-    <string name="settings_category_devices">기기</string>
-    <string name="settings_category_features">기능 및 데이터</string>
     <string name="settings_theme_artwork_color">미디어 아트워크 색상</string>
     <string name="settings_usb_only_title">USB만 사용</string>
     <string name="settings_usb_only_body">USB 케이블로만 PC에 연결합니다. Wi-Fi, 모바일 데이터, 로컬 검색은 사용하지 않습니다</string>
@@ -1610,8 +1592,6 @@
     <string name="queue_kind_camera_request">카메라 요청</string>
 
     <string name="settings_theme_artwork_body">앱 및 Glass 색상을 재생 중인 미디어 아트워크에 맞춤</string>
-    <string name="settings_wireless_debugging_active">Elevated 켜짐 · 클립보드가 자동으로 동기화됩니다</string>
-    <string name="settings_wireless_debugging_hint">백그라운드에서 클립보드를 동기화하려면 Elevated(무선 디버깅, Shizuku 또는 루트)를 설정하거나, 알림에서 클립보드 보내기를 사용하세요</string>
 
     <!-- Pause for banking apps -->
     <string name="banking_title">뱅킹 앱 사용 시 일시중지</string>
@@ -1664,7 +1644,6 @@
     <string name="relay_unreachable">연결할 수 없음</string>
     <string name="relay_address">사용자 지정 릴레이 주소</string>
     <string name="relay_add">릴레이 추가</string>
-    <string name="relay_enable">%1$s 사용</string>
     <string name="relay_invalid_address">인증 정보, 경로, 쿼리가 없는 HTTP 또는 HTTPS 릴레이 주소를 입력하세요.</string>
     <string name="relay_duplicate">이미 목록에 있는 릴레이입니다.</string>
     <string name="relay_limit">사용자 지정 릴레이는 최대 16개까지 추가할 수 있습니다.</string>
@@ -1854,7 +1833,6 @@
     <string name="peer_control">제어</string>
     <string name="remote_unsupported_device_text">이 휴대폰에서 제어하려면 %1$s에서 Elevated를 켜세요.</string>
     <string name="settings_own_name">이 휴대폰 이름</string>
-    <string name="settings_own_name_change">변경</string>
     <string name="settings_own_name_hint">PC에 이 휴대폰이 표시되는 이름입니다. 비워 두면 %1$s(으)로 표시됩니다.</string>
     <string name="action_chat">채팅</string>
     <string name="channel_chat">채팅</string>
@@ -2077,4 +2055,121 @@
     <string name="report_failed_play">보고서를 보낼 수 없습니다. 잠시 후 다시 시도하세요.</string>
     <string name="elevated_steps_play">1. 개발자 옵션을 켜세요: 설정 › 휴대전화 정보에서 빌드 번호를 7번 탭하세요.\n2. 개발자 옵션에서 무선 디버깅을 켜고(Wi-Fi 연결 시) 해당 메뉴를 연 다음 페어링 코드로 기기 페어링을 탭하세요.\n3. 코드 화면을 닫지 않은 채로 NectarLink 알림에 6자리 코드를 입력하세요.</string>
     <string name="report_copied_play">보고서가 복사되었습니다.</string>
+    <string name="settings_section_power">파워 및 권한</string>
+    <string name="settings_section_calls">전화 및 메시지</string>
+    <string name="settings_section_files">파일 및 사진</string>
+    <string name="settings_section_screen">화면 및 제어</string>
+    <string name="settings_section_sound">소리 및 미디어</string>
+    <string name="settings_section_connection">연결</string>
+    <string name="settings_section_battery">배터리 및 백그라운드</string>
+    <string name="settings_section_storage">저장공간 및 개인정보</string>
+    <string name="settings_section_help">도움말 및 정보</string>
+    <string name="settings_group_devices">내 기기</string>
+    <string name="settings_group_phone">이 휴대폰</string>
+    <string name="settings_group_app">앱</string>
+    <string name="settings_pair_device">기기 페어링</string>
+    <string name="settings_no_devices_title">아직 페어링한 기기가 없습니다</string>
+    <string name="settings_no_devices_body">PC를 페어링하면 이 휴대폰의 알림, 문자, 파일을 PC에서 볼 수 있습니다.</string>
+    <string name="settings_needs_none">이 휴대폰은 %1$s 상태입니다. 모두 허용되었습니다.</string>
+    <string name="needs_notifications_title">알림이 PC에 전달되지 않습니다</string>
+    <string name="needs_notifications_body">알림 접근 권한이 꺼져 있습니다</string>
+    <string name="needs_background_title">Android가 NectarLink를 일시중지하고 있습니다</string>
+    <string name="needs_background_body">백그라운드에서는 PC가 연결할 수 없습니다</string>
+    <string name="needs_elevated_title">Elevated가 중지되었습니다</string>
+    <string name="needs_elevated_body">다시 시작해야 합니다</string>
+    <string name="needs_sms_title">문자가 PC에 전달되지 않습니다</string>
+    <string name="needs_sms_body">SMS 권한이 꺼져 있습니다</string>
+    <string name="needs_calls_title">전화가 PC에 표시되지 않습니다</string>
+    <string name="needs_calls_body">전화 권한이 꺼져 있습니다</string>
+    <string name="needs_contacts_title">PC에 이름 대신 번호가 표시됩니다</string>
+    <string name="needs_contacts_body">연락처 권한이 꺼져 있습니다</string>
+    <string name="needs_photos_title">사진이 PC에 표시되지 않습니다</string>
+    <string name="needs_photos_body">사진 및 동영상 권한이 꺼져 있습니다</string>
+    <string name="settings_power_level">파워 수준</string>
+    <string name="settings_power_always_on">항상 켜짐</string>
+    <string name="settings_state_off">꺼짐</string>
+    <string name="settings_sum_on">켜짐</string>
+    <string name="settings_elevated_state_none">설정 안 됨</string>
+    <string name="settings_elevated_state_waiting">대기 중</string>
+    <string name="settings_elevated_state_starting">시작 중</string>
+    <string name="settings_elevated_state_stopped">중지됨</string>
+    <string name="settings_elevated_by_system">이 휴대폰의 시스템 애드온으로 켜져 있습니다.</string>
+    <string name="settings_android_permissions">Android 권한</string>
+    <string name="settings_perm_overlay">다른 앱 위에 표시</string>
+    <string name="settings_allowed">허용됨</string>
+    <string name="settings_none">없음</string>
+    <string name="banking_row_hint">앱이 열려 있는 동안 디버깅과 Assist를 끕니다.</string>
+    <string name="settings_needs_elevated">Elevated 필요</string>
+    <string name="settings_needs_assist">Assist 필요</string>
+    <string name="settings_needs_photos">사진 권한 필요</string>
+    <string name="settings_background_sync">백그라운드 동기화</string>
+    <string name="settings_background_sync_on">복사한 내용이 PC로 자동 전송됩니다.</string>
+    <string name="settings_background_sync_off">꺼져 있으면 알림이나 홈 카드에서 보내세요.</string>
+    <string name="settings_background_sync_with_elevated">Elevated로 켜짐</string>
+    <string name="settings_in_storage">저장공간 및 개인정보에 있음</string>
+    <string name="settings_xref_away">자리를 비운 동안 숨기기</string>
+    <string name="settings_xref_clipboard">공유 및 받기</string>
+    <string name="settings_xref_files">거기서 이 휴대폰 탐색</string>
+    <string name="settings_xref_screen">화면 공유 및 제어</string>
+    <string name="settings_group_received">PC에서 받은 항목</string>
+    <string name="settings_group_nearby">주변</string>
+    <string name="settings_group_pc_screen">이 휴대폰에서 보는 PC 화면</string>
+    <string name="settings_group_phone_from_pc">PC에서 사용하는 이 휴대폰</string>
+    <string name="settings_group_ways">연결 방법</string>
+    <string name="settings_group_looking">PC 찾기</string>
+    <string name="settings_group_charging">충전</string>
+    <string name="settings_group_history">기록</string>
+    <string name="settings_group_caches">캐시</string>
+    <string name="settings_group_privacy">개인정보</string>
+    <string name="settings_group_updates">업데이트</string>
+    <string name="settings_keep_30_days">30일</string>
+    <string name="settings_keep_90_days">90일</string>
+    <string name="settings_keep_1_year">1년</string>
+    <string name="settings_keep_always">항상</string>
+    <string name="settings_color_swatches">색상</string>
+    <string name="settings_relay_servers">릴레이 서버</string>
+    <string name="settings_relay_hint">Wi-Fi가 없을 때 모바일 데이터에서 사용합니다.</string>
+    <string name="settings_away_page_title">자리를 비울 때</string>
+    <string name="settings_away_intro">%1$s용입니다. 가까이 있는지는 휴대폰이 판단하고 이 제한을 지킵니다.</string>
+    <string name="settings_device_intro">%1$s이(가) 이 휴대폰에서 할 수 있는 일입니다.</string>
+    <string name="settings_device_files">파일</string>
+    <string name="settings_device_mic_camera">마이크 및 카메라</string>
+    <string name="settings_device_clipboard_links">클립보드 및 링크</string>
+    <string name="settings_device_unlock">잠금 해제</string>
+    <string name="settings_unpair_hint">이 휴대폰에서 %1$s을(를) 삭제합니다.</string>
+    <string name="settings_quit_hint">다시 열 때까지 중지합니다.</string>
+    <string name="settings_updates_from_play">업데이트는 Google Play에서 받습니다.</string>
+    <string name="settings_updates_from_fdroid">업데이트는 F-Droid에서 받습니다.</string>
+    <string name="settings_search_try">\"지문\", \"배터리\", \"어둡게\" 또는 기기 이름으로 찾아보세요.</string>
+    <string name="settings_search_clear">검색어 지우기</string>
+    <string name="settings_sum_all_allowed">모두 허용됨</string>
+    <string name="settings_sum_calls_allowed">전화, 연락처, 문자 허용됨</string>
+    <string name="settings_sum_clip_background">백그라운드에서 동기화</string>
+    <string name="settings_sum_clip_by_hand">직접 보내기 · 백그라운드는 Elevated 필요</string>
+    <string name="settings_sum_localsend_on">LocalSend 켜짐</string>
+    <string name="settings_sum_received_downloads">받은 파일은 다운로드에</string>
+    <string name="settings_sum_received_in">받은 파일은 %1$s에</string>
+    <string name="settings_sum_touchpad">터치패드 %1$.1f×</string>
+    <string name="settings_sum_pc_media">알림에 PC 미디어 표시</string>
+    <string name="settings_sum_buffer">버퍼 %1$s</string>
+    <string name="settings_sum_wifi">Wi-Fi</string>
+    <string name="settings_sum_wifi_and_data">Wi-Fi 및 모바일 데이터</string>
+    <string name="settings_sum_bluetooth">블루투스</string>
+    <string name="settings_sum_runs_in_background">백그라운드에서 실행</string>
+    <string name="settings_sum_only_while_open">열려 있을 때만 연결</string>
+    <string name="settings_sum_unplug_at">%1$d%%에서 분리</string>
+    <string name="settings_sum_timeline">Timeline: %1$s</string>
+    <string name="settings_sum_daily_count">일일 집계 켜짐</string>
+    <plurals name="settings_needs_you">
+        <item quantity="other">확인이 필요한 항목 %1$d개</item>
+    </plurals>
+    <plurals name="settings_needs_more">
+        <item quantity="other">외 %1$d개</item>
+    </plurals>
+    <plurals name="settings_sum_off">
+        <item quantity="other">%1$d개 꺼짐</item>
+    </plurals>
+    <plurals name="settings_limits_on">
+        <item quantity="other">%1$d개 켜짐</item>
+    </plurals>
 </resources>

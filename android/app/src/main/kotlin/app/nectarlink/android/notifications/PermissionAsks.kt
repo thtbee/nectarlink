@@ -28,16 +28,23 @@ object PermissionAsks {
     const val CAPABILITY = "perm.ask"
     /** On MainActivity's intent: the [GuideHighlightTarget] name to open. */
     const val EXTRA_OPEN_TARGET = "open_permission_target"
+    /** The row in Settings that allows it, so Settings lands on that row. */
+    const val EXTRA_OPEN_ROW = "open_permission_row"
+    /** The PC that asked, for asks about what that PC may do. */
+    const val EXTRA_OPEN_PC = "open_permission_pc"
     private const val CHANNEL = "permission_asks"
     private const val TAG = "permission_ask"
 
-    private val _open = MutableStateFlow<GuideHighlightTarget?>(null)
+    /** Where an ask's notification leads: the place, its row, and the PC that asked. */
+    data class Ask(val target: GuideHighlightTarget, val row: String? = null, val pcId: String? = null)
+
+    private val _open = MutableStateFlow<Ask?>(null)
 
     /** Where to go, asked by a notification. */
-    val open: StateFlow<GuideHighlightTarget?> = _open
+    val open: StateFlow<Ask?> = _open
 
-    fun requestOpen(target: GuideHighlightTarget) {
-        _open.value = target
+    fun requestOpen(ask: Ask) {
+        _open.value = ask
     }
 
     fun opened() {
@@ -54,6 +61,26 @@ object PermissionAsks {
             "photos", "storage" -> GuideHighlightTarget.SETTINGS_PHOTOS_STORAGE
             "dnd_access", "write_settings" -> GuideHighlightTarget.SETTINGS_CONTROL
             "camera", "microphone" -> GuideHighlightTarget.HOME_SETUP_PERMISSIONS
+            else -> null
+        }
+    }
+
+    /**
+     * The row in Settings where the user allows [what], so Settings lands on it, or null to
+     * land on the place [targetFor] gives. The Play build has no All files access row, so
+     * storage lands on its picked folders.
+     */
+    fun rowFor(what: String, play: Boolean = app.nectarlink.android.BuildConfig.PLAY): String? = when {
+        what == "power" -> "power.levels"
+        else -> when (what.removePrefix("permission:").takeIf { what.startsWith("permission:") }) {
+            "notification_access" -> "perm.notif"
+            "phone" -> "perm.calls"
+            "contacts" -> "perm.contacts"
+            "sms" -> "perm.sms"
+            "photos" -> "perm.photos"
+            "storage" -> if (play) "files.folders" else "perm.files"
+            "dnd_access" -> "perm.dnd"
+            "write_settings" -> "perm.brightness"
             else -> null
         }
     }
@@ -80,6 +107,8 @@ object PermissionAsks {
             (pcId + what).hashCode(),
             Intent(context, MainActivity::class.java)
                 .putExtra(EXTRA_OPEN_TARGET, target.name)
+                .putExtra(EXTRA_OPEN_ROW, rowFor(what))
+                .putExtra(EXTRA_OPEN_PC, pcId)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )

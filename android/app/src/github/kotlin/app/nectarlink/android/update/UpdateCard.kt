@@ -8,30 +8,29 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.settings.ActionRow
+import app.nectarlink.android.ui.settings.BlockRow
+import app.nectarlink.android.ui.settings.SegmentRow
+import app.nectarlink.android.ui.settings.SettingRow
+import app.nectarlink.android.ui.settings.SettingsCardScope
+import app.nectarlink.android.ui.settings.SettingsGroup
+import app.nectarlink.android.ui.settings.SwitchRow
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 
 /** The update a state is about, if any. */
@@ -116,80 +115,18 @@ private fun UpdatePanel(updater: AppUpdater, state: AppUpdater.State, update: Ap
     }
 }
 
-/** A setting with a title, a line about it and its switch. */
-@Composable
-private fun SwitchRow(title: String, text: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        // The switch dims itself when it's off limits; its words dim with it, still readable.
-        Column(Modifier.weight(1f).padding(end = 12.dp).alpha(if (enabled) 1f else 0.62f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(
-                text,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
-            enabled = enabled,
-            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
-            modifier = Modifier.semantics { contentDescription = title },
-        )
-    }
-}
-
 /**
- * Updates in Settings: automatic checks and installs on or off, the channel, a check, and
- * what it found. Installing by itself needs automatic checks, as on the PC.
+ * The update check in Settings › Help and about › About: Check, and what the last check
+ * found, or the update itself with its progress and buttons.
  */
 @Composable
-fun CheckForUpdates(updater: AppUpdater) {
+internal fun SettingsCardScope.UpdateCheckRow(updater: AppUpdater) {
     if (!updater.enabled) return
     val state by updater.state.collectAsStateWithLifecycle()
-    val autoCheck by updater.autoCheck.collectAsStateWithLifecycle()
-    val auto by updater.autoInstall.collectAsStateWithLifecycle()
-    val channel by updater.channel.collectAsStateWithLifecycle()
-    SwitchRow(
-        title = stringResource(R.string.update_check_auto_title),
-        text = stringResource(R.string.update_check_auto_text),
-        checked = autoCheck,
-        onChange = updater::setAutoCheck,
-    )
-    SwitchRow(
-        title = stringResource(R.string.update_auto_title),
-        text = stringResource(R.string.update_auto_text),
-        checked = auto,
-        enabled = autoCheck,
-        onChange = updater::setAutoInstall,
-    )
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.update_channel_title), style = MaterialTheme.typography.titleSmall)
-        app.nectarlink.android.ui.settings.Choice(
-            listOf(
-                AppUpdater.Channel.Stable.key to stringResource(R.string.update_channel_stable),
-                AppUpdater.Channel.Nightly.key to stringResource(R.string.update_channel_nightly),
-            ),
-            channel.key,
-        ) { key -> AppUpdater.Channel.parse(key)?.let(updater::setChannel) }
-        Text(
-            stringResource(if (channel == AppUpdater.Channel.Nightly) R.string.update_channel_nightly_text else R.string.update_channel_stable_text),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
     val update = state.update
     if (update != null) {
-        UpdatePanel(updater, state, update, Modifier.fillMaxWidth())
+        BlockRow("help.update") { UpdatePanel(updater, state, update, Modifier.fillMaxWidth()) }
         return
-    }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedButton(enabled = state !is AppUpdater.State.Checking, onClick = updater::checkNow) {
-            Text(stringResource(R.string.update_check))
-        }
-        if (state is AppUpdater.State.Checking) {
-            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-        }
     }
     val result = when (val shown = state) {
         AppUpdater.State.Checking -> stringResource(R.string.update_checking)
@@ -199,5 +136,63 @@ fun CheckForUpdates(updater: AppUpdater) {
         )
         else -> stringResource(R.string.update_current_version, BuildConfig.VERSION_NAME)
     }
-    Text(result, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    ActionRow(
+        key = SettingRow.UPDATE_CHECK.key,
+        title = stringResource(R.string.update_check),
+        hint = result,
+        button = if (state is AppUpdater.State.Checking) null else stringResource(R.string.update_check),
+        outlined = true,
+        onClick = updater::checkNow,
+    )
+    if (state is AppUpdater.State.Checking) {
+        BlockRow("help.checking") {
+            if (LocalReducedMotion.current) {
+                LinearProgressIndicator(progress = { 0.5f }, modifier = Modifier.fillMaxWidth())
+            } else {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+/**
+ * Settings › Help and about › Updates: automatic checks and installs, and the channel.
+ * Installing by itself needs automatic checks, as on the PC.
+ */
+@Composable
+internal fun UpdateRows(updater: AppUpdater, label: String) {
+    if (!updater.enabled) return
+    val autoCheck by updater.autoCheck.collectAsStateWithLifecycle()
+    val auto by updater.autoInstall.collectAsStateWithLifecycle()
+    val channel by updater.channel.collectAsStateWithLifecycle()
+    SettingsGroup(label) {
+        SwitchRow(
+            key = SettingRow.UPDATE_AUTO_CHECK.key,
+            title = stringResource(R.string.update_check_auto_title),
+            hint = stringResource(R.string.update_check_auto_text),
+            checked = autoCheck,
+            onCheckedChange = updater::setAutoCheck,
+        )
+        SwitchRow(
+            key = SettingRow.UPDATE_AUTO_INSTALL.key,
+            title = stringResource(R.string.update_auto_title),
+            hint = stringResource(R.string.update_auto_text),
+            checked = auto && autoCheck,
+            enabled = autoCheck,
+            onCheckedChange = updater::setAutoInstall,
+        )
+        SegmentRow(
+            key = SettingRow.UPDATE_CHANNEL.key,
+            title = stringResource(R.string.update_channel_title),
+            hint = stringResource(
+                if (channel == AppUpdater.Channel.Nightly) R.string.update_channel_nightly_text else R.string.update_channel_stable_text,
+            ),
+            options = listOf(
+                AppUpdater.Channel.Stable.key to stringResource(R.string.update_channel_stable),
+                AppUpdater.Channel.Nightly.key to stringResource(R.string.update_channel_nightly),
+            ),
+            selected = channel.key,
+            onSelect = { key -> AppUpdater.Channel.parse(key)?.let(updater::setChannel) },
+        )
+    }
 }

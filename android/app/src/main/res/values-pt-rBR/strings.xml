@@ -60,14 +60,12 @@
     <string name="settings_theme">Tema</string>
     <string name="settings_mode">Modo</string>
     <string name="settings_language">Idioma</string>
-    <string name="settings_language_more">Mais</string>
     <string name="settings_dynamic_color">Cores do papel de parede</string>
     <string name="settings_dynamic_color_hint">Usar as cores do papel de parede.</string>
     <string name="settings_devices">PCs</string>
     <string name="settings_about">Sobre</string>
     <string name="settings_notifications">Notificações</string>
     <string name="notifications_title">Mostrar notificações no PC</string>
-    <string name="notifications_on">Ativado. As notificações aparecem nos PCs pareados. Você pode responder ou dispensá-las por lá.</string>
     <string name="notifications_off">O NectarLink precisa do Acesso a notificações para mostrar no PC as notificações deste celular.</string>
     <string name="notifications_restricted">A opção está desativada? Abra Informações do app, toque em ⋮, escolha “Permitir configurações restritas” e tente de novo.</string>
     <string name="action_allow">Permitir</string>
@@ -90,15 +88,12 @@
     <string name="input_service_description">Permite que o mouse e o teclado do PC toquem, deslizem e digitem neste celular enquanto você compartilha a tela com um PC pareado. Ele não lê mais nada.</string>
     <string name="settings_control">Controle pelo PC</string>
     <string name="control_title">Usar o mouse e o teclado do PC</string>
-    <string name="control_on">Ativado. Com a tela do celular espelhada no PC, você pode tocar, deslizar e digitar por lá.</string>
     <string name="control_off">Toque, deslize e digite pelo PC enquanto ele mostra esta tela. Ative o NectarLink em Acessibilidade.</string>
     <string name="control_harmony_blocked">Indisponível no HarmonyOS. O HarmonyOS não deixa apps Android controlarem a tela.</string>
     <string name="elevated_harmony_unavailable">Precisa da Depuração por Wi-Fi do Android, que o HarmonyOS não oferece a apps Android.</string>
     <string name="dnd_access_title">Não perturbe e modo silencioso</string>
-    <string name="dnd_access_on">Ativado. O PC pode ativar ou desativar o Não perturbe e silenciar o toque do celular.</string>
     <string name="dnd_access_off">Permita que o PC ative ou desative o Não perturbe e silencie o toque do celular.</string>
     <string name="write_settings_title">Brilho da tela</string>
-    <string name="write_settings_on">Ativado: o PC pode ajustar o brilho da tela deste celular.</string>
     <string name="write_settings_off">Permita que o PC ajuste o brilho da tela deste celular.</string>
     <string name="local_network_title">Acessar o PC nesta rede</string>
     <string name="local_network_text">O Android pede sua autorização antes de um app se comunicar com dispositivos da rede. O NectarLink precisa dessa permissão para acessar seu PC.</string>
@@ -164,17 +159,13 @@
     <string name="action_close_all">Fechar tudo</string>
     <string name="settings_calls_and_contacts">Chamadas, contatos e mensagens</string>
     <string name="sms_title">Mensagens pelo PC</string>
-    <string name="sms_on">Ativado. As conversas aparecem no PC, onde você pode ler e enviar mensagens.</string>
     <string name="sms_off">Leia e envie mensagens pelo PC. Precisa de acesso às mensagens e aos contatos.</string>
     <string name="calls_title">Chamadas no PC</string>
-    <string name="calls_on">Ativado. O PC mostra chamadas recebidas e recentes e permite iniciar ou atender chamadas.</string>
     <string name="calls_off">Veja quem está ligando e inicie ou atenda chamadas pelo PC. O áudio continua no celular. Precisa de acesso às chamadas, ao histórico e aos contatos.</string>
     <string name="contacts_title">Contatos no seu PC</string>
-    <string name="contacts_on">Ativado. Seus contatos ficam disponíveis nas áreas de Chamadas e Mensagens do PC.</string>
     <string name="contacts_off">Busque contatos e ligue ou envie mensagens pelo PC. Precisa de acesso aos contatos.</string>
     <string name="settings_photos">Fotos e vídeos</string>
     <string name="photos_title">Fotos e vídeos no seu PC</string>
-    <string name="photos_on">Ativado. Suas fotos, capturas de tela e vídeos ficam disponíveis no PC.</string>
     <string name="photos_partial">Só algumas fotos estão compartilhadas. Permita o acesso a todas para ver a galeria inteira no PC.</string>
     <string name="photos_off">Veja fotos e vídeos pelo PC e receba as novas capturas de tela na hora. Precisa de acesso a fotos e vídeos.</string>
     <string name="action_select_photos">Permitir acesso a todas</string>
@@ -431,7 +422,6 @@
     <string name="settings_ring_sound_custom">Toca %1$s quando um PC faz este celular tocar.</string>
     <string name="settings_ring_sound_unnamed">o som que você escolheu</string>
     <string name="settings_ring_sound_picker">Som quando um PC faz este celular tocar</string>
-    <string name="action_change">Alterar</string>
     <string name="settings_hide_from_recents">Ocultar dos apps recentes</string>
     <string name="settings_hide_from_recents_hint">O NectarLink não aparece nos apps recentes, então limpar a lista não o fecha por engano.</string>
     <string name="settings_assist_on_demand">Assist só enquanto um PC usa o celular</string>
@@ -640,7 +630,6 @@
 
     <!-- Phone storage in File Explorer -->
     <string name="storage_all_files_title">Acesso a todos os arquivos</string>
-    <string name="storage_all_files_on">Ativado. Os PCs que você autorizar podem ver, abrir e copiar os arquivos deste celular no Explorador de Arquivos.</string>
     <string name="storage_all_files_off">Navegue pelas pastas deste celular no Explorador de Arquivos do PC. Precisa do Acesso a todos os arquivos, ou escolha pastas específicas abaixo.</string>
     <string name="storage_saf_title">Somente pastas selecionadas</string>
     <string name="storage_saf_hint">Compartilhe somente as pastas que você escolher.</string>
@@ -701,10 +690,6 @@
     <string name="timeline_action_load_more">Carregar mais</string>
     <string name="timeline_today">Hoje</string>
     <string name="timeline_yesterday">Ontem</string>
-    <string name="timeline_retention_30d">30 dias</string>
-    <string name="timeline_retention_90d">90 dias</string>
-    <string name="timeline_retention_1y">1 ano</string>
-    <string name="timeline_retention_all">Sem limite</string>
 
     <!-- Data & storage -->
     <string name="settings_data_storage_title">Dados e armazenamento</string>
@@ -1545,8 +1530,6 @@
     <string name="home_section_transfer">Envio rápido e área de transferência</string>
     <string name="home_section_system">Sistema e energia</string>
     <string name="home_section_sound">Som e mídia</string>
-    <string name="settings_category_devices">Dispositivos</string>
-    <string name="settings_category_features">Recursos e dados</string>
     <string name="settings_usb_only_title">Somente USB</string>
     <string name="settings_usb_only_body">Conectar a PCs somente por cabo USB: sem Wi-Fi, dados móveis ou descoberta local</string>
     <string name="usb_only_tile_label">Somente USB</string>
@@ -1613,8 +1596,6 @@
     <string name="queue_kind_camera_request">Pedido para usar a câmera</string>
 
     <string name="settings_theme_artwork_body">Sincroniza as cores do app e do vidro com a capa da mídia que está tocando</string>
-    <string name="settings_wireless_debugging_active">Elevated ativo · a área de transferência sincroniza automaticamente</string>
-    <string name="settings_wireless_debugging_hint">Configure o Elevated (Depuração por Wi-Fi, Shizuku ou root) para sincronizar a área de transferência em segundo plano, ou use Enviar área de transferência na notificação</string>
 
     <!-- Pause for banking apps -->
     <string name="banking_title">Pausar para apps bancários</string>
@@ -1669,7 +1650,6 @@
     <string name="relay_unreachable">Inacessível</string>
     <string name="relay_address">Endereço do retransmissor personalizado</string>
     <string name="relay_add">Adicionar retransmissor</string>
-    <string name="relay_enable">Ativar %1$s</string>
     <string name="relay_invalid_address">Digite um endereço de retransmissor HTTP ou HTTPS, sem credenciais, caminho nem parâmetros de consulta.</string>
     <string name="relay_duplicate">Este retransmissor já está na lista.</string>
     <string name="relay_limit">A lista aceita até 16 retransmissores personalizados.</string>
@@ -1859,7 +1839,6 @@
     <string name="peer_control">Controlar</string>
     <string name="remote_unsupported_device_text">Ative o Elevated em %1$s para controlá-lo deste celular.</string>
     <string name="settings_own_name">Nome deste celular</string>
-    <string name="settings_own_name_change">Alterar</string>
     <string name="settings_own_name_hint">Como este celular aparece nos seus PCs. Deixe em branco para usar %1$s.</string>
     <string name="action_chat">Chat</string>
     <string name="channel_chat">Chat</string>
@@ -1911,7 +1890,6 @@
     <string name="settings_received_folder_downloads">Downloads do Android</string>
     <string name="settings_received_folder_hint">O app que Mostrar na pasta abre, na notificação de um arquivo recebido ou no Timeline.</string>
     <string name="settings_received_folder_none">Nenhum outro app neste celular consegue mostrar uma pasta.</string>
-    <string name="app_menu">Mais opções</string>
     <string name="app_quit">Sair do NectarLink</string>
     <string name="app_quit_confirm_title">Sair do NectarLink?</string>
     <string name="app_quit_confirm_text">Seus PCs não vão receber chamadas, mensagens nem notificações deste celular até você abrir o NectarLink de novo.</string>
@@ -2086,4 +2064,125 @@
     <string name="report_failed_play">Não foi possível enviar o relatório. Tente de novo daqui a pouco.</string>
     <string name="elevated_steps_play">1. Ative as Opções do desenvolvedor: em Configurações › Sobre o telefone, toque 7 vezes em Número da versão.\n2. Em Opções do desenvolvedor, ative a Depuração por Wi-Fi (conectado a um Wi-Fi), abra a opção e toque em Parear o dispositivo com um código de pareamento.\n3. Digite o código de 6 dígitos na notificação do NectarLink, sem fechar a janela do código.</string>
     <string name="report_copied_play">O relatório foi copiado.</string>
+    <string name="settings_section_power">Potência e permissões</string>
+    <string name="settings_section_calls">Chamadas e mensagens</string>
+    <string name="settings_section_files">Arquivos e fotos</string>
+    <string name="settings_section_screen">Tela e controle</string>
+    <string name="settings_section_sound">Som e mídia</string>
+    <string name="settings_section_connection">Conexão</string>
+    <string name="settings_section_battery">Bateria e segundo plano</string>
+    <string name="settings_section_storage">Armazenamento e privacidade</string>
+    <string name="settings_section_help">Ajuda e sobre</string>
+    <string name="settings_group_devices">Seus dispositivos</string>
+    <string name="settings_group_phone">Este celular</string>
+    <string name="settings_group_app">App</string>
+    <string name="settings_pair_device">Parear um dispositivo</string>
+    <string name="settings_no_devices_title">Nenhum dispositivo pareado ainda</string>
+    <string name="settings_no_devices_body">Pareie seu PC para ver nele as notificações, mensagens e arquivos deste celular.</string>
+    <string name="settings_needs_none">%1$s neste celular. Tudo está permitido.</string>
+    <string name="needs_notifications_title">As notificações não chegam ao seu PC</string>
+    <string name="needs_notifications_body">O acesso a notificações está desativado</string>
+    <string name="needs_background_title">O Android está pausando o NectarLink</string>
+    <string name="needs_background_body">Seus PCs não conseguem se conectar em segundo plano</string>
+    <string name="needs_elevated_title">O Elevated parou</string>
+    <string name="needs_elevated_body">Ele precisa ser iniciado de novo</string>
+    <string name="needs_sms_title">As mensagens não chegam ao seu PC</string>
+    <string name="needs_sms_body">A permissão de SMS está desativada</string>
+    <string name="needs_calls_title">As chamadas não aparecem no seu PC</string>
+    <string name="needs_calls_body">A permissão de telefone está desativada</string>
+    <string name="needs_contacts_title">Seu PC mostra números em vez de nomes</string>
+    <string name="needs_contacts_body">A permissão de contatos está desativada</string>
+    <string name="needs_photos_title">As fotos não aparecem no seu PC</string>
+    <string name="needs_photos_body">A permissão de fotos e vídeos está desativada</string>
+    <string name="settings_power_level">Nível de potência</string>
+    <string name="settings_power_always_on">Sempre ativo</string>
+    <string name="settings_state_off">Desativado</string>
+    <string name="settings_sum_on">Ativado</string>
+    <string name="settings_elevated_state_none">Não configurado</string>
+    <string name="settings_elevated_state_waiting">Aguardando</string>
+    <string name="settings_elevated_state_starting">Iniciando</string>
+    <string name="settings_elevated_state_stopped">Parado</string>
+    <string name="settings_elevated_by_system">Ativado pelo complemento do sistema deste celular.</string>
+    <string name="settings_android_permissions">Permissões do Android</string>
+    <string name="settings_perm_overlay">Sobrepor a outros apps</string>
+    <string name="settings_allowed">Permitido</string>
+    <string name="settings_none">Nenhum</string>
+    <string name="banking_row_hint">Desliga a depuração e o Assist enquanto estão abertos.</string>
+    <string name="settings_needs_elevated">Precisa do Elevated</string>
+    <string name="settings_needs_assist">Precisa do Assist</string>
+    <string name="settings_needs_photos">Precisa de Fotos</string>
+    <string name="settings_background_sync">Sincronização em segundo plano</string>
+    <string name="settings_background_sync_on">O que você copia vai sozinho para seus PCs.</string>
+    <string name="settings_background_sync_off">Sem ela, envie pela notificação ou pelo cartão do Início.</string>
+    <string name="settings_background_sync_with_elevated">Ativada com o Elevated</string>
+    <string name="settings_in_storage">Em Armazenamento e privacidade</string>
+    <string name="settings_xref_away">Ocultar quando você está longe</string>
+    <string name="settings_xref_clipboard">Compartilhar e aceitar</string>
+    <string name="settings_xref_files">Navegar neste celular a partir dele</string>
+    <string name="settings_xref_screen">Compartilhamento de tela e controle</string>
+    <string name="settings_group_received">Recebido dos seus PCs</string>
+    <string name="settings_group_nearby">Por perto</string>
+    <string name="settings_group_pc_screen">A tela do seu PC neste celular</string>
+    <string name="settings_group_phone_from_pc">Este celular pelo seu PC</string>
+    <string name="settings_group_ways">Formas de conectar</string>
+    <string name="settings_group_looking">Procurar seus PCs</string>
+    <string name="settings_group_charging">Carregamento</string>
+    <string name="settings_group_history">Histórico</string>
+    <string name="settings_group_caches">Caches</string>
+    <string name="settings_group_privacy">Privacidade</string>
+    <string name="settings_group_updates">Atualizações</string>
+    <string name="settings_keep_30_days">30 dias</string>
+    <string name="settings_keep_90_days">90 dias</string>
+    <string name="settings_keep_1_year">1 ano</string>
+    <string name="settings_keep_always">Sempre</string>
+    <string name="settings_color_swatches">Cor</string>
+    <string name="settings_relay_servers">Servidores de retransmissão</string>
+    <string name="settings_relay_hint">Para dados móveis, quando você está longe do Wi-Fi.</string>
+    <string name="settings_away_page_title">Quando você está longe</string>
+    <string name="settings_away_intro">Para %1$s. O celular decide quando você está perto e mantém estes limites.</string>
+    <string name="settings_device_intro">O que %1$s pode fazer neste celular.</string>
+    <string name="settings_device_files">Arquivos</string>
+    <string name="settings_device_mic_camera">Microfone e câmera</string>
+    <string name="settings_device_clipboard_links">Área de transferência e links</string>
+    <string name="settings_device_unlock">Desbloqueio</string>
+    <string name="settings_unpair_hint">Esquecer %1$s neste celular.</string>
+    <string name="settings_quit_hint">Para o app até você abrir de novo.</string>
+    <string name="settings_updates_from_play">As atualizações vêm do Google Play.</string>
+    <string name="settings_updates_from_fdroid">As atualizações vêm do F-Droid.</string>
+    <string name="settings_search_try">Tente \"digital\", \"bateria\", \"escuro\" ou o nome de um dispositivo.</string>
+    <string name="settings_search_clear">Limpar pesquisa</string>
+    <string name="settings_sum_all_allowed">Tudo permitido</string>
+    <string name="settings_sum_calls_allowed">Chamadas, contatos e mensagens permitidos</string>
+    <string name="settings_sum_clip_background">Sincroniza em segundo plano</string>
+    <string name="settings_sum_clip_by_hand">Envio manual · Segundo plano precisa do Elevated</string>
+    <string name="settings_sum_localsend_on">LocalSend ativado</string>
+    <string name="settings_sum_received_downloads">Arquivos recebidos em Downloads</string>
+    <string name="settings_sum_received_in">Arquivos recebidos em %1$s</string>
+    <string name="settings_sum_touchpad">Touchpad %1$.1f×</string>
+    <string name="settings_sum_pc_media">Mídia do PC nas notificações</string>
+    <string name="settings_sum_buffer">Buffer %1$s</string>
+    <string name="settings_sum_wifi">Wi-Fi</string>
+    <string name="settings_sum_wifi_and_data">Wi-Fi e dados móveis</string>
+    <string name="settings_sum_bluetooth">Bluetooth</string>
+    <string name="settings_sum_runs_in_background">Funciona em segundo plano</string>
+    <string name="settings_sum_only_while_open">Só conecta enquanto está aberto</string>
+    <string name="settings_sum_unplug_at">Desconectar em %1$d%%</string>
+    <string name="settings_sum_timeline">Timeline: %1$s</string>
+    <string name="settings_sum_daily_count">Contagem diária ativada</string>
+    <plurals name="settings_needs_you">
+        <item quantity="one">%1$d coisa precisa de você</item>
+        <item quantity="other">%1$d coisas precisam de você</item>
+    </plurals>
+    <plurals name="settings_needs_more">
+        <item quantity="one">E mais %1$d</item>
+        <item quantity="other">E mais %1$d</item>
+    </plurals>
+    <plurals name="settings_sum_off">
+        <item quantity="one">%1$d desativado</item>
+        <item quantity="other">%1$d desativados</item>
+    </plurals>
+    <plurals name="settings_limits_on">
+        <item quantity="one">%1$d ativado</item>
+        <item quantity="other">%1$d ativados</item>
+    </plurals>
 </resources>
