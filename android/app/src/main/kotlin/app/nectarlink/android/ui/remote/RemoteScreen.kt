@@ -1302,9 +1302,13 @@ private fun AirMouseView(
                             radius = 44.dp.toPx(),
                             center = center,
                         )
+                        // Kept 24 dp from the edges, or at the centre while the pad is
+                        // narrower than that (a first layout pass, split screen): an
+                        // empty range would throw while drawing (#1244).
+                        val edge = 24.dp.toPx()
                         val dotCenter = Offset(
-                            x = (center.x + aimOffset.x.dp.toPx() * 0.4f).coerceIn(24.dp.toPx(), size.width - 24.dp.toPx()),
-                            y = (center.y + aimOffset.y.dp.toPx() * 0.4f).coerceIn(24.dp.toPx(), size.height - 24.dp.toPx()),
+                            x = clampToInset(center.x + aimOffset.x.dp.toPx() * 0.4f, edge, size.width),
+                            y = clampToInset(center.y + aimOffset.y.dp.toPx() * 0.4f, edge, size.height),
                         )
                         drawCircle(
                             color = if (aiming) primaryColor else primaryColor.copy(alpha = 0.45f),
@@ -2205,3 +2209,10 @@ private data class RemoteNavKey(
 )
 
 /** The screen density (xxhdpi) the touchpad speeds and scroll steps were tuned at. */
+
+/**
+ * [value] kept at least [inset] inside 0..[extent]; the middle of [extent]
+ * when it's too small for that inset on both sides.
+ */
+internal fun clampToInset(value: Float, inset: Float, extent: Float): Float =
+    if (extent <= 2 * inset) extent / 2f else value.coerceIn(inset, extent - inset)

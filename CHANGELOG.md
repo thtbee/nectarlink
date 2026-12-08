@@ -669,6 +669,7 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The phone app no longer crashes drawing the air mouse pad when it's very small.** In split screen or on the first layout, its aim dot was kept in an empty range, which threw. Thanks to whoever sent the report ([#1244](https://github.com/thtbee/nectarlink/issues/1244)).
 - **Work profile apps show and open more reliably.** The PC's Apps list includes the work
   profile's apps on older Android releases too, and the ones Android's own list leaves out, while
   the profile is on and unlocked. A work profile paused or locked since the list loaded no longer
