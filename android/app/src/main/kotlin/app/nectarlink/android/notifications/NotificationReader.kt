@@ -11,7 +11,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Icon
-import android.net.Uri
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
