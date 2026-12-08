@@ -397,6 +397,13 @@ pub trait Platform: Send + Sync + 'static {
     fn mirror_input(&self, _peer: &nectarlink_protocol::DeviceId, _session: u32, _input: crate::MirrorInput) {
     }
 
+    /// The stylus of a phone viewing this PC's screen, as a pen tablet
+    /// (checked: this PC offers `mirror.pen`, shares its screen with that
+    /// phone and takes its input). `samples` are the ones not had before,
+    /// oldest first, and none when the phone only repeated itself to say the
+    /// pen is still where it was. Runs for every pen datagram: must not block.
+    fn mirror_pen(&self, _peer: &nectarlink_protocol::DeviceId, _samples: &[crate::PenSample]) {}
+
     /// The PC's mouse came over the edge of its screen to this phone
     /// (`pointer.enter`), at `edge`, `y` of the way down: show a pointer of
     /// this phone's own there, and say how its screen and moves measure. `Err`

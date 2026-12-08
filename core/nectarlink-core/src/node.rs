@@ -332,6 +332,8 @@ pub(crate) struct Shared {
     pub(crate) link_tests: Mutex<std::collections::HashSet<DeviceId>>,
     /// Per-peer rate limiters and prompt state for remote input.
     pub(crate) remote: Mutex<crate::remote::RemoteState>,
+    /// Pens going to PCs and coming in from phones (`crate::pen`).
+    pub(crate) pens: Mutex<crate::pen::Pens>,
     /// This PC's unlock requests to phones and its record of failures (ADR 0009).
     pub(crate) unlock_requests: Mutex<crate::unlock::Requests>,
     /// Phone side: each PC's declined or unanswered unlock prompts, so a PC can't
@@ -1853,6 +1855,7 @@ impl Shared {
         lock(&self.matrices).remove(peer);
         lock(&self.peer_allows).remove(peer);
         lock(&self.remote).remove_peer(peer);
+        lock(&self.pens).remove_peer(peer);
         lock(&self.storage).remove_peer(peer);
         self.toggles.remove_peer(peer);
         self.deck.remove_peer(peer);
@@ -1965,6 +1968,10 @@ impl Shared {
             tracing::warn!(error = %e, "failed to update peer capabilities");
         }
 
+        // The pen starts afresh with the session, before it can carry any:
+        // the other side's numbering may have started over with it (its app
+        // restarted).
+        lock(&self.pens).remove_peer(&peer);
         let weak = Arc::downgrade(self);
         let session = Session::spawn(self, conn, dialer, streams, move |ended| {
             if let Some(shared) = weak.upgrade() {
@@ -2064,6 +2071,7 @@ impl Shared {
             self.clear_remote_ring(ended.peer, None);
             lock(&self.pc_mirror_sessions).remove(&ended.peer);
             lock(&self.watch_offers).remove(&ended.peer);
+            lock(&self.pens).remove_peer(&ended.peer);
             lock(&self.storage).remove_peer(&ended.peer);
             self.toggles.remove_peer(&ended.peer);
             self.deck.remove_peer(&ended.peer);
@@ -2791,6 +2799,7 @@ impl Node {
             call_audio_tests: Mutex::new(HashMap::new()),
             link_tests: Mutex::new(std::collections::HashSet::new()),
             remote: Mutex::new(Default::default()),
+            pens: Mutex::new(Default::default()),
             unlock_requests: Mutex::new(crate::unlock::Requests::new()),
             unlock_prompts: Mutex::new(HashMap::new()),
             linux_unlock_activity: crate::linux_unlock::Activity::default(),
@@ -4445,6 +4454,17 @@ impl Node {
     ) -> Result<()> {
         let session = self.connected(&peer)?;
         crate::mirror::input(&self.shared, &session, mirroring, input).await
+    }
+
+    /// Sends this phone's stylus to a paired PC whose screen it views, as
+    /// that PC's pen tablet (`docs/protocol/mirror.md` §4.2): `samples` in
+    /// order, oldest first. Doesn't wait for the network, so the app can call
+    /// it for every pen event; while the pen stays near the screen, the
+    /// newest sample is repeated until it goes away. `Unsupported` for a PC
+    /// that doesn't offer `mirror.pen`.
+    pub fn mirror_pen(&self, peer: DeviceId, samples: &[crate::PenSample]) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::pen::send(&self.shared, &session, samples)
     }
 
     /// Sends a mirroring status to the viewer, by `code` (`mirror.notice`).
