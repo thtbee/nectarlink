@@ -7,19 +7,51 @@ import android.os.Build
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.nectarlink.android.R
 import app.nectarlink.core.PenContact
 import app.nectarlink.core.PenSample
 import app.nectarlink.core.PenTool
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
 
 /** Pure stylus math for the PC viewer's pen ([penInput]), shared with its unit tests. */
@@ -45,6 +77,9 @@ object PenMath {
 
     /** How long fingers stay ignored after the pen goes, for the palm resting beside it. */
     const val FINGERS_BLOCKED_MS = 500L
+
+    /** How long the hover ring takes to fade as the tip touches or the pen goes. */
+    const val RING_FADE_MS = 120
 
     /**
      * How long the pen's low latency ([holdLowLatencyWifi], unbuffered
@@ -112,6 +147,50 @@ object PenMath {
     fun pressure(raw: Float, touching: Boolean): Float =
         if (touching && raw.isFinite()) raw.coerceIn(0f, 1f) else 0f
 
+    /** [pressure] (0 to 1) as the chosen [feel] has it: Soft reaches full pressure sooner, Firm later. */
+    fun pressureFeel(pressure: Float, feel: PressureFeel): Float {
+        val clamped = if (pressure.isFinite()) pressure.coerceIn(0f, 1f) else 0f
+        return if (feel == PressureFeel.Normal) clamped else clamped.pow(feel.exponent).coerceIn(0f, 1f)
+    }
+
+    /**
+     * [sample] as this phone's stylus settings send it: with the side button
+     * as an eraser, a held button is the eraser end (and no button), and the
+     * pressure follows the chosen feel. The pen's own eraser end is the eraser
+     * whatever the setting.
+     */
+    fun withPrefs(sample: PenSample, prefs: StylusPrefs): PenSample {
+        var adjusted = sample
+        if (prefs.sideButton == StylusSideButton.Eraser && adjusted.buttons != NO_BUTTONS) {
+            adjusted = adjusted.copy(tool = PenTool.ERASER, buttons = NO_BUTTONS)
+        }
+        if (adjusted.contact == PenContact.TOUCH && prefs.pressureFeel != PressureFeel.Normal) {
+            adjusted = adjusted.copy(pressure = pressureFeel(adjusted.pressure, prefs.pressureFeel))
+        }
+        return adjusted
+    }
+
+    private const val NO_BUTTONS: UByte = 0u
+
+    /** A line of the one-time hint the first time the pen comes near a PC that takes it. */
+    enum class HintLine {
+        /** Always: the pen draws with pressure. */
+        Pressure,
+
+        /** On a Windows PC: Krita needs Windows Ink for pressure. */
+        Krita,
+
+        /** On a phone with Samsung's Air command: it takes the side button first. */
+        AirCommand,
+    }
+
+    /** The hint's lines for a PC whose system is [pcOs], on a phone that has Air command or not. */
+    fun hintLines(pcOs: String, airCommand: Boolean): List<HintLine> = buildList {
+        add(HintLine.Pressure)
+        if (pcOs.equals("windows", ignoreCase = true)) add(HintLine.Krita)
+        if (airCommand) add(HintLine.AirCommand)
+    }
+
     private const val MICROS_PER_MILLI = 1_000L
     private const val NANOS_PER_MICRO = 1_000L
 
@@ -148,6 +227,23 @@ object PenMath {
 /** Whether this phone has a stylus: its own, or one paired over Bluetooth. */
 internal fun hasStylus(): Boolean = InputDevice.getDeviceIds().any { id ->
     InputDevice.getDevice(id)?.supportsSource(InputDevice.SOURCE_STYLUS) == true
+}
+
+/** Samsung's S Pen system feature, on phones and tablets whose pen has Air command. */
+private const val SPEN_FEATURE = "com.sec.feature.spen_usp"
+
+/** Samsung's Air command, which opens on the side button (listed in the manifest's queries). */
+private const val AIR_COMMAND_PACKAGE = "com.samsung.android.service.aircommand"
+
+/**
+ * Whether Samsung's Air command is on this phone, which takes the pen's side
+ * button for itself: going by the S Pen feature or the Air command app being
+ * there, never by the phone's maker or model.
+ */
+internal fun hasAirCommand(context: Context): Boolean {
+    val packages = context.packageManager
+    if (packages.hasSystemFeature(SPEN_FEATURE)) return true
+    return runCatching { packages.getPackageInfo(AIR_COMMAND_PACKAGE, 0) }.isSuccess
 }
 
 /**
@@ -209,15 +305,20 @@ class PenTracker {
  * [aspect] and [zoom] place the pen on the PC's screen; while [canSend] is
  * false the pen is not passed on, and a pen near is sent away. A stroke begun
  * off the picture (on the bars beside it) only hovers, at the picture's edge.
- * [onNear] hears whether the pen is near after each event.
+ * [adjust] applies this phone's stylus settings to each sample before it's
+ * sent ([PenMath.withPrefs]). [onNear] hears whether the pen is near after
+ * each event, and [onSample] the newest sample sent while it's near (null once
+ * it's away), for the hover ring.
  */
 internal suspend fun PointerInputScope.penInput(
     pen: PenTracker,
     aspect: () -> Float,
     zoom: () -> PcZoom,
     canSend: () -> Boolean,
+    adjust: (PenSample) -> PenSample,
     send: (List<PenSample>) -> Unit,
     onNear: (Boolean) -> Unit,
+    onSample: (PenSample?) -> Unit,
 ) {
     awaitPointerEventScope {
         // Whether the tip touches the phone's screen, wherever it is.
@@ -236,6 +337,7 @@ internal suspend fun PointerInputScope.penInput(
                 pen.away(SystemClock.uptimeMillis())?.let { send(listOf(it)) }
                 tipDown = false
                 onNear(pen.near)
+                onSample(pen.last)
                 continue
             }
             val change = event.changes.firstOrNull { PenMath.isPen(it.type) } ?: continue
@@ -246,6 +348,7 @@ internal suspend fun PointerInputScope.penInput(
                 pen.away(now)?.let { send(listOf(it)) }
                 tipDown = false
                 onNear(pen.near)
+                onSample(pen.last)
                 continue
             }
             val viewport = PcMirrorMath.computeVideoViewport(size.width.toFloat(), size.height.toFloat(), aspect())
@@ -273,11 +376,13 @@ internal suspend fun PointerInputScope.penInput(
             }
             val lifted = tipDown && !touching
             tipDown = touching
-            val sent = if (touching && strokeOffPicture) samples.map(PenMath::hovering) else samples
+            val placed = if (touching && strokeOffPicture) samples.map(PenMath::hovering) else samples
+            val sent = placed.map(adjust)
             pen.moved(sent.last())
             send(sent)
             if (lifted) pen.leaving(now, PenMath.AWAY_AFTER_LIFT_MS)
             onNear(pen.near)
+            onSample(pen.last)
         }
     }
 }
@@ -391,6 +496,14 @@ internal fun PenTracker.ownsTouch(first: PointerInputChange, penTaken: Boolean, 
     (penTaken && PenMath.isPen(first.type)) || blocksFingers(now)
 
 /**
+ * Whether a touch of [type] at [now] on a control beside the picture is the
+ * palm under the pen, to be ignored: anything but the pen itself, while the PC
+ * takes the pen ([penTaken]) and it's near or just went.
+ */
+internal fun PenTracker.blocksControlTouch(type: PointerType, penTaken: Boolean, now: Long): Boolean =
+    penTaken && !PenMath.isPen(type) && blocksFingers(now)
+
+/**
  * Keeps Wi-Fi out of power saving while the pen draws on the PC: in power
  * saving the phone sends in bursts every tens of milliseconds, which the PC
  * then has to wait out. Low-latency mode (Android 10 and later) works only
@@ -408,5 +521,116 @@ internal fun holdLowLatencyWifi(context: Context): WifiManager.WifiLock? {
     return wifi.createWifiLock(mode, "nectarlink:pen").apply {
         setReferenceCounted(false)
         runCatching { acquire() }
+    }
+}
+
+/**
+ * The system's own pointer, hidden over the PC's picture while the pen draws:
+ * the hover ring ([drawPenRing]) is the one mark under the tip.
+ */
+internal val HIDDEN_PEN_POINTER: PointerIcon = PointerIcon(android.view.PointerIcon.TYPE_NULL)
+
+/**
+ * Ignores fingers on the controls beside the picture while the pen is near,
+ * and for a moment after ([PenTracker.blocksFingers]), when the PC takes it
+ * ([penTaken]): a palm resting on them presses nothing. A tap with the pen
+ * itself still works.
+ */
+internal fun Modifier.palmGuard(pen: PenTracker, penTaken: () -> Boolean): Modifier = pointerInput(pen) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val now = SystemClock.uptimeMillis()
+            event.changes.forEach { if (pen.blocksControlTouch(it.type, penTaken(), now)) it.consume() }
+        }
+    }
+}
+
+/**
+ * The pen's hover ring at [center]: a thin white ring with a dark halo, seen
+ * on light and dark pictures alike, dashed for the eraser, at [alpha].
+ */
+internal fun DrawScope.drawPenRing(center: Offset, eraser: Boolean, alpha: Float) {
+    if (alpha <= 0f) return
+    val radius = 6.dp.toPx()
+    val line = 1.5.dp.toPx()
+    val dashes = if (eraser) PathEffect.dashPathEffect(floatArrayOf(2.5.dp.toPx(), 2.dp.toPx())) else null
+    drawCircle(
+        color = Color.Black.copy(alpha = 0.55f * alpha),
+        radius = radius,
+        center = center,
+        style = Stroke(width = line + 2.dp.toPx(), pathEffect = dashes),
+    )
+    drawCircle(
+        color = Color.White.copy(alpha = alpha),
+        radius = radius,
+        center = center,
+        style = Stroke(width = line, pathEffect = dashes),
+    )
+}
+
+/**
+ * The one-time hint the first time the pen comes near a PC that takes it: what
+ * the pen does, and on a Windows PC or a phone with Air command, the one step
+ * that may be needed ([PenMath.hintLines]). Stays until **Got it**.
+ */
+@Composable
+internal fun PenHint(
+    visible: Boolean,
+    lines: List<PenMath.HintLine>,
+    reducedMotion: Boolean,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = if (reducedMotion) {
+            fadeIn(tween(PenMath.RING_FADE_MS))
+        } else {
+            fadeIn(tween(200)) + slideInVertically(tween(250)) { it / 4 }
+        },
+        exit = fadeOut(tween(if (reducedMotion) PenMath.RING_FADE_MS else 200)),
+        modifier = modifier,
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            shape = MaterialTheme.shapes.medium,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shadowElevation = 6.dp,
+            modifier = Modifier
+                .widthIn(max = 420.dp)
+                .fillMaxWidth()
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        ) {
+            Row(
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(start = 14.dp, top = 12.dp, end = 4.dp, bottom = 4.dp),
+            ) {
+                Column(Modifier.weight(1f).padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    lines.forEachIndexed { index, line ->
+                        Text(
+                            text = stringResource(
+                                when (line) {
+                                    PenMath.HintLine.Pressure -> R.string.pc_mirror_pen_hint
+                                    PenMath.HintLine.Krita -> R.string.pc_mirror_pen_hint_krita
+                                    PenMath.HintLine.AirCommand -> R.string.pc_mirror_pen_hint_air_command
+                                },
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (index == 0) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.pc_mirror_pen_hint_ok))
+                }
+            }
+        }
     }
 }

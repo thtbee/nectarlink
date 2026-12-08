@@ -56,6 +56,7 @@ import app.nectarlink.android.BuildConfig
 import androidx.compose.runtime.rememberCoroutineScope
 import app.nectarlink.android.service.PcAutoStart
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,6 +75,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -111,6 +113,11 @@ import app.nectarlink.android.ui.guide.GuideHighlightTarget
 import app.nectarlink.android.ui.launchDisclosed
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.remote.PcMirrorFrameRateChoices
+import app.nectarlink.android.ui.remote.PcPenPrefs
+import app.nectarlink.android.ui.remote.PressureFeel
+import app.nectarlink.android.ui.remote.StylusSideButton
+import app.nectarlink.android.ui.remote.hasAirCommand
+import app.nectarlink.android.ui.remote.hasStylus
 import app.nectarlink.android.ui.remote.PcMirrorResolutionChoices
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.Tokens
@@ -1285,6 +1292,7 @@ fun SettingsScreen(
                         valueRange = 0.5f..2.5f,
                         modifier = Modifier.semantics { contentDescription = sensitivityTitle },
                     )
+                    StylusSettings()
                     SettingRowDivider()
                     val pcMediaNotificationTitle = stringResource(R.string.settings_pc_media_notification)
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -2406,6 +2414,99 @@ private fun StorageAccess(
                     Text(stringResource(R.string.storage_remove_folder))
                 }
             }
+        }
+    }
+}
+
+/**
+ * The Stylus group of Control your PC, on a phone or tablet that has (or once
+ * had) a stylus: whether it's the PC's pen, what its side button does, and how
+ * hard it presses (#1247).
+ */
+@Composable
+private fun StylusSettings() {
+    val context = LocalContext.current
+    val hasStylus = remember { hasStylus() }
+    val shown = remember(hasStylus) { hasStylus || PcPenPrefs.wasStylusSeen(context) }
+    LaunchedEffect(hasStylus) { if (hasStylus) PcPenPrefs.markStylusSeen(context) }
+    if (!shown) return
+    val prefs by remember(context) { PcPenPrefs.prefs(context) }.collectAsStateWithLifecycle()
+    val airCommand = remember { hasAirCommand(context) }
+    val usePenTitle = stringResource(R.string.settings_stylus_use_as_pen)
+    val dimmed = if (prefs.useAsPen) 1f else 0.38f
+
+    SettingRowDivider()
+    Text(
+        stringResource(R.string.settings_stylus),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.semantics { heading() },
+    )
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(usePenTitle, style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.settings_stylus_use_as_pen_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = prefs.useAsPen,
+            onCheckedChange = { PcPenPrefs.setUseAsPen(context, it) },
+            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+            modifier = Modifier.semantics { contentDescription = usePenTitle },
+        )
+    }
+    Text(
+        stringResource(R.string.settings_stylus_side_button),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = dimmed),
+    )
+    StylusChoice(
+        options = listOf(
+            StylusSideButton.Pen to stringResource(R.string.settings_stylus_side_button_pen),
+            StylusSideButton.Eraser to stringResource(R.string.settings_stylus_side_button_eraser),
+        ),
+        selected = prefs.sideButton,
+        enabled = prefs.useAsPen,
+        onSelect = { PcPenPrefs.setSideButton(context, it) },
+    )
+    if (airCommand) {
+        Text(
+            stringResource(R.string.settings_stylus_air_command),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = dimmed),
+        )
+    }
+    Text(
+        stringResource(R.string.settings_stylus_pressure_feel),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = dimmed),
+    )
+    StylusChoice(
+        options = listOf(
+            PressureFeel.Soft to stringResource(R.string.settings_stylus_pressure_soft),
+            PressureFeel.Normal to stringResource(R.string.settings_stylus_pressure_normal),
+            PressureFeel.Firm to stringResource(R.string.settings_stylus_pressure_firm),
+        ),
+        selected = prefs.pressureFeel,
+        enabled = prefs.useAsPen,
+        onSelect = { PcPenPrefs.setPressureFeel(context, it) },
+    )
+}
+
+/** A row of stylus choices, one picked, greyed out while the stylus is a finger. */
+@Composable
+private fun <T> StylusChoice(options: List<Pair<T, String>>, selected: T, enabled: Boolean, onSelect: (T) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, (value, label) ->
+            SegmentedButton(
+                selected = value == selected,
+                onClick = { onSelect(value) },
+                enabled = enabled,
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+            ) { Text(label) }
         }
     }
 }

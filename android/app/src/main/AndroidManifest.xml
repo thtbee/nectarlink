@@ -157,6 +157,10 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="content" android:mimeType="inode/directory" />
         </intent>
+        <!-- Samsung's Air command, which takes a stylus's side button: the
+             first-use pen hint says how to free it, only when it's there
+             (ui/remote/PcPen.kt). -->
+        <package android:name="com.samsung.android.service.aircommand" />
     </queries>
 
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
