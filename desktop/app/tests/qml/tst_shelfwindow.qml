@@ -88,6 +88,8 @@ Item {
             ])
             loader.active = true
             tryVerify(() => loader.item && loader.item.visible)
+            // It asks for focus as it opens.
+            tryVerify(() => loader.item.wasActive)
             shelf.keepOpen = true
         }
 

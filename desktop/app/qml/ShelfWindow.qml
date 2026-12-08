@@ -31,7 +31,7 @@ Window {
     // outside it instead.
     readonly property bool watchOutside: visible && !closing && !active && (noActivate || focusRefused)
         && !keepOpen && !nativeDragActive && !nativeFocusGrabSupported
-    onWatchOutsideChanged: Qt.callLater(syncOutsideWatch)
+    onWatchOutsideChanged: outsideWatchSync.restart()
 
     readonly property int availW: Screen.desktopAvailableWidth > 0 ? Screen.desktopAvailableWidth : 1920
     readonly property int availH: Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight : 1080
@@ -300,7 +300,7 @@ Window {
         AppController.styleShelfWindow()
         visible = true
         if (!noActivate)
-            Qt.callLater(() => shelfWin.activate())
+            activateLater.start()
         if (!Theme.reduceMotion) {
             slideAnim.restart()
         }
@@ -355,6 +355,21 @@ Window {
         id: activationCheck
         interval: 400
         onTriggered: shelfWin.checkActivation()
+    }
+
+    // Tells the app once the window has settled; like the one below, it goes
+    // with the window if that closes first (closing stops the watch anyway).
+    Timer {
+        id: outsideWatchSync
+        interval: 0
+        onTriggered: shelfWin.syncOutsideWatch()
+    }
+
+    // Once it's shown.
+    Timer {
+        id: activateLater
+        interval: 0
+        onTriggered: shelfWin.activate()
     }
 
     Timer {
