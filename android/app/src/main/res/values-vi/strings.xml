@@ -1560,6 +1560,12 @@
 <string name="banking_partly_paused">Đang tạm dừng, nhưng Android vẫn giữ một số cài đặt này bật, nên ứng dụng ngân hàng có thể vẫn phát hiện ra.</string>
 <string name="banking_not_paused">Android không cho NectarLink tắt các cài đặt này, nên ứng dụng ngân hàng vẫn thấy chúng. Hãy tự tắt Tùy chọn nhà phát triển và Assist trước khi mở ứng dụng.</string>
 <string name="banking_cant_change">Một số ứng dụng ngân hàng còn kiểm tra những thứ NectarLink không thể tắt, như root, Shizuku hoặc ứng dụng cài từ ngoài Cửa hàng Play.</string>
+<string name="banking_other_accessibility_title">Tạm dừng các dịch vụ trợ năng khác</string>
+<string name="banking_other_accessibility_text">Không bắt buộc. Chọn các dịch vụ của ứng dụng sẽ tạm dừng khi mở một ứng dụng ngân hàng đã chọn. Chỉ chọn những dịch vụ bạn có thể tắt an toàn. Trình đọc màn hình và các dịch vụ hỗ trợ khác vẫn hoạt động. Yêu cầu Elevated đang chạy và tùy chọn Chạy trong nền được bật.</string>
+<string name="banking_other_accessibility_choose">Chọn dịch vụ</string>
+<string name="banking_other_accessibility_empty">Không có dịch vụ trợ năng nào đang bật có thể tạm dừng.</string>
+<string name="banking_other_accessibility_none">Chưa chọn dịch vụ nào, nên các dịch vụ của ứng dụng khác vẫn bật.</string>
+<string name="banking_other_accessibility_chosen">Tắt khi một ứng dụng ngân hàng đang mở và bật lại khi bạn rời khỏi:</string>
 <string name="banking_paused_shortcut">Nếu %1$s vẫn không mở, hãy thêm lối tắt của nó trong NectarLink ở mục Tạm dừng cho ứng dụng ngân hàng và mở từ đó.</string>
 <string name="banking_channel">Tạm dừng cho ứng dụng ngân hàng</string>
 <string name="banking_paused_title">Đã tạm dừng vì ứng dụng ngân hàng</string>

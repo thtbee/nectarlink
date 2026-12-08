@@ -1509,6 +1509,12 @@
     <string name="banking_partly_paused">Сейчас на паузе, но Android оставил часть этих настроек включёнными, так что банковское приложение всё ещё может их заметить.</string>
     <string name="banking_not_paused">Android не позволил NectarLink выключить эти настройки, поэтому банковские приложения их по-прежнему видят. Перед открытием такого приложения выключите параметры для разработчиков и Assist вручную.</string>
     <string name="banking_cant_change">Некоторые банковские приложения проверяют и то, что NectarLink выключить не может: root, Shizuku или приложения, установленные не из Play Маркета.</string>
+    <string name="banking_other_accessibility_title">Приостанавливать другие сервисы специальных возможностей</string>
+    <string name="banking_other_accessibility_text">Необязательно. Выберите сервисы приложений, которые нужно приостанавливать, пока открыто выбранное банковское приложение. Выбирайте только те сервисы, которые можно безопасно отключить. Программы экранного доступа и другие вспомогательные сервисы остаются включёнными. Для этого требуется запущенный режим Elevated и включённая настройка «Работать в фоне».</string>
+    <string name="banking_other_accessibility_choose">Выбрать сервисы</string>
+    <string name="banking_other_accessibility_empty">Нет включённых сервисов специальных возможностей, которые можно приостановить.</string>
+    <string name="banking_other_accessibility_none">Ничего не выбрано, поэтому сервисы других приложений остаются включёнными.</string>
+    <string name="banking_other_accessibility_chosen">Отключаются, пока открыто банковское приложение, и снова включаются, когда вы из него выходите:</string>
     <string name="banking_paused_shortcut">Если %1$s всё равно не открывается, добавьте ярлык в NectarLink в разделе «Пауза для банковских приложений» и запускайте приложение через него.</string>
     <string name="banking_channel">Пауза для банковских приложений</string>
     <string name="banking_paused_title">Пауза для банковского приложения</string>

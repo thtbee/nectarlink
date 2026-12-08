@@ -11,6 +11,7 @@ their store allows and in who updates them.
 | Signed by | Our key | Our key (Play App Signing), uploaded with an upload key | F-Droid's key |
 | Elevated (Wireless debugging, Shizuku, root, USB) | Yes | Yes, after a disclosure, with the changes below | Yes |
 | Assist on demand, Pause for banking apps | Yes | Yes (a build flag takes them out) | Yes |
+| Pausing other apps' accessibility services for banking apps | Yes | No | Yes |
 | Installing an app sent from a PC | Yes | No: its notification opens Downloads | Yes |
 | All files access for phone storage on the PC | Yes | No: picked folders only | Yes |
 | Ring and unlock prompts over the lock screen (full-screen intent, draw over apps) | Yes | No: a high-priority notification | Yes |
@@ -37,6 +38,8 @@ builds. `github` is the default, and the release workflow publishes it
 - `STORE_PAGE`: where the crash card's Update goes in the store builds.
 - `SERVICES_ADDON`: whether the app looks for Nectarlink Services.
 - `BANKING_PAUSE`: whether Assist on demand and Pause for banking apps are in.
+- `BANKING_PAUSE_OTHER_ACCESSIBILITY`: whether Pause for banking apps can also
+  turn off services the user picks from other apps (#1187). Off in the Play build.
 - `DAILY_COUNT_DEFAULT`: whether the daily count starts on.
 
 Source sets:
@@ -51,8 +54,8 @@ Source sets:
   Assist on demand and Pause for banking apps use. Used instead of
   `src/play/AndroidManifest.xml` with `-Pnectarlink.play.bankingPause=false`.
   Change the two together.
-- `src/fdroid`: its links and the add-on's and app management's `<queries>`
-  (as in `src/github`).
+- `src/fdroid`: its links and the add-on's, app management's and accessibility
+  services' `<queries>` (as in `src/github`).
 - `proguard-services.pro`: keeps the add-on's contract and client, in the GitHub
   and F-Droid builds only; R8 drops the unreachable client from the Play build.
 - `update/AppUpdater.kt` in `src/play` and `src/fdroid`: the stand-in for the
