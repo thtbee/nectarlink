@@ -8,6 +8,16 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **A new Settings on the phone.** It opens on a short list: what needs you, only when something
+  does (up to three, each with its one button), your devices, then this phone's sections and the
+  app's, each with a line of what's inside. A section opens a short page, and each paired device
+  has its own page, with its name at the top, holding only what it may do on this phone.
+  **Power and permissions** shows Standard, Assist and Elevated as one thing, with every Android
+  permission in one list, and a switch that needs Elevated says so and offers **Set up**. Search
+  finds every setting, says where it is, and lands on the row itself. Tap the Settings tab again to
+  search. On a tablet, the list and the page sit side by side. Everything keeps its value, and a
+  guide's **Show me** or a PC's **Ask on phone** opens the right page and row. **Quit NectarLink**
+  is now the last row of **Help and about**.
 - **Drop things onto the phone app to send them, and Send to PC from selected text.** In split
   screen or a floating window, drag text, a link, a picture or files from another app onto
   NectarLink's Home or a device's chat, and they go the way a share does: files start right away
@@ -17,8 +27,8 @@ change things that need a step from you, and its notes say so.
   ([#1237](https://github.com/thtbee/nectarlink/issues/1237)).
 - **Keep Assist listed in Android's Accessibility settings.** While Assist is off, NectarLink hides
   it from Android so banking apps don't see it. If that gets in the way of turning it on, as on some
-  Samsung phones, turn on **Keep Assist in Android's Accessibility list** in **Settings ›
-  Permissions › Control from your PC**. Not in the Google Play build, which always lists it.
+  Samsung phones, turn on **Keep Assist in Android's Accessibility list** in **Settings › Power
+  and permissions**. Not in the Google Play build, which always lists it.
   Thanks to [@Marigo001](https://github.com/Marigo001)
   ([#892](https://github.com/thtbee/nectarlink/issues/892)).
 - **Pick the device the Shelf sends to.** With more than one device paired, click the device's
@@ -60,7 +70,7 @@ change things that need a step from you, and its notes say so.
   against burn-in. It follows your theme's colors and fonts and your 12 or 24 hour setting, works
   in landscape and on small phones, has **Stacked** digits in **Customize**, and opens with the PC
   asleep, offering **Wake**. **Battery limit alerts** (off until you turn them on, in **Settings ›
-  Background & battery** or **Customize**) remind you to unplug at 80% and plug in at 20%, or the
+  Battery and background** or **Customize**) remind you to unplug at 80% and plug in at 20%, or the
   levels you pick, with **Snooze 15 min**, quiet at night. Android doesn't let apps stop charging,
   so they only remind. The phone sends its limits so your PCs alert at the same levels, and the
   PC's **Full charge target** now goes 75, 80, 85, 90 or 100%. On the PC, **Use USB debugging**
@@ -205,7 +215,7 @@ change things that need a step from you, and its notes say so.
   **Now playing**. Live banners and requests stay above the cards; setup prompts, the send queue
   and transfers sit under the PC card and the controls after it, also on a Home you already
   arranged. The **×** on **Permissions & setup** hides it until something new needs setting up
-  (**Settings › Permissions** still lists everything), and **Clear** on **Transfers** takes off
+  (**Settings › Power and permissions** still lists everything), and **Clear** on **Transfers** takes off
   the finished ones. Tap the pencil button to open **Edit Home**, or long-press any card's
   header to resize (**S** / **M** / **L**), hide (with **Undo**), choose which buttons appear on
   **Control**, **Send** or **System & power**, or toggle **Hide when nothing plays** on **Now
@@ -260,8 +270,8 @@ change things that need a step from you, and its notes say so.
   keyboard out of the way while you type on the phone from your PC, through **Type on phone**,
   screen mirroring, or the mouse over the screen edge. It comes back as soon as typing stops, the
   mirror closes, the connection drops, Assist stops, or after 30 seconds without PC keys. Turn it
-  off under **Settings › Permissions › Control from your PC › Hide the phone's keyboard while
-  typing from your PC** on the phone. Thanks to [@Marigo001](https://github.com/Marigo001) for
+  off under **Settings › Screen and control › Hide the phone's keyboard while typing from your
+  PC** on the phone. Thanks to [@Marigo001](https://github.com/Marigo001) for
   asking ([#921](https://github.com/thtbee/nectarlink/issues/921)).
 - **A tray icon just for what's playing, on Windows and Linux.** Turn on **Media tray icon** in
   **Settings › General** for a second tray icon beside NectarLink's own. Its tooltip says what's
@@ -430,8 +440,8 @@ change things that need a step from you, and its notes say so.
   press `Ctrl` with an arrow key, and the order is remembered. Thanks to
   [@jed84](https://github.com/jed84) for the idea
   ([#910](https://github.com/thtbee/nectarlink/issues/910)).
-- **Limits while your phone is away from the PC.** On the phone, under **Settings › PCs**, pick a
-  PC and choose what it gets only while the phone is near: its notifications, mirroring and
+- **Limits while your phone is away from the PC.** On the phone, under **Settings › Your devices**,
+  pick a PC and choose what it gets only while the phone is near: its notifications, mirroring and
   control, and clipboard sync. Near means in the same room (by the PC's Bluetooth signal), on the
   same network, or at the desk. While you're away the PC's Home says notifications are held, and
   when you're back the feed fills in without pop-ups. Mirroring stops when you walk away, and

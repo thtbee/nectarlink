@@ -10,7 +10,7 @@ The **Photos** page on your PC gives you instant access to your phone's camera r
 
 | Requirement | Details |
 | :--- | :--- |
-| **Android Permission** | **Photos and videos on your PC** (`READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO` on Android 13+, or `READ_EXTERNAL_STORAGE` on Android 12 and earlier) in **Settings › Permissions › Photos and videos**. On Android 14+, you can grant full access (**Allow all**) or pick specific photos (**Select photos**). |
+| **Android Permission** | **Photos and videos on your PC** (`READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO` on Android 13+, or `READ_EXTERNAL_STORAGE` on Android 12 and earlier) in **Settings › Files and photos**. On Android 14+, you can grant full access (**Allow all**) or pick specific photos (**Select photos**). |
 | **Android Power Level** | `Standard` (works out of the box with no accessibility or developer setup). |
 | **Per-Device Toggle** | **Photos** (enabled by default in **Settings › Photos** on the PC). |
 | **Network** | Local network, USB cable, or **Connect over mobile data**. |
@@ -72,8 +72,8 @@ Whenever you take a new photo or capture a screenshot on your phone while connec
 ## What the Options Do
 
 - **Photos toggle** (`Settings › Photos` on PC, default: **On**): Allows your PC to browse the phone's gallery and receive new photo/screenshot notifications.
-- **Photos and videos on your PC** (`Settings › Permissions › Photos and videos` on Android): Manages Android's media permission. If you previously chose **Select photos** (partial access on Android 14+), tap **Allow all** here if you want your whole gallery visible on the PC.
-- **Photo thumbnails** (`Settings › Storage and privacy` on PC and `Settings › Features & Data › Data & storage` on Android): Shows the number and disk size of cached thumbnails on the PC (kept for up to 30 days) and temporary camera captures on the phone (kept for up to 24 hours), with a **Clear** button to remove the cache at any time.
+- **Photos and videos on your PC** (`Settings › Files and photos` on Android): Manages Android's media permission. If you previously chose **Select photos** (partial access on Android 14+), tap **Allow all** here if you want your whole gallery visible on the PC.
+- **Photo thumbnails** (`Settings › Storage and privacy` on PC and `Settings › Storage and privacy` on Android): Shows the number and disk size of cached thumbnails on the PC (kept for up to 30 days) and temporary camera captures on the phone (kept for up to 24 hours), with a **Clear** button to remove the cache at any time.
 
 ## Data and Privacy
 

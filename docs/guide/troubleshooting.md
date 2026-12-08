@@ -25,12 +25,12 @@ If NectarLink stays connected while the Android app is open on screen, but drops
 
 ### Step 1: Allow Standard Android Background Access
 
-1. On your phone, open **NectarLink › Settings › Permissions › Background & battery**.
+1. On your phone, open **NectarLink › Settings › Battery and background**.
 2. Next to **Stay reachable in the background**, tap **Allow** and confirm Android's prompt to let NectarLink run without battery restrictions (`Unrestricted`).
 
 ### Step 2: Apply Your Phone Brand's Extra Battery Setting
 
-Several Android manufacturers add their own proprietary background task killers on top of standard Android. NectarLink detects your phone's manufacturer and shows the matching guide right inside **Settings › Permissions › Background & battery** (tap **Battery settings** there to jump directly to the system screen):
+Several Android manufacturers add their own proprietary background task killers on top of standard Android. NectarLink detects your phone's manufacturer and shows the matching guide right inside **Settings › Battery and background** (tap **Battery settings** there to jump directly to the system screen):
 
 | Phone Brand | Required Settings |
 | :--- | :--- |
@@ -57,8 +57,8 @@ When you download `Nectarlink-<version>-android.apk` in a mobile browser, Google
 
 On Android 13 and newer, if you install an APK downloaded from a browser or GitHub Releases, Android disables the **Notification access** and **Accessibility** switches until you explicitly allow restricted settings for that app:
 
-1. Tap **Allow** on the **Show notifications on your PC** or **Use your PC's mouse and keyboard** row in NectarLink so Android sees that you tried to turn it on once.
-2. Return to NectarLink's **Settings › Permissions** and tap **App info** (or open **Android Settings › Apps › NectarLink**).
+1. Tap **Allow** on **Show notifications on your PC**, or under **Assist** in **Settings › Power and permissions**, in NectarLink so Android sees that you tried to turn it on once.
+2. Return to NectarLink's **Settings › Power and permissions** and tap **App info** (or open **Android Settings › Apps › NectarLink**).
 3. Tap the **three-dot menu** in the top-right corner of the App info screen and tap **Allow restricted settings**.
 4. Authenticate with your fingerprint, face, or PIN.
 5. Go back to NectarLink and tap **Allow** again. The switch can now be turned on normally.
@@ -68,27 +68,27 @@ On Android 13 and newer, if you install an APK downloaded from a browser or GitH
 ### The 6-Digit Pairing Code Notification Does Not Appear or Fails
 
 - **Keep the code dialog open on screen**: Android invalidates the 6-digit Wireless Debugging pairing code the moment you navigate away from the **Pair device with pairing code** dialog. Keep that dialog visible on screen, pull down your notification shade over it, tap **Enter code** on NectarLink's notification, and type the 6 digits there.
-- **No field appears when you tap Enter code**: Some phones and tablets (Xiaomi Pad 5 on MIUI 13, for one) don't show the notification's reply field. Tap **Type in app** on the notification, or **Type the code** in NectarLink's **Settings › Permissions › Control from your PC**. On a tablet, keep Settings beside NectarLink in split screen (**Open Settings beside this** does that where Android can), since the code goes away when Settings is covered.
+- **No field appears when you tap Enter code**: Some phones and tablets (Xiaomi Pad 5 on MIUI 13, for one) don't show the notification's reply field. Tap **Type in app** on the notification, or **Type the code** in NectarLink's **Settings › Power and permissions**. On a tablet, keep Settings beside NectarLink in split screen (**Open Settings beside this** does that where Android can), since the code goes away when Settings is covered.
 - **Make sure Wi-Fi is connected**: Android's built-in Wireless Debugging only runs while connected to a Wi-Fi network.
-- **If the phone says "The phone forgot NectarLink's pairing"**: If you tapped **Forget all** under Paired devices in Android's Wireless Debugging settings, open NectarLink's **Settings › Permissions › Control from your PC** and tap **Set up** to pair Wireless Debugging again.
+- **If the phone says "The phone forgot NectarLink's pairing"**: If you tapped **Forget all** under Paired devices in Android's Wireless Debugging settings, open NectarLink's **Settings › Power and permissions** and tap **Set up** to pair Wireless Debugging again.
 
 ### `Elevated` Stops After Turning Developer Options Off
 
-- If you turn the master **Developer options** switch off in Android Settings, Android stops Wireless Debugging and terminates the `Elevated` shell helper. Keep **Developer options** turned on if you use `Elevated` features. When you reboot your phone or reconnect to Wi-Fi with Developer options on, NectarLink turns Wireless debugging back on and restarts `Elevated` by itself, as long as **Turn on Wireless debugging by itself** is on (the default) in **Settings › Permissions › Control from your PC**. With it off, turn Wireless debugging on yourself in Developer options.
+- If you turn the master **Developer options** switch off in Android Settings, Android stops Wireless Debugging and terminates the `Elevated` shell helper. Keep **Developer options** turned on if you use `Elevated` features. When you reboot your phone or reconnect to Wi-Fi with Developer options on, NectarLink turns Wireless debugging back on and restarts `Elevated` by itself, as long as **Turn on Wireless debugging by itself** is on (the default) in **Settings › Power and permissions**. With it off, turn Wireless debugging on yourself in Developer options.
 
 ### A Banking App Won't Open
 
 Many banking apps refuse to run while **Developer options**, USB or Wireless Debugging, or an accessibility service is on, all of which `Elevated` and Assist use. NectarLink can switch them off while those apps are open:
 
-1. Open **Settings › Permissions › Control from your PC › Pause for banking apps** and tap **Choose apps**.
+1. Open **Settings › Power and permissions › Pause for banking apps** and tap **Choose apps**.
 2. Pick your banking and payment apps. NectarLink needs `Elevated` set up once, and usage access (tap **Allow** if it asks), to see which app is open.
 3. Open a banking app as usual. NectarLink turns off Developer options, debugging and its accessibility service while it's open, and turns back on exactly what was on when you leave. A notification shows while it's paused, with **Turn back on**.
 
-Whenever Assist is off, whether you turned it off, Pause did, or **Assist only while a PC uses the phone** did, NectarLink also hides its accessibility service from Android, so other apps don't see it installed. To turn Assist on again, start from NectarLink (**Use your PC's mouse and keyboard** in **Settings › Permissions › Control from your PC**): Android's Accessibility settings list it only after NectarLink opens them. It stays listed for 2 minutes after you come back to NectarLink, in case you're on your way back there (allowing restricted settings on a Samsung phone goes through App info). If it still goes missing on your phone, turn on **Keep Assist in Android's Accessibility list** in the same section: it then stays listed, and banking apps can see it.
+Whenever Assist is off, whether you turned it off, Pause did, or **Assist only while a PC uses the phone** did, NectarLink also hides its accessibility service from Android, so other apps don't see it installed. To turn Assist on again, start from NectarLink (**Use your PC's mouse and keyboard** in **Settings › Power and permissions**): Android's Accessibility settings list it only after NectarLink opens them. It stays listed for 2 minutes after you come back to NectarLink, in case you're on your way back there (allowing restricted settings on a Samsung phone goes through App info). If it still goes missing on your phone, turn on **Keep Assist in Android's Accessibility list** in the same section: it then stays listed, and banking apps can see it.
 
 If it still refuses, open it from a shortcut first. NectarLink only notices a banking app once it's on screen, and many check as they start, before that. Tap **Add shortcut** next to the app and open it from that home screen shortcut: NectarLink pauses first, then opens the app. If NectarLink paused for an app you opened another way, its notification says so too.
 
-The pause runs in NectarLink's background service. With **Run in the background** off, NectarLink can't see a banking app open, and the shortcut opens it without pausing; the card says so. Turn it on in **Settings › Background & battery**.
+The pause runs in NectarLink's background service. With **Run in the background** off, NectarLink can't see a banking app open, and the shortcut opens it without pausing; the card says so. Turn it on in **Settings › Battery and background**.
 
 If the card says Android kept some settings on, or didn't let NectarLink turn them off, a banking app may still see them. Turn off **Developer options** and Assist by hand before you open it.
 
@@ -123,7 +123,7 @@ The phone's **USB tethering** is on, and the connection goes over it rather than
 
 ### Mirroring Is View-Only (Mouse Clicks Do Nothing)
 
-- At the `Standard` power level, Android does not allow apps to inject touch or key events into other apps. To control your phone with your PC mouse and keyboard during mirroring, enable either **`Assist`** (**Settings › Permissions › Control from your PC › Use your PC's mouse and keyboard**) or **`Elevated`** (the **Elevated** card there) on your phone.
+- At the `Standard` power level, Android does not allow apps to inject touch or key events into other apps. To control your phone with your PC mouse and keyboard during mirroring, turn on **`Assist`** or **`Elevated`** in **Settings › Power and permissions** on your phone.
 - **On Xiaomi, Redmi and POCO phones with `Elevated`:** if the picture works but clicks and typing do nothing, and no banner asks you to turn on control, open **Developer options** and turn on **USB debugging (Security settings)**. The phone blocks simulated input without it.
 
 ### Mirror Window Shows a Black Screen
