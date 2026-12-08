@@ -2007,6 +2007,10 @@
     <string name="home_ghost_now_playing">Bir şey çalarken görünür</string>
     <string name="home_ghost_localsend">LocalSend açıkken görünür</string>
     <string name="home_ghost_clipboard">Pano geçmişi açıkken görünür</string>
+    <string name="home_card_send_queue">Gönderilmeyi bekliyor</string>
+    <string name="home_ghost_send_queue">Gönderilmeyi bekleyen bir şey olduğunda görünür</string>
+    <string name="home_ghost_transfers">Dosyalar aktarılırken görünür</string>
+    <string name="home_more_rows">+%1$d daha</string>
     <string name="home_now_playing_idle">Şu anda hiçbir şey çalmıyor.</string>
     <string name="home_when_connected">Bağlandığında</string>
     <string name="home_empty_title">%1$s için Ana ekranda kart yok</string>

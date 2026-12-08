@@ -1835,6 +1835,10 @@
     <string name="home_ghost_now_playing">يظهر عند تشغيل شيء ما</string>
     <string name="home_ghost_localsend">يظهر عندما يكون LocalSend قيد التشغيل</string>
     <string name="home_ghost_clipboard">يظهر عندما يكون سجل الحافظة قيد التشغيل</string>
+    <string name="home_card_send_queue">في انتظار الإرسال</string>
+    <string name="home_ghost_send_queue">يظهر عندما ينتظر شيء ما الإرسال</string>
+    <string name="home_ghost_transfers">يظهر أثناء نقل الملفات</string>
+    <string name="home_more_rows">+%1$d أخرى</string>
     <string name="home_now_playing_idle">لا يوجد شيء قيد التشغيل الآن.</string>
     <string name="home_when_connected">عند الاتصال</string>
     <string name="home_empty_title">لا شيء على الصفحة الرئيسية لـ %1$s</string>

@@ -1998,6 +1998,10 @@
     <string name="home_ghost_now_playing">재생 중일 때 표시됨</string>
     <string name="home_ghost_localsend">LocalSend가 켜져 있을 때 표시됨</string>
     <string name="home_ghost_clipboard">클립보드 기록이 켜져 있을 때 표시됨</string>
+    <string name="home_card_send_queue">전송 대기 중</string>
+    <string name="home_ghost_send_queue">전송 대기 중인 항목이 있을 때 표시됨</string>
+    <string name="home_ghost_transfers">파일을 전송하는 동안 표시됨</string>
+    <string name="home_more_rows">외 %1$d개</string>
     <string name="home_now_playing_idle">지금 재생 중인 항목이 없습니다.</string>
     <string name="home_when_connected">연결되었을 때</string>
     <string name="home_empty_title">%1$s의 홈에 아무것도 없음</string>

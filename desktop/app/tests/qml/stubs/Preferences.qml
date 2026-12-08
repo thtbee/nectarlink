@@ -124,7 +124,15 @@ QtObject {
               items: ["mirror", "sendFiles", "sendClipboard", "findPhone"] },
             { id: "notifications", sizes: ["s", "m", "l"], wide: true, hideable: true, autoHide: false, items: [] },
             { id: "chat", sizes: ["s", "m", "l"], wide: false, hideable: true, autoHide: false, items: [] },
-            { id: "typeOnPhone", sizes: ["s", "m"], wide: false, hideable: true, autoHide: false, items: [] }
+            { id: "typeOnPhone", sizes: ["s", "m"], wide: false, hideable: true, autoHide: false, items: [] },
+            // The live cards: there only while something is going on. Not
+            // in this default, as in a layout saved before they could be
+            // arranged; tst_homelivecards gives a phone the layout Rust
+            // loads that as, with them at the top.
+            { id: "call", sizes: ["m"], wide: true, hideable: false, autoHide: false, items: [] },
+            { id: "webcam", sizes: ["s", "m"], wide: true, hideable: false, autoHide: false, items: [] },
+            { id: "sendQueue", sizes: ["s", "m"], wide: true, hideable: false, autoHide: false, items: [] },
+            { id: "transfers", sizes: ["s", "m"], wide: true, hideable: false, autoHide: false, items: [] }
         ],
         default: {
             v: 1, columns: 2, weights: { "2": [3, 2], "3": [2, 1, 1] }, grid: 12,

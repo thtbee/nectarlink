@@ -220,6 +220,13 @@ impl Catalog {
     /// tiles in Quick actions. Now playing's card sits under the phone; the
     /// page shows the player inside the phone card instead while that card
     /// is Medium or Large, and this card only while it's Small.
+    ///
+    /// The live cards (the call, the webcam, what's waiting to send and the
+    /// transfers) show only while there's something to show. They sat above
+    /// the cards before they could be arranged too, so they start there,
+    /// across every column, and a layout saved before they could be arranged
+    /// gets them there. They move and resize like the rest, but can't be
+    /// hidden: what they show needs seeing.
     pub fn phone() -> Catalog {
         fn spec(id: &str, sizes: &[Size], wide: bool, hideable: bool, items: &[&str]) -> CardSpec {
             CardSpec {
@@ -232,6 +239,7 @@ impl Catalog {
             }
         }
         const SML: &[Size] = &[Size::S, Size::M, Size::L];
+        const SM: &[Size] = &[Size::S, Size::M];
         const QUICK_ACTIONS: &[&str] = &[
             "mirror",
             "sendFiles",
@@ -258,6 +266,10 @@ impl Catalog {
             spec("chat", SML, false, true, &[]),
             spec("timeline", SML, true, true, &[]),
             spec("localSend", &[Size::M], false, true, &[]),
+            spec("call", &[Size::M], true, false, &[]),
+            spec("webcam", SM, true, false, &[]),
+            spec("sendQueue", SM, true, false, &[]),
+            spec("transfers", SM, true, false, &[]),
         ];
 
         let with_items = |mut card: Card, items: &[&str]| {
@@ -266,12 +278,21 @@ impl Catalog {
         };
         let mut player = Card::new("nowPlaying", 0, Size::M);
         player.auto_hide = true;
+        let live = |id: &str| {
+            let mut card = Card::new(id, 0, Size::M);
+            card.wide = true;
+            card
+        };
         let mut default = HomeLayout {
             v: VERSION,
             columns: 2,
             weights: default_weights(),
             grid: 0,
             cards: vec![
+                live("call"),
+                live("webcam"),
+                live("sendQueue"),
+                live("transfers"),
                 Card::new("device", 0, Size::M),
                 with_items(Card::new("phoneControls", 1, Size::M), PHONE_CONTROLS),
                 player,
@@ -1244,6 +1265,9 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    /// The cards that show only while something is going on, in the default's order.
+    const LIVE: [&str; 4] = ["call", "webcam", "sendQueue", "transfers"];
+
     /// The cases the Android app runs too.
     const CASES: &str = include_str!("../../../docs/design/home-layout-cases.json");
 
@@ -1481,6 +1505,10 @@ mod tests {
         assert_eq!(
             ids,
             [
+                "call",
+                "webcam",
+                "sendQueue",
+                "transfers",
                 "device",
                 "phoneControls",
                 "nowPlaying",
@@ -1494,7 +1522,7 @@ mod tests {
         );
         // Today's main column, then the side column.
         let lane = |n: usize| -> Vec<&str> {
-            catalog.default.cards.iter().filter(|c| c.lane == n).map(|c| c.id.as_str()).collect()
+            catalog.default.cards.iter().filter(|c| c.lane == n && !c.wide).map(|c| c.id.as_str()).collect()
         };
         assert_eq!(lane(0), ["device", "nowPlaying", "quickActions", "localSend", "notifications"]);
         assert_eq!(lane(1), ["phoneControls", "typeOnPhone", "chat", "timeline"]);
@@ -1507,7 +1535,11 @@ mod tests {
             ["mirror", "sendFiles", "sendClipboard", "findPhone", "continuity", "webcam"]
         );
         assert!(catalog.default.card("nowPlaying").unwrap().auto_hide);
-        assert!(catalog.default.cards.iter().all(|c| !c.hidden && !c.wide && !c.fresh));
+        assert!(catalog.default.cards.iter().all(|c| !c.hidden && !c.fresh));
+        // Only the live cards are across every column (above the rest, as before).
+        let wide: Vec<&str> =
+            catalog.default.cards.iter().filter(|c| c.wide).map(|c| c.id.as_str()).collect();
+        assert_eq!(wide, LIVE);
         for card in &catalog.default.cards {
             let spec = catalog.spec(&card.id).unwrap();
             assert!(spec.supports(card.size), "{}'s default size", card.id);
@@ -1521,15 +1553,19 @@ mod tests {
     fn layouts_round_trip_through_json() {
         let catalog = Catalog::phone();
         let mut layout = catalog.default.clone();
-        layout.cards[1].hidden = true;
-        layout.cards[2].size = Size::L;
-        layout.cards[6].wide = true;
+        let mut edit =
+            |id: &str, change: fn(&mut Card)| change(layout.cards.iter_mut().find(|c| c.id == id).unwrap());
+        edit("phoneControls", |c| c.hidden = true);
+        edit("nowPlaying", |c| c.size = Size::L);
+        edit("notifications", |c| c.wide = true);
+        edit("transfers", |c| c.size = Size::S);
         normalize(&mut layout.cards);
         let text = to_json(&layout);
         assert_eq!(from_json(&text, &catalog), Some(layout));
-        // Flags that are off aren't written.
+        // Flags that are off aren't written: only the live cards are wide.
         let plain = to_json(&catalog.default);
-        assert!(!plain.contains("\"wide\"") && !plain.contains("\"hidden\"") && !plain.contains("\"new\""));
+        assert!(!plain.contains("\"hidden\"") && !plain.contains("\"new\""));
+        assert_eq!(plain.matches("\"wide\":true").count(), LIVE.len());
         assert!(plain.contains("\"autoHide\":true"));
     }
 
@@ -1737,7 +1773,13 @@ mod tests {
         let catalog = Catalog::phone();
         assert_eq!(catalog.default.grid, GRID_COLUMNS);
         for card in &catalog.default.cards {
-            let expected = if card.lane == 0 { (0, 7) } else { (7, 5) };
+            let expected = if card.wide {
+                (0, GRID_COLUMNS)
+            } else if card.lane == 0 {
+                (0, 7)
+            } else {
+                (7, 5)
+            };
             assert_eq!((card.x, card.w), expected, "{} spans its column (3:2 is 7 + 5)", card.id);
         }
     }
@@ -2097,13 +2139,154 @@ mod tests {
     #[test]
     fn the_catalog_json_names_every_card_and_the_default() {
         let parsed: Value = serde_json::from_str(&catalog_json(&Catalog::phone())).unwrap();
-        assert_eq!(parsed["cards"].as_array().unwrap().len(), 9);
-        assert_eq!(parsed["default"]["cards"][0]["id"], "device");
+        assert_eq!(parsed["cards"].as_array().unwrap().len(), 13);
+        assert_eq!(parsed["cards"][0]["id"], "device");
+        assert_eq!(parsed["default"]["cards"][0]["id"], "call");
         assert_eq!(parsed["maxLanes"], 3);
         assert_eq!(parsed["cards"][1]["autoHide"], true);
         assert_eq!(parsed["cards"][0]["hideable"], false);
         assert_eq!(parsed["gridColumns"], 12);
         assert_eq!(parsed["cardMinWidth"], 240.0);
         assert_eq!(parsed["default"]["grid"], 12);
+    }
+
+    #[test]
+    fn the_live_cards_start_at_the_top_across_every_column_and_cant_be_hidden() {
+        let catalog = Catalog::phone();
+        let first: Vec<&str> = catalog.default.cards[..LIVE.len()].iter().map(|c| c.id.as_str()).collect();
+        assert_eq!(first, LIVE);
+        for id in LIVE {
+            let card = catalog.default.card(id).unwrap();
+            assert_eq!((card.x, card.w, card.wide), (0, GRID_COLUMNS, true), "{id}");
+            assert!(!catalog.spec(id).unwrap().hideable, "{id}");
+            assert_eq!(catalog.default.apply(&Op::Hide { card: id.into() }, &catalog), None, "{id}");
+        }
+        // Saved as hidden (by hand, say), they still show.
+        let text =
+            to_json(&catalog.default).replace(r#""id":"transfers""#, r#""id":"transfers","hidden":true"#);
+        assert!(!from_json(&text, &catalog).unwrap().card("transfers").unwrap().hidden);
+    }
+
+    #[test]
+    fn the_live_cards_move_and_resize_like_the_others() {
+        let catalog = Catalog::phone();
+        let start = catalog.default.clone();
+        // Under the notifications, in the first column.
+        let at = start.index_of("notifications").unwrap();
+        let moved = start.apply(&place("transfers", at, 0, 7), &catalog).unwrap();
+        assert_eq!(moved.index_of("transfers"), Some(at));
+        let transfers = moved.card("transfers").unwrap();
+        assert_eq!((transfers.x, transfers.w, transfers.lane, transfers.wide), (0, 7, 0, false));
+        // The others stay where they were.
+        let others = |l: &HomeLayout| -> Vec<String> {
+            l.cards
+                .iter()
+                .filter(|c| c.id != "transfers")
+                .map(|c| format!("{} {} {}", c.id, c.x, c.w))
+                .collect()
+        };
+        assert_eq!(others(&moved), others(&start));
+        assert_loads_as_saved(&moved, &catalog, "transfers moved");
+        // Every column again: wide for an older build.
+        let back = moved.apply(&place("transfers", 0, 0, 12), &catalog).unwrap();
+        assert!(back.card("transfers").unwrap().wide);
+        // Their sizes: the transfers, the queue and the webcam have Small;
+        // the call has one size.
+        for id in ["webcam", "sendQueue", "transfers"] {
+            let small = start.apply(&Op::SetSize { card: id.into(), size: Size::S }, &catalog).unwrap();
+            assert_eq!(small.card(id).unwrap().size, Size::S, "{id}");
+            assert_eq!(start.apply(&Op::SetSize { card: id.into(), size: Size::L }, &catalog), None, "{id}");
+        }
+        assert_eq!(start.apply(&Op::StepSize { card: "call".into(), by: -1 }, &catalog), None);
+        assert_eq!(start.apply(&Op::StepSize { card: "call".into(), by: 1 }, &catalog), None);
+        let narrow = start.apply(&place("call", 0, 7, 5), &catalog).unwrap();
+        assert_eq!((narrow.card("call").unwrap().x, narrow.card("call").unwrap().w), (7, 5));
+    }
+
+    #[test]
+    fn a_home_saved_before_the_live_cards_gets_them_at_the_top_and_keeps_the_rest() {
+        let catalog = Catalog::phone();
+        // A Home from the release before, arranged on the grid: the phone
+        // controls moved to the left and the chat made wider.
+        let saved = json!({ "v": 1, "columns": 2, "weights": { "2": [3, 2], "3": [2, 1, 1] }, "grid": 12, "cards": [
+            { "id": "device", "lane": 0, "size": "m", "x": 0, "w": 7 },
+            { "id": "phoneControls", "lane": 0, "size": "l", "x": 0, "w": 5,
+              "items": ["dnd", "torch", "wifi", "bt", "loc", "hotspot", "speaker", "playOnPhone", "phoneSound"] },
+            { "id": "nowPlaying", "lane": 0, "size": "m", "autoHide": true, "x": 0, "w": 7 },
+            { "id": "quickActions", "lane": 0, "size": "m", "items": ["mirror", "sendFiles"], "x": 0, "w": 7 },
+            { "id": "localSend", "lane": 0, "size": "m", "x": 0, "w": 7 },
+            { "id": "typeOnPhone", "lane": 1, "size": "s", "x": 7, "w": 5 },
+            { "id": "notifications", "lane": 0, "size": "m", "x": 0, "w": 7 },
+            { "id": "chat", "lane": 1, "size": "m", "x": 5, "w": 7 },
+            { "id": "timeline", "lane": 1, "size": "m", "hidden": true, "x": 7, "w": 5 }
+        ] });
+        let layout = HomeLayout::from_value(&saved, &catalog).unwrap();
+        assert_eq!(
+            spans(&layout),
+            [
+                "call 0 12",
+                "webcam 0 12",
+                "sendQueue 0 12",
+                "transfers 0 12",
+                "device 0 7",
+                "phoneControls 0 5",
+                "nowPlaying 0 7",
+                "quickActions 0 7",
+                "localSend 0 7",
+                "typeOnPhone 7 5",
+                "notifications 0 7",
+                "chat 5 7",
+                "timeline 7 5",
+            ]
+        );
+        // The live cards are new (a pill in Customize); the saved cards are as they were.
+        for card in &layout.cards {
+            assert_eq!(card.fresh, LIVE.contains(&card.id.as_str()), "{}", card.id);
+        }
+        let kept = HomeLayout { cards: layout.cards[LIVE.len()..].to_vec(), ..layout.clone() };
+        assert_eq!(
+            serde_json::to_value(&kept).unwrap()["cards"],
+            saved["cards"],
+            "the saved cards load unchanged"
+        );
+        assert_eq!(layout.card("phoneControls").unwrap().size, Size::L);
+        assert!(layout.card("timeline").unwrap().hidden);
+        assert_loads_as_saved(&layout, &catalog, "saved before the live cards");
+
+        // Saved in columns (before the grid): the live cards make a band above them.
+        let lanes = json!({ "v": 1, "columns": 2, "cards": [
+            { "id": "notifications", "lane": 0, "size": "m", "wide": true },
+            { "id": "device", "lane": 0, "size": "m" },
+            { "id": "chat", "lane": 1, "size": "m" }
+        ] });
+        let layout = HomeLayout::from_value(&lanes, &catalog).unwrap();
+        let ids: Vec<&str> = layout.cards.iter().map(|c| c.id.as_str()).collect();
+        assert_eq!(ids[..LIVE.len() + 1], ["call", "webcam", "sendQueue", "transfers", "notifications"]);
+        for id in LIVE {
+            assert_eq!((layout.card(id).unwrap().x, layout.card(id).unwrap().w), (0, GRID_COLUMNS), "{id}");
+        }
+        assert_eq!((layout.card("device").unwrap().x, layout.card("device").unwrap().w), (0, 7));
+        assert_eq!((layout.card("chat").unwrap().x, layout.card("chat").unwrap().w), (7, 5));
+    }
+
+    #[test]
+    fn a_home_with_the_live_cards_moved_loads_as_it_was_saved() {
+        let catalog = Catalog::phone();
+        let mut layout = catalog.default.clone();
+        for op in [
+            place("transfers", 12, 7, 5),
+            Op::SetSize { card: "transfers".into(), size: Size::S },
+            place("call", 4, 0, 7),
+            place("sendQueue", 8, 0, 7),
+            Op::SetSize { card: "webcam".into(), size: Size::S },
+        ] {
+            layout = layout.apply(&op, &catalog).unwrap_or_else(|| panic!("{op:?} changes the layout"));
+        }
+        assert_loads_as_saved(&layout, &catalog, "live cards moved");
+        // Once Customize has shown the New pills, they're gone for good.
+        let mut seen = HomeLayout::from_value(&serde_json::to_value(&layout).unwrap(), &catalog).unwrap();
+        seen.cards.iter_mut().for_each(|c| c.fresh = true);
+        assert!(seen.clear_fresh());
+        assert_eq!(seen, layout);
     }
 }

@@ -46,6 +46,8 @@ class HomeLayoutTest {
                 HomeCardIds.PC,
                 HomeCardIds.CONTROL,
                 HomeCardIds.NOW_PLAYING,
+                HomeCardIds.SEND_QUEUE,
+                HomeCardIds.TRANSFERS,
                 HomeCardIds.SEND,
                 HomeCardIds.SOUND,
                 HomeCardIds.SYSTEM_POWER,
@@ -65,6 +67,8 @@ class HomeLayoutTest {
             listOf(
                 HomeCardIds.PEER,
                 HomeCardIds.NOW_PLAYING,
+                HomeCardIds.SEND_QUEUE,
+                HomeCardIds.TRANSFERS,
                 HomeCardIds.LOCAL_SEND,
                 HomeCardIds.CLIPBOARD,
                 HomeCardIds.TIMELINE,
@@ -72,6 +76,14 @@ class HomeLayoutTest {
             peer.cards.map { it.id },
         )
         assertFalse(HomeLayoutRules.specFor(HomeDeviceKind.PEER, HomeCardIds.PEER)!!.hideable)
+        for (kind in HomeDeviceKind.entries) {
+            for (id in HomeCardIds.LIVE) {
+                val spec = HomeLayoutRules.specFor(kind, id)!!
+                assertFalse("$id can't be hidden", spec.hideable)
+                assertEquals(listOf(CardSize.S, CardSize.M), spec.sizes)
+                assertEquals(CardSize.M, spec.defaultSize)
+            }
+        }
     }
 
     @Test
@@ -314,7 +326,15 @@ class HomeLayoutTest {
             empty = HomeLayoutRules.hideCard(empty, spec.id, HomeDeviceKind.PC)
         }
         assertTrue(HomeLayoutRules.isEmptyHome(empty, HomeDeviceKind.PC))
-        assertEquals(listOf(HomeCardIds.PC), HomeLayoutRules.visibleReadingOrder(empty).map { it.id })
+        // The live cards stay, taking no space while there's nothing in them.
+        assertEquals(
+            listOf(HomeCardIds.PC, HomeCardIds.SEND_QUEUE, HomeCardIds.TRANSFERS),
+            HomeLayoutRules.visibleReadingOrder(empty).map { it.id },
+        )
+        assertEquals(
+            listOf(HomeCardIds.PC),
+            HomeLayoutRules.visibleReadingOrder(empty, autoHiddenIds = HomeCardIds.LIVE.toSet()).map { it.id },
+        )
     }
 
     @Test
@@ -353,11 +373,15 @@ class HomeLayoutTest {
         assertEquals(CardSize.M, sound.size)
 
         // New ids inserted right after their default predecessor: NOW_PLAYING right after CONTROL,
-        // SEND right after NOW_PLAYING.
+        // the live cards right after them (under the PC card and its controls), SEND after those.
         assertTrue(HomeCardIds.NOW_PLAYING in newIds)
         assertTrue(HomeCardIds.SEND in newIds)
-        assertEquals(loaded.cards.indexOfFirst { it.id == HomeCardIds.CONTROL } + 1, loaded.cards.indexOfFirst { it.id == HomeCardIds.NOW_PLAYING })
-        assertEquals(loaded.cards.indexOfFirst { it.id == HomeCardIds.NOW_PLAYING } + 1, loaded.cards.indexOfFirst { it.id == HomeCardIds.SEND })
+        assertTrue(newIds.containsAll(HomeCardIds.LIVE))
+        val ids = loaded.cards.map { it.id }
+        assertEquals(ids.indexOf(HomeCardIds.CONTROL) + 1, ids.indexOf(HomeCardIds.NOW_PLAYING))
+        assertEquals(ids.indexOf(HomeCardIds.NOW_PLAYING) + 1, ids.indexOf(HomeCardIds.SEND_QUEUE))
+        assertEquals(ids.indexOf(HomeCardIds.SEND_QUEUE) + 1, ids.indexOf(HomeCardIds.TRANSFERS))
+        assertEquals(ids.indexOf(HomeCardIds.TRANSFERS) + 1, ids.indexOf(HomeCardIds.SEND))
     }
 
     @Test
@@ -541,7 +565,7 @@ class HomeLayoutTest {
         // An older save missing a card that came later still counts as untouched.
         val withoutTimeline = HomeLayout(v = 1, cards = oldDefault.dropLast(1).map { HomeCardEntry(it) })
         val (migrated, added) = HomeLayoutRules.normalizeLoaded(withoutTimeline, HomeDeviceKind.PC)
-        assertEquals(setOf(HomeCardIds.TIMELINE), added)
+        assertEquals(setOf(HomeCardIds.SEND_QUEUE, HomeCardIds.TRANSFERS, HomeCardIds.TIMELINE), added)
         assertEquals(HomeLayoutRules.defaultLayout(HomeDeviceKind.PC).cards.map { it.id }, migrated.cards.map { it.id })
     }
 
@@ -563,7 +587,12 @@ class HomeLayoutTest {
             HomeLayout(v = 1, cards = arranged.map { HomeCardEntry(it) }),
             HomeDeviceKind.PC,
         )
-        assertEquals(arranged, v1.cards.map { it.id })
+        assertEquals(arranged, v1.cards.map { it.id }.filterNot { it in HomeCardIds.LIVE })
+        // The live cards it didn't have go under the PC card and Now playing right after it.
+        assertEquals(
+            listOf(HomeCardIds.PC, HomeCardIds.NOW_PLAYING, HomeCardIds.SEND_QUEUE, HomeCardIds.TRANSFERS),
+            v1.cards.map { it.id }.take(4),
+        )
 
         // Version 2 with Now playing moved above Control on purpose: kept, and it survives a reload.
         val chosen = HomeLayoutRules.moveStep(
@@ -609,5 +638,100 @@ class HomeLayoutTest {
         // No device card: prompts first.
         assertEquals(0, HomeLayoutRules.leadCardCount(listOf(HomeCardIds.CONTROL, HomeCardIds.SEND)))
         assertEquals(0, HomeLayoutRules.leadCardCount(emptyList()))
+    }
+
+    @Test
+    fun aHomeSavedBeforeTheLiveCardsGetsThemWhereTheQueueAndTransfersShowedAndKeepsTheRest() {
+        // Saved by an earlier build, arranged: Send moved up, Timeline hidden, Sound small.
+        val saved = listOf(
+            HomeCardEntry(HomeCardIds.PC, size = CardSize.L),
+            HomeCardEntry(HomeCardIds.CONTROL, items = HomeLayoutRules.specFor(HomeDeviceKind.PC, HomeCardIds.CONTROL)!!.defaultItems),
+            HomeCardEntry(HomeCardIds.SEND, items = listOf(HomeCardItemIds.SEND_FILES, HomeCardItemIds.CHAT)),
+            HomeCardEntry(HomeCardIds.NOW_PLAYING, lane = 1, autoHide = true),
+            HomeCardEntry(HomeCardIds.SOUND, lane = 1, size = CardSize.S, folded = true),
+            HomeCardEntry(HomeCardIds.SYSTEM_POWER, lane = 1, items = HomeLayoutRules.specFor(HomeDeviceKind.PC, HomeCardIds.SYSTEM_POWER)!!.defaultItems),
+            HomeCardEntry(HomeCardIds.LOCAL_SEND, lane = 1),
+            HomeCardEntry(HomeCardIds.CLIPBOARD),
+            HomeCardEntry(HomeCardIds.TIMELINE, lane = 1, hidden = true),
+        )
+        val json = HomeLayoutRules.toJson(HomeLayout(v = HomeLayout.CURRENT_VERSION, cards = saved))
+        val loaded = HomeLayoutRules.fromJson(json, HomeDeviceKind.PC)
+        assertFalse(loaded.corrupt)
+        assertEquals(HomeCardIds.LIVE.toSet(), loaded.newCardIds)
+        // Under the PC card and Control, where the queue and transfers showed.
+        assertEquals(
+            listOf(HomeCardIds.PC, HomeCardIds.CONTROL, HomeCardIds.SEND_QUEUE, HomeCardIds.TRANSFERS, HomeCardIds.SEND),
+            loaded.layout.cards.map { it.id }.take(5),
+        )
+        // Everything saved is as it was.
+        assertEquals(saved, loaded.layout.cards.filterNot { it.id in HomeCardIds.LIVE })
+        // And it stays that way once saved again.
+        val again = HomeLayoutRules.fromJson(HomeLayoutRules.toJson(loaded.layout), HomeDeviceKind.PC)
+        assertTrue(again.newCardIds.isEmpty())
+        assertEquals(loaded.layout, again.layout)
+
+        // The PC card moved down: they follow it and the controls right after it.
+        val pcLower = HomeLayout(
+            cards = listOf(HomeCardIds.SEND, HomeCardIds.SOUND, HomeCardIds.PC, HomeCardIds.TIMELINE).map { HomeCardEntry(it) },
+        )
+        val (lower, _) = HomeLayoutRules.normalizeLoaded(pcLower, HomeDeviceKind.PC)
+        val lowerIds = lower.cards.map { it.id }
+        val pcAt = lowerIds.indexOf(HomeCardIds.PC)
+        assertEquals(
+            listOf(HomeCardIds.PC, HomeCardIds.CONTROL, HomeCardIds.NOW_PLAYING, HomeCardIds.SEND_QUEUE, HomeCardIds.TRANSFERS),
+            lowerIds.subList(pcAt, pcAt + 5),
+        )
+
+        // A phone or tablet's Home too.
+        val peerSaved = HomeLayout(
+            cards = listOf(HomeCardIds.PEER, HomeCardIds.TIMELINE, HomeCardIds.NOW_PLAYING).map { HomeCardEntry(it) },
+        )
+        val (peer, _) = HomeLayoutRules.normalizeLoaded(peerSaved, HomeDeviceKind.PEER)
+        assertEquals(
+            listOf(HomeCardIds.PEER, HomeCardIds.SEND_QUEUE, HomeCardIds.TRANSFERS),
+            peer.cards.map { it.id }.take(3),
+        )
+    }
+
+    @Test
+    fun theLiveCardsMoveAndResizeButAreNeverHidden() {
+        val start = HomeLayoutRules.defaultLayout(HomeDeviceKind.PC)
+        // Edit Home shows them (no auto-hidden cards), so they move like the rest.
+        val down = HomeLayoutRules.moveStep(start, HomeCardIds.TRANSFERS, +1, visibleLanes = 1)
+        val downIds = down.cards.map { it.id }
+        assertEquals(downIds.indexOf(HomeCardIds.SEND) + 1, downIds.indexOf(HomeCardIds.TRANSFERS))
+        val up = HomeLayoutRules.moveStep(start, HomeCardIds.SEND_QUEUE, -1, visibleLanes = 1)
+        assertEquals(
+            listOf(HomeCardIds.PC, HomeCardIds.CONTROL, HomeCardIds.SEND_QUEUE, HomeCardIds.NOW_PLAYING),
+            up.cards.map { it.id }.take(4),
+        )
+        val small = HomeLayoutRules.applySize(start, HomeCardIds.TRANSFERS, CardSize.S, HomeDeviceKind.PC)
+        assertEquals(CardSize.S, small.cards.first { it.id == HomeCardIds.TRANSFERS }.size)
+        // No Large: the nearest size it has.
+        val large = HomeLayoutRules.applySize(start, HomeCardIds.SEND_QUEUE, CardSize.L, HomeDeviceKind.PC)
+        assertEquals(CardSize.M, large.cards.first { it.id == HomeCardIds.SEND_QUEUE }.size)
+        for (id in HomeCardIds.LIVE) {
+            assertFalse(HomeLayoutRules.hideCard(start, id, HomeDeviceKind.PC).cards.first { it.id == id }.hidden)
+        }
+        // Saved as hidden (by hand, say), they still come back.
+        val forced = start.copy(cards = start.cards.map { if (it.id == HomeCardIds.TRANSFERS) it.copy(hidden = true) else it })
+        val (loaded, _) = HomeLayoutRules.normalizeLoaded(forced, HomeDeviceKind.PC)
+        assertFalse(loaded.cards.first { it.id == HomeCardIds.TRANSFERS }.hidden)
+        // Small shows the latest few; Medium all of them.
+        assertEquals(HomeLayoutRules.LIVE_SMALL_ROWS, HomeLayoutRules.liveRowLimit(CardSize.S))
+        assertNull(HomeLayoutRules.liveRowLimit(CardSize.M))
+    }
+
+    @Test
+    fun theLiveCardsTakeNoSpaceWhileThereIsNothingInThem() {
+        assertEquals(HomeCardIds.LIVE.toSet(), idleLiveCardIds(queuedForCard = 0, transfers = 0))
+        assertEquals(setOf(HomeCardIds.TRANSFERS), idleLiveCardIds(queuedForCard = 2, transfers = 0))
+        assertEquals(setOf(HomeCardIds.SEND_QUEUE), idleLiveCardIds(queuedForCard = 0, transfers = 1))
+        assertTrue(idleLiveCardIds(queuedForCard = 1, transfers = 3).isEmpty())
+        // Idle, they're out of the reading order; the rest keep theirs.
+        val layout = HomeLayoutRules.defaultLayout(HomeDeviceKind.PC)
+        val shown = HomeLayoutRules.visibleReadingOrder(layout, autoHiddenIds = idleLiveCardIds(0, 0)).map { it.id }
+        assertEquals(layout.cards.map { it.id }.filterNot { it in HomeCardIds.LIVE }, shown)
+        assertEquals(3, HomeLayoutRules.leadCardCount(shown))
     }
 }

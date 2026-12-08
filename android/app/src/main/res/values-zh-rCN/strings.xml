@@ -1866,6 +1866,10 @@
     <string name="home_ghost_now_playing">有内容播放时显示</string>
     <string name="home_ghost_localsend">开启 LocalSend 时显示</string>
     <string name="home_ghost_clipboard">开启剪贴板历史时显示</string>
+    <string name="home_card_send_queue">等待发送</string>
+    <string name="home_ghost_send_queue">有内容等待发送时显示</string>
+    <string name="home_ghost_transfers">传输文件时显示</string>
+    <string name="home_more_rows">还有 %1$d 项</string>
     <string name="home_now_playing_idle">当前没有正在播放的内容。</string>
     <string name="home_when_connected">连接后可用</string>
     <string name="home_empty_title">%1$s 的主页还没有卡片</string>

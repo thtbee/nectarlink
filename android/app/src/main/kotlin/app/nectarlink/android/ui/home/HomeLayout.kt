@@ -19,6 +19,13 @@ object HomeCardIds {
     const val LOCAL_SEND = "localSend"
     const val CLIPBOARD = "clipboard"
     const val TIMELINE = "timeline"
+
+    // Live cards: there only while something is going on.
+    const val SEND_QUEUE = "sendQueue"
+    const val TRANSFERS = "transfers"
+
+    /** The live cards, in their default order. They move and resize but can't be hidden. */
+    val LIVE: List<String> = listOf(SEND_QUEUE, TRANSFERS)
 }
 
 /** Stable item identifiers inside cards that support "Choose what it shows". */
@@ -210,6 +217,8 @@ object HomeLayoutRules {
             defaultAutoHide = true,
             supportsAutoHide = true,
         ),
+        liveCard(HomeCardIds.SEND_QUEUE),
+        liveCard(HomeCardIds.TRANSFERS),
         CardSpec(
             id = HomeCardIds.SEND,
             sizes = listOf(CardSize.S, CardSize.M),
@@ -304,6 +313,8 @@ object HomeLayoutRules {
             defaultAutoHide = true,
             supportsAutoHide = true,
         ),
+        liveCard(HomeCardIds.SEND_QUEUE),
+        liveCard(HomeCardIds.TRANSFERS),
         CardSpec(
             id = HomeCardIds.LOCAL_SEND,
             sizes = listOf(CardSize.M),
@@ -329,6 +340,26 @@ object HomeLayoutRules {
             hideable = true,
         ),
     )
+
+    /**
+     * What waits to send, or the transfers: shown only while there's something in it, at
+     * Small (the latest few) or Medium (all of them). It can't be hidden: what it shows
+     * needs seeing.
+     */
+    private fun liveCard(id: String): CardSpec = CardSpec(
+        id = id,
+        sizes = listOf(CardSize.S, CardSize.M),
+        defaultSize = CardSize.M,
+        defaultLane = 0,
+        allowWide = true,
+        hideable = false,
+    )
+
+    /** How many rows a live card shows at [size], or null for all of them. */
+    fun liveRowLimit(size: CardSize): Int? = if (size == CardSize.S) LIVE_SMALL_ROWS else null
+
+    /** Rows a Small live card shows. */
+    const val LIVE_SMALL_ROWS = 3
 
     fun catalogueFor(kind: HomeDeviceKind): List<CardSpec> = when (kind) {
         HomeDeviceKind.PC -> pcCatalogue
@@ -457,7 +488,9 @@ object HomeLayoutRules {
     /**
      * Sanitizes a loaded layout against the current catalogue:
      * - Unknown ids dropped, duplicate ids keep first
-     * - Newly added catalogue ids inserted after their predecessor in the default (returned in second)
+     * - Newly added catalogue ids inserted after their predecessor in the default (returned in second);
+     *   the live cards go where the send queue and transfers showed before they were cards:
+     *   right after the device card and the Control and Now playing cards that follow it
      * - Unsupported sizes clamped, lanes clamped 0..2, unsupported wide/hidden/autoHide dropped
      * - Unknown items dropped; empty items restored to default
      * - Wide bands normalized
@@ -503,6 +536,12 @@ object HomeLayoutRules {
             addedIds.add(spec.id)
             seen.add(spec.id)
             val newEntry = defaultEntry(spec)
+            if (spec.id in HomeCardIds.LIVE) {
+                val lastLive = cleaned.indexOfLast { it.id in HomeCardIds.LIVE }
+                val insertAt = if (lastLive >= 0) lastLive + 1 else leadCardCount(cleaned.map { it.id })
+                cleaned.add(insertAt, newEntry)
+                continue
+            }
             var insertAt = 0
             for (prevIdx in (defaultIndex - 1) downTo 0) {
                 val prevId = catalogue[prevIdx].id

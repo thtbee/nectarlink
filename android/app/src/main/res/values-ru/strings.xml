@@ -1880,6 +1880,10 @@
     <string name="home_ghost_now_playing">Показывается во время воспроизведения</string>
     <string name="home_ghost_localsend">Показывается, когда включён LocalSend</string>
     <string name="home_ghost_clipboard">Показывается, когда включена история буфера обмена</string>
+    <string name="home_card_send_queue">Ожидает отправки</string>
+    <string name="home_ghost_send_queue">Показывается, когда что-то ожидает отправки</string>
+    <string name="home_ghost_transfers">Показывается, пока передаются файлы</string>
+    <string name="home_more_rows">ещё %1$d</string>
     <string name="home_now_playing_idle">Сейчас ничего не воспроизводится.</string>
     <string name="home_when_connected">При подключении</string>
     <string name="home_empty_title">На главной для %1$s пока пусто</string>

@@ -2023,6 +2023,10 @@
     <string name="home_ghost_now_playing">Показується під час відтворення</string>
     <string name="home_ghost_localsend">Показується, коли увімкнено LocalSend</string>
     <string name="home_ghost_clipboard">Показується, коли увімкнено історію буфера обміну</string>
+    <string name="home_card_send_queue">Очікує надсилання</string>
+    <string name="home_ghost_send_queue">Показується, коли щось очікує надсилання</string>
+    <string name="home_ghost_transfers">Показується, поки передаються файли</string>
+    <string name="home_more_rows">ще %1$d</string>
     <string name="home_now_playing_idle">Зараз нічого не відтворюється.</string>
     <string name="home_when_connected">Після підключення</string>
     <string name="home_empty_title">На головній для %1$s поки порожньо</string>

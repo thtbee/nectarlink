@@ -2,7 +2,7 @@
 
 Home on the PC shows the phone you picked as a set of cards: the phone itself with Now playing, Quick actions, Phone controls, Type on phone, Notifications, Chat, Timeline and, while a LocalSend device is near, LocalSend nearby. You can put each card where you want it, make it as wide as you like, change its size, hide the ones you don't use and choose what a few of them show.
 
-Calls, the webcam session, **Waiting to send** and transfers always show at the top, above the cards. They aren't part of the layout.
+Four cards show only while something is going on: **Call**, **Webcam** (while the phone is this PC's webcam), **Waiting to send** and **Transfers**. They start at the top, across every column, and take no space while there's nothing to show. You can move and resize them like the other cards, but not hide them. While you customize, each one shows faded with what it's for, so you can put it where you want it.
 
 ## The phone card
 
@@ -40,7 +40,7 @@ The menu has what that card can do:
 | **Small**, **Medium**, **Large** | The sizes the card has, each with what it shows, such as **Large · 8 notifications**. |
 | **Hide when nothing plays** | Now playing's own card only (while the phone card is Small). On by default: the card takes no space until something plays on the phone or this PC. |
 | **Choose what it shows…** | Quick actions and Phone controls: check the actions or controls you want, and put them in order with **Move up** and **Move down**. At least one stays on. |
-| **Hide from Home** | Every card but the phone's. A message at the bottom of the window offers **Undo**. |
+| **Hide from Home** | Every card but the phone's and the four cards that show only while something is going on. A message at the bottom of the window offers **Undo**. |
 | **Customize Home…** | Opens the editing mode below. |
 
 ## Quick actions at each size
@@ -48,6 +48,12 @@ The menu has what that card can do:
 - **Small** shows each action as an icon with its name under it, all the same size in one row, like the toggles in Phone controls. A name that doesn't fit takes a second line, then ends in "…". What's running, such as mirroring, the webcam or ringing the phone, is lit. When the card is too narrow for them all, they fold onto a second row instead of scrolling, so every action stays in sight. `Tab` moves between them and `Space` or `Enter` runs one.
 - **Medium** shows a tile for each action, with its side action (such as **Send a folder**) in the corner.
 - **Large** adds **Open an app** and **Send a folder** as tiles of their own.
+
+## The cards that come and go
+
+- **Call** shows the call on the phone with its controls. It has one size.
+- **Webcam** shows the phone's camera while it's this PC's webcam, with **Stop**, **Open in a window** and the camera's settings. **Small** leaves out the picture.
+- **Waiting to send** lists what waits to go to the phone, and **Transfers** the files on their way. At **Small**, Waiting to send shows the next three to go and Transfers the latest three, each with how many more there are. **Medium** shows all of them.
 
 ## Phone controls
 
@@ -95,7 +101,7 @@ Home is 12 columns wide. Each card starts at a column and spans as many as you l
 
 The columns get narrower with the window, but a card never gets narrower than 240 pixels: in a small window it takes more columns, and the cards beside it move under it if they no longer fit. Under about 616 pixels, Home is one column with every card full width. Nothing you set is lost: with room again, every card goes back to the columns you gave it. `Tab` and screen readers go through the cards top to bottom, then left to right.
 
-Layouts saved before cards could be placed freely open just as they looked.
+Layouts saved before cards could be placed freely open just as they looked. A layout saved before **Call**, **Webcam**, **Waiting to send** and **Transfers** were cards gets them at the top, where they showed before, and everything else stays where you put it.
 
 ## Reset every phone
 

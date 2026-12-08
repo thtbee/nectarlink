@@ -1914,6 +1914,10 @@
     <string name="home_ghost_now_playing">Tampil saat ada yang diputar</string>
     <string name="home_ghost_localsend">Tampil saat LocalSend aktif</string>
     <string name="home_ghost_clipboard">Tampil saat riwayat papan klip aktif</string>
+    <string name="home_card_send_queue">Menunggu dikirim</string>
+    <string name="home_ghost_send_queue">Tampil saat ada yang menunggu dikirim</string>
+    <string name="home_ghost_transfers">Tampil saat file sedang dikirim</string>
+    <string name="home_more_rows">+%1$d lagi</string>
     <string name="home_now_playing_idle">Tidak ada yang diputar saat ini.</string>
     <string name="home_when_connected">Saat tersambung</string>
     <string name="home_empty_title">Belum ada kartu di Beranda untuk %1$s</string>

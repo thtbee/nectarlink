@@ -1998,6 +1998,10 @@
     <string name="home_ghost_now_playing">再生中に表示されます</string>
     <string name="home_ghost_localsend">LocalSend がオンのときに表示されます</string>
     <string name="home_ghost_clipboard">クリップボード履歴がオンのときに表示されます</string>
+    <string name="home_card_send_queue">送信待ち</string>
+    <string name="home_ghost_send_queue">送信待ちのものがあるときに表示されます</string>
+    <string name="home_ghost_transfers">ファイルを転送しているときに表示されます</string>
+    <string name="home_more_rows">他 %1$d 件</string>
     <string name="home_now_playing_idle">現在再生中のメディアはありません。</string>
     <string name="home_when_connected">接続時に表示</string>
     <string name="home_empty_title">%1$s のホームにカードがありません</string>

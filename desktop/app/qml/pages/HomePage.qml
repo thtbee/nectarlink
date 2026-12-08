@@ -750,41 +750,68 @@ Item {
             onAddRequested: gallerySheet.openFor(arrange, grid)
         }
 
-        // ---- Status: calls, sessions, sending and transfers (not arranged) ----
-        Column {
-            id: statusStack
+        // The call on the phone, while there is one.
+        Binding { target: PhoneCall; property: "device"; value: home.deviceId; when: home.visible; restoreMode: Binding.RestoreNone }
+
+        // ---- The cards ----
+        HomeGrid {
+            id: grid
             width: parent.width
-            spacing: Theme.gutter
-            visible: !arrange.editing && implicitHeight > 0
+            height: implicitHeight
+            controller: arrange
+            allowMotion: home.visible && page.visible && !page.resizing
+            scroller: homeFlick
+
+            // ---- Live cards ----
+            // There only while something is going on: the call, the webcam,
+            // what waits to send and the transfers. They start at the top,
+            // across every column, as they were before Home could be
+            // arranged, and move and resize like the other cards. In
+            // Customize they show faded, with what they're for, so they can
+            // be placed.
 
             // The call in progress on the phone.
-            Binding { target: PhoneCall; property: "device"; value: home.deviceId; when: home.visible; restoreMode: Binding.RestoreNone }
-            CallCard {
-                width: parent.width
-                visible: PhoneCall.active && PhoneCall.device === home.deviceId
+            HomeCardFrame {
+                id: callFrame
+                cardId: "call"
+                controller: arrange
+                ownHeader: true
+                available: PhoneCall.active && PhoneCall.device === home.deviceId
+                restingNote: qsTr("Shows during a call")
+                CallCard {
+                    width: parent.width
+                    height: visible ? implicitHeight : 0
+                    visible: callFrame.available
+                    bare: true
+                    padding: 0
+                }
             }
 
-            // Active webcam session on this phone.
-            Card {
-                id: webcamHomeCard
-                width: parent.width
-                readonly property var webcamFeature: home.feature("camera.webcam")
+            // The phone as this PC's webcam.
+            HomeCardFrame {
+                id: webcamFrame
+                cardId: "webcam"
+                controller: arrange
+                ownHeader: true
                 readonly property bool isThisPhone: (Webcam.phase === "streaming" || Webcam.phase === "asking")
                                                     && Webcam.activeDevice === home.deviceId
-                visible: isThisPhone
-                // Scrolled out of sight, it asks for no pictures.
+                available: isThisPhone
+                restingNote: qsTr("Shows while the phone is this PC's webcam")
+                // Scrolled out of sight, or Small, it asks for no pictures.
                 readonly property bool inView: {
-                    const top = column.y + home.y + statusStack.y + webcamHomeCard.y - homeFlick.contentY
-                    return top + webcamHomeCard.height > 0 && top < homeFlick.height
+                    const top = column.y + home.y + grid.y + webcamFrame.y - homeFlick.contentY
+                    return top + webcamFrame.height > 0 && top < homeFlick.height
                 }
-                readonly property bool previewWanted: isThisPhone && visible && home.visible && inView
-                    && webcamHomeCard.Window.window !== null && webcamHomeCard.Window.window.visible
-                    && webcamHomeCard.Window.window.visibility !== Window.Minimized
+                readonly property bool previewWanted: isThisPhone && size !== "s" && visible && home.visible && inView
+                    && webcamFrame.Window.window !== null && webcamFrame.Window.window.visible
+                    && webcamFrame.Window.window.visibility !== Window.Minimized
                 onPreviewWantedChanged: Webcam.setPreviewVisible("home", previewWanted)
                 Component.onCompleted: Webcam.setPreviewVisible("home", previewWanted)
                 Component.onDestruction: Webcam.setPreviewVisible("home", false)
                 Column {
                     width: parent.width
+                    height: visible ? implicitHeight : 0
+                    visible: webcamFrame.available
                     spacing: 10
                     Item {
                         width: parent.width
@@ -845,6 +872,7 @@ Item {
                         }
                     }
                     Rectangle {
+                        visible: webcamFrame.size !== "s"
                         width: parent.width
                         height: Math.round(width * 9 / 16)
                         radius: Theme.radiusMd
@@ -888,56 +916,39 @@ Item {
                 }
             }
 
-            // ---- Waiting to send ----
-            Card {
-                id: sendQueueCard
-                width: parent.width
-                visible: sendQueueModel.count > 0
-                opacity: visible ? 1 : 0
-                Behavior on opacity {
-                    enabled: !Theme.reduceMotion && !page.resizing
-                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-                }
-                Behavior on implicitHeight {
-                    enabled: !Theme.reduceMotion && !page.resizing
-                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-                }
+            // What waits to go out, and what's going now.
+            HomeCardFrame {
+                id: sendQueueFrame
+                cardId: "sendQueue"
+                controller: arrange
+                available: sendQueueModel.count > 0
+                restingNote: qsTr("Shows while something waits to send")
+                // How many rows show at this size (-1: all of them).
+                readonly property int limit: arrange.countFor("sendQueue", size)
+                title: page.sendQueueWaiting > 0
+                       ? qsTr("Waiting to send · %1").arg(page.sendQueueWaiting)
+                       : qsTr("Waiting to send")
+                headerActions: [
+                    Button {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: TransferList.hasFailedOrExpiredQueue
+                        variant: "text"
+                        size: "sm"
+                        text: qsTr("Clear")
+                        onClicked: TransferList.clearFinishedQueue()
+                    },
+                    Button {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: TransferList.waitingCount > 0
+                        variant: "text"
+                        size: "sm"
+                        text: qsTr("Cancel all")
+                        onClicked: TransferList.cancelAllQueued("")
+                    }
+                ]
                 Column {
                     width: parent.width
                     spacing: 4
-                    Item {
-                        width: parent.width
-                        height: Math.max(queueHeader.height, queueHeaderActions.height)
-                        Txt {
-                            id: queueHeader
-                            anchors.verticalCenter: parent.verticalCenter
-                            role: "label"
-                            muted: true
-                            text: page.sendQueueWaiting > 0
-                                  ? qsTr("Waiting to send · %1").arg(page.sendQueueWaiting)
-                                  : qsTr("Waiting to send")
-                        }
-                        Row {
-                            id: queueHeaderActions
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 6
-                            Button {
-                                visible: TransferList.hasFailedOrExpiredQueue
-                                variant: "text"
-                                size: "sm"
-                                text: qsTr("Clear")
-                                onClicked: TransferList.clearFinishedQueue()
-                            }
-                            Button {
-                                visible: TransferList.waitingCount > 0
-                                variant: "text"
-                                size: "sm"
-                                text: qsTr("Cancel all")
-                                onClicked: TransferList.cancelAllQueued("")
-                            }
-                        }
-                    }
                     Column {
                         id: sendQueueList
                         width: parent.width
@@ -954,7 +965,9 @@ Item {
                             delegate: Item {
                                 id: queueRow
                                 required property var model
+                                required property int index
                                 width: sendQueueList.width
+                                visible: sendQueueFrame.limit < 0 || index < sendQueueFrame.limit
                                 implicitHeight: queueItemCol.height + 18
 
                                 readonly property string itemStatus: queueRow.model.status || "waiting"
@@ -1076,21 +1089,41 @@ Item {
                             }
                         }
                     }
+                    MoreRows {
+                        count: sendQueueFrame.limit < 0 ? 0 : sendQueueModel.count - sendQueueFrame.limit
+                    }
                 }
             }
 
-            // ---- Transfers ----
-            TransfersCard { width: parent.width }
-        }
-
-        // ---- The cards ----
-        HomeGrid {
-            id: grid
-            width: parent.width
-            height: implicitHeight
-            controller: arrange
-            allowMotion: home.visible && page.visible && !page.resizing
-            scroller: homeFlick
+            // Files on their way, either way.
+            HomeCardFrame {
+                id: transfersFrame
+                cardId: "transfers"
+                controller: arrange
+                available: TransferList.count > 0
+                restingNote: qsTr("Shows while files are on their way")
+                headerActions: [
+                    Button {
+                        anchors.verticalCenter: parent.verticalCenter
+                        variant: "text"
+                        size: "sm"
+                        text: qsTr("Timeline")
+                        onClicked: AppController.currentPage = "timeline"
+                    },
+                    Button {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: TransferList.count > TransferList.active
+                        variant: "text"
+                        size: "sm"
+                        text: qsTr("Clear finished")
+                        onClicked: TransferList.clearFinished()
+                    }
+                ]
+                TransferRows {
+                    width: parent.width
+                    limit: arrange.countFor("transfers", transfersFrame.size)
+                }
+            }
 
             // The phone: its picture, name and connection.
             HomeCardFrame {
@@ -3357,23 +3390,48 @@ Item {
                     }
                 }
             }
-            Column {
-                id: transferList
-                width: parent.width
-                move: Transition {
-                    enabled: !Theme.reduceMotion && !page.resizing
-                    NumberAnimation { properties: "y"; duration: 220; easing.type: Easing.OutCubic }
-                }
-                add: Transition {
-                    enabled: !Theme.reduceMotion && !page.resizing
-                    NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200 }
-                }
-                Repeater {
-                    model: TransferList
-                    delegate: TransferItem { width: transferList.width }
+            TransferRows { width: parent.width }
+        }
+    }
+
+    // The transfers, newest first: every one, or the latest `limit` and how many more.
+    component TransferRows: Column {
+        id: rows
+        property int limit: -1
+        spacing: 4
+        Column {
+            id: transferList
+            width: parent.width
+            move: Transition {
+                enabled: !Theme.reduceMotion && !page.resizing
+                NumberAnimation { properties: "y"; duration: 220; easing.type: Easing.OutCubic }
+            }
+            add: Transition {
+                enabled: !Theme.reduceMotion && !page.resizing
+                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200 }
+            }
+            Repeater {
+                model: TransferList
+                delegate: TransferItem {
+                    required property int index
+                    width: transferList.width
+                    visible: rows.limit < 0 || index < rows.limit
                 }
             }
         }
+        MoreRows {
+            count: rows.limit < 0 ? 0 : TransferList.count - rows.limit
+        }
+    }
+
+    // Under a list cut short at its size: how many more there are.
+    component MoreRows: Txt {
+        property int count: 0
+        visible: count > 0
+        leftPadding: 4
+        role: "caption"
+        muted: true
+        text: qsTr("+%1 more").arg(count)
     }
 
     component ActionTile: Rectangle {

@@ -230,6 +230,13 @@ change things that need a step from you, and its notes say so.
   **Play on phone** and **Phone sound on this PC** are small toggles beside the phone's own.
   Thanks to [@jed84](https://github.com/jed84) for asking ([#476](https://github.com/thtbee/nectarlink/issues/476)), and to the Discord
   community for the idea of placing and sizing cards freely.
+- **Place and size the cards that come and go on Home.** On the PC, **Call**, **Webcam**,
+  **Waiting to send** and **Transfers** are cards you can move and resize in **Customize** like
+  the others, and on the phone **Waiting to send** and **Transfers** are too, in **Edit Home**.
+  They still show only while something is going on, and start where they showed before, also on
+  a Home you already arranged. While you customize, each one shows faded with what it's for, so
+  you can place it. At Small, the queue and the transfers show three and say how many more.
+  Thanks to Del on Discord for asking.
 - **Mac notifications with buttons.** Notifications on a Mac come through macOS's own
   notification center now: a call rings with **Answer** and **Decline**, messages have **Reply**
   and the phone app's buttons, progress updates in place, and what the phone clears goes from the

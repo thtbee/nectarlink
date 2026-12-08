@@ -37,6 +37,10 @@ Sheet {
         case "chat": return Icons.messages
         case "timeline": return Icons.history
         case "localSend": return Icons.send
+        case "call": return Icons.call
+        case "webcam": return Icons.video
+        case "sendQueue": return Icons.send
+        case "transfers": return Icons.download
         }
         return Icons.deck
     }

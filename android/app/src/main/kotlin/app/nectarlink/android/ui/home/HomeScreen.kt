@@ -415,7 +415,11 @@ fun HomeScreen(
             GuideHighlightTarget.HOME_PAIR_PC -> if (state.devices.isEmpty()) "no_paired_pc_card" else "home_header"
             GuideHighlightTarget.HOME_PC_CARD -> if (activeDevice != null) "home_card_${HomeCardIds.PC}" else "no_paired_pc_card"
             GuideHighlightTarget.HOME_PC_AUDIO -> if (activeDevice != null) "home_card_${HomeCardIds.SOUND}" else "no_paired_pc_card"
-            GuideHighlightTarget.HOME_SEND_QUEUE -> if (state.sendQueue.any { !it.kind.isClipboard() }) "send_queue" else "home_header"
+            GuideHighlightTarget.HOME_SEND_QUEUE -> when {
+                sendQueueCardItems(state.sendQueue).isEmpty() -> "home_header"
+                activeDevice != null && activeLayout != null -> "home_card_${HomeCardIds.SEND_QUEUE}"
+                else -> "send_queue"
+            }
             GuideHighlightTarget.HOME_SETUP_PERMISSIONS -> "permissions_setup_card"
             GuideHighlightTarget.HOME_LOCALSEND -> "home_card_${HomeCardIds.LOCAL_SEND}"
             GuideHighlightTarget.HOME_CLIPBOARD_HISTORY -> "home_card_${HomeCardIds.CLIPBOARD}"
@@ -558,13 +562,16 @@ fun HomeScreen(
                 )
             }
 
-            // Setup prompts, notices and transfers: under the device card and the controls after it.
+            // Setup prompts and notices: under the device card and the controls after it. The
+            // send queue and transfers are cards of Home's own when it has them.
+            val liveCardsOnHome = activeDevice != null && activeLayout != null
             val setupStack: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = if (editState.editing) {
                 null
             } else {
                 {
                     homeSetupStack(
                         state = state,
+                        liveCardsOnHome = liveCardsOnHome,
                         appsShared = appsShared,
                         setupHidden = setupHidden,
                         crashCard = crashCard,
@@ -699,6 +706,15 @@ fun HomeScreen(
                     onPickPcOutput = { pc, output ->
                         core?.setPcAudioOutput(pc, output)
                     },
+                    onCancelQueueItem = onCancelQueueItem,
+                    onCancelAllQueueItems = onCancelAllQueueItems,
+                    onRetryQueueItem = onRetryQueueItem,
+                    onClearFinishedQueueItems = onClearFinishedQueueItems,
+                    onAcceptTransfer = onAcceptTransfer,
+                    onCancelTransfer = onCancelTransfer,
+                    onPauseTransfer = onPauseTransfer,
+                    onResumeTransfer = onResumeTransfer,
+                    onClearFinishedTransfers = onClearFinishedTransfers,
                     afterLeadCards = setupStack,
                 )
             } else {
@@ -2030,6 +2046,10 @@ internal fun LocalSendPeerRow(
     }
 }
 
+/** What the send queue's card lists: everything but clips, which have their own notice (#1197). */
+internal fun sendQueueCardItems(queue: List<QueueItemUi>): List<QueueItemUi> =
+    queue.filterNot { it.kind.isClipboard() }
+
 @Composable
 internal fun SendQueueCard(
     state: CoreState,
@@ -2038,27 +2058,9 @@ internal fun SendQueueCard(
     onRetry: (String) -> Unit,
     onClearFinished: () -> Unit,
 ) {
-    // Clips have their own notice over the dock (#1197).
-    val items = remember(state.sendQueue) { state.sendQueue.filterNot { it.kind.isClipboard() } }
+    val items = remember(state.sendQueue) { sendQueueCardItems(state.sendQueue) }
     if (items.isEmpty()) return
     val isGlass = LocalGlassTheme.current
-    val hasActive = items.any { it.status is FfiQueueStatus.Waiting || it.status is FfiQueueStatus.Sending }
-    val hasFinished = items.any { it.status is FfiQueueStatus.Failed || it.status is FfiQueueStatus.Expired }
-    val showPeerChip = state.devices.size > 1
-    // Cancel all and Clear touch only what's on this card: a clip in its notice stays.
-    val clipsElsewhere = items.size != state.sendQueue.size
-    val cancelAll: () -> Unit = if (!clipsElsewhere) onCancelAll else {
-        {
-            items.filter { it.status is FfiQueueStatus.Waiting || it.status is FfiQueueStatus.Sending }
-                .forEach { onCancel(it.id) }
-        }
-    }
-    val clearFinished: () -> Unit = if (!clipsElsewhere) onClearFinished else {
-        {
-            items.filter { it.status is FfiQueueStatus.Failed || it.status is FfiQueueStatus.Expired }
-                .forEach { onCancel(it.id) }
-        }
-    }
 
     Column(
         modifier = Modifier
@@ -2080,33 +2082,83 @@ internal fun SendQueueCard(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f),
             )
-            if (hasActive) {
-                TextButton(
-                    onClick = cancelAll,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    modifier = Modifier.heightIn(min = 28.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.send_queue_cancel_all),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-            }
-            if (hasFinished) {
-                TextButton(
-                    onClick = clearFinished,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    modifier = Modifier.heightIn(min = 28.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.send_queue_clear),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-            }
+            SendQueueActions(
+                state = state,
+                onCancel = onCancel,
+                onCancelAll = onCancelAll,
+                onClearFinished = onClearFinished,
+            )
         }
         Spacer(Modifier.height(6.dp))
-        items.forEachIndexed { index, item ->
+        SendQueueRows(state = state, limit = null, onCancel = onCancel, onRetry = onRetry)
+    }
+}
+
+/** The send queue's Cancel all and Clear. They touch only what's on its card: a clip in its notice stays. */
+@Composable
+internal fun SendQueueActions(
+    state: CoreState,
+    onCancel: (String) -> Unit,
+    onCancelAll: () -> Unit,
+    onClearFinished: () -> Unit,
+) {
+    val items = remember(state.sendQueue) { sendQueueCardItems(state.sendQueue) }
+    val hasActive = items.any { it.status is FfiQueueStatus.Waiting || it.status is FfiQueueStatus.Sending }
+    val hasFinished = items.any { it.status is FfiQueueStatus.Failed || it.status is FfiQueueStatus.Expired }
+    val clipsElsewhere = items.size != state.sendQueue.size
+    val cancelAll: () -> Unit = if (!clipsElsewhere) onCancelAll else {
+        {
+            items.filter { it.status is FfiQueueStatus.Waiting || it.status is FfiQueueStatus.Sending }
+                .forEach { onCancel(it.id) }
+        }
+    }
+    val clearFinished: () -> Unit = if (!clipsElsewhere) onClearFinished else {
+        {
+            items.filter { it.status is FfiQueueStatus.Failed || it.status is FfiQueueStatus.Expired }
+                .forEach { onCancel(it.id) }
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (hasActive) {
+            TextButton(
+                onClick = cancelAll,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                modifier = Modifier.heightIn(min = 28.dp),
+            ) {
+                Text(
+                    stringResource(R.string.send_queue_cancel_all),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+        }
+        if (hasFinished) {
+            TextButton(
+                onClick = clearFinished,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                modifier = Modifier.heightIn(min = 28.dp),
+            ) {
+                Text(
+                    stringResource(R.string.send_queue_clear),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+        }
+    }
+}
+
+/** The send queue's rows in the order they go: all of them, or the next [limit] and how many more. */
+@Composable
+internal fun SendQueueRows(
+    state: CoreState,
+    limit: Int?,
+    onCancel: (String) -> Unit,
+    onRetry: (String) -> Unit,
+) {
+    val items = remember(state.sendQueue) { sendQueueCardItems(state.sendQueue) }
+    val shown = if (limit != null) items.take(limit) else items
+    val showPeerChip = state.devices.size > 1
+    Column(modifier = Modifier.fillMaxWidth()) {
+        shown.forEachIndexed { index, item ->
             if (index > 0) {
                 androidx.compose.material3.HorizontalDivider(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
@@ -2120,7 +2172,20 @@ internal fun SendQueueCard(
                 onRetry = { onRetry(item.id) },
             )
         }
+        MoreRowsNote(count = items.size - shown.size)
     }
+}
+
+/** Under a list a Small card cuts short: how many more there are. */
+@Composable
+internal fun MoreRowsNote(count: Int) {
+    if (count <= 0) return
+    Text(
+        text = stringResource(R.string.home_more_rows, count),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp),
+    )
 }
 
 @Composable
@@ -2298,8 +2363,6 @@ internal fun TransfersCard(
     onClearFinished: () -> Unit = {},
 ) {
     val isGlass = LocalGlassTheme.current
-    val canClear = state.transfers.any { it.isFinished() }
-    val clearDescription = stringResource(R.string.transfers_clear_description)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -2327,24 +2390,59 @@ internal fun TransfersCard(
                     .weight(1f)
                     .semantics { heading() },
             )
-            if (canClear) {
-                TextButton(
-                    onClick = onClearFinished,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-                    // Its label ends on the card's inset edge, like the other cards' chevrons.
-                    modifier = Modifier
-                        .offset(x = 6.dp)
-                        .heightIn(min = 28.dp)
-                        .semantics { contentDescription = clearDescription },
-                ) {
-                    Text(
-                        stringResource(R.string.transfers_clear),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-            }
+            // Its label ends on the card's inset edge, like the other cards' chevrons.
+            TransfersClearButton(state = state, onClearFinished = onClearFinished, modifier = Modifier.offset(x = 6.dp))
         }
-        state.transfers.forEach { transfer ->
+        TransferRows(
+            state = state,
+            limit = null,
+            onAccept = onAccept,
+            onCancel = onCancel,
+            onPause = onPause,
+            onResume = onResume,
+        )
+    }
+}
+
+/** Clear on Transfers: takes the finished ones off. There only while there are some. */
+@Composable
+internal fun TransfersClearButton(
+    state: CoreState,
+    onClearFinished: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (!state.transfers.any { it.isFinished() }) return
+    val clearDescription = stringResource(R.string.transfers_clear_description)
+    TextButton(
+        onClick = onClearFinished,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+        modifier = modifier
+            .heightIn(min = 28.dp)
+            .semantics { contentDescription = clearDescription },
+    ) {
+        Text(
+            stringResource(R.string.transfers_clear),
+            style = MaterialTheme.typography.labelMedium,
+        )
+    }
+}
+
+/** The transfers, newest first: all of them, or the latest [limit] and how many more. */
+@Composable
+internal fun TransferRows(
+    state: CoreState,
+    limit: Int?,
+    onAccept: (String) -> Unit,
+    onCancel: (String) -> Unit,
+    onPause: (String) -> Unit = {},
+    onResume: (String) -> Unit = {},
+) {
+    val shown = if (limit != null) state.transfers.take(limit) else state.transfers
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        shown.forEach { transfer ->
             TransferRow(
                 transfer = transfer,
                 pc = state.nameOf(transfer.deviceId).orEmpty(),
@@ -2354,6 +2452,7 @@ internal fun TransfersCard(
                 onResume = onResume,
             )
         }
+        MoreRowsNote(count = state.transfers.size - shown.size)
     }
 }
 

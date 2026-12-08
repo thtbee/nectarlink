@@ -2008,6 +2008,10 @@
     <string name="home_ghost_now_playing">Wird gezeigt, wenn etwas läuft</string>
     <string name="home_ghost_localsend">Wird gezeigt, wenn LocalSend an ist</string>
     <string name="home_ghost_clipboard">Wird gezeigt, wenn der Zwischenablage-Verlauf an ist</string>
+    <string name="home_card_send_queue">Sendewarteschlange</string>
+    <string name="home_ghost_send_queue">Wird gezeigt, solange etwas auf das Senden wartet</string>
+    <string name="home_ghost_transfers">Wird gezeigt, solange Dateien unterwegs sind</string>
+    <string name="home_more_rows">+%1$d weitere</string>
     <string name="home_now_playing_idle">Gerade läuft nichts.</string>
     <string name="home_when_connected">Wenn verbunden</string>
     <string name="home_empty_title">Nichts auf der Startseite für %1$s</string>

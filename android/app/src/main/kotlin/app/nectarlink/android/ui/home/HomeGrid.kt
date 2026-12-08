@@ -91,9 +91,19 @@ internal fun LazyListScope.homeCardsList(
     onPcMediaCommand: (pc: String, player: String, action: MediaAction, position: ULong?) -> Unit,
     onPhoneMediaCommand: (player: String, action: MediaAction, position: ULong?) -> Unit,
     onPickPcOutput: (pc: String, output: String) -> Unit,
+    onCancelQueueItem: (String) -> Unit,
+    onCancelAllQueueItems: () -> Unit,
+    onRetryQueueItem: (String) -> Unit,
+    onClearFinishedQueueItems: () -> Unit,
+    onAcceptTransfer: (String) -> Unit,
+    onCancelTransfer: (String) -> Unit,
+    onPauseTransfer: (String) -> Unit,
+    onResumeTransfer: (String) -> Unit,
+    onClearFinishedTransfers: () -> Unit,
     /**
-     * Home's setup prompts and transfers, placed after the lead cards
-     * ([HomeLayoutRules.leadCardCount]); null while editing.
+     * Home's setup prompts and notices, placed after the lead cards
+     * ([HomeLayoutRules.leadCardCount]); null while editing. The send queue and transfers
+     * are cards of their own here ([HomeCardIds.LIVE]).
      */
     afterLeadCards: (LazyListScope.() -> Unit)? = null,
 ) {
@@ -110,7 +120,12 @@ internal fun LazyListScope.homeCardsList(
 
     val cardItem: @Composable LazyItemScope.(index: Int, entry: HomeCardEntry) -> Unit = cardItem@{ index, entry ->
         val spec = HomeLayoutRules.specFor(kind, entry.id) ?: return@cardItem
-        val title = stringResource(homeCardTitleRes(entry.id))
+        val queued = if (entry.id == HomeCardIds.SEND_QUEUE) sendQueueCardItems(state.sendQueue).size else 0
+        val title = if (queued > 0) {
+            stringResource(R.string.send_queue_title_count, queued)
+        } else {
+            stringResource(homeCardTitleRes(entry.id))
+        }
         val isGhost = editing && entry.id in autoHiddenIds
         val ghostNote = if (isGhost) ghostNoteFor(entry.id) else null
         val canMoveUp = HomeLayoutRules.canMoveStep(layout, entry.id, -1, visibleLanes = 1, autoHiddenIds = effectiveAutoHidden)
@@ -141,6 +156,19 @@ internal fun LazyListScope.homeCardsList(
                         )
                     }
                 }
+            }
+            HomeCardIds.SEND_QUEUE -> {
+                {
+                    SendQueueActions(
+                        state = state,
+                        onCancel = onCancelQueueItem,
+                        onCancelAll = onCancelAllQueueItems,
+                        onClearFinished = onClearFinishedQueueItems,
+                    )
+                }
+            }
+            HomeCardIds.TRANSFERS -> {
+                { TransfersClearButton(state = state, onClearFinished = onClearFinishedTransfers) }
             }
             HomeCardIds.TIMELINE -> {
                 {
@@ -289,6 +317,20 @@ internal fun LazyListScope.homeCardsList(
                     entries = state.timeline,
                     onOpen = onOpenTimeline,
                 )
+                HomeCardIds.SEND_QUEUE -> SendQueueRows(
+                    state = state,
+                    limit = HomeLayoutRules.liveRowLimit(entry.size),
+                    onCancel = onCancelQueueItem,
+                    onRetry = onRetryQueueItem,
+                )
+                HomeCardIds.TRANSFERS -> TransferRows(
+                    state = state,
+                    limit = HomeLayoutRules.liveRowLimit(entry.size),
+                    onAccept = onAcceptTransfer,
+                    onCancel = onCancelTransfer,
+                    onPause = onPauseTransfer,
+                    onResume = onResumeTransfer,
+                )
             }
         }
     }
@@ -323,6 +365,8 @@ internal fun LazyListScope.homeCardsList(
  * - Now playing when `autoHide` is on and nothing is playing
  * - LocalSend when LocalSend is turned off in Settings
  * - Clipboard history when Clipboard history is turned off in Settings
+ * - The live cards while there's nothing in them: Waiting to send (clips have their own
+ *   notice) and Transfers
  */
 internal fun computeAutoHiddenIds(
     layout: HomeLayout,
@@ -340,7 +384,19 @@ internal fun computeAutoHiddenIds(
     if (!state.clipboardHistoryEnabled) {
         result.add(HomeCardIds.CLIPBOARD)
     }
+    result.addAll(
+        idleLiveCardIds(
+            queuedForCard = sendQueueCardItems(state.sendQueue).size,
+            transfers = state.transfers.size,
+        ),
+    )
     return result
+}
+
+/** The live cards with nothing in them: they take no space outside Edit Home. */
+internal fun idleLiveCardIds(queuedForCard: Int, transfers: Int): Set<String> = buildSet {
+    if (queuedForCard == 0) add(HomeCardIds.SEND_QUEUE)
+    if (transfers == 0) add(HomeCardIds.TRANSFERS)
 }
 
 @Composable
@@ -348,6 +404,8 @@ private fun ghostNoteFor(cardId: String): String? = when (cardId) {
     HomeCardIds.NOW_PLAYING -> stringResource(R.string.home_ghost_now_playing)
     HomeCardIds.LOCAL_SEND -> stringResource(R.string.home_ghost_localsend)
     HomeCardIds.CLIPBOARD -> stringResource(R.string.home_ghost_clipboard)
+    HomeCardIds.SEND_QUEUE -> stringResource(R.string.home_ghost_send_queue)
+    HomeCardIds.TRANSFERS -> stringResource(R.string.home_ghost_transfers)
     else -> null
 }
 
@@ -357,5 +415,6 @@ private fun cardMatchesHighlight(cardId: String, target: GuideHighlightTarget?):
     GuideHighlightTarget.HOME_LOCALSEND -> cardId == HomeCardIds.LOCAL_SEND
     GuideHighlightTarget.HOME_CLIPBOARD_HISTORY -> cardId == HomeCardIds.CLIPBOARD
     GuideHighlightTarget.HOME_TIMELINE -> cardId == HomeCardIds.TIMELINE
+    GuideHighlightTarget.HOME_SEND_QUEUE -> cardId == HomeCardIds.SEND_QUEUE
     else -> false
 }
