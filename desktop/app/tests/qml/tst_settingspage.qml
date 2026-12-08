@@ -312,16 +312,9 @@ Item {
             }
         }
 
-        // Scrolls `item` into view in its section and waits for it.
-        function reveal(page, section, item) {
-            page.showSection(section, item)
-            tryVerify(() => {
-                const at = item.mapToItem(root, 0, 0)
-                return item.visible && at.y >= 0 && at.y + item.height <= root.height
-            }, 2000, "on screen")
-        }
-
-        function test_an_island_trigger_chip_flips_once_wherever_it_is_clicked() {
+        // A click on the chip, or on the switch in it, flipping it once is
+        // tst_toggle's chip test: the same switch in the same kind of chip.
+        function test_an_island_trigger_chip_is_one_target() {
             Preferences.nectarIsland = true
             Preferences.nectarIslandCalls = true
             const page = make()
@@ -329,22 +322,23 @@ Item {
             const chip = findChild(page, "triggerChip:calls")
             const inner = findChild(page, "triggerSwitch:calls")
             verify(chip && inner)
-            reveal(page, "general", chip)
             verify(!inner.interactive, "the switch in it only shows it")
             verify(!inner.activeFocusOnTab)
-            // On the switch itself: one flip, not two.
-            mouseClick(inner)
-            compare(Preferences.nectarIslandCalls, false)
-            verify(!inner.shownOn)
-            // On the chip's words.
-            mouseClick(chip, 12, chip.height / 2)
-            compare(Preferences.nectarIslandCalls, true)
+            verify(inner.compact, "drawn small, not scaled")
+            compare(inner.scale, 1)
+            compare(chip.Accessible.role, Accessible.CheckBox)
+            compare(chip.Accessible.checked, true)
             // From the keyboard, on the chip.
             chip.forceActiveFocus(Qt.TabFocusReason)
+            verify(chip.activeFocus)
             keyClick(Qt.Key_Space)
             compare(Preferences.nectarIslandCalls, false)
             compare(chip.Accessible.checked, false)
-            Preferences.nectarIslandCalls = true
+            verify(!inner.shownOn)
+            // And a screen reader's toggle.
+            chip.Accessible.toggleAction()
+            compare(Preferences.nectarIslandCalls, true)
+            verify(inner.shownOn)
         }
 
         function test_turning_a_folder_sync_rule_on_keeps_its_row() {
