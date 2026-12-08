@@ -52,6 +52,8 @@ Before opening a pull request, run the same checks as CI:
 ./scripts/check.ps1
 ```
 
+For the Qt-free pre-push checks, run `./scripts/check.ps1 -Core`.
+
 A pull request that changes only docs (Markdown, `docs/` apart from
 `docs/design/`, `LICENSES/`) skips CI's builds; the rule is in
 `.github/scripts/docs-only.sh`. The core's tests read `CHANGELOG.md`, so a
