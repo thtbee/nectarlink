@@ -86,7 +86,7 @@ mod imp {
     use crate::i18n::tr;
     #[cfg(windows)]
     use crate::state::{Changes, CoreStatus};
-    use crate::{core_host, win};
+    use crate::{core_host, platform};
 
     /// Provider prefix for sync root IDs (`NectarLink!<device_id>`).
     #[cfg(windows)]
@@ -230,7 +230,7 @@ mod imp {
 
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     pub fn start() {
-        win::storage::start();
+        platform::storage::start();
     }
 
     /// Triggers a reconciliation of active sync roots (e.g. after a device toggle changes).
@@ -291,7 +291,7 @@ mod imp {
                 };
                 let Some((desired, disabled)) = next else { return };
                 let _guard = lock(&RECONCILING);
-                win::with_com(|| reconcile(&desired, &disabled));
+                platform::with_com(|| reconcile(&desired, &disabled));
             }
         });
         if spawned.is_err() {
@@ -309,7 +309,7 @@ mod imp {
 
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     pub fn sync() {
-        win::storage::sync();
+        platform::storage::sync();
     }
 
     /// Handles core events (`StorageChanged`, `DeviceRemoved`, `LinkChanged`).
@@ -323,7 +323,7 @@ mod imp {
                 let device = *device;
                 let _ = std::thread::Builder::new().name("storage-unpair".into()).spawn(move || {
                     let _guard = lock(&RECONCILING);
-                    win::with_com(|| remove_device_root(device, None));
+                    platform::with_com(|| remove_device_root(device, None));
                 });
             }
             NodeEvent::LinkChanged { device, link } => {
@@ -349,7 +349,7 @@ mod imp {
 
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     pub fn on_event(event: &NodeEvent) {
-        win::storage::on_event(event);
+        platform::storage::on_event(event);
     }
 
     /// Disconnects active sync roots when the desktop app exits.
@@ -366,14 +366,14 @@ mod imp {
 
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     pub fn shutdown() {
-        win::storage::shutdown();
+        platform::storage::shutdown();
     }
 
     /// Unregisters all `NectarLink!*` sync roots from Windows (`--uninstall`).
     #[cfg(windows)]
     pub fn unregister_all() {
         shutdown();
-        win::with_com(|| {
+        platform::with_com(|| {
             if let Ok(roots) = StorageProviderSyncRootManager::GetCurrentSyncRoots() {
                 let count = roots.Size().unwrap_or(0);
                 for i in 0..count {
@@ -403,7 +403,7 @@ mod imp {
 
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     pub fn unregister_all() {
-        win::storage::unregister_all();
+        platform::storage::unregister_all();
     }
 
     /// Returns the local sync root path for a paired phone (`%USERPROFILE%\Nectarlink\<Phone name>`).
@@ -413,7 +413,7 @@ mod imp {
             return Some(active.root_path.clone());
         }
         #[cfg(any(target_os = "linux", target_os = "macos"))]
-        if let Some(path) = win::storage::mounted_path_for(&device) {
+        if let Some(path) = platform::storage::mounted_path_for(&device) {
             return Some(path);
         }
         let mut folders = core_host::host()
@@ -449,11 +449,11 @@ mod imp {
         }
         #[cfg(windows)]
         {
-            win::shell::run(Path::new("explorer.exe"), &format!("\"{}\"", path.display()))
+            platform::shell::run(Path::new("explorer.exe"), &format!("\"{}\"", path.display()))
         }
         #[cfg(any(target_os = "linux", target_os = "macos"))]
         {
-            win::shell::open_folder(&path)
+            platform::shell::open_folder(&path)
         }
     }
 
@@ -1037,7 +1037,7 @@ mod imp {
                 "On the phone, turn on Browse this phone's storage in File Explorer in NectarLink."
             )
         };
-        crate::win::toast::show(crate::win::toast::Toast {
+        crate::platform::toast::show(crate::platform::toast::Toast {
             device: crate::transfers::TOAST_GROUP.into(),
             key: format!("storage-refused-{device}"),
             title: tr!("Storage", "%1's files aren't shared with this PC", name),

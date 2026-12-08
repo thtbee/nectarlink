@@ -264,11 +264,12 @@ pub fn mouse_button(button: MouseButton, action: ButtonAction) {
 }
 
 /// Whether the secure desktop was up at the last look from [`desktop_ready`].
-static DESKTOP: Mutex<crate::win::secure_desktop::Watch> =
-    Mutex::new(crate::win::secure_desktop::Watch::new());
+static DESKTOP: Mutex<crate::platform::secure_desktop::Watch> =
+    Mutex::new(crate::platform::secure_desktop::Watch::new());
 
 /// That look, reused for [`crate::win::secure_desktop::LOOK_FRESH_FOR`].
-static LAST_LOOK: crate::win::secure_desktop::LastLook = crate::win::secure_desktop::LastLook::new();
+static LAST_LOOK: crate::platform::secure_desktop::LastLook =
+    crate::platform::secure_desktop::LastLook::new();
 
 /// Whether the phone's input can reach the PC now: not while Windows shows
 /// its secure desktop (a UAC prompt, Ctrl+Alt+Del, the lock screen, #1110),
@@ -278,7 +279,7 @@ static LAST_LOOK: crate::win::secure_desktop::LastLook = crate::win::secure_desk
 /// lands as a tap. Asked before every remote input event, so a look stays
 /// good for a moment ([`LOOK_FRESH_FOR`](crate::win::secure_desktop::LOOK_FRESH_FOR)).
 pub fn desktop_ready() -> bool {
-    use crate::win::secure_desktop::{Change, InputDesktop, LOOK_FRESH_FOR, LastLook, input_desktop};
+    use crate::platform::secure_desktop::{Change, InputDesktop, LOOK_FRESH_FOR, LastLook, input_desktop};
     if let Some(shown) = LAST_LOOK.fresh(LastLook::now(), LOOK_FRESH_FOR) {
         return !shown;
     }

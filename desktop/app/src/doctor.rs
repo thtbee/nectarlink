@@ -10,7 +10,7 @@ use crate::i18n::tr;
 use nectarlink_core::{ConnectionPath, LinkState, LinkTest, ThroughputSkipped};
 use serde::Serialize;
 
-use crate::{core_host, win::doctor as windows_checks};
+use crate::{core_host, platform::doctor as windows_checks};
 
 /// How a check came out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -667,7 +667,7 @@ pub fn fix(id: &str) -> bool {
         #[cfg(target_os = "linux")]
         "network-settings" => windows_checks::open_network_settings(),
         #[cfg(not(target_os = "linux"))]
-        "network-settings" => crate::win::shell::open_url("ms-settings:network-status").is_ok(),
+        "network-settings" => crate::platform::shell::open_url("ms-settings:network-status").is_ok(),
         // The USB watcher wakes immediately once adb answers, or falls back within seconds.
         "start-adb" => {
             let adb_addr = nectarlink_core::configured_adb_server();

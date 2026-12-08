@@ -406,7 +406,7 @@ impl ActionHost for DesktopHost {
     }
 
     fn pc_lock(&self) -> Result<(), String> {
-        crate::win::shell::lock()
+        crate::platform::shell::lock()
     }
 
     fn transfers(&self) -> Vec<Value> {
@@ -436,10 +436,10 @@ impl ActionHost for DesktopHost {
 
     fn pc_power(&self, action: PowerAction) -> Result<(), String> {
         match action {
-            PowerAction::Lock => crate::win::shell::lock(),
-            PowerAction::Sleep => crate::win::shell::sleep(),
-            PowerAction::Hibernate => crate::win::shell::hibernate(),
-            PowerAction::Shutdown => crate::win::shell::shutdown(),
+            PowerAction::Lock => crate::platform::shell::lock(),
+            PowerAction::Sleep => crate::platform::shell::sleep(),
+            PowerAction::Hibernate => crate::platform::shell::hibernate(),
+            PowerAction::Shutdown => crate::platform::shell::shutdown(),
             PowerAction::Restart => Err("PC restart is unavailable to agents".into()),
         }
     }
@@ -547,7 +547,7 @@ impl ActionHost for DesktopHost {
 
 /// A toast, so the user notices a request while the window is hidden.
 fn notify_user(client: &str, title: &str) {
-    crate::win::toast::show(crate::win::toast::Toast {
+    crate::platform::toast::show(crate::platform::toast::Toast {
         device: String::new(),
         key: "agent-confirm".into(),
         title: crate::i18n::tr!("Agents", "%1 is asking", client),

@@ -241,14 +241,14 @@ pub fn compute_capabilities(
         caps.push(nectarlink_core::DECK_ACTIONS.into());
         caps.push(nectarlink_core::PC_AUDIO.into());
         // Wi-Fi and Bluetooth for phones, where there are any (#636).
-        if crate::win::radios::available() {
+        if crate::platform::radios::available() {
             caps.push(nectarlink_core::PC_RADIOS.into());
         }
         // Another PC's mouse, over the edge of its screen (D432).
         caps.push(nectarlink_core::MIRROR_POINTER.into());
         caps.push(nectarlink_core::PC_SHUTDOWN.into());
         // Only while hibernation is on: Windows can turn it off (#355).
-        if crate::win::shell::can_hibernate() {
+        if crate::platform::shell::can_hibernate() {
             caps.push(nectarlink_core::PC_HIBERNATE.into());
         }
         #[cfg(windows)]
@@ -265,20 +265,20 @@ pub fn compute_capabilities(
         {
             // As far as known without opening the GPU here (#1179):
             // `video_probe` adds it once a probe process has answered.
-            if crate::win::video_probe::hevc_decode() {
+            if crate::platform::video_probe::hevc_decode() {
                 caps.push(nectarlink_core::MIRROR_HEVC.into());
             }
-            if crate::win::vcam::dll_path().is_some() || crate::win::vcam::is_registered() {
+            if crate::platform::vcam::dll_path().is_some() || crate::platform::vcam::is_registered() {
                 caps.push(nectarlink_core::WEBCAM_VIRTUAL.into());
             }
-            if crate::win::window_capture::is_available() && crate::pc_mirror::is_capture_available() {
+            if crate::platform::window_capture::is_available() && crate::pc_mirror::is_capture_available() {
                 caps.push(nectarlink_core::MEDIA_STREAM.into());
             }
         }
     }
     #[cfg(target_os = "macos")]
     {
-        if crate::win::vcam::is_available() {
+        if crate::platform::vcam::is_available() {
             caps.push(nectarlink_core::WEBCAM_VIRTUAL.into());
         }
     }
@@ -323,7 +323,7 @@ pub fn compute_capabilities(
     #[cfg(windows)]
     let input_available = true;
     #[cfg(target_os = "linux")]
-    let input_available = crate::win::input::is_available();
+    let input_available = crate::platform::input::is_available();
     #[cfg(any(windows, target_os = "linux"))]
     if remote_input_enabled && input_available {
         caps.push(nectarlink_core::MIRROR_INPUT.into());
@@ -333,18 +333,18 @@ pub fn compute_capabilities(
         }
         caps.push(nectarlink_core::INPUT_GESTURES.into());
     }
-    if crate::win::vcam::is_registered() {
+    if crate::platform::vcam::is_registered() {
         caps.push(nectarlink_core::WEBCAM_ADDON_VCAM.into());
     }
     // Unlock with phone: only once the credential provider is in place.
     #[cfg(windows)]
-    if crate::win::unlock::is_registered() {
+    if crate::platform::unlock::is_registered() {
         caps.push(nectarlink_core::unlock::PC.into());
         caps.push(nectarlink_core::unlock::FROM_PHONE.into());
-        crate::win::unlock::serve();
+        crate::platform::unlock::serve();
     }
     #[cfg(target_os = "linux")]
-    if crate::win::phone_unlock::available() {
+    if crate::platform::phone_unlock::available() {
         caps.push(nectarlink_protocol::messages::linux_unlock::CAP_PC.into());
     }
     caps
@@ -370,8 +370,8 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     // What the video hardware can do, from disk, before the first capability
     // list; it never opens the GPU in this process (#1179).
     #[cfg(target_os = "linux")]
-    crate::win::video_probe::load_cached(&data_dir);
-    let wake = crate::win::wol::query_wake_status();
+    crate::platform::video_probe::load_cached(&data_dir);
+    let wake = crate::platform::wol::query_wake_status();
     let config = || {
         let settings = crate::settings::Settings::load(&data_dir);
         // The core can start before the settings are applied: its name is read here.
@@ -459,7 +459,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     crate::automations::sync_watch();
     // Existing phone enrollment can only be read after the node is published.
     #[cfg(windows)]
-    crate::win::unlock::serve();
+    crate::platform::unlock::serve();
     #[cfg(windows)]
     if !post_start_has_hevc {
         spawn(async move {
@@ -471,7 +471,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     // Nothing saved yet (or the drivers changed): a probe process finds it,
     // and phones get the new capabilities when it answers.
     #[cfg(target_os = "linux")]
-    crate::win::video_probe::probe_if_unknown(data_dir.clone(), refresh_capabilities);
+    crate::platform::video_probe::probe_if_unknown(data_dir.clone(), refresh_capabilities);
     host.hub.update(|s| {
         let mut changes = s.set_devices(devices);
         for m in matrices {
@@ -545,7 +545,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
             // Active quiets the phone's own notification sounds, since this PC
             // shows them: not while its pop-ups are paused (#384).
             let active =
-                crate::win::input::is_user_active_within_ms(30_000) && !crate::notifications::paused();
+                crate::platform::input::is_user_active_within_ms(30_000) && !crate::notifications::paused();
             let now = std::time::Instant::now();
             for (peer, opt_in, want) in peer_modes {
                 let Some(next) =
@@ -685,7 +685,7 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
             | nectarlink_core::NodeEvent::PeerPowerChanged { .. }
             | nectarlink_core::NodeEvent::Proximity { .. }
     ) {
-        crate::win::ble_beacon::wake();
+        crate::platform::ble_beacon::wake();
     }
     crate::media::on_event(event);
     crate::notifications::update_toasts(event);
@@ -720,8 +720,8 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
     crate::agents::on_event(event);
     #[cfg(windows)]
     {
-        crate::win::pointer_hooks::on_event(event);
-        crate::win::edge_drop::on_event(event);
+        crate::platform::pointer_hooks::on_event(event);
+        crate::platform::edge_drop::on_event(event);
     }
     crate::bridge::app::on_home_event(event);
 }
@@ -895,20 +895,20 @@ fn this_device() -> DeviceInfo {
     let name = own_name();
     DeviceInfo {
         name,
-        kind: if crate::win::is_laptop() { DeviceKind::Laptop } else { DeviceKind::Desktop },
+        kind: if crate::platform::is_laptop() { DeviceKind::Laptop } else { DeviceKind::Desktop },
         os: std::env::consts::OS.into(),
-        os_ver: crate::win::os_version(),
+        os_ver: crate::platform::os_version(),
         model: None,
         accent: None,
         screen: None,
-        install_id: crate::win::machine_guid().as_deref().and_then(nectarlink_core::install_id_from),
+        install_id: crate::platform::machine_guid().as_deref().and_then(nectarlink_core::install_id_from),
     }
 }
 
 /// Re-reads physical network adapters and their Wake-on-LAN settings, updates
 /// the UI state, and sends updated `pc.wake_info` to connected phones if changed.
 pub async fn refresh_wake() {
-    let wake = crate::win::wol::query_wake_status();
+    let wake = crate::platform::wol::query_wake_status();
     let info = wake.info.clone();
     // With no adapter up (Wi-Fi dropping as the PC goes to sleep, a network
     // change in progress) there's nothing to read, not a PC that can't be
@@ -1124,7 +1124,7 @@ mod tests {
         assert!(!caps.contains(&"media.control".into()), "macOS must not advertise media.control");
         assert_eq!(
             caps.contains(&nectarlink_core::WEBCAM_VIRTUAL.into()),
-            crate::win::vcam::is_available(),
+            crate::platform::vcam::is_available(),
             "macOS must advertise camera.virtual only when the virtual camera extension is available"
         );
         assert!(caps.contains(&nectarlink_core::RECORDER.into()), "macOS must advertise recorder");

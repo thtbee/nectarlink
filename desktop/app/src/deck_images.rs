@@ -12,7 +12,7 @@ use std::{
 
 use nectarlink_core::deck::{deck_image, image_id};
 
-use crate::{i18n::tr, win::image::Bitmap};
+use crate::{i18n::tr, platform::image::Bitmap};
 
 /// The folder next to deck.json the pictures are kept in.
 pub const DIR: &str = "deck-images";
@@ -62,7 +62,7 @@ pub fn prepare_file(file: &Path) -> Result<Vec<u8>, String> {
 
 /// An image file's bytes as a tile picture (see [`prepare_file`]).
 pub fn prepare(bytes: &[u8]) -> Result<Vec<u8>, String> {
-    let bitmap = crate::win::image::decode(bytes)
+    let bitmap = crate::platform::image::decode(bytes)
         .ok()
         .filter(|b| b.width > 0 && b.height > 0 && b.bgra.len() >= (b.width * b.height * 4) as usize)
         .ok_or_else(|| tr!("Deck", "Can't read that picture. Try a PNG or JPEG."))?;
@@ -88,7 +88,7 @@ pub fn crop_square(bitmap: &Bitmap) -> Bitmap {
 /// or 96 when it doesn't fit in [`deck_image::MAX_BYTES`].
 fn fit(square: &Bitmap) -> Result<Vec<u8>, String> {
     for side in SIDES {
-        let png = encode_png(&crate::win::image::scale_to(square, side));
+        let png = encode_png(&crate::platform::image::scale_to(square, side));
         if deck_image::is_valid_png(&png) {
             return Ok(png);
         }
@@ -276,7 +276,7 @@ mod tests {
         assert!(deck_image::is_valid_png(&png));
         assert!(png.len() <= deck_image::MAX_BYTES);
         // It's a real PNG: the platform decodes it back to the same size.
-        let back = crate::win::image::decode(&png).unwrap();
+        let back = crate::platform::image::decode(&png).unwrap();
         assert_eq!((back.width, back.height), (192, 192));
     }
 

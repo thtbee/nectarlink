@@ -1004,8 +1004,8 @@ fn open_app_by(aumid: &str, title: &str) -> (Opened, bool) {
         return (Opened::Activated, false);
     }
     if found.process.is_none()
-        && let Some(win) = crate::win::browser::focus_window_for(aumid, title)
-        && crate::win::tray::focus_window(win.hwnd.0 as isize)
+        && let Some(win) = crate::platform::browser::focus_window_for(aumid, title)
+        && crate::platform::tray::focus_window(win.hwnd.0 as isize)
     {
         return (Opened::ByTitle, false);
     }
@@ -1013,7 +1013,7 @@ fn open_app_by(aumid: &str, title: &str) -> (Opened, bool) {
     let running = found.process.as_ref().map(|(pid, _)| *pid);
     if let Some(path) = path.or_else(|| found.process.map(|(_, path)| path)) {
         player_window::allow_front(running);
-        if crate::win::shell::launch_app(Path::new(&path)).is_ok() {
+        if crate::platform::shell::launch_app(Path::new(&path)).is_ok() {
             return (Opened::Launched, false);
         }
     }

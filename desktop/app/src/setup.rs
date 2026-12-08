@@ -65,9 +65,9 @@ pub struct Installed {
 #[cfg(windows)]
 pub fn installed() -> Option<Installed> {
     use windows::Win32::System::Registry::HKEY_LOCAL_MACHINE;
-    let dir = crate::win::reg_string(HKEY_LOCAL_MACHINE, UNINSTALL_KEY, "InstallLocation")?;
+    let dir = crate::platform::reg_string(HKEY_LOCAL_MACHINE, UNINSTALL_KEY, "InstallLocation")?;
     let version =
-        crate::win::reg_string(HKEY_LOCAL_MACHINE, UNINSTALL_KEY, "DisplayVersion").unwrap_or_default();
+        crate::platform::reg_string(HKEY_LOCAL_MACHINE, UNINSTALL_KEY, "DisplayVersion").unwrap_or_default();
     let dir = PathBuf::from(dir);
     dir.join(APP_EXE).is_file().then_some(Installed { dir, version })
 }
@@ -259,7 +259,7 @@ pub enum Outcome {
 /// asked to (#102).
 #[cfg(windows)]
 pub fn has_desktop_shortcut() -> bool {
-    crate::win::shortcut::public_desktop_dir().is_some_and(|dir| dir.join("NectarLink.lnk").is_file())
+    crate::platform::shortcut::public_desktop_dir().is_some_and(|dir| dir.join("NectarLink.lnk").is_file())
 }
 
 #[cfg(not(windows))]
@@ -277,7 +277,7 @@ pub fn install(
     on_event: impl FnMut(Event),
 ) -> Outcome {
     let rechecked = match placement {
-        Some(p) => match crate::win::install_dir::check(&p.dir) {
+        Some(p) => match crate::platform::install_dir::check(&p.dir) {
             Ok(fresh) => Some(fresh),
             Err(reason) => return Outcome::Failed(reason),
         },
@@ -314,7 +314,7 @@ pub fn install(
         on_event(Event::Step(Step::Closing));
         on_event(Event::Step(Step::Files));
         let path_str = installer.to_string_lossy();
-        match crate::win::elevated::run_elevated(
+        match crate::platform::elevated::run_elevated(
             Path::new("sh"),
             &["-e", "-c", "apt-get install -y -- \"$1\" || dpkg -i -- \"$1\"", "sh", &path_str],
         ) {
@@ -331,7 +331,7 @@ pub fn install(
         on_event(Event::Step(Step::Closing));
         on_event(Event::Step(Step::Files));
         let path_str = installer.to_string_lossy();
-        match crate::win::elevated::run_elevated(
+        match crate::platform::elevated::run_elevated(
             Path::new("sh"),
             &[
                 "-e",
@@ -394,8 +394,8 @@ pub fn remove(installed: &Path, mut on_event: impl FnMut(Event)) -> Outcome {
 #[cfg(target_os = "linux")]
 pub fn remove(installed: &Path, mut on_event: impl FnMut(Event)) -> Outcome {
     on_event(Event::Step(Step::Closing));
-    let _ = crate::win::autostart::set_enabled(false);
-    crate::win::jumplist::unregister();
+    let _ = crate::platform::autostart::set_enabled(false);
+    crate::platform::jumplist::unregister();
     let _ = crate::send_to::remove_all();
     crate::storage::unregister_all();
 
@@ -417,14 +417,14 @@ pub fn remove(installed: &Path, mut on_event: impl FnMut(Event)) -> Outcome {
     let res = if dpkg_installed_version("nectarlink").is_some()
         || Path::new("/var/lib/dpkg/info/nectarlink.list").is_file()
     {
-        crate::win::elevated::run_elevated(Path::new("dpkg"), &["-r", "nectarlink"])
+        crate::platform::elevated::run_elevated(Path::new("dpkg"), &["-r", "nectarlink"])
     } else if installed == Path::new("/opt/nectarlink") {
-        crate::win::elevated::run_elevated(
+        crate::platform::elevated::run_elevated(
             Path::new("rm"),
             &["-rf", "--", "/opt/nectarlink", "/usr/local/bin/nectarlink-desktop"],
         )
     } else {
-        crate::win::elevated::run_elevated(
+        crate::platform::elevated::run_elevated(
             Path::new("rm"),
             &[
                 "-rf",
@@ -504,10 +504,10 @@ fn run_tracked(
     mut on_event: impl FnMut(Event),
 ) -> Outcome {
     let _ = std::fs::remove_file(progress);
-    let process = match crate::win::elevated::start(program, params) {
+    let process = match crate::platform::elevated::start(program, params) {
         Ok(process) => process,
-        Err(crate::win::elevated::Error::Declined) => return Outcome::Declined,
-        Err(crate::win::elevated::Error::Other(e)) => {
+        Err(crate::platform::elevated::Error::Declined) => return Outcome::Declined,
+        Err(crate::platform::elevated::Error::Other(e)) => {
             return Outcome::Failed(tr!("Setup", "Couldn't start setup: %1", e));
         }
     };
@@ -738,8 +738,8 @@ pub fn icon_url(size: usize) -> String {
     for px in bgra.as_chunks_mut::<4>().0 {
         px.swap(0, 2);
     }
-    let bitmap = crate::win::image::Bitmap { width: size as u32, height: size as u32, bgra };
-    crate::win::image::encode_png(&bitmap)
+    let bitmap = crate::platform::image::Bitmap { width: size as u32, height: size as u32, bgra };
+    crate::platform::image::encode_png(&bitmap)
         .map(|png| format!("data:image/png;base64,{}", BASE64.encode(&png)))
         .unwrap_or_default()
 }

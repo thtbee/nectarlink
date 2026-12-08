@@ -21,8 +21,8 @@ use crate::{
     bridge::app::show_message,
     core_host,
     i18n::tr,
+    platform::audio_out::Player,
     state::{AppState, Changes},
-    win::audio_out::Player,
 };
 
 /// How long the phone's prompt may go unanswered.

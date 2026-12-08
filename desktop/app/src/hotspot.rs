@@ -15,7 +15,7 @@ use std::{
 
 use nectarlink_core::DeviceId;
 
-use crate::{bridge::app::show_message, core_host, state::Changes, win::wifi::Reach};
+use crate::{bridge::app::show_message, core_host, platform::wifi::Reach, state::Changes};
 
 /// How long the phone's hotspot has to show up.
 const APPEAR_WITHIN: Duration = Duration::from_secs(45);
@@ -84,13 +84,13 @@ struct Windows;
 
 impl Wifi for Windows {
     fn scan(&self) {
-        crate::win::wifi::scan();
+        crate::platform::wifi::scan();
     }
     fn reach(&self, profile: &str) -> Reach {
-        crate::win::wifi::reach(profile)
+        crate::platform::wifi::reach(profile)
     }
     fn connect(&self, profile: &str) -> Result<(), String> {
-        crate::win::wifi::connect(profile)
+        crate::platform::wifi::connect(profile)
     }
     fn wait(&self, d: Duration) {
         std::thread::sleep(d);

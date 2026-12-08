@@ -1277,8 +1277,8 @@ fn build_candidates() -> Vec<PaletteCandidate> {
         }
     }
 
-    let clip = match crate::win::clipboard::read() {
-        crate::win::clipboard::Clip::Text { text, .. } => text,
+    let clip = match crate::platform::clipboard::read() {
+        crate::platform::clipboard::Clip::Text { text, .. } => text,
         _ => String::new(),
     };
     let from_clipboard = clipboard_number_candidates(&out, &clip);

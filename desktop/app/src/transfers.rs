@@ -11,7 +11,7 @@ use nectarlink_core::{DeviceId, Direction, Error, NodeEvent, Transfer, TransferS
 use crate::{
     bridge::app::{describe, show_message},
     core_host,
-    win::toast::{self, Toast},
+    platform::toast::{self, Toast},
 };
 
 /// The toast "device" for received-file notifications; their key is the
@@ -252,7 +252,7 @@ pub fn open(path: &Path) {
         tracing::warn!(error = %e, "can't open a received file");
     }
     #[cfg(target_os = "linux")]
-    if let Err(e) = crate::win::shell::open_file(path) {
+    if let Err(e) = crate::platform::shell::open_file(path) {
         tracing::warn!(error = %e, "can't open a received file");
     }
 }
@@ -277,7 +277,7 @@ pub fn show_in_folder(path: &Path) {
         tracing::warn!(error = %e, "can't show a received file");
     }
     #[cfg(target_os = "linux")]
-    if let Err(e) = crate::win::shell::select_in_explorer(path) {
+    if let Err(e) = crate::platform::shell::select_in_explorer(path) {
         tracing::warn!(error = %e, "can't show a received file");
     }
 }

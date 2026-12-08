@@ -123,8 +123,8 @@ impl cxx_qt::Initialize for qobject::Setup {
         self.as_mut().set_installed_version(QString::from(
             installed.as_ref().map(|i| i.version.as_str()).unwrap_or_default(),
         ));
-        self.as_mut().set_dark(crate::win::system_dark());
-        self.as_mut().set_reduce_motion(crate::win::reduce_motion());
+        self.as_mut().set_dark(crate::platform::system_dark());
+        self.as_mut().set_reduce_motion(crate::platform::reduce_motion());
         self.as_mut().set_phase(QString::from("welcome"));
         self.as_mut().set_icon_url(QString::from(&setup::icon_url(192)));
         self.as_mut().set_qr_url(QString::from(&setup::android_qr("#2C1600", "#FFFFFF")));
@@ -149,7 +149,7 @@ impl cxx_qt::Initialize for qobject::Setup {
                 {
                     let dir = installed
                         .as_ref()
-                        .map_or_else(crate::win::install_dir::default_dir, |i| i.dir.clone());
+                        .map_or_else(crate::platform::install_dir::default_dir, |i| i.dir.clone());
                     self.as_mut().set_install_dir(QString::from(&dir.display().to_string()));
                     self.as_mut().set_can_choose_dir(kind == "fresh");
                 }
@@ -252,7 +252,7 @@ impl qobject::Setup {
         };
         #[cfg(windows)]
         {
-            use crate::win::install_dir;
+            use crate::platform::install_dir;
             let chosen = PathBuf::from(chosen.replace('/', "\\"));
             let default = install_dir::default_dir();
             // Program Files: back to the installer's own default.
@@ -296,7 +296,7 @@ impl qobject::Setup {
     }
 
     pub fn open_android_page(&self) {
-        let _ = crate::win::shell::open_url(setup::ANDROID_URL);
+        let _ = crate::platform::shell::open_url(setup::ANDROID_URL);
     }
 
     pub fn finish(&self) {

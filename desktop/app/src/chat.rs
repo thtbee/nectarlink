@@ -12,7 +12,7 @@ use crate::{
     bridge::app::{describe, show_message},
     core_host,
     i18n::tr,
-    win::toast::{self, Toast, ToastEvent},
+    platform::toast::{self, Toast, ToastEvent},
 };
 
 /// The notifications' group; each device's latest note is keyed by its ID.

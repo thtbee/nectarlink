@@ -173,11 +173,11 @@ struct Live;
 
 impl Speakers for Live {
     fn state(&self) -> Option<(u8, bool)> {
-        crate::win::audio::speaker_state()
+        crate::platform::audio::speaker_state()
     }
 
     fn set_volume(&self, level: u8) -> bool {
-        match crate::win::audio::set_speaker_volume(level) {
+        match crate::platform::audio::set_speaker_volume(level) {
             Ok(()) => true,
             Err(e) => {
                 tracing::debug!(error = %e, level, "can't set this PC's volume");

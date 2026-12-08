@@ -67,13 +67,13 @@ pub fn pc_folder_keeping_name(base: &str, phone_folder: &str) -> Option<String> 
 fn show_progress(rule: &FolderSyncRule, phone: &str, done: usize, total: usize, first: bool) {
     let status = tr!("FolderSync", "Syncing with %1", phone);
     let label = tr!("FolderSync", "%1 of %2 files", done, total);
-    let progress = crate::win::toast::Progress {
+    let progress = crate::platform::toast::Progress {
         status,
         value: Some(if total == 0 { 1.0 } else { done as f64 / total as f64 }),
         label,
     };
     if first {
-        crate::win::toast::show(crate::win::toast::Toast {
+        crate::platform::toast::show(crate::platform::toast::Toast {
             device: TOAST_GROUP.into(),
             key: rule.id.clone(),
             title: rule.phone_folder.clone(),
@@ -88,7 +88,7 @@ fn show_progress(rule: &FolderSyncRule, phone: &str, done: usize, total: usize, 
             call: false,
         });
     } else {
-        crate::win::toast::update_progress(TOAST_GROUP, &rule.id, progress);
+        crate::platform::toast::update_progress(TOAST_GROUP, &rule.id, progress);
     }
 }
 pub const MODE_PC_TO_PHONE: &str = "one_way_pc_to_phone";
@@ -1434,7 +1434,8 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
 
         for rel_path in removals {
             let path = pc_dir.join(&rel_path);
-            let recycled = tokio::task::spawn_blocking(move || crate::win::shell::recycle_file(&path)).await;
+            let recycled =
+                tokio::task::spawn_blocking(move || crate::platform::shell::recycle_file(&path)).await;
             match recycled {
                 Ok(Ok(())) => {
                     updated_baseline.remove(&sync_key(&rel_path));

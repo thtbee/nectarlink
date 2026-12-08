@@ -581,12 +581,12 @@ tray_action!(
 
 pub fn set_tray_wheel(action: &str) {
     let on = store_tray_wheel(action) == TrayWheelAction::Volume;
-    crate::win::tray::set_wheel_enabled(on);
+    crate::platform::tray::set_wheel_enabled(on);
 }
 
 pub fn set_tray_hover(action: &str) {
     let on = store_tray_hover(action) == TrayHoverAction::Flyout;
-    crate::win::tray::set_hover_flyout(on);
+    crate::platform::tray::set_hover_flyout(on);
 }
 
 /// The media tray icon (#911) is on, and it stays when nothing plays.
@@ -878,7 +878,7 @@ pub fn pick_received_folder(chosen: Option<&Path>, default: PathBuf) -> (PathBuf
 /// Enables or disables the Windows screen-edge file drop trigger on `side` (`"left"` or `"right"`).
 pub fn set_screen_edge_drop(on: bool, side: &str) {
     #[cfg(windows)]
-    crate::win::edge_drop::configure(on, side);
+    crate::platform::edge_drop::configure(on, side);
     #[cfg(not(windows))]
     let _ = (on, side);
 }
@@ -958,7 +958,7 @@ pub fn set_flow_follow_clipboard(on: bool) {
 pub fn set_phone_beside(device: &str, side: &str) {
     let target = device.parse::<nectarlink_core::DeviceId>().ok().zip(crate::pointer_flow::Side::parse(side));
     #[cfg(windows)]
-    crate::win::pointer_hooks::configure(target);
+    crate::platform::pointer_hooks::configure(target);
     #[cfg(not(windows))]
     let _ = target;
 }
@@ -2284,7 +2284,7 @@ impl Settings {
     pub fn apply_runtime(&self) {
         crate::local_contacts::configure(self.local_contacts_system);
         #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-        crate::win::tray::set_one_colour(self.tray_one_colour);
+        crate::platform::tray::set_one_colour(self.tray_one_colour);
         set_tray_left_click(&self.tray_left_click);
         set_tray_double_click(&self.tray_double_click);
         set_tray_middle_click(&self.tray_middle_click);
@@ -2300,13 +2300,13 @@ impl Settings {
         set_open_shared_files(self.open_shared_files);
         set_enter_sends(self.enter_sends);
         set_received_folder(self.received_folder.clone());
-        crate::win::toast::set_sound(self.notification_sound);
+        crate::platform::toast::set_sound(self.notification_sound);
         set_screen_edge_drop(self.screen_edge_drop, &self.screen_edge_drop_side);
         set_sync_wifi_only(self.sync_wifi_only);
         set_sync_passwords(self.sync_passwords);
         set_keep_popups_paused(self.keep_popups_paused);
         set_usb_debugging(self.usb_debugging);
-        crate::win::bluetooth_link::set_enabled(self.bluetooth_link);
+        crate::platform::bluetooth_link::set_enabled(self.bluetooth_link);
         crate::state::set_history_days(self.notification_history_days);
         set_notification_badge_all(self.notification_badge_all);
         set_mirror_quality(&self.mirror_quality);

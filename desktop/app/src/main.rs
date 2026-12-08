@@ -111,14 +111,17 @@ mod version;
 #[cfg(any(windows, test))]
 mod volume_keys;
 mod webcam;
+// The platform layer: one module per OS with the same API, so the rest of
+// the app names it once (`platform::shell::lock()`, ...).
 #[cfg(windows)]
-mod win;
+#[path = "win/mod.rs"]
+mod platform;
 #[cfg(target_os = "linux")]
 #[path = "linux/mod.rs"]
-mod win;
+mod platform;
 #[cfg(target_os = "macos")]
 #[path = "mac/mod.rs"]
-mod win;
+mod platform;
 
 use std::{
     path::{Path, PathBuf},
@@ -140,7 +143,7 @@ use nectarlink_core::{
 
 use crate::{
     launch::Request,
-    win::single_instance::{self, Instance},
+    platform::single_instance::{self, Instance},
 };
 
 /// How many fonts `build.rs` compiles in: four text faces and the icon font.
@@ -172,35 +175,35 @@ impl Platform for DesktopPlatform {
         Some(bridge::report::own_facts())
     }
     fn start_ringing(&self) {
-        win::sound::start_ringing();
+        platform::sound::start_ringing();
     }
     fn stop_ringing(&self) {
-        win::sound::stop_ringing();
+        platform::sound::stop_ringing();
     }
     fn set_clipboard(&self, text: &str) -> Result<(), String> {
-        win::clipboard::write(text)
+        platform::clipboard::write(text)
     }
     fn set_clipboard_rich(&self, text: &str, html: Option<&str>, rtf: Option<&str>) -> Result<(), String> {
-        win::clipboard::write_rich(text, html, rtf)
+        platform::clipboard::write_rich(text, html, rtf)
     }
     fn set_clipboard_private(&self, text: &str) -> Result<(), String> {
-        win::clipboard::write_private(text)
+        platform::clipboard::write_private(text)
     }
     fn clear_clipboard_private(&self, text: &str) {
-        win::clipboard::clear_private(text);
+        platform::clipboard::clear_private(text);
     }
     fn set_clipboard_image(&self, mime: &str, bytes: &[u8]) -> Result<(), String> {
         #[cfg(windows)]
-        return win::clipboard::write_received_image(mime, bytes);
+        return platform::clipboard::write_received_image(mime, bytes);
         #[cfg(not(windows))]
-        win::clipboard::write_image(mime, bytes)
+        platform::clipboard::write_image(mime, bytes)
     }
     #[cfg(windows)]
     fn unlock_from_phone(
         &self,
         phone: nectarlink_core::DeviceId,
     ) -> Result<(), nectarlink_core::unlock::FromPhoneRefusal> {
-        win::unlock::request_from_phone(phone)
+        platform::unlock::request_from_phone(phone)
     }
 
     fn power(&self, action: PowerAction) -> Result<(), String> {
@@ -215,7 +218,7 @@ impl Platform for DesktopPlatform {
         action: MediaAction,
         position: Option<u64>,
     ) -> Result<(), MediaError> {
-        win::media_sessions::command(player, action, position)
+        platform::media_sessions::command(player, action, position)
     }
     #[cfg(target_os = "linux")]
     fn ordered_pc_mirror_control(&self) -> bool {
@@ -233,7 +236,7 @@ impl Platform for DesktopPlatform {
     }
     #[cfg(windows)]
     fn mirror_windows(&self, previews: bool) -> Vec<nectarlink_core::MirrorWindow> {
-        win::browser::shareable_windows(previews)
+        platform::browser::shareable_windows(previews)
     }
 
     #[cfg(windows)]
@@ -244,8 +247,8 @@ impl Platform for DesktopPlatform {
     ) -> Vec<nectarlink_core::MirrorDisplay> {
         static SNAPSHOTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
         let capture = want_previews.then(|| SNAPSHOTS.try_lock().ok()).flatten();
-        win::browser::use_physical_pixels();
-        win::displays::list()
+        platform::browser::use_physical_pixels();
+        platform::displays::list()
             .into_iter()
             .take(nectarlink_protocol::messages::mirror::MAX_DISPLAYS)
             .map(|d| nectarlink_core::MirrorDisplay {
@@ -431,7 +434,7 @@ struct Options {
     /// `--send-to <device> <files…>`: Explorer's "Send to" menu.
     send_to: Option<(String, Vec<PathBuf>)>,
     /// `--share <targets…>`: Windows Share sheet or CLI share invocation.
-    share: Option<win::share_target::SharedPayload>,
+    share: Option<platform::share_target::SharedPayload>,
     /// `--task <action>`: Windows taskbar Jump List task.
     task: Option<String>,
     /// Windows call picker invocation: --tel <uri>.
@@ -456,7 +459,7 @@ struct Options {
     #[cfg(target_os = "linux")]
     linux_phone_unlock: bool,
     #[cfg(target_os = "linux")]
-    linux_unlock_request: Option<Result<win::phone_unlock::Request, &'static str>>,
+    linux_unlock_request: Option<Result<platform::phone_unlock::Request, &'static str>>,
     /// Elevated helper (Windows): register the sparse package and exit (#84).
     register_package: bool,
     /// Out-of-process Windows 11 Widget Board COM server (`--widget-provider`).
@@ -518,7 +521,7 @@ fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(iter: I) -> Op
             #[cfg(target_os = "linux")]
             Some("--linux-unlock-devices") => {
                 in_share = false;
-                options.linux_unlock_request = Some(Ok(win::phone_unlock::Request::Devices {}));
+                options.linux_unlock_request = Some(Ok(platform::phone_unlock::Request::Devices {}));
             }
             #[cfg(target_os = "linux")]
             Some("--linux-unlock-enroll") => {
@@ -526,7 +529,7 @@ fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(iter: I) -> Op
                 let phone = args.next().and_then(|arg| arg.to_str()?.parse().ok());
                 options.linux_unlock_request = Some(
                     phone
-                        .map(|phone| win::phone_unlock::Request::Enroll { phone })
+                        .map(|phone| platform::phone_unlock::Request::Enroll { phone })
                         .ok_or("usage: nectarlink-desktop --linux-unlock-enroll <device-id>"),
                 );
             }
@@ -586,7 +589,7 @@ fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(iter: I) -> Op
                     Some(args.next().and_then(|a| a.into_string().ok()).unwrap_or_default());
             }
             #[cfg(windows)]
-            Some(win::update_off::SET_UP_ARG) => {
+            Some(platform::update_off::SET_UP_ARG) => {
                 in_share = false;
                 options.set_up_update_choices = true;
             }
@@ -594,21 +597,21 @@ fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(iter: I) -> Op
                 in_share = false;
                 options.updated = true;
             }
-            Some(win::vcam::REGISTER_ARG) => {
+            Some(platform::vcam::REGISTER_ARG) => {
                 in_share = false;
                 options.register_vcam = true;
             }
-            Some(win::vcam::UNREGISTER_ARG) => {
+            Some(platform::vcam::UNREGISTER_ARG) => {
                 in_share = false;
                 options.unregister_vcam = true;
             }
             #[cfg(windows)]
-            Some(win::unlock::REGISTER_ARG) => {
+            Some(platform::unlock::REGISTER_ARG) => {
                 in_share = false;
                 options.register_unlock = true;
             }
             #[cfg(windows)]
-            Some(win::unlock::UNREGISTER_ARG) => {
+            Some(platform::unlock::UNREGISTER_ARG) => {
                 in_share = false;
                 options.unregister_unlock = true;
             }
@@ -616,7 +619,7 @@ fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(iter: I) -> Op
                 in_share = false;
                 options.register_package = true;
             }
-            Some(win::widget::ARG) => {
+            Some(platform::widget::ARG) => {
                 in_share = false;
                 options.widget_provider = true;
             }
@@ -625,12 +628,12 @@ fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(iter: I) -> Op
                 let device = args.next().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default();
                 options.send_to = Some((device, Vec::new()));
             }
-            Some(win::jumplist::ARG) => {
+            Some(platform::jumplist::ARG) => {
                 in_share = false;
                 options.task =
                     args.next().map(|a| a.to_string_lossy().into_owned()).filter(|s| !s.is_empty());
             }
-            Some(win::share_target::ARG) => {
+            Some(platform::share_target::ARG) => {
                 in_share = true;
             }
             _ if in_share && !arg.to_string_lossy().starts_with('-') => {
@@ -696,7 +699,7 @@ fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(iter: I) -> Op
         options.minimized = true;
     }
     if !share_targets.is_empty() {
-        let payload = win::share_target::parse_targets(&share_targets);
+        let payload = platform::share_target::parse_targets(&share_targets);
         if !payload.is_empty() {
             options.share = Some(payload);
             options.minimized = true;
@@ -712,7 +715,7 @@ fn default_data_dir() -> PathBuf {
 /// Network changes come in bursts; tell the core once things settle.
 fn watch_network() {
     static PENDING: AtomicBool = AtomicBool::new(false);
-    win::net::watch(|| {
+    platform::net::watch(|| {
         if PENDING.swap(true, Ordering::AcqRel) {
             return;
         }
@@ -732,7 +735,7 @@ fn watch_network() {
 /// app's icon (written as a PNG, which Windows needs as a file).
 fn start_toasts() {
     let icon = core_host::host().data_dir.join("cache").join("nectarlink.png");
-    win::toast::start(icon, notifications::on_toast);
+    platform::toast::start(icon, notifications::on_toast);
 }
 
 /// Removes what the app set up in Windows: the "Send to" entries and the
@@ -743,9 +746,9 @@ fn uninstall() {
         tracing::warn!(error = %e, "can't remove the Send to entries");
     }
     storage::unregister_all();
-    let _ = win::vcam::unregister_hklm();
-    win::toast::unregister();
-    win::jumplist::unregister();
+    let _ = platform::vcam::unregister_hklm();
+    platform::toast::unregister();
+    platform::jumplist::unregister();
     startup::remove();
 }
 
@@ -831,14 +834,14 @@ fn main() -> ExitCode {
     // Before any thread uses WinRT, so a cached factory never outlives its
     // apartment (#1099).
     #[cfg(windows)]
-    win::keep_mta();
+    platform::keep_mta();
     #[cfg(linux_gst_nvenc)]
-    if let Some(code) = win::gst_nvenc::worker_main() {
+    if let Some(code) = platform::gst_nvenc::worker_main() {
         return code;
     }
     // The GPU is opened in a short-lived process of its own (#1179).
     #[cfg(target_os = "linux")]
-    if let Some(code) = win::video_probe::worker_main() {
+    if let Some(code) = platform::video_probe::worker_main() {
         return code;
     }
     let options = parse_options();
@@ -858,7 +861,7 @@ fn main() -> ExitCode {
                 return ExitCode::FAILURE;
             }
         };
-        return match win::phone_unlock::run_cli(request) {
+        return match platform::phone_unlock::run_cli(request) {
             Ok(reply) => {
                 println!("{reply}");
                 ExitCode::SUCCESS
@@ -888,7 +891,7 @@ fn main() -> ExitCode {
     }
     #[cfg(windows)]
     if options.set_up_update_choices {
-        return match win::update_off::set_up() {
+        return match platform::update_off::set_up() {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
                 eprintln!("nectarlink: update choices: {e}");
@@ -897,7 +900,7 @@ fn main() -> ExitCode {
         };
     }
     if options.register_vcam {
-        return match win::vcam::register_hklm() {
+        return match platform::vcam::register_hklm() {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
                 eprintln!("nectarlink: register-vcam failed: {e}");
@@ -907,14 +910,14 @@ fn main() -> ExitCode {
     }
     #[cfg(windows)]
     if options.register_package {
-        return win::share_target::register_elevated();
+        return platform::share_target::register_elevated();
     }
     #[cfg(windows)]
     if options.register_unlock || options.unregister_unlock {
         let done = if options.register_unlock {
-            win::unlock::register_hklm()
+            platform::unlock::register_hklm()
         } else {
-            win::unlock::unregister_hklm()
+            platform::unlock::unregister_hklm()
         };
         return match done {
             Ok(()) => ExitCode::SUCCESS,
@@ -925,7 +928,7 @@ fn main() -> ExitCode {
         };
     }
     if options.unregister_vcam {
-        return match win::vcam::unregister_hklm() {
+        return match platform::vcam::unregister_hklm() {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
                 eprintln!("nectarlink: unregister-vcam failed: {e}");
@@ -947,7 +950,7 @@ fn main() -> ExitCode {
     nectarlink_core::diag::crash::install_panic_hook();
     // A thread Windows refused notes what the app held then (#1222).
     #[cfg(windows)]
-    nectarlink_core::diag::crash::set_resource_probe(win::resources::describe);
+    nectarlink_core::diag::crash::set_resource_probe(platform::resources::describe);
     // Home and the other phone pages only load with a paired phone, and a
     // page that fails to load must fail the check.
     if options.ui_check
@@ -957,14 +960,15 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     if options.widget_provider {
-        return win::widget::run_provider(&data_dir);
+        return platform::widget::run_provider(&data_dir);
     }
     tracing::info!(version = env!("CARGO_PKG_VERSION"), minimized = options.minimized, "starting");
 
     if options.uninstall {
         uninstall();
     }
-    let share_payload = options.share.clone().or_else(|| win::share_target::take_activated_share(&data_dir));
+    let share_payload =
+        options.share.clone().or_else(|| platform::share_target::take_activated_share(&data_dir));
     let request = if options.quit || options.uninstall {
         Request::Quit
     } else if let Some((device, paths)) = options.send_to.clone() {
@@ -1002,7 +1006,7 @@ fn main() -> ExitCode {
     // Only the copy that runs marks the run: a second one would overwrite it.
     note_previous_run(&data_dir.join("diag"));
     // Before any window: toasts and the taskbar both go by this ID.
-    win::toast::set_process_id();
+    platform::toast::set_process_id();
 
     // Qt adopts the first thread that touches QThread as its main thread.
     // Register this one before the Linux background services can call Qt.
@@ -1012,7 +1016,7 @@ fn main() -> ExitCode {
     // Logging out or shutting down sends SIGTERM: quit as Quit does, so
     // phone storage is unmounted instead of left behind.
     #[cfg(target_os = "linux")]
-    win::quit_on_signals(bridge::app::request_quit);
+    platform::quit_on_signals(bridge::app::request_quit);
     // Takes a moment and nothing waits for it: the window icon is only
     // needed once Qt is up.
     let icons = std::thread::spawn(app_icons);
@@ -1033,8 +1037,8 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     #[cfg(target_os = "linux")]
-    if options.linux_phone_unlock || win::phone_unlock::configured() {
-        match win::phone_unlock::start() {
+    if options.linux_phone_unlock || platform::phone_unlock::configured() {
+        match platform::phone_unlock::start() {
             Ok(()) => core_host::spawn(async {
                 if core_host::wait_for_node().await.is_some() {
                     core_host::refresh_capabilities();
@@ -1047,8 +1051,8 @@ fn main() -> ExitCode {
     // paired phone needs the beacon, and what it carries.
     core_host::spawn(async {
         if let Some(node) = core_host::wait_for_node().await {
-            win::ble_beacon::start(node.clone());
-            win::bluetooth_link::start(node);
+            platform::ble_beacon::start(node.clone());
+            platform::bluetooth_link::start(node);
         }
     });
     core_host::host().hub.update(|s| {
@@ -1068,10 +1072,10 @@ fn main() -> ExitCode {
     start_toasts();
     // The Share sheet and notification buttons, after an update (#84).
     #[cfg(windows)]
-    win::share_target::ensure_sparse_package(data_dir.clone());
+    platform::share_target::ensure_sparse_package(data_dir.clone());
     clipboard::start();
-    win::smtc::start(media::on_flyout);
-    win::media_sessions::start(media::local_changed);
+    platform::smtc::start(media::on_flyout);
+    platform::media_sessions::start(media::local_changed);
     deck::init(&data_dir);
     let settings = settings::Settings::load(&data_dir);
     // Speakers muted for a phone when NectarLink last stopped come back (#1082).
@@ -1107,8 +1111,8 @@ fn main() -> ExitCode {
     call_audio::init(&settings);
     local_api::init(&settings);
     agents::init(&settings);
-    win::widget::write_state_snapshot(&data_dir);
-    win::tray::update_hotkeys(
+    platform::widget::write_state_snapshot(&data_dir);
+    platform::tray::update_hotkeys(
         &settings.continuity_photo_hotkey,
         &settings.continuity_scan_hotkey,
         &settings.command_palette_hotkey,
@@ -1210,7 +1214,7 @@ fn main() -> ExitCode {
     // In the app's language, so after it's installed. It takes a moment and
     // nothing waits for it: the Jump List is the shell's.
     let jump_list_data_dir = options.data_dir.clone();
-    std::thread::spawn(move || win::jumplist::register(jump_list_data_dir.as_deref()));
+    std::thread::spawn(move || platform::jumplist::register(jump_list_data_dir.as_deref()));
     bridge::native::ffi::keep_running_without_windows();
     bridge::native::ffi::watch_app_quit();
     // In the app's language: Quit in the macOS app menu asks like every Quit.
@@ -1309,7 +1313,7 @@ fn main() -> ExitCode {
     pc_mirror::stop_all();
     quit.at(Step::Photos);
     #[cfg(windows)]
-    win::clipboard::clear_photo_copy();
+    platform::clipboard::clear_photo_copy();
     photos::clear_shared_files();
     phone_picker::clean_up();
     phone_files::clean_up();
@@ -1320,14 +1324,14 @@ fn main() -> ExitCode {
     agents::stop();
     quit.at(Step::Beacon);
     #[cfg(windows)]
-    win::edge_drop::stop();
-    win::ble_beacon::stop();
+    platform::edge_drop::stop();
+    platform::ble_beacon::stop();
     quit.at(Step::Webcam);
     webcam::shutdown();
     quit.at(Step::Storage);
     storage::shutdown();
     quit.at(Step::Network);
-    win::net::stop();
+    platform::net::stop();
     quit.at(Step::Core);
     core_host::shutdown();
     quit.at(Step::Qt);
@@ -1397,7 +1401,7 @@ mod tests {
         assert!(opts.minimized);
         assert_eq!(
             opts.share,
-            Some(win::share_target::SharedPayload {
+            Some(platform::share_target::SharedPayload {
                 files: vec![PathBuf::from(r"C:\photo.jpg")],
                 url: Some("https://example.com".into()),
                 text: None,
@@ -1429,7 +1433,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn parse_options_recognizes_the_update_choices_step() {
-        let opts = parse_options_from([win::update_off::SET_UP_ARG].into_iter().map(OsString::from));
+        let opts = parse_options_from([platform::update_off::SET_UP_ARG].into_iter().map(OsString::from));
         assert!(opts.set_up_update_choices);
         assert!(!opts.update_service);
         assert!(!parse_options_from(["--minimized"].into_iter().map(OsString::from)).set_up_update_choices);
@@ -1473,7 +1477,7 @@ mod tests {
         assert!(web_opts.minimized);
         assert_eq!(
             web_opts.share,
-            Some(win::share_target::SharedPayload {
+            Some(platform::share_target::SharedPayload {
                 files: Vec::new(),
                 url: Some("https://example.com".into()),
                 text: None,

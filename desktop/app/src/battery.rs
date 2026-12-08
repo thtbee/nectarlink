@@ -17,7 +17,7 @@ use nectarlink_core::{Battery, DeviceId, NodeEvent};
 
 use crate::{
     core_host,
-    win::toast::{self, Toast},
+    platform::toast::{self, Toast},
 };
 
 /// The toast "device" for battery alerts; their key is the phone's ID.

@@ -60,7 +60,7 @@ pub fn dll_path() -> Option<PathBuf> {
 /// user can write to would run that user's code as the service. Not when
 /// NectarLink was installed to a folder of its own choosing (#783).
 pub fn installed_in_program_files() -> bool {
-    dll_path().is_some_and(|dll| crate::win::unlock::protected(&dll))
+    dll_path().is_some_and(|dll| crate::platform::unlock::protected(&dll))
 }
 
 /// Checks whether the virtual camera COM media source is registered under `root\classes_prefix`
@@ -179,7 +179,7 @@ pub fn unregister_under(root: HKEY, classes_prefix: &str, frameserver_prefix: &s
 /// privileges), only from Program Files ([`installed_in_program_files`]).
 pub fn register_hklm() -> Result<(), String> {
     let dll = dll_path().ok_or_else(|| "cannot resolve nectarlink_vcam.dll path".to_owned())?;
-    if !crate::win::unlock::protected(&dll) {
+    if !crate::platform::unlock::protected(&dll) {
         return Err(format!("{} isn't in Program Files; not registering it", dll.display()));
     }
     register_under(HKEY_LOCAL_MACHINE, HKLM_CLSID_PREFIX, HKLM_FRAMESERVER_PREFIX, &dll)
@@ -399,7 +399,7 @@ mod tests {
     fn only_a_dll_in_program_files_is_registered_for_the_camera_service() {
         // A DLL a user can write to, like one in the temporary folder, isn't protected.
         let tmp = tempfile::NamedTempFile::new().unwrap();
-        assert!(!crate::win::unlock::protected(tmp.path()));
+        assert!(!crate::platform::unlock::protected(tmp.path()));
         // The test runs from the build folder: nothing is written, the step refuses first.
         assert!(!installed_in_program_files());
         let refused = register_hklm().unwrap_err();

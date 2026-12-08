@@ -17,7 +17,7 @@ fn key() -> Option<&'static [u8; 32]> {
     static KEY: OnceLock<Option<[u8; 32]>> = OnceLock::new();
     KEY.get_or_init(|| {
         let mut key = [0; 32];
-        crate::win::secure_random(&mut key).then_some(key)
+        crate::platform::secure_random(&mut key).then_some(key)
     })
     .as_ref()
 }

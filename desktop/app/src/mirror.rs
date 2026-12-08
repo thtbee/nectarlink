@@ -30,15 +30,15 @@ use crate::{
         native::ffi,
     },
     core_host,
-    state::Changes,
-    transfers::{ACTION_OPEN, ACTION_SHOW, TOAST_GROUP},
-    win::{
+    platform::{
         audio_out::Player,
         h264::{Decoder, to_bgrx},
         image::{Bitmap, encode_png},
         mp4::{MirrorRecorder, VideoCodec, can_record, local_timestamp_filename, merge_sps_pps},
         toast::{self, Toast},
     },
+    state::Changes,
+    transfers::{ACTION_OPEN, ACTION_SHOW, TOAST_GROUP},
 };
 
 /// How sharp the screen and app windows are.
@@ -394,7 +394,7 @@ enum LatestFrame {
         bgrx: Arc<Vec<u8>>,
     },
     #[cfg(windows)]
-    Gpu(crate::win::gpu_video::GpuScreenshotTarget),
+    Gpu(crate::platform::gpu_video::GpuScreenshotTarget),
 }
 
 impl LatestFrame {
@@ -620,7 +620,7 @@ fn save_latest_frame(window: Window, width: u32, height: u32, bgrx: Vec<u8>) {
 }
 
 #[cfg(windows)]
-fn save_latest_gpu_frame(window: Window, target: crate::win::gpu_video::GpuScreenshotTarget) {
+fn save_latest_gpu_frame(window: Window, target: crate::platform::gpu_video::GpuScreenshotTarget) {
     FRAMES
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -682,7 +682,7 @@ pub fn screenshot_clipboard(window: Window) {
     };
     let copied = encode_png(&bitmap)
         .map_err(|e| e.to_string())
-        .and_then(|png| crate::win::clipboard::write_image("image/png", &png));
+        .and_then(|png| crate::platform::clipboard::write_image("image/png", &png));
     match copied {
         Ok(()) => {
             set_notice(window, tr!("Mirror", "Screenshot copied to clipboard"));
@@ -1356,7 +1356,8 @@ pub fn keyboard_paste(device: DeviceId) {
     if keyboard_device() != Some(device) {
         return;
     }
-    if let crate::win::clipboard::Clip::Text { text, .. } = crate::win::clipboard::read_for_paste() {
+    if let crate::platform::clipboard::Clip::Text { text, .. } = crate::platform::clipboard::read_for_paste()
+    {
         keyboard_text(device, text);
     }
 }
@@ -2352,7 +2353,7 @@ pub fn sync_clipboard_for_device(device: DeviceId) {
         return;
     }
 
-    if let crate::win::clipboard::Clip::Text { text, html, rtf } = crate::win::clipboard::read()
+    if let crate::platform::clipboard::Clip::Text { text, html, rtf } = crate::platform::clipboard::read()
         && !text.is_empty()
     {
         let normalized = text.replace("\r\n", "\n");
@@ -3042,7 +3043,7 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
             tracing::error!(error = %e, "no H.264 decoder");
             // Windows N editions have no decoder until the Media Feature Pack is added (#883).
             #[cfg(windows)]
-            let needs_media_pack = !crate::win::h264::media_foundation_available();
+            let needs_media_pack = !crate::platform::h264::media_foundation_available();
             #[cfg(not(windows))]
             let needs_media_pack = false;
             let message = if needs_media_pack {
@@ -3062,7 +3063,7 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
     let keyframe_please = || ask_keyframe(window);
     let mut size = (0, 0);
     #[cfg(windows)]
-    let mut gpu_publisher = crate::win::gpu_video::GpuVideoPublisher::new();
+    let mut gpu_publisher = crate::platform::gpu_video::GpuVideoPublisher::new();
     #[cfg(windows)]
     let mut gpu_disabled = false;
     #[cfg(windows)]

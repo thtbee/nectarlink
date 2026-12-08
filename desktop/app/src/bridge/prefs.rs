@@ -1059,7 +1059,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         );
         self.as_mut().set_hide_from_screen_capture(settings.hide_from_screen_capture);
         self.as_mut().set_clear_photo_thumbnails_on_disconnect(settings.clear_photo_thumbnails_on_disconnect);
-        crate::win::tray::update_hotkeys(
+        crate::platform::tray::update_hotkeys(
             &settings.continuity_photo_hotkey,
             &settings.continuity_scan_hotkey,
             &settings.command_palette_hotkey,
@@ -1090,7 +1090,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_tray_one_colour_changed(|p| {
                 #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-                crate::win::tray::set_one_colour(p.tray_one_colour);
+                crate::platform::tray::set_one_colour(p.tray_one_colour);
                 p.save();
             })
             .release();
@@ -1300,7 +1300,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
             .release();
         self.as_mut()
             .on_notification_sound_changed(|p| {
-                crate::win::toast::set_sound(p.notification_sound);
+                crate::platform::toast::set_sound(p.notification_sound);
                 p.save();
             })
             .release();
@@ -1436,7 +1436,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
             .release();
         self.as_mut()
             .on_continuity_photo_hotkey_changed(|p| {
-                crate::win::tray::update_hotkeys(
+                crate::platform::tray::update_hotkeys(
                     &String::from(&p.continuity_photo_hotkey),
                     &String::from(&p.continuity_scan_hotkey),
                     &String::from(&p.command_palette_hotkey),
@@ -1447,7 +1447,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
             .release();
         self.as_mut()
             .on_continuity_scan_hotkey_changed(|p| {
-                crate::win::tray::update_hotkeys(
+                crate::platform::tray::update_hotkeys(
                     &String::from(&p.continuity_photo_hotkey),
                     &String::from(&p.continuity_scan_hotkey),
                     &String::from(&p.command_palette_hotkey),
@@ -1458,7 +1458,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
             .release();
         self.as_mut()
             .on_command_palette_hotkey_changed(|p| {
-                crate::win::tray::update_hotkeys(
+                crate::platform::tray::update_hotkeys(
                     &String::from(&p.continuity_photo_hotkey),
                     &String::from(&p.continuity_scan_hotkey),
                     &String::from(&p.command_palette_hotkey),
@@ -1469,7 +1469,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
             .release();
         self.as_mut()
             .on_shelf_hotkey_changed(|p| {
-                crate::win::tray::update_hotkeys(
+                crate::platform::tray::update_hotkeys(
                     &String::from(&p.continuity_photo_hotkey),
                     &String::from(&p.continuity_scan_hotkey),
                     &String::from(&p.command_palette_hotkey),

@@ -35,8 +35,8 @@ use nectarlink_feed_signature::{self as signature, Freshness, PublicKeys, Stamp}
 use serde::Deserialize;
 
 use crate::{
+    platform::http::{self, Fresh},
     version::{self, Channel},
-    win::http::{self, Fresh},
 };
 
 /// Where the feeds are: `<FEEDS><channel>.sig.json`.

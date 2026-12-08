@@ -471,7 +471,7 @@ mod tests {
     }
 
     fn me() -> String {
-        crate::win::unlock::current_user_sid().expect("an account")
+        crate::platform::unlock::current_user_sid().expect("an account")
     }
 
     /// A key under HKCU for one test, deleted afterwards.

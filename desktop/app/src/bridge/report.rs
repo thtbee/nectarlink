@@ -276,7 +276,7 @@ impl qobject::Report {
         else {
             return false;
         };
-        match crate::win::shell::open_url(&url) {
+        match crate::platform::shell::open_url(&url) {
             Ok(()) => true,
             Err(e) => {
                 tracing::warn!(error = %e, "can't open the new issue page");
@@ -309,9 +309,10 @@ impl qobject::Report {
                 .iter()
                 .filter_map(|s| s.issue.map(|issue| (s.rid.clone(), issue)))
                 .map(|(rid, issue)| {
-                    let thread = crate::win::http::get_status(&send::comments_api_url(issue), 1024 * 1024)
-                        .ok()
-                        .and_then(|(status, body)| send::read_thread(&rid, status, &body));
+                    let thread =
+                        crate::platform::http::get_status(&send::comments_api_url(issue), 1024 * 1024)
+                            .ok()
+                            .and_then(|(status, body)| send::read_thread(&rid, status, &body));
                     (rid, thread)
                 })
                 .collect();
@@ -351,7 +352,7 @@ pub fn reply(rid: &str, text: &str) -> &'static str {
     let dir = diag_dir();
     let Some(sent) = send::sent(&dir, now()).into_iter().find(|s| s.rid == rid) else { return "refused" };
     let Some(request) = send::reply_request(&sent, text, now()) else { return "refused" };
-    let answer = match crate::win::http::post_json(
+    let answer = match crate::platform::http::post_json(
         &request.url,
         &[("X-Proof", &request.proof)],
         request.body.as_bytes(),
@@ -444,7 +445,7 @@ impl qobject::Report {
 
     pub fn open_sent_issue(&self) -> bool {
         let issue = *self.sent_issue();
-        issue > 0 && crate::win::shell::open_url(&send::issue_url(issue as u64)).is_ok()
+        issue > 0 && crate::platform::shell::open_url(&send::issue_url(issue as u64)).is_ok()
     }
 }
 
@@ -461,7 +462,7 @@ impl qobject::Report {
         // Already fixed in a newer version? Then the card offers the update.
         let qt = self.qt_thread();
         let _ = std::thread::Builder::new().name("known-crashes".into()).spawn(move || {
-            let Ok(list) = crate::win::http::get(known::KNOWN_URL, known::MAX_BYTES) else { return };
+            let Ok(list) = crate::platform::http::get(known::KNOWN_URL, known::MAX_BYTES) else { return };
             if let Some(version) = known::fixed_in(&list, &sig, env!("CARGO_PKG_VERSION")) {
                 let _ = qt.queue(move |object| object.set_crash_fixed_in(QString::from(&version)));
             }
@@ -518,7 +519,7 @@ impl qobject::Report {
 /// reached.
 fn deliver(outgoing: &Outgoing, follow: bool) -> Option<Answer> {
     let url = format!("{}/v1/report", send::REPORT_SERVICE);
-    let answer = match crate::win::http::post_json(
+    let answer = match crate::platform::http::post_json(
         &url,
         &[("X-Proof", &outgoing.proof)],
         outgoing.body.as_bytes(),
@@ -557,10 +558,10 @@ pub fn follow_up() {
     // Replies and closed reports: one GET per followed report, numbers only.
     for followed in send::sent(&dir, now()) {
         let Some(issue) = followed.issue else { continue };
-        if let Ok((status, body)) = crate::win::http::get_status(&send::issue_api_url(issue), 64 * 1024)
+        if let Ok((status, body)) = crate::platform::http::get_status(&send::issue_api_url(issue), 64 * 1024)
             && let Some(notice) = send::check_issue(&dir, &followed.rid, status, &body, now())
         {
-            let thread = crate::win::http::get_status(&send::comments_api_url(issue), 1024 * 1024)
+            let thread = crate::platform::http::get_status(&send::comments_api_url(issue), 1024 * 1024)
                 .ok()
                 .and_then(|(status, body)| send::read_thread(&followed.rid, status, &body));
             // A reply the person sent from another device of theirs isn't news to them.
@@ -580,7 +581,8 @@ pub fn follow_up() {
     }
     for queued in send::sent(&dir, now()).into_iter().filter(|s| s.issue.is_none()) {
         let url = format!("{}/v1/report/{}", send::REPORT_SERVICE, queued.rid);
-        match crate::win::http::get_status(&url, 4096).map(|(status, body)| Answer::read(status, &body)) {
+        match crate::platform::http::get_status(&url, 4096).map(|(status, body)| Answer::read(status, &body))
+        {
             Ok(Answer::Filed { issue }) => {
                 send::remember(&dir, Sent { issue: Some(issue), ..queued }, now());
             }
@@ -638,7 +640,7 @@ fn daily_count() {
     // Off (or off for everyone by the packager): nothing goes and no count ID is kept.
     let Some((body, proof)) = usage::due_if(on, &dir, &install, now()) else { return };
     let url = format!("{}/v1/ping", send::REPORT_SERVICE);
-    match crate::win::http::post_json(&url, &[("X-Proof", &proof)], body.as_bytes(), 4096) {
+    match crate::platform::http::post_json(&url, &[("X-Proof", &proof)], body.as_bytes(), 4096) {
         // Counted, or refused for good: either way, not again today.
         Ok((status, _)) if status < 500 && status != 429 => usage::sent(&dir, now()),
         Ok((status, _)) => tracing::info!(code = status, "the daily count wasn't taken"),
@@ -799,9 +801,9 @@ fn pc_facts() -> DeviceFacts {
         "portable or built from source"
     };
     let os = match std::env::consts::OS {
-        "windows" => format!("Windows {}", crate::win::os_version()),
-        "macos" => format!("macOS {}", crate::win::os_version()),
-        "linux" => format!("Linux {}", crate::win::os_version()),
+        "windows" => format!("Windows {}", crate::platform::os_version()),
+        "macos" => format!("macOS {}", crate::platform::os_version()),
+        "linux" => format!("Linux {}", crate::platform::os_version()),
         other => other.to_owned(),
     };
     DeviceFacts {

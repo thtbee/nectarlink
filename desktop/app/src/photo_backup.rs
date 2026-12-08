@@ -34,8 +34,8 @@ use tokio::sync::Notify;
 
 use crate::{
     core_host,
+    platform::toast::{self, Toast},
     state::Changes,
-    win::toast::{self, Toast},
 };
 
 /// The toast "device" for the backup's notice; its key is the phone's ID.
@@ -557,7 +557,7 @@ fn civil_from_days(days: i64) -> (i32, u32, u32) {
 
 /// How far this PC's time zone is from UTC at `at_ms` (daylight saving included).
 fn local_offset_ms(at_ms: i64) -> i64 {
-    crate::win::local_offset_ms(at_ms)
+    crate::platform::local_offset_ms(at_ms)
 }
 
 /// Moves `staged` into `folder\<year>\<month>`, under the item's name. A file
@@ -617,7 +617,7 @@ fn same_bytes(a: &Path, b: &Path) -> bool {
 /// Whether the drive holding `dir` has room for `size` more bytes and a margin
 /// (yes when it can't tell).
 fn has_room(dir: &Path, size: u64) -> bool {
-    crate::win::free_space(dir).is_none_or(|free| free >= size.saturating_add(SPACE_MARGIN))
+    crate::platform::free_space(dir).is_none_or(|free| free >= size.saturating_add(SPACE_MARGIN))
 }
 
 // ---- Looking for new items ----

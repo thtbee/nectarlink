@@ -365,13 +365,13 @@ impl qobject::TimelineModel {
             }
             TimelineKind::Link => {
                 let url = if row.entry.target.is_empty() { &row.entry.title } else { &row.entry.target };
-                match crate::win::clipboard::write(url) {
+                match crate::platform::clipboard::write(url) {
                     Ok(()) => show_message(tr!("Timeline", "Copied link to clipboard.")),
                     Err(e) => show_message(e),
                 }
             }
             TimelineKind::Photo | TimelineKind::File => copy_image(Path::new(&row.primary_path)),
-            TimelineKind::Message => match crate::win::clipboard::write(&row.entry.detail) {
+            TimelineKind::Message => match crate::platform::clipboard::write(&row.entry.detail) {
                 Ok(()) => show_message(tr!("Timeline", "Copied to clipboard.")),
                 Err(e) => show_message(e),
             },
@@ -522,7 +522,7 @@ pub(super) fn copy_image(path: &Path) {
     };
     match std::fs::read(path)
         .map_err(|e| e.to_string())
-        .and_then(|bytes| crate::win::clipboard::write_image(mime, &bytes))
+        .and_then(|bytes| crate::platform::clipboard::write_image(mime, &bytes))
     {
         Ok(()) => show_message(tr!("Timeline", "Copied to clipboard.")),
         Err(_) => show_message(tr!("Timeline", "The photo couldn't be copied to the clipboard.")),

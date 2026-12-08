@@ -18,8 +18,8 @@ use nectarlink_core::{DeviceId, Error, NodeEvent, Notification};
 
 use crate::{
     core_host, icons,
+    platform::toast::{self, Toast, ToastEvent},
     state::{AppRule, Changes},
-    win::toast::{self, Toast, ToastEvent},
 };
 
 /// Local toast action ID for copying a detected one-time code.
@@ -136,7 +136,7 @@ fn left_to_island(
 fn pill_in_sight() -> bool {
     #[cfg(target_os = "macos")]
     {
-        crate::win::tray::item_in_sight()
+        crate::platform::tray::item_in_sight()
     }
     #[cfg(not(target_os = "macos"))]
     {
@@ -192,7 +192,7 @@ pub fn start_lock_watch() {
                 follow_up_until = Some(std::time::Instant::now() + LOCK_FOLLOW_UP_FOR);
             }
             let wanted = HOLD_WHEN_LOCKED.load(Ordering::Relaxed);
-            if let Some(hold) = hold_change(holding, wanted, crate::win::session_locked) {
+            if let Some(hold) = hold_change(holding, wanted, crate::platform::session_locked) {
                 node.hold_notifications(hold).await;
                 holding = hold;
                 // The change showed: nothing left to follow up.
@@ -210,7 +210,7 @@ pub fn start_lock_watch() {
                 continue;
             }
             #[cfg(windows)]
-            let poll_every = if crate::win::tray::has_session_notifications() {
+            let poll_every = if crate::platform::tray::has_session_notifications() {
                 LOCK_LOOK_WITH_EVENTS
             } else {
                 LOCK_LOOK_EVERY
@@ -239,7 +239,7 @@ fn stays_quiet(paused: bool, quiet_when_locked: bool, locked: impl FnOnce() -> b
 /// Whether pop-ups stay quiet now: paused, or the PC is locked and the user
 /// asked for quiet then.
 pub(crate) fn quiet_now() -> bool {
-    stays_quiet(paused(), QUIET_WHEN_LOCKED.load(Ordering::Relaxed), crate::win::session_locked)
+    stays_quiet(paused(), QUIET_WHEN_LOCKED.load(Ordering::Relaxed), crate::platform::session_locked)
 }
 
 /// Whether the user asked the phone's Do Not Disturb to quiet pop-ups here;
@@ -305,7 +305,7 @@ fn copy_otp_as(code: &str, automatically: bool) {
     if trimmed.is_empty() {
         return;
     }
-    if let Ok(mark) = crate::win::clipboard::write_secret(trimmed) {
+    if let Ok(mark) = crate::platform::clipboard::write_secret(trimmed) {
         crate::otp::copied(trimmed, automatically, mark);
         crate::bridge::app::show_message(tr!("Notifications", "Code copied"));
     }
@@ -325,7 +325,7 @@ pub fn copy_text(title: &str, text: &str) {
     if copied.is_empty() {
         return;
     }
-    if crate::win::clipboard::write(&copied).is_ok() {
+    if crate::platform::clipboard::write(&copied).is_ok() {
         crate::bridge::app::show_message(tr!("Notifications", "Copied"));
     }
 }
@@ -627,7 +627,7 @@ fn show(device: DeviceId, n: &Notification) {
     if rule != AppRule::Show || (SYNC_DND.load(Ordering::Relaxed) && phone_dnd) {
         return;
     }
-    if stays_quiet(paused(), QUIET_WHEN_LOCKED.load(Ordering::Relaxed), crate::win::session_locked) {
+    if stays_quiet(paused(), QUIET_WHEN_LOCKED.load(Ordering::Relaxed), crate::platform::session_locked) {
         return;
     }
     let posted_for_island = POSTED_FOR_ISLAND.lock().unwrap_or_else(|e| e.into_inner()).take();

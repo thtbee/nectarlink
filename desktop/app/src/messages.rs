@@ -2070,7 +2070,7 @@ pub fn picture_save_suggestion(url: &str) -> String {
 /// Puts a picture on the clipboard.
 pub fn copy_picture(url: &str) -> Result<(), String> {
     let bytes = std::fs::read(cached_picture(url)?).map_err(|e| e.to_string())?;
-    crate::win::clipboard::write_image(picture_mime(&bytes), &bytes)
+    crate::platform::clipboard::write_image(picture_mime(&bytes), &bytes)
 }
 
 /// Saves a picture where the user chose (a file URL or a path).
@@ -2096,7 +2096,7 @@ pub fn share_picture(url: &str) -> Result<(), String> {
     if staged.is_empty() {
         return Err("can't get the picture ready to share".to_owned());
     }
-    crate::win::share::show(&staged)
+    crate::platform::share::show(&staged)
 }
 
 // ---- MMS Attachment Staging ----
@@ -2180,9 +2180,9 @@ fn detect_or_convert_attachment(path: &Path, raw: Vec<u8>) -> Result<(String, Ve
         _ => {}
     }
     // Convert BMP/TIFF/ICO or other Windows-decodable images to PNG.
-    let bitmap = crate::win::image::decode(&raw)
+    let bitmap = crate::platform::image::decode(&raw)
         .map_err(|_| tr!("Messages", "Only image or voice-note audio files can be attached."))?;
-    let png = crate::win::image::encode_png(&bitmap).map_err(|e| e.to_string())?;
+    let png = crate::platform::image::encode_png(&bitmap).map_err(|e| e.to_string())?;
     Ok(("image/png".into(), png))
 }
 
@@ -2345,7 +2345,7 @@ pub fn is_attachable_name(name: &str) -> bool {
 /// Stages an image from the Windows clipboard (`Ctrl+V`) as an MMS attachment,
 /// returning `true` when an image was on the clipboard.
 pub fn paste_clipboard_image() -> bool {
-    let Some(png) = crate::win::clipboard::read_image_png() else {
+    let Some(png) = crate::platform::clipboard::read_image_png() else {
         return false;
     };
     stage_attachment_bytes("Clipboard image.png".into(), "image/png".into(), png)
@@ -3203,7 +3203,7 @@ mod tests {
 
     #[test]
     fn a_picture_too_big_for_a_message_is_made_to_fit() {
-        use crate::win::image::{Bitmap, encode_png};
+        use crate::platform::image::{Bitmap, encode_png};
         // Noise, so the PNG is big and a JPEG of it still isn't small.
         let (width, height) = (1600u32, 1200u32);
         let mut seed = 0x2545_F491_u32;

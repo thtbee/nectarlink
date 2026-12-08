@@ -187,7 +187,7 @@ fn run(wake: &mpsc::Receiver<()>) {
         let want = want_now(|| match lock_seen {
             Some((at, locked)) if at.elapsed() < LOCK_SEEN_FOR => locked,
             _ => {
-                let locked = crate::win::session_locked();
+                let locked = crate::platform::session_locked();
                 lock_seen = Some((Instant::now(), locked));
                 locked
             }
@@ -562,7 +562,7 @@ mod connect {
             fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
                 let deadline = Instant::now() + super::super::ANSWER_WAIT;
                 // Only while an answer is due, and briefly.
-                while crate::win::pipe_bytes_waiting(&self.0)? == 0 {
+                while crate::platform::pipe_bytes_waiting(&self.0)? == 0 {
                     if Instant::now() >= deadline {
                         return Err(io::ErrorKind::TimedOut.into());
                     }

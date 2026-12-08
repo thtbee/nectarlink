@@ -330,8 +330,8 @@ pub fn open_firewall_settings() -> bool {
     if unsafe { ShellExecuteExW(&mut info) }.is_ok() {
         return true;
     }
-    crate::win::shell::open_url("firewall.cpl")
-        .or_else(|_| crate::win::shell::open_url("ms-settings:windowsdefender"))
+    crate::platform::shell::open_url("firewall.cpl")
+        .or_else(|_| crate::platform::shell::open_url("ms-settings:windowsdefender"))
         .is_ok()
 }
 

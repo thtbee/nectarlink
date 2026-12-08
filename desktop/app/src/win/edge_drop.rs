@@ -1044,7 +1044,7 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
 /// drag Y position.
 pub fn position_pill_window(title: &str) {
     let Some(work) = *lock(&ACTIVE_WORK) else {
-        crate::win::tray::apply_no_activate_style_by_title(title);
+        crate::platform::tray::apply_no_activate_style_by_title(title);
         return;
     };
     let cursor_y = ACTIVE_CURSOR_Y.load(Ordering::Relaxed);

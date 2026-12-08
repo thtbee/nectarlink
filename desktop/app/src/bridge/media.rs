@@ -481,7 +481,7 @@ impl qobject::MediaList {
         }
         if action_str == "mute" {
             if device == media::LOCAL_DEVICE {
-                let _ = crate::win::audio::toggle_speaker_mute();
+                let _ = crate::platform::audio::toggle_speaker_mute();
                 crate::deck::broadcast_live_state();
             } else if let Some(node) = core_host::node() {
                 let target = if position_ms > 0.0 { 0u8 } else { 50u8 };

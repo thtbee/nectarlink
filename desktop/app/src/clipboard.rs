@@ -24,8 +24,8 @@ use serde_json::json;
 use crate::{
     bridge::app::{describe, open_dialer, show_message, show_message_with_action},
     core_host,
+    platform::clipboard::{self, Clip},
     state::Changes,
-    win::clipboard::{self, Clip},
 };
 
 /// Toast group and action ID for smart clipboard context chips.
@@ -96,7 +96,7 @@ pub fn set_suggest_actions(on: bool) {
     SUGGEST_ACTIONS.store(on, Ordering::Relaxed);
     if !on {
         *LAST_SUGGESTION.lock().unwrap_or_else(|e| e.into_inner()) = None;
-        crate::win::toast::remove_device(TOAST_GROUP);
+        crate::platform::toast::remove_device(TOAST_GROUP);
     }
 }
 
@@ -183,9 +183,10 @@ fn make_thumbs(node: Node, ids: Vec<String>) {
         for id in ids {
             let url = node
                 .clipboard_history_image(&id)
-                .and_then(|(_, bytes)| crate::win::image::decode(&bytes).ok())
+                .and_then(|(_, bytes)| crate::platform::image::decode(&bytes).ok())
                 .and_then(|bitmap| {
-                    crate::win::image::encode_png(&crate::win::image::scale_to(&bitmap, THUMB_SIZE)).ok()
+                    crate::platform::image::encode_png(&crate::platform::image::scale_to(&bitmap, THUMB_SIZE))
+                        .ok()
                 })
                 .map(|png| format!("data:image/png;base64,{}", BASE64.encode(&png)))
                 .unwrap_or_default();
@@ -446,7 +447,7 @@ pub fn on_event(event: &NodeEvent) {
             let label = suggestion.action_label();
             *LAST_SUGGESTION.lock().unwrap_or_else(|e| e.into_inner()) = Some((*device, suggestion));
             show_message_with_action(tr!("Clipboard", "Copied from %1.", name), label);
-            crate::win::toast::show(crate::win::toast::Toast {
+            crate::platform::toast::show(crate::platform::toast::Toast {
                 device: TOAST_GROUP.into(),
                 key: "clip_suggestion".into(),
                 title: tr!("Clipboard", "Copied from %1", name),
@@ -473,18 +474,18 @@ pub fn run_last_suggestion() {
     let Some((device, suggestion)) = LAST_SUGGESTION.lock().unwrap_or_else(|e| e.into_inner()).clone() else {
         return;
     };
-    crate::win::toast::remove(TOAST_GROUP, "clip_suggestion");
+    crate::platform::toast::remove(TOAST_GROUP, "clip_suggestion");
     let result = match suggestion.kind {
-        ClipKind::WebLink => crate::win::shell::open_url(&suggestion.target),
-        ClipKind::StreetAddress => crate::win::shell::open_maps(&suggestion.target),
+        ClipKind::WebLink => crate::platform::shell::open_url(&suggestion.target),
+        ClipKind::StreetAddress => crate::platform::shell::open_maps(&suggestion.target),
         ClipKind::PhoneNumber => {
             open_dialer(Some(device), &suggestion.target);
             Ok(())
         }
         ClipKind::TrackingNumber => {
-            crate::win::shell::open_url(&nectarlink_core::tracking_search_url(&suggestion.target))
+            crate::platform::shell::open_url(&nectarlink_core::tracking_search_url(&suggestion.target))
         }
-        ClipKind::Email => crate::win::shell::open_mailto(&suggestion.target),
+        ClipKind::Email => crate::platform::shell::open_mailto(&suggestion.target),
     };
     if let Err(e) = result {
         tracing::debug!(kind = ?suggestion.kind, error = %e, "clipboard suggestion action failed");

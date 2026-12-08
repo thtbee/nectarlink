@@ -120,11 +120,11 @@ fn fixes(
 /// it didn't, and the level should be set instead.
 #[cfg(windows)]
 pub fn press(volume: Option<u8>, want_muted: Option<bool>) -> bool {
-    use crate::win;
+    use crate::platform;
     if volume.is_some_and(|v| v > 100) {
         return false;
     }
-    let Some((level, muted)) = win::audio::speaker_state() else { return false };
+    let Some((level, muted)) = platform::audio::speaker_state() else { return false };
     let (burst, from) = {
         let mut guard = BURST_NOW.lock().unwrap_or_else(|e| e.into_inner());
         let (burst, from) = Burst::next(*guard, Instant::now(), level, muted, volume);
@@ -135,7 +135,7 @@ pub fn press(volume: Option<u8>, want_muted: Option<bool>) -> bool {
     if keys.is_empty() {
         return false;
     }
-    if !win::input::press_volume_keys(&keys) {
+    if !platform::input::press_volume_keys(&keys) {
         return false;
     }
     crate::core_host::spawn(async move {
@@ -152,21 +152,21 @@ pub fn press(volume: Option<u8>, want_muted: Option<bool>) -> bool {
 /// notice of them, sets what the phone asked for directly.
 #[cfg(windows)]
 fn settle(burst: Burst, volume: Option<u8>, want_muted: Option<bool>) {
-    use crate::win;
+    use crate::platform;
     let latest = *BURST_NOW.lock().unwrap_or_else(|e| e.into_inner());
     // A later press checks for itself; a burst that ended (the slider set the
     // level) has nothing left to check.
     if latest.is_none_or(|b| b.press != burst.press || b.began != burst.began) {
         return;
     }
-    let Some(after) = win::audio::speaker_state() else { return };
+    let Some(after) = platform::audio::speaker_state() else { return };
     let (level, mute) = fixes(burst.began, after, volume.map(|_| burst.going_to), want_muted);
     if let Some(level) = level {
         tracing::debug!("Windows took no notice of the volume keys; setting the level");
-        let _ = win::audio::set_speaker_volume(level);
+        let _ = platform::audio::set_speaker_volume(level);
     }
     if let Some(m) = mute {
-        let _ = win::audio::set_speaker_mute(m);
+        let _ = platform::audio::set_speaker_mute(m);
     }
     if level.is_some() || mute.is_some() {
         // Set directly: later presses start a burst of their own from there,

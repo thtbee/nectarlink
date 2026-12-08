@@ -19,8 +19,8 @@ use nectarlink_core::{DeviceId, Error, MediaAction, NodeEvent};
 use crate::{
     bridge::app::{describe, show_message},
     core_host,
+    platform::smtc,
     state::PlayerView,
-    win::smtc,
 };
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -52,7 +52,7 @@ pub fn scheme_for_path(path: &std::path::Path) -> String {
     if let Some(existing) = lock(&ART_SCHEMES).as_ref().and_then(|m| m.get(path)).cloned() {
         return existing;
     }
-    let json = crate::win::wallpaper::artwork_scheme_from_path(path).unwrap_or_default();
+    let json = crate::platform::wallpaper::artwork_scheme_from_path(path).unwrap_or_default();
     let mut cache = lock(&ART_SCHEMES);
     let map = cache.get_or_insert_default();
     if map.len() > 64 {
@@ -351,13 +351,13 @@ struct Live;
 
 impl MediaTargets for Live {
     fn run_local(&self, player: &str, action: MediaAction, position: Option<u64>) {
-        if let Err(e) = crate::win::media_sessions::command(player, action, position) {
+        if let Err(e) = crate::platform::media_sessions::command(player, action, position) {
             tracing::debug!(error = ?e, "media command on this PC failed");
         }
     }
 
     fn playing_here(&self) -> Vec<String> {
-        playing_locals(&local_views(), crate::win::media_sessions::playing_now().as_deref())
+        playing_locals(&local_views(), crate::platform::media_sessions::playing_now().as_deref())
     }
 
     fn run_phone(
@@ -421,7 +421,7 @@ async fn play_after_pauses<T: MediaTargets>(
 
 /// Whether opening/focusing a local PC player's source application is supported on this OS (#868).
 pub fn can_open_app() -> bool {
-    crate::win::media_sessions::CAN_OPEN_APP
+    crate::platform::media_sessions::CAN_OPEN_APP
 }
 
 /// Opens or brings to the foreground the application owning a local PC media session (#868).
@@ -430,7 +430,7 @@ pub fn open_app(device: DeviceId, player: String, title: String) {
         return;
     }
     nectarlink_core::threads::spawn("media-open-app", move || {
-        let _ = crate::win::media_sessions::open_app(&player, &title);
+        let _ = crate::platform::media_sessions::open_app(&player, &title);
     });
 }
 
@@ -492,7 +492,7 @@ pub fn toggle_play_pause(player: PlayerView) {
         return;
     }
     let spawned = std::thread::Builder::new().name("media-play-pause".into()).spawn(move || {
-        let now = crate::win::media_sessions::is_playing(&player.player.id);
+        let now = crate::platform::media_sessions::is_playing(&player.player.id);
         let playing = now.unwrap_or(player.player.playing);
         tracing::debug!(
             asked_again = now.is_some(),
@@ -511,7 +511,7 @@ pub fn toggle_play_pause(player: PlayerView) {
 pub fn set_volume(device: DeviceId, level: u8) {
     let level = level.min(100);
     if device == LOCAL_DEVICE {
-        let _ = crate::win::audio::set_speaker_volume(level);
+        let _ = crate::platform::audio::set_speaker_volume(level);
         crate::deck::broadcast_live_state();
         return;
     }
@@ -556,13 +556,13 @@ pub fn adjust_volume_current(steps: i32) {
 
 /// Moves this PC's speaker volume by `steps` notches of 5%, unmuting on the way up.
 fn step_speaker_volume(steps: i32) {
-    let Some((current, muted)) = crate::win::audio::speaker_state() else { return };
+    let Some((current, muted)) = crate::platform::audio::speaker_state() else { return };
     let next = step_volume(current, steps, 5);
     if next != current {
         set_volume(LOCAL_DEVICE, next);
     }
     if steps > 0 && muted {
-        let _ = crate::win::audio::set_speaker_mute(false);
+        let _ = crate::platform::audio::set_speaker_mute(false);
         crate::deck::broadcast_live_state();
     }
 }

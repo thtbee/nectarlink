@@ -216,7 +216,7 @@ fn start_on(pick: Pick, mode_raw: &str) -> bool {
         }
         return false;
     };
-    let target = crate::win::tray::snapshot_target_window();
+    let target = crate::platform::tray::snapshot_target_window();
 
     let request_id = next_request_id();
     let (target_hwnd, target_title) = match target {
@@ -318,7 +318,7 @@ pub fn confirm_paste() {
     }
     notify_continuity();
 
-    if let Some((hwnd, title)) = crate::win::tray::snapshot_target_window() {
+    if let Some((hwnd, title)) = crate::platform::tray::snapshot_target_window() {
         spawn_focus_and_paste(hwnd);
         crate::bridge::app::show_message(if title.is_empty() {
             tr!("ContinuityCamera", "Pasted into the active window")
@@ -344,11 +344,11 @@ pub fn dismiss_paste() {
 
 fn spawn_focus_and_paste(hwnd: isize) {
     let _ = std::thread::Builder::new().name("continuity-paste".into()).spawn(move || {
-        if crate::win::tray::focus_window(hwnd) {
+        if crate::platform::tray::focus_window(hwnd) {
             std::thread::sleep(Duration::from_millis(65));
-            if crate::win::tray::is_window_alive_and_visible(hwnd) {
-                crate::win::input::press_key("paste", &[]);
-                crate::win::tray::send_paste_fallback_if_not_foreground(hwnd);
+            if crate::platform::tray::is_window_alive_and_visible(hwnd) {
+                crate::platform::input::press_key("paste", &[]);
+                crate::platform::tray::send_paste_fallback_if_not_foreground(hwnd);
             }
         }
     });
@@ -371,7 +371,7 @@ pub fn on_event(event: &NodeEvent) {
                 core_host::host().hub.read(|s| s.name_of(device).unwrap_or_else(|| device.short()))
             });
 
-            if let Err(e) = crate::win::clipboard::write_image(mime, data) {
+            if let Err(e) = crate::platform::clipboard::write_image(mime, data) {
                 tracing::warn!(error = %e, "can't copy continuity camera image to clipboard");
                 notify_continuity();
                 crate::bridge::app::show_message(tr!(
@@ -385,7 +385,7 @@ pub fn on_event(event: &NodeEvent) {
             let target_ref =
                 matched.as_ref().and_then(|a| a.target_hwnd.map(|hwnd| (hwnd, a.target_title.as_str())));
             let alive =
-                target_ref.is_some_and(|(hwnd, _)| crate::win::tray::is_window_alive_and_visible(hwnd));
+                target_ref.is_some_and(|(hwnd, _)| crate::platform::tray::is_window_alive_and_visible(hwnd));
 
             match decide_delivery_action(*mode, &device_name, target_ref, alive) {
                 DeliveryDecision::AutoPaste { hwnd, toast } => {

@@ -19,8 +19,8 @@ use nectarlink_core::{DeviceId, Error, FeatureState, LinkState, PhoneToggleValue
 
 use crate::{
     core_host,
+    platform::{self, tray},
     state::{Changes, CoreStatus},
-    win::{self, tray},
 };
 
 #[cxx_qt::bridge]
@@ -811,7 +811,7 @@ pub struct AppControllerRust {
     tray: Option<tray::Tray>,
     /// The media tray icon (#911), while it's turned on.
     #[cfg(any(windows, target_os = "linux"))]
-    media_tray: Option<win::media_tray::MediaTray>,
+    media_tray: Option<platform::media_tray::MediaTray>,
     /// Now playing was opened from the media tray icon, so it goes next to
     /// that icon instead of the main one.
     #[cfg(windows)]
@@ -845,7 +845,7 @@ fn why_no_unlock(node: &nectarlink_core::Node, peer: DeviceId) -> Option<&'stati
 fn why_no_unlock(node: &nectarlink_core::Node, peer: DeviceId) -> Option<&'static str> {
     if !node.peer_offers(peer, nectarlink_core::linux_unlock::KEY) {
         Some("phone")
-    } else if !crate::win::phone_unlock::available() {
+    } else if !crate::platform::phone_unlock::available() {
         Some("linux_setup")
     } else {
         None
@@ -991,7 +991,7 @@ fn popup_menu_at(owner: &str, x: i32, y: i32, items: &[Option<String>]) -> Optio
     #[cfg(windows)]
     {
         let _ = (owner, x, y);
-        crate::win::tray::popup_menu_at_cursor(items)
+        crate::platform::tray::popup_menu_at_cursor(items)
     }
     #[cfg(not(windows))]
     {
@@ -1285,7 +1285,7 @@ fn spawn_data_retention_refresh(qt: CxxQtThread<qobject::AppController>) {
 fn layer_shell_available() -> bool {
     #[cfg(all(target_os = "linux", linux_layer_shell))]
     {
-        super::native::ffi::linux_layer_shell_ready() && crate::win::compositor_supports_layer_shell()
+        super::native::ffi::linux_layer_shell_ready() && crate::platform::compositor_supports_layer_shell()
     }
     #[cfg(not(all(target_os = "linux", linux_layer_shell)))]
     {
@@ -1788,7 +1788,7 @@ fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tray::TrayEven
         tray::TrayEvent::Resumed => {
             tracing::info!("resumed from sleep; reconnecting");
             crate::pc_battery::wake();
-            crate::win::ble_beacon::wake();
+            crate::platform::ble_beacon::wake();
             if let Some(node) = core_host::node() {
                 core_host::spawn(async move { node.network_changed().await });
             }
@@ -1878,7 +1878,7 @@ fn open_player_app(qt: &CxxQtThread<qobject::AppController>, from_media_tray: bo
         PlayerApp::Pc { player_id, title } => {
             let qt = qt.clone();
             let _ = std::thread::Builder::new().name("open-player-app".into()).spawn(move || {
-                if !crate::win::media_sessions::open_app(&player_id, &title) {
+                if !crate::platform::media_sessions::open_app(&player_id, &title) {
                     show_now_playing(&qt, from_media_tray);
                 }
             });
@@ -1943,7 +1943,7 @@ fn accent_json(light: [u8; 3], dark: [u8; 3]) -> String {
 fn refresh_wallpaper_colors(qt: CxxQtThread<qobject::AppController>) {
     let generation = WALLPAPER_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
     let spawned = std::thread::Builder::new().name("wallpaper-colors".into()).spawn(move || {
-        let seed = win::wallpaper::seed();
+        let seed = platform::wallpaper::seed();
         tracing::debug!(seed = ?seed.map(|s| format!("#{:06X}", s.as_u32())), "wallpaper colors");
         let json = seed.map(|seed| crate::palette::scheme_json(seed).to_string());
         if WALLPAPER_GENERATION.load(Ordering::SeqCst) != generation {
@@ -2317,7 +2317,7 @@ impl qobject::AppController {
         let view = crate::media_tray::view(now.as_ref(), crate::settings::media_tray_keep());
         if self.rust().media_tray.is_none() {
             let qt = self.qt_thread();
-            match win::media_tray::MediaTray::create(move |event| on_media_tray_event(&qt, event)) {
+            match platform::media_tray::MediaTray::create(move |event| on_media_tray_event(&qt, event)) {
                 Ok(icon) => self.as_mut().rust_mut().media_tray = Some(icon),
                 Err(e) => {
                     tracing::debug!(error = %e, "no media tray icon");
@@ -2385,12 +2385,12 @@ impl qobject::AppController {
     }
 
     fn refresh_appearance(mut self: Pin<&mut Self>) {
-        self.as_mut().set_system_dark(win::system_dark());
+        self.as_mut().set_system_dark(platform::system_dark());
         self.as_mut().set_system_accent(QString::from(
-            win::accent_colors().map(|(light, dark)| accent_json(light, dark)).unwrap_or_default(),
+            platform::accent_colors().map(|(light, dark)| accent_json(light, dark)).unwrap_or_default(),
         ));
-        self.as_mut().set_reduce_motion(win::reduce_motion());
-        self.as_mut().set_power_saver(win::power_saver());
+        self.as_mut().set_reduce_motion(platform::reduce_motion());
+        self.as_mut().set_power_saver(platform::power_saver());
         refresh_wallpaper_colors(self.qt_thread());
         self.refresh_toasts_enabled();
     }
@@ -2552,8 +2552,8 @@ impl qobject::AppController {
     pub fn refresh_toasts_enabled(mut self: Pin<&mut Self>) {
         // Also when the window comes back to the front: battery saver may
         // have changed meanwhile.
-        self.as_mut().set_power_saver(win::power_saver());
-        self.set_toasts_enabled(win::toast::enabled());
+        self.as_mut().set_power_saver(platform::power_saver());
+        self.set_toasts_enabled(platform::toast::enabled());
         core_host::spawn(core_host::refresh_wake());
     }
 
@@ -2742,7 +2742,7 @@ impl qobject::AppController {
 
     pub fn wifi_networks(&self) -> QString {
         QString::from(
-            &serde_json::to_string(&crate::win::wifi::saved_networks()).unwrap_or_else(|_| "[]".into()),
+            &serde_json::to_string(&crate::platform::wifi::saved_networks()).unwrap_or_else(|_| "[]".into()),
         )
     }
 
@@ -2762,7 +2762,7 @@ impl qobject::AppController {
     pub fn unlock_set_up(&self, device: &QString) -> bool {
         #[cfg(windows)]
         if let Some(id) = super::parse_device(device) {
-            return crate::win::unlock::is_registered() && crate::win::unlock::enrolled_with(id);
+            return crate::platform::unlock::is_registered() && crate::platform::unlock::enrolled_with(id);
         }
         let _ = device;
         false
@@ -2770,7 +2770,7 @@ impl qobject::AppController {
 
     pub fn unlock_needs_program_files(&self) -> bool {
         #[cfg(windows)]
-        let needs = !crate::win::unlock::installed_in_program_files();
+        let needs = !crate::platform::unlock::installed_in_program_files();
         #[cfg(not(windows))]
         let needs = false;
         needs
@@ -2790,14 +2790,14 @@ impl qobject::AppController {
             let qt = self.qt_thread();
             let device = device.clone();
             core_host::spawn(async move {
-                let result = match crate::win::unlock::enroll(id, password).await {
-                    crate::win::unlock::Enrolled::Done => "done",
-                    crate::win::unlock::Enrolled::WrongPassword => "wrong_password",
-                    crate::win::unlock::Enrolled::Declined => "declined",
-                    crate::win::unlock::Enrolled::PhoneAway => "phone_away",
-                    crate::win::unlock::Enrolled::PhoneCant => "phone_cant",
-                    crate::win::unlock::Enrolled::NoBiometric => "no_biometric",
-                    crate::win::unlock::Enrolled::Failed => "failed",
+                let result = match crate::platform::unlock::enroll(id, password).await {
+                    crate::platform::unlock::Enrolled::Done => "done",
+                    crate::platform::unlock::Enrolled::WrongPassword => "wrong_password",
+                    crate::platform::unlock::Enrolled::Declined => "declined",
+                    crate::platform::unlock::Enrolled::PhoneAway => "phone_away",
+                    crate::platform::unlock::Enrolled::PhoneCant => "phone_cant",
+                    crate::platform::unlock::Enrolled::NoBiometric => "no_biometric",
+                    crate::platform::unlock::Enrolled::Failed => "failed",
                 };
                 let _ = qt.queue(move |object| object.unlock_result(device, QString::from(result)));
             });
@@ -2813,7 +2813,7 @@ impl qobject::AppController {
     /// with the last.
     #[cfg(windows)]
     fn unlock_toggled(self: Pin<&mut Self>, id: DeviceId, on: bool) {
-        use crate::win::unlock;
+        use crate::platform::unlock;
         let Some(node) = core_host::node() else { return };
         let others_on = node.paired_devices().unwrap_or_default().iter().any(|d| {
             d.id != id
@@ -2836,7 +2836,7 @@ impl qobject::AppController {
                 qt.queue(move |object| object.unlock_result(device, QString::from("needs_program_files")));
             return;
         }
-        crate::win::vcam::run_elevated_for_code(arg, move |code| {
+        crate::platform::vcam::run_elevated_for_code(arg, move |code| {
             core_host::refresh_capabilities();
             let ok = code == Some(0);
             if !ok {
@@ -3288,7 +3288,7 @@ impl qobject::AppController {
             let json = compute_shelf_items_json(idx);
             self.as_mut().set_shelf_items(QString::from(&json));
             self.as_mut().set_shelf_open(true);
-            win::tray::apply_no_activate_style_by_title(&shelf_title());
+            platform::tray::apply_no_activate_style_by_title(&shelf_title());
         }
     }
 
@@ -3334,8 +3334,11 @@ impl qobject::AppController {
         if *self.layer_shell_supported() {
             super::native::ffi::linux_attach_layer_shell_overlays();
         }
-        win::tray::apply_no_activate_style_by_title(&shelf_title());
-        win::tray::apply_no_activate_style_by_title(&crate::i18n::translate("IslandWindow", "Nectar Island"));
+        platform::tray::apply_no_activate_style_by_title(&shelf_title());
+        platform::tray::apply_no_activate_style_by_title(&crate::i18n::translate(
+            "IslandWindow",
+            "Nectar Island",
+        ));
     }
 
     fn toggle_media_flyout(self: Pin<&mut Self>) {
@@ -3356,13 +3359,13 @@ impl qobject::AppController {
     }
 
     fn open_media_flyout(mut self: Pin<&mut Self>, from_hover: bool) {
-        let no_activate = from_hover || win::tray::is_fullscreen_app_active();
+        let no_activate = from_hover || platform::tray::is_fullscreen_app_active();
         if self.media_flyout_open {
             if !from_hover && self.media_flyout_hover {
                 self.as_mut().set_media_flyout_hover(false);
                 if !no_activate && self.media_flyout_no_activate {
                     self.as_mut().set_media_flyout_no_activate(false);
-                    win::tray::activate_flyout_window(&media_flyout_title());
+                    platform::tray::activate_flyout_window(&media_flyout_title());
                 }
             }
             let rev = self.media_flyout_revision.wrapping_add(1);
@@ -3378,7 +3381,7 @@ impl qobject::AppController {
     }
 
     pub fn close_media_flyout(mut self: Pin<&mut Self>, from_focus_loss: bool) {
-        win::tray::set_flyout_watching(false);
+        platform::tray::set_flyout_watching(false);
         #[cfg(windows)]
         {
             self.as_mut().rust_mut().media_flyout_from_media_tray = false;
@@ -3401,12 +3404,12 @@ impl qobject::AppController {
         #[cfg(windows)]
         {
             if self.rust().media_flyout_from_media_tray
-                && let Some(anchor) = win::media_tray::anchor()
+                && let Some(anchor) = platform::media_tray::anchor()
             {
                 return Some(anchor);
             }
         }
-        win::tray::tray_anchor()
+        platform::tray::tray_anchor()
     }
 
     pub fn media_flyout_position(&self, width: i32, height: i32) -> QMap<QMapPair_QString_QVariant> {
@@ -3439,21 +3442,26 @@ impl qobject::AppController {
             let ratio = flyout_pixel_ratio(info.dpr, qt_scale_factor());
             let (px, py) =
                 native_flyout_position(info.anchor, info.monitor, info.work, (width, height), ratio);
-            win::tray::position_flyout_window(&media_flyout_title(), px, py, self.media_flyout_no_activate);
+            platform::tray::position_flyout_window(
+                &media_flyout_title(),
+                px,
+                py,
+                self.media_flyout_no_activate,
+            );
         }
     }
 
     pub fn activate_media_flyout(mut self: Pin<&mut Self>) {
         self.as_mut().set_media_flyout_hover(false);
         self.as_mut().set_media_flyout_no_activate(false);
-        win::tray::activate_flyout_window(&media_flyout_title());
+        platform::tray::activate_flyout_window(&media_flyout_title());
     }
 
     pub fn style_edge_drop_window(&self) {
         #[cfg(windows)]
-        win::edge_drop::position_pill_window(&edge_drop_title());
+        platform::edge_drop::position_pill_window(&edge_drop_title());
         #[cfg(not(windows))]
-        win::tray::apply_no_activate_style_by_title(&edge_drop_title());
+        platform::tray::apply_no_activate_style_by_title(&edge_drop_title());
     }
 
     pub fn finish_edge_drop_close(mut self: Pin<&mut Self>) {
@@ -3629,7 +3637,7 @@ impl qobject::AppController {
                             };
                             match std::fs::read(p)
                                 .map_err(|e| e.to_string())
-                                .and_then(|b| crate::win::clipboard::write_image(mime, &b))
+                                .and_then(|b| crate::platform::clipboard::write_image(mime, &b))
                             {
                                 Ok(()) => show_message(tr!("App", "Copied to clipboard.")),
                                 Err(_) => {
@@ -3678,7 +3686,7 @@ impl qobject::AppController {
         if s.is_empty() {
             return;
         }
-        match crate::win::clipboard::write(&s) {
+        match crate::platform::clipboard::write(&s) {
             Ok(()) => show_message(tr!("App", "Copied to clipboard.")),
             Err(_) => show_message(tr!("App", "Could not copy to the clipboard.")),
         }
@@ -3704,11 +3712,11 @@ impl qobject::AppController {
     }
 
     pub fn island_cover(&self, x: i32, y: i32, width: i32, height: i32) -> i32 {
-        crate::win::island_aware::cover((x, y, width, height))
+        crate::platform::island_aware::cover((x, y, width, height))
     }
 
     pub fn pointer_inside(&self, x: i32, y: i32, width: i32, height: i32) -> bool {
-        crate::win::island_aware::cursor().is_some_and(|(px, py)| {
+        crate::platform::island_aware::cursor().is_some_and(|(px, py)| {
             px >= x && py >= y && px < x.saturating_add(width) && py < y.saturating_add(height)
         })
     }
@@ -3734,7 +3742,7 @@ impl qobject::AppController {
         {
             use crate::menu_bar_island::{Live, look};
             let live = Live::from_parts(&String::from(kind), &String::from(caller), seconds, percent, failed);
-            win::tray::show_live(&look(&live), &String::from(tooltip));
+            platform::tray::show_live(&look(&live), &String::from(tooltip));
         }
         #[cfg(not(target_os = "macos"))]
         let _ = (kind, caller, seconds, percent, failed, tooltip);
@@ -3747,7 +3755,7 @@ impl qobject::AppController {
         #[cfg(target_os = "macos")]
         if width > 0
             && height > 0
-            && let Some(info) = win::tray::tray_anchor()
+            && let Some(info) = platform::tray::tray_anchor()
         {
             // The item's place is in points; QML's pixels are points over Qt's own scale.
             let scale = qt_scale_factor();
@@ -3771,7 +3779,7 @@ impl qobject::AppController {
     pub fn menu_bar_item_shown(&self) -> bool {
         #[cfg(target_os = "macos")]
         {
-            win::tray::item_in_sight()
+            platform::tray::item_in_sight()
         }
         #[cfg(not(target_os = "macos"))]
         {
@@ -3781,7 +3789,7 @@ impl qobject::AppController {
 
     pub fn set_menu_bar_panel_shown(&self, shown: bool) {
         #[cfg(target_os = "macos")]
-        win::tray::set_panel_shown(shown);
+        platform::tray::set_panel_shown(shown);
         #[cfg(not(target_os = "macos"))]
         {
             let _ = shown;
@@ -3793,7 +3801,7 @@ impl qobject::AppController {
 
     pub fn work_area(&self) -> cxx_qt_lib::QMap<cxx_qt_lib::QMapPair_QString_QVariant> {
         let mut map = cxx_qt_lib::QMap::<cxx_qt_lib::QMapPair_QString_QVariant>::default();
-        if let Some((x, y, w, h)) = crate::win::work_area() {
+        if let Some((x, y, w, h)) = crate::platform::work_area() {
             for (key, value) in [("x", x), ("y", y), ("width", w), ("height", h)] {
                 map.insert(QString::from(key), cxx_qt_lib::QVariant::from(&value));
             }
@@ -4552,7 +4560,7 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
             })
         } else {
             // Text only, read again only once something new is copied (#688).
-            match crate::win::clipboard::peek_text() {
+            match crate::platform::clipboard::peek_text() {
                 Some(t) => serde_json::json!({
                     "id": "",
                     "kind": "text",
@@ -5299,7 +5307,7 @@ pub(crate) fn on_edge_drop_enter(open_on_device: bool) {
         object.as_mut().set_edge_drop_open_on_device(open_on_device);
         object.as_mut().set_edge_drop_hovering(true);
         object.as_mut().set_edge_drop_open(true);
-        win::edge_drop::position_pill_window(&edge_drop_title());
+        platform::edge_drop::position_pill_window(&edge_drop_title());
     });
 }
 

@@ -26,12 +26,12 @@ use crate::{
     bridge::app::{describe, show_message},
     core_host,
     messages::{Status, digits},
-    settings::CallMedia,
-    state::Changes,
-    win::{
+    platform::{
         bt_hfp,
         toast::{self, CALL_ANSWER, CALL_DECLINE, CALL_END, Toast},
     },
+    settings::CallMedia,
+    state::Changes,
 };
 
 /// What PC media does during phone calls (#1090): a [`CallMedia`], by its
@@ -74,7 +74,7 @@ fn note_call_ongoing(device: DeviceId, call: &CallState) {
         now
     });
     match now {
-        Some(CallMedia::Pause) => crate::win::media_sessions::pause_for_call(),
+        Some(CallMedia::Pause) => crate::platform::media_sessions::pause_for_call(),
         Some(CallMedia::Lower) => crate::call_volume::lower(),
         Some(CallMedia::Nothing) | None => {}
     }
@@ -122,7 +122,7 @@ fn rings_quietly(quiet: Option<bool>, phone_dnd: bool, ringer: Option<&str>) -> 
 pub fn call_sound_here() {
     let _ = std::thread::Builder::new().name("call-media-here".into()).spawn(|| {
         if crate::call_volume::lowered() {
-            crate::win::media_sessions::pause_for_call_now();
+            crate::platform::media_sessions::pause_for_call_now();
             crate::call_volume::restore();
         }
     });
@@ -131,7 +131,7 @@ pub fn call_sound_here() {
 fn note_call_ended(device: DeviceId) {
     let all_done = ongoing_calls(|c| c.remove(&device).is_some() && c.is_empty());
     if all_done {
-        crate::win::media_sessions::resume_after_call();
+        crate::platform::media_sessions::resume_after_call();
         let _ =
             std::thread::Builder::new().name("call-volume-restore".into()).spawn(crate::call_volume::restore);
         let _ = std::thread::Builder::new().name("hfp-disconnect".into()).spawn(|| {
@@ -476,7 +476,7 @@ fn island_shows_call() -> bool {
         menu_bar_island::island_shows_call(
             style,
             settings::nectar_island_calls(),
-            crate::win::tray::item_in_sight(),
+            crate::platform::tray::item_in_sight(),
         )
     }
     #[cfg(not(target_os = "macos"))]

@@ -26,12 +26,12 @@ use nectarlink_vcam::{LOCAL_MAPPING_NAME, SharedFrameMapping, render_placeholder
 use crate::{
     bridge::{app::describe, native::ffi},
     core_host,
-    settings::Settings,
-    state::Changes,
-    win::{
+    platform::{
         h264::{Decoder, to_bgrx},
         vcam::{self, VirtualCameraHandle},
     },
+    settings::Settings,
+    state::Changes,
 };
 
 /// Stream key used by `VideoView` in `SettingsPage.qml`.
@@ -868,7 +868,7 @@ pub fn supports_hevc() -> bool {
 #[cfg(windows)]
 pub fn probe_hevc() -> bool {
     *HEVC_SUPPORTED.get_or_init(|| {
-        let supported = crate::win::h264::Decoder::supports_hardware("h265");
+        let supported = crate::platform::h264::Decoder::supports_hardware("h265");
         tracing::info!(supported, "HEVC decoder probe");
         supported
     })
