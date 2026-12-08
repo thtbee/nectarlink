@@ -574,7 +574,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.linux_pkg == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Installing and removing each package in a clean container takes 2 to 8
+    # minutes depending on the mirrors; 10 cut good runs off.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install the packaging tools
