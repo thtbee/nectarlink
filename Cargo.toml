@@ -87,7 +87,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 unicode-normalization = "0.1.24"
 url = "2.5"
-windows = "0.62"
+windows = "0.101"
 # The same version windows itself depends on, never newer on its own.
 windows-collections = "0.3"
 windows-core = "0.62"
