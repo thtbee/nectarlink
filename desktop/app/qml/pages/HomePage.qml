@@ -2974,11 +2974,14 @@ Item {
                 }
             }
             Flickable {
+                id: clipboardFlick
                 width: parent.width
                 height: Math.min(clipboardColumn.height, page.height - 260)
                 contentHeight: clipboardColumn.height
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+                // On the view: the Column would place a sibling as a row of its own.
+                ScrollRail { flick: clipboardFlick; parent: clipboardFlick }
                 Column {
                     id: clipboardColumn
                     width: parent.width

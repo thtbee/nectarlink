@@ -344,6 +344,8 @@ FocusScope {
             contentHeight: Math.max(height, contentColumn.implicitHeight + 16)
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            // On the view: a Layout would place a sibling as a row of its own.
+            ScrollRail { flick: bodyFlick; parent: bodyFlick }
 
             ColumnLayout {
                 id: contentColumn

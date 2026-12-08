@@ -793,6 +793,8 @@ Item {
             spacing: 12
             boundsBehavior: Flickable.StopAtBounds
             model: guide.filteredFeatures
+            // On the list: a Layout would place a sibling as a row of its own.
+            ScrollRail { flick: featureList; parent: featureList }
 
             delegate: Card {
                 required property var modelData
@@ -1124,12 +1126,14 @@ Item {
             Divider { Layout.fillWidth: true }
 
             Flickable {
+                id: docBodyFlick
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.min(380, docBodyText.implicitHeight + 16)
                 contentWidth: width
                 contentHeight: docBodyText.implicitHeight + 8
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+                ScrollRail { flick: docBodyFlick; parent: docBodyFlick }
 
                 Txt {
                     id: docBodyText

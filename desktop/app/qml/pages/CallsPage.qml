@@ -462,6 +462,7 @@ Item {
                     text: page.query.length > 0 ? qsTr("No contacts match.") : qsTr("No contacts on this phone.")
                 }
             }
+            ScrollRail { flick: contactList }
         }
 
         Divider { anchors.right: parent.right; width: 1; height: parent.height }

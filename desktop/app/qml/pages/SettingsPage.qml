@@ -6165,12 +6165,15 @@ Item {
             }
             // A PC can have saved dozens of networks: the list scrolls.
             ListView {
+                id: hotspotNetworkList
                 width: parent.width
                 height: Math.min(contentHeight, 320)
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 spacing: 4
                     model: sheet.networks
+                    // On the list: the Column would place a sibling as a row of its own.
+                    ScrollRail { flick: hotspotNetworkList; parent: hotspotNetworkList }
                 delegate: Button {
                     required property var modelData
                     width: ListView.view.width
@@ -6497,10 +6500,13 @@ Item {
                 contentWidth: logText.width
                 contentHeight: logText.height
                 boundsBehavior: Flickable.StopAtBounds
-                // Stays at the end while new lines come in, unless scrolled up.
+                // Stays at the end while new lines come in, unless scrolled up,
+                // by dragging, the wheel or the scrollbar.
                 property bool atEnd: true
-                onMovementEnded: atEnd = contentY + height >= contentHeight - 8
+                onContentYChanged: atEnd = contentY + height >= contentHeight - 8
                 onContentHeightChanged: if (atEnd) contentY = Math.max(0, contentHeight - height)
+                // On the view: the Column would place a sibling as a row of its own.
+                ScrollRail { flick: logFlick; parent: logFlick }
                 TextEdit {
                     id: logText
                     readOnly: true

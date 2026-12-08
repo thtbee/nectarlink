@@ -1080,6 +1080,7 @@ Item {
                     thread: JSON.parse(json)
                 }
             }
+            ScrollRail { flick: archivedList }
 
             Rectangle {
                 id: archivedDivider

@@ -707,6 +707,15 @@ change things that need a step from you, and its notes say so.
   before it showed anything. It now builds the section you open and fills in the others in the
   background, a little each frame. Search and links to a setting still find everything, and each
   sheet is built the first time it opens.
+- **Smoother wheel and touchpad scrolling on the PC.** A notch of the mouse wheel now scrolls as
+  far as Windows' **Lines to scroll at a time** setting says (three lines by default, about what a
+  browser scrolls), settles sooner, and glides on whole pixels so text stays sharp as it moves. A
+  fast spin no longer races far past where you stopped, and a glide that reaches the end of a list
+  finishes smoothly instead of snapping there. A precision touchpad moves the view once a frame, so
+  it no longer stutters. The wheel now glides all of a Messages conversation and a Chat, where parts
+  of them scrolled in steps. Contacts in Calls, archived conversations, the clipboard history, the
+  features guide, the setup walkthrough, the apps sheet and the Wi-Fi network and log sheets in
+  Settings get a scrollbar and the same scrolling.
 - **The app shows only replies from the NectarLink team and from people who sent reports.** A
   report's conversation in the app, and its notification, also showed comments anyone on GitHub left
   on the issue. Someone used that to post a harmful command on reports. Other people's comments now
