@@ -8,6 +8,13 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Drop things onto the phone app to send them, and Send to PC from selected text.** In split
+  screen or a floating window, drag text, a link, a picture or files from another app onto
+  NectarLink's Home or a device's chat, and they go the way a share does: files start right away
+  (you pick the PC when more than one is connected), and text and links ask first. Select text in
+  any app and tap **Send to PC** in its menu to put it on your PCs' clipboards without leaving the
+  app. Thanks to whoever sent the report
+  ([#1237](https://github.com/thtbee/nectarlink/issues/1237)).
 - **Keep Assist listed in Android's Accessibility settings.** While Assist is off, NectarLink hides
   it from Android so banking apps don't see it. If that gets in the way of turning it on, as on some
   Samsung phones, turn on **Keep Assist in Android's Accessibility list** in **Settings ›

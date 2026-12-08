@@ -72,6 +72,9 @@
     <string name="notifications_restricted">スイッチがグレーアウトしていますか？アプリ情報を開き、⋮をタップして「制限付き設定を許可」を選択し、再度お試しください。</string>
     <string name="action_allow">許可</string>
     <string name="clip_share_label">NectarLink で送信</string>
+    <string name="process_text_send">PCに送信</string>
+    <string name="drop_send_to">ドロップして%1$sに送信</string>
+    <string name="drop_send">ドロップして送信</string>
     <string name="channel_transfers">ファイル転送</string>
     <string name="channel_received">受信済みファイル</string>
     <string name="channel_pc_media">PCでのメディア</string>

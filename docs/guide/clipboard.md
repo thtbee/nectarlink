@@ -29,11 +29,12 @@ NectarLink shares your clipboard between your PC and your Android phone. Copy pl
 Android 10 and newer block background apps from reading the system clipboard unless they run with shell privileges. NectarLink gives you two ways to send your phone's clipboard to your PC:
 
 - **Automatic in the background (with `Elevated`)**: Once you enable `Elevated` (via Wireless Debugging in **Settings › Permissions › Control from your PC** or **Settings › Features & Data › Clipboard › Background clipboard access**), NectarLink's local shell helper listens for clipboard changes and sends copied text to your PC automatically as soon as you tap **Copy** in any app. Copied images go with the one-tap send below.
-- **One-tap manual send (at `Standard` or `Assist`)**: Without `Elevated`, you can send what you copied on your phone using any of four quick surfaces:
+- **One-tap manual send (at `Standard` or `Assist`)**: Without `Elevated`, you can send what you copied on your phone using any of these quick surfaces:
   1. **Quick Settings tile**: Pull down your phone's notification shade and tap the **Send clipboard** tile. On Android 10 and newer it reads **Not connected** under its name while no PC is, and long-pressing it opens NectarLink.
   2. **Android share sheet**: Select text or an image in any app, tap **Share**, and choose **Send to PC** (or tap your PC's Direct Share icon).
   3. **Home screen widget**: Tap **Send clipboard** on the NectarLink **Quick actions** widget on your Android home screen.
   4. **Inside the NectarLink app**: Tap **Send clipboard** on the Android Home screen (or in the persistent connection notification).
+  5. **Text selection menu**: Select text in any app and tap **Send to PC** in the menu that pops up over it (on some phones it's under **⋮** or **More**). The text goes to your connected PCs' clipboards without copying it first, a short message says so, and you stay in the app. If none is connected, it waits and goes when your PC connects.
 
 ### Copying and Pasting Files (`Ctrl+C` / `Ctrl+V`)
 

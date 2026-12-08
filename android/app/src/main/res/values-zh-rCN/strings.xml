@@ -66,6 +66,9 @@
     <string name="notifications_restricted">开关是灰色的？打开应用信息，点按 ⋮，选择“允许受限设置”，然后重试。</string>
     <string name="action_allow">允许</string>
     <string name="clip_share_label">用 NectarLink 发送</string>
+    <string name="process_text_send">发送到电脑</string>
+    <string name="drop_send_to">松开即可发送到 %1$s</string>
+    <string name="drop_send">松开即可发送</string>
     <string name="channel_transfers">文件传输</string>
     <string name="channel_received">已接收文件</string>
     <string name="channel_pc_media">电脑上的媒体</string>
