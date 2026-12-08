@@ -72,6 +72,9 @@
     <string name="notifications_restricted">Schalter ausgegraut? Öffne „App-Info“, tippe auf ⋮, wähle „Eingeschränkte Einstellungen zulassen“ und versuche es erneut.</string>
     <string name="action_allow">Erlauben</string>
     <string name="clip_share_label">Mit NectarLink senden</string>
+    <string name="process_text_send">An PC senden</string>
+    <string name="drop_send_to">Zum Senden an %1$s hier ablegen</string>
+    <string name="drop_send">Zum Senden hier ablegen</string>
     <string name="channel_transfers">Dateiübertragungen</string>
     <string name="channel_received">Empfangene Dateien</string>
     <string name="channel_pc_media">Medien auf deinem PC</string>

@@ -72,6 +72,9 @@
     <string name="notifications_restricted">¿El interruptor aparece atenuado? Abre Información de la aplicación, toca ⋮, selecciona “Permitir ajustes restringidos” y vuelve a intentarlo.</string>
     <string name="action_allow">Permitir</string>
     <string name="clip_share_label">Enviar con NectarLink</string>
+    <string name="process_text_send">Enviar al PC</string>
+    <string name="drop_send_to">Suelta para enviar a %1$s</string>
+    <string name="drop_send">Suelta para enviar</string>
     <string name="channel_transfers">Transferencias de archivos</string>
     <string name="channel_received">Archivos recibidos</string>
     <string name="channel_pc_media">Contenido multimedia de tu PC</string>

@@ -235,8 +235,12 @@ jobs:
       - name: Installer
         shell: pwsh
         run: ./scripts/package.ps1 -SkipBuild
-      - name: Check the packaged QML modules have what they import
-        run: python scripts/check-qml-modules.py --qml target/package/Nectarlink/qml --os windows --app-qml desktop/app/qml
+      - name: Check the packaged QML modules have what they import, and the notices Qt's code
+        shell: pwsh
+        run: |
+          python scripts/check-qml-modules.py --qml target/package/Nectarlink/qml --os windows --app-qml desktop/app/qml
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path target/package/Nectarlink/THIRD-PARTY-NOTICES.txt -Pattern '^Third-party code inside Qt$' -Quiet)) { exit 1 }
       - name: Open the main window, with no QML warnings
         shell: pwsh
         run: ./scripts/ui-check.ps1
@@ -278,8 +282,12 @@ jobs:
       - name: Build and Package
         shell: pwsh
         run: ./scripts/package.ps1 -Arch arm64
-      - name: Check the packaged QML modules have what they import
-        run: python scripts/check-qml-modules.py --qml target/package/Nectarlink/qml --os windows --app-qml desktop/app/qml
+      - name: Check the packaged QML modules have what they import, and the notices Qt's code
+        shell: pwsh
+        run: |
+          python scripts/check-qml-modules.py --qml target/package/Nectarlink/qml --os windows --app-qml desktop/app/qml
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path target/package/Nectarlink/THIRD-PARTY-NOTICES.txt -Pattern '^Third-party code inside Qt$' -Quiet)) { exit 1 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: nectarlink-windows-arm64
@@ -349,6 +357,7 @@ jobs:
           "$MNT/NectarLink.app/Contents/MacOS/nectarlink-desktop" --version
           ls "$MNT/NectarLink.app/Contents/Resources/"nectarlink_*.qm
           test -s "$MNT/NectarLink.app/Contents/Resources/THIRD-PARTY-NOTICES.txt"
+          grep -q '^Third-party code inside Qt$' "$MNT/NectarLink.app/Contents/Resources/THIRD-PARTY-NOTICES.txt"
           test -s "$MNT/NectarLink.app/Contents/Resources/LICENSE"
           ls -l dist/*.dmg
           du -sk "$MNT/NectarLink.app"
@@ -545,6 +554,8 @@ jobs:
           # Docker's Ubuntu leaves /usr/share/doc out, so the notices are checked here.
           dpkg-deb -c dist/*.deb | grep -F ./usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
           tar -tzf dist/*.tar.gz | grep -E '^Nectarlink-[^/]+/THIRD-PARTY-NOTICES.txt$'
+          # Typing through IBus and Fcitx 5 (qt-bundle.sh).
+          dpkg-deb -c dist/*.deb | grep -F ./usr/lib/nectarlink/plugins/platforminputcontexts/libibusplatforminputcontextplugin.so
       - name: Check every library and plugin in them finds what it links
         run: |
           docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/desktop/packaging/linux:/scripts:ro" ubuntu:24.04 bash -euc '
@@ -555,7 +566,8 @@ jobs:
             bash /scripts/check-libraries.sh /usr/lib/nectarlink
             mkdir /tarball && tar -xzf /dist/*.tar.gz -C /tarball
             bash /scripts/check-libraries.sh /tarball/Nectarlink-*
-            test -s /tarball/Nectarlink-*/THIRD-PARTY-NOTICES.txt'
+            test -s /tarball/Nectarlink-*/THIRD-PARTY-NOTICES.txt
+            grep -q "^Third-party code inside Qt$" /tarball/Nectarlink-*/THIRD-PARTY-NOTICES.txt'
 
   linux-install:
     name: Linux packages and install.sh

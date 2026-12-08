@@ -71,6 +71,9 @@
     <string name="notifications_restricted">Перемикач неактивний? Відкрийте «Про застосунок», натисніть ⋮, виберіть «Дозволити обмежені налаштування» й спробуйте ще раз.</string>
     <string name="action_allow">Дозволити</string>
     <string name="clip_share_label">Надіслати через NectarLink</string>
+    <string name="process_text_send">Надіслати на ПК</string>
+    <string name="drop_send_to">Відпустіть, щоб надіслати на %1$s</string>
+    <string name="drop_send">Відпустіть, щоб надіслати</string>
     <string name="channel_transfers">Передача файлів</string>
     <string name="channel_received">Отримані файли</string>
     <string name="channel_pc_media">Медіа на ПК</string>

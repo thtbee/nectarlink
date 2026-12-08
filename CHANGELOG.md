@@ -16,6 +16,13 @@ change things that need a step from you, and its notes say so.
   [@jed84](https://github.com/jed84) for asking
   ([#1235](https://github.com/thtbee/nectarlink/pull/1235),
   [#1195](https://github.com/thtbee/nectarlink/issues/1195)).
+- **Drop things onto the phone app to send them, and Send to PC from selected text.** In split
+  screen or a floating window, drag text, a link, a picture or files from another app onto
+  NectarLink's Home or a device's chat, and they go the way a share does: files start right away
+  (you pick the PC when more than one is connected), and text and links ask first. Select text in
+  any app and tap **Send to PC** in its menu: after the same quick question, it goes to your PCs'
+  clipboards without leaving the app. Thanks to whoever sent the report
+  ([#1237](https://github.com/thtbee/nectarlink/issues/1237)).
 - **Keep Assist listed in Android's Accessibility settings.** While Assist is off, NectarLink hides
   it from Android so banking apps don't see it. If that gets in the way of turning it on, as on some
   Samsung phones, turn on **Keep Assist in Android's Accessibility list** in **Settings ›
@@ -709,6 +716,14 @@ change things that need a step from you, and its notes say so.
   plugins for Qt's own networking, which the app doesn't use. The Windows app also leaves out the
   Microsoft runtime libraries nothing loads, and the notices print a license text several
   libraries share once, instead of once for each.
+- **Typing in Chinese, Japanese or Korean works in the Linux downloads.** The .deb, .rpm,
+  AppImage and tarball carry their own Qt, which was missing its input method plugins, so IBus
+  and Fcitx 5 couldn't reach the app, and on X11 dead keys and the Compose key didn't work
+  either. They're in now, and the app reaches Fcitx 5 the way IBus apps do.
+- **The notices list the code inside Qt.** On every desktop app, the third-party notices now
+  also name the libraries Qt itself is built with, such as libjpeg-turbo, libpng, HarfBuzz,
+  FreeType, PCRE2 and zlib, with their copyright lines and licenses, taken from Qt's own list of
+  what it contains.
 
 - **Keep phone screen off works for app windows on Android 14 and later.** Opening an app from
   the PC's Apps list turns the phone's screen off when the setting is on, and the app window's

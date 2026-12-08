@@ -66,6 +66,9 @@
     <string name="notifications_restricted">Переключатель неактивен? Откройте «О приложении», нажмите ⋮, выберите «Разрешить доступ к ограниченным настройкам» и попробуйте снова.</string>
     <string name="action_allow">Разрешить</string>
     <string name="clip_share_label">Отправить через NectarLink</string>
+    <string name="process_text_send">Отправить на ПК</string>
+    <string name="drop_send_to">Отпустите, чтобы отправить на %1$s</string>
+    <string name="drop_send">Отпустите, чтобы отправить</string>
     <string name="channel_transfers">Передача файлов</string>
     <string name="channel_received">Полученные файлы</string>
     <string name="channel_pc_media">Медиа на ПК</string>

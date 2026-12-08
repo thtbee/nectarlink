@@ -274,7 +274,10 @@ Write-Host "C++ runtime: $((Get-ChildItem $stage -Filter '*.dll' | Where-Object 
 # Licenses.
 Copy-Item (Join-Path $root 'LICENSE') (Join-Path $stage 'LICENSE.txt')
 $noticesTarget = if ($isArm64) { 'aarch64-pc-windows-msvc' } else { 'x86_64-pc-windows-msvc' }
-Invoke-Native "writing the notices" { cargo xtask notices (Join-Path $stage 'THIRD-PARTY-NOTICES.txt') --target $noticesTarget }
+# With the third-party code inside the Qt files staged, from Qt's own bill of materials.
+Invoke-Native "writing the notices" {
+    cargo xtask notices (Join-Path $stage 'THIRD-PARTY-NOTICES.txt') --target $noticesTarget --qt $targetKit --shipped $stage
+}
 
 # The icon build.rs drew for the .exe, and Sparse Package assets for Windows Share sheet.
 $icon = Get-ChildItem (Join-Path $targetDir 'build') -Recurse -Filter 'nectarlink.ico' |

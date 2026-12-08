@@ -82,11 +82,12 @@ install -m 0644 "${STAGE_DIR}/nectarlink.desktop" "${APPDIR}/nectarlink.desktop"
 install -m 0644 "${SCRIPT_DIR}/org.nectarlink.desktop.metainfo.xml" "${APPDIR}/usr/share/metainfo/org.nectarlink.desktop.metainfo.xml"
 
 bash "${SCRIPT_DIR}/install-icons.sh" "${APPDIR}/usr/share/icons/hicolor"
-bash "${SCRIPT_DIR}/write-notices.sh" "${APPDIR}/usr/share/doc/nectarlink" "${ARCH}"
 # The AppImage's own icon, at its top level.
 install -m 0644 "${REPO_ROOT}/assets/brand/icon.svg" "${APPDIR}/nectarlink.svg"
 install -m 0644 "${APPDIR}/usr/share/icons/hicolor/512x512/apps/nectarlink.png" "${APPDIR}/nectarlink.png"
 
+# The Qt install the copy came from and where it went, for the notices.
+QT_NOTICES=()
 bundle_qt_runtime() {
     local qmake_bin="${QMAKE:-}"
     if [[ -z "${qmake_bin}" || ! -x "${qmake_bin}" ]]; then
@@ -103,6 +104,7 @@ bundle_qt_runtime() {
 
     # Only what the app loads (qt-bundle.sh lists it).
     bash "${SCRIPT_DIR}/qt-bundle.sh" "${qmake_bin}" "${APPDIR}/usr/lib" "${APPDIR}/usr/plugins" "${APPDIR}/usr/qml"
+    QT_NOTICES=("$("${qmake_bin}" -query QT_INSTALL_PREFIX)" "${APPDIR}/usr")
 
     cat > "${APPDIR}/usr/bin/qt.conf" <<'QTEOF'
 [Paths]
@@ -114,6 +116,7 @@ QTEOF
 }
 
 bundle_qt_runtime
+bash "${SCRIPT_DIR}/write-notices.sh" "${APPDIR}/usr/share/doc/nectarlink" "${ARCH}" "${QT_NOTICES[@]}"
 
 cat > "${APPDIR}/AppRun" <<'EOF'
 #!/usr/bin/env sh
@@ -122,6 +125,13 @@ export PATH="${HERE}/usr/bin:${PATH}"
 export LD_LIBRARY_PATH="${HERE}/usr/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
 export QT_PLUGIN_PATH="${HERE}/usr/plugins${QT_PLUGIN_PATH:+:${QT_PLUGIN_PATH}}"
 export QML2_IMPORT_PATH="${HERE}/usr/qml${QML2_IMPORT_PATH:+:${QML2_IMPORT_PATH}}"
+# This Qt can't load the distribution's Fcitx plugin, built for its own Qt:
+# when Fcitx is asked for, IBus's plugin, which Fcitx 5 also answers.
+im="${QT_IM_MODULES:-${QT_IM_MODULE:-}}"
+case ";${im};" in
+    *";ibus;"*) ;;
+    *";fcitx"*) export QT_IM_MODULES="${im};ibus" ;;
+esac
 exec "${HERE}/usr/bin/nectarlink-desktop" "$@"
 EOF
 chmod 0755 "${APPDIR}/AppRun"

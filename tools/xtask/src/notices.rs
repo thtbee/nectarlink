@@ -1,10 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! `cargo xtask notices <out> [--target <triple>]`: the third-party notices
-//! shipped with the desktop app, for the OS the target triple names (Windows
-//! by default, Linux or macOS). Every crate compiled into the programs a
-//! package ships (normal dependencies for that target; not build or dev ones)
-//! with its license and the license files it ships, then Qt, what else the
-//! package bundles, the fonts and the icons.
+//! `cargo xtask notices <out> [--target <triple>]... [--qt <dir> --shipped <dir>]`:
+//! the third-party notices shipped with the desktop app, for the OS the target
+//! triple names (Windows by default, Linux or macOS). Every crate compiled into
+//! the programs a package ships (normal dependencies for that target; not
+//! build or dev ones) with its license and the license files it ships, then
+//! Qt, what else the package bundles, the fonts and the icons.
+//!
+//! A package that bundles Qt passes the Qt install it came from (`--qt`) and
+//! the folder it ships (`--shipped`): the notices then list the third-party
+//! code inside the Qt libraries and plugins in that folder (libjpeg-turbo,
+//! libpng, HarfBuzz, FreeType, PCRE2, zlib, ...), from Qt's own software bill
+//! of materials (`qt_sbom.rs`), with their license texts.
 //!
 //! A license file several crates ship word for word (Apache-2.0's terms, a
 //! project's shared MIT notice) is printed once, at the end, and each crate
@@ -21,6 +27,8 @@ use std::{
 
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
+
+use crate::qt_sbom;
 
 const DEFAULT_TARGET: &str = "x86_64-pc-windows-msvc";
 
@@ -83,26 +91,43 @@ struct Crate {
     files: Vec<(String, String)>,
 }
 
-/// The output file and the targets from `<out> [--target <triple>]...`: one
-/// package can hold several architectures (the macOS app is universal).
-fn parse_args<'a>(args: &[&'a str]) -> Result<(&'a str, Vec<&'a str>)> {
-    let usage = "usage: cargo xtask notices <out file> [--target <triple>]...";
+#[derive(Debug, PartialEq, Eq)]
+struct Args<'a> {
+    out: &'a str,
+    /// One package can hold several architectures (the macOS app is universal).
+    targets: Vec<&'a str>,
+    /// The Qt install the package bundles, and the folder the package ships.
+    qt: Option<(&'a str, &'a str)>,
+}
+
+/// `<out> [--target <triple>]... [--qt <dir> --shipped <dir>]`.
+fn parse_args<'a>(args: &[&'a str]) -> Result<Args<'a>> {
+    let usage =
+        "usage: cargo xtask notices <out file> [--target <triple>]... [--qt <Qt folder> --shipped <folder>]";
     let [out, rest @ ..] = args else { bail!(usage) };
     let mut targets = Vec::new();
+    let (mut qt, mut shipped) = (None, None);
     for pair in rest.chunks(2) {
         match pair {
             ["--target", target] => targets.push(*target),
+            ["--qt", dir] if qt.is_none() => qt = Some(*dir),
+            ["--shipped", dir] if shipped.is_none() => shipped = Some(*dir),
             _ => bail!(usage),
         }
     }
     if targets.is_empty() {
         targets.push(DEFAULT_TARGET);
     }
-    Ok((*out, targets))
+    let qt = match (qt, shipped) {
+        (Some(qt), Some(shipped)) => Some((qt, shipped)),
+        (None, None) => None,
+        _ => bail!("--qt and --shipped go together: the Qt the package bundles, and the folder it ships"),
+    };
+    Ok(Args { out, targets, qt })
 }
 
 pub fn run(args: &[&str]) -> Result<()> {
-    let (out, targets) = parse_args(args)?;
+    let Args { out, targets, qt } = parse_args(args)?;
     let os = Os::from_target(targets[0])?;
     for &target in &targets {
         if Os::from_target(target)? != os {
@@ -127,6 +152,10 @@ pub fn run(args: &[&str]) -> Result<()> {
         }
     }
     let crates: Vec<Crate> = by_name.into_values().collect();
+    let qt_code = match qt {
+        Some((qt, shipped)) => Some(qt_third_party(Path::new(qt), Path::new(shipped))?),
+        None => None,
+    };
 
     let mut text = String::new();
     let title = format!("NectarLink for {}: third-party notices", os.name());
@@ -141,6 +170,9 @@ pub fn run(args: &[&str]) -> Result<()> {
         }
     )?;
     write_qt(&mut text, &root, os)?;
+    if let Some(qt_code) = &qt_code {
+        write_qt_third_party(&mut text, &root, qt_code)?;
+    }
     if os == Os::Linux {
         write_icu(&mut text, &root)?;
         write_ffmpeg(&mut text, &root)?;
@@ -153,7 +185,109 @@ pub fn run(args: &[&str]) -> Result<()> {
         fs::create_dir_all(dir)?;
     }
     fs::write(&out, text).with_context(|| format!("writing {}", out.display()))?;
-    println!("wrote {} ({} crates, {})", out.display(), crates.len(), os.name());
+    let qt_summary = match &qt_code {
+        Some(q) => format!(
+            ", Qt {}: {} components inside the {} Qt files shipped",
+            q.version,
+            q.components.len(),
+            q.matched
+        ),
+        None => String::new(),
+    };
+    println!("wrote {} ({} crates, {}{qt_summary})", out.display(), crates.len(), os.name());
+    Ok(())
+}
+
+/// The third-party code inside the Qt a package ships.
+struct QtCode {
+    version: String,
+    components: Vec<qt_sbom::Component>,
+    /// How many of the package's files are Qt's.
+    matched: usize,
+    /// The texts of the `LicenseRef-` licenses Qt's documents define.
+    license_texts: BTreeMap<String, String>,
+}
+
+fn qt_third_party(qt: &Path, shipped: &Path) -> Result<QtCode> {
+    let sbom = qt_sbom::Sbom::read(qt)?;
+    let names = qt_sbom::file_names(shipped)?;
+    let (components, matched) = sbom.components(&names);
+    if matched == 0 {
+        bail!(
+            "none of the files in {} are in the Qt at {}: --shipped names the folder the package ships, \
+             --qt the Qt it bundles",
+            shipped.display(),
+            qt.display()
+        );
+    }
+    Ok(QtCode {
+        version: sbom.version.clone().unwrap_or_else(|| "6".into()),
+        components,
+        matched,
+        license_texts: sbom.license_texts,
+    })
+}
+
+/// A standard license's text, as REUSE keeps it: `LICENSES/<SPDX id>.txt`.
+fn license_file(root: &Path, id: &str) -> PathBuf {
+    root.join("LICENSES").join(format!("{id}.txt"))
+}
+
+/// Qt's third-party code, each piece with its copyright lines, then each
+/// license they're used under once. A license Qt's documents define
+/// (`LicenseRef-...`) comes from them; a standard one from `LICENSES/`, and
+/// one missing there stops the build, so a Qt update that brings a new license
+/// can't ship without its text.
+fn write_qt_third_party(text: &mut String, root: &Path, qt: &QtCode) -> Result<()> {
+    let mut used: BTreeSet<String> = BTreeSet::new();
+    for c in &qt.components {
+        used.extend(qt_sbom::chosen_licenses(&c.license));
+    }
+    let mut texts = Vec::new();
+    let mut missing = Vec::new();
+    for id in &used {
+        let body = match qt.license_texts.get(id) {
+            Some(body) => Some(body.clone()),
+            None => fs::read_to_string(license_file(root, id)).ok(),
+        };
+        match body {
+            Some(body) => texts.push((id, normalized(&body))),
+            None => missing.push(id.as_str()),
+        }
+    }
+    if !missing.is_empty() {
+        bail!(
+            "Qt {}'s third-party code is under licenses LICENSES/ has no text for: {}. Add each as \
+             LICENSES/<id>.txt from https://github.com/spdx/license-list-data/tree/main/text",
+            qt.version,
+            missing.join(", ")
+        );
+    }
+
+    let title = "Third-party code inside Qt";
+    writeln!(text, "\n{title}\n{}", "-".repeat(title.len()))?;
+    writeln!(
+        text,
+        "Qt's libraries and plugins in this package build in the code below, as Qt\n\
+         {}'s own software bill of materials lists it. Where Qt offers a choice of\n\
+         licenses, the first is the one it's used under here. The license texts follow\n\
+         the list.",
+        qt.version
+    )?;
+    for c in &qt.components {
+        let version = if c.version.is_empty() { String::new() } else { format!(" {}", c.version) };
+        writeln!(text, "\n{}{version}  ·  {}", c.name, c.license)?;
+        for line in [&c.url, &c.usage, &c.copyright] {
+            if !line.is_empty() {
+                writeln!(text, "{}", normalized(line))?;
+            }
+        }
+    }
+    writeln!(text, "\nLicenses of the code inside Qt\n{}", "-".repeat(30))?;
+    for (id, body) in texts {
+        writeln!(text, "\n--- {id} ---\n{body}")?;
+    }
+    writeln!(text)?;
     Ok(())
 }
 
@@ -454,19 +588,134 @@ mod tests {
 
     #[test]
     fn takes_one_target_several_or_none() {
-        assert_eq!(parse_args(&["out.txt"]).unwrap(), ("out.txt", vec![DEFAULT_TARGET]));
+        assert_eq!(
+            parse_args(&["out.txt"]).unwrap(),
+            Args { out: "out.txt", targets: vec![DEFAULT_TARGET], qt: None }
+        );
         assert_eq!(
             parse_args(&["out.txt", "--target", "x86_64-unknown-linux-gnu"]).unwrap(),
-            ("out.txt", vec!["x86_64-unknown-linux-gnu"])
+            Args { out: "out.txt", targets: vec!["x86_64-unknown-linux-gnu"], qt: None }
         );
         assert_eq!(
             parse_args(&["n.txt", "--target", "aarch64-apple-darwin", "--target", "x86_64-apple-darwin"])
                 .unwrap(),
-            ("n.txt", vec!["aarch64-apple-darwin", "x86_64-apple-darwin"])
+            Args { out: "n.txt", targets: vec!["aarch64-apple-darwin", "x86_64-apple-darwin"], qt: None }
         );
         assert!(parse_args(&[]).is_err());
         assert!(parse_args(&["out.txt", "--target"]).is_err());
         assert!(parse_args(&["out.txt", "--os", "linux"]).is_err());
+    }
+
+    #[test]
+    fn takes_the_qt_and_the_shipped_folder_together() {
+        assert_eq!(
+            parse_args(&[
+                "n.txt",
+                "--qt",
+                "/qt/6.12.0/gcc_64",
+                "--target",
+                "x86_64-unknown-linux-gnu",
+                "--shipped",
+                "pkg"
+            ])
+            .unwrap(),
+            Args {
+                out: "n.txt",
+                targets: vec!["x86_64-unknown-linux-gnu"],
+                qt: Some(("/qt/6.12.0/gcc_64", "pkg"))
+            }
+        );
+        assert!(parse_args(&["n.txt", "--qt", "/qt"]).is_err());
+        assert!(parse_args(&["n.txt", "--shipped", "pkg"]).is_err());
+        assert!(parse_args(&["n.txt", "--qt", "/a", "--qt", "/b", "--shipped", "pkg"]).is_err());
+    }
+
+    fn component(name: &str, version: &str, license: &str, copyright: &str) -> qt_sbom::Component {
+        qt_sbom::Component {
+            name: name.into(),
+            version: version.into(),
+            license: license.into(),
+            copyright: copyright.into(),
+            usage: format!("Used in Qt for {name}."),
+            url: format!("https://example.org/{name}"),
+        }
+    }
+
+    fn qt_code(components: Vec<qt_sbom::Component>) -> QtCode {
+        QtCode {
+            version: "6.12.0".into(),
+            components,
+            matched: 3,
+            license_texts: BTreeMap::from([("LicenseRef-PCRE2".to_owned(), "PCRE2's terms\r\n".to_owned())]),
+        }
+    }
+
+    #[test]
+    fn qt_code_prints_each_license_text_once() {
+        let qt = qt_code(vec![
+            component("FreeType", "2.14.3", "FTL OR GPL-2.0-only", "Copyright David Turner"),
+            component("PCRE2", "10.48", "LicenseRef-PCRE2", "Copyright Philip Hazel"),
+            component("zlib", "1.3.2", "Zlib", "(C) Jean-loup Gailly and Mark Adler"),
+            component("md4c", "", "MIT", "Copyright Martin Mitáš"),
+            component("HarfBuzz", "14.5.0", "MIT", "Copyright Google"),
+        ]);
+        let mut text = String::new();
+        write_qt_third_party(&mut text, &crate::repo_root(), &qt).unwrap();
+
+        for c in &qt.components {
+            assert!(text.contains(&c.copyright), "{}", c.name);
+            assert!(text.contains(&c.usage), "{}", c.name);
+        }
+        assert!(text.contains("\nFreeType 2.14.3  ·  FTL OR GPL-2.0-only\nhttps://example.org/FreeType\n"));
+        assert!(text.contains("\nmd4c  ·  MIT\n"));
+        assert!(text.contains("Qt\n6.12.0's own software bill of materials"));
+        // FreeType is used under its own license, not the GPL; MIT's text
+        // once for both, and PCRE2's from Qt's documents.
+        assert_eq!(text.matches("--- FTL ---").count(), 1);
+        assert!(!text.contains("--- GPL-2.0-only ---"));
+        assert_eq!(text.matches("--- MIT ---").count(), 1);
+        assert_eq!(text.matches("Permission is hereby granted, free of charge").count(), 1);
+        assert!(text.contains("--- LicenseRef-PCRE2 ---\nPCRE2's terms\n"));
+        assert!(text.contains("--- Zlib ---\n"));
+    }
+
+    #[test]
+    fn a_license_without_its_text_stops_the_notices() {
+        let qt =
+            qt_code(vec![component("Mystery", "1.0", "MIT AND LicenseRef-Unknown AND No-Such-License", "")]);
+        let err = write_qt_third_party(&mut String::new(), &crate::repo_root(), &qt).unwrap_err().to_string();
+        assert!(err.contains("LicenseRef-Unknown, No-Such-License"), "{err}");
+        assert!(!err.contains("MIT,"), "{err}");
+    }
+
+    #[test]
+    fn the_licenses_qt_6_12_uses_have_their_texts() {
+        // Every standard license Qt 6.12's third-party code in the shipped
+        // modules names (Windows, Linux and macOS), so a package build finds
+        // its text.
+        for id in [
+            "AFL-2.1",
+            "Apache-2.0",
+            "BSD-2-Clause",
+            "BSD-3-Clause",
+            "CC0-1.0",
+            "FTL",
+            "HPND",
+            "HPND-sell-variant",
+            "IJG",
+            "Imlib2",
+            "Libpng",
+            "libpng-2.0",
+            "MIT",
+            "MIT-open-group",
+            "MPL-2.0",
+            "Unicode-3.0",
+            "X11",
+            "Zlib",
+        ] {
+            let path = license_file(&crate::repo_root(), id);
+            assert!(fs::read_to_string(&path).is_ok_and(|t| !t.trim().is_empty()), "{}", path.display());
+        }
     }
 
     #[test]

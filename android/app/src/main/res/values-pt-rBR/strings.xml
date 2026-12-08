@@ -72,6 +72,9 @@
     <string name="notifications_restricted">A opção está desativada? Abra Informações do app, toque em ⋮, escolha “Permitir configurações restritas” e tente de novo.</string>
     <string name="action_allow">Permitir</string>
     <string name="clip_share_label">Enviar com o NectarLink</string>
+    <string name="process_text_send">Enviar para o PC</string>
+    <string name="drop_send_to">Solte para enviar para %1$s</string>
+    <string name="drop_send">Solte para enviar</string>
     <string name="channel_transfers">Transferências de arquivos</string>
     <string name="channel_received">Arquivos recebidos</string>
     <string name="channel_pc_media">Mídia no seu PC</string>

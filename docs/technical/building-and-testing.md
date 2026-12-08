@@ -105,8 +105,12 @@ cargo xtask tokens
 cargo xtask tokens --check
 
 # Write the third-party notices a desktop package ships (Windows by default;
-# the packaging scripts pass --target for Linux and macOS)
-cargo xtask notices THIRD-PARTY-NOTICES.txt --target x86_64-unknown-linux-gnu
+# the packaging scripts pass --target for Linux and macOS). A package that
+# bundles Qt also passes the Qt install and the folder it ships, so the notices
+# list the third-party code inside Qt's libraries, from Qt's own bill of
+# materials (<Qt>/sbom, Qt 6.8 and later)
+cargo xtask notices THIRD-PARTY-NOTICES.txt --target x86_64-unknown-linux-gnu \
+  --qt ~/Qt/6.12.0/gcc_64 --shipped path/to/package/usr/lib/nectarlink
 ```
 
 ### 5. Android Native Library, Kotlin Bindings, and APK

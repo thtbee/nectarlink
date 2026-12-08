@@ -239,6 +239,23 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- "Send to PC" in any app's text selection menu (#1237). Sends the
+             selected text and closes at once; it never returns text. -->
+        <activity
+            android:name=".clipboard.SendSelectionActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/process_text_send"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".ui.StarNotification$Receiver"
             android:exported="false" />

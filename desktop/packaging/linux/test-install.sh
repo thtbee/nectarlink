@@ -23,18 +23,25 @@ printf '%s\n' 'stale catalogue' > "${WORK}/nectarlink_xx.qm"
 cat > "${WORK}/qmake" <<EOF
 #!/bin/sh
 case "\$2" in
+    QT_INSTALL_PREFIX) echo "${WORK}/qt" ;;
     QT_INSTALL_LIBS) echo "${WORK}/qt/lib" ;;
     QT_INSTALL_PLUGINS) echo "${WORK}/qt/plugins" ;;
     QT_INSTALL_QML) echo "${WORK}/qt/qml" ;;
 esac
 EOF
 chmod +x "${WORK}/qmake"
-# The QML modules the packages copy (qt-bundle.sh), as empty stand-ins, and
-# notices written beforehand, so no Rust build is needed.
+# The QML modules and single plugins the packages copy (qt-bundle.sh), as
+# stand-ins, and notices written beforehand, so no Rust build is needed.
 while IFS= read -r module; do
     mkdir -p "${WORK}/qt/qml/${module}"
     printf 'module %s\n' "${module//\//.}" > "${WORK}/qt/qml/${module}/qmldir"
 done < <(bash "${SCRIPT_DIR}/qt-bundle.sh" --qml-modules)
+mapfile -t PLUGIN_FILES < <(bash "${SCRIPT_DIR}/qt-bundle.sh" --plugin-files)
+for plugin in "${PLUGIN_FILES[@]}"; do
+    mkdir -p "$(dirname "${WORK}/qt/plugins/${plugin}")"
+    printf '%s\n' 'stand-in plugin' > "${WORK}/qt/plugins/${plugin}"
+done
+IBUS_PLUGIN=plugins/platforminputcontexts/libibusplatforminputcontextplugin.so
 printf '%s\n' 'stand-in notices' > "${WORK}/notices.txt"
 
 export BIN_PATH="${WORK}/nectarlink-desktop" QMAKE="${WORK}/qmake" OUT_DIR="${DIST}" VERSION=9.9.9
@@ -51,11 +58,21 @@ test ! -e "${WORK}/deb-content/usr/share/nectarlink/nectarlink_xx.qm"
 test -s "${WORK}/deb-content/usr/share/doc/nectarlink/LICENSE"
 test -s "${WORK}/deb-content/usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt"
 test -f "${WORK}/deb-content/usr/lib/nectarlink/qml/QtQuick/Controls/Basic/qmldir"
-rpm -qlp "${DIST}/nectarlink-9.9.9-1.$(uname -m).rpm" | grep -qx /usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
+# Typing through IBus and Fcitx 5, and compose keys: Qt's input method plugins.
+test -s "${WORK}/deb-content/usr/lib/nectarlink/${IBUS_PLUGIN}"
+for plugin in "${PLUGIN_FILES[@]}"; do
+    test -s "${WORK}/deb-content/usr/lib/nectarlink/plugins/${plugin}"
+done
+rpm -qlp "${DIST}/nectarlink-9.9.9-1.$(uname -m).rpm" > "${WORK}/rpm-content"
+grep -qx /usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt "${WORK}/rpm-content"
+grep -qx "/usr/lib/nectarlink/${IBUS_PLUGIN}" "${WORK}/rpm-content"
 tar -tzf "${DIST}/Nectarlink-9.9.9-linux-$(uname -m).tar.gz" > "${WORK}/tar-content"
 grep -q '^Nectarlink-9.9.9-linux-[^/]*/nectarlink_pt_BR.qm$' "${WORK}/tar-content"
 grep -q '^Nectarlink-9.9.9-linux-[^/]*/THIRD-PARTY-NOTICES.txt$' "${WORK}/tar-content"
 grep -q '^Nectarlink-9.9.9-linux-[^/]*/LICENSE$' "${WORK}/tar-content"
+for plugin in "${PLUGIN_FILES[@]}"; do
+    grep -qxF "Nectarlink-9.9.9-linux-$(uname -m)/plugins/${plugin}" "${WORK}/tar-content"
+done
 if grep -q '/nectarlink_xx.qm$' "${WORK}/tar-content"; then
     echo "error: stale catalogue was included in the tarball" >&2
     exit 1
