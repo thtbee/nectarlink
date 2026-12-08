@@ -629,6 +629,8 @@ internal fun Event.affectsCoreState(): Boolean = when (this) {
     is Event.Webcam,
     is Event.PcAudioFrame,
     is Event.CallAudioUplink,
+    is Event.CallAudioTestUplink,
+    is Event.CallAudioTestEnded,
     is Event.PcMirrorConfig,
     is Event.PcMirrorFrame,
     is Event.PcMirrorEnded,

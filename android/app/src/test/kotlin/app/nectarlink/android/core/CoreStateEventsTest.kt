@@ -142,6 +142,9 @@ class CoreStateEventsTest {
         Event.PcMirrorCaptureFailed(PC),
         Event.PcMirrorSecureScreen(PC, true, false),
         Event.ProximityAsked(PC),
+        // Test calls of a PC's audio: Core plays and ends them; the state is left alone.
+        Event.CallAudioTestUplink(PC, ByteArray(4)),
+        Event.CallAudioTestEnded(PC),
     )
 
     /** The events that can change what the phone shows. */
@@ -168,9 +171,6 @@ class CoreStateEventsTest {
         Event.DeckLayout(PC, DeckLayout(emptyList())),
         Event.DeckState(PC, deckState),
         Event.StorageRequested(PC),
-        // Test calls of a PC's audio: Core plays and ends them; the state is left alone.
-        Event.CallAudioTestUplink(PC, ByteArray(4)),
-        Event.CallAudioTestEnded(PC),
     )
 
     @Test
@@ -200,9 +200,6 @@ class CoreStateEventsTest {
         for (event in shown) {
             assertTrue(event.javaClass.simpleName, event.affectsCoreState())
         }
-        val state = twoDevices()
-        assertSame(state, state.reduce(Event.CallAudioTestUplink(PC, ByteArray(4))))
-        assertSame(state, state.reduce(Event.CallAudioTestEnded(PC)))
     }
 
     @Test
