@@ -353,6 +353,7 @@ async fn searching_notification_history_cannot_find_a_hidden_code() {
         actions: Vec::new(),
         silent: false,
         ongoing: false,
+        sounded: false,
         icon: None,
         image: None,
         live: None,

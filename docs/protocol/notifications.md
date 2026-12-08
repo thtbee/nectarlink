@@ -40,6 +40,7 @@ Notification = {
   when:     int,         // When it happened, Unix milliseconds: the app's own time unless that's in the future, else when it was posted (a timer's start or end as is)
   actions:  [Action],    // In display order, at most 5
   silent:   bool,        // Arrived without sound or pop-up on the phone; don't alert either
+  sounded:  bool,        // The sender detected sound for this post; absent means false
   ongoing:  bool,        // The phone won't dismiss it (ongoing or no-clear); absent means false
   icon:     bytes?,      // The app's icon, PNG, at most 64 KiB (see §2.1)
   image:        bytes?,          // The picture it shows (a photo in a message, a big picture), JPEG, at most 160 KiB

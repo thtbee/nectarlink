@@ -1379,6 +1379,24 @@ Item {
                                 onToggled: (on) => Preferences.notificationSound = on
                             }
                         }
+                        Divider { width: parent.width }
+                        ListRow {
+                            id: notificationMediaRow
+                            width: parent.width
+                            iconPath: StrokeIcons.pause
+                            title: qsTr("Media during notification sounds")
+                            description: qsTr("When a notification makes a sound on your phone, media here can pause or play at a quarter of its volume for a moment.")
+                            Segmented {
+                                maxWidth: Math.max(180, notificationMediaRow.width - 32)
+                                options: [
+                                    { value: "nothing", label: qsTr("Nothing") },
+                                    { value: "lower", label: qsTr("Lower the volume") },
+                                    { value: "pause", label: qsTr("Pause") }
+                                ]
+                                value: Preferences.notificationMedia
+                                onPicked: (val) => Preferences.notificationMedia = val
+                            }
+                        }
                         // Each phone owns this switch (#862); the PC shows it.
                         Repeater {
                             model: page.sectionShown("notifications") ? DeviceList : null

@@ -67,17 +67,12 @@ fn note_call_ongoing(device: DeviceId, call: &CallState) {
         && call.state == "ringing"
         && call.incoming
         && phone_keeps_quiet(device, call);
-    let now = ongoing_calls(|c| {
+    ongoing_calls(|c| {
         let handled = c.entry(device).or_insert(false);
         let (now, handled_after) = media_for_call(*handled, media, skip_quiet, quiet_ringing);
         *handled = handled_after;
-        now
+        crate::media_interruptions::call_ongoing(now);
     });
-    match now {
-        Some(CallMedia::Pause) => crate::platform::media_sessions::pause_for_call(),
-        Some(CallMedia::Lower) => crate::call_volume::lower(),
-        Some(CallMedia::Nothing) | None => {}
-    }
 }
 
 /// What a call's update does to this PC's media (#1090): what to do now, if
@@ -120,20 +115,18 @@ fn rings_quietly(quiet: Option<bool>, phone_dnd: bool, ringer: Option<&str>) -> 
 /// audio did (Linux): the call has to be heard, so a volume lowered for it
 /// comes back, and the media pauses instead of playing over the call.
 pub fn call_sound_here() {
-    let _ = std::thread::Builder::new().name("call-media-here".into()).spawn(|| {
-        if crate::call_volume::lowered() {
-            crate::platform::media_sessions::pause_for_call_now();
-            crate::call_volume::restore();
-        }
-    });
+    crate::media_interruptions::call_sound_here();
 }
 
 fn note_call_ended(device: DeviceId) {
-    let all_done = ongoing_calls(|c| c.remove(&device).is_some() && c.is_empty());
+    let all_done = ongoing_calls(|c| {
+        let all_done = c.remove(&device).is_some() && c.is_empty();
+        if all_done {
+            crate::media_interruptions::calls_ended();
+        }
+        all_done
+    });
     if all_done {
-        crate::platform::media_sessions::resume_after_call();
-        let _ =
-            std::thread::Builder::new().name("call-volume-restore".into()).spawn(crate::call_volume::restore);
         let _ = std::thread::Builder::new().name("hfp-disconnect".into()).spawn(|| {
             bt_hfp::disconnect_audio();
             refresh_hfp_cache(None);

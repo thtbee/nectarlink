@@ -12,6 +12,8 @@ import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Icon
 import android.net.Uri
+import android.media.AudioManager
+import android.net.Uri
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.provider.Telephony
@@ -48,13 +50,19 @@ internal class NotificationReader(private val context: Context) {
     private val avatars = LruCache<String, ByteArray>(64)
 
     /** `null` when this notification isn't mirrored. */
-    fun read(sbn: StatusBarNotification, ranking: RankingMap?, update: Boolean): Mirrored? {
+    fun read(
+        sbn: StatusBarNotification,
+        ranking: RankingMap?,
+        update: Boolean,
+        livePost: Boolean = false,
+    ): Mirrored? {
         val n = sbn.notification
         val live = extractLive(n)
         if (!shouldMirror(sbn, live)) return null
         val messaging = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
         val content = content(n, messaging) ?: return null
-        val silent = isSilent(sbn, ranking) ||
+        val rank = Ranking().takeIf { ranking?.getRanking(sbn.key, it) == true }
+        val silent = (rank != null && rank.importance < NotificationManager.IMPORTANCE_DEFAULT) ||
             (update && (n.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0 || live != null))
         val whenMs = notificationWhenMs(n.`when`, sbn.postTime, chronometer = live?.chronometer == true)
         val conversation = extractConversation(sbn, n, content.title, messaging)
@@ -68,6 +76,7 @@ internal class NotificationReader(private val context: Context) {
             `when` = whenMs,
             actions = actions(n),
             silent = silent,
+            sounded = livePost && !silent && sounded(sbn, rank),
             // Android won't let a listener dismiss these, so a PC's Clear all leaves them.
             ongoing = !sbn.isClearable,
             icon = icon(sbn.packageName),
@@ -150,10 +159,21 @@ internal class NotificationReader(private val context: Context) {
         )
     }
 
-    private fun isSilent(sbn: StatusBarNotification, ranking: RankingMap?): Boolean {
-        val r = Ranking()
-        if (ranking == null || !ranking.getRanking(sbn.key, r)) return false
-        return r.importance < NotificationManager.IMPORTANCE_DEFAULT
+    private fun sounded(sbn: StatusBarNotification, rank: Ranking?): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || rank == null ||
+            !rank.matchesInterruptionFilter()
+        ) return false
+        val sound = rank.channel?.sound ?: return false
+        if (sound == Uri.EMPTY) return false
+
+        // The timestamp also counts vibration. Require a sound on the channel,
+        // an audible ringer, and a fresh alert (not the last post's alert).
+        val alertedAt = rank.lastAudiblyAlertedMillis
+        if (alertedAt < sbn.postTime || System.currentTimeMillis() - alertedAt !in 0L..2_000L) return false
+        val audio = context.getSystemService(AudioManager::class.java) ?: return false
+        return audio.ringerMode == AudioManager.RINGER_MODE_NORMAL &&
+            !audio.isStreamMute(AudioManager.STREAM_NOTIFICATION) &&
+            audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) > 0
     }
 
     private data class Content(val title: String?, val text: String?, val sub: String?)

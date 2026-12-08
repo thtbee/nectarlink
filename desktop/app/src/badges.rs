@@ -624,6 +624,7 @@ mod tests {
                 actions: Vec::new(),
                 silent: false,
                 ongoing,
+                sounded: false,
                 icon: None,
                 image: None,
                 live: None,
