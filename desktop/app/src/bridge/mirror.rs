@@ -313,7 +313,7 @@ impl qobject::Mirror {
                         online,
                     )
                 });
-                let power_buttons = mirror::power_matters(&window);
+                let can_stay_awake = mirror::can_stay_awake(&window);
                 let (phase, reason) = match shown.phase {
                     Phase::Asking => ("asking", String::new()),
                     Phase::Showing => ("showing", String::new()),
@@ -364,12 +364,10 @@ impl qobject::Mirror {
                     },
                     "recording": mirror::is_recording(&window),
                     "recordingStartedMs": mirror::recording_started_ms(&window),
-                    // Off where the window has no say in them (and no buttons).
-                    "stayAwake": power_buttons && mirror::stay_awake(&window.device),
-                    "screenOff": power_buttons && mirror::screen_off(&window.device),
+                    "stayAwake": can_stay_awake && mirror::stay_awake(&window.device),
+                    "screenOff": can_screen_off && mirror::screen_off(&window.device),
+                    "canStayAwake": can_stay_awake,
                     "canScreenOff": can_screen_off,
-                    // Stay awake and screen off: only where the phone's power matters to this window.
-                    "powerButtons": power_buttons,
                     "flexible": mirror::flexible(&window),
                     "dark": mirror::dark(&window),
                     "zoom": mirror::zoom(&window),
