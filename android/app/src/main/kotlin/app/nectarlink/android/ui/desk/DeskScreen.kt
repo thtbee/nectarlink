@@ -13,6 +13,7 @@ import android.hardware.SensorManager
 import android.text.format.DateFormat
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -585,7 +586,7 @@ private fun rememberDarkRoom(enabled: Boolean): Boolean {
 /** Sets the window's brightness while shown: [value] from 0 to 1, or null for the system's own. */
 @Composable
 private fun WindowBrightness(value: Float?) {
-    val window = (LocalContext.current as? Activity)?.window
+    val window = LocalActivity.current?.window
     DisposableEffect(window, value) {
         if (window == null) return@DisposableEffect onDispose {}
         val before = window.attributes.screenBrightness

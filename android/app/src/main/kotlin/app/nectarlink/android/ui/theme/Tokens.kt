@@ -309,7 +309,6 @@ object Tokens {
 
     val warningLight = Color(0xFF7D5200)
     val warningDark = Color(0xFFF2C14E)
-    val graphiteSlateWarning = Color(0xFFE2C47A)
     val errorLight = Color(0xFFBA1A1A)
     val errorDark = Color(0xFFFFB4AB)
 }
