@@ -8,14 +8,13 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
-- **Draw on a Windows or Linux PC with a phone's or tablet's stylus.** Viewing the PC's screen, a
-  stylus is the PC's own pen, as a pen display plugged into it: pressure, tilt, hovering, the
-  eraser end and the side buttons reach drawing apps through Windows Ink on Windows and libinput on
-  Linux. Every sample the screen measures is sent (as it comes, on Android 11 and later), and the
-  PC plays them back at the pace your hand drew them, not the bursts Wi-Fi delivers them in, so
-  strokes keep their shape and speed. Tuned for the Samsung S Pen. Fingers keep working as before;
-  while the pen is near they're ignored, so a palm beside it draws nothing. Needs **Remote mouse,
-  keyboard & Deck** for the phone; with an older PC or a Mac the stylus acts as a finger.
+- **Draw on a Windows or Linux PC with your phone's or tablet's stylus.** Viewing the PC's screen,
+  the stylus is the PC's own pen: drawing apps get its pressure, tilt, hover, eraser end and side
+  button through Windows Ink or libinput, and a palm resting on the screen presses nothing. On the
+  phone, **Settings › Control your PC › Stylus** picks what the side button does and how hard to
+  press, or makes the stylus a finger again. Thanks to
+  [@pseudofractal](https://github.com/pseudofractal)
+  ([#1247](https://github.com/thtbee/nectarlink/issues/1247)).
 - **Keep Assist listed in Android's Accessibility settings.** While Assist is off, NectarLink hides
   it from Android so banking apps don't see it. If that gets in the way of turning it on, as on some
   Samsung phones, turn on **Keep Assist in Android's Accessibility list** in **Settings ›

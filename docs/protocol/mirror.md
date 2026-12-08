@@ -360,8 +360,11 @@ sample = { x: float32, y: float32,                   ; 0..=1 of the screen shown
   pen (`CreateSyntheticPointerDevice`) on the screen shown, in its physical
   pixels, that apps get through Windows Ink: pressure 1 to 1024 while
   touching, tilt in whole degrees, either button as the barrel button, the
-  eraser as the pen inverted. Windows may drop a pen it hasn't heard about
-  for a while, so the PC shows a pen held still again every 50 ms.
+  eraser as the pen inverted. A tip lifting into hover stays in range on its
+  up frame, so apps keep the brush outline. Windows may drop a pen it hasn't
+  heard about for a while, so the PC shows a pen held still again every
+  50 ms. The pen lasts for the viewing session (up to a minute without a
+  word from the phone), and on Windows' secure desktop it's lifted at once.
 
 ## 5. Sound
 
