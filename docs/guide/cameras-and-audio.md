@@ -36,7 +36,7 @@ On a Mac, the add-on is the **NectarLink Webcam** camera extension inside Nectar
 
 1. Start the webcam from either side:
    - **From your phone**: Tap **Webcam** on the Android Home screen and tap **Start webcam**.
-   - **From your PC**: Open **Settings › Camera** (or click the webcam control on Home) and click **Start webcam**. For your privacy, **starting the webcam from the PC posts a confirmation request on your phone** (`<PC> wants to use your camera`) so your phone's camera never opens without your consent on the phone. To skip the tap for a PC you trust, turn on **Start the camera and microphone without asking** under that PC in the phone's **Settings › PCs** (`Elevated`; off by default). Its webcam and microphone requests then start right away, even with the phone locked, and the **Stop** notification and Android's camera dot still show.
+   - **From your PC**: Open **Settings › Camera** (or click the webcam control on Home) and click **Start webcam**. For your privacy, **starting the webcam from the PC posts a confirmation request on your phone** (`<PC> wants to use your camera`) so your phone's camera never opens without your consent on the phone. To skip the tap for a PC you trust, turn on **Start the camera and microphone without asking** on that PC's page in the phone's **Settings › Your devices** (`Elevated`; off by default). Its webcam and microphone requests then start right away, even with the phone locked, and the **Stop** notification and Android's camera dot still show.
 2. While streaming, you can adjust the camera from either your phone or your PC:
    - **Camera lens**: Switch between **Back** and **Front** cameras.
    - **Resolution**: Choose **720p** (`1280 x 720`), **1080p** (`1920 x 1080`), or **4K** (`3840 x 2160` on phones whose camera sensor supports 4K at 30 fps).
@@ -104,7 +104,7 @@ To hear what your phone plays (music, videos, app sounds) through your PC's spea
 Your phone's microphone can stand in for a PC microphone in calls, recordings and games.
 
 1. On the PC, open **Settings › Sound and media** and click **Start** next to **Phone as microphone**.
-2. On the phone, tap **Start** in the notification that asks. With **Start the camera and microphone without asking** on for that PC in the phone's **Settings › PCs** (`Elevated`), it starts right away. While it's on, the phone shows a notification with **Stop**.
+2. On the phone, tap **Start** in the notification that asks. With **Start the camera and microphone without asking** on for that PC on its page in the phone's **Settings › Your devices** (`Elevated`), it starts right away. While it's on, the phone shows a notification with **Stop**.
 3. Pick the phone in the app that should hear it:
    - **On Windows**, NectarLink doesn't add a microphone of its own yet. It plays the phone's sound into an output, and with no virtual audio cable that output is your speakers, so other apps don't see a new microphone. Install a virtual audio cable such as [VB-CABLE](https://vb-audio.com/Cable/) and restart the PC if its installer asks. NectarLink then plays into **CABLE Input** by itself, unless you picked another output under **Output**. In Zoom, Teams, Discord, OBS or Windows' **Settings › System › Sound › Input**, choose **CABLE Output** as the microphone. **Phone as microphone** says which output it plays into.
    - **On Linux**, NectarLink adds a microphone named after your phone (`<phone> (NectarLink)`) through PipeWire or PulseAudio while it's on. Pick it in your app or in your desktop's sound settings.
@@ -142,7 +142,7 @@ Use your phone's microphone to record voice notes, interviews, or meeting memos 
 
 - **Explicit camera consent on the phone**: A paired PC can never open your phone's camera unless you allowed it. Whenever you click **Start webcam** or trigger **Continuity Camera** from the PC, your phone displays a notification requiring a physical tap on the phone before the camera opens, unless you turned on **Start the camera and microphone without asking** for that PC (webcam and microphone only). While streaming, Android's green camera privacy indicator and NectarLink's persistent **Streaming camera to `<PC>`** notification remain visible on your phone with a one-tap **Stop** button.
 - **Shared memory isolation**: On Windows, decoded webcam frames are passed to the Media Foundation virtual camera DLL through a logon-session-scoped shared memory ring buffer (`Local\NectarlinkVirtualCamera_v2`) with strict atomic bounds checking (`MAX_WIDTH = 3840`, `MAX_HEIGHT = 2160`) so other Windows user accounts cannot read the feed.
-- **Temporary camera cache**: Temporary Continuity Camera captures on the phone are stored in the app's private cache and deleted automatically within 24 hours (or immediately via **Settings › Features & Data › Data & storage › Photo thumbnails & camera cache › Clear**).
+- **Temporary camera cache**: Temporary Continuity Camera captures on the phone are stored in the app's private cache and deleted automatically within 24 hours (or immediately via **Settings › Storage and privacy › Photo thumbnails & camera cache › Clear**).
 
 ## Limits
 

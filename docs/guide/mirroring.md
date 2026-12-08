@@ -11,7 +11,7 @@ NectarLink streams your phone's screen to your PC in a dedicated window at up to
 | Feature | Requirements |
 | :--- | :--- |
 | **View phone screen and audio on PC (`mirror`)** | `Standard` power level. **Screen mirroring** toggle enabled in PC **Settings › Screen** (on by default). At `Standard` or `Assist`, Android displays a system **Start recording or casting** prompt on your phone each time mirroring starts. With `Elevated`, NectarLink grants `PROJECT_MEDIA` automatically so mirroring starts without a phone prompt. |
-| **Tap, swipe, scroll, and type from PC** | `Assist` (Android Accessibility Service enabled in **Settings › Permissions › Control from your PC**) or `Elevated` (Wireless Debugging). `Elevated` adds real-time touch dragging, XInput gamepad passthrough, and stylus pressure/tilt. |
+| **Tap, swipe, scroll, and type from PC** | `Assist` (Android Accessibility Service enabled in **Settings › Power and permissions**) or `Elevated` (Wireless Debugging). `Elevated` adds real-time touch dragging, XInput gamepad passthrough, and stylus pressure/tilt. |
 | **Turn off physical phone screen while mirroring** | `Elevated` power level. |
 | **Phone apps in individual PC windows (`app window`)** | `Elevated` power level on Android 11 or newer. |
 | **Look after the phone's apps from the PC** | `Elevated` power level. Clear storage and Turn off or on also need **Manage apps from this PC**, in the phone's settings for that PC (off by default). |
@@ -161,7 +161,7 @@ Right-click an app (or long-press it, or press the Menu key) to see:
 - **Turn off**: turns the app off, as Android's **Disable** does. It stays on the phone but won't run or show up until you turn it on again. It asks again first.
 - **Turn on**: shown for an app that's turned off. Turned-off apps show faded in **Apps**, marked **Off**, so you can find them again.
 
-**App info** and **Force stop** work right away. **Clear storage**, **Turn off** and **Turn on** also need **Manage apps from this PC**, in `Settings › PCs › <PC>` on the phone, off by default; until then the PC says **Turn on Manage apps from this PC on the phone first.** Before clearing or turning off one of Android's own apps or Google Play services, the PC warns that Android and other apps may rely on it.
+**App info** and **Force stop** work right away. **Clear storage**, **Turn off** and **Turn on** also need **Manage apps from this PC**, in `Settings › <PC>` on the phone, off by default; until then the PC says **Turn on Manage apps from this PC on the phone first.** Before clearing or turning off one of Android's own apps or Google Play services, the PC warns that Android and other apps may rely on it.
 
 Some apps are never stopped, cleared or turned off from the PC, since the phone or NectarLink need them: Android itself, System UI, Settings, the phone app, the permission controller, WebView, the package installer, NectarLink, and the home screen, keyboard, SMS and phone apps you use. The PC says so if you try. Only your phone's main user's apps can be looked after, not Work or cloned ones.
 
@@ -207,9 +207,9 @@ On Linux Wayland, NectarLink automatically tries the CUDA/NVENC capture path for
 - **Screen mirroring** (`Settings › Screen` on PC, default: **On**): Allows your PC and phone to start phone-to-PC screen mirroring and `app window` sessions.
 - **Share PC screen to phone** (`Settings › Screen` on PC, default: **Off**): Allows the selected phone to view this PC's screen without showing the one-time consent dialog each time.
 - **Remote mouse, keyboard & Deck** (`Settings › Control` on PC, default: **Off**): Allows the selected phone to send touch/mouse clicks and keystrokes to this PC (including during reverse mirroring).
-- **Use your PC's mouse and keyboard** (`Settings › Permissions › Control from your PC` on Android): Opens Android Accessibility settings to enable or disable `Assist` mode. While `Assist` is off, NectarLink hides it from Android, so it shows in Android's Accessibility settings only when opened from here, unless **Keep Assist in Android's Accessibility list** is on.
-- **Elevated** (`Settings › Permissions › Control from your PC` on Android): Guides you through setting up or turning off `Elevated` mode.
-- **Mirroring and control only while I'm near** (`Settings › PCs › <PC>` on Android, default: **Off**): Mirroring, app windows, the phone's sound, camera and microphone, control from that PC, file browsing and quick settings need the phone near the PC. Asked while you're away, the PC says **<phone> is away from this PC. Bring it closer to mirror its screen.** If you walk away, what's running stops with **Mirroring stopped because <phone> moved away.** **Find my phone** still works. When the phone can't tell whether it's near, it asks **Allow once?** first. The PC shows the setting under **Settings › Devices** as **Mirroring and control: only while near**.
+- **Assist** (`Settings › Power and permissions` on Android): Opens Android Accessibility settings to enable or disable `Assist` mode. While `Assist` is off, NectarLink hides it from Android, so it shows in Android's Accessibility settings only when opened from here, unless **Keep Assist in Android's Accessibility list** is on.
+- **Elevated** (`Settings › Power and permissions` on Android): Guides you through setting up or turning off `Elevated` mode.
+- **Mirroring and control only while I'm near** (`Settings › <PC>` on Android, default: **Off**): Mirroring, app windows, the phone's sound, camera and microphone, control from that PC, file browsing and quick settings need the phone near the PC. Asked while you're away, the PC says **<phone> is away from this PC. Bring it closer to mirror its screen.** If you walk away, what's running stops with **Mirroring stopped because <phone> moved away.** **Find my phone** still works. When the phone can't tell whether it's near, it asks **Allow once?** first. The PC shows the setting under **Settings › Devices** as **Mirroring and control: only while near**.
 
 ## Data and Privacy
 

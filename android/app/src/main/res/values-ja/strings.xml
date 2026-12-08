@@ -60,14 +60,11 @@
     <string name="settings_theme">テーマ</string>
     <string name="settings_mode">モード</string>
     <string name="settings_language">言語</string>
-    <string name="settings_language_more">その他</string>
     <string name="settings_dynamic_color">壁紙の色</string>
     <string name="settings_dynamic_color_hint">壁紙の色を使用します。</string>
-    <string name="settings_devices">PC</string>
     <string name="settings_about">概要</string>
     <string name="settings_notifications">通知</string>
     <string name="notifications_title">PCに通知を表示する</string>
-    <string name="notifications_on">オン。ペアリング済みのPCに通知が表示され、そこで返信や非表示処理が行えます。</string>
     <string name="notifications_off">NectarLinkがこのスマートフォンの通知をPCに表示するには、通知へのアクセス権限が必要です。</string>
     <string name="notifications_restricted">スイッチがグレーアウトしていますか？アプリ情報を開き、⋮をタップして「制限付き設定を許可」を選択し、再度お試しください。</string>
     <string name="action_allow">許可</string>
@@ -88,17 +85,13 @@
     <string name="action_send_folder">フォルダを送信</string>
     <string name="input_service_label">NectarLink：PCから操作</string>
     <string name="input_service_description">ペアリング済みのPCと画面を共有しながら、PCのマウスやキーボードでこのスマートフォンを操作したり、タップ、スワイプ、入力したりできます。それ以外のものは認識しません。</string>
-    <string name="settings_control">PCからの操作</string>
     <string name="control_title">PCのマウスとキーボードを使う</string>
-    <string name="control_on">オン：PCに画面が表示されている間、そこからタップやスワイプ、入力が可能です。</string>
     <string name="control_off">PCにこの画面を表示している間、PCからタップ、スワイプ、入力ができます。「ユーザー補助」でNectarLinkをオンにしてください。</string>
     <string name="control_harmony_blocked">HarmonyOSでは使えません。HarmonyOSはAndroidアプリに画面の操作を許可していません。</string>
     <string name="elevated_harmony_unavailable">Androidのワイヤレス デバッグが必要ですが、HarmonyOSはAndroidアプリに提供していません。</string>
     <string name="dnd_access_title">サイレント モードとマナーモード</string>
-    <string name="dnd_access_on">オン：PCでサイレント モードのオン/オフを切り替えたり、着信音をミュートに設定したりできます。</string>
     <string name="dnd_access_off">PCでサイレント モードのオン/オフを切り替えたり、着信音をミュートにしたりできます。</string>
     <string name="write_settings_title">画面の明るさ</string>
-    <string name="write_settings_on">オン：PCでこのスマートフォンの画面の明るさを調整できます。</string>
     <string name="write_settings_off">PCでこのスマートフォンの画面の明るさを調整できます。</string>
     <string name="local_network_title">このネットワーク上のPCにアクセスする</string>
     <string name="local_network_text">Androidでは、アプリがネットワーク上のデバイスと通信する前に確認が求められます。NectarLinkがPCに接続するには、この許可が必要です。</string>
@@ -161,19 +154,13 @@
     <string name="app_windows_text">%1$sに表示されます。画面の内容と並んで、ここで動作します。</string>
     <string name="app_window_locked">スマートフォンがロックされています。ロックを解除してから、もう一度アプリを開いてください。</string>
     <string name="action_close_all">すべて閉じる</string>
-    <string name="settings_calls_and_contacts">通話、連絡先、メッセージ</string>
     <string name="sms_title">PCからのテキスト</string>
-    <string name="sms_on">オン。会話がPCに表示され、テキストの閲覧や送信が可能です。</string>
     <string name="sms_off">PCでテキストの閲覧や送信が可能です。メッセージと連絡先へのアクセス権限が必要です。</string>
     <string name="calls_title">PCでの通話</string>
-    <string name="calls_on">オン。PCに着信や最近の通話が表示され、通話の発信や応答が可能です。</string>
     <string name="calls_off">誰から電話がかかってきたかを確認し、PCから発信や着信に対応できます。音声はスマートフォン側で処理されます。通話、通話履歴、および連絡先へのアクセス権限が必要です。</string>
     <string name="contacts_title">PC上の連絡先</string>
-    <string name="contacts_on">オン。連絡先はPCの「通話」と「メッセージ」で利用できます。</string>
     <string name="contacts_off">PCから連絡先を検索し、電話やメッセージを送信できます。連絡先へのアクセス権限が必要です。</string>
-    <string name="settings_photos">写真と動画</string>
     <string name="photos_title">PC上の写真と動画</string>
-    <string name="photos_on">オン。写真、スクリーンショット、動画がPCで利用可能です。</string>
     <string name="photos_partial">一部の写真しか共有されません。PCでギャラリー全体を閲覧できるようにするには、「すべて」を許可してください。</string>
     <string name="photos_off">PCで写真や動画を閲覧し、新しいスクリーンショットをすぐに受け取れます。写真と動画へのアクセス権限が必要です。</string>
     <string name="action_select_photos">すべて許可</string>
@@ -244,7 +231,6 @@
     <string name="background_title">バックグラウンドでも連絡可能な状態を維持</string>
     <string name="background_text">Androidがバッテリー節約のためNectarLinkを一時停止しているため、PCから接続できません。バックグラウンドで動作させたままにしてください。</string>
     <string name="background_on">バックグラウンドでの接続維持を許可</string>
-    <string name="settings_background_title">バックグラウンドとバッテリー</string>
     <string name="settings_run_in_background">バックグラウンドで動作する</string>
     <string name="settings_run_in_background_hint">このスマートフォンをPCから操作可能な状態に保ちます。オフの状態では、NectarLinkは起動中のみ接続され、通知は表示されなくなります。</string>
     <string name="home_background_off_title">バックグラウンド接続はオフです</string>
@@ -408,7 +394,6 @@
     <!-- Remote input (touchpad, air mouse, keyboard, voice typing & presentation) -->
     <string name="action_remote_pc">PCの操作</string>
     <string name="action_back">戻る</string>
-    <string name="settings_remote">PCを操作する</string>
     <string name="settings_pc_media_notification">PCのメディアを通知に表示</string>
     <string name="settings_pc_media_notification_hint">PCで再生中のメディアをスマートフォンの通知やメディアコントロールに表示します。オフにしてもアプリ内の「再生中」やウィジェットは引き続き使えます。</string>
     <string name="settings_volume_keys_control_pc">音量ボタンでPCを操作</string>
@@ -425,7 +410,6 @@
     <string name="settings_ring_sound_custom">PCがこのスマートフォンを鳴らすと、%1$sが鳴ります。</string>
     <string name="settings_ring_sound_unnamed">選んだ音</string>
     <string name="settings_ring_sound_picker">PCがこのスマートフォンを鳴らすときの音</string>
-    <string name="action_change">変更</string>
     <string name="settings_hide_from_recents">最近使ったアプリから隠す</string>
     <string name="settings_hide_from_recents_hint">NectarLinkを「最近使ったアプリ」画面に表示しないため、履歴をすべてクリアしても誤って終了されることがありません。</string>
     <string name="settings_assist_on_demand">PCでスマートフォンを操作中のみ Assist を有効にする</string>
@@ -648,7 +632,6 @@
 
     <!-- Phone storage in File Explorer -->
     <string name="storage_all_files_title">すべてのファイルへのアクセス</string>
-    <string name="storage_all_files_on">オン。許可したPCでは、エクスプローラーでこのスマートフォンのファイルを閲覧、開く、コピーできます。</string>
     <string name="storage_all_files_off">PCのエクスプローラーで、このスマートフォンのフォルダを参照します。「すべてのファイルへのアクセス」権限が必要です。または、以下から特定のフォルダを選択してください。</string>
     <string name="storage_saf_title">選択したフォルダのみ</string>
     <string name="storage_saf_hint">選択したフォルダのみを共有します。</string>
@@ -709,13 +692,8 @@
     <string name="timeline_action_load_more">さらに読み込む</string>
     <string name="timeline_today">今日</string>
     <string name="timeline_yesterday">昨日</string>
-    <string name="timeline_retention_30d">30日</string>
-    <string name="timeline_retention_90d">90日</string>
-    <string name="timeline_retention_1y">1年</string>
-    <string name="timeline_retention_all">すべて</string>
 
     <!-- Data & storage -->
-    <string name="settings_data_storage_title">データとストレージ</string>
     <string name="data_action_clear">クリア</string>
     <string name="data_notifications_title">通知履歴</string>
     <string name="data_notifications_subtitle">ペアリング済みのPCにライブミラーリング · この端末には保存されません（PCは消去した通知を最大24時間／300件まで保持します）</string>
@@ -1552,8 +1530,6 @@
     <string name="home_section_transfer">クイック転送＆クリップボード</string>
     <string name="home_section_system">システムと電源</string>
     <string name="home_section_sound">サウンドとメディア</string>
-    <string name="settings_category_devices">デバイス</string>
-    <string name="settings_category_features">機能とデータ</string>
     <string name="settings_usb_only_title">USBのみ</string>
     <string name="settings_usb_only_body">USBケーブルでのみPCに接続します。Wi-Fi、モバイルデータ、ローカル検出は使いません</string>
     <string name="usb_only_tile_label">USBのみ</string>
@@ -1561,7 +1537,6 @@
     <string name="settings_mobile_data_body">Wi-Fi環境外でもLTE/5Gやリレーで接続を維持</string>
     <string name="settings_bluetooth_link_title">ネットワークがないときは Bluetooth</string>
     <string name="settings_bluetooth_link_body">Bluetooth 設定でこのスマートフォンとペアリングした PC は、Wi-Fi やモバイルデータがなくても通知、メッセージ、通話、クリップボードのために接続されたままになります</string>
-    <string name="settings_background_clipboard_title">バックグラウンドでのクリップボードアクセス</string>
     <string name="settings_guide_card_body">すべての機能を閲覧したり、リアルタイムの要件を確認したり、あるいは直接操作画面へ進んだりできます。</string>
     <string name="settings_walkthrough_body">権限、ペアリング、パワーレベルに関するセットアップガイドを再表示します。</string>
     <string name="desk_customize">カスタマイズ</string>
@@ -1620,8 +1595,6 @@
     <string name="queue_kind_camera_request">カメラへのアクセスリクエスト</string>
 
     <string name="settings_theme_artwork_body">アプリと透過背景の色を再生中のメディアアートワークに合わせる</string>
-    <string name="settings_wireless_debugging_active">Elevated はオン · クリップボードが自動的に同期されます</string>
-    <string name="settings_wireless_debugging_hint">バックグラウンドでクリップボードを同期できるよう Elevated（ワイヤレス デバッグ、Shizuku、またはroot）を設定するか、通知の「クリップボードを送信」を使用してください。</string>
 
     <!-- Pause for banking apps -->
     <string name="banking_title">銀行アプリ用の一時停止</string>
@@ -1659,7 +1632,6 @@
     <string name="device_name_in_profile">%1$s (%2$s)</string>
     <string name="profile_work">仕事用</string>
     <string name="profile_other">2つ目のプロファイル</string>
-    <string name="relay_settings_title">Irohリレーサーバー</string>
     <string name="relay_waiting">接続サービスを待機中…</string>
     <string name="relay_away_hint">「モバイルデータ通信で接続」をオンにして、有効化済みのリレーをご利用ください。</string>
     <string name="relay_selection_hint">これらのスイッチで、irohがこのデバイスのホームリレーとして選択できるサーバーを制御します。</string>
@@ -1680,7 +1652,6 @@
     <string name="relay_unreachable">接続不能</string>
     <string name="relay_address">カスタムリレーアドレス</string>
     <string name="relay_add">リレーを追加</string>
-    <string name="relay_enable">%1$sを有効にする</string>
     <string name="relay_invalid_address">認証情報、パス、またはクエリを含まないHTTPまたはHTTPSのリレーアドレスを入力してください。</string>
     <string name="relay_duplicate">このリレーは既にリストに含まれています。</string>
     <string name="relay_limit">リストには最大16個のカスタムリレーを登録できます。</string>
@@ -1870,7 +1841,6 @@
     <string name="peer_control">操作</string>
     <string name="remote_unsupported_device_text">このスマートフォンから操作するには、%1$s で Elevated をオンにしてください。</string>
     <string name="settings_own_name">このスマートフォンの名前</string>
-    <string name="settings_own_name_change">変更</string>
     <string name="settings_own_name_hint">PC でのこのスマートフォンの表示名です。空欄にすると %1$s を使います。</string>
     <string name="action_chat">チャット</string>
     <string name="channel_chat">チャット</string>
@@ -1922,7 +1892,6 @@
     <string name="settings_received_folder_downloads">Android のダウンロード</string>
     <string name="settings_received_folder_hint">受信したファイルの通知や Timeline で「フォルダーで表示」を押したときに開くアプリです。</string>
     <string name="settings_received_folder_none">このスマートフォンには、フォルダーを表示できる他のアプリがありません。</string>
-    <string name="app_menu">その他のオプション</string>
     <string name="app_quit">NectarLink を終了</string>
     <string name="app_quit_confirm_title">NectarLink を終了しますか？</string>
     <string name="app_quit_confirm_text">NectarLink をもう一度開くまで、PC はこのスマートフォンからの通話、メッセージ、通知を受け取れません。</string>
@@ -2097,4 +2066,121 @@
     <string name="report_failed_play">レポートを送信できませんでした。しばらくしてからもう一度お試しください。</string>
     <string name="elevated_steps_play">1. 「開発者向けオプション」をオンにします：「設定」›「端末情報」で「ビルド番号」を7回タップします。\n2. 「開発者向けオプション」で「ワイヤレス デバッグ」（Wi-Fi接続時）をオンにし、その項目を開いて「ペアリングコードでデバイスをペアリング」をタップします。\n3. コードの画面を閉じずに、NectarLinkの通知に6桁のコードを入力します。</string>
     <string name="report_copied_play">レポートをコピーしました。</string>
+    <string name="settings_section_power">パワーと権限</string>
+    <string name="settings_section_calls">通話とメッセージ</string>
+    <string name="settings_section_files">ファイルと写真</string>
+    <string name="settings_section_screen">画面と操作</string>
+    <string name="settings_section_sound">サウンドとメディア</string>
+    <string name="settings_section_connection">接続</string>
+    <string name="settings_section_battery">バッテリーとバックグラウンド</string>
+    <string name="settings_section_storage">ストレージとプライバシー</string>
+    <string name="settings_section_help">ヘルプと概要</string>
+    <string name="settings_group_devices">あなたのデバイス</string>
+    <string name="settings_group_phone">このスマートフォン</string>
+    <string name="settings_group_app">アプリ</string>
+    <string name="settings_pair_device">デバイスをペアリング</string>
+    <string name="settings_no_devices_title">まだペアリングしたデバイスはありません</string>
+    <string name="settings_no_devices_body">PC をペアリングすると、このスマートフォンの通知、メッセージ、ファイルを PC で見られます。</string>
+    <string name="settings_needs_none">このスマートフォンは %1$s。すべて許可されています。</string>
+    <string name="needs_notifications_title">通知が PC に届きません</string>
+    <string name="needs_notifications_body">通知へのアクセスがオフです</string>
+    <string name="needs_background_title">Android が NectarLink を一時停止しています</string>
+    <string name="needs_background_body">バックグラウンドでは PC から接続できません</string>
+    <string name="needs_elevated_title">Elevated が停止しました</string>
+    <string name="needs_elevated_body">もう一度開始する必要があります</string>
+    <string name="needs_sms_title">メッセージが PC に届きません</string>
+    <string name="needs_sms_body">SMS の権限がオフです</string>
+    <string name="needs_calls_title">通話が PC に表示されません</string>
+    <string name="needs_calls_body">電話の権限がオフです</string>
+    <string name="needs_contacts_title">PC には名前ではなく番号が表示されます</string>
+    <string name="needs_contacts_body">連絡先の権限がオフです</string>
+    <string name="needs_photos_title">写真が PC に表示されません</string>
+    <string name="needs_photos_body">写真と動画の権限がオフです</string>
+    <string name="settings_power_level">パワーレベル</string>
+    <string name="settings_power_always_on">常にオン</string>
+    <string name="settings_state_off">オフ</string>
+    <string name="settings_sum_on">オン</string>
+    <string name="settings_elevated_state_none">未設定</string>
+    <string name="settings_elevated_state_waiting">待機中</string>
+    <string name="settings_elevated_state_starting">開始中</string>
+    <string name="settings_elevated_state_stopped">停止</string>
+    <string name="settings_elevated_by_system">このスマートフォンのシステムアドオンでオンになっています。</string>
+    <string name="settings_android_permissions">Android の権限</string>
+    <string name="settings_perm_overlay">他のアプリの上に重ねて表示</string>
+    <string name="settings_allowed">許可済み</string>
+    <string name="settings_none">なし</string>
+    <string name="banking_row_hint">開いている間はデバッグと Assist をオフにします。</string>
+    <string name="settings_needs_elevated">Elevated が必要</string>
+    <string name="settings_needs_assist">Assist が必要</string>
+    <string name="settings_needs_photos">写真の権限が必要</string>
+    <string name="settings_background_sync">バックグラウンド同期</string>
+    <string name="settings_background_sync_on">コピーしたものが自動で PC に届きます。</string>
+    <string name="settings_background_sync_off">オフのときは、通知かホームのカードから送ります。</string>
+    <string name="settings_background_sync_with_elevated">Elevated でオン</string>
+    <string name="settings_in_storage">ストレージとプライバシーにあります</string>
+    <string name="settings_xref_away">離れている間は隠す</string>
+    <string name="settings_xref_clipboard">共有と受け取り</string>
+    <string name="settings_xref_files">そこからこのスマートフォンを閲覧</string>
+    <string name="settings_xref_screen">画面共有と操作</string>
+    <string name="settings_group_received">PC から受け取ったもの</string>
+    <string name="settings_group_nearby">近くのデバイス</string>
+    <string name="settings_group_pc_screen">このスマートフォンで見る PC の画面</string>
+    <string name="settings_group_phone_from_pc">PC から使うこのスマートフォン</string>
+    <string name="settings_group_ways">接続方法</string>
+    <string name="settings_group_looking">PC を探す</string>
+    <string name="settings_group_charging">充電</string>
+    <string name="settings_group_history">履歴</string>
+    <string name="settings_group_caches">キャッシュ</string>
+    <string name="settings_group_privacy">プライバシー</string>
+    <string name="settings_group_updates">アップデート</string>
+    <string name="settings_keep_30_days">30 日</string>
+    <string name="settings_keep_90_days">90 日</string>
+    <string name="settings_keep_1_year">1 年</string>
+    <string name="settings_keep_always">ずっと</string>
+    <string name="settings_color_swatches">色</string>
+    <string name="settings_relay_servers">リレーサーバー</string>
+    <string name="settings_relay_hint">Wi-Fi がないときのモバイルデータ通信用です。</string>
+    <string name="settings_away_page_title">離れているとき</string>
+    <string name="settings_away_intro">%1$s 用です。近くにいるかはスマートフォンが判断し、この制限を守ります。</string>
+    <string name="settings_device_intro">%1$s がこのスマートフォンでできること。</string>
+    <string name="settings_device_files">ファイル</string>
+    <string name="settings_device_mic_camera">マイクとカメラ</string>
+    <string name="settings_device_clipboard_links">クリップボードとリンク</string>
+    <string name="settings_device_unlock">ロック解除</string>
+    <string name="settings_unpair_hint">このスマートフォンから %1$s を削除します。</string>
+    <string name="settings_quit_hint">もう一度開くまで停止します。</string>
+    <string name="settings_updates_from_play">アップデートは Google Play から届きます。</string>
+    <string name="settings_updates_from_fdroid">アップデートは F-Droid から届きます。</string>
+    <string name="settings_search_try">「指紋」「バッテリー」「ダーク」やデバイス名で探してみてください。</string>
+    <string name="settings_search_clear">検索をクリア</string>
+    <string name="settings_sum_all_allowed">すべて許可</string>
+    <string name="settings_sum_calls_allowed">通話、連絡先、メッセージを許可済み</string>
+    <string name="settings_sum_clip_background">バックグラウンドで同期</string>
+    <string name="settings_sum_clip_by_hand">手動で送信 · バックグラウンドには Elevated が必要</string>
+    <string name="settings_sum_localsend_on">LocalSend オン</string>
+    <string name="settings_sum_received_downloads">受け取ったファイルはダウンロードに</string>
+    <string name="settings_sum_received_in">受け取ったファイルは %1$s に</string>
+    <string name="settings_sum_touchpad">タッチパッド %1$.1f×</string>
+    <string name="settings_sum_pc_media">PC のメディアを通知に表示</string>
+    <string name="settings_sum_buffer">バッファ %1$s</string>
+    <string name="settings_sum_wifi">Wi-Fi</string>
+    <string name="settings_sum_wifi_and_data">Wi-Fi とモバイルデータ</string>
+    <string name="settings_sum_bluetooth">Bluetooth</string>
+    <string name="settings_sum_runs_in_background">バックグラウンドで動作</string>
+    <string name="settings_sum_only_while_open">開いている間だけ接続</string>
+    <string name="settings_sum_unplug_at">%1$d%% で外す</string>
+    <string name="settings_sum_timeline">Timeline: %1$s</string>
+    <string name="settings_sum_daily_count">毎日のカウント オン</string>
+    <plurals name="settings_needs_you">
+        <item quantity="other">対応が必要な項目が %1$d 件あります</item>
+    </plurals>
+    <plurals name="settings_needs_more">
+        <item quantity="other">ほか %1$d 件</item>
+    </plurals>
+    <plurals name="settings_sum_off">
+        <item quantity="other">%1$d 件オフ</item>
+    </plurals>
+    <plurals name="settings_limits_on">
+        <item quantity="other">%1$d 件オン</item>
+    </plurals>
 </resources>

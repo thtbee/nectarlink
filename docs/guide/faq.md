@@ -18,7 +18,7 @@ No. NectarLink works with any Android phone or tablet running Android 8.0 (API 2
 
 ### Do my phone and PC have to be on the same Wi-Fi network?
 
-By default, yes: NectarLink connects directly over your local network (Wi-Fi or Ethernet) or over a USB data cable (`On USB`). If you want your phone and PC to stay connected when you leave home on mobile data (LTE/5G) or use a separate Wi-Fi network, turn on **Connect over mobile data** in **Settings › Connection** on your PC and **Settings › Devices** on your phone.
+By default, yes: NectarLink connects directly over your local network (Wi-Fi or Ethernet) or over a USB data cable (`On USB`). If you want your phone and PC to stay connected when you leave home on mobile data (LTE/5G) or use a separate Wi-Fi network, turn on **Connect over mobile data** in **Settings › Connection** on your PC and **Settings › Connection** on your phone.
 
 ### Does my data pass through a server when I use **Connect over mobile data**?
 
@@ -84,5 +84,5 @@ No. Password managers on both Windows (such as 1Password, Bitwarden, and KeePass
 
 ### How do I delete my local history or unpair a device?
 
-- To wipe your local history and caches while keeping your paired devices and settings, open **Settings › Storage and privacy** on Windows (or **Settings › Features & Data › Data & storage** on Android) and click **Clear everything...** (or click **Clear** next to any individual category such as **Clipboard history**, **Notification history**, **Cross-device timeline**, **Cached messages**, or **Photo thumbnails**).
-- To unpair a device, open **Settings › Devices** on either app and click **Unpair**. Both devices remove each other from their trust store and drop any queued items for that peer.
+- To wipe your local history and caches while keeping your paired devices and settings, open **Settings › Storage and privacy** on Windows (or **Settings › Storage and privacy** on Android) and click **Clear everything...** (or click **Clear** next to any individual category such as **Clipboard history**, **Notification history**, **Cross-device timeline**, **Cached messages**, or **Photo thumbnails**).
+- To unpair a device, open **Settings › Devices** on the PC, or the device in **Settings › Your devices** on the phone, and click **Unpair**. Both devices remove each other from their trust store and drop any queued items for that peer.

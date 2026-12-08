@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="app_menu">More options</string>
     <string name="app_quit">Quit NectarLink</string>
     <string name="app_quit_confirm_title">Quit NectarLink?</string>
     <string name="app_quit_confirm_text">Your PCs won\'t get calls, messages or notifications from this phone until you open NectarLink again.</string>
@@ -65,14 +64,11 @@
     <string name="settings_theme">Theme</string>
     <string name="settings_mode">Mode</string>
     <string name="settings_language">Language</string>
-    <string name="settings_language_more">More</string>
     <string name="settings_dynamic_color">Colors from wallpaper</string>
     <string name="settings_dynamic_color_hint">Use your wallpaper\'s colors.</string>
-    <string name="settings_devices">PCs</string>
     <string name="settings_about">About</string>
     <string name="settings_notifications">Notifications</string>
     <string name="notifications_title">Show notifications on your PC</string>
-    <string name="notifications_on">On. Notifications appear on your paired PCs, where you can reply to and dismiss them.</string>
     <string name="notifications_off">NectarLink needs notification access to show this phone’s notifications on your PC.</string>
     <string name="notifications_restricted">Switch greyed out? Open App info, tap ⋮, choose “Allow restricted settings”, then try again.</string>
     <string name="action_allow">Allow</string>
@@ -93,17 +89,13 @@
     <string name="action_send_folder">Send a folder</string>
     <string name="input_service_label">NectarLink: control from your PC</string>
     <string name="input_service_description">Lets your PC\'s mouse and keyboard tap, swipe and type on this phone while you share its screen with a paired PC. It reads nothing else.</string>
-    <string name="settings_control">Control from your PC</string>
     <string name="control_title">Use your PC\'s mouse and keyboard</string>
-    <string name="control_on">On: while your screen is shown on your PC, you can tap, swipe and type from there.</string>
     <string name="control_off">Tap, swipe and type from your PC while it shows this screen. Turn on NectarLink in Accessibility.</string>
     <string name="control_harmony_blocked">Not available on HarmonyOS. HarmonyOS doesn\'t let Android apps control the screen.</string>
     <string name="elevated_harmony_unavailable">Needs Android\'s Wireless debugging, which HarmonyOS doesn\'t offer to Android apps.</string>
     <string name="dnd_access_title">Do Not Disturb and silent mode</string>
-    <string name="dnd_access_on">On: your PC can turn Do Not Disturb on or off and set the ringer to silent.</string>
     <string name="dnd_access_off">Let your PC turn Do Not Disturb on or off and set the ringer to silent.</string>
     <string name="write_settings_title">Screen brightness</string>
-    <string name="write_settings_on">On: your PC can adjust this phone\'s screen brightness.</string>
     <string name="write_settings_off">Let your PC adjust this phone\'s screen brightness.</string>
     <string name="local_network_title">Reach your PC on this network</string>
     <string name="local_network_text">Android asks before an app talks to devices on your network. NectarLink needs it to reach your PC.</string>
@@ -169,19 +161,13 @@
     <string name="app_windows_text">Shown on %1$s. They run here, beside what\'s on your screen.</string>
     <string name="app_window_locked">The phone is locked. Unlock it, then open the app again.</string>
     <string name="action_close_all">Close all</string>
-    <string name="settings_calls_and_contacts">Calls, contacts and messages</string>
     <string name="sms_title">Text from your PC</string>
-    <string name="sms_on">On. Conversations appear on your PC, where you can read and send texts.</string>
     <string name="sms_off">Read and send texts from your PC. Needs access to messages and contacts.</string>
     <string name="calls_title">Calls on your PC</string>
-    <string name="calls_on">On. Your PC shows incoming and recent calls, and can start or answer calls.</string>
     <string name="calls_off">See who\'s calling and start or answer calls from your PC. Audio stays on the phone. Needs access to calls, call history and contacts.</string>
     <string name="contacts_title">Contacts on your PC</string>
-    <string name="contacts_on">On. Your contacts are available in Calls and Messages on your PC.</string>
     <string name="contacts_off">Search contacts and call or text from your PC. Needs access to contacts.</string>
-    <string name="settings_photos">Photos and videos</string>
     <string name="photos_title">Photos and videos on your PC</string>
-    <string name="photos_on">On. Your photos, screenshots and videos are available on your PC.</string>
     <string name="photos_partial">Only some photos are shared. Allow all to browse your whole gallery on your PC.</string>
     <string name="photos_off">Browse photos and videos on your PC and get new screenshots right away. Needs access to photos and videos.</string>
     <string name="action_select_photos">Allow all</string>
@@ -252,7 +238,6 @@
     <string name="background_title">Stay reachable in the background</string>
     <string name="background_text">Android is pausing NectarLink to save battery, so your PC can\'t reach it. Let it run in the background.</string>
     <string name="background_on">Allowed to stay connected in the background</string>
-    <string name="settings_background_title">Background &amp; battery</string>
     <string name="settings_run_in_background">Run in the background</string>
     <string name="settings_run_in_background_hint">Keeps this phone reachable from your PC. When off, NectarLink connects only while it\'s open, and the notification goes away.</string>
     <string name="home_background_off_title">Background connection is off</string>
@@ -420,7 +405,6 @@
     <!-- Remote input (touchpad, air mouse, keyboard, voice typing & presentation) -->
     <string name="action_remote_pc">Control PC</string>
     <string name="action_back">Back</string>
-    <string name="settings_remote">Control your PC</string>
     <string name="settings_pc_media_notification">Show PC media in notifications</string>
     <string name="settings_pc_media_notification_hint">Show what\'s playing on your PC in your phone\'s notifications and media controls. Now playing in the app and widgets still work when off.</string>
     <string name="settings_volume_keys_control_pc">Volume buttons control your PC</string>
@@ -437,7 +421,6 @@
     <string name="settings_ring_sound_custom">Plays %1$s when a PC rings this phone.</string>
     <string name="settings_ring_sound_unnamed">the sound you picked</string>
     <string name="settings_ring_sound_picker">Sound when a PC rings this phone</string>
-    <string name="action_change">Change</string>
     <string name="settings_hide_from_recents">Hide from recent apps</string>
     <string name="settings_hide_from_recents_hint">NectarLink stays off the recent apps screen, so clearing that screen can\'t close it by accident.</string>
     <string name="settings_assist_on_demand">Assist only while a PC uses the phone</string>
@@ -661,7 +644,6 @@
 
     <!-- Phone storage in File Explorer -->
     <string name="storage_all_files_title">All files access</string>
-    <string name="storage_all_files_on">On. PCs you allow can browse, open and copy this phone\'s files in File Explorer.</string>
     <string name="storage_all_files_off">Browse this phone\'s folders in File Explorer on your PC. Needs All files access, or pick specific folders below.</string>
     <string name="storage_saf_title">Selected folders only</string>
     <string name="storage_saf_hint">Share only the folders you pick.</string>
@@ -722,13 +704,8 @@
     <string name="timeline_action_load_more">Load more</string>
     <string name="timeline_today">Today</string>
     <string name="timeline_yesterday">Yesterday</string>
-    <string name="timeline_retention_30d">30d</string>
-    <string name="timeline_retention_90d">90d</string>
-    <string name="timeline_retention_1y">1y</string>
-    <string name="timeline_retention_all">All</string>
 
     <!-- Data & storage -->
-    <string name="settings_data_storage_title">Data &amp; storage</string>
     <string name="data_action_clear">Clear</string>
     <string name="data_notifications_title">Notification history</string>
     <string name="data_notifications_subtitle">Mirrored live to paired PCs · not stored on this phone (PCs keep dismissed notifications for up to 24 hours / 300 items)</string>
@@ -1567,8 +1544,6 @@
     <string name="home_section_transfer">Quick Transfer &amp; Clipboard</string>
     <string name="home_section_system">System &amp; Power</string>
     <string name="home_section_sound">Sound &amp; Media</string>
-    <string name="settings_category_devices">Devices</string>
-    <string name="settings_category_features">Features &amp; Data</string>
     <string name="settings_theme_artwork_color">Media artwork color</string>
     <string name="settings_usb_only_title">USB only</string>
     <string name="settings_usb_only_body">Connect to PCs only through a USB cable: no Wi-Fi, mobile data or local discovery</string>
@@ -1576,7 +1551,6 @@
     <string name="settings_mobile_data_body">Stay connected over LTE/5G or relay when away from Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth when there\'s no network</string>
     <string name="settings_bluetooth_link_body">A PC paired with this phone in Bluetooth settings stays connected without Wi-Fi or data, for notifications, texts, calls and the clipboard</string>
-    <string name="settings_background_clipboard_title">Background clipboard access</string>
     <string name="settings_guide_card_body">Browse every feature, check live requirements, or jump straight to its controls.</string>
     <string name="settings_walkthrough_body">Reopen the setup guide for permissions, pairing, and power levels.</string>
     <string name="desk_customize">Customize</string>
@@ -1635,8 +1609,6 @@
     <string name="queue_kind_camera_request">Camera request</string>
 
     <string name="settings_theme_artwork_body">Sync app &amp; glass colors with playing media artwork</string>
-    <string name="settings_wireless_debugging_active">Elevated is on · clipboard syncs automatically</string>
-    <string name="settings_wireless_debugging_hint">Set up Elevated (Wireless debugging, Shizuku or root) so clipboard can sync in the background, or use Send clipboard in the notification</string>
 
     <!-- Pause for banking apps -->
     <string name="banking_title">Pause for banking apps</string>
@@ -1675,7 +1647,6 @@
     <string name="device_name_in_profile">%1$s (%2$s)</string>
     <string name="profile_work">Work</string>
     <string name="profile_other">Second profile</string>
-    <string name="relay_settings_title">Iroh relay servers</string>
     <string name="relay_waiting">Waiting for the connection service…</string>
     <string name="relay_away_hint">Turn on Connect over mobile data to use your enabled relays.</string>
     <string name="relay_selection_hint">The switches control which servers iroh can select as a home relay for this device.</string>
@@ -1696,7 +1667,6 @@
     <string name="relay_unreachable">Unreachable</string>
     <string name="relay_address">Custom relay address</string>
     <string name="relay_add">Add relay</string>
-    <string name="relay_enable">Enable %1$s</string>
     <string name="relay_invalid_address">Enter an HTTP or HTTPS relay address without credentials, a path or a query.</string>
     <string name="relay_duplicate">This relay is already in the list.</string>
     <string name="relay_limit">The list can hold up to 16 custom relays.</string>
@@ -1887,7 +1857,6 @@
     <string name="peer_control">Control</string>
     <string name="remote_unsupported_device_text">Turn on Elevated on %1$s to control it from this phone.</string>
     <string name="settings_own_name">This phone\'s name</string>
-    <string name="settings_own_name_change">Change</string>
     <string name="settings_own_name_hint">How this phone shows on your PCs. Leave it empty to use %1$s.</string>
     <string name="action_chat">Chat</string>
     <string name="channel_chat">Chat</string>
@@ -2110,4 +2079,125 @@
     <string name="report_failed_play">The report couldn\'t be sent. Try again in a while.</string>
     <string name="elevated_steps_play">1. Turn on Developer options: in Settings › About phone, tap Build number 7 times.\n2. In Developer options, turn on Wireless debugging (on Wi-Fi), open it and tap Pair device with pairing code.\n3. Type the 6-digit code into NectarLink\'s notification, without closing the code.</string>
     <string name="report_copied_play">The report is copied.</string>
+    <string name="settings_section_power">Power and permissions</string>
+    <string name="settings_section_calls">Calls and messages</string>
+    <string name="settings_section_files">Files and photos</string>
+    <string name="settings_section_screen">Screen and control</string>
+    <string name="settings_section_sound">Sound and media</string>
+    <string name="settings_section_connection">Connection</string>
+    <string name="settings_section_battery">Battery and background</string>
+    <string name="settings_section_storage">Storage and privacy</string>
+    <string name="settings_section_help">Help and about</string>
+    <string name="settings_group_devices">Your devices</string>
+    <string name="settings_group_phone">This phone</string>
+    <string name="settings_group_app">App</string>
+    <string name="settings_pair_device">Pair a device</string>
+    <string name="settings_no_devices_title">No devices paired yet</string>
+    <string name="settings_no_devices_body">Pair your PC to see this phone\'s notifications, texts and files there.</string>
+    <string name="settings_needs_none">%1$s on this phone. Everything\'s allowed.</string>
+    <string name="needs_notifications_title">Notifications won\'t reach your PC</string>
+    <string name="needs_notifications_body">Notification access is off</string>
+    <string name="needs_background_title">Android is pausing NectarLink</string>
+    <string name="needs_background_body">Your PCs can\'t reach it in the background</string>
+    <string name="needs_elevated_title">Elevated stopped</string>
+    <string name="needs_elevated_body">It needs starting again</string>
+    <string name="needs_sms_title">Texts don\'t reach your PC</string>
+    <string name="needs_sms_body">The SMS permission is off</string>
+    <string name="needs_calls_title">Calls don\'t show on your PC</string>
+    <string name="needs_calls_body">The phone permission is off</string>
+    <string name="needs_contacts_title">Your PC shows numbers, not names</string>
+    <string name="needs_contacts_body">The contacts permission is off</string>
+    <string name="needs_photos_title">Photos don\'t show on your PC</string>
+    <string name="needs_photos_body">The photos and videos permission is off</string>
+    <string name="settings_power_level">Power level</string>
+    <string name="settings_power_always_on">Always on</string>
+    <string name="settings_state_off">Off</string>
+    <string name="settings_sum_on">On</string>
+    <string name="settings_elevated_state_none">Not set up</string>
+    <string name="settings_elevated_state_waiting">Waiting</string>
+    <string name="settings_elevated_state_starting">Starting</string>
+    <string name="settings_elevated_state_stopped">Stopped</string>
+    <string name="settings_elevated_by_system">On through this phone\'s system add-on.</string>
+    <string name="settings_android_permissions">Android permissions</string>
+    <string name="settings_perm_overlay">Display over other apps</string>
+    <string name="settings_allowed">Allowed</string>
+    <string name="settings_none">None</string>
+    <string name="banking_row_hint">Turns debugging and Assist off while they\'re open.</string>
+    <string name="settings_needs_elevated">Needs Elevated</string>
+    <string name="settings_needs_assist">Needs Assist</string>
+    <string name="settings_needs_photos">Needs Photos</string>
+    <string name="settings_background_sync">Background sync</string>
+    <string name="settings_background_sync_on">What you copy goes to your PCs by itself.</string>
+    <string name="settings_background_sync_off">Without it, send from the notification or the Home card.</string>
+    <string name="settings_background_sync_with_elevated">On with Elevated</string>
+    <string name="settings_in_storage">In Storage and privacy</string>
+    <string name="settings_xref_away">Hide while you\'re away</string>
+    <string name="settings_xref_clipboard">Share and accept</string>
+    <string name="settings_xref_files">Browse this phone from it</string>
+    <string name="settings_xref_screen">Screen sharing and control</string>
+    <string name="settings_group_received">Received from your PCs</string>
+    <string name="settings_group_nearby">Nearby</string>
+    <string name="settings_group_pc_screen">Your PC\'s screen on this phone</string>
+    <string name="settings_group_phone_from_pc">This phone from your PC</string>
+    <string name="settings_group_ways">Ways to connect</string>
+    <string name="settings_group_looking">Looking for your PCs</string>
+    <string name="settings_group_charging">Charging</string>
+    <string name="settings_group_history">History</string>
+    <string name="settings_group_caches">Caches</string>
+    <string name="settings_group_privacy">Privacy</string>
+    <string name="settings_group_updates">Updates</string>
+    <string name="settings_keep_30_days">30 days</string>
+    <string name="settings_keep_90_days">90 days</string>
+    <string name="settings_keep_1_year">1 year</string>
+    <string name="settings_keep_always">Always</string>
+    <string name="settings_color_swatches">Color</string>
+    <string name="settings_relay_servers">Relay servers</string>
+    <string name="settings_relay_hint">For mobile data, when you\'re away from Wi-Fi.</string>
+    <string name="settings_away_page_title">When you\'re away</string>
+    <string name="settings_away_intro">For %1$s. The phone decides when you\'re near and keeps these limits.</string>
+    <string name="settings_device_intro">What %1$s may do on this phone.</string>
+    <string name="settings_device_files">Files</string>
+    <string name="settings_device_mic_camera">Microphone and camera</string>
+    <string name="settings_device_clipboard_links">Clipboard and links</string>
+    <string name="settings_device_unlock">Unlock</string>
+    <string name="settings_unpair_hint">Forget %1$s on this phone.</string>
+    <string name="settings_quit_hint">Stops it until you open it again.</string>
+    <string name="settings_updates_from_play">Updates come from Google Play.</string>
+    <string name="settings_updates_from_fdroid">Updates come from F-Droid.</string>
+    <string name="settings_search_try">Try \"fingerprint\", \"battery\", \"dark\" or a device\'s name.</string>
+    <string name="settings_search_clear">Clear search</string>
+    <string name="settings_sum_all_allowed">All allowed</string>
+    <string name="settings_sum_calls_allowed">Calls, contacts and texts allowed</string>
+    <string name="settings_sum_clip_background">Syncs in the background</string>
+    <string name="settings_sum_clip_by_hand">Sends by hand · Background needs Elevated</string>
+    <string name="settings_sum_localsend_on">LocalSend on</string>
+    <string name="settings_sum_received_downloads">Received files in Downloads</string>
+    <string name="settings_sum_received_in">Received files in %1$s</string>
+    <string name="settings_sum_touchpad">Touchpad %1$.1f×</string>
+    <string name="settings_sum_pc_media">PC media in notifications</string>
+    <string name="settings_sum_buffer">%1$s buffer</string>
+    <string name="settings_sum_wifi">Wi-Fi</string>
+    <string name="settings_sum_wifi_and_data">Wi-Fi and mobile data</string>
+    <string name="settings_sum_bluetooth">Bluetooth</string>
+    <string name="settings_sum_runs_in_background">Runs in the background</string>
+    <string name="settings_sum_only_while_open">Connects only while open</string>
+    <string name="settings_sum_unplug_at">Unplug at %1$d%%</string>
+    <string name="settings_sum_timeline">Timeline %1$s</string>
+    <string name="settings_sum_daily_count">Daily count on</string>
+    <plurals name="settings_needs_you">
+        <item quantity="one">%1$d thing needs you</item>
+        <item quantity="other">%1$d things need you</item>
+    </plurals>
+    <plurals name="settings_needs_more">
+        <item quantity="one">And %1$d more</item>
+        <item quantity="other">And %1$d more</item>
+    </plurals>
+    <plurals name="settings_sum_off">
+        <item quantity="one">%1$d off</item>
+        <item quantity="other">%1$d off</item>
+    </plurals>
+    <plurals name="settings_limits_on">
+        <item quantity="one">%1$d on</item>
+        <item quantity="other">%1$d on</item>
+    </plurals>
 </resources>
