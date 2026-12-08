@@ -181,4 +181,125 @@ class LocalLinksTest {
             ),
         )
     }
+
+    @Test
+    fun localNetworkHotspotOnAndroid15PlusStillBindsMdnsOnHotspot() {
+        val networks = listOf(
+            LocalLinks.SystemNetwork(iface = "rmnet1", ipv4 = listOf("10.140.218.149")),
+            LocalLinks.SystemNetwork(iface = "tun0", local = true, ipv4 = listOf("100.90.88.115")),
+            LocalLinks.SystemNetwork(
+                iface = "wlan1",
+                localOnly = true,
+                wifi = true,
+                local = true,
+                lan = true,
+                ipv4 = listOf("10.93.157.144"),
+            ),
+        )
+        val interfaces = listOf(
+            loopback,
+            nic("rmnet1", "10.140.218.149"),
+            nic("tun0", "100.90.88.115"),
+            nic("wlan1", "10.93.157.144"),
+        )
+
+        val links = LocalLinks.classify(networks, interfaces)
+        assertEquals(
+            LocalLinks(local = true, mdnsAddresses = listOf("10.93.157.144"), wifi = false),
+            links,
+        )
+    }
+
+    @Test
+    fun localNetworkHotspotWithoutVpnCountsAsLocalAndIsNotJoinedWifi() {
+        val networks = listOf(
+            LocalLinks.SystemNetwork(iface = "rmnet1", ipv4 = listOf("10.140.218.149")),
+            LocalLinks.SystemNetwork(
+                iface = "wlan1",
+                localOnly = true,
+                wifi = true,
+                local = true,
+                lan = true,
+                ipv4 = listOf("10.93.157.144"),
+            ),
+        )
+        val interfaces = listOf(loopback, nic("rmnet1", "10.140.218.149"), nic("wlan1", "10.93.157.144"))
+
+        val links = LocalLinks.classify(networks, interfaces)
+        assertEquals(
+            LocalLinks(local = true, mdnsAddresses = listOf("10.93.157.144"), wifi = false),
+            links,
+        )
+    }
+
+    @Test
+    fun localNetworkHotspotAlongsideJoinedWifiBindsMdnsOnBoth() {
+        val networks = listOf(
+            LocalLinks.SystemNetwork(
+                iface = "wlan0",
+                wifi = true,
+                local = true,
+                lan = true,
+                ipv4 = listOf("192.168.1.20"),
+            ),
+            LocalLinks.SystemNetwork(
+                iface = "wlan1",
+                localOnly = true,
+                wifi = true,
+                local = true,
+                lan = true,
+                ipv4 = listOf("10.93.157.144"),
+            ),
+        )
+        val interfaces = listOf(loopback, nic("wlan0", "192.168.1.20"), nic("wlan1", "10.93.157.144"))
+
+        val links = LocalLinks.classify(networks, interfaces)
+        assertEquals(
+            LocalLinks(local = true, mdnsAddresses = listOf("10.93.157.144", "192.168.1.20"), wifi = true),
+            links,
+        )
+    }
+
+    @Test
+    fun localNetworkWifiDirectDoesNotCountAsHotspotOrJoinedWifi() {
+        val networks = listOf(
+            LocalLinks.SystemNetwork(iface = "rmnet1", ipv4 = listOf("10.140.218.149")),
+            LocalLinks.SystemNetwork(
+                iface = "p2p-wlan0-0",
+                localOnly = true,
+                wifi = true,
+                local = true,
+                lan = true,
+                ipv4 = listOf("192.168.49.1"),
+            ),
+        )
+        val interfaces = listOf(loopback, nic("rmnet1", "10.140.218.149"), nic("p2p-wlan0-0", "192.168.49.1"))
+
+        val links = LocalLinks.classify(networks, interfaces)
+        assertEquals(
+            LocalLinks(local = false, mdnsAddresses = emptyList(), wifi = false),
+            links,
+        )
+    }
+
+    @Test
+    fun localNetworkUsbAndCustomTetheredInterfacesStillBindMdns() {
+        val networks = listOf(
+            LocalLinks.SystemNetwork(iface = "rmnet1", ipv4 = listOf("10.140.218.149")),
+            LocalLinks.SystemNetwork(iface = "ncm0", localOnly = true, local = true, lan = true, ipv4 = listOf("192.168.71.1")),
+            LocalLinks.SystemNetwork(iface = "vendor_ap7", localOnly = true, wifi = true, local = true, lan = true, ipv4 = listOf("172.20.10.1")),
+        )
+        val interfaces = listOf(
+            loopback,
+            nic("rmnet1", "10.140.218.149"),
+            nic("ncm0", "192.168.71.1"),
+            nic("vendor_ap7", "172.20.10.1"),
+        )
+
+        val links = LocalLinks.classify(networks, interfaces, tethered = setOf("vendor_ap7"))
+        assertEquals(
+            LocalLinks(local = true, mdnsAddresses = listOf("172.20.10.1", "192.168.71.1"), wifi = false),
+            links,
+        )
+    }
 }
