@@ -406,6 +406,7 @@ pub fn secure_random(buf: &mut [u8]) -> bool {
 /// next call through the cached factory read freed memory and the app
 /// crashed (#1099, `Radio::GetRadiosAsync` under the Deck's live state).
 /// Held for the whole run, the apartment never ends under a cached factory.
+#[allow(unsafe_code)]
 pub fn keep_mta() {
     use windows::Win32::System::Com::CoIncrementMTAUsage;
     static KEPT: std::sync::OnceLock<bool> = std::sync::OnceLock::new();

@@ -4,6 +4,8 @@
 //! memory Windows has left to give. Counts and sizes only, so a report tells
 //! a leak in the app from a PC short of memory.
 
+#![allow(unsafe_code)]
+
 use windows::Win32::{
     Foundation::CloseHandle,
     System::{
