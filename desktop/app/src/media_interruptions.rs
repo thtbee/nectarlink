@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Serializes temporary PC media changes for phone calls and notification sounds.
+//! What PC media does for a moment while a phone call or a phone's
+//! notification sound goes on (#1090): paused, or this PC's volume lowered,
+//! and put back afterwards. One worker thread does every pause, lowering and
+//! putting back in order, so a notification sound never undoes what a call
+//! did, and a call takes over from a notification that was still going.
 
 use std::{
     sync::{
@@ -12,7 +16,9 @@ use std::{
 
 use crate::{call_volume, platform::media_sessions, settings::CallMedia};
 
+/// How long after the last notification sound the media comes back.
 const SOUND_WINDOW: Duration = Duration::from_millis(1500);
+/// Media during notification sounds: a [`CallMedia`], by its place in `CallMedia::ALL`.
 static NOTIFICATION_MEDIA: AtomicU8 = AtomicU8::new(CallMedia::Nothing as u8);
 static WORKER: OnceLock<Option<Sender<Event>>> = OnceLock::new();
 
@@ -25,12 +31,17 @@ enum Event {
     Close(Sender<()>),
 }
 
+/// The setting changed (or was read at start).
 pub fn set_notification_media(value: &str) {
     NOTIFICATION_MEDIA.store(CallMedia::parse_or(value, CallMedia::Nothing) as u8, Ordering::Relaxed);
 }
 
+/// A phone notification arrived; `sounded` when it made a sound on the phone.
 pub fn notification(sounded: bool) {
-    let media = CallMedia::ALL[usize::from(NOTIFICATION_MEDIA.load(Ordering::Relaxed))];
+    let media = CallMedia::ALL
+        .get(usize::from(NOTIFICATION_MEDIA.load(Ordering::Relaxed)))
+        .copied()
+        .unwrap_or(CallMedia::Nothing);
     if let Some(media) = notification_mode(sounded, media) {
         send(Event::Notification(media));
     }
@@ -40,22 +51,27 @@ fn notification_mode(sounded: bool, media: CallMedia) -> Option<CallMedia> {
     (sounded && media != CallMedia::Nothing).then_some(media)
 }
 
+/// A call rings or goes on; `media` is what to do now, if anything.
 pub fn call_ongoing(media: Option<CallMedia>) {
     send(Event::CallOngoing(media));
 }
 
+/// No call rings or goes on any more: what the calls did is undone.
 pub fn calls_ended() {
     send(Event::CallsEnded);
 }
 
+/// The call's sound moved to this PC: a lowered volume comes back and the media pauses instead.
 pub fn call_sound_here() {
     send(Event::CallSoundHere);
 }
 
+/// An automation pauses PC media for good: nothing plays it again.
 pub fn pause_for_automation() {
     send(Event::AutomationPause);
 }
 
+/// NectarLink is quitting: returns once a notification's change is undone.
 pub fn close() {
     if let Some(worker) = WORKER.get_or_init(|| None) {
         let (done, wait) = mpsc::channel();
@@ -140,6 +156,13 @@ impl Interruptions {
         }
     }
 
+    /// NectarLink is quitting: a notification's pause or lowering is undone,
+    /// but media a call paused stays paused while the call goes on, as before
+    /// this worker. `call_volume::close` puts a lowered volume back after this.
+    fn at_close(&self) -> Effects {
+        Effects { paused: self.call.is_some_and(|c| c.paused), lowered: false }
+    }
+
     fn expire(&mut self, now: Instant) {
         if self.notification.is_some_and(|(_, until)| now >= until) {
             self.notification = None;
@@ -179,13 +202,13 @@ fn run(receiver: Receiver<Event>) {
                 continue;
             }
             Ok(Event::Close(done)) => {
-                Effects::default().apply(before);
+                state.at_close().apply(before);
                 let _ = done.send(());
                 break;
             }
             Err(RecvTimeoutError::Timeout) => state.expire(now),
             Err(RecvTimeoutError::Disconnected) => {
-                Effects::default().apply(before);
+                state.at_close().apply(before);
                 break;
             }
         }
@@ -235,6 +258,21 @@ mod tests {
         assert!(state.notification.is_none());
         state.call = None;
         assert_eq!(state.effects(), Effects::default());
+    }
+
+    #[test]
+    fn quitting_undoes_a_notification_but_not_a_call_pause() {
+        let now = Instant::now();
+        let mut state = Interruptions::default();
+        state.notification(CallMedia::Pause, now);
+        assert_eq!(state.at_close(), Effects::default());
+
+        state.call_ongoing(Some(CallMedia::Pause));
+        assert_eq!(state.at_close(), Effects { paused: true, lowered: false });
+
+        let mut lowered = Interruptions::default();
+        lowered.call_ongoing(Some(CallMedia::Lower));
+        assert_eq!(lowered.at_close(), Effects::default());
     }
 
     #[test]
