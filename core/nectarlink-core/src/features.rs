@@ -1304,6 +1304,13 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[desktop("deck.actions", UPDATE)],
         partial: None,
     },
+    // A phone's stylus drawing on the PC's screen it is viewing.
+    FeatureDef {
+        id: "input.pen",
+        group: FeatureGroup::Input,
+        requires: &[desktop("mirror.pen", UPDATE)],
+        partial: None,
+    },
     // Away
     FeatureDef {
         id: "remote.pc_files",

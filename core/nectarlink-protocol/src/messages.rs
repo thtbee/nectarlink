@@ -1717,6 +1717,10 @@ pub mod mirror {
     pub const TOUCH_MULTI: &str = "mirror.touch.multi";
     /// The highest finger a `mirror.input` touch may name (ten in all).
     pub const MAX_POINTER: u8 = 9;
+    /// Offered by PCs that take the stylus of a phone viewing their screen
+    /// as a pen tablet: pressure, tilt, hover, side buttons and eraser, in
+    /// pen datagrams (`crate::pen`, docs/protocol/mirror.md §4.2).
+    pub const PEN: &str = "mirror.pen";
     /// The session of the phone's own screen; app windows have others.
     pub const SCREEN: u32 = 0;
     /// Apps in a `mirror.apps` answer, at most.

@@ -1425,6 +1425,70 @@ impl From<core::MirrorInput> for MirrorInputEvent {
     }
 }
 
+/// Where a pen is (docs/protocol/mirror.md §4.2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PenContact {
+    /// Out of the screen's range.
+    Away,
+    /// Over the screen, not touching it.
+    Hover,
+    /// The tip is on the screen.
+    Touch,
+}
+
+/// Which end of the pen is at the screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PenTool {
+    Pen,
+    Eraser,
+}
+
+/// A stylus at one moment, for a PC that takes it as its pen tablet
+/// (`mirror.pen`, docs/protocol/mirror.md §4.2).
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
+pub struct PenSample {
+    /// Where the tip is, as fractions of the PC's screen shown (0 to 1).
+    pub x: f32,
+    pub y: f32,
+    pub contact: PenContact,
+    pub tool: PenTool,
+    /// How hard the tip presses, 0 to 1; 0 unless it touches.
+    pub pressure: f32,
+    /// How far the pen leans, in degrees from upright (-90 to 90): positive
+    /// when its top leans to the right, and towards the user.
+    pub tilt_x: f32,
+    pub tilt_y: f32,
+    /// Side buttons held: 1 the one nearest the tip, 2 the other.
+    pub buttons: u8,
+    /// When the phone measured it, in microseconds of a steady clock (on
+    /// Android, `MotionEvent`'s event time): the PC plays strokes back at
+    /// this pace, whatever the network does to it.
+    pub time_us: u64,
+}
+
+impl From<PenSample> for core::PenSample {
+    fn from(sample: PenSample) -> Self {
+        core::PenSample {
+            x: sample.x,
+            y: sample.y,
+            contact: match sample.contact {
+                PenContact::Away => core::PenContact::Away,
+                PenContact::Hover => core::PenContact::Hover,
+                PenContact::Touch => core::PenContact::Touch,
+            },
+            tool: match sample.tool {
+                PenTool::Pen => core::PenTool::Pen,
+                PenTool::Eraser => core::PenTool::Eraser,
+            },
+            pressure: sample.pressure,
+            tilt_x: sample.tilt_x,
+            tilt_y: sample.tilt_y,
+            time_us: sample.time_us,
+            buttons: sample.buttons,
+        }
+    }
+}
+
 impl From<MirrorInputEvent> for core::MirrorInput {
     fn from(input: MirrorInputEvent) -> Self {
         match input {
@@ -5824,6 +5888,16 @@ impl NectarlinkNode {
         let node = self.node.clone();
         let input: core::MirrorInput = input.into();
         self.run(async move { Ok(node.mirror_input(id, core::MIRROR_SCREEN, input).await?) }).await
+    }
+
+    /// Sends this phone's stylus to a paired PC whose screen it views, as
+    /// that PC's pen tablet (`mirror.pen`): `samples` oldest first. Returns
+    /// without waiting for the network, so the app can call it for every pen
+    /// event as it comes, in order. `Unsupported` for a PC without `mirror.pen`.
+    pub fn send_pc_mirror_pen(&self, pc_id: String, samples: Vec<PenSample>) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let samples: Vec<core::PenSample> = samples.into_iter().map(Into::into).collect();
+        Ok(self.node.mirror_pen(id, &samples)?)
     }
 
     /// Preferred webcam codecs accepted by the connected PC, with H.264 as fallback.

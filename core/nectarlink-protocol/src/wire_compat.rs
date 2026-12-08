@@ -680,7 +680,11 @@ macro_rules! message_types {
 /// `every_wire_type_in_the_crate_is_listed` test compares this list with the
 /// source, so a new type can't be left out.
 fn registry() -> Vec<(&'static str, Check, Typed)> {
-    use crate::{DeviceId, messages::*};
+    use crate::{
+        DeviceId,
+        messages::*,
+        pen::{PenContact, PenReport, PenSample, PenTool},
+    };
 
     message_types![
         DeviceId, ErrorCode,
@@ -695,7 +699,8 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         MirrorNotice, MirrorDisplay, MirrorDisplays, MirrorWindow, MirrorWindows, MirrorResize, PhoneApp,
         AppUninstall, AppManage, AppsQuery, PhoneApps,
         MirrorInput => mirror_inputs,
-        TouchAction, PointerEdge, PointerEnter, PointerScreen, PointerMove, PointerAt, MirrorConfig,
+        TouchAction, PointerEdge, PointerEnter, PointerScreen, PointerMove, PointerAt, PenContact, PenTool,
+        PenSample, PenReport, MirrorConfig,
         MirrorAudioConfig, ElevatedUsbStart, ElevatedUsbReady, WebcamStart, WebcamConfig, CameraCaptureMode,
         CameraCaptureRequest, CameraCaptureOk, CameraCaptureCancel, CameraCaptureResultMeta, SmsThread, SmsPart,
         SmsMessage, SmsThreadsGet, SmsThreads, SmsMessagesGet, SmsMessages, SmsAttachment, SmsSend, SmsPartGet,

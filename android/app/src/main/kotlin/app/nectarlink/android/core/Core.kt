@@ -3767,6 +3767,28 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
+    @Volatile private var penFailureLogged = false
+
+    /**
+     * Sends stylus [samples] to a PC that offers `mirror.pen`, at once on the
+     * calling thread: it only hands a datagram to the connection, so it never
+     * waits, and skipping the remote-op queue keeps the pen's latency low. A
+     * failure (PC gone, pen refused) is logged once; the PC lifts the pen when
+     * it stops hearing from it.
+     */
+    fun sendPcMirrorPen(id: String, samples: List<app.nectarlink.core.PenSample>) {
+        if (samples.isEmpty()) return
+        val node = node ?: return
+        runCatching { node.sendPcMirrorPen(id, samples) }
+            .onSuccess { penFailureLogged = false }
+            .onFailure {
+                if (!penFailureLogged) {
+                    penFailureLogged = true
+                    android.util.Log.w("Nectarlink", "pen input not sent", it)
+                }
+            }
+    }
+
     private fun remoteCommand(onStatus: ((RemoteAccess) -> Unit)?, block: suspend (NectarlinkNode) -> Unit) {
         enqueueRemoteOp { node ->
             try {
