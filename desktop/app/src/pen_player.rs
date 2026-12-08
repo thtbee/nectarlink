@@ -179,6 +179,7 @@ impl<T: Tablet> Pen<T> {
     /// Lifts the pen now and drops what waits, rather than once the phone is
     /// lost: by the thread if one plays, else there's no pen near to lift.
     /// Returns whether the thread has to be woken.
+    #[cfg(any(windows, test))]
     fn lift_now(&mut self) -> bool {
         self.playout.clear();
         if !self.playing {
@@ -378,6 +379,7 @@ pub fn follow(samples: &[PenSample]) {
 /// Lifts the pen and takes it out of range at once, dropping the samples
 /// waiting: the system won't take the pen for now (Windows' secure desktop),
 /// and it must not stay pressed until the phone counts as lost.
+#[cfg(windows)]
 pub fn take_away() {
     let wake = pen().lift_now();
     if wake {

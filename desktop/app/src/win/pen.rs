@@ -10,6 +10,8 @@
 //! Windows has one pen button, the barrel, so either of the phone's buttons
 //! presses it.
 
+#![allow(unsafe_code)]
+
 use std::{io, time::Instant};
 
 use nectarlink_core::{PenContact, PenSample, PenTool};
