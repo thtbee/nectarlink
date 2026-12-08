@@ -428,6 +428,10 @@ internal fun NeedsLine(needs: Needs, modifier: Modifier = Modifier) {
     }
 }
 
+/** Graphite's warning ink on paper and on slate (themes.graphite in docs/design/tokens.json). */
+private val GRAPHITE_PAPER_WARNING = Color(0xFF705516)
+private val GRAPHITE_SLATE_WARNING = Color(0xFFE2C47A)
+
 /**
  * The look's warning colour from the design tokens (amber, never green or a glow). The
  * glyph and the words carry the meaning; the colour only adds to it.
@@ -436,7 +440,7 @@ internal fun NeedsLine(needs: Needs, modifier: Modifier = Modifier) {
 internal fun warnColor(): Color {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     return when {
-        LocalGraphiteTheme.current -> if (dark) Tokens.graphiteSlateWarning else Tokens.graphitePaperWarning
+        LocalGraphiteTheme.current -> if (dark) GRAPHITE_SLATE_WARNING else GRAPHITE_PAPER_WARNING
         LocalHiveTheme.current -> if (dark) Tokens.hiveCombWarning else Tokens.hiveWaxWarning
         else -> if (dark) Tokens.warningDark else Tokens.warningLight
     }

@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -87,27 +88,33 @@ internal fun SettingsTopBar(
             } else {
                 Spacer(Modifier.size(12.dp))
             }
-            Box(Modifier.weight(1f).padding(start = 4.dp, end = 8.dp)) {
-                AnimatedVisibility(
-                    visible = titleShown,
-                    enter = if (reduced) fadeIn(tween(120)) else fadeIn(tween(200)) + slideInVertically(tween(200)) { it / 4 },
-                    exit = if (reduced) fadeOut(tween(120)) else fadeOut(tween(160)) + slideOutVertically(tween(160)) { it / 4 },
-                ) {
-                    Text(
-                        title,
-                        style = barTitleStyle(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                }
-            }
+            BarTitle(title, titleShown, reduced, Modifier.weight(1f).padding(start = 4.dp, end = 8.dp))
             actions()
         }
         if (lifted) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         } else {
             Spacer(Modifier.height(1.dp))
+        }
+    }
+}
+
+/** The bar's title, fading in once a page's own big header has scrolled away. */
+@Composable
+private fun BarTitle(title: String, shown: Boolean, reduced: Boolean, modifier: Modifier) {
+    Box(modifier) {
+        AnimatedVisibility(
+            visible = shown,
+            enter = if (reduced) fadeIn(tween(120)) else fadeIn(tween(200)) + slideInVertically(tween(200)) { it / 4 },
+            exit = if (reduced) fadeOut(tween(120)) else fadeOut(tween(160)) + slideOutVertically(tween(160)) { it / 4 },
+        ) {
+            Text(
+                title,
+                style = barTitleStyle(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
+            )
         }
     }
 }
