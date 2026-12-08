@@ -169,6 +169,52 @@ QtObject {
         togglesRevision++
     }
     function peerPermissions(device) { return JSON.stringify(peerPermissionsFor[device] || {}) }
+    // The section chips as section_status.rs works them out, from the
+    // feature states, switches and permissions above.
+    function sectionStatuses(devicesJson, rowsJson) {
+        const devices = JSON.parse(devicesJson || "[]")
+        const sections = JSON.parse(rowsJson || "{}")
+        // "ask", "other" or "limit"; "" for nothing in the way.
+        const blockOf = (device, feature) => {
+            const f = featureState(device, feature)
+            if (f.state === "partial") return "limit"
+            if (f.state === "unsupported") return "other"
+            if (f.state !== "locked") return ""
+            if (f.action === "grantPermission" || f.action === "allowOnPhone") return "ask"
+            if (f.action === "raisePower" || f.action === "updateApp" || f.action === "enablePath") return "other"
+            return ""
+        }
+        const out = {}
+        for (const section in sections) {
+            let need = false
+            let limited = false
+            for (const dev of devices) {
+                for (const row of sections[section]) {
+                    if (!row.toggle || (row.kinds || []).indexOf(dev.role) < 0) continue
+                    let block = ""
+                    for (const feature of (dev.role === "pc" ? row.pcFeature : row.feature) || []) {
+                        const b = blockOf(dev.id, feature)
+                        if (b === "ask" || b === "other") { block = b; break }
+                        if (b === "limit" && block === "") block = b
+                    }
+                    if (block === "" || !deviceToggles(dev.id).some((t) => t.name === row.toggle && t.on)) continue
+                    if (block === "ask") need = true
+                    else if (block === "limit") limited = true
+                }
+            }
+            out[section] = need ? "need" : limited ? "limited" : ""
+        }
+        return out
+    }
+    function missingPermissions(devicesJson) {
+        let n = 0
+        for (const dev of JSON.parse(devicesJson || "[]")) {
+            if (dev.role === "pc") continue
+            const perms = (peerPermissionsFor[dev.id] || {}).permissions || []
+            n += perms.filter((p) => !p.allowed).length
+        }
+        return n
+    }
     function askPeer(device, what) { asks = asks.concat([device + "|" + what]) }
     function openPhoneStorage(device) {}
     function unlockNeedsProgramFiles() { return false }

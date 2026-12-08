@@ -96,6 +96,7 @@ mod remote;
 mod report_requests;
 mod ring_sound;
 mod search;
+mod section_status;
 mod send_to;
 mod settings;
 mod setup;

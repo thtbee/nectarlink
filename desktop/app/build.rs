@@ -138,6 +138,8 @@ const QML: &[&str] = &[
     "qml/components/SettingsLogic.qml",
     "qml/components/SettingsNav.qml",
     "qml/components/SettingsSection.qml",
+    "qml/components/SettingsBody.qml",
+    "qml/components/OnDemand.qml",
     "qml/components/StatusChip.qml",
     "qml/components/UnlockExtra.qml",
     "qml/pages/AppsPage.qml",

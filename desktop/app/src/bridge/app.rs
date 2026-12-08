@@ -426,6 +426,18 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "peerPermissions"]
         fn peer_permissions(self: &AppController, device: &QString) -> QString;
+        /// Settings' section chips (#293), all at once: for each section of
+        /// `rows`, JSON `{ section: [{ toggle, kinds, feature, pcFeature }] }`,
+        /// "need" when a switch that's on can't work on one of `devices`
+        /// (JSON `[{ id, role }]`) until it grants a permission or allows it,
+        /// "limited" when one works with a limit, or "" (section_status.rs).
+        #[qinvokable]
+        fn section_statuses(self: &AppController, devices: &QString, rows: &QString)
+        -> QMap_QString_QVariant;
+        /// How many Android permissions the phones and tablets among
+        /// `devices` (JSON `[{ id, role }]`) haven't allowed this PC.
+        #[qinvokable]
+        fn missing_permissions(self: &AppController, devices: &QString) -> i32;
         /// Asks a connected device to show where its user allows `what`
         /// (`"power"`, `"permission:<id>"` or `"allow:<toggle>"`).
         #[qinvokable]
@@ -2883,6 +2895,55 @@ impl qobject::AppController {
         };
         let Ok(p) = node.peer_permissions(id) else { return QString::from("{}") };
         QString::from(&peer_permissions_json(&p).to_string())
+    }
+
+    pub fn section_statuses(&self, devices: &QString, rows: &QString) -> QMap<QMapPair_QString_QVariant> {
+        use crate::section_status;
+        use std::collections::HashMap;
+        let devices = section_status::parse_devices(&String::from(devices));
+        let rows = section_status::parse_rows(&String::from(rows));
+        let ids: HashMap<String, DeviceId> =
+            devices.iter().filter_map(|d| Some((d.id.clone(), d.id.parse::<DeviceId>().ok()?))).collect();
+        // The matrices copied out once, so the switches are read without the hub held.
+        let matrices: HashMap<DeviceId, _> = core_host::host()
+            .hub
+            .read(|s| ids.values().filter_map(|id| Some((*id, s.matrices.get(id)?.clone()))).collect());
+        let node = core_host::node();
+        let mut switches: HashMap<DeviceId, Vec<(&'static str, bool)>> = HashMap::new();
+        let mut map = QMap::<QMapPair_QString_QVariant>::default();
+        for (section, rows) in &rows {
+            let status = section_status::section_status(
+                rows,
+                &devices,
+                |device, feature| matrices.get(ids.get(device)?)?.state(feature),
+                |device, toggle| {
+                    let (Some(id), Some(node)) = (ids.get(device), node.as_ref()) else { return false };
+                    // As device_toggles lists them: unlock only where it can work.
+                    if toggle == nectarlink_core::unlock::TOGGLE && why_no_unlock(node, *id).is_some() {
+                        return false;
+                    }
+                    let list =
+                        switches.entry(*id).or_insert_with(|| node.device_toggles(*id).unwrap_or_default());
+                    list.iter().any(|(name, on)| *name == toggle && *on)
+                },
+            );
+            map.insert(QString::from(section.as_str()), QVariant::from(&QString::from(status.as_str())));
+        }
+        map
+    }
+
+    pub fn missing_permissions(&self, devices: &QString) -> i32 {
+        let Some(node) = core_host::node() else { return 0 };
+        let devices = crate::section_status::parse_devices(&String::from(devices));
+        let missing = crate::section_status::missing_permissions(&devices, |device| {
+            device
+                .parse::<DeviceId>()
+                .ok()
+                .and_then(|id| node.peer_permissions(id).ok())
+                .map(|p| p.permissions.iter().map(|(_, allowed)| *allowed).collect())
+                .unwrap_or_default()
+        });
+        i32::try_from(missing).unwrap_or(i32::MAX)
     }
 
     pub fn ask_peer(&self, device: &QString, what: &QString) {

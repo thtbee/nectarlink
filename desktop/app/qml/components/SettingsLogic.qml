@@ -85,12 +85,6 @@ Item {
         try { return JSON.parse(AppController.peerPermissions(deviceId) || "{}") } catch (e) { return ({}) }
     }
 
-    function toggleOn(toggles, name) {
-        for (let i = 0; i < toggles.length; i++)
-            if (toggles[i].name === name) return Boolean(toggles[i].on)
-        return false
-    }
-
     // What stands in the way of `feature` with a device, or null when
     // nothing does (or only this PC's own switches, which are right there):
     // { kind, text, ask, blocked }. kind: "permission" or "allow" (the device
@@ -178,55 +172,63 @@ Item {
         return role === "pc" ? (row.pcFeature || "") : (row.feature || "")
     }
 
-    // A section's problem for its header (#293): "need" when something
-    // switched on can't work on some device yet (a permission or a switch
-    // that device has to allow), "limited" when something switched on
-    // works with a limit. Opt-in rows that are off, and rows held back only
-    // by the power level, show none.
-    function sectionStatus(rows) {
-        void logic.revision
-        if (!rows || rows.length === 0)
-            return ({ kind: "", text: "" })
-        let need = false
-        let limited = false
-        for (let d = 0; d < devices.length; d++) {
-            const dev = devices[d]
-            let toggles = null
-            for (let r = 0; r < rows.length; r++) {
-                const row = rows[r]
-                if (!applies(row, dev.role) || !row.toggle)
-                    continue
-                const b = blocker(dev.id, dev.name, featureFor(row, dev.role))
-                if (!b)
-                    continue
-                if (toggles === null)
-                    toggles = AppController.deviceToggles(dev.id) || []
-                if (!toggleOn(toggles, row.toggle))
-                    continue
-                if (b.kind === "permission" || b.kind === "allow")
-                    need = true
-                else if (b.kind === "partial")
-                    limited = true
-            }
+    // The devices for the Rust side, as JSON [{ id, role }].
+    readonly property string devicesJson: JSON.stringify(devices.map((d) => ({ id: d.id, role: d.role })))
+
+    // What a section's chip reads of its rows, for the Rust side: each row
+    // with a switch that applies on this OS, with its switch, the kinds of
+    // device it's for, and the features that can stand in its way on a
+    // phone or tablet and on a PC, each as a list.
+    function chipRows(rows) {
+        const list = (f) => {
+            if (!f) return []
+            if (typeof f === "string") return [f]
+            const out = []
+            for (let i = 0; i < f.length; i++) out.push(String(f[i]))
+            return out
         }
-        if (need) return ({ kind: "need", text: qsTr("Needs permission") })
-        if (limited) return ({ kind: "limited", text: qsTr("Limited") })
+        const out = []
+        for (let i = 0; i < (rows ? rows.length : 0); i++) {
+            const row = rows[i]
+            if (!row.toggle || (row.platforms !== undefined && row.platforms.indexOf(Qt.platform.os) < 0))
+                continue
+            out.push({ toggle: row.toggle, kinds: list(row.kinds), feature: list(row.feature), pcFeature: list(row.pcFeature) })
+        }
+        return out
+    }
+
+    function statusOf(kind) {
+        if (kind === "need") return ({ kind: "need", text: qsTr("Needs permission") })
+        if (kind === "limited") return ({ kind: "limited", text: qsTr("Limited") })
         return ({ kind: "", text: "" })
+    }
+
+    // Each section's problem for its header (#293), by section, from
+    // `sections`, the JSON of { section: chipRows(rows) }: "need" when
+    // something switched on can't work on some device yet (a permission or
+    // a switch that device has to allow), "limited" when something switched
+    // on works with a limit. Opt-in rows that are off, and rows held back
+    // only by the power level, show none. Worked out in Rust in one call
+    // (section_status.rs), the way blocker() reads the matrix.
+    function sectionStatuses(sections) {
+        void logic.revision
+        const kinds = AppController.sectionStatuses(devicesJson, sections) || {}
+        const out = {}
+        for (const id in kinds)
+            out[id] = statusOf(kinds[id])
+        return out
+    }
+
+    // One section's problem, from its rows.
+    function sectionStatus(rows) {
+        return sectionStatuses(JSON.stringify({ section: chipRows(rows) })).section || statusOf("")
     }
 
     // The Android permissions the paired devices haven't allowed, for the
     // Permissions header ("2 to allow").
     function missingPermissions() {
         void logic.revision
-        let n = 0
-        for (let d = 0; d < devices.length; d++) {
-            if (devices[d].role === "pc")
-                continue
-            const perms = permissionsOf(devices[d].id).permissions || []
-            for (let i = 0; i < perms.length; i++)
-                if (!perms[i].allowed) n++
-        }
-        return n
+        return AppController.missingPermissions(devicesJson)
     }
 
     function ask(deviceId, what) {
@@ -273,8 +275,13 @@ Item {
                 list.push({ id: o.deviceId, name: o.name, role: roleOf(o.kind, o.os), online: o.online,
                             proximity: o.proximity, awayControl: o.awayControl })
         }
-        devices = list
+        // Unchanged, the cards and chips that read the list aren't redone.
+        if (JSON.stringify(list) !== JSON.stringify(devices))
+            devices = list
     }
+    // The list is there for the page's first frame; the rebuilds the
+    // device list asks for as it fills in then change nothing.
+    Component.onCompleted: rebuild()
 
     Instantiator {
         id: seen
