@@ -42,16 +42,25 @@ Column {
     // Builds the rows now, if they aren't yet: a background build still
     // under way finishes at once.
     function load() {
-        forced = true
-        built = true
+        build(true)
     }
 
-    // Set once the rows are first wanted; they're kept from then on.
-    property bool built: false
-    property bool forced: false
-    readonly property bool wanted: shown || prefetch
-    onWantedChanged: if (wanted) built = true
-    Component.onCompleted: if (wanted) built = true
+    // Started from handlers, not bindings: a build in this frame runs
+    // inside the write, and a binding mustn't. Once started it's kept.
+    function build(now) {
+        if (now && bodyLoader.asynchronous)
+            bodyLoader.asynchronous = false
+        if (!bodyLoader.active)
+            bodyLoader.active = true
+    }
+    onShownChanged: if (shown) build(true)
+    onPrefetchChanged: if (prefetch) build(false)
+    Component.onCompleted: {
+        if (shown)
+            build(true)
+        else if (prefetch)
+            build(false)
+    }
 
     width: parent ? parent.width : 0
     visible: onePage || shown
@@ -101,8 +110,8 @@ Column {
         id: bodyLoader
         visible: section.shown
         width: parent.width
-        active: section.built || section.wanted
-        asynchronous: !section.shown && !section.forced
+        active: false
+        asynchronous: true
         sourceComponent: section.body
     }
 
