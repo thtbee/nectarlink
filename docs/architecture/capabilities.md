@@ -159,7 +159,7 @@ clipboard changes it made itself, so nothing bounces back.
 `PERMISSION_CAPS` names, for each Android permission the features use, the
 phone capabilities it unlocks. `phone_permissions(caps)` reads from what a
 phone announces whether it has each one (any of its capabilities announced),
-so a PC can list what a phone hasn't allowed (Settings › Permissions) without
+so a PC can list what a phone hasn't allowed (Settings › Power and permissions) without
 a message of its own. A core test keeps the list in step with `FEATURES`.
 
 ## Per-device toggles

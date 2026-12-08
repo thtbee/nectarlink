@@ -59,8 +59,9 @@ class ElevatedConsentTest {
     /** Try again, shown while Elevated waits to start, goes through the disclosure too. */
     @Test
     fun try_again_asks_for_the_disclosure() {
-        val source = File("src/main/kotlin/app/nectarlink/android/ui/settings/SettingsScreen.kt").readText()
-        val waiting = source.substringAfter("Elevated.State.Waiting -> Button(onClick = {").substringBefore("Elevated.State.Running ->")
+        val source = File("src/main/kotlin/app/nectarlink/android/ui/settings/PowerPage.kt").readText()
+        assertTrue("Elevated's Try again is still there", source.contains("Elevated.State.Waiting -> FilledTonalButton(onClick = {"))
+        val waiting = source.substringAfter("Elevated.State.Waiting -> FilledTonalButton(onClick = {").substringBefore("Elevated.State.Running ->")
         assertEquals(
             "Disclosures.before(context, Disclosures.Kind.Elevated) {",
             waiting.trimStart().lineSequence().first().trim(),

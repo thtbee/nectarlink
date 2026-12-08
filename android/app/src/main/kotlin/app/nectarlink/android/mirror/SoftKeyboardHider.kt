@@ -51,7 +51,7 @@ object SoftKeyboardHider {
 
     fun isEnabled(context: Context): Boolean = prefs(context).getBoolean(ENABLED, true)
 
-    /** The user's switch in Settings › Permissions › Control from your PC. */
+    /** The user's switch in Settings › Screen and control. */
     fun setEnabled(context: Context, on: Boolean) {
         prefs(context).edit { putBoolean(ENABLED, on) }
         _enabled.value = on

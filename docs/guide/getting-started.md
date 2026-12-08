@@ -76,7 +76,7 @@ On the PC, open **Settings › Install on a phone**. It checks three things, liv
 
 ## First-Run Setup Walkthrough
 
-When you open NectarLink for the first time on a new installation, a guided walkthrough sets up your device in a few short steps. You can go back or skip any optional step, and if you close the app midway, it resumes where you left off. You can also reopen the walkthrough at any time from **Settings › Help and about** on Windows or **Settings › Features & Data › About** on Android.
+When you open NectarLink for the first time on a new installation, a guided walkthrough sets up your device in a few short steps. You can go back or skip any optional step, and if you close the app midway, it resumes where you left off. You can also reopen the walkthrough at any time from **Settings › Help and about** on Windows or **Settings › Help and about** on Android.
 
 ### PC Walkthrough Steps
 
@@ -188,7 +188,7 @@ Android groups app capabilities into tiers of system access. NectarLink is desig
 ### Trade-Offs to Know
 
 - **`Standard`** requires the least setup and grants NectarLink zero input-injection or shell capabilities. Its only limits come from Android OS rules: background apps cannot read the clipboard automatically, Android shows a confirmation dialog each time screen mirroring starts, and mirroring is view-only.
-- **`Assist`** takes about 30 seconds to turn on: tap **Allow** on **Use your PC's mouse and keyboard** in NectarLink's **Settings › Permissions › Control from your PC**, then turn on **NectarLink: control from your PC** in the Accessibility settings that open. Start from NectarLink: while `Assist` is off, NectarLink hides it from Android so other apps (banking apps, for one) don't see it, and Android's Accessibility settings list it only after NectarLink opens them. It lets your PC mouse and keyboard tap, swipe, and type on the mirrored screen. Because Android's Accessibility gesture API dispatches completed strokes rather than live pointer streams, dragging (such as long-press drag-and-drop) is discrete rather than continuous.
+- **`Assist`** takes about 30 seconds to turn on: tap **Allow** under **Assist** in NectarLink's **Settings › Power and permissions**, then turn on **NectarLink: control from your PC** in the Accessibility settings that open. Start from NectarLink: while `Assist` is off, NectarLink hides it from Android so other apps (banking apps, for one) don't see it, and Android's Accessibility settings list it only after NectarLink opens them. It lets your PC mouse and keyboard tap, swipe, and type on the mirrored screen. Because Android's Accessibility gesture API dispatches completed strokes rather than live pointer streams, dragging (such as long-press drag-and-drop) is discrete rather than continuous.
 - **`Elevated`** runs a small, open-source companion process (`app.nectarlink.android.elevated.InputServer`) inside Android's `shell` user (`UID 2000`) via Android's built-in Wireless Debugging. It gives NectarLink the same capabilities as desktop `scrcpy`, plus background clipboard sync and `app window` streaming, without needing a PC cable or root. Only NectarLink's own app process (presenting the one-time 192-bit session token over loopback) can talk to the helper.
 
 ### How to Enable `Elevated` on Your Phone (Wireless Debugging)
@@ -199,8 +199,8 @@ You can set up `Elevated` directly on your phone in about two minutes on Android
   <img src="images/wireless-debugging.png" alt="Setting up Elevated mode via Wireless Debugging in NectarLink for Android" width="760">
 </p>
 
-1. Open **NectarLink** on your phone and go to **Settings › Permissions › Control from your PC**.
-2. On the **Elevated** card, tap **Set up**.
+1. Open **NectarLink** on your phone and go to **Settings › Power and permissions**.
+2. Under **Elevated**, tap **Set up**.
 3. If **Developer options** is not enabled on your phone yet, open Android's **Settings › About phone** and tap **Build number** 7 times until Android confirms you are a developer.
 4. Tap **Open Developer options** in NectarLink. Scroll down to **Wireless debugging**, turn the switch **On**, and tap the words **Wireless debugging** to open its sub-screen.
 5. Tap **Pair device with pairing code**. A dialog appears showing a 6-digit Wi-Fi pairing code.

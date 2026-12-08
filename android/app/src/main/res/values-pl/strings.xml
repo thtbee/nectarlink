@@ -60,14 +60,11 @@
     <string name="settings_theme">Motyw</string>
     <string name="settings_mode">Tryb</string>
     <string name="settings_language">Język</string>
-    <string name="settings_language_more">Więcej</string>
     <string name="settings_dynamic_color">Kolory z tapety</string>
     <string name="settings_dynamic_color_hint">Używaj kolorów tapety.</string>
-    <string name="settings_devices">Komputery</string>
     <string name="settings_about">O aplikacji</string>
     <string name="settings_notifications">Powiadomienia</string>
     <string name="notifications_title">Wyświetlaj powiadomienia na komputerze</string>
-    <string name="notifications_on">Włączone. Powiadomienia pojawiają się na sparowanych komputerach, gdzie możesz na nie odpowiadać i je usuwać.</string>
     <string name="notifications_off">NectarLink potrzebuje dostępu do powiadomień, aby wyświetlać powiadomienia z tego telefonu na komputerze.</string>
     <string name="notifications_restricted">Przełącznik jest nieaktywny? Otwórz Informacje o aplikacji, dotknij ⋮, wybierz „Zezwól na ustawienia z ograniczonym dostępem” i spróbuj ponownie.</string>
     <string name="action_allow">Zezwól</string>
@@ -88,17 +85,13 @@
     <string name="action_send_folder">Wyślij folder</string>
     <string name="input_service_label">NectarLink: sterowanie z komputera</string>
     <string name="input_service_description">Umożliwia dotykanie, przesuwanie i pisanie na tym telefonie za pomocą myszy i klawiatury komputera podczas udostępniania ekranu sparowanemu komputerowi. Nie odczytuje żadnych innych danych.</string>
-    <string name="settings_control">Sterowanie z komputera</string>
     <string name="control_title">Używaj myszy i klawiatury komputera</string>
-    <string name="control_on">Włączone: gdy ekran telefonu jest wyświetlany na komputerze, możesz z niego dotykać, przesuwać i pisać.</string>
     <string name="control_off">Dotykaj, przesuwaj i pisz z komputera, gdy wyświetla ten ekran. Włącz NectarLink w ustawieniach ułatwień dostępu.</string>
     <string name="control_harmony_blocked">Niedostępne w HarmonyOS. HarmonyOS nie pozwala aplikacjom na Androida sterować ekranem.</string>
     <string name="elevated_harmony_unavailable">Wymaga debugowania bezprzewodowego Androida, którego HarmonyOS nie udostępnia aplikacjom na Androida.</string>
     <string name="dnd_access_title">Nie przeszkadzać i tryb cichy</string>
-    <string name="dnd_access_on">Włączone: komputer może włączać i wyłączać tryb Nie przeszkadzać oraz wyciszać dzwonek.</string>
     <string name="dnd_access_off">Zezwól komputerowi na włączanie i wyłączanie trybu Nie przeszkadzać oraz wyciszanie dzwonka.</string>
     <string name="write_settings_title">Jasność ekranu</string>
-    <string name="write_settings_on">Włączone: komputer może zmieniać jasność ekranu tego telefonu.</string>
     <string name="write_settings_off">Zezwól komputerowi na zmianę jasności ekranu tego telefonu.</string>
     <string name="local_network_title">Łącz się z komputerem w tej sieci</string>
     <string name="local_network_text">Android prosi o zgodę, zanim aplikacja połączy się z urządzeniami w Twojej sieci. NectarLink potrzebuje jej, aby połączyć się z komputerem.</string>
@@ -165,19 +158,13 @@
     <string name="app_windows_text">Wyświetlane na urządzeniu %1$s. Działają tutaj, niezależnie od tego, co widać na ekranie telefonu.</string>
     <string name="app_window_locked">Telefon jest zablokowany. Odblokuj go, a potem ponownie otwórz aplikację.</string>
     <string name="action_close_all">Zamknij wszystkie</string>
-    <string name="settings_calls_and_contacts">Rozmowy, kontakty i wiadomości</string>
     <string name="sms_title">Wiadomości z komputera</string>
-    <string name="sms_on">Włączone. Wątki wiadomości są widoczne na komputerze, gdzie możesz czytać i wysyłać wiadomości.</string>
     <string name="sms_off">Czytaj i wysyłaj wiadomości z komputera. Wymaga dostępu do wiadomości i kontaktów.</string>
     <string name="calls_title">Rozmowy na komputerze</string>
-    <string name="calls_on">Włączone. Komputer wyświetla rozmowy przychodzące i ostatnie oraz umożliwia nawiązywanie i odbieranie rozmów.</string>
     <string name="calls_off">Sprawdzaj, kto dzwoni, oraz nawiązuj i odbieraj rozmowy z komputera. Dźwięk pozostaje w telefonie. Wymaga dostępu do rozmów, historii rozmów i kontaktów.</string>
     <string name="contacts_title">Kontakty na komputerze</string>
-    <string name="contacts_on">Włączone. Twoje kontakty są dostępne w sekcjach Rozmowy i Wiadomości na komputerze.</string>
     <string name="contacts_off">Wyszukuj kontakty, dzwoń i pisz wiadomości z komputera. Wymaga dostępu do kontaktów.</string>
-    <string name="settings_photos">Zdjęcia i filmy</string>
     <string name="photos_title">Zdjęcia i filmy na komputerze</string>
-    <string name="photos_on">Włączone. Twoje zdjęcia, zrzuty ekranu i filmy są dostępne na komputerze.</string>
     <string name="photos_partial">Udostępniane są tylko niektóre zdjęcia. Zezwól na dostęp do wszystkich, aby przeglądać całą galerię na komputerze.</string>
     <string name="photos_off">Przeglądaj zdjęcia i filmy na komputerze i otrzymuj nowe zrzuty ekranu od razu. Wymaga dostępu do zdjęć i filmów.</string>
     <string name="action_select_photos">Zezwól na wszystkie</string>
@@ -248,7 +235,6 @@
     <string name="background_title">Zachowaj połączenie w tle</string>
     <string name="background_text">Android wstrzymuje NectarLink, aby oszczędzać baterię, więc komputer nie może się z nim połączyć. Zezwól na działanie w tle.</string>
     <string name="background_on">Zezwolono na utrzymywanie połączenia w tle</string>
-    <string name="settings_background_title">Działanie w tle i bateria</string>
     <string name="settings_run_in_background">Działaj w tle</string>
     <string name="settings_run_in_background_hint">Umożliwia komputerowi łączenie się z tym telefonem. Gdy ta opcja jest wyłączona, NectarLink łączy się tylko wtedy, gdy aplikacja jest otwarta, a powiadomienie znika.</string>
     <string name="home_background_off_title">Połączenie w tle jest wyłączone</string>
@@ -424,7 +410,6 @@
     <!-- Remote input (touchpad, air mouse, keyboard, voice typing & presentation) -->
     <string name="action_remote_pc">Steruj komputerem</string>
     <string name="action_back">Wróć</string>
-    <string name="settings_remote">Sterowanie komputerem</string>
     <string name="settings_pc_media_notification">Pokazuj multimedia komputera w powiadomieniach</string>
     <string name="settings_pc_media_notification_hint">Pokazuje odtwarzane multimedia z komputera w powiadomieniach i elementach sterowania multimediami telefonu. „Teraz odtwarzane” w aplikacji i widżety działają nadal po wyłączeniu.</string>
     <string name="settings_volume_keys_control_pc">Przyciski głośności sterują komputerem</string>
@@ -441,7 +426,6 @@
     <string name="settings_ring_sound_custom">Gdy komputer uruchamia dzwonek telefonu, gra %1$s.</string>
     <string name="settings_ring_sound_unnamed">wybrany dźwięk</string>
     <string name="settings_ring_sound_picker">Dźwięk, gdy komputer uruchamia dzwonek telefonu</string>
-    <string name="action_change">Zmień</string>
     <string name="settings_hide_from_recents">Ukryj na liście ostatnich aplikacji</string>
     <string name="settings_hide_from_recents_hint">NectarLink nie pojawia się na ekranie ostatnich aplikacji, więc wyczyszczenie tej listy nie zamknie go przypadkowo.</string>
     <string name="settings_assist_on_demand">Włączaj Assist tylko wtedy, gdy komputer korzysta z telefonu</string>
@@ -667,7 +651,6 @@
 
     <!-- Phone storage in File Explorer -->
     <string name="storage_all_files_title">Dostęp do wszystkich plików</string>
-    <string name="storage_all_files_on">Włączony. Komputery, którym zezwolisz na dostęp, mogą przeglądać, otwierać i kopiować pliki tego telefonu w Eksploratorze plików.</string>
     <string name="storage_all_files_off">Przeglądaj foldery tego telefonu w Eksploratorze plików na komputerze. Wymaga dostępu do wszystkich plików. Możesz też wybrać konkretne foldery poniżej.</string>
     <string name="storage_saf_title">Tylko wybrane foldery</string>
     <string name="storage_saf_hint">Udostępniaj tylko wybrane foldery.</string>
@@ -728,13 +711,8 @@
     <string name="timeline_action_load_more">Wczytaj więcej</string>
     <string name="timeline_today">Dzisiaj</string>
     <string name="timeline_yesterday">Wczoraj</string>
-    <string name="timeline_retention_30d">30 dni</string>
-    <string name="timeline_retention_90d">90 dni</string>
-    <string name="timeline_retention_1y">1 rok</string>
-    <string name="timeline_retention_all">Wszystko</string>
 
     <!-- Data & storage -->
-    <string name="settings_data_storage_title">Dane i pamięć</string>
     <string name="data_action_clear">Wyczyść</string>
     <string name="data_notifications_title">Historia powiadomień</string>
     <string name="data_notifications_subtitle">Przesyłane na bieżąco do sparowanych komputerów · nie są zapisywane na tym telefonie (komputery przechowują usunięte powiadomienia przez maksymalnie 24 godziny, do 300 pozycji)</string>
@@ -1574,8 +1552,6 @@
     <string name="home_section_transfer">Szybkie przesyłanie i schowek</string>
     <string name="home_section_system">System i zasilanie</string>
     <string name="home_section_sound">Dźwięk i multimedia</string>
-    <string name="settings_category_devices">Urządzenia</string>
-    <string name="settings_category_features">Funkcje i dane</string>
     <string name="settings_usb_only_title">Tylko USB</string>
     <string name="settings_usb_only_body">Łącz z komputerami tylko przez kabel USB: bez Wi-Fi, danych komórkowych i wykrywania lokalnego</string>
     <string name="usb_only_tile_label">Tylko USB</string>
@@ -1583,7 +1559,6 @@
     <string name="settings_mobile_data_body">Utrzymuj połączenie przez LTE/5G lub serwer pośredniczący poza zasięgiem Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth, gdy nie ma sieci</string>
     <string name="settings_bluetooth_link_body">Komputer sparowany z tym telefonem w ustawieniach Bluetooth pozostaje połączony bez Wi-Fi i danych komórkowych: powiadomienia, SMS-y, połączenia i schowek</string>
-    <string name="settings_background_clipboard_title">Dostęp do schowka w tle</string>
     <string name="settings_guide_card_body">Poznaj wszystkie funkcje, sprawdź aktualne wymagania lub przejdź od razu do ich ustawień.</string>
     <string name="settings_walkthrough_body">Otwórz ponownie przewodnik konfiguracji uprawnień, parowania i poziomów zasilania.</string>
     <string name="desk_customize">Dostosuj</string>
@@ -1642,8 +1617,6 @@
     <string name="queue_kind_camera_request">Żądanie dostępu do aparatu</string>
 
     <string name="settings_theme_artwork_body">Dopasuj kolory aplikacji i szklanych elementów do okładki odtwarzanych multimediów</string>
-    <string name="settings_wireless_debugging_active">Elevated jest włączone · schowek synchronizuje się automatycznie</string>
-    <string name="settings_wireless_debugging_hint">Skonfiguruj Elevated (debugowanie bezprzewodowe, Shizuku lub root), aby synchronizować schowek w tle, lub użyj opcji Wyślij schowek w powiadomieniu</string>
 
     <!-- Pause for banking apps -->
     <string name="banking_title">Wstrzymuj na czas korzystania z aplikacji bankowych</string>
@@ -1684,7 +1657,6 @@
     <string name="device_name_in_profile">%1$s (%2$s)</string>
     <string name="profile_work">Służbowy</string>
     <string name="profile_other">Drugi profil</string>
-    <string name="relay_settings_title">Serwery pośredniczące Iroh</string>
     <string name="relay_waiting">Oczekiwanie na usługę połączenia…</string>
     <string name="relay_away_hint">Włącz opcję Łącz przez dane komórkowe, aby korzystać z włączonych serwerów pośredniczących.</string>
     <string name="relay_selection_hint">Przełączniki określają, które serwery iroh może wybrać jako podstawowy serwer pośredniczący dla tego urządzenia.</string>
@@ -1705,7 +1677,6 @@
     <string name="relay_unreachable">Nieosiągalny</string>
     <string name="relay_address">Adres własnego serwera pośredniczącego</string>
     <string name="relay_add">Dodaj serwer pośredniczący</string>
-    <string name="relay_enable">Włącz %1$s</string>
     <string name="relay_invalid_address">Wpisz adres HTTP lub HTTPS serwera pośredniczącego bez danych logowania, ścieżki ani parametrów zapytania.</string>
     <string name="relay_duplicate">Ten serwer pośredniczący jest już na liście.</string>
     <string name="relay_limit">Lista może zawierać maksymalnie 16 własnych serwerów pośredniczących.</string>
@@ -1895,7 +1866,6 @@
     <string name="peer_control">Steruj</string>
     <string name="remote_unsupported_device_text">Włącz Elevated na %1$s, aby sterować nim z tego telefonu.</string>
     <string name="settings_own_name">Nazwa tego telefonu</string>
-    <string name="settings_own_name_change">Zmień</string>
     <string name="settings_own_name_hint">Jak ten telefon wyświetla się na twoich komputerach. Zostaw puste, aby użyć %1$s.</string>
     <string name="action_chat">Czat</string>
     <string name="channel_chat">Czat</string>
@@ -1947,7 +1917,6 @@
     <string name="settings_received_folder_downloads">Pobieranie Androida</string>
     <string name="settings_received_folder_hint">Aplikacja, którą otwiera Pokaż w folderze, z powiadomienia o odebranym pliku lub z Timeline.</string>
     <string name="settings_received_folder_none">Żadna inna aplikacja na tym telefonie nie potrafi pokazać folderu.</string>
-    <string name="app_menu">Więcej opcji</string>
     <string name="app_quit">Zamknij NectarLink</string>
     <string name="app_quit_confirm_title">Zamknąć NectarLink?</string>
     <string name="app_quit_confirm_text">Komputery nie będą otrzymywać połączeń, wiadomości ani powiadomień z tego telefonu, dopóki ponownie nie otworzysz NectarLink.</string>
@@ -2122,4 +2091,134 @@
     <string name="report_failed_play">Nie udało się wysłać zgłoszenia. Spróbuj ponownie za jakiś czas.</string>
     <string name="elevated_steps_play">1. Włącz Opcje programisty: w Ustawieniach › Informacje o telefonie dotknij 7 razy pozycji Numer kompilacji.\n2. W Opcjach programisty włącz Debugowanie bezprzewodowe (przez Wi-Fi), otwórz je i dotknij Sparuj urządzenie za pomocą kodu parowania.\n3. Wpisz 6-cyfrowy kod w powiadomieniu NectarLink, nie zamykając okna z kodem.</string>
     <string name="report_copied_play">Zgłoszenie jest skopiowane.</string>
+    <string name="settings_section_power">Moc i uprawnienia</string>
+    <string name="settings_section_calls">Rozmowy i wiadomości</string>
+    <string name="settings_section_files">Pliki i zdjęcia</string>
+    <string name="settings_section_screen">Ekran i sterowanie</string>
+    <string name="settings_section_sound">Dźwięk i multimedia</string>
+    <string name="settings_section_connection">Połączenie</string>
+    <string name="settings_section_battery">Bateria i działanie w tle</string>
+    <string name="settings_section_storage">Pamięć i prywatność</string>
+    <string name="settings_section_help">Pomoc i informacje</string>
+    <string name="settings_group_devices">Twoje urządzenia</string>
+    <string name="settings_group_phone">Ten telefon</string>
+    <string name="settings_group_app">Aplikacja</string>
+    <string name="settings_pair_device">Sparuj urządzenie</string>
+    <string name="settings_no_devices_title">Brak sparowanych urządzeń</string>
+    <string name="settings_no_devices_body">Sparuj komputer, aby widzieć na nim powiadomienia, wiadomości i pliki z tego telefonu.</string>
+    <string name="settings_needs_none">%1$s na tym telefonie. Wszystko jest dozwolone.</string>
+    <string name="settings_needs_none_quiet">%1$s na tym telefonie. Nic nie wymaga uwagi.</string>
+    <string name="needs_notifications_title">Powiadomienia nie dotrą do komputera</string>
+    <string name="needs_notifications_body">Dostęp do powiadomień jest wyłączony</string>
+    <string name="needs_background_title">Android wstrzymuje NectarLink</string>
+    <string name="needs_background_body">Komputery nie połączą się z nim w tle</string>
+    <string name="needs_elevated_title">Elevated się zatrzymał</string>
+    <string name="needs_elevated_body">Trzeba go uruchomić ponownie</string>
+    <string name="needs_sms_title">Wiadomości nie docierają do komputera</string>
+    <string name="needs_sms_body">Uprawnienie SMS jest wyłączone</string>
+    <string name="needs_calls_title">Rozmowy nie pojawiają się na komputerze</string>
+    <string name="needs_calls_body">Uprawnienie Telefon jest wyłączone</string>
+    <string name="needs_contacts_title">Komputer pokazuje numery zamiast nazw</string>
+    <string name="needs_contacts_body">Uprawnienie Kontakty jest wyłączone</string>
+    <string name="needs_photos_title">Zdjęcia nie pojawiają się na komputerze</string>
+    <string name="needs_photos_body">Uprawnienie Zdjęcia i filmy jest wyłączone</string>
+    <string name="settings_power_level">Poziom mocy</string>
+    <string name="settings_power_always_on">Zawsze włączony</string>
+    <string name="settings_state_off">Wył.</string>
+    <string name="settings_sum_on">Wł.</string>
+    <string name="settings_elevated_state_none">Nieskonfigurowany</string>
+    <string name="settings_elevated_state_waiting">Czeka</string>
+    <string name="settings_elevated_state_starting">Uruchamianie</string>
+    <string name="settings_elevated_state_stopped">Zatrzymany</string>
+    <string name="settings_elevated_by_system">Włączony przez dodatek systemowy tego telefonu.</string>
+    <string name="settings_android_permissions">Uprawnienia Androida</string>
+    <string name="settings_perm_overlay">Wyświetlanie nad innymi aplikacjami</string>
+    <string name="settings_allowed">Dozwolone</string>
+    <string name="settings_none">Brak</string>
+    <string name="banking_row_hint">Wyłącza debugowanie i Assist, gdy są otwarte.</string>
+    <string name="settings_needs_elevated">Wymaga Elevated</string>
+    <string name="settings_needs_assist">Wymaga Assist</string>
+    <string name="settings_needs_photos">Wymaga zdjęć</string>
+    <string name="settings_background_sync">Synchronizacja w tle</string>
+    <string name="settings_background_sync_on">To, co skopiujesz, samo trafia na komputery.</string>
+    <string name="settings_background_sync_off">Bez niej wysyłaj z powiadomienia lub z karty na ekranie głównym.</string>
+    <string name="settings_background_sync_with_elevated">Włączona z Elevated</string>
+    <string name="settings_in_storage">W sekcji Pamięć i prywatność</string>
+    <string name="settings_xref_away">Ukrywaj, gdy cię nie ma</string>
+    <string name="settings_xref_clipboard">Udostępnianie i odbieranie</string>
+    <string name="settings_xref_files">Przeglądanie tego telefonu z niego</string>
+    <string name="settings_xref_screen">Udostępnianie ekranu i sterowanie</string>
+    <string name="settings_group_received">Odebrane z komputerów</string>
+    <string name="settings_group_nearby">W pobliżu</string>
+    <string name="settings_group_pc_screen">Ekran komputera na tym telefonie</string>
+    <string name="settings_group_phone_from_pc">Ten telefon z komputera</string>
+    <string name="settings_group_ways">Sposoby łączenia</string>
+    <string name="settings_group_looking">Szukanie komputerów</string>
+    <string name="settings_group_charging">Ładowanie</string>
+    <string name="settings_group_history">Historia</string>
+    <string name="settings_group_caches">Pamięć podręczna</string>
+    <string name="settings_group_privacy">Prywatność</string>
+    <string name="settings_group_updates">Aktualizacje</string>
+    <string name="settings_keep_30_days">30 dni</string>
+    <string name="settings_keep_90_days">90 dni</string>
+    <string name="settings_keep_1_year">1 rok</string>
+    <string name="settings_keep_always">Zawsze</string>
+    <string name="settings_color_swatches">Kolor</string>
+    <string name="settings_relay_servers">Serwery pośredniczące</string>
+    <string name="settings_relay_hint">Do danych komórkowych, gdy nie ma Wi-Fi.</string>
+    <string name="settings_away_page_title">Gdy cię nie ma</string>
+    <string name="settings_away_intro">Dla %1$s. Telefon sam ocenia, czy jesteś blisko, i pilnuje tych ograniczeń.</string>
+    <string name="settings_device_intro">Co %1$s może robić na tym telefonie.</string>
+    <string name="settings_device_files">Pliki</string>
+    <string name="settings_device_mic_camera">Mikrofon i aparat</string>
+    <string name="settings_device_clipboard_links">Schowek i linki</string>
+    <string name="settings_device_unlock">Odblokowanie</string>
+    <string name="settings_unpair_hint">Zapomnij %1$s na tym telefonie.</string>
+    <string name="settings_quit_hint">Zatrzymuje ją do ponownego otwarcia.</string>
+    <string name="settings_updates_from_play">Aktualizacje przychodzą z Google Play.</string>
+    <string name="settings_updates_from_fdroid">Aktualizacje przychodzą z F-Droid.</string>
+    <string name="settings_search_try">Spróbuj „odcisk”, „bateria”, „ciemny” albo nazwy urządzenia.</string>
+    <string name="settings_search_clear">Wyczyść wyszukiwanie</string>
+    <string name="settings_sum_all_allowed">Wszystko dozwolone</string>
+    <string name="settings_sum_calls_allowed">Rozmowy, kontakty i wiadomości dozwolone</string>
+    <string name="settings_sum_clip_background">Synchronizuje się w tle</string>
+    <string name="settings_sum_clip_by_hand">Wysyłanie ręczne · W tle wymaga Elevated</string>
+    <string name="settings_sum_localsend_on">LocalSend wł.</string>
+    <string name="settings_sum_received_downloads">Odebrane pliki w Pobranych</string>
+    <string name="settings_sum_received_in">Odebrane pliki w: %1$s</string>
+    <string name="settings_sum_touchpad">Touchpad %1$.1f×</string>
+    <string name="settings_sum_pc_media">Multimedia z komputera w powiadomieniach</string>
+    <string name="settings_sum_buffer">Bufor: %1$s</string>
+    <string name="settings_sum_wifi">Wi-Fi</string>
+    <string name="settings_sum_wifi_and_data">Wi-Fi i dane komórkowe</string>
+    <string name="settings_sum_bluetooth">Bluetooth</string>
+    <string name="settings_sum_runs_in_background">Działa w tle</string>
+    <string name="settings_sum_only_while_open">Łączy się tylko, gdy jest otwarta</string>
+    <string name="settings_sum_unplug_at">Odłącz przy %1$d%%</string>
+    <string name="settings_sum_timeline">Timeline: %1$s</string>
+    <string name="settings_sum_daily_count">Dzienne zliczanie wł.</string>
+    <plurals name="settings_needs_you">
+        <item quantity="one">%1$d rzecz wymaga uwagi</item>
+        <item quantity="few">%1$d rzeczy wymagają uwagi</item>
+        <item quantity="many">%1$d rzeczy wymaga uwagi</item>
+        <item quantity="other">%1$d rzeczy wymaga uwagi</item>
+    </plurals>
+    <plurals name="settings_needs_more">
+        <item quantity="one">I jeszcze %1$d</item>
+        <item quantity="few">I jeszcze %1$d</item>
+        <item quantity="many">I jeszcze %1$d</item>
+        <item quantity="other">I jeszcze %1$d</item>
+    </plurals>
+    <plurals name="settings_sum_off">
+        <item quantity="one">%1$d wyłączone</item>
+        <item quantity="few">%1$d wyłączone</item>
+        <item quantity="many">%1$d wyłączonych</item>
+        <item quantity="other">%1$d wyłączonych</item>
+    </plurals>
+    <plurals name="settings_limits_on">
+        <item quantity="one">%1$d włączone</item>
+        <item quantity="few">%1$d włączone</item>
+        <item quantity="many">%1$d włączonych</item>
+        <item quantity="other">%1$d włączonych</item>
+    </plurals>
 </resources>

@@ -60,14 +60,11 @@
     <string name="settings_theme">Tema</string>
     <string name="settings_mode">Mod</string>
     <string name="settings_language">Dil</string>
-    <string name="settings_language_more">Daha fazla</string>
     <string name="settings_dynamic_color">Duvar kağıdından renkler</string>
     <string name="settings_dynamic_color_hint">Duvar kağıdınızın renklerini kullanın.</string>
-    <string name="settings_devices">Bilgisayarlar</string>
     <string name="settings_about">Hakkında</string>
     <string name="settings_notifications">Bildirimler</string>
     <string name="notifications_title">Bildirimleri bilgisayarınızda göster</string>
-    <string name="notifications_on">Açık. Bildirimler eşleştirilmiş bilgisayarlarınızda görünür; oradan yanıtlayabilir ve kapatabilirsiniz.</string>
     <string name="notifications_off">NectarLink\'in bu telefonun bildirimlerini bilgisayarınızda göstermesi için bildirim erişimine ihtiyacı var.</string>
     <string name="notifications_restricted">Anahtar gri mi görünüyor? Uygulama bilgileri\'ni açın, ⋮ simgesine dokunun, “Kısıtlanmış ayarlara izin ver”i seçin ve tekrar deneyin.</string>
     <string name="action_allow">İzin ver</string>
@@ -88,17 +85,13 @@
     <string name="action_send_folder">Klasör gönder</string>
     <string name="input_service_label">NectarLink: bilgisayarınızdan kontrol</string>
     <string name="input_service_description">Ekranını eşleştirilmiş bir bilgisayarla paylaşırken bilgisayarınızın fare ve klavyesinin bu telefonda dokunmasına, kaydırmasına ve yazmasına olanak tanır. Başka hiçbir şeyi okumaz.</string>
-    <string name="settings_control">Bilgisayarınızdan kontrol</string>
     <string name="control_title">Bilgisayarınızın fare ve klavyesini kullanın</string>
-    <string name="control_on">Açık: ekranınız bilgisayarınızda gösterilirken oradan dokunabilir, kaydırabilir ve yazabilirsiniz.</string>
     <string name="control_off">Bu ekranı gösterirken bilgisayarınızdan dokunun, kaydırın ve yazın. Erişilebilirlik bölümünde NectarLink\'i açın.</string>
     <string name="control_harmony_blocked">HarmonyOS\'ta kullanılamaz. HarmonyOS, Android uygulamalarının ekranı kontrol etmesine izin vermez.</string>
     <string name="elevated_harmony_unavailable">Android\'in Kablosuz hata ayıklama özelliği gerekir. HarmonyOS bunu Android uygulamalarına sunmaz.</string>
     <string name="dnd_access_title">Rahatsız Etmeyin ve sessiz mod</string>
-    <string name="dnd_access_on">Açık: bilgisayarınız Rahatsız Etmeyin modunu açıp kapatabilir ve zili sessize alabilir.</string>
     <string name="dnd_access_off">Bilgisayarınızın Rahatsız Etmeyin modunu açıp kapatmasına ve zili sessize almasına izin verin.</string>
     <string name="write_settings_title">Ekran parlaklığı</string>
-    <string name="write_settings_on">Açık: bilgisayarınız bu telefonun ekran parlaklığını ayarlayabilir.</string>
     <string name="write_settings_off">Bilgisayarınızın bu telefonun ekran parlaklığını ayarlamasına izin verin.</string>
     <string name="local_network_title">Bu ağda bilgisayarınıza ulaşın</string>
     <string name="local_network_text">Android, bir uygulama ağınızdaki cihazlarla iletişim kurmadan önce izin ister. NectarLink\'in bilgisayarınıza ulaşmak için bu izne ihtiyacı var.</string>
@@ -163,19 +156,13 @@
     <string name="app_windows_text">%1$s cihazında gösteriliyor. Burada, ekranınızdakilerin yanında çalışırlar.</string>
     <string name="app_window_locked">Telefon kilitli. Kilidini açın, ardından uygulamayı yeniden açın.</string>
     <string name="action_close_all">Tümünü kapat</string>
-    <string name="settings_calls_and_contacts">Aramalar, kişiler ve mesajlar</string>
     <string name="sms_title">Bilgisayarınızdan mesajlaşın</string>
-    <string name="sms_on">Açık. Konuşmalar bilgisayarınızda görünür; oradan mesaj okuyabilir ve gönderebilirsiniz.</string>
     <string name="sms_off">Bilgisayarınızdan mesaj okuyun ve gönderin. Mesajlara ve kişilere erişim gerekir.</string>
     <string name="calls_title">Bilgisayarınızda aramalar</string>
-    <string name="calls_on">Açık. Bilgisayarınız gelen ve son aramaları gösterir, arama başlatabilir veya yanıtlayabilir.</string>
     <string name="calls_off">Kimin aradığını görün ve bilgisayarınızdan arama başlatın veya yanıtlayın. Ses telefonda kalır. Aramalara, arama geçmişine ve kişilere erişim gerekir.</string>
     <string name="contacts_title">Bilgisayarınızda kişiler</string>
-    <string name="contacts_on">Açık. Kişileriniz bilgisayarınızdaki Aramalar ve Mesajlar bölümlerinde kullanılabilir.</string>
     <string name="contacts_off">Bilgisayarınızdan kişilerde arayın, arama yapın veya mesaj gönderin. Kişilere erişim gerekir.</string>
-    <string name="settings_photos">Fotoğraflar ve videolar</string>
     <string name="photos_title">Bilgisayarınızda fotoğraflar ve videolar</string>
-    <string name="photos_on">Açık. Fotoğraflarınız, ekran görüntüleriniz ve videolarınız bilgisayarınızda kullanılabilir.</string>
     <string name="photos_partial">Yalnızca bazı fotoğraflar paylaşılıyor. Tüm galerinize bilgisayarınızdan göz atmak için tümüne izin verin.</string>
     <string name="photos_off">Fotoğraf ve videolara bilgisayarınızdan göz atın, yeni ekran görüntülerini anında alın. Fotoğraflara ve videolara erişim gerekir.</string>
     <string name="action_select_photos">Tümüne izin ver</string>
@@ -246,7 +233,6 @@
     <string name="background_title">Arka planda ulaşılabilir kalın</string>
     <string name="background_text">Android pil tasarrufu için NectarLink\'i duraklatıyor, bu yüzden bilgisayarınız ona ulaşamıyor. Arka planda çalışmasına izin verin.</string>
     <string name="background_on">Arka planda bağlı kalmasına izin verildi</string>
-    <string name="settings_background_title">Arka plan ve pil</string>
     <string name="settings_run_in_background">Arka planda çalıştır</string>
     <string name="settings_run_in_background_hint">Bu telefonu bilgisayarınızdan ulaşılabilir tutar. Kapalıyken NectarLink yalnızca açıkken bağlanır ve bildirim kaybolur.</string>
     <string name="home_background_off_title">Arka plan bağlantısı kapalı</string>
@@ -414,7 +400,6 @@
     <!-- Remote input (touchpad, air mouse, keyboard, voice typing & presentation) -->
     <string name="action_remote_pc">Bilgisayarı kontrol et</string>
     <string name="action_back">Geri</string>
-    <string name="settings_remote">Bilgisayarınızı kontrol edin</string>
     <string name="settings_pc_media_notification">Bilgisayar medyasını bildirimlerde göster</string>
     <string name="settings_pc_media_notification_hint">Bilgisayarınızda çalan medyayı telefonunuzun bildirimlerinde ve medya denetimlerinde gösterir. Kapatıldığında uygulamadaki “Şimdi çalıyor” ve araç takımları çalışmaya devam eder.</string>
     <string name="settings_volume_keys_control_pc">Ses düğmeleri bilgisayarınızı kontrol eder</string>
@@ -431,7 +416,6 @@
     <string name="settings_ring_sound_custom">Bir bilgisayar bu telefonu çaldırdığında %1$s çalar.</string>
     <string name="settings_ring_sound_unnamed">seçtiğiniz ses</string>
     <string name="settings_ring_sound_picker">Bir bilgisayar bu telefonu çaldırdığında çalan ses</string>
-    <string name="action_change">Değiştir</string>
     <string name="settings_hide_from_recents">Son uygulamalardan gizle</string>
     <string name="settings_hide_from_recents_hint">NectarLink son uygulamalar ekranında görünmez, böylece listeyi temizlemek onu yanlışlıkla kapatmaz.</string>
     <string name="settings_assist_on_demand">Assist yalnızca bir bilgisayar telefonu kullanırken</string>
@@ -655,7 +639,6 @@
 
     <!-- Phone storage in File Explorer -->
     <string name="storage_all_files_title">Tüm dosyalara erişim</string>
-    <string name="storage_all_files_on">Açık. İzin verdiğiniz bilgisayarlar bu telefonun dosyalarına Dosya Gezgini\'nde göz atabilir, açabilir ve kopyalayabilir.</string>
     <string name="storage_all_files_off">Bu telefonun klasörlerine bilgisayarınızdaki Dosya Gezgini\'nden göz atın. Tüm dosyalara erişim gerekir; ya da aşağıdan belirli klasörleri seçin.</string>
     <string name="storage_saf_title">Yalnızca seçili klasörler</string>
     <string name="storage_saf_hint">Yalnızca seçtiğiniz klasörleri paylaşın.</string>
@@ -716,13 +699,8 @@
     <string name="timeline_action_load_more">Daha fazla yükle</string>
     <string name="timeline_today">Bugün</string>
     <string name="timeline_yesterday">Dün</string>
-    <string name="timeline_retention_30d">30 g</string>
-    <string name="timeline_retention_90d">90 g</string>
-    <string name="timeline_retention_1y">1 y</string>
-    <string name="timeline_retention_all">Tümü</string>
 
     <!-- Data & storage -->
-    <string name="settings_data_storage_title">Veri ve depolama</string>
     <string name="data_action_clear">Temizle</string>
     <string name="data_notifications_title">Bildirim geçmişi</string>
     <string name="data_notifications_subtitle">Eşleştirilmiş bilgisayarlara canlı yansıtılır · bu telefonda saklanmaz (bilgisayarlar kapatılan bildirimleri en fazla 24 saat / 300 öğe saklar)</string>
@@ -1560,8 +1538,6 @@
     <string name="home_section_transfer">Hızlı Aktarım ve Pano</string>
     <string name="home_section_system">Sistem ve Güç</string>
     <string name="home_section_sound">Ses ve Medya</string>
-    <string name="settings_category_devices">Cihazlar</string>
-    <string name="settings_category_features">Özellikler ve Veriler</string>
     <string name="settings_usb_only_title">Yalnızca USB</string>
     <string name="settings_usb_only_body">Bilgisayarlara yalnızca USB kablosuyla bağlan: Wi-Fi, mobil veri veya yerel keşif yok</string>
     <string name="usb_only_tile_label">Yalnızca USB</string>
@@ -1569,7 +1545,6 @@
     <string name="settings_mobile_data_body">Wi-Fi\'dan uzaktayken LTE/5G veya aktarma sunucusu üzerinden bağlı kalın</string>
     <string name="settings_bluetooth_link_title">Ağ yokken Bluetooth</string>
     <string name="settings_bluetooth_link_body">Bluetooth ayarlarında bu telefonla eşlenen bir bilgisayar, Wi-Fi veya veri olmadan bildirimler, mesajlar, aramalar ve pano için bağlı kalır</string>
-    <string name="settings_background_clipboard_title">Arka planda pano erişimi</string>
     <string name="settings_guide_card_body">Tüm özelliklere göz atın, gereksinimleri canlı olarak kontrol edin veya doğrudan kontrollerine gidin.</string>
     <string name="settings_walkthrough_body">İzinler, eşleştirme ve yetki düzeyleri için kurulum rehberini yeniden açın.</string>
     <string name="desk_customize">Özelleştir</string>
@@ -1628,8 +1603,6 @@
     <string name="queue_kind_camera_request">Kamera isteği</string>
 
     <string name="settings_theme_artwork_body">Uygulama ve cam renklerini çalan medyanın kapak görseliyle eşitle</string>
-    <string name="settings_wireless_debugging_active">Elevated açık · pano otomatik olarak eşitlenir</string>
-    <string name="settings_wireless_debugging_hint">Panonun arka planda eşitlenmesi için Elevated\'ı kur (Kablosuz hata ayıklama, Shizuku veya root) ya da bildirimdeki Panoyu gönder\'i kullan</string>
 
     <!-- Pause for banking apps -->
     <string name="banking_title">Bankacılık uygulamaları için duraklat</string>
@@ -1669,7 +1642,6 @@
     <string name="profile_work">İş</string>
     <string name="profile_other">İkinci profil</string>
 
-    <string name="relay_settings_title">Iroh aktarma sunucuları</string>
     <string name="relay_waiting">Bağlantı hizmeti bekleniyor…</string>
     <string name="relay_away_hint">Etkin aktarma sunucularını kullanmak için “Mobil veri üzerinden bağlan” seçeneğini açın.</string>
     <string name="relay_selection_hint">Anahtarlar, Iroh’un bu cihaz için hangi sunucuları ana aktarma sunucusu olarak seçebileceğini belirler.</string>
@@ -1690,7 +1662,6 @@
     <string name="relay_unreachable">Erişilemiyor</string>
     <string name="relay_address">Özel aktarma sunucusu adresi</string>
     <string name="relay_add">Aktarma sunucusu ekle</string>
-    <string name="relay_enable">%1$s sunucusunu etkinleştir</string>
     <string name="relay_invalid_address">Kimlik bilgileri, yol veya sorgu içermeyen bir HTTP ya da HTTPS adresi girin.</string>
     <string name="relay_duplicate">Bu aktarma sunucusu zaten listede.</string>
     <string name="relay_limit">Listeye en fazla 16 özel aktarma sunucusu eklenebilir.</string>
@@ -1880,7 +1851,6 @@
     <string name="peer_control">Kontrol et</string>
     <string name="remote_unsupported_device_text">Bu telefondan kontrol etmek için %1$s üzerinde Elevated\'ı açın.</string>
     <string name="settings_own_name">Bu telefonun adı</string>
-    <string name="settings_own_name_change">Değiştir</string>
     <string name="settings_own_name_hint">Bu telefonun bilgisayarlarınızda nasıl görüneceği. %1$s kullanmak için boş bırakın.</string>
     <string name="action_chat">Sohbet</string>
     <string name="channel_chat">Sohbet</string>
@@ -1932,7 +1902,6 @@
     <string name="settings_received_folder_downloads">Android İndirilenler</string>
     <string name="settings_received_folder_hint">Alınan bir dosyanın bildiriminde veya Timeline\'da Klasörde göster dediğinizde açılan uygulama.</string>
     <string name="settings_received_folder_none">Bu telefonda klasör gösterebilen başka uygulama yok.</string>
-    <string name="app_menu">Diğer seçenekler</string>
     <string name="app_quit">NectarLink uygulamasından çık</string>
     <string name="app_quit_confirm_title">NectarLink uygulamasından çıkılsın mı?</string>
     <string name="app_quit_confirm_text">NectarLink\'i yeniden açana kadar bilgisayarlarınız bu telefondan arama, mesaj veya bildirim almaz.</string>
@@ -2107,4 +2076,126 @@
     <string name="report_failed_play">Rapor gönderilemedi. Biraz sonra yeniden dene.</string>
     <string name="elevated_steps_play">1. Geliştirici seçeneklerini açın: Ayarlar › Telefon hakkında bölümünde Derleme numarası\'na 7 kez dokunun.\n2. Geliştirici seçenekleri\'nde Kablosuz hata ayıklamayı açın (Wi-Fi\'da), içine girin ve Eşleme kodu ile cihazı eşle\'ye dokunun.\n3. Kodu kapatmadan 6 haneli kodu NectarLink\'in bildirimine yazın.</string>
     <string name="report_copied_play">Rapor kopyalandı.</string>
+    <string name="settings_section_power">Güç ve izinler</string>
+    <string name="settings_section_calls">Aramalar ve mesajlar</string>
+    <string name="settings_section_files">Dosyalar ve fotoğraflar</string>
+    <string name="settings_section_screen">Ekran ve kontrol</string>
+    <string name="settings_section_sound">Ses ve medya</string>
+    <string name="settings_section_connection">Bağlantı</string>
+    <string name="settings_section_battery">Pil ve arka plan</string>
+    <string name="settings_section_storage">Depolama ve gizlilik</string>
+    <string name="settings_section_help">Yardım ve hakkında</string>
+    <string name="settings_group_devices">Cihazlarınız</string>
+    <string name="settings_group_phone">Bu telefon</string>
+    <string name="settings_group_app">Uygulama</string>
+    <string name="settings_pair_device">Cihaz eşle</string>
+    <string name="settings_no_devices_title">Henüz eşlenmiş cihaz yok</string>
+    <string name="settings_no_devices_body">Bu telefonun bildirimlerini, mesajlarını ve dosyalarını orada görmek için bilgisayarınızı eşleyin.</string>
+    <string name="settings_needs_none">Bu telefonda %1$s. Her şeye izin verildi.</string>
+    <string name="settings_needs_none_quiet">Bu telefonda %1$s. Sizi bekleyen bir şey yok.</string>
+    <string name="needs_notifications_title">Bildirimler bilgisayarınıza ulaşmaz</string>
+    <string name="needs_notifications_body">Bildirim erişimi kapalı</string>
+    <string name="needs_background_title">Android NectarLink\'i duraklatıyor</string>
+    <string name="needs_background_body">Bilgisayarlarınız arka planda ona ulaşamaz</string>
+    <string name="needs_elevated_title">Elevated durdu</string>
+    <string name="needs_elevated_body">Yeniden başlatılması gerekiyor</string>
+    <string name="needs_sms_title">Mesajlar bilgisayarınıza ulaşmıyor</string>
+    <string name="needs_sms_body">SMS izni kapalı</string>
+    <string name="needs_calls_title">Aramalar bilgisayarınızda görünmüyor</string>
+    <string name="needs_calls_body">Telefon izni kapalı</string>
+    <string name="needs_contacts_title">Bilgisayarınız ad yerine numara gösteriyor</string>
+    <string name="needs_contacts_body">Kişiler izni kapalı</string>
+    <string name="needs_photos_title">Fotoğraflar bilgisayarınızda görünmüyor</string>
+    <string name="needs_photos_body">Fotoğraf ve video izni kapalı</string>
+    <string name="settings_power_level">Güç seviyesi</string>
+    <string name="settings_power_always_on">Her zaman açık</string>
+    <string name="settings_state_off">Kapalı</string>
+    <string name="settings_sum_on">Açık</string>
+    <string name="settings_elevated_state_none">Kurulmadı</string>
+    <string name="settings_elevated_state_waiting">Bekliyor</string>
+    <string name="settings_elevated_state_starting">Başlatılıyor</string>
+    <string name="settings_elevated_state_stopped">Durdu</string>
+    <string name="settings_elevated_by_system">Bu telefonun sistem eklentisiyle açık.</string>
+    <string name="settings_android_permissions">Android izinleri</string>
+    <string name="settings_perm_overlay">Diğer uygulamaların üzerinde göster</string>
+    <string name="settings_allowed">İzin verildi</string>
+    <string name="settings_none">Yok</string>
+    <string name="banking_row_hint">Açıkken hata ayıklamayı ve Assist\'i kapatır.</string>
+    <string name="settings_needs_elevated">Elevated gerekir</string>
+    <string name="settings_needs_assist">Assist gerekir</string>
+    <string name="settings_needs_photos">Fotoğraf izni gerekir</string>
+    <string name="settings_background_sync">Arka planda eşitleme</string>
+    <string name="settings_background_sync_on">Kopyaladıklarınız bilgisayarlarınıza kendiliğinden gider.</string>
+    <string name="settings_background_sync_off">Olmadan, bildirimden ya da Ana sayfa kartından gönderin.</string>
+    <string name="settings_background_sync_with_elevated">Elevated ile açık</string>
+    <string name="settings_in_storage">Depolama ve gizlilik bölümünde</string>
+    <string name="settings_xref_away">Uzaktayken gizle</string>
+    <string name="settings_xref_clipboard">Paylaş ve kabul et</string>
+    <string name="settings_xref_files">Bu telefona oradan göz at</string>
+    <string name="settings_xref_screen">Ekran paylaşımı ve kontrol</string>
+    <string name="settings_group_received">Bilgisayarlarınızdan alınanlar</string>
+    <string name="settings_group_nearby">Yakındakiler</string>
+    <string name="settings_group_pc_screen">Bu telefonda bilgisayarınızın ekranı</string>
+    <string name="settings_group_phone_from_pc">Bilgisayarınızdan bu telefon</string>
+    <string name="settings_group_ways">Bağlanma yolları</string>
+    <string name="settings_group_looking">Bilgisayarlarınızı arama</string>
+    <string name="settings_group_charging">Şarj</string>
+    <string name="settings_group_history">Geçmiş</string>
+    <string name="settings_group_caches">Önbellekler</string>
+    <string name="settings_group_privacy">Gizlilik</string>
+    <string name="settings_group_updates">Güncellemeler</string>
+    <string name="settings_keep_30_days">30 gün</string>
+    <string name="settings_keep_90_days">90 gün</string>
+    <string name="settings_keep_1_year">1 yıl</string>
+    <string name="settings_keep_always">Her zaman</string>
+    <string name="settings_color_swatches">Renk</string>
+    <string name="settings_relay_servers">Aktarma sunucuları</string>
+    <string name="settings_relay_hint">Wi-Fi\'dan uzaktayken mobil veri için.</string>
+    <string name="settings_away_page_title">Uzaktayken</string>
+    <string name="settings_away_intro">%1$s için. Yakında olup olmadığınıza telefon karar verir ve bu sınırları uygular.</string>
+    <string name="settings_device_intro">%1$s bu telefonda neler yapabilir.</string>
+    <string name="settings_device_files">Dosyalar</string>
+    <string name="settings_device_mic_camera">Mikrofon ve kamera</string>
+    <string name="settings_device_clipboard_links">Pano ve bağlantılar</string>
+    <string name="settings_device_unlock">Kilit açma</string>
+    <string name="settings_unpair_hint">%1$s bu telefonda unutulur.</string>
+    <string name="settings_quit_hint">Yeniden açana kadar durdurur.</string>
+    <string name="settings_updates_from_play">Güncellemeler Google Play\'den gelir.</string>
+    <string name="settings_updates_from_fdroid">Güncellemeler F-Droid\'den gelir.</string>
+    <string name="settings_search_try">\"Parmak izi\", \"pil\", \"koyu\" ya da bir cihaz adı deneyin.</string>
+    <string name="settings_search_clear">Aramayı temizle</string>
+    <string name="settings_sum_all_allowed">Hepsine izin verildi</string>
+    <string name="settings_sum_calls_allowed">Aramalar, kişiler ve mesajlara izin verildi</string>
+    <string name="settings_sum_clip_background">Arka planda eşitlenir</string>
+    <string name="settings_sum_clip_by_hand">Elle gönderilir · Arka plan için Elevated gerekir</string>
+    <string name="settings_sum_localsend_on">LocalSend açık</string>
+    <string name="settings_sum_received_downloads">Alınan dosyalar İndirilenler\'de</string>
+    <string name="settings_sum_received_in">Alınan dosyalar: %1$s</string>
+    <string name="settings_sum_touchpad">Dokunmatik yüzey %1$.1f×</string>
+    <string name="settings_sum_pc_media">Bildirimlerde bilgisayar medyası</string>
+    <string name="settings_sum_buffer">Arabellek: %1$s</string>
+    <string name="settings_sum_wifi">Wi-Fi</string>
+    <string name="settings_sum_wifi_and_data">Wi-Fi ve mobil veri</string>
+    <string name="settings_sum_bluetooth">Bluetooth</string>
+    <string name="settings_sum_runs_in_background">Arka planda çalışır</string>
+    <string name="settings_sum_only_while_open">Yalnızca açıkken bağlanır</string>
+    <string name="settings_sum_unplug_at">%%%1$d\'de çıkar</string>
+    <string name="settings_sum_timeline">Timeline: %1$s</string>
+    <string name="settings_sum_daily_count">Günlük sayım açık</string>
+    <plurals name="settings_needs_you">
+        <item quantity="one">%1$d şey sizi bekliyor</item>
+        <item quantity="other">%1$d şey sizi bekliyor</item>
+    </plurals>
+    <plurals name="settings_needs_more">
+        <item quantity="one">Ve %1$d tane daha</item>
+        <item quantity="other">Ve %1$d tane daha</item>
+    </plurals>
+    <plurals name="settings_sum_off">
+        <item quantity="one">%1$d kapalı</item>
+        <item quantity="other">%1$d kapalı</item>
+    </plurals>
+    <plurals name="settings_limits_on">
+        <item quantity="one">%1$d açık</item>
+        <item quantity="other">%1$d açık</item>
+    </plurals>
 </resources>

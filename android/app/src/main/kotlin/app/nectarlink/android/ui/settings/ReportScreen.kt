@@ -48,6 +48,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -218,9 +220,15 @@ fun ReportScreen(
                 placeholder = { Text(stringResource(R.string.report_what_hint)) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp),
             )
+            val justNowTitle = stringResource(R.string.report_just_now)
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.report_just_now), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Switch(checked = justNow, onCheckedChange = { justNow = it })
+                Text(justNowTitle, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = justNow,
+                    onCheckedChange = { justNow = it },
+                    colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                    modifier = Modifier.semantics { contentDescription = justNowTitle },
+                )
             }
             Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                 Button(
