@@ -107,8 +107,8 @@ Item {
         function test_the_new_page_fades_in_and_rises_without_scaling() {
             const home = host.currentItem
             // Slowed down, so a busy test machine still sees it mid-way.
-            host.enterDuration = 3000
-            host.exitDuration = 1500
+            host.enterDuration = 1500
+            host.exitDuration = 750
             host.current = "photos"
             tryVerify(() => host.itemFor("photos") !== null, 2000)
             const slot = slotOf(host.itemFor("photos"))
@@ -116,10 +116,9 @@ Item {
             verify(slot.shift > 0 && slot.shift <= 8, "and a few pixels low")
             compare(slot.scale, 1, "never scaled: text stays sharp")
             verify(home.visible, "the old page crossfades out under it")
-            host.enterDuration = 200
-            host.exitDuration = 100
-            settle(host.itemFor("photos"))
-            tryVerify(() => !home.visible, 2000)
+            tryCompare(slot, "opacity", 1, 5000)
+            tryCompare(slot, "shift", 0, 5000)
+            tryVerify(() => !home.visible, 5000)
         }
 
         function test_reduced_motion_fades_without_moving() {

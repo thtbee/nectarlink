@@ -322,10 +322,12 @@ QtObject {
         ? firstFont(["Segoe UI Variable Text", "Segoe UI"], Preferences.systemFont || "")
         : (Preferences.systemFont || "")
     // The picked family, or "" for the theme's: also when the picked one
-    // isn't installed any more.
+    // isn't installed any more. The list read at start answers almost
+    // always; a font added since is looked up again.
     readonly property string pickedFont: fontChoice === "" ? ""
         : (fontChoice === "system" ? systemFont
-            : (_fontFamilies.indexOf(fontChoice) >= 0 ? fontChoice : ""))
+            : (_fontFamilies.indexOf(fontChoice) >= 0 || Qt.fontFamilies().indexOf(fontChoice) >= 0
+                ? fontChoice : ""))
     // A picked font replaces the theme's everywhere, Graphite's serif
     // headings and mono labels included; only codes keep the mono.
     readonly property bool fontPicked: pickedFont !== ""
