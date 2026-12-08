@@ -26,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.GraphicsMode
 
 /**
@@ -36,8 +37,10 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
-// Compose draws through real android.graphics (its path code is native).
+// Compose draws through real android.graphics (its path code is native). The app's
+// Conscrypt is Android's build, with no library for the JVM, and nothing here needs TLS.
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@ConscryptMode(ConscryptMode.Mode.OFF)
 class SettingsScreenUiTest {
 
     @get:Rule
