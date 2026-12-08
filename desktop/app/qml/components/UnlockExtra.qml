@@ -83,6 +83,7 @@ Column {
                 onClicked: deviceCard.logic.ask(deviceCard.deviceId, what)
             }
             Toggle {
+                id: unlockToggle
                 objectName: "unlockToggle"
                 anchors.verticalCenter: parent.verticalCenter
                 label: qsTranslate("SettingsPage", "Unlock this PC with the phone")
@@ -91,6 +92,13 @@ Column {
                 enabled: (!unlockRow.needsProgramFiles && !deviceCard.blocked) || checked
                 checked: unlockRow.item !== undefined && unlockRow.item.on
                 onToggled: (on) => AppController.setDeviceToggle(deviceCard.deviceId, "unlock", on)
+                Connections {
+                    target: AppController
+                    function onDeviceToggleFailed(device, name, reason) {
+                        if (device === deviceCard.deviceId && name === "unlock")
+                            unlockToggle.reject(reason)
+                    }
+                }
             }
         }
     }

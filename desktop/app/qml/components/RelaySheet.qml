@@ -199,17 +199,23 @@ Sheet {
                 required property var modelData
                 readonly property var servers: sheet.snapshot
                     ? sheet.snapshot.servers.filter(server => server.region === modelData.key) : []
+                // The rows, by address: a string, so the 2 s refresh and a
+                // switch turned on or off don't make the rows (and the
+                // switches) again.
+                readonly property string urls: servers.map(server => server.url).join(" ")
                 width: parent.width
                 spacing: 6
                 visible: servers.length > 0
                 Divider { width: parent.width }
                 Txt { role: "label"; text: group.modelData.title }
                 Repeater {
-                    model: group.servers
+                    model: group.urls.length > 0 ? group.urls.split(" ") : []
                     delegate: Row {
                         id: serverRow
-                        required property var modelData
-                        readonly property var probe: sheet.probes.find(result => result.url === modelData.url)
+                        // The relay's address.
+                        required property string modelData
+                        readonly property var server: group.servers.find(s => s.url === modelData) || ({ url: modelData })
+                        readonly property var probe: sheet.probes.find(result => result.url === modelData)
                         width: group.width
                         spacing: 8
                         Column {
@@ -217,9 +223,9 @@ Sheet {
                             Txt {
                                 width: parent.width
                                 wrapMode: Text.Wrap
-                                text: serverRow.modelData.provider
-                                    ? qsTr("%1 · %2").arg(serverRow.modelData.provider).arg(serverRow.modelData.url)
-                                    : serverRow.modelData.url
+                                text: serverRow.server.provider
+                                    ? qsTr("%1 · %2").arg(serverRow.server.provider).arg(serverRow.server.url)
+                                    : serverRow.server.url
                             }
                             Row {
                                 spacing: 5
@@ -247,14 +253,16 @@ Sheet {
                                 variant: "text"
                                 size: "sm"
                                 text: qsTr("Remove")
-                                onClicked: sheet.edit(serverRow.modelData.url, "remove")
+                                onClicked: sheet.edit(serverRow.server.url, "remove")
                             }
                             Toggle {
+                                id: relaySwitch
                                 anchors.verticalCenter: parent.verticalCenter
-                                label: qsTr("Enable %1").arg(serverRow.modelData.url)
-                                checked: serverRow.modelData.enabled
+                                label: qsTr("Enable %1").arg(serverRow.server.url)
+                                checked: Boolean(serverRow.server.enabled)
                                 onToggled: function(enabled) {
-                                    sheet.edit(serverRow.modelData.url, enabled ? "enable" : "disable")
+                                    if (!sheet.edit(serverRow.server.url, enabled ? "enable" : "disable"))
+                                        relaySwitch.reject(sheet.editError)
                                 }
                             }
                         }

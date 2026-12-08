@@ -312,6 +312,73 @@ Item {
             }
         }
 
+        // Scrolls `item` into view in its section and waits for it.
+        function reveal(page, section, item) {
+            page.showSection(section, item)
+            tryVerify(() => {
+                const at = item.mapToItem(root, 0, 0)
+                return item.visible && at.y >= 0 && at.y + item.height <= root.height
+            }, 2000, "on screen")
+        }
+
+        function test_an_island_trigger_chip_flips_once_wherever_it_is_clicked() {
+            Preferences.nectarIsland = true
+            Preferences.nectarIslandCalls = true
+            const page = make()
+            waitForSections(page)
+            const chip = findChild(page, "triggerChip:calls")
+            const inner = findChild(page, "triggerSwitch:calls")
+            verify(chip && inner)
+            reveal(page, "general", chip)
+            verify(!inner.interactive, "the switch in it only shows it")
+            verify(!inner.activeFocusOnTab)
+            // On the switch itself: one flip, not two.
+            mouseClick(inner)
+            compare(Preferences.nectarIslandCalls, false)
+            verify(!inner.shownOn)
+            // On the chip's words.
+            mouseClick(chip, 12, chip.height / 2)
+            compare(Preferences.nectarIslandCalls, true)
+            // From the keyboard, on the chip.
+            chip.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Space)
+            compare(Preferences.nectarIslandCalls, false)
+            compare(chip.Accessible.checked, false)
+            Preferences.nectarIslandCalls = true
+        }
+
+        function test_turning_a_folder_sync_rule_on_keeps_its_row() {
+            Preferences.folderSyncRulesJson = JSON.stringify([
+                { id: "sync-1", phoneFolder: "DCIM", pcFolder: "C:/Photos", mode: "one_way_phone_to_pc", enabled: false },
+                { id: "sync-2", phoneFolder: "Music", pcFolder: "C:/Music", mode: "two_way", enabled: true }
+            ])
+            const page = make()
+            waitForSections(page)
+            const first = findChild(page, "syncRuleToggle:sync-1")
+            const second = findChild(page, "syncRuleToggle:sync-2")
+            verify(first && second)
+            verify(!first.checked)
+            Preferences.setFolderSyncRuleEnabled("sync-1", true)
+            compare(findChild(page, "syncRuleToggle:sync-1"), first, "the same switch, not a new one")
+            compare(findChild(page, "syncRuleToggle:sync-2"), second, "and its neighbour")
+            verify(first.checked)
+            Preferences.folderSyncRulesJson = "[]"
+        }
+
+        function test_turning_an_automation_rule_off_keeps_its_row() {
+            Preferences.automationRulesJson = JSON.stringify([
+                { id: "auto-1", trigger: "call_ringing", actionKind: "pause_pc_media", actionArg: "", enabled: true }
+            ])
+            const page = make()
+            waitForSections(page)
+            const rule = findChild(page, "automationRuleToggle:auto-1")
+            verify(rule)
+            Preferences.setAutomationRuleEnabled("auto-1", false)
+            compare(findChild(page, "automationRuleToggle:auto-1"), rule)
+            verify(!rule.checked)
+            Preferences.automationRulesJson = "[]"
+        }
+
         function test_links_open_their_section_and_row() {
             const page = make()
             page.openTarget("settings:general:island")

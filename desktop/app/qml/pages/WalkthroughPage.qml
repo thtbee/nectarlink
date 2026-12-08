@@ -242,6 +242,8 @@ FocusScope {
         target: AppController
         function onHasDevicesChanged() { walkthrough.refreshDeviceToggles() }
         function onTogglesRevisionChanged() { walkthrough.refreshDeviceToggles() }
+        // The switch goes back with the revision; this says why.
+        function onDeviceToggleFailed(device, name, reason) { AppController.toast(reason) }
         function onToastsEnabledChanged() {
             if (honeycombCanvas)
                 honeycombCanvas.requestPaint()
@@ -1565,9 +1567,18 @@ FocusScope {
                                     }
 
                                     Toggle {
+                                        id: startSwitch
                                         label: Qt.platform.os === "windows" ? qsTr("Start with Windows") : qsTr("Start at login")
                                         checked: Preferences.startWithWindows
                                         onToggled: next => Preferences.startWithWindows = next
+                                        // The system refused it: the setting is back, the switch says why.
+                                        Connections {
+                                            target: Preferences
+                                            function onSwitchFailed(key, reason) {
+                                                if (key === "startWithWindows")
+                                                    startSwitch.reject(reason)
+                                            }
+                                        }
                                     }
                                 }
                             }

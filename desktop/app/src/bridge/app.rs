@@ -674,6 +674,16 @@ pub mod qobject {
         #[qsignal]
         #[cxx_name = "phoneToggleFailed"]
         fn phone_toggle_failed(self: Pin<&mut AppController>, device: QString, id: QString);
+        /// One of this PC's switches for a device didn't change; `reason`
+        /// says why, for the switch to show as it goes back.
+        #[qsignal]
+        #[cxx_name = "deviceToggleFailed"]
+        fn device_toggle_failed(
+            self: Pin<&mut AppController>,
+            device: QString,
+            name: QString,
+            reason: QString,
+        );
         /// A short message with a context action chip (e.g. a received clip).
         #[qsignal]
         fn toast_with_action(self: Pin<&mut AppController>, message: QString, action_label: QString);
@@ -2827,9 +2837,9 @@ impl qobject::AppController {
 
     /// Unlock with phone turned on or off for `id`: the credential provider is
     /// registered with the first phone (one administrator prompt) and removed
-    /// with the last.
+    /// with the last. Reads the database: runs on the switches' thread.
     #[cfg(windows)]
-    fn unlock_toggled(self: Pin<&mut Self>, id: DeviceId, on: bool) {
+    fn unlock_toggled(qt: CxxQtThread<qobject::AppController>, id: DeviceId, on: bool) {
         use crate::platform::unlock;
         let Some(node) = core_host::node() else { return };
         let others_on = node.paired_devices().unwrap_or_default().iter().any(|d| {
@@ -2838,7 +2848,6 @@ impl qobject::AppController {
                     .device_toggles(d.id)
                     .is_ok_and(|t| t.iter().any(|(n, v)| *n == nectarlink_core::unlock::TOGGLE && *v))
         });
-        let qt = self.qt_thread();
         let device = QString::from(&id.to_string());
         let arg = match (on, unlock::is_registered()) {
             (true, false) => unlock::REGISTER_ARG,
@@ -2956,22 +2965,52 @@ impl qobject::AppController {
         });
     }
 
-    pub fn set_device_toggle(mut self: Pin<&mut Self>, device: &QString, name: &QString, on: bool) {
+    /// Returns at once: the switch has already moved. The database write and
+    /// what follows it run on the switches' thread, in order; the revision
+    /// moves when it's written, or `deviceToggleFailed` says why it wasn't.
+    pub fn set_device_toggle(self: Pin<&mut Self>, device: &QString, name: &QString, on: bool) {
         let (Some(id), Some(node)) = (super::parse_device(device), core_host::node()) else { return };
         let name_str = String::from(name);
-        if let Err(e) = node.set_device_toggle(id, &name_str, on) {
-            show_message(describe(&e));
+        // Turned off, control and screen sharing stop now, not after the write.
+        if name_str == "remote_input" && !on {
+            #[cfg(target_os = "linux")]
+            crate::pc_mirror::release_screencast_pointer(&id);
+            crate::remote::stop_all();
         }
-        #[cfg(windows)]
-        if name_str == nectarlink_core::unlock::TOGGLE {
-            self.as_mut().unlock_toggled(id, on);
+        if name_str == "pc_mirror" && !on {
+            crate::pc_mirror::stop_for(&id);
         }
-        if name_str == "remote_input" {
-            if !on {
-                #[cfg(target_os = "linux")]
-                crate::pc_mirror::release_screencast_pointer(&id);
-                crate::remote::stop_all();
+        let qt = self.qt_thread();
+        crate::switch_worker::run(move || {
+            if let Err(e) = node.set_device_toggle(id, &name_str, on) {
+                let reason = describe(&e);
+                let _ = qt.queue(move |mut object| {
+                    object.as_mut().device_toggle_failed(
+                        QString::from(&id.to_string()),
+                        QString::from(&name_str),
+                        QString::from(&reason),
+                    );
+                    let revision = object.toggles_revision.wrapping_add(1);
+                    object.as_mut().set_toggles_revision(revision);
+                });
+                return;
             }
+            #[cfg(windows)]
+            if name_str == nectarlink_core::unlock::TOGGLE {
+                Self::unlock_toggled(qt.clone(), id, on);
+            }
+            if name_str == "storage" {
+                crate::storage::sync();
+            }
+            let _ = qt.queue(move |mut object| {
+                object.as_mut().device_toggle_written(id, &name_str, on);
+            });
+        });
+    }
+
+    /// The rest of a device's switch once it's written, on the GUI thread.
+    fn device_toggle_written(mut self: Pin<&mut Self>, id: DeviceId, name: &str, on: bool) {
+        if name == "remote_input" {
             core_host::host().hub.update(|s| {
                 if s.remote_prompt == Some(id) {
                     s.remote_prompt = None;
@@ -2982,10 +3021,7 @@ impl qobject::AppController {
             });
             core_host::refresh_capabilities();
         }
-        if name_str == "pc_mirror" {
-            if !on {
-                crate::pc_mirror::stop_for(&id);
-            }
+        if name == "pc_mirror" {
             core_host::host().hub.update(|s| {
                 if s.pc_mirror_prompt.as_ref().is_some_and(|(d, _)| *d == id) {
                     s.pc_mirror_prompt = None;
@@ -2996,14 +3032,11 @@ impl qobject::AppController {
             });
             core_host::refresh_capabilities();
         }
-        if name_str == "media" && !on && crate::pc_audio_stream::is_enabled() {
+        if name == "media" && !on && crate::pc_audio_stream::is_enabled() {
             let streaming_to = crate::pc_audio_stream::target();
             if streaming_to.is_none_or(|phone| phone == id) {
                 crate::deck::play_on_phone(None);
             }
-        }
-        if name_str == "storage" {
-            crate::storage::sync();
         }
         let revision = self.toggles_revision.wrapping_add(1);
         self.as_mut().set_toggles_revision(revision);

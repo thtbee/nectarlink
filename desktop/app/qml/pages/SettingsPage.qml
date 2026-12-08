@@ -591,6 +591,18 @@ Item {
         try { return JSON.parse(PhotoBackup.phones || "[]") } catch (e) { return [] }
     }
     readonly property string backupPhoneIds: backupPhones.map((p) => p.id).join(",")
+    // Folder sync and automation rules. Their rows are made from how many
+    // there are, which changes only when a rule comes or goes, and read
+    // their rule by position: turning one on or off doesn't make the rows
+    // (and the switch in each) again.
+    readonly property var folderSyncRules: {
+        try { return JSON.parse(Preferences.folderSyncRulesJson || "[]") } catch (e) { return [] }
+    }
+    readonly property int folderSyncRuleCount: folderSyncRules.length
+    readonly property var automationRules: {
+        try { return JSON.parse(Preferences.automationRulesJson || "[]") } catch (e) { return [] }
+    }
+    readonly property int automationRuleCount: automationRules.length
     readonly property string unlockDescription: qsTr("Unlock the lock screen with your fingerprint on the phone. Off by default; asks for an administrator once.")
 
     OnDemand {
@@ -970,18 +982,21 @@ Item {
                     }
                 }
 
-                // Every paired device, stacked.
+                // Every paired device, stacked. By ID: a phone coming near or
+                // going would otherwise make its card, and its switch, again.
                 Repeater {
-                    model: settingsLogic.devices
+                    model: settingsLogic.deviceIds.length > 0 ? settingsLogic.deviceIds.split(",") : []
                     delegate: Card {
                         id: deviceCard
-                        required property var modelData
-                        readonly property string deviceId: modelData.id
-                        readonly property string name: modelData.name
-                        readonly property bool online: modelData.online
-                        readonly property bool isPc: modelData.role === "pc"
-                        readonly property string proximity: modelData.proximity || ""
-                        readonly property bool awayControl: Boolean(modelData.awayControl)
+                        // The device's ID.
+                        required property string modelData
+                        readonly property var device: settingsLogic.device(modelData) || ({})
+                        readonly property string deviceId: modelData
+                        readonly property string name: device.name || ""
+                        readonly property bool online: Boolean(device.online)
+                        readonly property bool isPc: device.role === "pc"
+                        readonly property string proximity: device.proximity || ""
+                        readonly property bool awayControl: Boolean(device.awayControl)
                         width: parent.width
 
                         Accessible.role: Accessible.Grouping
@@ -994,7 +1009,7 @@ Item {
                                 width: parent.width
                                 spacing: 12
                                 Avatar {
-                                    strokeIconPath: deviceCard.modelData.role === "tablet" ? StrokeIcons.settingsTablet
+                                    strokeIconPath: deviceCard.device.role === "tablet" ? StrokeIcons.settingsTablet
                                         : deviceCard.isPc ? StrokeIcons.settingsPc : StrokeIcons.settingsPhone
                                     emphasized: deviceCard.online
                                 }
@@ -2057,20 +2072,21 @@ Item {
                             }
                         }
                         Repeater {
-                            model: { try { return JSON.parse(Preferences.folderSyncRulesJson || "[]") } catch (e) { return [] } }
+                            model: page.folderSyncRuleCount
                             delegate: Column {
                                 id: syncRuleDelegate
-                                required property var modelData
+                                required property int index
+                                readonly property var rule: page.folderSyncRules[index] || ({})
                                 width: parent.width
                                 Divider { width: parent.width }
                                 ListRow {
                                     width: parent.width
                                     iconPath: StrokeIcons.folder
-                                    title: syncRuleDelegate.modelData.phoneFolder + (syncRuleDelegate.modelData.mode === "two_way" ? " ⇄ " : syncRuleDelegate.modelData.mode === "one_way_pc_to_phone" ? " ← " : " → ") + syncRuleDelegate.modelData.pcFolder
-                                    description: syncRuleDelegate.modelData.mode === "two_way" && syncRuleDelegate.modelData.removeDeleted ? qsTr("Two-way sync · conflict copies kept · deletions go across")
-                                        : syncRuleDelegate.modelData.mode === "two_way" ? qsTr("Two-way sync · conflict copies kept")
-                                        : syncRuleDelegate.modelData.mode === "one_way_pc_to_phone" ? qsTr("One-way · PC to phone")
-                                        : syncRuleDelegate.modelData.removeDeleted ? qsTr("One-way · phone to PC · removes files deleted on the phone")
+                                    title: syncRuleDelegate.rule.phoneFolder + (syncRuleDelegate.rule.mode === "two_way" ? " ⇄ " : syncRuleDelegate.rule.mode === "one_way_pc_to_phone" ? " ← " : " → ") + syncRuleDelegate.rule.pcFolder
+                                    description: syncRuleDelegate.rule.mode === "two_way" && syncRuleDelegate.rule.removeDeleted ? qsTr("Two-way sync · conflict copies kept · deletions go across")
+                                        : syncRuleDelegate.rule.mode === "two_way" ? qsTr("Two-way sync · conflict copies kept")
+                                        : syncRuleDelegate.rule.mode === "one_way_pc_to_phone" ? qsTr("One-way · PC to phone")
+                                        : syncRuleDelegate.rule.removeDeleted ? qsTr("One-way · phone to PC · removes files deleted on the phone")
                                         : qsTr("One-way · phone to PC")
                                     Row {
                                         spacing: 8
@@ -2080,7 +2096,7 @@ Item {
                                             size: "sm"
                                             iconPath: Icons.edit
                                             text: qsTr("Edit")
-                                                onClicked: folderSyncSheet.load().openToEdit(syncRuleDelegate.modelData)
+                                                onClicked: folderSyncSheet.load().openToEdit(syncRuleDelegate.rule)
                                         }
                                         Button {
                                             anchors.verticalCenter: parent.verticalCenter
@@ -2088,13 +2104,14 @@ Item {
                                             size: "sm"
                                             iconPath: Icons.trash
                                             text: qsTr("Remove")
-                                            onClicked: Preferences.removeFolderSyncRule(syncRuleDelegate.modelData.id)
+                                            onClicked: Preferences.removeFolderSyncRule(syncRuleDelegate.rule.id)
                                         }
                                         Toggle {
+                                            objectName: "syncRuleToggle:" + syncRuleDelegate.rule.id
                                             anchors.verticalCenter: parent.verticalCenter
-                                            label: syncRuleDelegate.modelData.phoneFolder
-                                            checked: Boolean(syncRuleDelegate.modelData.enabled)
-                                            onToggled: (on) => Preferences.setFolderSyncRuleEnabled(syncRuleDelegate.modelData.id, on)
+                                            label: syncRuleDelegate.rule.phoneFolder
+                                            checked: Boolean(syncRuleDelegate.rule.enabled)
+                                            onToggled: (on) => Preferences.setFolderSyncRuleEnabled(syncRuleDelegate.rule.id, on)
                                         }
                                     }
                                 }
@@ -3532,7 +3549,8 @@ Item {
 
                                             Toggle {
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                scale: 0.78
+                                                // Drawn small at its own size: a scaled one blurs.
+                                                compact: true
                                                 checked: Preferences.amoled
                                                 label: qsTr("Pure black (AMOLED)")
                                                 onToggled: (on) => Preferences.amoled = on
@@ -3939,9 +3957,18 @@ Item {
                                 title: Qt.platform.os === "windows" ? qsTr("Start with Windows") : qsTr("Start at login")
                                 description: qsTr("Launch in the tray when you sign in.")
                                 Toggle {
+                                    id: startSwitch
                                     label: Qt.platform.os === "windows" ? qsTr("Start with Windows") : qsTr("Start at login")
                                     checked: Preferences.startWithWindows
                                     onToggled: (on) => Preferences.startWithWindows = on
+                                    // The system refused it: the setting is back, the switch says why.
+                                    Connections {
+                                        target: Preferences
+                                        function onSwitchFailed(key, reason) {
+                                            if (key === "startWithWindows")
+                                                startSwitch.reject(reason)
+                                        }
+                                    }
                                 }
                             }
 
@@ -4127,8 +4154,11 @@ Item {
                                             { key: "media", label: qsTr("Media"), icon: StrokeIcons.music },
                                             { key: "notifications", label: qsTr("Alerts"), icon: StrokeIcons.bell }
                                         ].filter((t) => !page.islandInMenuBar || t.key !== "notifications")
+                                        // One target per chip: a click anywhere, Space or
+                                        // Enter flips it; the switch in it only shows it.
                                         delegate: Rectangle {
                                             id: trigChip
+                                            objectName: "triggerChip:" + modelData.key
                                             required property var modelData
                                             readonly property bool active: {
                                                 if (modelData.key === "calls") return Preferences.nectarIslandCalls
@@ -4142,14 +4172,31 @@ Item {
                                                 else if (modelData.key === "media") Preferences.nectarIslandMedia = nextVal
                                                 else Preferences.nectarIslandNotifications = nextVal
                                             }
+                                            // What it shows: the switch's state, which moves on the click.
+                                            readonly property bool shownOn: trigSwitch.shownOn
                                             height: 30
                                             width: trigChipRow.implicitWidth + 16
                                             radius: 15
-                                            color: active
+                                            color: shownOn
                                                 ? (Theme.glass ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.16) : Theme.secondaryContainer)
                                                 : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHigh)
-                                            border.width: 1
-                                            border.color: active ? Theme.primary : Theme.cardBorder
+                                            border.width: Theme.focusVisible(trigChip) ? 2 : 1
+                                            border.color: shownOn || Theme.focusVisible(trigChip) ? Theme.primary : Theme.cardBorder
+                                            activeFocusOnTab: true
+
+                                            Accessible.role: Accessible.CheckBox
+                                            Accessible.name: modelData.label
+                                            Accessible.checkable: true
+                                            Accessible.checked: shownOn
+                                            Accessible.onToggleAction: trigSwitch.flip()
+                                            Accessible.onPressAction: trigSwitch.flip()
+                                            Keys.onPressed: (event) => {
+                                                if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                                    event.accepted = true
+                                                    if (!event.isAutoRepeat)
+                                                        trigSwitch.flip()
+                                                }
+                                            }
 
                                             Behavior on color { ColorAnimation { duration: 150 } }
                                             Behavior on border.color { ColorAnimation { duration: 150 } }
@@ -4164,7 +4211,7 @@ Item {
                                                     width: 13; height: 13
                                                     stroke: 1.9
                                                     path: trigChip.modelData.icon
-                                                    color: trigChip.active ? Theme.primary : Theme.surfaceContentVariant
+                                                    color: trigChip.shownOn ? Theme.primary : Theme.surfaceContentVariant
                                                 }
 
                                                 Txt {
@@ -4172,20 +4219,27 @@ Item {
                                                     role: "caption"
                                                     weight: 600
                                                     text: trigChip.modelData.label
-                                                    color: trigChip.active ? Theme.surfaceContent : Theme.surfaceContentVariant
+                                                    color: trigChip.shownOn ? Theme.surfaceContent : Theme.surfaceContentVariant
                                                 }
 
                                                 Toggle {
+                                                    id: trigSwitch
+                                                    objectName: "triggerSwitch:" + trigChip.modelData.key
                                                     anchors.verticalCenter: parent.verticalCenter
-                                                    scale: 0.72
+                                                    // Drawn small at its own size: a scaled one blurs.
+                                                    compact: true
+                                                    interactive: false
                                                     checked: trigChip.active
                                                     label: trigChip.modelData.label
                                                     onToggled: (on) => trigChip.toggleTrigger(on)
                                                 }
                                             }
 
-                                            HoverHandler { cursorShape: Qt.PointingHandCursor }
-                                            TapHandler { onTapped: trigChip.toggleTrigger(!trigChip.active) }
+                                            HoverHandler { cursorShape: Theme.controlCursor }
+                                            TapHandler {
+                                                gesturePolicy: TapHandler.ReleaseWithinBounds
+                                                onTapped: trigSwitch.flip()
+                                            }
                                         }
                                     }
                                 }
@@ -4756,18 +4810,19 @@ Item {
                             }
                         }
                         Repeater {
-                            model: { try { return JSON.parse(Preferences.automationRulesJson || "[]") } catch (e) { return [] } }
+                            model: page.automationRuleCount
                             delegate: Column {
                                 id: autoRuleDelegate
-                                required property var modelData
+                                required property int index
+                                readonly property var rule: page.automationRules[index] || ({})
                                 width: parent.width
                                 Divider { width: parent.width }
                                 ListRow {
                                     width: parent.width
                                     iconPath: Icons.bolt
-                                    title: page.formatTrigger(autoRuleDelegate.modelData.trigger) + " → " + page.formatAction(autoRuleDelegate.modelData.actionKind)
-                                    description: autoRuleDelegate.modelData.actionArg && autoRuleDelegate.modelData.actionArg.length > 0
-                                        ? autoRuleDelegate.modelData.actionArg
+                                    title: page.formatTrigger(autoRuleDelegate.rule.trigger) + " → " + page.formatAction(autoRuleDelegate.rule.actionKind)
+                                    description: autoRuleDelegate.rule.actionArg && autoRuleDelegate.rule.actionArg.length > 0
+                                        ? autoRuleDelegate.rule.actionArg
                                         : ""
                                     Row {
                                         spacing: 8
@@ -4777,13 +4832,14 @@ Item {
                                             size: "sm"
                                             iconPath: Icons.trash
                                             text: qsTr("Remove")
-                                            onClicked: Preferences.removeAutomationRule(autoRuleDelegate.modelData.id)
+                                            onClicked: Preferences.removeAutomationRule(autoRuleDelegate.rule.id)
                                         }
                                         Toggle {
+                                            objectName: "automationRuleToggle:" + autoRuleDelegate.rule.id
                                             anchors.verticalCenter: parent.verticalCenter
-                                            label: autoRuleDelegate.modelData.trigger
-                                            checked: Boolean(autoRuleDelegate.modelData.enabled)
-                                            onToggled: (on) => Preferences.setAutomationRuleEnabled(autoRuleDelegate.modelData.id, on)
+                                            label: autoRuleDelegate.rule.trigger
+                                            checked: Boolean(autoRuleDelegate.rule.enabled)
+                                            onToggled: (on) => Preferences.setAutomationRuleEnabled(autoRuleDelegate.rule.id, on)
                                         }
                                     }
                                 }

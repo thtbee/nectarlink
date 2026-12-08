@@ -12,9 +12,13 @@ Item {
 
     // The paired devices, as { id, name, role, online, proximity,
     // awayControl }; role is "phone", "tablet" or "pc"; proximity is what the
-    // phone says about being near this PC (#862), or "". Rebuilt when the
-    // device list changes.
+    // phone says about being near this PC (#862), or "". A new list when any
+    // of it changes, so lists of cards key their delegates by ID (`device()`
+    // reads the rest) and keep them, and their switches, as it changes.
     property var devices: []
+    // Their IDs, in order: a string, so it changes only when a device comes
+    // or goes. The model for lists of device cards.
+    readonly property string deviceIds: devices.map(d => d.id).join(",")
     // Asks sent this run, by "<device>|<what>", so a device card says
     // "Sent. Finish on Pixel 9." until what was asked for arrives.
     property var asked: ({})
@@ -265,6 +269,15 @@ Item {
             r = "report"
         const home = r.length > 0 && rowHomes[r] ? rowHomes[r] : (sectionHomes[section] || section)
         return { section: home, row: r }
+    }
+
+    // A paired device by ID, as in `devices`, or null. Bindings that call
+    // it follow its changes.
+    function device(id) {
+        const all = devices
+        for (let i = 0; i < all.length; i++)
+            if (all[i].id === id) return all[i]
+        return null
     }
 
     function rebuild() {

@@ -1529,7 +1529,11 @@ Item {
                         visible: toggles.length > 0
                         model: toggles
                         delegate: QuickToggleButton {
+                            id: quickToggle
                             required property string modelData
+                            // The id the phone's answer comes back with.
+                            readonly property string phoneId: modelData === "torch" ? "flashlight"
+                                : modelData === "bt" ? "bluetooth" : modelData === "loc" ? "location" : modelData
                             width: toggleRow.tileWidth
                             height: toggleRow.tileHeight
                             iconPath: phoneControls.toggleIcon(modelData)
@@ -1539,8 +1543,18 @@ Item {
                             feature: phoneControls.toggleFeature(modelData)
                             reason: mediaHandoff.reason(modelData)
                             detail: mediaHandoff.detail(modelData)
+                            // Turning Wi-Fi off asks first: it lights only once confirmed.
+                            optimistic: modelData !== "wifi" || !active
                             onLockedClicked: phoneControls.hoveredLockedFeature = (phoneControls.hoveredLockedFeature === feature ? ({}) : feature)
-                            onClicked: phoneControls.runToggle(modelData, active)
+                            onClicked: phoneControls.runToggle(modelData, shownActive)
+                            // The phone said no: the toast says why, the toggle goes back.
+                            Connections {
+                                target: AppController
+                                function onPhoneToggleFailed(device, id) {
+                                    if (device === home.deviceId && id === quickToggle.phoneId)
+                                        quickToggle.reject("")
+                                }
+                            }
                         }
                     }
 

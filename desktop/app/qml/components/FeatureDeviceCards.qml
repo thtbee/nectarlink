@@ -30,6 +30,11 @@ Column {
         const all = logic ? logic.devices : []
         return all.filter(d => kinds.indexOf(d.role) >= 0)
     }
+    // The cards, by device ID: a string, so a name, connection or switch
+    // changing doesn't make the cards (and their switches) again. A switch
+    // made again would appear in its new state with no slide and drop the
+    // keyboard focus.
+    readonly property string shownIds: shown.map(d => d.id).join(",")
 
     spacing: Theme.gutter
 
@@ -56,21 +61,25 @@ Column {
     }
 
     Repeater {
-        model: cards.shown
+        model: cards.shownIds.length > 0 ? cards.shownIds.split(",") : []
         delegate: Card {
             id: card
-            required property var modelData
-            readonly property string deviceId: modelData.id
-            readonly property string deviceName: modelData.name
-            readonly property string role: modelData.role
-            readonly property bool online: modelData.online
+            // The device's ID.
+            required property string modelData
+            readonly property var device: cards.logic.device(modelData) || ({})
+            readonly property string deviceId: modelData
+            readonly property string deviceName: device.name || ""
+            readonly property string role: device.role || ""
+            readonly property bool online: Boolean(device.online)
             readonly property var toggles: {
                 void cards.logic.revision
                 return AppController.deviceToggles(deviceId) || []
             }
             readonly property var perms: cards.logic.permissionsOf(deviceId)
-            readonly property var rowsHere: cards.rows.filter(r => cards.logic.applies(r, card.role)
-                && card.toggles.some(t => t.name === r.toggle))
+            // The rows that apply, by their index in `rows`: only which
+            // switches the device has counts, never whether they're on.
+            readonly property string rowsHere: cards.rows.map((r, i) => cards.logic.applies(r, card.role)
+                && card.toggles.some(t => t.name === r.toggle) ? String(i) : "").filter(i => i.length > 0).join(",")
             visible: rowsHere.length > 0 || cards.extra !== null
             width: parent.width
 
@@ -111,15 +120,16 @@ Column {
                 }
 
                 Repeater {
-                    model: card.rowsHere
+                    model: card.rowsHere.length > 0 ? card.rowsHere.split(",") : []
                     delegate: Column {
                         id: entry
-                        required property var modelData
-                        required property int index
-                        readonly property var item: card.toggles.find(t => t.name === modelData.toggle)
+                        // The row's index in `rows`, as text.
+                        required property string modelData
+                        readonly property var row: cards.rows[Number(modelData)] || ({})
+                        readonly property var item: card.toggles.find(t => t.name === row.toggle)
                         readonly property bool on: item !== undefined && Boolean(item.on)
                         readonly property var block: cards.logic.blocker(card.deviceId, card.deviceName,
-                                                                         cards.logic.featureFor(modelData, card.role))
+                                                                         cards.logic.featureFor(row, card.role))
                         readonly property bool blocked: block !== null && block.blocked
                         readonly property bool unsupported: block !== null && block.kind === "unsupported"
                         readonly property bool asked: block !== null && block.ask.length > 0
@@ -138,19 +148,19 @@ Column {
                         Divider { width: parent.width }
                         ListRow {
                             id: entryRow
-                            objectName: "row:" + entry.modelData.toggle
+                            objectName: "row:" + entry.row.toggle
                             width: parent.width
-                            iconPath: entry.modelData.icon || ""
-                            title: entry.modelData.title
-                            description: entry.modelData.description || ""
-                            newKey: entry.modelData.newKey || ""
+                            iconPath: entry.row.icon || ""
+                            title: entry.row.title
+                            description: entry.row.description || ""
+                            newKey: entry.row.newKey || ""
                             dimmed: entry.blocked
                             reason: entry.reason
                             reasonMuted: entry.block !== null && (entry.block.kind === "partial" || entry.unsupported)
                             Row {
                                 spacing: 8
                                 Button {
-                                    objectName: "ask:" + entry.modelData.toggle
+                                    objectName: "ask:" + entry.row.toggle
                                     visible: entry.canAsk
                                     anchors.verticalCenter: parent.verticalCenter
                                     variant: "text"
@@ -161,7 +171,7 @@ Column {
                                 }
                                 // The phone's storage in File Explorer, once it's on.
                                 Button {
-                                    visible: entry.modelData.toggle === "storage" && entry.on && !entry.blocked
+                                    visible: entry.row.toggle === "storage" && entry.on && !entry.blocked
                                     anchors.verticalCenter: parent.verticalCenter
                                     variant: "tonal"
                                     size: "sm"
@@ -170,15 +180,23 @@ Column {
                                     onClicked: AppController.openPhoneStorage(card.deviceId)
                                 }
                                 Toggle {
-                                    objectName: "toggle:" + entry.modelData.toggle
+                                    id: entryToggle
+                                    objectName: "toggle:" + entry.row.toggle
                                     visible: !entry.unsupported || entry.on
                                     anchors.verticalCenter: parent.verticalCenter
-                                    label: entry.modelData.title
+                                    label: entry.row.title
                                     Accessible.description: entry.reason
                                     // Still turns off while blocked.
                                     enabled: !entry.blocked || entry.on
                                     checked: entry.on
-                                    onToggled: (on) => AppController.setDeviceToggle(card.deviceId, entry.modelData.toggle, on)
+                                    onToggled: (on) => AppController.setDeviceToggle(card.deviceId, entry.row.toggle, on)
+                                    Connections {
+                                        target: AppController
+                                        function onDeviceToggleFailed(device, name, reason) {
+                                            if (device === card.deviceId && name === entry.row.toggle)
+                                                entryToggle.reject(reason)
+                                        }
+                                    }
                                 }
                             }
                         }

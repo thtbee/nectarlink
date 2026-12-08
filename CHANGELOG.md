@@ -716,6 +716,13 @@ change things that need a step from you, and its notes say so.
   of them scrolled in steps. Contacts in Calls, archived conversations, the clipboard history, the
   features guide, the setup walkthrough, the apps sheet and the Wi-Fi network and log sheets in
   Settings get a scrollbar and the same scrolling.
+- **Switches on the PC move the moment you click them.** A switch now slides over on the click,
+  a key or a drag, and stays there while the change is saved or the phone answers, instead of
+  waiting and then jumping. A device's switches in Settings no longer flash or lose the keyboard
+  focus as they change, and neither do the folder sync, automation and relay switches. If a change
+  doesn't go through, the switch slides back and says why. With reduced motion on, it moves at once
+  and only its color fades. Home's phone toggles fade between on and off too, and a click anywhere
+  on an Island trigger chip turns it on or off once.
 - **The app shows only replies from the NectarLink team and from people who sent reports.** A
   report's conversation in the app, and its notification, also showed comments anyone on GitHub left
   on the issue. Someone used that to post a harmful command on reports. Other people's comments now

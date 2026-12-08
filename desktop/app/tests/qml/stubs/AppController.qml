@@ -162,10 +162,38 @@ QtObject {
     // "<device>|<what>" for each Ask on phone.
     property var asks: []
     function deviceToggles(device) { return deviceTogglesFor[device] || [] }
+    // As the app's: the write happens later, off the GUI thread. Held, the
+    // calls wait in `heldDeviceToggles` until `finishDeviceToggles()` or
+    // `failDeviceToggle()`.
+    property bool holdDeviceToggles: false
+    property var heldDeviceToggles: []
+    property int deviceToggleCalls: 0
+    signal deviceToggleFailed(string device, string name, string reason)
     function setDeviceToggle(device, name, on) {
+        deviceToggleCalls++
+        if (holdDeviceToggles) {
+            heldDeviceToggles = heldDeviceToggles.concat([{ device: device, name: name, on: on }])
+            return
+        }
+        writeDeviceToggle(device, name, on)
+    }
+    function writeDeviceToggle(device, name, on) {
         const next = Object.assign({}, deviceTogglesFor)
         next[device] = (next[device] || []).map((t) => t.name === name ? { name: name, on: on } : t)
         deviceTogglesFor = next
+        togglesRevision++
+    }
+    function finishDeviceToggles() {
+        const held = heldDeviceToggles
+        heldDeviceToggles = []
+        for (const t of held)
+            writeDeviceToggle(t.device, t.name, t.on)
+    }
+    function failDeviceToggle(reason) {
+        const held = heldDeviceToggles
+        heldDeviceToggles = []
+        for (const t of held)
+            deviceToggleFailed(t.device, t.name, reason)
         togglesRevision++
     }
     function peerPermissions(device) { return JSON.stringify(peerPermissionsFor[device] || {}) }
@@ -228,6 +256,7 @@ QtObject {
         unlockSetUpCalls = unlockSetUpCalls.concat([{ device: device, password: password }])
     }
     signal unlockResult(string device, string result)
+    signal phoneToggleFailed(string device, string id)
 
     // Open a link on another PC (#731): what's copied, and "<device>|<link>"
     // for each link sent. Web and geo: links count as links here.
