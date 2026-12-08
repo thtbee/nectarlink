@@ -1379,6 +1379,29 @@ Item {
                                 onToggled: (on) => Preferences.notificationSound = on
                             }
                         }
+                        Divider { width: parent.width }
+                        // #1090: what media here does while a phone notification sounds.
+                        ListRow {
+                            id: notificationMediaRow
+                            // settings:notifications:notification-media
+                            objectName: "notification-media"
+                            width: parent.width
+                            iconPath: StrokeIcons.pause
+                            newKey: "notification-media"
+                            title: qsTr("Media during notification sounds")
+                            description: qsTr("When a notification makes a sound on your phone, media here pauses or gets quieter for a moment. Needs Android 10 or later.")
+                            property string searchKeywords: qsTr("Pause media for notifications")
+                            Segmented {
+                                maxWidth: Math.max(180, notificationMediaRow.width - 32)
+                                options: [
+                                    { value: "pause", label: qsTr("Pause") },
+                                    { value: "lower", label: qsTr("Lower the volume") },
+                                    { value: "nothing", label: qsTr("Nothing") }
+                                ]
+                                value: Preferences.notificationMedia
+                                onPicked: (val) => Preferences.notificationMedia = val
+                            }
+                        }
                         // Each phone owns this switch (#862); the PC shows it.
                         Repeater {
                             model: page.sectionShown("notifications") ? DeviceList : null

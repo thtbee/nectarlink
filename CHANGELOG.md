@@ -276,6 +276,15 @@ change things that need a step from you, and its notes say so.
   rings that Do Not Disturb or a ringer on vibrate or silent keeps quiet on the phone, until you
   answer it. Thanks to [@jed84](https://github.com/jed84) for asking
   ([#1090](https://github.com/thtbee/nectarlink/issues/1090)).
+- **Pause or quiet PC media while a phone notification sounds.** **Media during notification
+  sounds** in **Settings › Notifications** pauses the media playing on this PC, or turns its volume
+  down to a quarter, while a notification makes a sound on your phone, and puts it back a moment
+  after the last one. It's **Nothing** by default. Notifications that arrive silently, that Do Not
+  Disturb holds back or that come while the phone is on vibrate or silent leave the media alone,
+  and so do they during a call. The phone needs Android 10 or later and this version of NectarLink.
+  Thanks to [@aihehye](https://github.com/aihehye), and to [@jed84](https://github.com/jed84) for
+  asking ([#1234](https://github.com/thtbee/nectarlink/pull/1234),
+  [#1090](https://github.com/thtbee/nectarlink/issues/1090)).
 - **Previous track from the media tray icon, and your own clicks on it.** A middle double-click
   on the media tray icon goes back a track, so a middle-click waits a moment before it skips
   ahead. In **Settings › General**, each click on the media icon can do something else, from the

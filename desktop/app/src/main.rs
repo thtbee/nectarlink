@@ -50,6 +50,7 @@ mod logging;
 mod mark;
 mod media;
 mod media_file;
+mod media_interruptions;
 // The media icon's logic. macOS has no media icon, but its tray clicks
 // (#1100) use the click and player-app choices.
 #[cfg_attr(target_os = "macos", allow(dead_code))]
@@ -1094,6 +1095,7 @@ fn main() -> ExitCode {
     // Paused pop-ups stay paused after a restart, if the user chose that (#442).
     notifications::set_paused(settings.keep_popups_paused && settings.popups_paused);
     notifications::set_sync_dnd(settings.sync_dnd);
+    media_interruptions::set_notification_media(&settings.notification_media);
     notifications::set_hold_when_locked(settings.hold_when_locked);
     notifications::start_lock_watch();
     calls::set_call_media(&settings.call_media, settings.call_media_skip_quiet);
@@ -1308,6 +1310,7 @@ fn main() -> ExitCode {
     quit.at(Step::PcSound);
     pc_audio_stream::set_enabled(false);
     pc_mute::close();
+    media_interruptions::close();
     call_volume::close();
     quit.at(Step::PcMirror);
     pc_mirror::stop_all();
