@@ -704,6 +704,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Sharing several files from another app sends all of them.** The share screen now waits until
+  every shared file has been opened before closing, so Android doesn't revoke its temporary read
+  access mid-batch and drop later files silently.
 - **The phone app no longer crashes drawing the air mouse pad when it's very small.** In split screen or on the first layout, its aim dot was kept in an empty range, which threw. Thanks to whoever sent the report ([#1244](https://github.com/thtbee/nectarlink/issues/1244)).
 - **Elevated through Shizuku keeps running when Android closes the phone app in the background.**
   Shizuku ended the helper along with NectarLink, and the app Android started again couldn't start

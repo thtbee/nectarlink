@@ -272,12 +272,22 @@ class SendActivity : ComponentActivity() {
     }
 
     /**
-     * Starts the transfer and closes. A connected PC's progress and the
-     * confirmation show as notifications; an offline one queues, and says so.
+     * Starts the transfer and closes once every URI has been opened: finishing
+     * earlier lets Android revoke this screen's temporary read URI grants
+     * before [OutgoingFiles.open] finishes opening every item in a multi-file
+     * share. A connected PC's progress and the confirmation show as
+     * notifications; an offline one queues, and says so.
      */
     private fun sendFilesTo(pc: Device, uris: List<Uri>, handoff: Boolean) {
-        (application as NectarlinkApplication).core.sendFiles(pc.id, uris, handoff)
-        if (pc.online) closeActivity() else finishWith(getString(R.string.send_queue_offline_toast, pc.name))
+        val core = (application as NectarlinkApplication).core
+        val offlineNotice = if (pc.online) null else getString(R.string.send_queue_offline_toast, pc.name)
+        core.sendFiles(pc.id, uris, handoff) {
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) {
+                    if (offlineNotice == null) closeActivity() else finishWith(offlineNotice)
+                }
+            }
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

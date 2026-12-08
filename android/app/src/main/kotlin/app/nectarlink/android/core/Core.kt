@@ -1868,15 +1868,23 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /**
      * Sends picked or shared files to a PC; problems arrive as messages.
+     *
+     * [onOpened] runs once every URI has been opened (or rejected), before
+     * the transfer starts, so a short-lived caller can hold its temporary
+     * read URI grants until the file descriptors are detached.
      */
-    fun sendFiles(pcId: String, uris: List<Uri>, handoff: Boolean = false) {
+    fun sendFiles(
+        pcId: String,
+        uris: List<Uri>,
+        handoff: Boolean = false,
+        onOpened: (() -> Unit)? = null,
+    ) {
         scope.launch(Dispatchers.IO) {
-            val files = try {
-                OutgoingFiles.open(context, uris)
-            } catch (_: OutgoingFiles.TooManyFiles) {
-                _messages.tryEmit(context.getString(R.string.transfer_too_many))
-                return@launch
-            }
+            val files = OutgoingFiles.openAndNotify(
+                open = { OutgoingFiles.open(context, uris) },
+                onTooMany = { _messages.tryEmit(context.getString(R.string.transfer_too_many)) },
+                onOpened = onOpened,
+            ) ?: return@launch
             send(pcId, files, handoff)
         }
     }
