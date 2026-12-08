@@ -2765,6 +2765,7 @@ mod tests {
             phone_mic_gain: 250,
             call_mic: Some("{0.0.1.00000000}.{headset}".into()),
             timeline_retention_days: 30,
+            chat_retention_days: 7,
             continuity_photo_hotkey: "Ctrl+Alt+P".into(),
             continuity_scan_hotkey: "Ctrl+Alt+S".into(),
             command_palette_hotkey: "Ctrl+Shift+Space".into(),
