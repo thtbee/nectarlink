@@ -10166,7 +10166,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>MediaTrayRows</name>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="27"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="32"/>
         <source>Media tray icon</source>
         <translation>メディア用トレイアイコン</translation>
     </message>
@@ -10183,29 +10183,53 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">再生中のもののための 2 つ目のトレイアイコンです。クリックで再生または一時停止、中クリックで次の曲、右クリックでその他の操作。</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="29"/>
         <source>A second tray icon for what&apos;s playing. Rest the pointer on it for Now playing, click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more. Windows may put it with the hidden icons at first.</source>
-        <translation>再生中のもののための 2 つ目のトレイアイコンです。ポインターを置くと「再生中」を表示、クリックで再生または一時停止、中クリックで次の曲、中ダブルクリックで前の曲、右クリックでその他の操作。Windows では最初、隠れているアイコンの中に置かれることがあります。</translation>
+        <translation type="vanished">再生中のもののための 2 つ目のトレイアイコンです。ポインターを置くと「再生中」を表示、クリックで再生または一時停止、中クリックで次の曲、中ダブルクリックで前の曲、右クリックでその他の操作。Windows では最初、隠れているアイコンの中に置かれることがあります。</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="30"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="34"/>
+        <source>A second tray icon for what&apos;s playing. Click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more. Windows may put it with the hidden icons at first.</source>
+        <translation>再生中のもののための 2 つ目のトレイアイコンです。クリックで再生または一時停止、中クリックで次の曲、中ダブルクリックで前の曲、右クリックでその他の操作。Windows では最初、隠れているアイコンの中に置かれることがあります。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="35"/>
         <source>A second tray icon for what&apos;s playing. Click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more.</source>
         <translation>再生中のもののための 2 つ目のトレイアイコンです。クリックで再生または一時停止、中クリックで次の曲、中ダブルクリックで前の曲、右クリックでその他の操作。</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="31"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="36"/>
         <source>Media controls</source>
         <translation>メディア操作</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="50"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="55"/>
         <source>Keep it when nothing plays</source>
         <translation>何も再生していないときも表示する</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="51"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="56"/>
         <source>Otherwise it goes away until something plays.</source>
         <translation>オフにすると、何かが再生されるまで消えます。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="75"/>
+        <source>Media icon hover</source>
+        <translation>メディアアイコンのホバー</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="76"/>
+        <source>Rest the pointer on the media icon to show Now playing. It replaces the icon&apos;s tooltip.</source>
+        <translation>メディアアイコンにポインターを置くと「再生中」を表示します。アイコンのツールチップの代わりに表示されます。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="80"/>
+        <source>Off</source>
+        <translation>オフ</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="81"/>
+        <source>Now playing</source>
+        <translation>再生中</translation>
     </message>
 </context>
 <context>

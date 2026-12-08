@@ -10171,7 +10171,7 @@ Nó cần gì
 <context>
     <name>MediaTrayRows</name>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="27"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="32"/>
         <source>Media tray icon</source>
         <translation>Biểu tượng phương tiện ở khay</translation>
     </message>
@@ -10188,29 +10188,53 @@ Nó cần gì
         <translation type="vanished">Biểu tượng khay thứ hai cho nội dung đang phát. Nhấp để phát hoặc tạm dừng, nhấp giữa để chuyển bài tiếp theo, nhấp phải để xem thêm.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="29"/>
         <source>A second tray icon for what&apos;s playing. Rest the pointer on it for Now playing, click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more. Windows may put it with the hidden icons at first.</source>
-        <translation>Biểu tượng khay thứ hai cho nội dung đang phát. Đặt con trỏ lên để mở Đang phát, nhấp để phát hoặc tạm dừng, nhấp giữa để chuyển bài tiếp theo, nhấp đúp chuột giữa để về bài trước, nhấp phải để xem thêm. Lúc đầu Windows có thể đặt nó vào nhóm biểu tượng ẩn.</translation>
+        <translation type="vanished">Biểu tượng khay thứ hai cho nội dung đang phát. Đặt con trỏ lên để mở Đang phát, nhấp để phát hoặc tạm dừng, nhấp giữa để chuyển bài tiếp theo, nhấp đúp chuột giữa để về bài trước, nhấp phải để xem thêm. Lúc đầu Windows có thể đặt nó vào nhóm biểu tượng ẩn.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="30"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="34"/>
+        <source>A second tray icon for what&apos;s playing. Click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more. Windows may put it with the hidden icons at first.</source>
+        <translation>Biểu tượng khay thứ hai cho nội dung đang phát. Nhấp để phát hoặc tạm dừng, nhấp giữa để chuyển bài tiếp theo, nhấp đúp chuột giữa để về bài trước, nhấp phải để xem thêm. Lúc đầu Windows có thể đặt nó vào nhóm biểu tượng ẩn.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="35"/>
         <source>A second tray icon for what&apos;s playing. Click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more.</source>
         <translation>Biểu tượng khay thứ hai cho nội dung đang phát. Nhấp để phát hoặc tạm dừng, nhấp giữa để chuyển bài tiếp theo, nhấp đúp chuột giữa để về bài trước, nhấp phải để xem thêm.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="31"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="36"/>
         <source>Media controls</source>
         <translation>Điều khiển phương tiện</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="50"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="55"/>
         <source>Keep it when nothing plays</source>
         <translation>Giữ lại khi không có gì phát</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="51"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="56"/>
         <source>Otherwise it goes away until something plays.</source>
         <translation>Nếu không, biểu tượng sẽ ẩn cho đến khi có nội dung phát.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="75"/>
+        <source>Media icon hover</source>
+        <translation>Di chuột qua biểu tượng phương tiện</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="76"/>
+        <source>Rest the pointer on the media icon to show Now playing. It replaces the icon&apos;s tooltip.</source>
+        <translation>Để con trỏ trên biểu tượng phương tiện để hiện Đang phát. Nó thay cho chú thích của biểu tượng.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="80"/>
+        <source>Off</source>
+        <translation>Tắt</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="81"/>
+        <source>Now playing</source>
+        <translation>Đang phát</translation>
     </message>
 </context>
 <context>

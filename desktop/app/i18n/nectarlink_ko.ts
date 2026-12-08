@@ -9921,34 +9921,58 @@ What it needs
 <context>
     <name>MediaTrayRows</name>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="27"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="32"/>
         <source>Media tray icon</source>
         <translation>미디어 트레이 아이콘</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="29"/>
         <source>A second tray icon for what&apos;s playing. Rest the pointer on it for Now playing, click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more. Windows may put it with the hidden icons at first.</source>
-        <translation>재생 중인 항목을 위한 두 번째 트레이 아이콘입니다. 포인터를 올리면 지금 재생 중이 표시되고, 클릭하면 재생 또는 일시정지, 가운데 클릭하면 다음 트랙, 가운데 버튼을 두 번 클릭하면 이전 트랙, 오른쪽 클릭하면 더 많은 옵션이 표시됩니다. Windows에서는 처음에 숨겨진 아이콘에 포함될 수 있습니다.</translation>
+        <translation type="vanished">재생 중인 항목을 위한 두 번째 트레이 아이콘입니다. 포인터를 올리면 지금 재생 중이 표시되고, 클릭하면 재생 또는 일시정지, 가운데 클릭하면 다음 트랙, 가운데 버튼을 두 번 클릭하면 이전 트랙, 오른쪽 클릭하면 더 많은 옵션이 표시됩니다. Windows에서는 처음에 숨겨진 아이콘에 포함될 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="30"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="34"/>
+        <source>A second tray icon for what&apos;s playing. Click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more. Windows may put it with the hidden icons at first.</source>
+        <translation>재생 중인 항목을 위한 두 번째 트레이 아이콘입니다. 클릭하면 재생 또는 일시정지, 가운데 클릭하면 다음 트랙, 가운데 버튼을 두 번 클릭하면 이전 트랙, 오른쪽 클릭하면 더 많은 옵션이 표시됩니다. Windows에서는 처음에 숨겨진 아이콘에 포함될 수 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="35"/>
         <source>A second tray icon for what&apos;s playing. Click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more.</source>
         <translation>재생 중인 항목을 위한 두 번째 트레이 아이콘입니다. 클릭하면 재생 또는 일시정지, 가운데 클릭하면 다음 트랙, 가운데 버튼을 두 번 클릭하면 이전 트랙, 오른쪽 클릭하면 더 많은 옵션이 표시됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="31"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="36"/>
         <source>Media controls</source>
         <translation>미디어 제어</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="50"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="55"/>
         <source>Keep it when nothing plays</source>
         <translation>재생 중이 아닐 때도 표시</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="51"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="56"/>
         <source>Otherwise it goes away until something plays.</source>
         <translation>끄면 재생이 시작될 때까지 숨겨집니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="75"/>
+        <source>Media icon hover</source>
+        <translation>미디어 아이콘 마우스 오버</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="76"/>
+        <source>Rest the pointer on the media icon to show Now playing. It replaces the icon&apos;s tooltip.</source>
+        <translation>미디어 아이콘에 포인터를 올리면 지금 재생 중이 표시됩니다. 아이콘의 도구 설명 대신 표시됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="80"/>
+        <source>Off</source>
+        <translation>꺼짐</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="81"/>
+        <source>Now playing</source>
+        <translation>지금 재생 중</translation>
     </message>
 </context>
 <context>

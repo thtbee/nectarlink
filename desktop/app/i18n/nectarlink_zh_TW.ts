@@ -10202,7 +10202,7 @@ What it needs
 <context>
     <name>MediaTrayRows</name>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="27"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="32"/>
         <source>Media tray icon</source>
         <translation>媒體系統匣圖示</translation>
     </message>
@@ -10219,29 +10219,53 @@ What it needs
         <translation type="vanished">為正在播放的內容提供第二個系統匣圖示。按一下可播放或暫停，按滑鼠中鍵可切到下一首，按滑鼠右鍵可檢視更多。</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="29"/>
         <source>A second tray icon for what&apos;s playing. Rest the pointer on it for Now playing, click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more. Windows may put it with the hidden icons at first.</source>
-        <translation>為正在播放的內容提供第二個系統匣圖示。指標停在上面可開啟「正在播放」，按一下可播放或暫停，按滑鼠中鍵可切到下一首，按兩下滑鼠中鍵可回到上一首，按滑鼠右鍵可檢視更多。Windows 一開始可能會把它放在隱藏的圖示中。</translation>
+        <translation type="vanished">為正在播放的內容提供第二個系統匣圖示。指標停在上面可開啟「正在播放」，按一下可播放或暫停，按滑鼠中鍵可切到下一首，按兩下滑鼠中鍵可回到上一首，按滑鼠右鍵可檢視更多。Windows 一開始可能會把它放在隱藏的圖示中。</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="30"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="34"/>
+        <source>A second tray icon for what&apos;s playing. Click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more. Windows may put it with the hidden icons at first.</source>
+        <translation>為正在播放的內容提供第二個系統匣圖示。按一下可播放或暫停，按滑鼠中鍵可切到下一首，按兩下滑鼠中鍵可回到上一首，按滑鼠右鍵可檢視更多。Windows 一開始可能會把它放在隱藏的圖示中。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="35"/>
         <source>A second tray icon for what&apos;s playing. Click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more.</source>
         <translation>為正在播放的內容提供第二個系統匣圖示。按一下可播放或暫停，按滑鼠中鍵可切到下一首，按兩下滑鼠中鍵可回到上一首，按滑鼠右鍵可檢視更多。</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="31"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="36"/>
         <source>Media controls</source>
         <translation>媒體控制</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="50"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="55"/>
         <source>Keep it when nothing plays</source>
         <translation>沒有播放時也保留</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="51"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="56"/>
         <source>Otherwise it goes away until something plays.</source>
         <translation>否則會在有內容播放前隱藏。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="75"/>
+        <source>Media icon hover</source>
+        <translation>滑鼠停留在媒體圖示上</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="76"/>
+        <source>Rest the pointer on the media icon to show Now playing. It replaces the icon&apos;s tooltip.</source>
+        <translation>將指標停留在媒體圖示上即可顯示「正在播放」。它會取代圖示的工具提示。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="80"/>
+        <source>Off</source>
+        <translation>關閉</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="81"/>
+        <source>Now playing</source>
+        <translation>正在播放</translation>
     </message>
 </context>
 <context>

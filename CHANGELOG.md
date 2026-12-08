@@ -276,6 +276,11 @@ change things that need a step from you, and its notes say so.
   until you click elsewhere. The main tray icon still opens it as before. Thanks to
   [@jed84](https://github.com/jed84) for asking
   ([#1067](https://github.com/thtbee/nectarlink/issues/1067)).
+- **Turn off hover on the media tray icon.** On Windows, **Media icon hover** in **Settings ›
+  General**, under **Media tray icon**, picks whether resting the pointer on the media icon opens
+  **Now playing** or shows its tooltip, as **Tray hover** does for the main icon. It's on by
+  default, as before. Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#1241](https://github.com/thtbee/nectarlink/issues/1241)).
 - **The tray remembers the player you used last.** With nothing playing, Play on the media tray
   icon, a tray click set to play or pause, and **Now playing** resume the player you last played,
   paused or skipped from NectarLink, or picked in **Now playing**, instead of another paused app.

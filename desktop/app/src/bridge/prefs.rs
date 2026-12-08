@@ -72,6 +72,8 @@ pub mod qobject {
         #[qproperty(bool, media_tray, cxx_name = "mediaTray")]
         /// The media tray icon stays when nothing plays.
         #[qproperty(bool, media_tray_keep, cxx_name = "mediaTrayKeep")]
+        /// What hovering over the media tray icon does: "flyout" or "off" (#1241).
+        #[qproperty(QString, media_tray_hover, cxx_name = "mediaTrayHover")]
         /// What left-clicking the media tray icon does (a `TrayClickAction` key, #1100).
         #[qproperty(QString, media_tray_left_click, cxx_name = "mediaTrayLeftClick")]
         /// What double-clicking the media tray icon does (a `TrayClickAction` key).
@@ -697,6 +699,7 @@ pub struct PreferencesRust {
     tray_hover: QString,
     media_tray: bool,
     media_tray_keep: bool,
+    media_tray_hover: QString,
     media_tray_left_click: QString,
     media_tray_double_click: QString,
     media_tray_middle_click: QString,
@@ -889,6 +892,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_tray_hover(QString::from(&settings.tray_hover));
         self.as_mut().set_media_tray(settings.media_tray);
         self.as_mut().set_media_tray_keep(settings.media_tray_keep);
+        self.as_mut().set_media_tray_hover(QString::from(&settings.media_tray_hover));
         self.as_mut().set_media_tray_left_click(QString::from(&settings.media_tray_left_click));
         self.as_mut().set_media_tray_double_click(QString::from(&settings.media_tray_double_click));
         self.as_mut().set_media_tray_middle_click(QString::from(&settings.media_tray_middle_click));
@@ -1152,6 +1156,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_media_tray_keep_changed(|p| {
                 crate::settings::set_media_tray(p.media_tray, p.media_tray_keep);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_media_tray_hover_changed(|p| {
+                crate::settings::set_media_tray_hover(&String::from(&p.media_tray_hover));
                 p.save();
             })
             .release();
@@ -2490,6 +2500,7 @@ impl qobject::Preferences {
             tray_hover: crate::settings::normalize_tray_hover(&String::from(&p.tray_hover)),
             media_tray: p.media_tray,
             media_tray_keep: p.media_tray_keep,
+            media_tray_hover: crate::settings::normalize_media_tray_hover(&String::from(&p.media_tray_hover)),
             media_tray_left_click: crate::settings::normalize_media_tray_left_click(&String::from(
                 &p.media_tray_left_click,
             )),

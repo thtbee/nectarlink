@@ -230,7 +230,7 @@ mod tests {
     #[test]
     fn showing_the_same_view_twice_is_a_no_op() {
         let tray = MediaTray::create(|_| {}).expect("create");
-        let view = crate::media_tray::view(None, true);
+        let view = crate::media_tray::view(None, true, true);
         tray.show(&view);
         tray.show(&view);
         assert_eq!(tray.shown.lock().unwrap().as_ref(), Some(&view));
