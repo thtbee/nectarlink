@@ -23,9 +23,11 @@ Item {
     visible: opened || fade.running
     z: 100
 
+    // Not while its page is hidden (pages are kept alive): Esc belongs to
+    // the page on screen.
     Shortcut {
         sequence: "Esc"
-        enabled: sheet.opened && sheet.dismissable
+        enabled: sheet.opened && sheet.dismissable && sheet.visible
         onActivated: {
             sheet.close()
             sheet.dismissed()

@@ -474,7 +474,8 @@ Item {
             return
         contentFlickable.contentY = 0
         if (!Theme.reduceMotion) {
-            column.opacity = 0.35
+            // The same values sectionAnim starts from, so nothing jumps.
+            column.opacity = 0.45
             sectionTranslate.y = 5
             Qt.callLater(() => sectionAnim.restart())
         } else {
@@ -1201,7 +1202,11 @@ Item {
                                 return mic ? mic.name : (Qt.platform.os === "windows" ? qsTr("Windows default") : qsTr("System default"))
                             }
                             description: qsTr("Talking through this PC on a call records %1.").arg(micName)
-                            Component.onCompleted: PhoneCall.refreshCallMics()
+                            // Listed (on a worker) each time Calls shows, not
+                            // whenever Settings is built.
+                            readonly property bool listWanted: page.active && page.sectionShown("calls")
+                            onListWantedChanged: if (listWanted) PhoneCall.refreshCallMics()
+                            Component.onCompleted: if (listWanted) PhoneCall.refreshCallMics()
                             Button {
                                 variant: "outline"
                                 size: "sm"

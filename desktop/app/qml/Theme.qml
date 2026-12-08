@@ -325,7 +325,7 @@ QtObject {
     // isn't installed any more.
     readonly property string pickedFont: fontChoice === "" ? ""
         : (fontChoice === "system" ? systemFont
-            : (Qt.fontFamilies().indexOf(fontChoice) >= 0 ? fontChoice : ""))
+            : (_fontFamilies.indexOf(fontChoice) >= 0 ? fontChoice : ""))
     // A picked font replaces the theme's everywhere, Graphite's serif
     // headings and mono labels included; only codes keep the mono.
     readonly property bool fontPicked: pickedFont !== ""

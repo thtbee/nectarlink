@@ -159,11 +159,14 @@ FocusScope {
             id: row
             anchors.centerIn: parent
             spacing: 8
-            Spinner {
-                visible: button.busy
+            // Built only while busy: most buttons never spin, and a ring is
+            // a Shape with two animations.
+            Loader {
+                active: button.busy
+                visible: active
                 anchors.verticalCenter: parent.verticalCenter
                 width: 16; height: 16
-                color: button.foreground
+                sourceComponent: Spinner { color: button.foreground }
             }
             Icon {
                 visible: button.iconPath.length > 0 && !button.busy

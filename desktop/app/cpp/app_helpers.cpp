@@ -891,7 +891,6 @@ void trim_memory_caches()
     QPixmapCache::clear();
     if (QQmlEngine *engine = qmlEngineRef().data()) {
         engine->collectGarbage();
-        engine->trimComponentCache();
         engine->collectGarbage();
     }
 #ifdef _WIN32

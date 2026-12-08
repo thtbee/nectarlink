@@ -2581,7 +2581,7 @@ Item {
 
         Shortcut {
             sequence: "Esc"
-            enabled: page.attachMenuOpen
+            enabled: page.active && page.attachMenuOpen
             onActivated: page.attachMenuOpen = false
         }
         MouseArea {

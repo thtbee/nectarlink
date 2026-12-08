@@ -21,6 +21,12 @@ Item {
         busy: true
     }
 
+    Button {
+        id: idleButton
+        y: 80
+        text: "Cancel"
+    }
+
     DoctorSheet { id: doctor }
 
     TestCase {
@@ -30,6 +36,7 @@ Item {
         function cleanup() {
             AppController.reduceMotion = true
             AppController.linkTestBusy = false
+            idleButton.busy = false
             doctor.close()
         }
 
@@ -59,14 +66,27 @@ Item {
             doctor.open()
             const button = findChild(doctor, "testConnection")
             verify(button)
-            const r = ring(button)
-            verify(!r.visible, "no ring before a test")
+            compare(findChild(button, "spinnerRing"), null, "no ring before a test")
             AppController.linkTestBusy = true
-            tryVerify(() => r.visible)
+            tryVerify(() => findChild(button, "spinnerRing") !== null)
+            const r = ring(button)
+            verify(r.visible)
             const start = r.rotation
             tryVerify(() => r.rotation !== start, 2000, "the ring turns while the test runs")
             AppController.linkTestBusy = false
-            tryVerify(() => !r.visible, 2000, "and goes when it's done")
+            tryVerify(() => findChild(button, "spinnerRing") === null, 2000, "and goes when it's done")
+        }
+
+        // Most buttons never spin: the ring is built only while one is busy.
+        function test_a_button_builds_its_ring_only_while_busy() {
+            compare(findChild(idleButton, "spinnerRing"), null, "an idle button has no ring")
+            const width = idleButton.width
+            idleButton.busy = true
+            tryVerify(() => findChild(idleButton, "spinnerRing") !== null, 2000, "built when busy")
+            verify(ring(idleButton).visible)
+            idleButton.busy = false
+            tryVerify(() => findChild(idleButton, "spinnerRing") === null, 2000, "dropped when done")
+            compare(idleButton.width, width, "and the button is back to its size")
         }
 
         function test_reduced_motion_pulses_instead_of_turning() {

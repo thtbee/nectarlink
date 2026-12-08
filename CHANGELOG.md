@@ -698,6 +698,11 @@ change things that need a step from you, and its notes say so.
   ends. A transfer over a USB cable, Bluetooth or mobile data doesn't change anything. Android 14
   and later allow this only while NectarLink is open on the phone's screen, so a big file goes
   fastest with the app open.
+- **Switching pages on the PC is quicker and smoother.** A page you've opened stays ready while
+  the window is open, so going back to it is instant and it keeps your place. The switch fades
+  from one page to the next instead of popping in, and Settings and Home get ready in the
+  background once the window is open. Closing the window to the tray still lets them go, so
+  NectarLink uses no more memory in the tray.
 - **The app shows only replies from the NectarLink team and from people who sent reports.** A
   report's conversation in the app, and its notification, also showed comments anyone on GitHub left
   on the issue. Someone used that to post a harmful command on reports. Other people's comments now
