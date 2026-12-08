@@ -2017,6 +2017,7 @@
     <string name="settings_no_devices_title">Chưa ghép nối thiết bị nào</string>
     <string name="settings_no_devices_body">Ghép nối PC để xem thông báo, tin nhắn và tệp của điện thoại này trên đó.</string>
     <string name="settings_needs_none">%1$s trên điện thoại này. Mọi thứ đều đã được cho phép.</string>
+    <string name="settings_needs_none_quiet">%1$s trên điện thoại này. Không có mục nào cần bạn xử lý.</string>
     <string name="needs_notifications_title">Thông báo sẽ không đến PC của bạn</string>
     <string name="needs_notifications_body">Quyền truy cập thông báo đang tắt</string>
     <string name="needs_background_title">Android đang tạm dừng NectarLink</string>

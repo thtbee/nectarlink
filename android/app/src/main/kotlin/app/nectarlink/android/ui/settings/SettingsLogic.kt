@@ -30,17 +30,24 @@ internal enum class NeedsYou(
     @StringRes val action: Int,
     /** The row that fixes it, where "And N more" and the row's own page agree. */
     val row: SettingRow,
+    /**
+     * A permission only some features use, listed only once something wants it ([NeedsInputs.wanted]).
+     * Until then its section says "1 off" quietly.
+     */
+    val optional: Boolean = false,
+    /** What a paired PC's `perm.ask` calls it (`permission:sms`), for the optional ones. */
+    val askedAs: String? = null,
 ) {
     NOTIFICATIONS(R.string.needs_notifications_title, R.string.needs_notifications_body, R.string.action_allow, SettingRow.PERM_NOTIFICATIONS),
     BACKGROUND(R.string.needs_background_title, R.string.needs_background_body, R.string.action_allow, SettingRow.PERM_BACKGROUND),
     ELEVATED_STOPPED(R.string.needs_elevated_title, R.string.needs_elevated_body, R.string.clip_action_open, SettingRow.POWER_ELEVATED),
-    SMS(R.string.needs_sms_title, R.string.needs_sms_body, R.string.action_allow, SettingRow.PERM_SMS),
-    CALLS(R.string.needs_calls_title, R.string.needs_calls_body, R.string.action_allow, SettingRow.PERM_CALLS),
-    CONTACTS(R.string.needs_contacts_title, R.string.needs_contacts_body, R.string.action_allow, SettingRow.PERM_CONTACTS),
-    PHOTOS(R.string.needs_photos_title, R.string.needs_photos_body, R.string.action_allow, SettingRow.PERM_PHOTOS),
+    SMS(R.string.needs_sms_title, R.string.needs_sms_body, R.string.action_allow, SettingRow.PERM_SMS, optional = true, askedAs = "sms"),
+    CALLS(R.string.needs_calls_title, R.string.needs_calls_body, R.string.action_allow, SettingRow.PERM_CALLS, optional = true, askedAs = "phone"),
+    CONTACTS(R.string.needs_contacts_title, R.string.needs_contacts_body, R.string.action_allow, SettingRow.PERM_CONTACTS, optional = true, askedAs = "contacts"),
+    PHOTOS(R.string.needs_photos_title, R.string.needs_photos_body, R.string.action_allow, SettingRow.PERM_PHOTOS, optional = true, askedAs = "photos"),
 }
 
-/** What [needsYou] looks at: the phone's permissions and whether Elevated stopped. */
+/** What [needsYou] looks at: the phone's permissions, whether Elevated stopped, and what's wanted. */
 internal data class NeedsInputs(
     val notificationAccess: Boolean,
     val backgroundUnrestricted: Boolean,
@@ -50,13 +57,12 @@ internal data class NeedsInputs(
     val photoAccess: Boolean,
     /** Elevated was set up and has stopped or failed, and the add-on doesn't cover it. */
     val elevatedStopped: Boolean,
+    /** The optional ones something wants: a paired PC asked for them when someone tried the feature there. */
+    val wanted: Set<NeedsYou> = emptySet(),
 )
 
-/**
- * What needs the user, most important first. A power level the user hasn't picked is a
- * choice, not a problem: Standard and Assist never show here, only Elevated that stopped.
- */
-internal fun needsYou(inputs: NeedsInputs): List<NeedsYou> = buildList {
+/** Everything that's off, wanted or not, most important first: what Power's "N off" counts. */
+internal fun everythingOff(inputs: NeedsInputs): List<NeedsYou> = buildList {
     if (!inputs.notificationAccess) add(NeedsYou.NOTIFICATIONS)
     if (!inputs.backgroundUnrestricted) add(NeedsYou.BACKGROUND)
     if (inputs.elevatedStopped) add(NeedsYou.ELEVATED_STOPPED)
@@ -65,6 +71,19 @@ internal fun needsYou(inputs: NeedsInputs): List<NeedsYou> = buildList {
     if (!inputs.contactsAccess) add(NeedsYou.CONTACTS)
     if (!inputs.photoAccess) add(NeedsYou.PHOTOS)
 }
+
+/**
+ * What needs the user, most important first. A power level the user hasn't picked is a
+ * choice, not a problem: Standard and Assist never show here, only Elevated that stopped.
+ * Texts, calls, contacts and photos show only once something wants them: someone who never
+ * sends texts from a PC isn't told "Texts don't reach your PC" forever.
+ */
+internal fun needsYou(inputs: NeedsInputs): List<NeedsYou> =
+    everythingOff(inputs).filter { !it.optional || it in inputs.wanted }
+
+/** The optional needs for the permissions paired PCs asked for ([NeedsYou.askedAs]). */
+internal fun wantedFor(asked: Set<String>): Set<NeedsYou> =
+    NeedsYou.entries.filterTo(mutableSetOf()) { it.optional && it.askedAs in asked }
 
 /** The card shows up to this many, then "And N more" (the owner's call, 2026-12-08). */
 internal const val NEEDS_YOU_SHOWN = 3
@@ -86,7 +105,8 @@ internal sealed interface SummaryPart {
 /** What the section summaries say, read from the phone's state and the app's settings. */
 internal data class SummaryInputs(
     val level: PowerLevel,
-    val needs: Int,
+    /** Everything off on Power's page ([everythingOff]), wanted or not. */
+    val off: Int,
     val notificationAccess: Boolean,
     val quietWhileUsingPc: Boolean,
     val callsOff: Int,
@@ -118,7 +138,7 @@ internal data class SummaryInputs(
 internal fun sectionSummary(section: SettingsSection, s: SummaryInputs): List<SummaryPart> = when (section) {
     SettingsSection.POWER -> listOf(
         SummaryPart.Res(s.level.title),
-        if (s.needs > 0) SummaryPart.Plural(R.plurals.settings_sum_off, s.needs) else SummaryPart.Res(R.string.settings_sum_all_allowed),
+        if (s.off > 0) SummaryPart.Plural(R.plurals.settings_sum_off, s.off) else SummaryPart.Res(R.string.settings_sum_all_allowed),
     )
     SettingsSection.NOTIFICATIONS -> when {
         !s.notificationAccess -> listOf(SummaryPart.Res(R.string.needs_notifications_body))

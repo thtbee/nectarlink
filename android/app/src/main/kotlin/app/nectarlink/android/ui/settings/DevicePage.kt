@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.settings
 
-import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,9 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -25,7 +22,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.NectarlinkApplication
@@ -187,11 +183,7 @@ internal fun DevicePage(
             SettingsGroup(stringResource(R.string.settings_device_unlock)) {
                 // Android opens the fingerprint prompt from the background only for apps that
                 // may show over other apps; without it, a notification to tap. Not on Play.
-                var promptsDirectly by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
-                LifecycleResumeEffect(Unit) {
-                    promptsDirectly = Settings.canDrawOverlays(context)
-                    onPauseOrDispose { }
-                }
+                val promptsDirectly = env.state.overlayAccess
                 SwitchRow(
                     key = SettingRow.DEV_UNLOCK.key,
                     title = stringResource(R.string.unlock_pc_toggle),

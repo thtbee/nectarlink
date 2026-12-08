@@ -4,7 +4,12 @@ package app.nectarlink.android.ui.settings
 import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -47,16 +52,26 @@ class SettingsScreenUiTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun model(needs: List<NeedsYou> = emptyList(), devices: List<SettingsDevice> = BOTH) = SettingsHomeModel(
+    private fun model(
+        needs: List<NeedsYou> = emptyList(),
+        devices: List<SettingsDevice> = BOTH,
+        everythingAllowed: Boolean = true,
+    ) = SettingsHomeModel(
         devices = devices,
         ownName = "Galaxy A35",
         needs = needs,
         level = PowerLevel.ASSIST,
         summaries = SettingsSection.entries.associateWith { listOf(SummaryPart.Text("summary of ${it.key}")) },
+        everythingAllowed = everythingAllowed,
     )
 
     @Composable
-    private fun Home(model: SettingsHomeModel, onOpen: (SettingsPage) -> Unit = {}, onPair: () -> Unit = {}) {
+    private fun Home(
+        model: SettingsHomeModel,
+        onOpen: (SettingsPage) -> Unit = {},
+        onPair: () -> Unit = {},
+        onFix: (NeedsYou) -> Unit = {},
+    ) {
         MaterialTheme {
             SettingsHome(
                 model = model,
@@ -68,7 +83,7 @@ class SettingsScreenUiTest {
                 onSearch = {},
                 onPair = onPair,
                 onRename = {},
-                onFix = {},
+                onFix = onFix,
             )
         }
     }
@@ -87,6 +102,69 @@ class SettingsScreenUiTest {
         compose.onNodeWithTag("needs:PHOTOS").assertDoesNotExist()
         compose.onNodeWithTag("settings-needs-more").assertTextContains("And 1 more").performScrollTo().performClick()
         assertEquals(listOf<SettingsPage>(SettingsPage.Section(SettingsSection.POWER)), opened)
+    }
+
+    @Test
+    fun oneThingNeededListsItsRowEvenAfterItsButtonIsTapped() {
+        // The S26 report: "1 thing needs you" with no row under it, after Allow was tapped
+        // and Android didn't say yes. The row stays until Android does.
+        val fixed = mutableListOf<NeedsYou>()
+        compose.setContent { Home(model(listOf(NeedsYou.CALLS)), onFix = { fixed += it }) }
+        compose.onNodeWithText("1 thing needs you").assertExists()
+        compose.onNodeWithTag("needs:CALLS").assertExists()
+        compose.onNodeWithText("Allow").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(NeedsYou.CALLS), fixed)
+        compose.onNodeWithText("1 thing needs you").assertExists()
+        compose.onNodeWithTag("needs:CALLS").assertIsDisplayed()
+    }
+
+    @Test
+    fun aRowFoldsAwayOnceAndroidSaysYes() {
+        var needs by mutableStateOf(listOf(NeedsYou.NOTIFICATIONS, NeedsYou.CALLS))
+        compose.setContent { Home(model(needs)) }
+        compose.onNodeWithText("2 things need you").assertExists()
+        needs = listOf(NeedsYou.NOTIFICATIONS)
+        compose.waitForIdle()
+        compose.onNodeWithText("1 thing needs you").assertExists()
+        compose.onNodeWithTag("needs:NOTIFICATIONS").assertExists()
+        compose.onNodeWithTag("needs:CALLS").assertDoesNotExist()
+        // A new need folds in under the one already there.
+        needs = listOf(NeedsYou.NOTIFICATIONS, NeedsYou.SMS)
+        compose.waitForIdle()
+        compose.onNodeWithText("2 things need you").assertExists()
+        compose.onNodeWithTag("needs:SMS").assertIsDisplayed()
+    }
+
+    @Test
+    fun withSomethingOffThatNothingWantsTheLineDoesntSayEverythingsAllowed() {
+        compose.setContent { Home(model(everythingAllowed = false)) }
+        compose.onNodeWithTag("settings-needs-you").assertDoesNotExist()
+        compose.onNodeWithTag("settings-needs-none").assertTextContains("Assist on this phone. Nothing needs you.")
+    }
+
+    @Test
+    fun showingSettingsReadsAccessAgainEachTime() {
+        var refreshes = 0
+        var shown by mutableStateOf(true)
+        var unrelated by mutableIntStateOf(0)
+        compose.setContent {
+            if (shown) {
+                RefreshAccessOnShow { refreshes++ }
+                Text("changes $unrelated")
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(1, refreshes)
+        // Recomposing doesn't read it again; only showing it does.
+        unrelated++
+        compose.waitForIdle()
+        assertEquals(1, refreshes)
+        shown = false
+        compose.waitForIdle()
+        shown = true
+        compose.waitForIdle()
+        assertEquals(2, refreshes)
     }
 
     @Test

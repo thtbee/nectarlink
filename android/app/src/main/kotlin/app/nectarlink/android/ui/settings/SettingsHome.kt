@@ -3,7 +3,10 @@ package app.nectarlink.android.ui.settings
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
@@ -68,6 +71,8 @@ internal data class SettingsHomeModel(
     val needs: List<NeedsYou>,
     val level: PowerLevel,
     val summaries: Map<SettingsSection, List<SummaryPart>>,
+    /** Nothing at all is off, not even a permission nothing wants yet. */
+    val everythingAllowed: Boolean = true,
 )
 
 /**
@@ -90,7 +95,6 @@ internal fun SettingsHome(
     onFix: (NeedsYou) -> Unit,
     modifier: Modifier = Modifier,
     selected: SettingsPage? = null,
-    fixing: NeedsYou? = null,
 ) {
     val scroll = rememberScrollState()
     val anchors = remember { RowAnchors() }
@@ -154,7 +158,7 @@ internal fun SettingsHome(
                         }
                         SearchField(onSearch)
                         Spacer(Modifier.height(12.dp))
-                        NeedsYouCard(model.needs, model.level, fixing, onFix, onMore = { onOpen(SettingsPage.Section(SettingsSection.POWER)) })
+                        NeedsYouCard(model.needs, model.level, model.everythingAllowed, onFix, onMore = { onOpen(SettingsPage.Section(SettingsSection.POWER)) })
                         GroupLabel(stringResource(R.string.settings_group_devices))
                         DevicesCard(model.devices, model.ownName, selected, onOpen, onPair, onRename)
                         GroupLabel(stringResource(R.string.settings_group_phone))
@@ -199,13 +203,16 @@ private fun SearchField(onSearch: () -> Unit) {
 
 /**
  * The card at the top, only while something needs you: up to three, each with one
- * button, then "And N more". With nothing needed it's one quiet line instead.
+ * button, then "And N more", so its count is always what it lists. A row folds away once
+ * Android says yes, not on the tap: a "no", or a prompt Android didn't show, leaves it
+ * there. With nothing needed it's one quiet line instead, which says "Everything's allowed"
+ * only when [everythingAllowed].
  */
 @Composable
 internal fun NeedsYouCard(
     needs: List<NeedsYou>,
     level: PowerLevel,
-    fixing: NeedsYou?,
+    everythingAllowed: Boolean,
     onFix: (NeedsYou) -> Unit,
     onMore: () -> Unit,
 ) {
@@ -222,7 +229,10 @@ internal fun NeedsYouCard(
         ) {
             Icon(painterResource(NectarIcons.Pref.CheckCircle), contentDescription = null, tint = scheme.primary, modifier = Modifier.size(18.dp))
             Text(
-                stringResource(R.string.settings_needs_none, stringResource(level.title)),
+                stringResource(
+                    if (everythingAllowed) R.string.settings_needs_none else R.string.settings_needs_none_quiet,
+                    stringResource(level.title),
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = scheme.onSurfaceVariant,
             )
@@ -230,6 +240,7 @@ internal fun NeedsYouCard(
         return
     }
     val (shown, more) = needsYouCard(needs)
+    val rows = rememberFoldingRows(shown)
     val warn = warnColor()
     val reduced = LocalReducedMotion.current
     StatusSurface(Modifier.testTag("settings-needs-you")) {
@@ -246,9 +257,10 @@ internal fun NeedsYouCard(
                     color = warn,
                 )
             }
-            shown.forEach { item ->
+            rows.forEach { (item, visible) ->
                 AnimatedVisibility(
-                    visible = item != fixing,
+                    visibleState = visible,
+                    enter = if (reduced) fadeIn(tween(120)) else fadeIn(tween(200)) + expandVertically(tween(320)),
                     exit = if (reduced) fadeOut(tween(120)) else fadeOut(tween(200)) + shrinkVertically(tween(320)),
                 ) {
                     Row(
@@ -291,6 +303,26 @@ internal fun NeedsYouCard(
         }
     }
 }
+
+/**
+ * The card's rows with whether each shows: [shown] in order, and a row that just left
+ * stays in its place while it folds away. Rows there when the card first shows don't
+ * animate in.
+ */
+@Composable
+private fun rememberFoldingRows(shown: List<NeedsYou>): List<Pair<NeedsYou, MutableTransitionState<Boolean>>> {
+    val states = remember { mutableMapOf<NeedsYou, MutableTransitionState<Boolean>>() }
+    val firstShow = states.isEmpty()
+    shown.forEach { item -> states.getOrPut(item) { MutableTransitionState(firstShow) }.targetState = true }
+    states.forEach { (item, state) -> if (item !in shown) state.targetState = false }
+    // Folded away: gone from the card.
+    states.entries.removeAll { (item, state) -> item !in shown && state.isIdle && !state.currentState }
+    return foldingOrder(shown, states.keys).map { it to states.getValue(it) }
+}
+
+/** [shown] and the rows still in the card while they fold away ([listed]), in the card's order. */
+internal fun foldingOrder(shown: List<NeedsYou>, listed: Set<NeedsYou>): List<NeedsYou> =
+    NeedsYou.entries.filter { it in shown || it in listed }
 
 /** A device's round badge (Graphite: a square outline), dimmer while it's not connected. */
 @Composable

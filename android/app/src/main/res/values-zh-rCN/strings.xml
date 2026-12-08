@@ -1950,6 +1950,7 @@
     <string name="settings_no_devices_title">还没有配对的设备</string>
     <string name="settings_no_devices_body">配对电脑后，可在电脑上查看此手机的通知、短信和文件。</string>
     <string name="settings_needs_none">此手机为 %1$s。所有权限都已允许。</string>
+    <string name="settings_needs_none_quiet">此手机为 %1$s。没有需要你处理的项目。</string>
     <string name="needs_notifications_title">通知无法发送到电脑</string>
     <string name="needs_notifications_body">通知使用权已关闭</string>
     <string name="needs_background_title">Android 正在暂停 NectarLink</string>

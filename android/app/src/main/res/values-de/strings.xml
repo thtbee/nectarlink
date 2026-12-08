@@ -2092,6 +2092,7 @@
     <string name="settings_no_devices_title">Noch keine Geräte gekoppelt</string>
     <string name="settings_no_devices_body">Kopple deinen PC, um die Benachrichtigungen, Nachrichten und Dateien dieses Telefons dort zu sehen.</string>
     <string name="settings_needs_none">%1$s auf diesem Telefon. Alles ist erlaubt.</string>
+    <string name="settings_needs_none_quiet">%1$s auf diesem Telefon. Nichts braucht dich.</string>
     <string name="needs_notifications_title">Benachrichtigungen kommen nicht auf deinem PC an</string>
     <string name="needs_notifications_body">Benachrichtigungszugriff ist aus</string>
     <string name="needs_background_title">Android pausiert NectarLink</string>

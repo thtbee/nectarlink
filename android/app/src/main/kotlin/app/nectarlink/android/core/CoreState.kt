@@ -235,6 +235,8 @@ data class CoreState(
     val callAccess: Boolean = false,
     /** Whether the user let NectarLink read contacts (for PCs). */
     val contactsAccess: Boolean = false,
+    /** Whether NectarLink may show over other apps (the fingerprint prompt for a PC's unlock). */
+    val overlayAccess: Boolean = false,
     /** Whether the user let NectarLink see the phone's photos (to show them on PCs). */
     val photoAccess: Boolean = false,
     /** Whether Android 14+ "Select photos and videos" partial access is active. */

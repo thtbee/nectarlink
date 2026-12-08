@@ -2095,6 +2095,7 @@
     <string name="settings_no_devices_title">No devices paired yet</string>
     <string name="settings_no_devices_body">Pair your PC to see this phone\'s notifications, texts and files there.</string>
     <string name="settings_needs_none">%1$s on this phone. Everything\'s allowed.</string>
+    <string name="settings_needs_none_quiet">%1$s on this phone. Nothing needs you.</string>
     <string name="needs_notifications_title">Notifications won\'t reach your PC</string>
     <string name="needs_notifications_body">Notification access is off</string>
     <string name="needs_background_title">Android is pausing NectarLink</string>

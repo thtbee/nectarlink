@@ -2,7 +2,6 @@
 package app.nectarlink.android.ui.settings
 
 import android.os.Build
-import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -44,7 +43,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.BuildConfig
@@ -230,15 +228,10 @@ private fun SettingsCardScope.AndroidPermissionRows(env: SettingsEnv) {
     BackgroundPermissionRow(state.backgroundUnrestricted, asks)
     // Not on Play, which doesn't let NectarLink show over other apps.
     if (!BuildConfig.PLAY) {
-        var overlay by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
-        LifecycleResumeEffect(Unit) {
-            overlay = Settings.canDrawOverlays(context)
-            onPauseOrDispose { }
-        }
         PermissionRow(
             key = SettingRow.PERM_OVERLAY.key,
             title = stringResource(R.string.settings_perm_overlay),
-            granted = overlay,
+            granted = state.overlayAccess,
             offText = stringResource(R.string.unlock_prompt_directly_hint),
             onClick = { openOverlaySettings(context) },
         )

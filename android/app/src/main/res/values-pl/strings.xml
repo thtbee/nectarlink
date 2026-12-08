@@ -2106,6 +2106,7 @@
     <string name="settings_no_devices_title">Brak sparowanych urządzeń</string>
     <string name="settings_no_devices_body">Sparuj komputer, aby widzieć na nim powiadomienia, wiadomości i pliki z tego telefonu.</string>
     <string name="settings_needs_none">%1$s na tym telefonie. Wszystko jest dozwolone.</string>
+    <string name="settings_needs_none_quiet">%1$s na tym telefonie. Nic nie wymaga uwagi.</string>
     <string name="needs_notifications_title">Powiadomienia nie dotrą do komputera</string>
     <string name="needs_notifications_body">Dostęp do powiadomień jest wyłączony</string>
     <string name="needs_background_title">Android wstrzymuje NectarLink</string>

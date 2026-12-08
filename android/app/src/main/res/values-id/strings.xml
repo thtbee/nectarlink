@@ -2002,6 +2002,7 @@
     <string name="settings_no_devices_title">Belum ada perangkat yang dipasangkan</string>
     <string name="settings_no_devices_body">Pasangkan PC Anda untuk melihat notifikasi, pesan, dan file ponsel ini di sana.</string>
     <string name="settings_needs_none">%1$s di ponsel ini. Semua sudah diizinkan.</string>
+    <string name="settings_needs_none_quiet">%1$s di ponsel ini. Tidak ada yang perlu Anda tangani.</string>
     <string name="needs_notifications_title">Notifikasi tidak akan sampai ke PC Anda</string>
     <string name="needs_notifications_body">Akses notifikasi nonaktif</string>
     <string name="needs_background_title">Android menjeda NectarLink</string>

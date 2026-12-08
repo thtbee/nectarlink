@@ -2107,6 +2107,7 @@
     <string name="settings_no_devices_title">Ще немає під’єднаних пристроїв</string>
     <string name="settings_no_devices_body">Під’єднайте ПК, щоб бачити на ньому сповіщення, повідомлення й файли цього телефона.</string>
     <string name="settings_needs_none">%1$s на цьому телефоні. Усе дозволено.</string>
+    <string name="settings_needs_none_quiet">%1$s на цьому телефоні. Ніщо не потребує уваги.</string>
     <string name="needs_notifications_title">Сповіщення не дійдуть до ПК</string>
     <string name="needs_notifications_body">Доступ до сповіщень вимкнено</string>
     <string name="needs_background_title">Android призупиняє NectarLink</string>

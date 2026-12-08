@@ -1973,6 +1973,7 @@
     <string name="settings_no_devices_title">لا توجد أجهزة مقترنة بعد</string>
     <string name="settings_no_devices_body">أقرن الكمبيوتر لترى عليه إشعارات هذا الهاتف ورسائله وملفاته.</string>
     <string name="settings_needs_none">\u200F%1$s على هذا الهاتف. كل شيء مسموح.</string>
+    <string name="settings_needs_none_quiet">\u200F%1$s على هذا الهاتف. لا شيء يحتاج إليك.</string>
     <string name="needs_notifications_title">لن تصل الإشعارات إلى الكمبيوتر</string>
     <string name="needs_notifications_body">الوصول إلى الإشعارات متوقف</string>
     <string name="needs_background_title">يوقف Android تطبيق NectarLink مؤقتًا</string>

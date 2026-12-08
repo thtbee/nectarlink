@@ -226,11 +226,16 @@ internal fun SettingsScreen(
     var confirmQuit by remember { mutableStateOf(false) }
     var renaming by rememberSaveable { mutableStateOf(false) }
     var renamed by remember { mutableIntStateOf(0) }
-    var fixing by remember { mutableStateOf<NeedsYou?>(null) }
     val permissions = rememberPermissionRequests(onAccessChanged)
     val elevatedState by Elevated.state.collectAsStateWithLifecycle()
     val elevatedRunning = state.elevated || state.hideElevated
     val rowContext = rememberRowContext(state)
+    val context = LocalContext.current
+    val asked by remember(context) { app.nectarlink.android.notifications.PermissionAsks.asked(context) }.collectAsStateWithLifecycle()
+
+    // Showing Settings reads every access again (the app's resume does too): one changed
+    // in Android's own settings never shows stale here.
+    RefreshAccessOnShow(onAccessChanged)
 
     LaunchedEffect(link) {
         val open = link ?: return@LaunchedEffect
@@ -251,20 +256,22 @@ internal fun SettingsScreen(
         if (gone && state.status is CoreStatus.Ready) nav.home()
     }
 
-    val needs = needsYou(
-        NeedsInputs(
-            notificationAccess = state.notificationAccess,
-            backgroundUnrestricted = state.backgroundUnrestricted,
-            smsAccess = state.smsAccess,
-            callAccess = state.callAccess,
-            contactsAccess = state.contactsAccess,
-            photoAccess = state.photoAccess,
-            elevatedStopped = !state.hideElevated && !state.elevated && Elevated.isSetUp() &&
-                (elevatedState is Elevated.State.Failed || elevatedState == Elevated.State.Waiting),
+    val needsInputs = NeedsInputs(
+        notificationAccess = state.notificationAccess,
+        backgroundUnrestricted = state.backgroundUnrestricted,
+        smsAccess = state.smsAccess,
+        callAccess = state.callAccess,
+        contactsAccess = state.contactsAccess,
+        photoAccess = state.photoAccess,
+        elevatedStopped = !state.hideElevated && !state.elevated && Elevated.isSetUp() &&
+            (elevatedState is Elevated.State.Failed || elevatedState == Elevated.State.Waiting),
+        // Texts, calls, contacts and photos once a paired PC asked for them.
+        wanted = wantedFor(
+            app.nectarlink.android.notifications.PermissionAsks.wantedBy(asked, state.devices.mapTo(mutableSetOf()) { it.id }),
         ),
     )
-    // The card's row folds away once Android says yes.
-    LaunchedEffect(needs) { if (fixing != null && fixing !in needs) fixing = null }
+    val needs = needsYou(needsInputs)
+    val off = everythingOff(needsInputs).size
 
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val reduced = LocalReducedMotion.current
@@ -342,7 +349,7 @@ internal fun SettingsScreen(
             askClearEverything = { confirmClearEverything = true },
             askQuit = { confirmQuit = true },
         )
-        val homeModel = settingsHomeModel(env, needs, renamed, refresh = nav.top)
+        val homeModel = settingsHomeModel(env, needs, off, renamed, refresh = nav.top)
         val holder = rememberSaveableStateHolder()
         val home: @Composable (SettingsPage?) -> Unit = { selected ->
             holder.SaveableStateProvider(SettingsPage.Home.token) {
@@ -356,12 +363,8 @@ internal fun SettingsScreen(
                     onSearch = { if (twoPane) nav.showBeside(SettingsPage.Search) else nav.push(SettingsPage.Search) },
                     onPair = onPairNew,
                     onRename = { renaming = true },
-                    onFix = { item ->
-                        fixing = item
-                        permissions.fix(item, nav::open)
-                    },
+                    onFix = { item -> permissions.fix(item, nav::open) },
                     selected = selected,
-                    fixing = fixing,
                 )
             }
         }
@@ -497,6 +500,12 @@ private fun PageTransition(
     ) { shown -> content(shown) }
 }
 
+/** Calls [refresh] each time this enters the screen: a tab switch to it, or the screen opening. */
+@Composable
+internal fun RefreshAccessOnShow(refresh: () -> Unit) {
+    LaunchedEffect(Unit) { refresh() }
+}
+
 /** What the running build and phone offer, for which rows show and what search finds. */
 @Composable
 private fun rememberRowContext(state: CoreState): RowContext {
@@ -596,7 +605,7 @@ internal fun Choice(options: List<Pair<String, String>>, selected: String, enabl
 
 /** The home list's model from the phone's state and the app's settings. */
 @Composable
-private fun settingsHomeModel(env: SettingsEnv, needs: List<NeedsYou>, renamed: Int, refresh: SettingsPage): SettingsHomeModel {
+private fun settingsHomeModel(env: SettingsEnv, needs: List<NeedsYou>, off: Int, renamed: Int, refresh: SettingsPage): SettingsHomeModel {
     val state = env.state
     val resources = LocalResources.current
     val context = LocalContext.current
@@ -615,7 +624,7 @@ private fun settingsHomeModel(env: SettingsEnv, needs: List<NeedsYou>, renamed: 
     val level = powerLevel(env.elevatedRunning, env.assistOn)
     val inputs = SummaryInputs(
         level = level,
-        needs = needs.size,
+        off = off,
         notificationAccess = state.notificationAccess,
         quietWhileUsingPc = env.quietWhileUsingPc,
         callsOff = listOf(state.callAccess, state.contactsAccess, state.smsAccess).count { !it },
@@ -646,6 +655,7 @@ private fun settingsHomeModel(env: SettingsEnv, needs: List<NeedsYou>, renamed: 
         needs = needs,
         level = level,
         summaries = SettingsSection.entries.associateWith { sectionSummary(it, inputs) },
+        everythingAllowed = off == 0,
     )
 }
 

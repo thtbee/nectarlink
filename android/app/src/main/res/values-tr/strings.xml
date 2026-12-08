@@ -2091,6 +2091,7 @@
     <string name="settings_no_devices_title">Henüz eşlenmiş cihaz yok</string>
     <string name="settings_no_devices_body">Bu telefonun bildirimlerini, mesajlarını ve dosyalarını orada görmek için bilgisayarınızı eşleyin.</string>
     <string name="settings_needs_none">Bu telefonda %1$s. Her şeye izin verildi.</string>
+    <string name="settings_needs_none_quiet">Bu telefonda %1$s. Sizi bekleyen bir şey yok.</string>
     <string name="needs_notifications_title">Bildirimler bilgisayarınıza ulaşmaz</string>
     <string name="needs_notifications_body">Bildirim erişimi kapalı</string>
     <string name="needs_background_title">Android NectarLink\'i duraklatıyor</string>

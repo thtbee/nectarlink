@@ -16,6 +16,7 @@ import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * A paired PC asks the user to allow something on this phone (`perm.ask`,
@@ -34,6 +35,11 @@ object PermissionAsks {
     const val EXTRA_OPEN_PC = "open_permission_pc"
     private const val CHANNEL = "permission_asks"
     private const val TAG = "permission_ask"
+    private const val PREFS = "permission_asks"
+    private const val ASKED = "asked"
+
+    /** The Android permissions Settings asks for only once something wants them. */
+    val OPTIONAL = setOf("sms", "phone", "contacts", "photos")
 
     /** Where an ask's notification leads: the place, its row, and the PC that asked. */
     data class Ask(val target: GuideHighlightTarget, val row: String? = null, val pcId: String? = null)
@@ -50,6 +56,67 @@ object PermissionAsks {
     fun opened() {
         _open.value = null
     }
+
+    private val _asked = MutableStateFlow<Set<String>>(emptySet())
+
+    @Volatile private var askedLoaded = false
+
+    /**
+     * The optional permissions paired PCs asked for and Android doesn't allow yet, as
+     * "<permission>/<pc id>" ("sms/4f2a…"). A PC asks when someone tries the feature on it,
+     * so these are the ones in use: Settings lists them as needing the user.
+     */
+    fun asked(context: Context): StateFlow<Set<String>> {
+        loadAsked(context)
+        return _asked.asStateFlow()
+    }
+
+    /** Remembers that [pcId] asked for [what], if it's one of the [OPTIONAL] permissions. */
+    fun noteAsked(context: Context, pcId: String, what: String) {
+        loadAsked(context)
+        saveAsked(context) { askedWith(it, pcId, what) }
+    }
+
+    /** Forgets the asks Android now allows: turned off again later, they stay quiet until a PC asks again. */
+    fun settleAsked(context: Context, allowed: Set<String>) {
+        loadAsked(context)
+        saveAsked(context) { askedWithout(it, allowed) }
+    }
+
+    /** [current] with [pcId]'s ask for [what] added, or as it was for anything not [OPTIONAL]. */
+    internal fun askedWith(current: Set<String>, pcId: String, what: String): Set<String> {
+        val permission = what.removePrefix("permission:").takeIf { what.startsWith("permission:") }
+        return if (permission in OPTIONAL && pcId.isNotEmpty()) current + "$permission/$pcId" else current
+    }
+
+    /** [current] without the asks for the [allowed] permissions. */
+    internal fun askedWithout(current: Set<String>, allowed: Set<String>): Set<String> =
+        current.filterTo(mutableSetOf()) { it.substringBefore('/') !in allowed }
+
+    /** The permissions [asked] wants, counting only PCs still [paired]. */
+    fun wantedBy(asked: Set<String>, paired: Set<String>): Set<String> =
+        asked.mapNotNullTo(mutableSetOf()) { entry ->
+            entry.substringBefore('/').takeIf { entry.substringAfter('/', "") in paired }
+        }
+
+    private fun loadAsked(context: Context) {
+        if (askedLoaded) return
+        synchronized(this) {
+            if (askedLoaded) return
+            _asked.value = askedPrefs(context).getStringSet(ASKED, null).orEmpty().toSet()
+            askedLoaded = true
+        }
+    }
+
+    private fun saveAsked(context: Context, change: (Set<String>) -> Set<String>) = synchronized(this) {
+        val next = change(_asked.value)
+        if (next == _asked.value) return@synchronized
+        askedPrefs(context).edit().putStringSet(ASKED, next).apply()
+        _asked.value = next
+    }
+
+    private fun askedPrefs(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /** Where the user allows [what], or null for something this app doesn't know. */
     fun targetFor(what: String): GuideHighlightTarget? = when {

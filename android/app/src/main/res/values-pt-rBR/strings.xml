@@ -2092,6 +2092,7 @@
     <string name="settings_no_devices_title">Nenhum dispositivo pareado ainda</string>
     <string name="settings_no_devices_body">Pareie seu PC para ver nele as notificações, mensagens e arquivos deste celular.</string>
     <string name="settings_needs_none">%1$s neste celular. Tudo está permitido.</string>
+    <string name="settings_needs_none_quiet">%1$s neste celular. Nada precisa de você.</string>
     <string name="needs_notifications_title">As notificações não chegam ao seu PC</string>
     <string name="needs_notifications_body">O acesso a notificações está desativado</string>
     <string name="needs_background_title">O Android está pausando o NectarLink</string>

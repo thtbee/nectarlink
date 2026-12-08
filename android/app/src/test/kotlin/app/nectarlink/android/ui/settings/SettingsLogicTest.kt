@@ -35,10 +35,14 @@ class SettingsLogicTest {
         assertEquals(emptyList<NeedsYou>() to 0, needsYouCard(emptyList()))
     }
 
+    /** Every optional permission wanted, as if a PC asked for each. */
+    private val everyOptional = NeedsYou.entries.filter { it.optional }.toSet()
+
     @Test
     fun whatNeedsYouComesMostImportantFirst() {
         val all = needsYou(
             allAllowed.copy(
+                wanted = everyOptional,
                 photoAccess = false,
                 smsAccess = false,
                 notificationAccess = false,
@@ -59,13 +63,98 @@ class SettingsLogicTest {
 
     @Test
     fun theCardShowsThreeThenAndNMore() {
-        val four = needsYou(allAllowed.copy(notificationAccess = false, backgroundUnrestricted = false, smsAccess = false, photoAccess = false))
+        val four = needsYou(
+            allAllowed.copy(notificationAccess = false, backgroundUnrestricted = false, smsAccess = false, photoAccess = false, wanted = everyOptional),
+        )
         val (shown, more) = needsYouCard(four)
         assertEquals(listOf(NeedsYou.NOTIFICATIONS, NeedsYou.BACKGROUND, NeedsYou.SMS), shown)
         assertEquals(1, more)
         val three = needsYouCard(four.take(3))
         assertEquals(3, three.first.size)
         assertEquals(0, three.second)
+    }
+
+    @Test
+    fun optionalPermissionsWaitUntilSomethingWantsThem() {
+        val off = allAllowed.copy(smsAccess = false, callAccess = false, contactsAccess = false, photoAccess = false)
+        // Nobody uses texts, calls, contacts or photos from a PC: nothing nags.
+        assertTrue(needsYou(off).isEmpty())
+        // They're still off, which Power's summary counts quietly.
+        assertEquals(listOf(NeedsYou.SMS, NeedsYou.CALLS, NeedsYou.CONTACTS, NeedsYou.PHOTOS), everythingOff(off))
+        // A PC asked for texts: only that one shows.
+        assertEquals(listOf(NeedsYou.SMS), needsYou(off.copy(wanted = setOf(NeedsYou.SMS))))
+        // Wanted but allowed: nothing to do.
+        assertTrue(needsYou(allAllowed.copy(wanted = everyOptional)).isEmpty())
+    }
+
+    @Test
+    fun whatTheAppNeedsShowsWhetherOrNotAnythingAsked() {
+        val off = allAllowed.copy(notificationAccess = false, backgroundUnrestricted = false, elevatedStopped = true)
+        assertEquals(listOf(NeedsYou.NOTIFICATIONS, NeedsYou.BACKGROUND, NeedsYou.ELEVATED_STOPPED), needsYou(off))
+        assertTrue(NeedsYou.entries.filter { !it.optional }.none { it.askedAs != null })
+    }
+
+    @Test
+    fun aPcsAskWantsTheMatchingPermission() {
+        assertEquals(setOf(NeedsYou.SMS), wantedFor(setOf("sms")))
+        assertEquals(setOf(NeedsYou.CALLS, NeedsYou.CONTACTS, NeedsYou.PHOTOS), wantedFor(setOf("phone", "contacts", "photos")))
+        assertTrue(wantedFor(setOf("notification_access", "storage")).isEmpty())
+        // Every optional need has a name a PC asks by, and the asks kept are exactly those.
+        assertEquals(PermissionAsks.OPTIONAL, everyOptional.mapNotNull { it.askedAs }.toSet())
+    }
+
+    @Test
+    fun theCardsCountIsAlwaysWhatItLists() {
+        // Every mix of what's off and what's wanted: the header's count is the rows plus "And N more".
+        val optional = everyOptional.toList()
+        for (offBits in 0 until (1 shl 7)) {
+            for (wantedBits in 0 until (1 shl optional.size)) {
+                fun off(bit: Int) = offBits and (1 shl bit) != 0
+                val inputs = NeedsInputs(
+                    notificationAccess = !off(0),
+                    backgroundUnrestricted = !off(1),
+                    smsAccess = !off(2),
+                    callAccess = !off(3),
+                    contactsAccess = !off(4),
+                    photoAccess = !off(5),
+                    elevatedStopped = off(6),
+                    wanted = optional.filterIndexed { i, _ -> wantedBits and (1 shl i) != 0 }.toSet(),
+                )
+                val needs = needsYou(inputs)
+                val (shown, more) = needsYouCard(needs)
+                assertEquals(needs.size, shown.size + more)
+                assertTrue(shown.isNotEmpty() || needs.isEmpty())
+                assertTrue(needs.size <= everythingOff(inputs).size)
+            }
+        }
+    }
+
+    @Test
+    fun aRowFoldingAwayKeepsItsPlace() {
+        assertEquals(
+            listOf(NeedsYou.NOTIFICATIONS, NeedsYou.SMS, NeedsYou.CALLS),
+            foldingOrder(listOf(NeedsYou.NOTIFICATIONS, NeedsYou.CALLS), setOf(NeedsYou.SMS, NeedsYou.CALLS)),
+        )
+        assertEquals(listOf(NeedsYou.BACKGROUND), foldingOrder(emptyList(), setOf(NeedsYou.BACKGROUND)))
+    }
+
+    @Test
+    fun asksAreKeptPerPcUntilAndroidAllowsThem() {
+        var asked = emptySet<String>()
+        asked = PermissionAsks.askedWith(asked, "studio", "permission:sms")
+        asked = PermissionAsks.askedWith(asked, "laptop", "permission:photos")
+        // Not optional, or not a permission: Settings shows those anyway, or elsewhere.
+        asked = PermissionAsks.askedWith(asked, "studio", "permission:notification_access")
+        asked = PermissionAsks.askedWith(asked, "studio", "allow:storage")
+        asked = PermissionAsks.askedWith(asked, "studio", "power")
+        asked = PermissionAsks.askedWith(asked, "", "permission:phone")
+        assertEquals(setOf("sms/studio", "photos/laptop"), asked)
+        // Only PCs still paired count.
+        assertEquals(setOf("sms", "photos"), PermissionAsks.wantedBy(asked, setOf("studio", "laptop")))
+        assertEquals(setOf("sms"), PermissionAsks.wantedBy(asked, setOf("studio")))
+        assertTrue(PermissionAsks.wantedBy(asked, emptySet()).isEmpty())
+        // Allowed: forgotten, so turning it off later stays quiet until a PC asks again.
+        assertEquals(setOf("photos/laptop"), PermissionAsks.askedWithout(asked, setOf("sms", "phone")))
     }
 
     @Test
@@ -78,7 +167,7 @@ class SettingsLogicTest {
 
     private val inputs = SummaryInputs(
         level = PowerLevel.ASSIST,
-        needs = 0,
+        off = 0,
         notificationAccess = true,
         quietWhileUsingPc = false,
         callsOff = 0,
@@ -112,7 +201,7 @@ class SettingsLogicTest {
         )
         assertEquals(
             SummaryPart.Plural(R.plurals.settings_sum_off, 2),
-            sectionSummary(SettingsSection.POWER, inputs.copy(needs = 2))[1],
+            sectionSummary(SettingsSection.POWER, inputs.copy(off = 2))[1],
         )
     }
 

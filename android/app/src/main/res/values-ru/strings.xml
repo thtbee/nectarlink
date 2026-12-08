@@ -1964,6 +1964,7 @@
     <string name="settings_no_devices_title">Пока нет связанных устройств</string>
     <string name="settings_no_devices_body">Свяжите ПК, чтобы видеть на нём уведомления, сообщения и файлы этого телефона.</string>
     <string name="settings_needs_none">%1$s на этом телефоне. Всё разрешено.</string>
+    <string name="settings_needs_none_quiet">%1$s на этом телефоне. Ничего не требует внимания.</string>
     <string name="needs_notifications_title">Уведомления не дойдут до ПК</string>
     <string name="needs_notifications_body">Доступ к уведомлениям выключен</string>
     <string name="needs_background_title">Android приостанавливает NectarLink</string>

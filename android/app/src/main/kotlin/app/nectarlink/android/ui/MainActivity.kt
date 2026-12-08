@@ -289,9 +289,9 @@ class MainActivity : ComponentActivity() {
         // Back from turning Assist on, or not: hidden again if it's still off (#931).
         AssistListing.onAppResumed(this)
         val app = application as NectarlinkApplication
-        if (app.core.state.value.status is CoreStatus.Ready) {
-            app.core.refreshNotificationAccess()
-        }
+        // Back from Android's settings (app info, battery, restricted settings, a
+        // permission prompt): every access is read again, so nothing shows stale.
+        app.core.refreshNotificationAccess()
         // Opened after the phone stopped looking for its PCs: look again (#397).
         app.core.retryReconnecting()
         if (app.updater.enabled) {

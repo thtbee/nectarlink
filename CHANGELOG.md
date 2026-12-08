@@ -10,7 +10,9 @@ change things that need a step from you, and its notes say so.
 
 - **A new Settings on the phone.** It opens on a short list: what needs you, only when something
   does (up to three, each with its one button), your devices, then this phone's sections and the
-  app's, each with a line of what's inside. A section opens a short page, and each paired device
+  app's, each with a line of what's inside. Texts, calls, contacts and photos show there only once a
+  paired PC asks for them, and something you allow in Android's own settings goes as soon as you're
+  back. A section opens a short page, and each paired device
   has its own page, with its name at the top, holding only what it may do on this phone.
   **Power and permissions** shows Standard, Assist and Elevated as one thing, with every Android
   permission in one list, and a switch that needs Elevated says so and offers **Set up**. Search

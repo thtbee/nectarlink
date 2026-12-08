@@ -1950,6 +1950,7 @@
     <string name="settings_no_devices_title">還沒有配對的裝置</string>
     <string name="settings_no_devices_body">配對電腦後，可在電腦上查看此手機的通知、簡訊和檔案。</string>
     <string name="settings_needs_none">此手機為 %1$s。所有權限都已允許。</string>
+    <string name="settings_needs_none_quiet">此手機為 %1$s。沒有需要你處理的項目。</string>
     <string name="needs_notifications_title">通知無法傳到電腦</string>
     <string name="needs_notifications_body">通知存取權已關閉</string>
     <string name="needs_background_title">Android 正在暫停 NectarLink</string>

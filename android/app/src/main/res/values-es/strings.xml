@@ -2102,6 +2102,7 @@
     <string name="settings_no_devices_title">Aún no hay dispositivos vinculados</string>
     <string name="settings_no_devices_body">Vincula tu PC para ver allí las notificaciones, los mensajes y los archivos de este teléfono.</string>
     <string name="settings_needs_none">%1$s en este teléfono. Todo está permitido.</string>
+    <string name="settings_needs_none_quiet">%1$s en este teléfono. Nada necesita tu atención.</string>
     <string name="needs_notifications_title">Las notificaciones no llegarán a tu PC</string>
     <string name="needs_notifications_body">El acceso a notificaciones está desactivado</string>
     <string name="needs_background_title">Android está pausando NectarLink</string>

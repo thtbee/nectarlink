@@ -924,9 +924,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /**
-     * Re-checks notification access and background restrictions (the user
-     * may have changed them in Settings) and asks Android to reconnect the listener if it's allowed
-     * but not running. Coalesces rapid concurrent calls into at most one follow-up pass.
+     * Re-reads every access the app's screens show (notification access, background
+     * restrictions, SMS, calls, contacts, photos, storage, showing over other apps, Assist,
+     * Elevated): the user may have changed any of them in Android's own settings. The one
+     * refresh path, called whenever the app resumes, Settings shows, or a prompt answers.
+     * Asks Android to reconnect the listener if it's allowed but not running. Coalesces rapid
+     * concurrent calls into at most one follow-up pass.
      */
     fun refreshNotificationAccess() {
         refreshAccessPending.set(true)
@@ -948,6 +951,16 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     val callAccess = PhoneCalls.hasAll(context)
                     val contactsAccess = PhoneContacts.canRead(context)
                     val smsAccess = PhoneSms.hasAll(context)
+                    val overlayAccess = android.provider.Settings.canDrawOverlays(context)
+                    app.nectarlink.android.notifications.PermissionAsks.settleAsked(
+                        context,
+                        buildSet {
+                            if (smsAccess) add("sms")
+                            if (callAccess) add("phone")
+                            if (contactsAccess) add("contacts")
+                            if (photoAccess) add("photos")
+                        },
+                    )
                     val inputEnabled = InputService.enabled(context)
                     val elevated = Elevated.helperRunning
                     val romServiceAvailable = Elevated.romServiceActive
@@ -983,6 +996,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                             callAccess = callAccess,
                             contactsAccess = contactsAccess,
                             smsAccess = smsAccess,
+                            overlayAccess = overlayAccess,
                             inputAccess = inputAccess,
                             assistBlocked = assistBlocked,
                             harmonyNext = HarmonyOs.isNext,
@@ -1303,13 +1317,18 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 }
                 refreshSendQueue()
             }
-            is Event.PermissionAsked ->
+            is Event.PermissionAsked -> {
+                // Remembered even with notifications off: Settings lists it as needing the user.
+                app.nectarlink.android.notifications.PermissionAsks.noteAsked(context, event.id, event.what)
                 app.nectarlink.android.notifications.PermissionAsks.show(
                     context,
                     event.id,
                     _state.value.nameOf(event.id).orEmpty(),
                     event.what,
                 )
+                // Maybe allowed already, from Android's own settings: settled on this pass.
+                refreshNotificationAccess()
+            }
             is Event.DiagLogAsked ->
                 app.nectarlink.android.diag.LogRequests.show(context, event.id, _state.value.nameOf(event.id).orEmpty())
             is Event.ReportLogArrived -> _reportLogs.tryEmit(event.id)

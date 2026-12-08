@@ -2082,6 +2082,7 @@
     <string name="settings_no_devices_title">まだペアリングしたデバイスはありません</string>
     <string name="settings_no_devices_body">PC をペアリングすると、このスマートフォンの通知、メッセージ、ファイルを PC で見られます。</string>
     <string name="settings_needs_none">このスマートフォンは %1$s。すべて許可されています。</string>
+    <string name="settings_needs_none_quiet">このスマートフォンは %1$s。対応が必要な項目はありません。</string>
     <string name="needs_notifications_title">通知が PC に届きません</string>
     <string name="needs_notifications_body">通知へのアクセスがオフです</string>
     <string name="needs_background_title">Android が NectarLink を一時停止しています</string>
