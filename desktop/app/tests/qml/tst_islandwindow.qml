@@ -520,8 +520,10 @@ Item {
                 compare(island.repaintDue(), true, "with the main window closed, it repaints on its own")
             } finally {
                 island.mainWindow = null
-                AppController.reduceMotion = true
                 Preferences.nectarIslandPosition = "center"
+                // The next test starts from a pill at rest.
+                tryCompare(island, "animating", false, 2000)
+                AppController.reduceMotion = true
             }
         }
 
@@ -1209,12 +1211,15 @@ Item {
 
                 AppController.islandCoverForTest = 1
                 island.lookAround()
+                // The answer comes back from the worker thread a moment later.
+                tryCompare(island, "cover", 1)
                 compare(island.small, true)
                 compare(island.animating, true, "shrinking to small restarts repaint clock")
 
                 tryCompare(island, "animating", false, 2000)
                 AppController.islandCoverForTest = 0
                 island.lookAround()
+                tryCompare(island, "cover", 0)
                 compare(island.small, false)
                 compare(island.animating, true, "expanding from small restarts repaint clock")
             } finally {
