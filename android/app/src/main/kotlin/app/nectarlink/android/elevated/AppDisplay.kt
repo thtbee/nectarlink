@@ -604,6 +604,12 @@ class AppDisplay(
     }.getOrDefault(true)
 
     companion object {
+        /**
+         * `am start` for [pkg] on [display] in [userId]'s profile. By its launcher
+         * activity's name ([resolveActivity] asks for it in a user): a package-only
+         * launcher intent isn't resolved on some phones (Samsung's One UI answers
+         * "intent not resolved"), and nothing would open.
+         */
         internal fun launchCommand(
             pkg: String,
             display: Int,
@@ -611,9 +617,10 @@ class AppDisplay(
             cloned: Boolean = false,
             resolveActivity: (String, Int) -> String?,
         ): Array<String> {
-            // Pass the selected user to both activity resolution and am start.
+            // A work app by its own profile's activity: the same app in the
+            // personal profile can be another version. Some OEM clone profiles
+            // only resolve their launcher in the owner.
             val activity = resolveActivity(pkg, userId)
-                // Some OEM clone profiles only resolve their launcher in the owner.
                 ?: if (cloned) resolveActivity(pkg, 0) else null
             val target = activity?.let { arrayOf("-n", it) }
                 ?: arrayOf("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", pkg)

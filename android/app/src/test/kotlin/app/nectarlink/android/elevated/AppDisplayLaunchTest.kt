@@ -41,6 +41,20 @@ class AppDisplayLaunchTest {
     }
 
     @Test
+    fun aClonedAppFallsBackToTheOwnersLauncherInItsOwnUser() {
+        val pkg = "com.example"
+        val asked = ArrayList<Int>()
+        val command = AppDisplay.launchCommand(pkg, 7, 999, cloned = true) { name, user ->
+            asked += user
+            if (user == 0) "$name/.Main" else null
+        }.toList()
+
+        assertEquals(listOf(999, 0), asked)
+        assertTrue(listOf("--user", "999") in command.windowed(2))
+        assertTrue(listOf("-n", "$pkg/.Main") in command.windowed(2))
+    }
+
+    @Test
     fun aMissingActivityIsTheReason() {
         val said = """
             Starting: Intent { flg=0x18000000 cmp=com.example/.Main }
