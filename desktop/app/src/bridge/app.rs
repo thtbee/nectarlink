@@ -824,6 +824,9 @@ pub struct AppControllerRust {
     localsend_peers_json: QString,
     shelf_open: bool,
     shelf_items: QString,
+    /// When the Shelf last closed, so the tray click that took its focus away
+    /// (and closed it) doesn't open it again on the way up.
+    shelf_closed_at: Option<std::time::Instant>,
     media_flyout_open: bool,
     media_flyout_hover: bool,
     media_flyout_no_activate: bool,
@@ -3410,7 +3413,7 @@ impl qobject::AppController {
     pub fn toggle_shelf(mut self: Pin<&mut Self>) {
         if self.shelf_open {
             self.close_shelf();
-        } else {
+        } else if !self.rust().shelf_closed_at.is_some_and(|at| at.elapsed() < SHELF_REOPEN_GUARD) {
             SHELF_OPEN.store(true, Ordering::Relaxed);
             let idx = self.current_device;
             let json = compute_shelf_items_json(idx);
@@ -3420,6 +3423,9 @@ impl qobject::AppController {
     }
 
     pub fn close_shelf(mut self: Pin<&mut Self>) {
+        if self.shelf_open {
+            self.as_mut().rust_mut().shelf_closed_at = Some(std::time::Instant::now());
+        }
         SHELF_OPEN.store(false, Ordering::Relaxed);
         self.as_mut().set_shelf_open(false);
         self.as_mut().set_shelf_items(QString::default());
@@ -5256,6 +5262,11 @@ fn refresh_home_if_needed(device: DeviceId, force_sms: bool, force_calls: bool, 
 
 /// Space between the tray media flyout and the taskbar, in logical pixels.
 const FLYOUT_GAP: i32 = 10;
+
+/// How long after the Shelf closes a toggle can't open it again. Clicking the
+/// tray icon while the Shelf is open takes its focus on mouse-down, which closes
+/// it, just before the click arrives and would open it again.
+const SHELF_REOPEN_GUARD: std::time::Duration = std::time::Duration::from_millis(260);
 
 /// The scale Qt adds on top of the monitor's: the app's UI size (set as
 /// `QT_SCALE_FACTOR` by `set_ui_scale` in app_helpers.cpp before Qt starts),
