@@ -242,6 +242,14 @@ android {
         aidl = true
     }
 
+    // Robolectric's Compose tests (Settings' navigation, search and its card at the top)
+    // render real screens, so they need the app's resources.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
+
 }
 
 composeCompiler {
@@ -399,5 +407,10 @@ dependencies {
     implementation(libs.jna) { artifact { type = "aar" } }
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
+    // Compose UI tests that run on the JVM (Robolectric), with the activity they host in.
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    debugImplementation(libs.compose.ui.test.manifest)
     androidTestImplementation(libs.androidx.test.runner)
 }
