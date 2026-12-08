@@ -11,6 +11,32 @@ import org.junit.Test
 /** What the helper runs for the app: the app's own commands and nothing else. */
 class InputServerCommandsTest {
     @Test
+    fun olderAndroidWorkProfileMustBeOwnedActiveAndUnlocked() {
+        val users = """
+            Users:
+              UserInfo{10:Work:30} serialNo=10
+                State: RUNNING_UNLOCKED
+              UserInfo{11:Paused work:b0} serialNo=11
+                State: RUNNING_UNLOCKED
+              UserInfo{12:Locked work:30} serialNo=12
+                State: RUNNING_LOCKED
+              UserInfo{13:Another user's work:30} serialNo=13
+                State: RUNNING_UNLOCKED
+              UserInfo{14:Unknown parent:30} serialNo=14
+                State: RUNNING_UNLOCKED
+              UserInfo{15:Conflicting parent:30} serialNo=15 parentId=20
+                State: RUNNING_UNLOCKED
+              UserInfo{16:Secondary user:10} serialNo=16
+                State: RUNNING_UNLOCKED
+        """.trimIndent()
+        val parents = mapOf(10 to 0, 11 to 0, 12 to 0, 13 to 20, 15 to 0, 16 to 0)
+        assertEquals(
+            listOf(InputServer.OwnedProfile(10, "work")),
+            InputServer.parseOwnedSecondaryProfiles(users, ownerUserId = 0, profileParentId = parents::get),
+        )
+    }
+
+    @Test
     fun theAppsOwnCommandsRun() {
         assertTrue(InputServer.isAllowedCommand("svc wifi enable"))
         assertTrue(InputServer.isAllowedCommand("hotspot on"))

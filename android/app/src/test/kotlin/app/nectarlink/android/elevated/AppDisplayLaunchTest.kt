@@ -2,12 +2,44 @@
 package app.nectarlink.android.elevated
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What `am start` said, as the PC hears it when an app window's app never starts (#760). */
 class AppDisplayLaunchTest {
+    @Test
+    fun samePackageUsesTheSelectedProfilesLauncher() {
+        val pkg = "com.example"
+        val personal = AppDisplay.launchCommand(pkg, 7, 0) { name, user ->
+            assertEquals(0, user)
+            "$name/.Personal"
+        }.toList()
+        val work = AppDisplay.launchCommand(pkg, 7, 10) { name, user ->
+            assertEquals(10, user)
+            "$name/.Work"
+        }.toList()
+
+        assertFalse("--user" in personal)
+        assertTrue("$pkg/.Personal" in personal)
+        assertTrue(listOf("--user", "10") in work.windowed(2))
+        assertTrue("$pkg/.Work" in work)
+    }
+
+    @Test
+    fun unresolvedWorkActivityKeepsTheWorkUser() {
+        val pkg = "com.example"
+        val command = AppDisplay.launchCommand(pkg, 7, 10) { _, user ->
+            assertEquals(10, user)
+            null
+        }.toList()
+
+        assertTrue(listOf("--user", "10") in command.windowed(2))
+        assertTrue(listOf("-p", pkg) in command.windowed(2))
+        assertFalse("-n" in command)
+    }
+
     @Test
     fun aMissingActivityIsTheReason() {
         val said = """

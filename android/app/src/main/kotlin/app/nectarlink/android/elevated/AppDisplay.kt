@@ -72,7 +72,7 @@ class AppDisplay(
         private set
 
     /** Streams until [stop] or until [out] fails; starts [pkg] on the display first (or mirrors the main screen when `pkg == "-"`). */
-    fun run(pkg: String, out: OutputStream, userId: Int = 0) {
+    fun run(pkg: String, out: OutputStream, userId: Int = 0, cloned: Boolean = false) {
         val fullScreen = pkg == "-"
         // The size last asked for, and the one the encoder took for it.
         var askedW = width
@@ -111,7 +111,7 @@ class AppDisplay(
                 if (WindowWake.wakeToStart(displayInteractive?.invoke(), phone, sleepsWithPhone, plainDisplay = device == null)) {
                     wakePhone()
                 }
-                launch(pkg, displayId, userId)
+                launch(pkg, displayId, userId, cloned)
                 watchActivities(displayId)
                 keepActive(displayId)
             }
@@ -455,16 +455,8 @@ class AppDisplay(
         }
     }
 
-    private fun launch(pkg: String, display: Int, userId: Int = 0) {
-        // By its launcher activity's name: a package-only launcher intent isn't resolved on some
-        // phones (Samsung's One UI answers "intent not resolved"), and nothing would open.
-        val target = launcherActivity(pkg, userId)?.let { arrayOf("-n", it) }
-            ?: userId.takeIf { it > 0 }?.let { launcherActivity(pkg, 0)?.let { act -> arrayOf("-n", act) } }
-            ?: arrayOf("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", pkg)
-        val userArgs = if (userId > 0) arrayOf("--user", userId.toString()) else emptyArray()
-        val command = arrayOf("am", "start") + userArgs +
-            arrayOf("--display", display.toString(), "--windowingMode", "1") + target +
-            arrayOf("-f", (FLAG_NEW_TASK or FLAG_MULTIPLE_TASK).toString())
+    private fun launch(pkg: String, display: Int, userId: Int, cloned: Boolean) {
+        val command = launchCommand(pkg, display, userId, cloned, ::launcherActivity)
         val process = Runtime.getRuntime().exec(command)
         val said = process.inputStream.bufferedReader().readText() + process.errorStream.bufferedReader().readText()
         process.waitFor()
@@ -475,7 +467,7 @@ class AppDisplay(
     }
 
     /** `pkg/.Activity` for the package's launcher activity in [userId], or null. */
-    private fun launcherActivity(pkg: String, userId: Int = 0): String? = runCatching {
+    private fun launcherActivity(pkg: String, userId: Int): String? = runCatching {
         val process = Runtime.getRuntime().exec(
             arrayOf(
                 "cmd", "package", "resolve-activity", "--brief", "--user", userId.toString(),
@@ -612,6 +604,25 @@ class AppDisplay(
     }.getOrDefault(true)
 
     companion object {
+        internal fun launchCommand(
+            pkg: String,
+            display: Int,
+            userId: Int,
+            cloned: Boolean = false,
+            resolveActivity: (String, Int) -> String?,
+        ): Array<String> {
+            // Pass the selected user to both activity resolution and am start.
+            val activity = resolveActivity(pkg, userId)
+                // Some OEM clone profiles only resolve their launcher in the owner.
+                ?: if (cloned) resolveActivity(pkg, 0) else null
+            val target = activity?.let { arrayOf("-n", it) }
+                ?: arrayOf("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", pkg)
+            val userArgs = if (userId > 0) arrayOf("--user", userId.toString()) else emptyArray()
+            return arrayOf("am", "start") + userArgs +
+                arrayOf("--display", display.toString(), "--windowingMode", "1") + target +
+                arrayOf("-f", (FLAG_NEW_TASK or FLAG_MULTIPLE_TASK).toString())
+        }
+
         const val KIND_CONFIG = 0
         const val KIND_FRAME = 1
         const val KIND_KEYFRAME = 2
