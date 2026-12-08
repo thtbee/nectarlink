@@ -41,7 +41,7 @@ impl Os {
     fn from_target(target: &str) -> Result<Self> {
         if target.contains("-windows-") {
             Ok(Os::Windows)
-        } else if target.contains("-linux-") {
+        } else if target.contains("-linux-") && !target.contains("android") {
             Ok(Os::Linux)
         } else if target.contains("-apple-darwin") {
             Ok(Os::Mac)
