@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * The phone's own charging limits (#1219): a reminder to unplug at an upper
  * level, and to plug in at a lower one. Android lets no app stop charging
  * (that takes root or the maker's own tools), so these only remind. Off until
- * turned on in Settings › Background & battery, or in Desk clock's Customize:
+ * turned on in Settings › Battery and background, or in Desk clock's Customize:
  * many phones already stop at 80% themselves.
  */
 @Immutable

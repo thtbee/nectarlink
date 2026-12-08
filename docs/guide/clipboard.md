@@ -28,7 +28,7 @@ NectarLink shares your clipboard between your PC and your Android phone. Copy pl
 
 Android 10 and newer block background apps from reading the system clipboard unless they run with shell privileges. NectarLink gives you two ways to send your phone's clipboard to your PC:
 
-- **Automatic in the background (with `Elevated`)**: Once you enable `Elevated` (via Wireless Debugging in **Settings › Permissions › Control from your PC** or **Settings › Features & Data › Clipboard › Background clipboard access**), NectarLink's local shell helper listens for clipboard changes and sends copied text to your PC automatically as soon as you tap **Copy** in any app. Copied images go with the one-tap send below.
+- **Automatic in the background (with `Elevated`)**: Once you enable `Elevated` (via Wireless Debugging in **Settings › Power and permissions** or **Settings › Clipboard › Background sync**), NectarLink's local shell helper listens for clipboard changes and sends copied text to your PC automatically as soon as you tap **Copy** in any app. Copied images go with the one-tap send below.
 - **One-tap manual send (at `Standard` or `Assist`)**: Without `Elevated`, you can send what you copied on your phone using any of these quick surfaces:
   1. **Quick Settings tile**: Pull down your phone's notification shade and tap the **Send clipboard** tile. On Android 10 and newer it reads **Not connected** under its name while no PC is, and long-pressing it opens NectarLink.
   2. **Android share sheet**: Select text or an image in any app, tap **Share**, and choose **Send to PC** (or tap your PC's Direct Share icon).
@@ -55,7 +55,7 @@ When a text clip arrives from a paired device and matches a recognizable pattern
 | **Parcel Tracking Number** (UPS, FedEx, USPS, DHL) | **Track**: Opens the carrier tracking page for that package. |
 | **Email Address** | **Email**: Starts a new email to that address in your default mail client. |
 
-You can turn these suggestions off at any time in **Settings › Clipboard › Suggest clipboard actions** on the PC or **Settings › Features & Data › Clipboard › Suggest actions for copied text** on Android.
+You can turn these suggestions off at any time in **Settings › Clipboard › Suggest clipboard actions** on the PC or **Settings › Clipboard › Suggest actions for copied text** on Android.
 
 ### Using Clipboard History
 
@@ -79,10 +79,10 @@ Both the Windows app and the Android app keep an optional encrypted local **Clip
 
 ### On Android
 
-- **Background clipboard access** (`Settings › Features & Data › Clipboard`): Guides you through enabling Wireless Debugging (`Elevated`) so phone-to-PC clipboard sync runs automatically in the background.
-- **Suggest actions for copied text** (`Settings › Features & Data › Clipboard`, default: **On**): Shows context chips when text arrives from your PC.
-- **Clipboard history** (`Settings › Features & Data › Data & storage`, default: **On**): Toggles the encrypted 50-item local history on your phone and lets you clear it.
-- **Clipboard sync only while I'm near** (`Settings › PCs › <PC>`, default: **Off**): Automatic clipboard sync with that PC pauses both ways while the phone is away from it. Sending a copy yourself still works.
+- **Background clipboard access** (`Settings › Clipboard`): Guides you through enabling Wireless Debugging (`Elevated`) so phone-to-PC clipboard sync runs automatically in the background.
+- **Suggest actions for copied text** (`Settings › Clipboard`, default: **On**): Shows context chips when text arrives from your PC.
+- **Clipboard history** (`Settings › Storage and privacy`, default: **On**): Toggles the encrypted 50-item local history on your phone and lets you clear it.
+- **Clipboard sync only while I'm near** (`Settings › <PC>`, default: **Off**): Automatic clipboard sync with that PC pauses both ways while the phone is away from it. Sending a copy yourself still works.
 
 ## Data and Privacy
 

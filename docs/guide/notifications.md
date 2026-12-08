@@ -10,7 +10,7 @@ NectarLink mirrors your phone's notifications to your PC in real time. You can r
 
 | Requirement | Details |
 | :--- | :--- |
-| **Android Permission** | **Notification access** (`Settings › Permissions › Notifications › Show notifications on your PC`). On Android 13+, if the switch is grayed out, open **App info › Allow restricted settings** first. |
+| **Android Permission** | **Notification access** (`Settings › Notifications › Show notifications on your PC`). On Android 13+, if the switch is grayed out, open **App info › Allow restricted settings** first. |
 | **Android Power Level** | `Standard` for all regular notifications, inline replies, actions, and Live Updates. `Elevated` is required on Android 15 and newer if you want to receive notifications that Android's Enhanced Confirmation Mode marks as sensitive (such as SMS one-time verification codes). |
 | **Per-Device Toggle** | **Notifications** (enabled by default in **Settings › Notifications** on the PC). |
 | **Network** | Local network, USB cable, or **Connect over mobile data**. |
@@ -83,7 +83,7 @@ They arrive on connected phones in the **PC notifications** channel.
 
 Your phone can keep its notifications from a PC while you're away from it, so they don't pop up on a screen nobody is watching. It's set on the phone, for each PC:
 
-1. In NectarLink on the phone, open **Settings › PCs** and tap the PC.
+1. In NectarLink on the phone, open **Settings** and tap the PC under **Your devices**.
 2. Under **When you're away from <PC>**, turn on **Hide notifications while I'm away**.
 3. Pick **How near**:
    - **In the same room**: the phone listens for the PC's Bluetooth signal. Needs Android 12 or newer, the **Nearby devices** permission, and a PC that can send the signal (Windows, Linux with BlueZ, or a Mac).

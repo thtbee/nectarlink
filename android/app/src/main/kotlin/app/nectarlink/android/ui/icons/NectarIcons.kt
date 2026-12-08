@@ -163,6 +163,49 @@ object NectarIcons {
     @DrawableRes val WidgetPower: Int = R.drawable.ic_widget_power
     @DrawableRes val WidgetSend: Int = R.drawable.ic_widget_send
 
+    /**
+     * Settings' own glyphs (Material Symbols Rounded, opsz 24, wght 300): light beside its
+     * copy, for the section list, devices and the few rows that lead with an icon.
+     */
+    object Pref {
+        @DrawableRes val Power: Int = R.drawable.ic_settings_power
+        @DrawableRes val Notifications: Int = R.drawable.ic_settings_notifications
+        @DrawableRes val Calls: Int = R.drawable.ic_settings_calls
+        @DrawableRes val Clipboard: Int = R.drawable.ic_settings_clipboard
+        @DrawableRes val Files: Int = R.drawable.ic_settings_files
+        @DrawableRes val Screen: Int = R.drawable.ic_settings_screen
+        @DrawableRes val Sound: Int = R.drawable.ic_settings_sound
+        @DrawableRes val Connection: Int = R.drawable.ic_settings_connection
+        @DrawableRes val Battery: Int = R.drawable.ic_settings_battery
+        @DrawableRes val Appearance: Int = R.drawable.ic_settings_appearance
+        @DrawableRes val Privacy: Int = R.drawable.ic_settings_privacy
+        @DrawableRes val Help: Int = R.drawable.ic_settings_help
+        @DrawableRes val Pc: Int = R.drawable.ic_settings_pc
+        @DrawableRes val Phone: Int = R.drawable.ic_settings_phone
+        @DrawableRes val Add: Int = R.drawable.ic_settings_add
+        @DrawableRes val Name: Int = R.drawable.ic_settings_name
+        @DrawableRes val Search: Int = R.drawable.ic_settings_search
+        @DrawableRes val Chevron: Int = R.drawable.ic_settings_chevron
+        @DrawableRes val Warning: Int = R.drawable.ic_settings_warning
+        @DrawableRes val CheckCircle: Int = R.drawable.ic_settings_check_circle
+        @DrawableRes val Report: Int = R.drawable.ic_settings_report
+        @DrawableRes val Reports: Int = R.drawable.ic_settings_reports
+        @DrawableRes val Guide: Int = R.drawable.ic_settings_guide
+        @DrawableRes val Walkthrough: Int = R.drawable.ic_settings_walkthrough
+        @DrawableRes val Language: Int = R.drawable.ic_settings_language
+        @DrawableRes val Apps: Int = R.drawable.ic_settings_apps
+        @DrawableRes val Mic: Int = R.drawable.ic_settings_mic
+        @DrawableRes val Camera: Int = R.drawable.ic_settings_camera
+        @DrawableRes val Link: Int = R.drawable.ic_settings_link
+        @DrawableRes val Fingerprint: Int = R.drawable.ic_settings_fingerprint
+        @DrawableRes val Away: Int = R.drawable.ic_settings_away
+        @DrawableRes val Open: Int = R.drawable.ic_settings_open
+        @DrawableRes val Info: Int = R.drawable.ic_settings_info
+        @DrawableRes val Expand: Int = R.drawable.ic_settings_expand
+        @DrawableRes val Close: Int = R.drawable.ic_settings_close
+        @DrawableRes val Back: Int = R.drawable.ic_settings_back
+    }
+
     /** Selected dock tab takes the filled glyph; unselected keeps full size and outlined glyph. */
     @DrawableRes
     fun forTab(tab: NavTabIcon, selected: Boolean): Int = when (tab) {
@@ -349,6 +392,42 @@ object NectarIcons {
         NectarIconSpec(WidgetPc, "ic_widget_pc", "desktop_windows"),
         NectarIconSpec(WidgetPower, "ic_widget_power", "power_settings_new"),
         NectarIconSpec(WidgetSend, "ic_widget_send", "send", autoMirrored = true),
+        NectarIconSpec(Pref.Power, "ic_settings_power", "bolt", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Notifications, "ic_settings_notifications", "notifications", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Calls, "ic_settings_calls", "call", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Clipboard, "ic_settings_clipboard", "content_paste", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Files, "ic_settings_files", "folder", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Screen, "ic_settings_screen", "desktop_windows", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Sound, "ic_settings_sound", "volume_up", opsz = 24, weight = 300, autoMirrored = true),
+        NectarIconSpec(Pref.Connection, "ic_settings_connection", "wifi", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Battery, "ic_settings_battery", "battery_full", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Appearance, "ic_settings_appearance", "palette", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Privacy, "ic_settings_privacy", "shield", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Help, "ic_settings_help", "help", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Pc, "ic_settings_pc", "computer", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Phone, "ic_settings_phone", "smartphone", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Add, "ic_settings_add", "add", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Name, "ic_settings_name", "label", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Search, "ic_settings_search", "search", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Chevron, "ic_settings_chevron", "chevron_right", opsz = 24, weight = 300, autoMirrored = true),
+        NectarIconSpec(Pref.Warning, "ic_settings_warning", "warning", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.CheckCircle, "ic_settings_check_circle", "check_circle", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Report, "ic_settings_report", "flag", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Reports, "ic_settings_reports", "forum", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Guide, "ic_settings_guide", "menu_book", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Walkthrough, "ic_settings_walkthrough", "play_circle", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Language, "ic_settings_language", "language", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Apps, "ic_settings_apps", "apps", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Mic, "ic_settings_mic", "mic", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Camera, "ic_settings_camera", "videocam", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Link, "ic_settings_link", "link", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Fingerprint, "ic_settings_fingerprint", "fingerprint", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Away, "ic_settings_away", "location_on", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Open, "ic_settings_open", "open_in_new", opsz = 24, weight = 300, autoMirrored = true),
+        NectarIconSpec(Pref.Info, "ic_settings_info", "info", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Expand, "ic_settings_expand", "expand_more", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Close, "ic_settings_close", "close", opsz = 24, weight = 300),
+        NectarIconSpec(Pref.Back, "ic_settings_back", "arrow_back", opsz = 24, weight = 300, autoMirrored = true),
     )
 
     private val specByResId: Map<Int, NectarIconSpec> = allSpecs.associateBy { it.resId }
