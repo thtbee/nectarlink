@@ -10,9 +10,10 @@ import app.nectarlink.android.ui.finishOverlay
 
 /**
  * "Send to PC" in any app's text selection menu (#1237): the selected text
- * goes to the connected PCs' clipboards, like text shared to NectarLink, and a
- * toast says how it went. No screen: it closes at once, leaving the user in
- * their app. It never hands text back, so the selection stays as it was.
+ * takes the share sheet's path, so it asks before it goes, as text shared to
+ * NectarLink does. Any app in front can start this screen itself, and without
+ * the question it could replace the PC's clipboard unseen. It never hands
+ * text back, so the selection stays as it was.
  */
 class SendSelectionActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -23,7 +24,12 @@ class SendSelectionActivity : ComponentActivity() {
             if (text == null) {
                 Toast.makeText(applicationContext, R.string.clip_nothing_shared, Toast.LENGTH_SHORT).show()
             } else {
-                SendActivity.sendTextNow(this, text)
+                startActivity(
+                    Intent(this, SendActivity::class.java)
+                        .setAction(Intent.ACTION_SEND)
+                        .setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, text),
+                )
             }
         }
         finishOverlay()

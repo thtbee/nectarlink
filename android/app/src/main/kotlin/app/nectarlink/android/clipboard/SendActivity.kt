@@ -469,18 +469,6 @@ class SendActivity : ComponentActivity() {
         }
 
         /**
-         * Sends [text] to the connected PCs' clipboards, like text shared from
-         * another app, and says how it went in a toast: for "Send to PC" in
-         * another app's text selection menu (#1237), whose screen closes at once.
-         */
-        fun sendTextNow(context: Context, text: String) {
-            val app = context.applicationContext as NectarlinkApplication
-            ProcessLifecycleOwner.get().lifecycleScope.launch {
-                Toast.makeText(app, app.core.sendClipboard(text), Toast.LENGTH_SHORT).show()
-            }
-        }
-
-        /**
          * What was dropped onto the app (#1237) as a share to this screen, so it
          * takes the share sheet's path: the same PC choice, the same question
          * before text or a link goes, and the same checks on the files. Files

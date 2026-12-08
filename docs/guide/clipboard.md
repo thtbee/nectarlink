@@ -34,7 +34,7 @@ Android 10 and newer block background apps from reading the system clipboard unl
   2. **Android share sheet**: Select text or an image in any app, tap **Share**, and choose **Send to PC** (or tap your PC's Direct Share icon).
   3. **Home screen widget**: Tap **Send clipboard** on the NectarLink **Quick actions** widget on your Android home screen.
   4. **Inside the NectarLink app**: Tap **Send clipboard** on the Android Home screen (or in the persistent connection notification).
-  5. **Text selection menu**: Select text in any app and tap **Send to PC** in the menu that pops up over it (on some phones it's under **⋮** or **More**). The text goes to your connected PCs' clipboards without copying it first, a short message says so, and you stay in the app. If none is connected, it waits and goes when your PC connects.
+  5. **Text selection menu**: Select text in any app and tap **Send to PC** in the menu that pops up over it (on some phones it's under **⋮** or **More**). NectarLink asks once, as it does for shared text, then the text goes to your connected PCs' clipboards without copying it first, and you stay in the app. A link is offered to open on your PC instead. If none is connected, it waits and goes when your PC connects.
 
 ### Copying and Pasting Files (`Ctrl+C` / `Ctrl+V`)
 
