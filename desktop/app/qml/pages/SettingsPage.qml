@@ -69,7 +69,7 @@ Item {
         { id: "notifications", group: "features", title: qsTr("Notifications"), icon: StrokeIcons.settingsBell, subtitle: qsTr("Both ways, quiet times and battery alerts") },
         { id: "photos", group: "features", title: qsTr("Photos"), icon: Icons.photo, subtitle: qsTr("Recent photos and backup") },
         { id: "files", group: "features", title: qsTr("Files"), icon: StrokeIcons.settingsFolder, subtitle: qsTr("Both ways, folder sync and sending") },
-        { id: "clipboard", group: "features", title: qsTr("Clipboard"), icon: StrokeIcons.settingsClipboard, subtitle: qsTr("Copy on one device, paste on another") },
+        { id: "clipboard", group: "features", title: qsTr("Clipboard"), icon: StrokeIcons.clipboard, subtitle: qsTr("Copy on one device, paste on another") },
         { id: "screen", group: "features", title: qsTr("Screen"), icon: StrokeIcons.settingsScreen, subtitle: qsTr("Mirroring, app windows and sharing this PC") },
         { id: "camera", group: "features", title: qsTr("Camera"), icon: StrokeIcons.settingsCamera, subtitle: qsTr("Webcam, photos and scans") },
         { id: "sound", group: "features", title: qsTr("Sound and media"), icon: StrokeIcons.settingsSound, subtitle: qsTr("Media controls, phone sound and the microphone") },
@@ -149,7 +149,7 @@ Item {
         ],
         clipboard: [
             { toggle: "clipboard", feature: ["clipboard.pc_to_phone", "clipboard.auto_phone_to_pc"], pcFeature: "pc.clipboard",
-              icon: StrokeIcons.settingsClipboard, kinds: ["phone", "tablet", "pc"],
+              icon: StrokeIcons.clipboard, kinds: ["phone", "tablet", "pc"],
               title: qsTr("Clipboard"), description: qsTr("Copied text and images, both ways.") }
         ],
         screen: [
