@@ -289,10 +289,13 @@ Item {
 
         function test_jump_during_a_stream_is_not_undone() {
             verify(scroller.applyWheel(0, -30))
-            tryCompare(flick, "contentY", 30, 500)
+            scroller.step(1 / 60)
+            compare(flick.contentY, 30)
             flick.contentY = 500
             verify(scroller.applyWheel(0, -30))
-            tryCompare(flick, "contentY", 530, 500, "carries on from where the view was put")
+            verify(scroller.active, "still in the stream")
+            scroller.step(1 / 60)
+            compare(flick.contentY, 530, "carries on from where the view was put")
         }
 
         function test_external_jump_cancels_glide_and_settles() {
@@ -371,10 +374,11 @@ Item {
         function test_pixel_stream_stays_until_it_rests() {
             flick.contentY = 1790
             verify(scroller.applyWheel(0, -30))
-            tryCompare(flick, "contentY", 1800, 500)
+            scroller.step(1 / 60)
+            compare(flick.contentY, 1800)
             // The same stream keeps going here at the end.
             verify(scroller.applyWheel(0, -30))
-            wait(50)
+            scroller.step(1 / 60)
             compare(flick.contentY, 1800)
             tryVerify(() => !scroller.active, 600, "stream rests")
             // A new stream at the end goes on; the other way still scrolls.
@@ -386,13 +390,15 @@ Item {
         function test_fine_wheel_angles_move_directly() {
             verify(scroller.applyWheel(-12, 0))
             fuzzyCompare(scroller.targetY, 13.5, 0.001, "a tenth of a notch")
-            tryVerify(() => Math.abs(flick.contentY - 13.5) <= scroller.devicePixel / 2 + 0.001, 500, "on the next frame")
+            scroller.step(1 / 60)
+            verify(Math.abs(flick.contentY - 13.5) <= scroller.devicePixel / 2 + 0.001, "on the next frame")
             verify(scroller.active, "a fine stream is in progress")
             compare(movedSpy.count, 1)
             // A whole notch inside the stream moves directly too.
             verify(scroller.applyWheel(-120, 0))
             fuzzyCompare(scroller.targetY, 148.5, 0.001)
-            tryVerify(() => Math.abs(flick.contentY - 148.5) <= scroller.devicePixel / 2 + 0.001, 500)
+            scroller.step(1 / 60)
+            verify(Math.abs(flick.contentY - 148.5) <= scroller.devicePixel / 2 + 0.001)
             tryVerify(() => !scroller.active, 600, "stream rests")
             compare(settledSpy.count, 1)
             // After the stream, a whole notch glides again.
