@@ -996,6 +996,9 @@ fn default_ui_scale() -> u16 {
 /// Text sizes Settings offers (#733), in percent, on top of App size:
 /// Default, Large and Larger.
 pub const TEXT_SIZES: [u16; 3] = [100, 112, 125];
+/// What Settings › Storage and privacy offers for chat notes (#1195), in days;
+/// `0` leaves them to the Timeline's own limit.
+pub const CHAT_RETENTION_DAYS: [u32; 4] = [0, 1, 7, 30];
 
 /// Nectar Island's sizes (#785), in percent, on top of App size: Small,
 /// Normal and Large.
@@ -1748,7 +1751,9 @@ pub struct Settings {
     /// Days to keep timeline entries before auto-purging (`0` = keep up to max entries).
     #[serde(alias = "timeline_retention_days")]
     pub timeline_retention_days: u32,
-    /// Days to keep chat notes before auto-purging (`0` disables this age limit).
+    /// Days to keep chat notes on this PC before they're deleted (#1195), one
+    /// of [`CHAT_RETENTION_DAYS`]; `0`, the default, leaves them to the
+    /// Timeline's limit.
     pub chat_retention_days: u32,
     /// Global hotkey to trigger "Take photo with phone" (e.g. `"Ctrl+Alt+C"`, or `""` to disable).
     #[serde(alias = "continuity_photo_hotkey")]
@@ -2219,6 +2224,11 @@ impl Settings {
         }
         if !ISLAND_SIZES.contains(&self.nectar_island_size) {
             self.nectar_island_size = default_percent();
+        }
+        // A value this build doesn't offer (a newer one's, or a typo) deletes
+        // nothing rather than more than was asked.
+        if !CHAT_RETENTION_DAYS.contains(&self.chat_retention_days) {
+            self.chat_retention_days = 0;
         }
         self.font_family = normalize_font_family(&self.font_family);
         self.text_rendering = normalize_text_rendering(&self.text_rendering);
@@ -3883,6 +3893,20 @@ mod tests {
         let custom = Settings { show_chat_apps_in_messages: false, ..Settings::default() };
         custom.save(dir.path()).unwrap();
         assert!(!Settings::load(dir.path()).show_chat_apps_in_messages);
+    }
+
+    #[test]
+    fn chat_retention_is_off_by_default_and_only_takes_offered_values() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(Settings::default().chat_retention_days, 0, "chat notes kept unless asked (#1195)");
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).chat_retention_days, 0, "files from before the setting");
+        for days in CHAT_RETENTION_DAYS {
+            fs::write(dir.path().join(FILE_NAME), format!(r#"{{ "chatRetentionDays": {days} }}"#)).unwrap();
+            assert_eq!(Settings::load(dir.path()).chat_retention_days, days);
+        }
+        fs::write(dir.path().join(FILE_NAME), r#"{ "chatRetentionDays": 3 }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).chat_retention_days, 0, "not offered: nothing deleted");
     }
 
     #[test]
