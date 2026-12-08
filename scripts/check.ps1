@@ -21,7 +21,9 @@
     Skips the slow steps (tests and the dependency audit).
 
 .PARAMETER Core
-    Runs the Qt-free Core checks without tests or the dependency audit.
+    Runs what CI's Core job runs, with no Qt needed: format, Clippy and tests
+    for the core crates, the log privacy and QML file list checks, the ffi's
+    Kotlin bindings and the generated files. With -Fast, skips the tests.
     -Arm64 and -Android still opt in to their extra builds.
 
 .EXAMPLE
@@ -63,6 +65,9 @@ function Invoke-Step {
 }
 
 function Find-Python {
+    # Windows' "python" from the Microsoft Store only says how to install it,
+    # on stderr: under Stop, Windows PowerShell turns that into an error.
+    $ErrorActionPreference = "Continue"
     foreach ($name in @("python", "python3", "py")) {
         $command = Get-Command $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
         if (-not $command) { continue }
@@ -83,6 +88,9 @@ try {
             "-p", "nectarlink-cli", "-p", "nectarlink-adb", "-p", "xtask"
         )
         Invoke-Step "Core Clippy" { cargo clippy --locked @coreCrates --all-targets -- -D warnings }
+        if (-not $Fast) {
+            Invoke-Step "Core tests" { cargo test --locked @coreCrates }
+        }
     } else {
         Invoke-Step "Clippy" { cargo clippy --workspace --all-targets --locked -- -D warnings }
     }
@@ -100,28 +108,25 @@ try {
         if ($python.Count -gt 0) {
             $pythonExe = $python[0]
             $pythonOptions = @($python | Select-Object -Skip 1)
-            Invoke-Step "Log privacy" { & $pythonExe @pythonOptions .github/scripts/check_log_privacy.py }
-            if (Test-Path scripts/check-qml-files.py) {
-                Invoke-Step "QML files" { & $pythonExe @pythonOptions scripts/check-qml-files.py }
+            Invoke-Step "Log privacy" {
+                & $pythonExe @pythonOptions -m unittest discover -s .github/scripts -p "test_*.py"
+                if ($LASTEXITCODE -eq 0) { & $pythonExe @pythonOptions .github/scripts/check_log_privacy.py }
             }
-            $packageQml = "target/package/Nectarlink/qml"
-            if (Test-Path scripts/check-qml-modules.py) {
-                # This checker validates a staged package, not the source tree.
-                if (Test-Path $packageQml -PathType Container) {
-                    $qmlOs = if ($IsLinux) { "linux" } elseif ($IsMacOS) { "macos" } else { "windows" }
-                    Invoke-Step "QML modules" {
-                        & $pythonExe @pythonOptions scripts/check-qml-modules.py --qml $packageQml --os $qmlOs --app-qml desktop/app/qml
-                    }
-                } else {
-                    Write-Host "Skipping QML modules: no staged package at $packageQml."
-                }
+            Invoke-Step "Move check and QML files" {
+                & $pythonExe @pythonOptions scripts/move-check.py --self-test
+                if ($LASTEXITCODE -eq 0) { & $pythonExe @pythonOptions scripts/check-qml-files.py }
             }
             Invoke-Step "FFI Kotlin bindings" { & $pythonExe @pythonOptions core/nectarlink-ffi/check-bindings.py }
         } else {
-            Write-Host "Skipping log privacy, QML and FFI binding checks: Python 3 is unavailable."
+            # CI runs these, so -Core doesn't pass without them.
+            Invoke-Step "Python checks" { throw "Python 3 wasn't found: the log privacy, QML file and ffi binding checks need it." }
         }
     } else {
-        Invoke-Step "Generated files" { cargo xtask tokens --check; if ($LASTEXITCODE -eq 0) { cargo xtask strings --check } }
+        Invoke-Step "Generated files" {
+            cargo xtask tokens --check
+            if ($LASTEXITCODE -eq 0) { cargo xtask strings --check }
+            if ($LASTEXITCODE -eq 0) { cargo xtask icons --check }
+        }
     }
     if (-not ($Fast -or $Core)) {
         Invoke-Step "Dependency policy" {

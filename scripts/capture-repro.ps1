@@ -6,7 +6,8 @@
     Start this before reproducing the bug. The desktop log is sliced by byte
     offset, including across a rotation. Logcat starts at the phone's own
     clock and displays UTC. Skim android.log before posting it publicly:
-    logcat can contain lines outside NectarLink's private logger.
+    logcat can contain lines outside NectarLink's private logger. The
+    phone's serial number isn't written anywhere.
 .PARAMETER Serial
     ADB device serial, as shown by adb devices.
 .PARAMETER NoAdb
@@ -144,7 +145,8 @@ $logcatCommand = ""
 try {
     if ($androidStart -match '^\d{10,}\.\d{9}$') {
         $logcatArgs = $adbTarget + "logcat" + $logcatOptions + @("-T", $androidStart) + $logcatTags
-        $logcatCommand = "adb " + ($logcatArgs -join " ")
+        # A serial number identifies the phone (over Wi-Fi it's its address).
+        $logcatCommand = "adb -s <serial> " + (($logcatArgs | Select-Object -Skip 2) -join " ")
         $logcat = Start-Process -FilePath $adb.Source -ArgumentList $logcatArgs -NoNewWindow -PassThru `
             -RedirectStandardOutput $androidLog -RedirectStandardError $adbErrors
         $androidNote = "Logcat streamed from the device clock at $androidStart (Unix seconds)."
@@ -192,6 +194,7 @@ try {
 
 if (Test-Path -LiteralPath $adbErrors) {
     $logcatError = Get-Content -LiteralPath $adbErrors -Raw
+    if ($deviceSerial -and $logcatError) { $logcatError = $logcatError.Replace($deviceSerial, "<serial>") }
     if ($logcatError) { $androidNote += " adb stderr: $($logcatError.Trim())" }
     Remove-Item -LiteralPath $adbErrors
 }
@@ -211,7 +214,6 @@ if (Get-Command git -CommandType Application -ErrorAction SilentlyContinue) {
     "Git revision: $revision"
     "Desktop start byte offset: $offset"
     "PC: $pcNote"
-    "ADB serial: $deviceSerial"
     "ADB model: $deviceModel"
     "Command: $logcatCommand"
     "Android: $androidNote"
