@@ -10421,6 +10421,50 @@ async fn phone_stylus_reaches_a_pc_that_takes_its_pen() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_pc_takes_no_pen_from_a_phone_it_doesnt_share_its_screen_with() {
+    use nectarlink_core::{MIRROR_CAPTURE, MIRROR_PEN, PenContact, PenSample, PenTool};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[MIRROR_CAPTURE, MIRROR_PEN]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_VIEW]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    // Input is allowed, but the PC shares no screen with this phone.
+    pc.node.set_device_toggle(phone_id, "remote_input", true).unwrap();
+
+    let touching = PenSample {
+        x: 0.5,
+        y: 0.5,
+        contact: PenContact::Touch,
+        tool: PenTool::Pen,
+        pressure: 0.8,
+        tilt_x: 0.0,
+        tilt_y: 0.0,
+        buttons: 0,
+        time_us: 1_000,
+    };
+    phone.node.mirror_pen(pc_id, &[touching]).unwrap();
+    phone
+        .node
+        .mirror_pen(
+            pc_id,
+            &[PenSample { contact: PenContact::Away, pressure: 0.0, time_us: 2_000, ..touching }],
+        )
+        .unwrap();
+    tokio::time::sleep(Duration::from_millis(400)).await;
+
+    assert!(pc.platform.pen.lock().unwrap().is_empty(), "nothing drawn");
+    while let Ok(event) = pc.events.try_recv() {
+        assert!(
+            !matches!(event, NodeEvent::RemoteInputRequested { .. }),
+            "and nothing asked: the pen isn't this phone's to use here"
+        );
+    }
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn queue_offline_fifo_clipboard_replacement_and_drain_on_reconnect() {
     use nectarlink_core::{QueueKind, QueueStatus};
 
