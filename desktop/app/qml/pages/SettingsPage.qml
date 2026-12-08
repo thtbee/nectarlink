@@ -6171,9 +6171,9 @@ Item {
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 spacing: 4
-                    model: sheet.networks
-                    // On the list: the Column would place a sibling as a row of its own.
-                    ScrollRail { flick: hotspotNetworkList; parent: hotspotNetworkList }
+                model: sheet.networks
+                // On the list: the Column would place a sibling as a row of its own.
+                ScrollRail { flick: hotspotNetworkList; parent: hotspotNetworkList }
                 delegate: Button {
                     required property var modelData
                     width: ListView.view.width
