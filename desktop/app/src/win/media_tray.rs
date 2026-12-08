@@ -8,10 +8,11 @@
 //! the media icon's choices of what each click does (#1100). A click set to
 //! the tray menu opens this icon's menu.
 //!
-//! While there's a player (`View::hover`), the icon leaves out the standard
-//! tooltip and Windows tells it when the pointer has rested on it and when
-//! it leaves (`NIN_POPUPOPEN`, `NIN_POPUPCLOSE`), which open and close Now
-//! playing beside it (#1067), as the main icon's hover setting does.
+//! While there's a player and its hover setting is on (`View::hover`,
+//! #1241), the icon leaves out the standard tooltip and Windows tells it
+//! when the pointer has rested on it and when it leaves (`NIN_POPUPOPEN`,
+//! `NIN_POPUPCLOSE`), which open and close Now playing beside it (#1067), as
+//! the main icon's hover setting does.
 //!
 //! Everything runs on the Qt GUI thread, which creates the window, so Qt's
 //! event loop dispatches its messages.

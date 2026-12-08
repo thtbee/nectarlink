@@ -596,6 +596,46 @@ pub fn set_tray_hover(action: &str) {
     crate::platform::tray::set_hover_flyout(on);
 }
 
+/// What resting the pointer on the media tray icon does (#1241): the main
+/// icon's choices, with Now playing by default, as it did before it had a
+/// setting (#1067). Kept apart from the main icon's, which is off by default.
+static MEDIA_TRAY_HOVER: std::sync::atomic::AtomicU8 =
+    std::sync::atomic::AtomicU8::new(TrayHoverAction::Flyout as u8);
+
+fn parse_media_tray_hover(value: &str) -> TrayHoverAction {
+    let value = value.trim();
+    TrayHoverAction::ALL
+        .iter()
+        .copied()
+        .find(|a| a.key().eq_ignore_ascii_case(value))
+        .unwrap_or(TrayHoverAction::Flyout)
+}
+
+fn default_media_tray_hover() -> String {
+    TrayHoverAction::Flyout.key().to_owned()
+}
+
+pub fn normalize_media_tray_hover(value: &str) -> String {
+    parse_media_tray_hover(value).key().to_owned()
+}
+
+/// What resting the pointer on the media tray icon does now.
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
+pub fn media_tray_hover() -> TrayHoverAction {
+    let raw = MEDIA_TRAY_HOVER.load(std::sync::atomic::Ordering::Relaxed);
+    TrayHoverAction::ALL.get(usize::from(raw)).copied().unwrap_or(TrayHoverAction::Flyout)
+}
+
+/// Sets what resting the pointer on the media tray icon does; the icon
+/// follows at once.
+pub fn set_media_tray_hover(action: &str) {
+    let action = parse_media_tray_hover(action);
+    let was = MEDIA_TRAY_HOVER.swap(action as u8, std::sync::atomic::Ordering::Relaxed);
+    if was != action as u8 {
+        crate::bridge::app::media_tray_settings_changed();
+    }
+}
+
 /// The media tray icon (#911) is on, and it stays when nothing plays.
 static MEDIA_TRAY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static MEDIA_TRAY_KEEP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -1491,6 +1531,10 @@ pub struct Settings {
     /// The media tray icon stays when nothing plays, instead of going away.
     #[serde(alias = "media_tray_keep")]
     pub media_tray_keep: bool,
+    /// What resting the pointer on the media tray icon does (#1241, Windows):
+    /// "flyout" (default, as before the setting) or "off".
+    #[serde(default = "default_media_tray_hover", alias = "media_tray_hover")]
+    pub media_tray_hover: String,
     /// What left-clicking the media tray icon does (#1100): a [`TrayClickAction`]
     /// key, "play_pause" by default.
     #[serde(default = "default_media_tray_left_click", alias = "media_tray_left_click")]
@@ -2055,6 +2099,7 @@ impl Default for Settings {
             tray_hover: default_tray_hover(),
             media_tray: false,
             media_tray_keep: false,
+            media_tray_hover: default_media_tray_hover(),
             media_tray_left_click: default_media_tray_left_click(),
             media_tray_double_click: default_media_tray_double_click(),
             media_tray_middle_click: default_media_tray_middle_click(),
@@ -2260,6 +2305,7 @@ impl Settings {
         self.pause_media_on_call = CallMedia::parse(&self.call_media) == CallMedia::Pause;
         self.tray_wheel = normalize_tray_wheel(&self.tray_wheel);
         self.tray_hover = normalize_tray_hover(&self.tray_hover);
+        self.media_tray_hover = normalize_media_tray_hover(&self.media_tray_hover);
         self.webcam_camera = normalize_webcam_camera(&self.webcam_camera);
         self.media_view = normalize_media_view(&self.media_view);
         self.media_layout = normalize_media_layout(&self.media_layout);
@@ -2306,6 +2352,7 @@ impl Settings {
         set_media_tray_middle_double_click(&self.media_tray_middle_double_click);
         set_tray_wheel(&self.tray_wheel);
         set_tray_hover(&self.tray_hover);
+        set_media_tray_hover(&self.media_tray_hover);
         set_media_tray(self.media_tray, self.media_tray_keep);
         set_clipboard_auto_copy_received_files(self.clipboard_auto_copy_received_files);
         set_open_shared_files(self.open_shared_files);
@@ -2684,6 +2731,7 @@ mod tests {
             tray_hover: "flyout".into(),
             media_tray: true,
             media_tray_keep: true,
+            media_tray_hover: "off".into(),
             media_tray_left_click: "player_app".into(),
             media_tray_double_click: "flyout".into(),
             media_tray_middle_click: "previous".into(),
@@ -3706,6 +3754,36 @@ mod tests {
                 None => assert!(!action.key().starts_with("page:"), "{}", action.key()),
             }
         }
+    }
+
+    #[test]
+    fn the_media_tray_hover_keeps_now_playing_and_is_its_own() {
+        let dir = tempfile::tempdir().unwrap();
+        // A file from before #1241: the media icon opened Now playing on hover.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "mediaTray": true, "trayHover": "off" }"#).unwrap();
+        let old = Settings::load(dir.path());
+        assert_eq!(old.media_tray_hover, "flyout");
+        assert_eq!(old.tray_hover, "off", "the main icon's hover stays off");
+        assert_eq!(Settings::default().media_tray_hover, "flyout");
+        assert_eq!(Settings::default().tray_hover, "off");
+
+        // Anything unknown is Now playing, as before the setting.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "mediaTrayHover": "bogus" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).media_tray_hover, "flyout");
+        assert_eq!(normalize_media_tray_hover(""), "flyout");
+        assert_eq!(normalize_media_tray_hover(" OFF "), "off");
+        assert_eq!(parse_media_tray_hover("off"), TrayHoverAction::Off);
+        assert_eq!(parse_media_tray_hover("flyout"), TrayHoverAction::Flyout);
+
+        // Off round-trips, apart from the main icon's.
+        let custom =
+            Settings { media_tray_hover: "off".into(), tray_hover: "flyout".into(), ..Settings::default() };
+        custom.save(dir.path()).unwrap();
+        let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(text.contains("\"mediaTrayHover\": \"off\""), "{text}");
+        let reloaded = Settings::load(dir.path());
+        assert_eq!(reloaded.media_tray_hover, "off");
+        assert_eq!(reloaded.tray_hover, "flyout");
     }
 
     #[test]

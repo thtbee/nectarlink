@@ -10045,7 +10045,7 @@ What it needs
 <context>
     <name>MediaTrayRows</name>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="27"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="32"/>
         <source>Media tray icon</source>
         <translation>Значок мультимедіа в треї</translation>
     </message>
@@ -10062,29 +10062,53 @@ What it needs
         <translation type="vanished">Другий значок у треї для того, що зараз грає. Клік ставить на паузу або продовжує, середній клік вмикає наступний трек, правий клік відкриває решту.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="29"/>
         <source>A second tray icon for what&apos;s playing. Rest the pointer on it for Now playing, click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more. Windows may put it with the hidden icons at first.</source>
-        <translation>Другий значок у треї для того, що зараз грає. Наведіть на нього вказівник, щоб відкрити «Зараз грає», клік ставить на паузу або продовжує, середній клік вмикає наступний трек, подвійний середній клік — попередній, правий клік відкриває решту. Спершу Windows може покласти його серед прихованих значків.</translation>
+        <translation type="vanished">Другий значок у треї для того, що зараз грає. Наведіть на нього вказівник, щоб відкрити «Зараз грає», клік ставить на паузу або продовжує, середній клік вмикає наступний трек, подвійний середній клік — попередній, правий клік відкриває решту. Спершу Windows може покласти його серед прихованих значків.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="30"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="34"/>
+        <source>A second tray icon for what&apos;s playing. Click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more. Windows may put it with the hidden icons at first.</source>
+        <translation>Другий значок у треї для того, що зараз грає. Клік ставить на паузу або продовжує, середній клік вмикає наступний трек, подвійний середній клік — попередній, правий клік відкриває решту. Спершу Windows може покласти його серед прихованих значків.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="35"/>
         <source>A second tray icon for what&apos;s playing. Click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more.</source>
         <translation>Другий значок у треї для того, що зараз грає. Клік ставить на паузу або продовжує, середній клік вмикає наступний трек, подвійний середній клік — попередній, правий клік відкриває решту.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="31"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="36"/>
         <source>Media controls</source>
         <translation>Керування мультимедіа</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="50"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="55"/>
         <source>Keep it when nothing plays</source>
         <translation>Залишати, коли нічого не грає</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="51"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="56"/>
         <source>Otherwise it goes away until something plays.</source>
         <translation>Інакше він зникає, доки щось не заграє.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="75"/>
+        <source>Media icon hover</source>
+        <translation>Наведення на значок мультимедіа</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="76"/>
+        <source>Rest the pointer on the media icon to show Now playing. It replaces the icon&apos;s tooltip.</source>
+        <translation>Затримайте курсор на значку мультимедіа, щоб показати «Зараз грає». Панель замінює підказку значка.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="80"/>
+        <source>Off</source>
+        <translation>Вимкнено</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="81"/>
+        <source>Now playing</source>
+        <translation>Зараз грає</translation>
     </message>
 </context>
 <context>

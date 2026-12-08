@@ -5,7 +5,8 @@ import app.nectarlink
 
 // Settings › General › Media tray icon (#911): off by default, a switch that
 // turns it on, and a second switch, shown only while it's on, that keeps it
-// when nothing plays, with what each click on it does (#1100).
+// when nothing plays, with what each click on it does (#1100) and, on
+// Windows, whether resting the pointer on it opens Now playing (#1241).
 Item {
     id: root
     width: 640
@@ -26,6 +27,28 @@ Item {
         function init() {
             Preferences.mediaTray = false
             Preferences.mediaTrayKeep = false
+            Preferences.mediaTrayHover = "flyout"
+            rows.hoverAvailable = true
+        }
+
+        // The first item under `item` with this accessible role and name.
+        function findNamed(item, role, name) {
+            let found = null
+            const find = (node) => {
+                for (let i = 0; i < node.children.length && !found; i++) {
+                    const c = node.children[i]
+                    if (c.Accessible.role === role && c.Accessible.name === name)
+                        found = c
+                    else
+                        find(c)
+                }
+            }
+            find(item)
+            return found
+        }
+
+        function hoverOption(label) {
+            return findNamed(rows.hoverRow, Accessible.PageTab, label)
         }
 
         function toggleNamed(name) {
@@ -82,6 +105,41 @@ Item {
             verify(rows.clickRows.media, "the media icon's own clicks")
             compare(rows.clickRows.picker, sheet)
             compare(rows.clickRows.middleDoubleClickRow.title, "Media icon middle double-click")
+        }
+
+        function test_hover_shows_while_the_icon_is_on_with_now_playing_picked() {
+            verify(!rows.hoverRow.visible, "hidden with the icon off")
+            Preferences.mediaTray = true
+            waitForPolish(rows)
+            verify(rows.hoverRow.visible)
+            compare(rows.hoverRow.title, "Media icon hover")
+            compare(rows.hoverRow.newKey, "media-tray-hover")
+            verify(hoverOption("Off") !== null)
+            verify(hoverOption("Now playing") !== null)
+            verify(hoverOption("Now playing").Accessible.selected, "on by default, as before the setting")
+            verify(!hoverOption("Off").Accessible.selected)
+        }
+
+        function test_picking_off_saves_it_apart_from_the_main_icon() {
+            Preferences.mediaTray = true
+            waitForPolish(rows)
+            const mainHover = Preferences.trayHover
+            mouseClick(hoverOption("Off"))
+            compare(Preferences.mediaTrayHover, "off")
+            verify(hoverOption("Off").Accessible.selected)
+            compare(Preferences.trayHover, mainHover, "the main icon's hover is its own")
+            mouseClick(hoverOption("Now playing"))
+            compare(Preferences.mediaTrayHover, "flyout")
+        }
+
+        function test_no_hover_row_where_tray_icons_have_no_hover() {
+            // Linux: Qt's tray icons don't report hover.
+            rows.hoverAvailable = false
+            Preferences.mediaTray = true
+            waitForPolish(rows)
+            verify(!rows.hoverRow.visible)
+            verify(rows.keepVisible)
+            verify(rows.clickRows.visible, "the clicks still show")
         }
 
         function test_the_description_says_what_the_clicks_do() {

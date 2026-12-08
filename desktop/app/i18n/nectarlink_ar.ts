@@ -9889,34 +9889,58 @@ What it needs
 <context>
     <name>MediaTrayRows</name>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="27"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="32"/>
         <source>Media tray icon</source>
         <translation>أيقونة الوسائط في منطقة الإعلام</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="29"/>
         <source>A second tray icon for what&apos;s playing. Rest the pointer on it for Now playing, click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more. Windows may put it with the hidden icons at first.</source>
-        <translation>أيقونة ثانية في منطقة الإعلام لما يُشغَّل الآن. أبقِ المؤشر عليها لعرض «قيد التشغيل الآن»، وانقر للتشغيل أو الإيقاف المؤقت، وانقر نقرة وسطى للمقطع التالي، ونقرة وسطى مزدوجة للمقطع السابق، ونقرة يمنى للمزيد. قد يضعها Windows مع الأيقونات المخفية في البداية.</translation>
+        <translation type="vanished">أيقونة ثانية في منطقة الإعلام لما يُشغَّل الآن. أبقِ المؤشر عليها لعرض «قيد التشغيل الآن»، وانقر للتشغيل أو الإيقاف المؤقت، وانقر نقرة وسطى للمقطع التالي، ونقرة وسطى مزدوجة للمقطع السابق، ونقرة يمنى للمزيد. قد يضعها Windows مع الأيقونات المخفية في البداية.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="30"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="34"/>
+        <source>A second tray icon for what&apos;s playing. Click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more. Windows may put it with the hidden icons at first.</source>
+        <translation>أيقونة ثانية في منطقة الإعلام لما يُشغَّل الآن. انقر للتشغيل أو الإيقاف المؤقت، وانقر نقرة وسطى للمقطع التالي، ونقرة وسطى مزدوجة للمقطع السابق، ونقرة يمنى للمزيد. قد يضعها Windows مع الأيقونات المخفية في البداية.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="35"/>
         <source>A second tray icon for what&apos;s playing. Click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more.</source>
         <translation>أيقونة ثانية في منطقة الإعلام لما يُشغَّل الآن. انقر للتشغيل أو الإيقاف المؤقت، وانقر نقرة وسطى للمقطع التالي، ونقرة وسطى مزدوجة للمقطع السابق، ونقرة يمنى للمزيد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="31"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="36"/>
         <source>Media controls</source>
         <translation>عناصر التحكم في الوسائط</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="50"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="55"/>
         <source>Keep it when nothing plays</source>
         <translation>إبقاؤها عندما لا يُشغَّل شيء</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="51"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="56"/>
         <source>Otherwise it goes away until something plays.</source>
         <translation>وإلا فستختفي حتى يُشغَّل شيء ما.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="75"/>
+        <source>Media icon hover</source>
+        <translation>وضع المؤشر على أيقونة الوسائط</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="76"/>
+        <source>Rest the pointer on the media icon to show Now playing. It replaces the icon&apos;s tooltip.</source>
+        <translation>أرح المؤشر على أيقونة الوسائط لإظهار «التشغيل الآن». يحل محل تلميح الأيقونة.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="80"/>
+        <source>Off</source>
+        <translation>متوقف</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="81"/>
+        <source>Now playing</source>
+        <translation>التشغيل الآن</translation>
     </message>
 </context>
 <context>

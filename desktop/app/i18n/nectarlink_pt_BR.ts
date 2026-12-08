@@ -10120,7 +10120,7 @@ O que precisa
 <context>
     <name>MediaTrayRows</name>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="27"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="32"/>
         <source>Media tray icon</source>
         <translation>Ícone de mídia na bandeja</translation>
     </message>
@@ -10137,29 +10137,53 @@ O que precisa
         <translation type="vanished">Um segundo ícone na bandeja para o que está tocando. Clique para reproduzir ou pausar, clique do meio para a próxima faixa e clique direito para mais.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="29"/>
         <source>A second tray icon for what&apos;s playing. Rest the pointer on it for Now playing, click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more. Windows may put it with the hidden icons at first.</source>
-        <translation>Um segundo ícone na bandeja para o que está tocando. Deixe o ponteiro sobre ele para ver Tocando agora, clique para reproduzir ou pausar, clique do meio para a próxima faixa, clique duplo do meio para a anterior e clique direito para mais. No começo, o Windows pode colocá-lo entre os ícones ocultos.</translation>
+        <translation type="vanished">Um segundo ícone na bandeja para o que está tocando. Deixe o ponteiro sobre ele para ver Tocando agora, clique para reproduzir ou pausar, clique do meio para a próxima faixa, clique duplo do meio para a anterior e clique direito para mais. No começo, o Windows pode colocá-lo entre os ícones ocultos.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="30"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="34"/>
+        <source>A second tray icon for what&apos;s playing. Click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more. Windows may put it with the hidden icons at first.</source>
+        <translation>Um segundo ícone na bandeja para o que está tocando. Clique para reproduzir ou pausar, clique do meio para a próxima faixa, clique duplo do meio para a anterior e clique direito para mais. No começo, o Windows pode colocá-lo entre os ícones ocultos.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="35"/>
         <source>A second tray icon for what&apos;s playing. Click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more.</source>
         <translation>Um segundo ícone na bandeja para o que está tocando. Clique para reproduzir ou pausar, clique do meio para a próxima faixa, clique duplo do meio para a anterior e clique direito para mais.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="31"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="36"/>
         <source>Media controls</source>
         <translation>Controles de mídia</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="50"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="55"/>
         <source>Keep it when nothing plays</source>
         <translation>Manter quando nada estiver tocando</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="51"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="56"/>
         <source>Otherwise it goes away until something plays.</source>
         <translation>Senão, ele some até algo voltar a tocar.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="75"/>
+        <source>Media icon hover</source>
+        <translation>Passar o cursor no ícone de mídia</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="76"/>
+        <source>Rest the pointer on the media icon to show Now playing. It replaces the icon&apos;s tooltip.</source>
+        <translation>Deixe o ponteiro sobre o ícone de mídia para mostrar Tocando agora. Ele substitui a dica do ícone.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="80"/>
+        <source>Off</source>
+        <translation>Desligado</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="81"/>
+        <source>Now playing</source>
+        <translation>Tocando agora</translation>
     </message>
 </context>
 <context>
