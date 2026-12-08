@@ -5,7 +5,8 @@
 //!   (`desktop/app/qml/Tokens.qml`, `android/.../ui/theme/Tokens.kt`) from
 //!   `docs/design/tokens.json`, the single source of truth.
 //! - `tokens --check`: fails if the generated files are out of date (CI).
-//! - `notices <out>`: the third-party notices shipped with the Windows app.
+//! - `notices <out> [--target <triple>]`: the third-party notices shipped with
+//!   the desktop app, for the OS of the target (Windows by default).
 //! - `strings [--check]`: the Windows app's Rust-built text for Qt's
 //!   translation tools (`desktop/app/i18n/rust_strings.h`).
 //! - `icons [--check]`: the desktop app's icon font, `Icons.qml` and the
@@ -46,7 +47,7 @@ fn main() -> ExitCode {
         _ => {
             eprintln!(
                 "usage: cargo xtask tokens [--check] | strings [--check] | icons [--check] | hicolor <dir> \
-                 | notices <out> [--target <triple>]"
+                 | notices <out> [--target <triple>]..."
             );
             return ExitCode::from(2);
         }

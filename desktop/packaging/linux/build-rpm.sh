@@ -123,6 +123,7 @@ cp -a "${TREE}/usr" "%{buildroot}/"
 /usr/bin/nectarlink-desktop
 /usr/lib/nectarlink
 /usr/share/nectarlink
+/usr/share/doc/nectarlink
 /usr/share/applications/nectarlink.desktop
 /usr/share/metainfo/org.nectarlink.desktop.metainfo.xml
 /usr/share/icons/hicolor/*/apps/nectarlink.*

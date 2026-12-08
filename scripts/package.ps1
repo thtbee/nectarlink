@@ -169,8 +169,10 @@ Invoke-Native "windeployqt" {
         '--no-opengl-sw',
         '--no-compiler-runtime',
         # QML debugging and TUIO touch plugins: loaded only on request
-        # (-qmljsdebugger, -plugin), which a release never makes.
-        '--skip-plugin-types', 'qmltooling,generic',
+        # (-qmljsdebugger, -plugin), which a release never makes. TLS and
+        # network information: only for Qt's own networking, which the app
+        # doesn't use (its connections are Rust's).
+        '--skip-plugin-types', 'qmltooling,generic,tls,networkinformation',
         '--translations', $qtLanguages,
         '--dir', $stage
     )
@@ -205,12 +207,26 @@ if ($translationSources.Count -gt 0) {
 }
 
 # QtQuick.Dialogs brings every Controls style along. The file picker is
-# Windows' own dialog; only Basic, Windows and FluentWinUI3 (the default
-# style on Windows) can ever be loaded, so the rest is left out.
-foreach ($style in 'Fusion', 'Imagine', 'Material', 'Universal') {
+# Windows' own dialog; Qt's own one, drawn only when Windows' can't be used,
+# takes the style the app names in :/qtquickcontrols2.conf (build.rs): Basic.
+# So only Basic stays. FluentWinUI3, Qt's default on Windows 11, couldn't load
+# here anyway: it imports Fusion, which was always left out.
+foreach ($style in 'Fusion', 'Imagine', 'Material', 'Universal', 'FluentWinUI3', 'Windows') {
     Remove-Item (Join-Path $stage "Qt6QuickControls2$style*.dll") -Force
     Remove-Item (Join-Path $stage "qml\QtQuick\Controls\$style") -Recurse -Force -ErrorAction SilentlyContinue
 }
+# The native style the Windows one is drawn with, and its empty folder for Controls.
+Remove-Item (Join-Path $stage 'Qt6QuickNativeStyle.dll') -Force -ErrorAction SilentlyContinue
+foreach ($dir in 'qml\QtQuick\NativeStyle', 'qml\QtQuick\Controls\Native') {
+    Remove-Item (Join-Path $stage $dir) -Recurse -Force -ErrorAction SilentlyContinue
+}
+# Windows icons (.ico): the app never shows one.
+Remove-Item (Join-Path $stage 'imageformats\qico.dll') -Force -ErrorAction SilentlyContinue
+# Type descriptions for Qt's QML tools (qmllint, Qt Creator); the QML engine never reads them.
+Get-ChildItem (Join-Path $stage 'qml') -Recurse -File -Filter '*.qmltypes' | Remove-Item -Force
+# The folders windeployqt made for modules it then had nothing to copy into.
+Get-ChildItem (Join-Path $stage 'qml') -Recurse -Directory | Sort-Object { $_.FullName.Length } -Descending |
+    Where-Object { -not (Get-ChildItem $_.FullName -Force) } | Remove-Item -Force
 
 # The C++ runtime, next to the app (Microsoft allows this app-local copy),
 # so it runs on PCs without the Visual C++ Redistributable.
@@ -237,11 +253,28 @@ foreach ($dir in $redistDirs) {
     }
 }
 if (-not $crt) { throw "can't find the Visual C++ runtime ($crtArch) to ship" }
-Copy-Item (Join-Path $crt.FullName '*.dll') $stage
+# Only its DLLs something staged imports (the runtime's own included): the
+# others, such as concrt140 and vccorlib140, nothing here ever loads.
+. (Join-Path $PSScriptRoot 'pe-imports.ps1')
+$runtime = @{}
+Get-ChildItem $crt.FullName -Filter '*.dll' | ForEach-Object { $runtime[$_.Name.ToLowerInvariant()] = $_.FullName }
+do {
+    $added = 0
+    foreach ($pe in Get-StagedImport $stage) {
+        foreach ($dll in $pe.Imports) {
+            if ($runtime.ContainsKey($dll) -and -not (Test-Path (Join-Path $stage $dll))) {
+                Copy-Item $runtime[$dll] $stage
+                $added++
+            }
+        }
+    }
+} while ($added -gt 0)
+Write-Host "C++ runtime: $((Get-ChildItem $stage -Filter '*.dll' | Where-Object { $runtime.ContainsKey($_.Name.ToLowerInvariant()) }).Name -join ', ')"
 
 # Licenses.
 Copy-Item (Join-Path $root 'LICENSE') (Join-Path $stage 'LICENSE.txt')
-Invoke-Native "writing the notices" { cargo xtask notices (Join-Path $stage 'THIRD-PARTY-NOTICES.txt') }
+$noticesTarget = if ($isArm64) { 'aarch64-pc-windows-msvc' } else { 'x86_64-pc-windows-msvc' }
+Invoke-Native "writing the notices" { cargo xtask notices (Join-Path $stage 'THIRD-PARTY-NOTICES.txt') --target $noticesTarget }
 
 # The icon build.rs drew for the .exe, and Sparse Package assets for Windows Share sheet.
 $icon = Get-ChildItem (Join-Path $targetDir 'build') -Recurse -Filter 'nectarlink.ico' |
@@ -288,6 +321,10 @@ if ($makeappx) {
 } else {
     Write-Warning "makeappx isn't installed (Windows SDK), so the package manifest isn't checked"
 }
+
+# Nothing left out that something staged needs: a missing DLL only shows on
+# a PC without it, as "the code execution cannot proceed".
+Test-StagedImport $stage @((Join-Path $targetKit 'bin'), (Join-Path $hostKit 'bin'), (Join-Path $QtRoot 'bin'), $crt.FullName, $targetDir)
 
 $size = (Get-ChildItem $stage -Recurse -File | Measure-Object Length -Sum).Sum / 1MB
 Write-Host ("Staged {0:N1} MB in {1}" -f $size, $stage)

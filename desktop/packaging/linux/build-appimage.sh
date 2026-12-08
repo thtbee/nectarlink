@@ -82,6 +82,7 @@ install -m 0644 "${STAGE_DIR}/nectarlink.desktop" "${APPDIR}/nectarlink.desktop"
 install -m 0644 "${SCRIPT_DIR}/org.nectarlink.desktop.metainfo.xml" "${APPDIR}/usr/share/metainfo/org.nectarlink.desktop.metainfo.xml"
 
 bash "${SCRIPT_DIR}/install-icons.sh" "${APPDIR}/usr/share/icons/hicolor"
+bash "${SCRIPT_DIR}/write-notices.sh" "${APPDIR}/usr/share/doc/nectarlink" "${ARCH}"
 # The AppImage's own icon, at its top level.
 install -m 0644 "${REPO_ROOT}/assets/brand/icon.svg" "${APPDIR}/nectarlink.svg"
 install -m 0644 "${APPDIR}/usr/share/icons/hicolor/512x512/apps/nectarlink.png" "${APPDIR}/nectarlink.png"
@@ -91,10 +92,8 @@ bundle_qt_runtime() {
     if [[ -z "${qmake_bin}" || ! -x "${qmake_bin}" ]]; then
         return 0
     fi
-    local qt_libs qt_plugins qt_qml
+    local qt_libs
     qt_libs="$("${qmake_bin}" -query QT_INSTALL_LIBS 2>/dev/null || true)"
-    qt_plugins="$("${qmake_bin}" -query QT_INSTALL_PLUGINS 2>/dev/null || true)"
-    qt_qml="$("${qmake_bin}" -query QT_INSTALL_QML 2>/dev/null || true)"
     if [[ -z "${qt_libs}" || ! -d "${qt_libs}" ]]; then
         return 0
     fi
@@ -102,60 +101,8 @@ bundle_qt_runtime() {
     echo "Bundling Qt runtime from ${qt_libs}..."
     mkdir -p "${APPDIR}/usr/lib" "${APPDIR}/usr/plugins" "${APPDIR}/usr/qml"
 
-    local pattern
-    for pattern in \
-        "libQt6Core.so*" \
-        "libQt6Gui.so*" \
-        "libQt6Widgets.so*" \
-        "libQt6Qml*.so*" \
-        "libQt6Quick*.so*" \
-        "libQt6Network.so*" \
-        "libQt6OpenGL.so*" \
-        "libQt6Svg.so*" \
-        "libQt6DBus.so*" \
-        "libQt6XcbQpa.so*" \
-        "libQt6WaylandClient.so*" \
-        "libQt6WaylandEglClientHwIntegration.so*" \
-        "libQt6WlShellIntegration.so*" \
-        "libQt6ShaderTools.so*" \
-        "libQt6LabsFolderListModel.so*" \
-        "libicui18n.so*" \
-        "libicuuc.so*" \
-        "libicudata.so*"
-    do
-        compgen -G "${qt_libs}/${pattern}" >/dev/null && cp -a "${qt_libs}"/${pattern} "${APPDIR}/usr/lib/" || true
-    done
-    # Caught by the patterns above but unused, and they need Qt modules that
-    # aren't bundled (Sql, Test).
-    rm -f "${APPDIR}/usr/lib"/libQt6QmlLocalStorage.so* "${APPDIR}/usr/lib"/libQt6QuickTest.so*
-
-    if [[ -n "${qt_plugins}" && -d "${qt_plugins}" ]]; then
-        local plug_dir
-        for plug_dir in \
-            platforms \
-            platformthemes \
-            wayland-decoration-client \
-            wayland-graphics-integration-client \
-            wayland-shell-integration \
-            xcbglintegrations \
-            imageformats \
-            iconengines \
-            tls
-        do
-            if [[ -d "${qt_plugins}/${plug_dir}" ]]; then
-                cp -a "${qt_plugins}/${plug_dir}" "${APPDIR}/usr/plugins/"
-            fi
-        done
-    fi
-
-    if [[ -n "${qt_qml}" && -d "${qt_qml}" ]]; then
-        local qml_dir
-        for qml_dir in QtQuick QtQml QtCore Qt; do
-            if [[ -d "${qt_qml}/${qml_dir}" ]]; then
-                cp -a "${qt_qml}/${qml_dir}" "${APPDIR}/usr/qml/"
-            fi
-        done
-    fi
+    # Only what the app loads (qt-bundle.sh lists it).
+    bash "${SCRIPT_DIR}/qt-bundle.sh" "${qmake_bin}" "${APPDIR}/usr/lib" "${APPDIR}/usr/plugins" "${APPDIR}/usr/qml"
 
     cat > "${APPDIR}/usr/bin/qt.conf" <<'QTEOF'
 [Paths]

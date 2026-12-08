@@ -58,16 +58,15 @@ install -m 0644 "${SCRIPT_DIR}/nectarlink.desktop" "${BUNDLE_DIR}/share/applicat
 install -m 0644 "${SCRIPT_DIR}/org.nectarlink.desktop.metainfo.xml" "${BUNDLE_DIR}/share/metainfo/org.nectarlink.desktop.metainfo.xml"
 
 bash "${SCRIPT_DIR}/install-icons.sh" "${BUNDLE_DIR}/share/icons/hicolor"
+bash "${SCRIPT_DIR}/write-notices.sh" "${BUNDLE_DIR}" "${ARCH}"
 
 bundle_private_qt_if_needed() {
     local qmake_bin="${QMAKE:-}"
     if [[ -z "${qmake_bin}" || ! -x "${qmake_bin}" ]]; then
         return 0
     fi
-    local qt_libs qt_plugins qt_qml
+    local qt_libs
     qt_libs="$("${qmake_bin}" -query QT_INSTALL_LIBS 2>/dev/null || true)"
-    qt_plugins="$("${qmake_bin}" -query QT_INSTALL_PLUGINS 2>/dev/null || true)"
-    qt_qml="$("${qmake_bin}" -query QT_INSTALL_QML 2>/dev/null || true)"
     if [[ -z "${qt_libs}" || "${qt_libs}" == /usr/* ]]; then
         return 0
     fi
@@ -75,60 +74,8 @@ bundle_private_qt_if_needed() {
     echo "Bundling private Qt runtime from ${qt_libs} into tarball..."
     mkdir -p "${BUNDLE_DIR}/lib" "${BUNDLE_DIR}/plugins" "${BUNDLE_DIR}/qml"
 
-    local pattern
-    for pattern in \
-        "libQt6Core.so*" \
-        "libQt6Gui.so*" \
-        "libQt6Widgets.so*" \
-        "libQt6Qml*.so*" \
-        "libQt6Quick*.so*" \
-        "libQt6Network.so*" \
-        "libQt6OpenGL.so*" \
-        "libQt6Svg.so*" \
-        "libQt6DBus.so*" \
-        "libQt6XcbQpa.so*" \
-        "libQt6WaylandClient.so*" \
-        "libQt6WaylandEglClientHwIntegration.so*" \
-        "libQt6WlShellIntegration.so*" \
-        "libQt6ShaderTools.so*" \
-        "libQt6LabsFolderListModel.so*" \
-        "libicui18n.so*" \
-        "libicuuc.so*" \
-        "libicudata.so*"
-    do
-        compgen -G "${qt_libs}/${pattern}" >/dev/null && cp -a "${qt_libs}"/${pattern} "${BUNDLE_DIR}/lib/" || true
-    done
-    # Caught by the patterns above but unused, and they need Qt modules that
-    # aren't bundled (Sql, Test).
-    rm -f "${BUNDLE_DIR}/lib"/libQt6QmlLocalStorage.so* "${BUNDLE_DIR}/lib"/libQt6QuickTest.so*
-
-    if [[ -n "${qt_plugins}" && -d "${qt_plugins}" ]]; then
-        local plug_dir
-        for plug_dir in \
-            platforms \
-            platformthemes \
-            wayland-decoration-client \
-            wayland-graphics-integration-client \
-            wayland-shell-integration \
-            xcbglintegrations \
-            imageformats \
-            iconengines \
-            tls
-        do
-            if [[ -d "${qt_plugins}/${plug_dir}" ]]; then
-                cp -a "${qt_plugins}/${plug_dir}" "${BUNDLE_DIR}/plugins/"
-            fi
-        done
-    fi
-
-    if [[ -n "${qt_qml}" && -d "${qt_qml}" ]]; then
-        local qml_dir
-        for qml_dir in QtQuick QtQml QtCore Qt; do
-            if [[ -d "${qt_qml}/${qml_dir}" ]]; then
-                cp -a "${qt_qml}/${qml_dir}" "${BUNDLE_DIR}/qml/"
-            fi
-        done
-    fi
+    # Only what the app loads (qt-bundle.sh lists it).
+    bash "${SCRIPT_DIR}/qt-bundle.sh" "${qmake_bin}" "${BUNDLE_DIR}/lib" "${BUNDLE_DIR}/plugins" "${BUNDLE_DIR}/qml"
 
     cat > "${BUNDLE_DIR}/qt.conf" <<'QTEOF'
 [Paths]
@@ -169,6 +116,8 @@ for adapter in "${SELF_DIR}"/libnectarlink-video-ffmpeg*.so; do
 done
 [[ -f "${SELF_DIR}/VERSION" ]] && install -m 0644 "${SELF_DIR}/VERSION" "${PREFIX}/VERSION"
 [[ -f "${SELF_DIR}/qt.conf" ]] && install -m 0644 "${SELF_DIR}/qt.conf" "${PREFIX}/qt.conf"
+install -m 0644 "${SELF_DIR}/LICENSE" "${PREFIX}/LICENSE"
+install -m 0644 "${SELF_DIR}/THIRD-PARTY-NOTICES.txt" "${PREFIX}/THIRD-PARTY-NOTICES.txt"
 for dir in lib plugins qml; do
     if [[ -d "${SELF_DIR}/${dir}" ]]; then
         rm -rf "${PREFIX:?}/${dir}"

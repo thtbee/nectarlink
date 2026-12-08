@@ -394,6 +394,9 @@ Section "Install"
     ; A clean copy: nothing left over from an older version.
     RMDir /r "$INSTDIR\qml"
     RMDir /r "$INSTDIR\platforms"
+    ; Qt plugins 0.1.6 and older shipped and newer versions don't.
+    RMDir /r "$INSTDIR\tls"
+    RMDir /r "$INSTDIR\networkinformation"
     !insertmacro MoveAsideCameraFiles
     StrCpy $AppDir "$INSTDIR"
   ${EndIf}

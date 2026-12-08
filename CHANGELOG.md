@@ -690,6 +690,18 @@ change things that need a step from you, and its notes say so.
   opens its apps, and a work app opens by its own profile's launcher. Thanks to
   [@sirok1](https://github.com/sirok1) for asking, and to [@aihehye](https://github.com/aihehye)
   for the fix ([#1096](https://github.com/thtbee/nectarlink/issues/1096)).
+- **The Linux and Mac downloads carry their licenses.** The .deb, .rpm, AppImage, tarball and Mac
+  app now include NectarLink's license and the notices for everything they bundle (Qt, ICU, the
+  Rust libraries, fonts and icons), as the Windows app always has.
+- **Qt's own file picker opens on Windows 11.** When Windows' file picker can't be used, the app
+  draws Qt's instead, and on Windows 11 that one couldn't load: its look needed files the
+  installer leaves out. It now uses one the app ships.
+- **Smaller desktop installs.** The Windows, Linux and Mac apps leave out the parts of Qt they
+  never load: unused looks for Qt's controls, Qt's developer tools and their type files, and the
+  plugins for Qt's own networking, which the app doesn't use. The Windows app also leaves out the
+  Microsoft runtime libraries nothing loads, and the notices print a license text several
+  libraries share once, instead of once for each.
+
 - **Keep phone screen off works for app windows on Android 14 and later.** Opening an app from
   the PC's Apps list turns the phone's screen off when the setting is on, and the app window's
   toolbar can turn it off or back on. Keep phone awake isn't in those windows, since their apps
