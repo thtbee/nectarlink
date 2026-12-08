@@ -7,9 +7,15 @@ import android.os.Build
 import android.os.PowerManager
 import app.nectarlink.android.elevated.Elevated
 
-/** From Android 14, app windows can keep drawing while the phone sleeps. */
+/**
+ * Whether app windows hold the phone awake. From Android 14 they keep running
+ * while the phone sleeps, so staying awake does nothing for them there. With
+ * its screen off the phone is kept awake on every release, as for mirroring:
+ * a panel turned off on a phone that then sleeps can stay dark when it wakes,
+ * or light up while it sleeps when it's turned back on.
+ */
 internal fun appWindowNeedsScreenWakeLock(sdk: Int, stayAwake: Boolean, screenOff: Boolean): Boolean =
-    sdk < Build.VERSION_CODES.UPSIDE_DOWN_CAKE && (stayAwake || screenOff)
+    screenOff || (stayAwake && sdk < Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 
 /**
  * The phone's power while it streams to a PC: its screen ([SCREEN]) or apps
@@ -20,9 +26,10 @@ internal fun appWindowNeedsScreenWakeLock(sdk: Int, stayAwake: Boolean, screenOf
  *   on the network with its screen off. Without them it dozes, misses the
  *   PC's keep-alives, and the PC drops the connection after 8 s; the stream
  *   then restarts every few seconds.
- * - A display that needs the phone awake can hold a screen wake lock.
- * - Screen off controls the physical panel through Elevated. A virtual
- *   display can request that on its own, leaving the phone free to sleep.
+ * - Stay awake keeps the screen on. Screen off keeps it on too (each source
+ *   asks for both), with the panel turned off through Elevated, so apps on
+ *   the PC keep running. A screen-capture mirror needs the panel on
+ *   ([set]'s needsPanelOn), so then it stays on.
  */
 object StreamPower {
     const val SCREEN = "screen"
@@ -37,7 +44,10 @@ object StreamPower {
     /** What Elevated was last told; the panel is on until something turns it off. */
     private var panelOff = false
 
-    /** [source] streams ([streaming]), and wants the phone kept awake or its screen off. */
+    /**
+     * [source] streams ([streaming]), and wants the phone kept awake or its
+     * screen off, or needs the panel on ([needsPanelOn]) whatever the others want.
+     */
     @Synchronized
     fun set(
         context: Context,
@@ -83,6 +93,16 @@ object StreamPower {
             panelOff = off
             Elevated.setScreenOff(off)
         }
+    }
+
+    /**
+     * Tells Elevated again what the panel should be: after it was turned off
+     * ahead of a stream that then didn't start, it goes back on unless another
+     * stream still wants it off.
+     */
+    @Synchronized
+    fun restorePanel() {
+        Elevated.setScreenOff(panelOff)
     }
 
     /** Holds [lock] (made with [make] the first time) while [on], releases it otherwise. */
