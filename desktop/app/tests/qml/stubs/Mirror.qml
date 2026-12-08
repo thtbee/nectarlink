@@ -11,6 +11,8 @@ QtObject {
     property bool muted: false
     property var lastResize: null
     property var presses: []
+    // Text sent to the phone, in order.
+    property var texts: []
     // Windows that asked their phone to turn control on.
     property var controlRequests: []
     property var startedApps: []
@@ -74,7 +76,7 @@ QtObject {
     function screenshotClipboard(key) {}
     function screenshotFile(key) {}
     function toggleRecording(key) {}
-    function text(key, t) {}
+    function text(key, t) { texts = texts.concat([t]) }
     function paste(key) {}
     function stop(key) {}
     function reopen(key) {}

@@ -483,9 +483,24 @@ void VideoView::setAcceptsText(bool on)
         return;
     m_acceptsText = on;
     setFlag(ItemAcceptsInputMethod, on);
-    if (hasActiveFocus())
+    if (!on)
+        setPreedit(QString());
+    if (hasActiveFocus()) {
+        // A word half composed when control ends is dropped, not sent: this
+        // view no longer takes text, so the commit a reset may give is ignored.
+        if (!on)
+            QGuiApplication::inputMethod()->reset();
         QGuiApplication::inputMethod()->update(Qt::ImEnabled);
+    }
     emit acceptsTextChanged();
+}
+
+void VideoView::setPreedit(const QString &text)
+{
+    if (text == m_preedit)
+        return;
+    m_preedit = text;
+    emit preeditChanged();
 }
 
 void VideoView::setFrosted(bool on)
@@ -634,10 +649,14 @@ bool VideoView::nativeEventFilter(const QByteArray &eventType, void *message, qi
 
 void VideoView::inputMethodEvent(QInputMethodEvent *event)
 {
-    // Text being composed stays in the input method's own window; only
-    // finished text goes to the phone.
-    if (m_acceptsText && !event->commitString().isEmpty())
+    // Only finished text goes to the phone. Text still being composed is
+    // shown here (`preedit`), and the keys that compose it stay on the PC:
+    // the window sends no keys while there is some (#1249). A word the input
+    // method gives up when the keyboard moves to a button isn't sent either.
+    const bool taking = m_acceptsText && hasActiveFocus();
+    if (taking && !event->commitString().isEmpty())
         emit textCommitted(event->commitString());
+    setPreedit(taking ? event->preeditString() : QString());
     event->accept();
 }
 
@@ -646,9 +665,12 @@ QVariant VideoView::inputMethodQuery(Qt::InputMethodQuery query) const
     switch (query) {
     case Qt::ImEnabled:
         return m_acceptsText;
+    case Qt::ImHints:
+        return int(Qt::ImhNone);
     case Qt::ImCursorRectangle: {
         // There is no caret to point at: the emoji panel and candidate
-        // lists open at the middle of the phone's picture.
+        // lists open at the middle of the phone's picture, just under the
+        // text being composed (MirrorWindow shows it above the middle).
         const QPointF middle = pictureRect().center();
         return QRectF(middle.x(), middle.y(), 1, 1);
     }
@@ -688,6 +710,10 @@ void VideoView::itemChange(ItemChange change, const ItemChangeData &value)
     // Hidden, a frosted view skipped its frames (frameArrived): the newest now.
     if (change == ItemVisibleHasChanged && value.boolValue && m_frosted)
         update();
+    // Input methods drop what they were composing when the keyboard goes
+    // elsewhere, and not all of them say so: nothing is left composing here.
+    if (change == ItemActiveFocusHasChanged && !value.boolValue)
+        setPreedit(QString());
     if (change == ItemSceneChange) {
         if (m_keyWindow)
             m_keyWindow->removeEventFilter(this);
@@ -697,6 +723,10 @@ void VideoView::itemChange(ItemChange change, const ItemChangeData &value)
     }
     if (change == ItemSceneChange && value.window) {
         connect(value.window, &QWindow::visibleChanged, this, [this](bool) { applyWindowChrome(); });
+        connect(value.window, &QWindow::activeChanged, this, [this]() {
+            if (window() && !window()->isActive())
+                setPreedit(QString());
+        });
 #ifdef _WIN32
         // Windows wants the taskbar properties gone before the window is.
         QQuickWindow *win = value.window;

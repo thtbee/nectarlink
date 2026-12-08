@@ -36,6 +36,7 @@ Once `Assist` or `Elevated` is enabled on your phone:
 - **Middle-click**: Triggers Android **Home**.
 - **Keyboard typing and shortcuts**: Type directly into any focused Android field. At `Elevated` (when `/dev/uhid` is permitted by your phone's kernel/SELinux policy), NectarLink registers a virtual gamepad so connected Xbox/XInput controllers work natively inside Android apps and games.
   In a password box that already has text in it, typing without `Elevated` adds nothing until you select all.
+  Your PC's input methods (Chinese, Japanese and Korean ones, and the emoji panel) type into the phone too. What you're still spelling shows just above the middle of the picture, with the input method's list of candidates under it, and only the word you pick goes to the phone. Where `Assist` can't put that word into the phone's text box, `Elevated` pastes it.
 - **Clipboard and file drop inside the mirror**: Pressing `Ctrl+C` or `Ctrl+V` while the `mirror` window is focused syncs your clipboard, and dragging files from Windows File Explorer onto the `mirror` window sends them straight to `Download/Nectarlink` on your phone.
 - **Stylus / Pen**: Windows Ink pen pressure, tilt, and barrel buttons are forwarded to the phone screen at `Elevated`.
 

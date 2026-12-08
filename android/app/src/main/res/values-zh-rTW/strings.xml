@@ -105,6 +105,7 @@
     <string name="elevated_root_hint">這台手機已 Root，Elevated 也可以改用 Root 啟動：無需配對，重新啟動後或離開 Wi-Fi 時也會自動恢復。權限與使用無線除錯時相同。</string>
     <string name="elevated_running_root">已透過 Root 開啟：電腦的滑鼠和鍵盤就像真實的觸控式螢幕和鍵盤一樣工作。</string>
     <string name="elevated_root_failed">未取得 Root 授權，或 Root 管理器無法以 shell 使用者身分啟動 NectarLink 的輔助程式。如果使用 KernelSU 或 APatch，請先把 NectarLink 加入其超級使用者清單，然後重試。也可以改用無線除錯進行設定。</string>
+    <string name="elevated_root_no_groups">Root 管理器以 shell 使用者身分啟動了 NectarLink 的輔助程式，但沒有給它 shell 使用者的群組，所以輔助程式無法開啟連線。Magisk 26 或更新版本會給這些群組：請更新 Magisk 後重試。也可以改用無線除錯進行設定。</string>
     <string name="elevated_shizuku_hint">已安裝 Shizuku，因此 Elevated 可以改為透過它啟動：無需單獨配對，只要 Shizuku 在執行，離開 Wi-Fi 也能繼續使用。它取得的權限與無線除錯相同。</string>
     <string name="elevated_running_shizuku">已開啟（透過 Shizuku）：電腦的滑鼠和鍵盤就像真正的觸控式螢幕和鍵盤一樣工作。</string>
     <string name="elevated_shizuku_waiting">正在等待 Shizuku。請在 Shizuku 應用程式中啟動它，然後開啟 NectarLink。</string>

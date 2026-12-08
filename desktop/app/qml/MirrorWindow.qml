@@ -832,6 +832,12 @@ Window {
                 event.accepted = true
                 return
             }
+            // An input method is composing (#1249): its keys spell and pick the
+            // word on the PC, and only the finished word goes to the phone.
+            if (video.preedit.length > 0) {
+                event.accepted = true
+                return
+            }
             if (!win.canControl)
                 return
             if (Preferences.enterSends && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
@@ -890,6 +896,41 @@ Window {
             const physical = Keymap.keyName(video.nativeKey())
             if (physical.length > 0 && Keymap.keyUp(win.mirrorKey, physical, event.isAutoRepeat))
                 event.accepted = true
+        }
+    }
+
+    // What an input method is composing (#1249), such as pinyin before a
+    // character is picked: just above the middle of the picture, where the
+    // input method opens its list of candidates.
+    Item {
+        anchors.fill: video
+        visible: video.preedit.length > 0
+        readonly property rect picture: {
+            video.width
+            video.height
+            video.frameSize
+            return video.pictureRect()
+        }
+        Rectangle {
+            objectName: "mirrorPreedit"
+            width: Math.min(preeditText.implicitWidth + 24, Math.max(48, parent.picture.width - 24))
+            height: preeditText.implicitHeight + 12
+            x: parent.picture.x + (parent.picture.width - width) / 2
+            y: parent.picture.y + parent.picture.height / 2 - height - 6
+            radius: Theme.radiusMd
+            color: Qt.rgba(0, 0, 0, 0.72)
+            Txt {
+                id: preeditText
+                anchors.centerIn: parent
+                width: Math.min(implicitWidth, parent.width - 24)
+                role: "body"
+                color: "white"
+                textFormat: Text.PlainText
+                // The start scrolls away first, as in a text box.
+                elide: Text.ElideLeft
+                font.underline: true
+                text: video.preedit
+            }
         }
     }
 

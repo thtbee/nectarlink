@@ -31,6 +31,7 @@ import app.nectarlink.android.mirror.MirrorRequest
 import app.nectarlink.android.mirror.MirrorRequests
 import app.nectarlink.android.mirror.MirrorService
 import app.nectarlink.android.mirror.PcSoundVolume
+import app.nectarlink.android.mirror.PcTyping
 import app.nectarlink.android.mirror.SoundFallback
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.sms.SmsNotificationMatch
@@ -378,8 +379,13 @@ internal class PhonePlatform(
                 }
             }
         }
-        if (input is MirrorInputEvent.Text && input.text.any { it.code > 127 } && InputService.running) {
-            InputService.handle(input)
+        if (input is MirrorInputEvent.Text && PcTyping.assistFirst(input.text, InputService.running)) {
+            // A word from the PC's input method, an emoji, an accented letter: Assist writes it
+            // into the field. Where it can't, the helper pastes it, as with Assist off (#1249).
+            val typed: MirrorInputEvent.Text = input
+            InputService.typeOr(typed.text) {
+                if (Elevated.handle(typed)) InputService.forgetTyping()
+            }
             return
         }
         if (!Elevated.handle(input)) {

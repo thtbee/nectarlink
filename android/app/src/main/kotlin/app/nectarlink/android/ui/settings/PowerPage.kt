@@ -546,6 +546,7 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
             is Elevated.State.Failed -> when (state.reason) {
                 Elevated.Reason.NotPaired -> R.string.elevated_not_paired
                 Elevated.Reason.RootDenied -> R.string.elevated_root_failed
+                Elevated.Reason.RootNoGroups -> R.string.elevated_root_no_groups
                 Elevated.Reason.ShizukuNotRunning -> R.string.elevated_shizuku_not_running
                 Elevated.Reason.ShizukuDenied -> R.string.elevated_shizuku_denied
                 Elevated.Reason.ShizukuRoot -> R.string.elevated_shizuku_root
