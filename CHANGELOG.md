@@ -660,6 +660,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Keep phone screen off applies to app windows on Android 14 and later.** Opening an app from
+  the PC's Apps list honors the setting, and the app window toolbar can switch the phone screen
+  off or back on ([#1161](https://github.com/thtbee/nectarlink/issues/1161)).
+
 - **The app shows only replies from the NectarLink team and from people who sent reports.** A
   report's conversation in the app, and its notification, also showed comments anyone on GitHub left
   on the issue. Someone used that to post a harmful command on reports. Other people's comments now

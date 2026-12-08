@@ -233,8 +233,6 @@ class MirrorService : Service() {
         val (initW, initH, initDpi) = ScreenEncoder.computeScreenSize(this@MirrorService, request.maxSize)
         // With the screen off (phone in a pocket) there's nothing to show yet.
         app.nectarlink.android.elevated.Elevated.wakeScreen()
-        // Straight off when it's meant to stay off, so it barely lights up.
-        if (request.screenOff) app.nectarlink.android.elevated.Elevated.setScreenOff(true)
         val preferredCodec = core.mirrorCodecs(pc).firstOrNull() ?: "h264"
         val codec = ScreenEncoder.selectCodec(preferredCodec)
         val socket = app.nectarlink.android.elevated.Elevated.openScreen(
@@ -251,7 +249,6 @@ class MirrorService : Service() {
             return@launch
         }
         if (socket == null) {
-            if (request.screenOff) app.nectarlink.android.elevated.Elevated.setScreenOff(false)
             main.post {
                 if (pcId == pc && current === this@MirrorService) {
                     stopSharing()
@@ -420,8 +417,9 @@ class MirrorService : Service() {
     }
 
     private fun applyPower() {
+        val capturingScreen = encoder != null && projection != null
         val active = streaming(
-            screen = encoder != null && projection != null,
+            screen = capturingScreen,
             elevatedScreen = elevatedSocket != null,
             sound = sound != null,
         )
@@ -429,7 +427,7 @@ class MirrorService : Service() {
         // screen-capture mirror would freeze on its last frame (#520), so the
         // panel stays on and the phone is only kept awake.
         val panelOff = screenOff && elevatedSocket != null
-        StreamPower.set(this, StreamPower.SCREEN, active, stayAwake || screenOff, panelOff)
+        StreamPower.set(this, StreamPower.SCREEN, active, stayAwake || screenOff, panelOff, needsPanelOn = capturingScreen)
     }
 
     private fun syncPhoneQuiet() {

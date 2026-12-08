@@ -1238,29 +1238,17 @@ fn android_release(os_ver: &str) -> Option<u32> {
     os_ver.split('.').next()?.trim().parse().ok()
 }
 
-/// An app window keeps running while the phone sleeps from Android 14 on
-/// (its display is in a power group of its own, the helper's `VirtualDevice`),
-/// so keeping the phone awake or its screen off does nothing for it. Unknown
-/// versions count as older.
-fn runs_asleep(android: Option<u32>) -> bool {
-    android.is_some_and(|v| v >= 14)
+/// App windows on Android 14+ can run while the phone sleeps. Unknown versions
+/// count as older. The separate screen-off control still applies to the panel.
+fn shows_stay_awake(session: u32, android: Option<u32>) -> bool {
+    session == MIRROR_SCREEN || android.is_none_or(|v| v < 14)
 }
 
-/// Whether the phone's power matters to `window`: its screen always, an app
-/// window only where it sleeps with the phone. Where it doesn't, the window
-/// has no power buttons and asks nothing of the phone's power.
-pub fn power_matters(window: &Window) -> bool {
-    window.session == MIRROR_SCREEN
-        || !runs_asleep(
-            core_host::host()
-                .hub
-                .read(|s| s.device(&window.device).and_then(|d| android_release(&d.info.os_ver))),
-        )
-}
-
-/// [`power`] for an app window: nothing where the phone's power doesn't matter to it.
-fn app_power(window: &Window) -> (bool, bool) {
-    if power_matters(window) { state(|s| power(s, &window.device)) } else { (false, false) }
+pub fn can_stay_awake(window: &Window) -> bool {
+    let android = core_host::host()
+        .hub
+        .read(|s| s.device(&window.device).and_then(|d| android_release(&d.info.os_ver)));
+    shows_stay_awake(window.session, android)
 }
 
 /// Asks the phone for its screen.
@@ -1433,7 +1421,6 @@ fn start_app_with_notification(
             return;
         }
     };
-    let (stay_awake, screen_off) = app_power(&window);
     let relayed = on_relay(&device);
     let quality = crate::settings::mirror_quality().for_device(&device);
     let options = with_frame_rate(app_options(quality, relayed), relayed);
@@ -1446,8 +1433,6 @@ fn start_app_with_notification(
             app: Some(pkg),
             app_user,
             notification_key,
-            stay_awake,
-            screen_off,
             ..options
         },
     );
@@ -1501,7 +1486,6 @@ pub fn reopen(window: Window) {
     });
     let Some(app_key) = app_key else { return };
     let Some((raw_pkg, app_user)) = nectarlink_core::parse_app_key(&app_key) else { return };
-    let (stay_awake, screen_off) = app_power(&window);
     let relayed = on_relay(&window.device);
     let quality = crate::settings::mirror_quality().for_device(&window.device);
     let options = with_frame_rate(app_options(quality, relayed), relayed);
@@ -1513,8 +1497,6 @@ pub fn reopen(window: Window) {
             session: window.session,
             app: Some(raw_pkg.to_owned()),
             app_user,
-            stay_awake,
-            screen_off,
             ..options
         },
     );
@@ -1653,11 +1635,12 @@ mod quality_tests {
     use super::*;
 
     #[test]
-    fn app_windows_from_android_14_run_while_the_phone_sleeps() {
-        assert!(runs_asleep(android_release("17.1")));
-        assert!(runs_asleep(android_release("14")));
-        assert!(!runs_asleep(android_release("13")));
-        assert!(!runs_asleep(android_release("")));
+    fn stay_awake_is_shown_for_full_screen_and_app_windows_that_need_it() {
+        assert!(shows_stay_awake(MIRROR_SCREEN, android_release("14")));
+        assert!(!shows_stay_awake(1, android_release("17.1")));
+        assert!(!shows_stay_awake(1, android_release("14")));
+        assert!(shows_stay_awake(1, android_release("13")));
+        assert!(shows_stay_awake(1, android_release("")));
     }
 
     #[test]
@@ -1843,8 +1826,9 @@ pub fn on_event(event: &NodeEvent) {
             set_phase(window, Phase::Showing);
             if *session != MIRROR_SCREEN {
                 follow_app_windows(*device);
-                // Keep awake / screen off, as set for this phone, apply to its app windows too.
-                let (stay_awake, screen_off) = app_power(&window);
+                // Send the phone-wide settings intact. The phone decides which
+                // sessions need a screen wake lock.
+                let (stay_awake, screen_off) = state(|s| power(s, device));
                 if (stay_awake || screen_off)
                     && let Some(node) = core_host::node()
                 {
