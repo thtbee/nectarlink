@@ -83,7 +83,7 @@ class NotificationListener : NotificationListenerService() {
             }
             // A call's notification that stopped being one ("Call ended") ends it.
             core.appCalls.removed(sbn)
-            val notification = reader.read(sbn, rankingMap, update = key in sent)
+            val notification = reader.read(sbn, rankingMap, update = key in sent, livePost = true)
             if (notification == null) {
                 // Something we mirrored may have turned into something we don't
                 // (e.g. it became ongoing); take it away on the PC.

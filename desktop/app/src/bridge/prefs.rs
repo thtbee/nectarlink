@@ -139,6 +139,7 @@ pub mod qobject {
         /// An update armed the one-time offer to try the one-page Settings.
         #[qproperty(bool, settings_layout_offer, cxx_name = "settingsLayoutOffer")]
         /// Quiet phone notification pop-ups on the PC while the phone is in Do Not Disturb.
+        #[qproperty(QString, notification_media, cxx_name = "notificationMedia")]
         #[qproperty(bool, sync_dnd)]
         /// Wherever this PC types on the phone, Enter sends and Shift+Enter or
         /// Ctrl+Enter makes a new line.
@@ -725,6 +726,7 @@ pub struct PreferencesRust {
     settings_layout_offer: bool,
     settings_layout_offer_done: bool,
     sync_dnd: bool,
+    notification_media: QString,
     enter_sends: bool,
     right_click_long_press: bool,
     hide_mirror_toolbar: bool,
@@ -931,6 +933,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
         crate::pc_mute::set_wanted(settings.mute_while_watched);
         crate::calls::set_call_media(&settings.call_media, settings.call_media_skip_quiet);
         self.as_mut().set_sync_dnd(settings.sync_dnd);
+        self.as_mut().set_notification_media(QString::from(&settings.notification_media));
+        crate::media_interruptions::set_notification_media(&settings.notification_media);
         crate::notifications::set_sync_dnd(settings.sync_dnd);
         self.as_mut().set_enter_sends(settings.enter_sends);
         self.as_mut().set_right_click_long_press(settings.right_click_long_press);
@@ -1322,6 +1326,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_mirror_toolbar_left_changed(|p| p.save()).release();
         self.as_mut().on_mirror_toolbar_outside_changed(|p| p.save()).release();
         self.as_mut().on_mirror_toolbar_layout_changed(|p| p.save()).release();
+        self.as_mut()
+            .on_notification_media_changed(|p| {
+                crate::media_interruptions::set_notification_media(&String::from(&p.notification_media));
+                p.save();
+            })
+            .release();
         self.as_mut()
             .on_sync_dnd_changed(|p| {
                 crate::notifications::set_sync_dnd(p.sync_dnd);
@@ -2503,6 +2513,9 @@ impl qobject::Preferences {
             settings_layout_offer: p.settings_layout_offer && !p.settings_layout_offer_done,
             settings_layout_offer_done: p.settings_layout_offer_done,
             sync_dnd: p.sync_dnd,
+            notification_media: crate::settings::normalize_notification_media(&String::from(
+                &p.notification_media,
+            )),
             enter_sends: p.enter_sends,
             right_click_long_press: p.right_click_long_press,
             hide_mirror_toolbar: p.hide_mirror_toolbar,

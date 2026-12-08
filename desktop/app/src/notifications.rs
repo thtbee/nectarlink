@@ -630,6 +630,7 @@ fn show(device: DeviceId, n: &Notification) {
     if stays_quiet(paused(), QUIET_WHEN_LOCKED.load(Ordering::Relaxed), crate::platform::session_locked) {
         return;
     }
+    crate::media_interruptions::notification(n.sounded && !n.silent);
     let posted_for_island = POSTED_FOR_ISLAND.lock().unwrap_or_else(|e| e.into_inner()).take();
     let was_existing = POSTED_EXISTING
         .lock()
@@ -1083,6 +1084,7 @@ mod tests {
             actions: Vec::new(),
             silent: false,
             ongoing: false,
+            sounded: false,
             icon: None,
             image: None,
             live: None,

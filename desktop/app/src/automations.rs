@@ -135,7 +135,7 @@ fn execute_rule(rule: &AutomationRule) {
         ACTION_MUTE_PC => platform::audio::set_speaker_mute(true),
         ACTION_UNMUTE_PC => platform::audio::set_speaker_mute(false),
         ACTION_PAUSE_PC_MEDIA => {
-            platform::media_sessions::pause_for_call();
+            crate::media_interruptions::pause_for_automation();
             Ok(())
         }
         ACTION_LOCK_PC => platform::shell::lock(),

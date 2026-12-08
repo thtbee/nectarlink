@@ -1093,13 +1093,19 @@ pub fn command(player: &str, action: MediaAction, position: Option<u64>) -> Resu
     }
 }
 
-pub fn pause_for_call() {
-    let _ = std::thread::Builder::new().name("call-media-pause".into()).spawn(pause_for_call_now);
+pub fn pause_for_call_now() {
+    pause_playing(true, false);
 }
 
-/// [`pause_for_call`] on this thread, returning once the players are paused.
-pub fn pause_for_call_now() {
+pub fn pause_for_automation_now(discard_notification_pause: bool) {
+    pause_playing(false, discard_notification_pause);
+}
+
+fn pause_playing(remember: bool, discard_previous: bool) {
     let _serial = CALL_MEDIA.lock().unwrap_or_else(|e| e.into_inner());
+    if discard_previous {
+        PAUSED_FOR_CALL.lock().unwrap_or_else(|e| e.into_inner()).take();
+    }
     let mut paused = Vec::new();
 
     if let Ok(conn) = zbus::blocking::Connection::session()
@@ -1159,7 +1165,8 @@ pub fn pause_for_call_now() {
         }
     }
 
-    if !paused.is_empty()
+    if remember
+        && !paused.is_empty()
         && let Ok(mut guard) = PAUSED_FOR_CALL.lock()
     {
         *guard = Some(PausedForCall { players: paused, paused_at: Instant::now() });
@@ -1184,11 +1191,7 @@ pub fn playing_now() -> Option<Vec<String>> {
     None
 }
 
-pub fn resume_after_call() {
-    let _ = std::thread::Builder::new().name("call-media-resume".into()).spawn(resume_after_call_blocking);
-}
-
-fn resume_after_call_blocking() {
+pub fn resume_after_call_now() {
     let _serial = CALL_MEDIA.lock().unwrap_or_else(|e| e.into_inner());
     let players = PAUSED_FOR_CALL
         .lock()
