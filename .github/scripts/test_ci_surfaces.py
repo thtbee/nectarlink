@@ -89,9 +89,16 @@ class PullRequests(unittest.TestCase):
         self.assertEqual(pr("desktop/app/src/win/tray.rs")["linux_arch"], ["x64"])
 
     def test_linux_packaging(self):
-        result = pr("desktop/packaging/linux/build-deb.sh")
+        result = pr("desktop/packaging/linux/build-rpm.sh")
         self.assertEqual(ran(result), {"code", "linux_pkg", "fast_profile"})
         self.assertIn("linux_pkg", ran(pr("desktop/app/i18n/nectarlink_de.ts")))
+
+    def test_the_bundled_qt_runs_the_linux_release_build(self):
+        # It packages the real app and checks every library finds what it links.
+        for path in ("desktop/packaging/linux/build-deb.sh", "desktop/packaging/linux/qt-bundle.sh"):
+            result = pr(path)
+            self.assertEqual(ran(result), {"code", "linux_pkg", "linux_release", "fast_profile"}, path)
+            self.assertEqual(result["linux_arch"], [], path)
 
     def test_report_service(self):
         self.assertEqual(ran(pr("tools/report-worker/src/index.ts")), {"code", "worker", "fast_profile"})
@@ -101,8 +108,12 @@ class PullRequests(unittest.TestCase):
         self.assertIn("powertoys", ran(classify([], "all")))
 
     def test_xtask_is_core_and_desktop(self):
-        # The Windows installers run `cargo xtask notices`.
-        self.assertTrue({"core", "desktop"} <= ran(pr("tools/xtask/src/notices.rs")))
+        # Every desktop package runs `cargo xtask notices`, which reads the
+        # bill of materials of the Qt it bundles.
+        for path in ("tools/xtask/src/notices.rs", "tools/xtask/src/qt_sbom.rs"):
+            result = pr(path)
+            self.assertTrue({"core", "desktop", "macos_release", "linux_release"} <= ran(result), path)
+        self.assertNotIn("linux_release", ran(pr("tools/xtask/src/main.rs")))
 
     def test_design_tokens_are_core(self):
         # nectarlink-core embeds tokens.json and its tests and xtask's read it.

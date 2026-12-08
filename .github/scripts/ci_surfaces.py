@@ -66,13 +66,22 @@ REPORT_SERVICE = re.compile(r"^tools/report-worker/")
 POWERTOYS = re.compile(r"^tools/powertoys-extension/")
 
 # The platform code behind the jobs that only run on a pull request touching it.
-# The DMG's icon comes from assets/brand.
+# The DMG's icon comes from assets/brand. The notices read the bundled Qt's
+# bill of materials, which differs by OS.
 MACOS_DESKTOP = re.compile(
-    r"^(desktop/(packaging/macos/|app/src/mac/|app/cpp/mac_|.*\.mm$)|assets/brand/)"
+    r"^(desktop/(packaging/macos/|app/src/mac/|app/cpp/mac_|.*\.mm$)|assets/brand/"
+    r"|tools/xtask/src/(notices|qt_sbom)\.rs$)"
 )
 LINUX_DESKTOP = re.compile(
     r"^desktop/(app/src/linux/|app/cpp/linux_|app/tests/linux_|pam-unlock/"
     r"|packaging/linux/nectarlink-symbolic\.svg$)"
+)
+# What the Linux release build (x64) packages the real app with: the copy of
+# Qt, its notices and the check that every library finds what it links. Not
+# Linux code, so no ARM64 build.
+LINUX_BUNDLE = re.compile(
+    r"^(desktop/packaging/linux/(qt-bundle|write-notices|check-libraries|build-deb|build-tarball)\.sh$"
+    r"|tools/xtask/src/(notices|qt_sbom)\.rs$)"
 )
 ARM64_CLI = re.compile(r"^(core/nectarlink-cli/|desktop/packaging/linux/build-cli-tarball\.sh$)")
 # Core files with code for one platform, found by what they say rather than by
@@ -182,7 +191,7 @@ def classify(paths, mode, root=Path(".")):
         "worker": touched(REPORT_SERVICE),
         "powertoys": touched(POWERTOYS),
         "macos_release": touched(MACOS_DESKTOP),
-        "linux_release": linux_desktop,
+        "linux_release": linux_desktop or touched(LINUX_BUNDLE),
         "fast_profile": True,
     }
     # Core (ubuntu-latest) always runs: it checks formatting, log lines and

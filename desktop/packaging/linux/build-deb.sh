@@ -69,6 +69,13 @@ if [ -d /usr/lib/nectarlink/lib ]; then
     export LD_LIBRARY_PATH="/usr/lib/nectarlink/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
     export QT_PLUGIN_PATH="/usr/lib/nectarlink/plugins${QT_PLUGIN_PATH:+:${QT_PLUGIN_PATH}}"
     export QML2_IMPORT_PATH="/usr/lib/nectarlink/qml${QML2_IMPORT_PATH:+:${QML2_IMPORT_PATH}}"
+    # This Qt can't load the distribution's Fcitx plugin, built for its own
+    # Qt: when Fcitx is asked for, IBus's plugin, which Fcitx 5 also answers.
+    im="${QT_IM_MODULES:-${QT_IM_MODULE:-}}"
+    case ";${im};" in
+        *";ibus;"*) ;;
+        *";fcitx"*) export QT_IM_MODULES="${im};ibus" ;;
+    esac
 fi
 exec /usr/lib/nectarlink/nectarlink-desktop "$@"
 EOF
@@ -84,9 +91,10 @@ install -m 0644 "${SCRIPT_DIR}/nectarlink.desktop" "${PKG_ROOT}/usr/share/applic
 install -m 0644 "${SCRIPT_DIR}/org.nectarlink.desktop.metainfo.xml" "${PKG_ROOT}/usr/share/metainfo/org.nectarlink.desktop.metainfo.xml"
 
 bash "${SCRIPT_DIR}/install-icons.sh" "${PKG_ROOT}/usr/share/icons/hicolor"
-bash "${SCRIPT_DIR}/write-notices.sh" "${PKG_ROOT}/usr/share/doc/nectarlink" "${DEB_ARCH}"
 
 QT_DEPENDS=""
+# The Qt install a private copy came from and where it went, for the notices.
+QT_NOTICES=()
 bundle_private_qt_if_needed() {
     local qmake_bin="${QMAKE:-}"
     if [[ -z "${qmake_bin}" || ! -x "${qmake_bin}" ]]; then
@@ -106,6 +114,7 @@ bundle_private_qt_if_needed() {
 
     # Only what the app loads (qt-bundle.sh lists it).
     bash "${SCRIPT_DIR}/qt-bundle.sh" "${qmake_bin}" "${dest}/lib" "${dest}/plugins" "${dest}/qml"
+    QT_NOTICES=("$("${qmake_bin}" -query QT_INSTALL_PREFIX)" "${dest}")
 
     cat > "${dest}/qt.conf" <<'QTEOF'
 [Paths]
@@ -117,6 +126,7 @@ QTEOF
 }
 
 bundle_private_qt_if_needed
+bash "${SCRIPT_DIR}/write-notices.sh" "${PKG_ROOT}/usr/share/doc/nectarlink" "${DEB_ARCH}" "${QT_NOTICES[@]}"
 
 # What the app and a bundled Qt load from the system: Qt itself needs EGL,
 # GLib and Kerberos (Qt Network), its X11 plugin the xcb libraries, its

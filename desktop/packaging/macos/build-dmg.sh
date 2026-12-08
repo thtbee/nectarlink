@@ -398,7 +398,11 @@ notice_targets=()
 for target in "${RUST_TARGETS[@]}"; do
     notice_targets+=(--target "${target}")
 done
-(cd "${REPO_ROOT}" && cargo xtask notices "${RESOURCES_DIR}/THIRD-PARTY-NOTICES.txt" "${notice_targets[@]}")
+# With the third-party code inside the Qt frameworks and plugins kept, from
+# the bill of materials of the Qt macdeployqt came from (<Qt>/sbom).
+QT_PREFIX="${QT_ROOT_DIR:-$(cd "$(dirname "${MACDEPLOYQT}")/.." && pwd)}"
+(cd "${REPO_ROOT}" && cargo xtask notices "${RESOURCES_DIR}/THIRD-PARTY-NOTICES.txt" "${notice_targets[@]}" \
+    --qt "${QT_PREFIX}" --shipped "${APP_DIR}")
 
 # version_gt <a> <b>: whether macOS version a is newer than b.
 version_gt() {
