@@ -60,7 +60,6 @@ QtObject {
     readonly property string settingsBell: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4"
     readonly property string settingsCall: "M6 4h3l2 5-2 1a11 11 0 0 0 5 5l1-2 5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2z"
     readonly property string settingsCamera: "M5 7h9a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-9a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2zM16 11l5-3v8l-5-3z"
-    readonly property string settingsClipboard: "M9 4h6a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2zM10 4h4v3h-4z"
     readonly property string settingsDownload: "M12 4v11M7 10l5 5 5-5M5 20h14"
     readonly property string settingsFolder: "M4 6h6l2 2h8v10H4z"
     readonly property string settingsHelp: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"
