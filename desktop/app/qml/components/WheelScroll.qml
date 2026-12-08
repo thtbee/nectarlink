@@ -14,8 +14,8 @@ import app.nectarlink
 // curve or lurching. Devices that report themselves as touchpads keep the
 // view's own scrolling and momentum. At the end the wheel moves toward, the
 // event goes on to the view behind, so a page keeps scrolling when a smaller
-// scroll area passes under the pointer. It catches the wheel on the view
-// itself, so it can be declared beside the view or inside it.
+// scroll area passes under the pointer. Declare it beside the view, not inside
+// it, which would attach the handler to the view's content instead.
 Item {
     id: scroller
     required property Flickable flick
@@ -222,17 +222,20 @@ Item {
         }
     }
 
-    // On the view, below its content (a negative z stacks a child under its
-    // siblings), so it covers just the visible area, wherever the content
-    // starts: a list that runs from the bottom up, rows added above, and top
-    // margins are all inside it. A scroll area inside the content gets the
-    // wheel first, this comes before the Flickable's own wheel scrolling, and a
-    // declined event goes on to the Flickable and the views behind it. A
-    // WheelHandler can't do this: it stops the event whether or not its handler
-    // takes it.
+    // In the view's content item, below the content (a negative z stacks a
+    // child under its parent, so this sits between the content and the
+    // Flickable): a scroll area inside the content gets the wheel first, this
+    // comes before the Flickable's own wheel scrolling, and a declined event
+    // goes on to the Flickable and the views behind it. It covers the visible
+    // area, wherever the content starts, so a list that runs from the bottom
+    // up, rows added above and top margins are all inside it. A WheelHandler
+    // can't do this: it stops the event whether or not its handler takes it.
     MouseArea {
-        parent: scroller.flick
-        anchors.fill: parent
+        parent: scroller.flick ? scroller.flick.contentItem : null
+        x: scroller.flick ? scroller.flick.contentX : 0
+        y: scroller.flick ? scroller.flick.contentY : 0
+        width: scroller.flick ? scroller.flick.width : 0
+        height: scroller.flick ? scroller.flick.height : 0
         z: -1
         enabled: scroller.enabled
         acceptedButtons: Qt.NoButton
