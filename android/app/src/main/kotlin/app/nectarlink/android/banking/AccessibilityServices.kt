@@ -23,6 +23,10 @@ internal object AccessibilityServices {
     fun without(setting: String?, service: String): List<String> =
         parse(setting).filterNot { sameService(it, service) }
 
+    /** The list with [services] taken out, matching each one's class name exactly. */
+    fun withoutExact(setting: String?, services: Set<String>): List<String> =
+        parse(setting).filterNot { entry -> services.any { sameServiceExact(entry, it) } }
+
     /** Inserts missing paused services before the next surviving entry from the original list. */
     fun restorePaused(current: String?, original: String, paused: Set<String>): List<String> {
         val restored = parse(current).toMutableList()

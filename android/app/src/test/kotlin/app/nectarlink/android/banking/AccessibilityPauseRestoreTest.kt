@@ -2,6 +2,8 @@
 package app.nectarlink.android.banking
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AccessibilityPauseRestoreTest {
@@ -58,6 +60,48 @@ class AccessibilityPauseRestoreTest {
             listOf(automation, captions),
             AccessibilityServices.restorePaused(captions, "$reader:$automation:$captions", setOf(automation)),
         )
+    }
+
+    @Test
+    fun `pausing takes out only the chosen services and leaves the rest in order`() {
+        val ours = "app.nectarlink/app.nectarlink.android.mirror.InputService"
+        val other = "example.automation/.automationService"
+        assertEquals(
+            listOf(reader, ours, other, captions),
+            AccessibilityServices.withoutExact("$reader:$automation:$ours:$other:$captions", setOf(automationLong)),
+        )
+    }
+
+    @Test
+    fun `pausing then restoring gives back the original list`() {
+        val original = "$layout:$reader:$automation:$captions"
+        val paused = setOf(layout, automationLong)
+        val during = AccessibilityServices.join(AccessibilityServices.withoutExact(original, paused))
+        assertEquals(listOf(reader, captions), AccessibilityServices.parse(during))
+        assertEquals(AccessibilityServices.parse(original), AccessibilityServices.restorePaused(during, original, paused))
+    }
+
+    @Test
+    fun `restoring into an empty list brings every paused service back in order`() {
+        val original = "$automation:$layout"
+        assertEquals(listOf(automation, layout), AccessibilityServices.restorePaused("", original, setOf(automation, layout)))
+        assertEquals(listOf(automation, layout), AccessibilityServices.restorePaused(null, original, setOf(automation, layout)))
+    }
+
+    @Test
+    fun `screen readers and switch access are never offered by name`() {
+        listOf(
+            "com.google.android.marvin.talkback/.TalkBackService",
+            "Select to Speak",
+            "com.samsung.accessibility/.universalswitch.UniversalSwitchService",
+            "Switch Access",
+            "BrailleBack",
+            "Voice Access",
+            "Screen Reader",
+        ).forEach { assertTrue(it, BankingServiceChoices.looksAssistive(it)) }
+        listOf("example.captions/.CaptionService", "Edge gestures", "Tasker").forEach {
+            assertFalse(it, BankingServiceChoices.looksAssistive(it))
+        }
     }
 
     @Test

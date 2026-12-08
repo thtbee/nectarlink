@@ -1636,6 +1636,8 @@
     <string name="banking_other_accessibility_text">Optional. Wähle, welche Dienste anderer Apps pausieren sollen, während eine ausgewählte Banking-App geöffnet ist. Wähle nur Dienste, die du gefahrlos ausschalten kannst. Screenreader und andere assistive Dienste bleiben aktiv. Elevated muss laufen und „Im Hintergrund ausführen“ muss eingeschaltet sein.</string>
     <string name="banking_other_accessibility_choose">Dienste auswählen</string>
     <string name="banking_other_accessibility_empty">Keine geeigneten Bedienungshilfen sind aktiviert.</string>
+    <string name="banking_other_accessibility_none">Keine ausgewählt, die Dienste anderer Apps bleiben an.</string>
+    <string name="banking_other_accessibility_chosen">Aus, während eine Banking-App geöffnet ist, und wieder an, wenn du sie verlässt:</string>
     <string name="banking_paused_shortcut">Falls sich %1$s weiterhin nicht öffnen lässt, füge in NectarLink unter „Für Banking-Apps pausieren“ ihre Verknüpfung hinzu und öffne sie darüber.</string>
     <string name="banking_channel">Für Banking-Apps pausieren</string>
     <string name="banking_paused_title">Für eine Banking-App pausiert</string>

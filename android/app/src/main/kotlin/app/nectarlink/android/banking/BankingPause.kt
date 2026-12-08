@@ -395,10 +395,7 @@ object BankingPause {
         val stillEligible = BankingServiceChoices.eligible(context).map { it.component }.toSet()
         val current = enabledServices(context)
         if (!selected.all { it in stillEligible && AccessibilityServices.containsExact(current, it) }) return false
-        val remaining = AccessibilityServices.parse(current).filterNot { entry ->
-            selected.any { AccessibilityServices.containsExact(entry, it) }
-        }
-        return writeServiceList(context, remaining)
+        return writeServiceList(context, AccessibilityServices.withoutExact(current, selected))
     }
 
     private fun restoreServices(context: Context, original: String, paused: Set<String>): Boolean {
@@ -412,6 +409,8 @@ object BankingPause {
         if (AccessibilityServices.parse(enabledServices(context)) != services &&
             !Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, value)
         ) return false
+        // As writeAccessibility does: a list brought back from empty needs accessibility on too.
+        if (services.isNotEmpty()) Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
         return AccessibilityServices.parse(enabledServices(context)) == services
     }
 

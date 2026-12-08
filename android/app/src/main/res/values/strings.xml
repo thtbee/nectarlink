@@ -1643,6 +1643,8 @@
     <string name="banking_other_accessibility_text">Optional. Choose which app services to pause while a selected banking app is open. Only choose services you can safely turn off. Screen readers and other assistive services stay on. Requires Elevated running and Run in the background.</string>
     <string name="banking_other_accessibility_choose">Choose services</string>
     <string name="banking_other_accessibility_empty">No eligible accessibility services are enabled.</string>
+    <string name="banking_other_accessibility_none">None chosen, so other apps' services stay on.</string>
+    <string name="banking_other_accessibility_chosen">Off while a banking app is open, and back on when you leave:</string>
     <string name="banking_paused_shortcut">If %1$s still won\'t open, add its shortcut in NectarLink under Pause for banking apps and open it from there.</string>
     <string name="banking_channel">Pause for banking apps</string>
     <string name="banking_paused_title">Paused for a banking app</string>

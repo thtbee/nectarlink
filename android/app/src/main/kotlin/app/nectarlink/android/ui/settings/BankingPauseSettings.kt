@@ -190,7 +190,8 @@ internal fun BankingPauseAccess(hideElevated: Boolean = false) {
                 }
             }
             Note(stringResource(R.string.banking_cant_change))
-            if (BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY) {
+            // GitHub and F-Droid builds on Android 12 and later (BankingServiceChoices.available).
+            if (BankingServiceChoices.available) {
                 OtherAccessibilityAccess(paused)
             }
         }
@@ -230,17 +231,34 @@ internal fun BankingPauseAccess(hideElevated: Boolean = false) {
 private fun OtherAccessibilityAccess(paused: Boolean) {
     val context = LocalContext.current
     var picking by remember { mutableStateOf(false) }
-    Text(stringResource(R.string.banking_other_accessibility_title), style = MaterialTheme.typography.titleSmall)
-    Note(stringResource(R.string.banking_other_accessibility_text))
-    OutlinedButton(onClick = { picking = true }, enabled = !paused) {
-        Text(stringResource(R.string.banking_other_accessibility_choose))
+    var saved by remember { mutableStateOf(BankingPause.selectedOtherServices(context)) }
+    // Says which services a pause turns off, by name (#1187).
+    val chosen by produceState(initialValue = emptyList<BankingServiceChoice>(), key1 = saved) {
+        value = withContext(Dispatchers.IO) { BankingServiceChoices.chosen(context, saved) }
     }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(stringResource(R.string.banking_other_accessibility_title), style = MaterialTheme.typography.titleSmall)
+            Note(
+                stringResource(
+                    if (chosen.isEmpty()) R.string.banking_other_accessibility_none else R.string.banking_other_accessibility_chosen,
+                ),
+            )
+        }
+        OutlinedButton(onClick = { picking = true }, enabled = !paused) {
+            Text(stringResource(R.string.banking_other_accessibility_choose))
+        }
+    }
+    for (service in chosen) {
+        Text(service.label, style = MaterialTheme.typography.bodyMedium)
+    }
+    Note(stringResource(R.string.banking_other_accessibility_text))
     if (!picking) return
 
     val choices by produceState<List<BankingServiceChoice>?>(initialValue = null, key1 = context) {
         value = withContext(Dispatchers.IO) { BankingServiceChoices.eligible(context) }
     }
-    var selected by remember { mutableStateOf(BankingPause.selectedOtherServices(context)) }
+    var selected by remember { mutableStateOf(saved) }
     AlertDialog(
         onDismissRequest = { picking = false },
         title = { Text(stringResource(R.string.banking_other_accessibility_title)) },
@@ -274,7 +292,9 @@ private fun OtherAccessibilityAccess(paused: Boolean) {
                 enabled = choices != null,
                 onClick = {
                     val available = choices.orEmpty().map { it.component }
-                    BankingPause.setSelectedOtherServices(context, selected.intersect(available))
+                    val picked = selected.intersect(available.toSet())
+                    BankingPause.setSelectedOtherServices(context, picked)
+                    saved = picked
                     picking = false
                 },
             ) { Text(stringResource(R.string.action_done)) }

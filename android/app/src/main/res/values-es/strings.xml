@@ -1646,6 +1646,8 @@
     <string name="banking_other_accessibility_text">Opcional. Elige qué servicios de otras aplicaciones pausar mientras esté abierta una aplicación bancaria seleccionada. Elige solo servicios que puedas desactivar con seguridad. Los lectores de pantalla y otros servicios de asistencia siguen activos. Requiere que Elevated esté en funcionamiento y que Ejecutar en segundo plano esté activado.</string>
     <string name="banking_other_accessibility_choose">Elegir servicios</string>
     <string name="banking_other_accessibility_empty">No hay servicios de accesibilidad compatibles activados.</string>
+    <string name="banking_other_accessibility_none">Ninguno elegido, así que los servicios de otras aplicaciones siguen activos.</string>
+    <string name="banking_other_accessibility_chosen">Se desactivan mientras una aplicación bancaria está abierta y se vuelven a activar al salir:</string>
     <string name="banking_paused_shortcut">Si %1$s sigue sin abrirse, añade su acceso directo en NectarLink, en Pausa para aplicaciones bancarias, y ábrela desde ahí.</string>
     <string name="banking_channel">Pausa para aplicaciones bancarias</string>
     <string name="banking_paused_title">En pausa para una aplicación bancaria</string>
