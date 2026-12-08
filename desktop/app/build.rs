@@ -489,6 +489,21 @@ fn compile_translations() {
 }
 
 #[cfg(target_os = "linux")]
+fn qmake_query(prop: &str) -> Option<PathBuf> {
+    let qmake = std::env::var("QMAKE").unwrap_or_else(|_| "qmake6".into());
+    let out = std::process::Command::new(&qmake)
+        .args(["-query", prop])
+        .output()
+        .or_else(|_| std::process::Command::new("qmake").args(["-query", prop]).output())
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    (!s.is_empty()).then(|| PathBuf::from(s))
+}
+
+#[cfg(target_os = "linux")]
 fn detect_linux_layer_shell() -> Option<(PathBuf, PathBuf)> {
     for var in [
         "NECTARLINK_DISABLE_LAYER_SHELL",
@@ -507,20 +522,6 @@ fn detect_linux_layer_shell() -> Option<(PathBuf, PathBuf)> {
     ) {
         return None;
     }
-
-    let qmake_query = |prop: &str| -> Option<PathBuf> {
-        let qmake = std::env::var("QMAKE").unwrap_or_else(|_| "qmake6".into());
-        let out = std::process::Command::new(&qmake)
-            .args(["-query", prop])
-            .output()
-            .or_else(|_| std::process::Command::new("qmake").args(["-query", prop]).output())
-            .ok()?;
-        if !out.status.success() {
-            return None;
-        }
-        let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
-        (!s.is_empty()).then(|| PathBuf::from(s))
-    };
 
     let mut include_dirs = Vec::new();
     if let Ok(flags) = std::env::var("NIX_CFLAGS_COMPILE") {
@@ -602,6 +603,33 @@ fn detect_linux_layer_shell() -> Option<(PathBuf, PathBuf)> {
     Some((inc_dir, lib_dir))
 }
 
+#[cfg(target_os = "linux")]
+fn prepare_shelf_focus_grab(out_dir: &Path) -> Option<(PathBuf, pkg_config::Library)> {
+    let private_gui =
+        qmake_query("QT_INSTALL_HEADERS")?.join("QtGui").join(qmake_query("QT_VERSION")?).join("QtGui");
+    if !private_gui.join("qpa/qplatformnativeinterface.h").is_file() {
+        return None;
+    }
+
+    let wayland = pkg_config::Config::new().cargo_metadata(false).probe("wayland-client").ok()?;
+    let protocol = "cpp/protocols/hyprland-focus-grab-v1.xml";
+    println!("cargo:rerun-if-changed={protocol}");
+    for (mode, file) in [
+        ("client-header", "hyprland-focus-grab-v1-client-protocol.h"),
+        ("private-code", "hyprland-focus-grab-v1-protocol.c"),
+    ] {
+        let status = std::process::Command::new("wayland-scanner")
+            .args([mode, protocol])
+            .arg(out_dir.join(file))
+            .status()
+            .ok()?;
+        if !status.success() {
+            return None;
+        }
+    }
+    Some((private_gui, wayland))
+}
+
 fn main() {
     println!("cargo::rustc-check-cfg=cfg(linux_ffmpeg_video)");
     println!("cargo::rustc-check-cfg=cfg(linux_gst_nvenc)");
@@ -646,10 +674,21 @@ fn main() {
         compile_translations();
     }
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    let focus_grab: Option<(PathBuf, pkg_config::Library)> = {
+        #[cfg(target_os = "linux")]
+        {
+            layer_shell.as_ref().and_then(|_| prepare_shelf_focus_grab(&out_dir))
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            None
+        }
+    };
     let layer_shell_hdr = out_dir.join("nl_layer_shell_config.h");
     let layer_shell_cfg = format!(
-        "#pragma once\n#define NECTARLINK_HAS_LAYER_SHELL {}\n",
-        if layer_shell.is_some() { 1 } else { 0 }
+        "#pragma once\n#define NECTARLINK_HAS_LAYER_SHELL {}\n#define NECTARLINK_HAS_SHELF_FOCUS_GRAB {}\n",
+        u8::from(layer_shell.is_some()),
+        u8::from(focus_grab.is_some()),
     );
     if fs::read_to_string(&layer_shell_hdr).ok().as_deref() != Some(&layer_shell_cfg) {
         fs::write(&layer_shell_hdr, layer_shell_cfg).expect("write nl_layer_shell_config.h");
@@ -671,6 +710,16 @@ fn main() {
         && inc_dir != Path::new("/usr/local/include")
     {
         builder = builder.include_dir(inc_dir);
+    }
+    if let Some((ref private_gui, ref wayland)) = focus_grab {
+        builder = builder
+            .include_dir(private_gui)
+            .cpp_files(["cpp/shelf_focus_grab.h", "cpp/shelf_focus_grab.cpp"]);
+        for include in &wayland.include_paths {
+            if include != Path::new("/usr/include") {
+                builder = builder.include_dir(include);
+            }
+        }
     }
     builder
         .cpp_files([
@@ -714,6 +763,19 @@ fn main() {
             "src/bridge/webcam.rs",
         ])
         .build();
+
+    if let Some((_, wayland)) = focus_grab {
+        cc::Build::new()
+            .includes(&wayland.include_paths)
+            .file(out_dir.join("hyprland-focus-grab-v1-protocol.c"))
+            .compile("nectarlink_shelf_focus_protocol");
+        for path in wayland.link_paths {
+            println!("cargo:rustc-link-search=native={}", path.display());
+        }
+        for lib in wayland.libs {
+            println!("cargo:rustc-link-lib={lib}");
+        }
+    }
 
     // The C++ window code calls DWM, Shell property store, and user32 directly on Windows.
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {

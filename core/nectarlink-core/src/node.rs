@@ -545,8 +545,14 @@ impl Shared {
             target: String::new(),
             size_bytes: 0,
             duration_secs: 0,
-            ref_id: Some(clip_id),
+            ref_id: Some(clip_id.clone()),
         });
+        // Clearing history can race the timeline insert after a clip is recorded.
+        if self.clipboard_history.entry(&clip_id).is_none()
+            && self.store.delete_timeline_by_ref(&clip_id).unwrap_or(false)
+        {
+            self.emit(NodeEvent::TimelineChanged);
+        }
     }
 
     pub(crate) fn finish_timeline_session(&self, row_id: i64, duration_secs: u64) {
@@ -4146,7 +4152,7 @@ impl Node {
         self.shared.clipboard_history.set_enabled(enabled)
     }
 
-    /// Lists the local clipboard history (pinned first, then newest first),
+    /// Lists the local clipboard history (pinned in display order, then newest first),
     /// optionally filtered by `query`.
     pub fn clipboard_history(&self, query: Option<&str>) -> Vec<crate::ClipboardHistoryEntry> {
         self.shared.clipboard_history.list(query)
@@ -4165,6 +4171,33 @@ impl Node {
             self.shared.emit(NodeEvent::ClipboardHistoryChanged);
         }
         changed
+    }
+
+    /// Moves a pinned clip before another pinned clip, or to the end.
+    pub fn move_pinned_clipboard_history(&self, id: &str, before_id: Option<&str>) -> Result<()> {
+        self.shared.clipboard_history.move_pinned(id, before_id)?;
+        self.shared.emit(NodeEvent::ClipboardHistoryChanged);
+        Ok(())
+    }
+
+    /// Edits the saved text of a clip on this device.
+    pub fn edit_clipboard_history_text(&self, id: &str, text: &str) -> Result<()> {
+        self.shared.clipboard_history.edit_text(id, text)?;
+        self.shared.emit(NodeEvent::ClipboardHistoryChanged);
+        Ok(())
+    }
+
+    /// Clears recent unpinned clips while keeping pins and queued sends.
+    pub fn clear_recent_clipboard_history(&self) -> Result<()> {
+        let removed = self.shared.clipboard_history.clear_recent()?;
+        if !removed.is_empty() {
+            for id in removed {
+                let _ = self.shared.store.delete_timeline_by_ref(&id);
+            }
+            self.shared.emit(NodeEvent::ClipboardHistoryChanged);
+            self.shared.emit(NodeEvent::TimelineChanged);
+        }
+        Ok(())
     }
 
     /// Deletes one entry from the clipboard history.

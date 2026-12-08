@@ -69,6 +69,9 @@
 #include <QtGui/QStyleHints>
 #if NECTARLINK_HAS_LAYER_SHELL
 #include <LayerShellQt/window.h>
+#if NECTARLINK_HAS_SHELF_FOCUS_GRAB
+#include "shelf_focus_grab.h"
+#endif
 #include <QtCore/QDir>
 #include <QtGui/QWindow>
 #include <algorithm>
@@ -1772,6 +1775,10 @@ void attachLayerShellOverlay(QWindow *win)
             syncIslandLayer(win, LayerShellQt::Window::get(win));
         else if (isLaser)
             syncLaserLayer(win, LayerShellQt::Window::get(win));
+#if NECTARLINK_HAS_SHELF_FOCUS_GRAB
+        else if (isShelf)
+            syncShelfFocusGrab(win);
+#endif
         return;
     }
 
@@ -1787,7 +1794,7 @@ void attachLayerShellOverlay(QWindow *win)
     auto *ls = LayerShellQt::Window::get(win);
     ls->setExclusiveZone(-1);
     if constexpr (HasActivateOnShow<LayerShellQt::Window>::value)
-        ls->setActivateOnShow(false);
+        ls->setActivateOnShow(isShelf);
     if constexpr (HasWantsActiveScreen<LayerShellQt::Window>::value) {
         ls->setWantsToBeOnActiveScreen(true);
     } else {
@@ -1808,6 +1815,9 @@ void attachLayerShellOverlay(QWindow *win)
         ls->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityOnDemand);
         ls->setScope(QStringLiteral("nectarlink-shelf"));
         win->setProperty("_nl_ls_attached", true);
+#if NECTARLINK_HAS_SHELF_FOCUS_GRAB
+        syncShelfFocusGrab(win);
+#endif
     } else if (isLaser) {
         ls->setLayer(LayerShellQt::Window::LayerOverlay);
         ls->setAnchors(LayerShellQt::Window::Anchors(

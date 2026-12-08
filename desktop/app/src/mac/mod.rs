@@ -210,7 +210,7 @@ unsafe extern "C" {
     pub(crate) fn nl_mac_work_area(x: *mut i32, y: *mut i32, width: *mut i32, height: *mut i32) -> bool;
     /// `mac_window.mm`: makes the window titled `title` an overlay (above
     /// others, on every Space, kept when the app isn't active).
-    pub(crate) fn nl_mac_style_overlay_window(title: *const std::ffi::c_char);
+    pub(crate) fn nl_mac_style_overlay_window(title: *const std::ffi::c_char, non_activating: bool);
     /// `mac_status_item.mm`: what the menu bar item shows while something is
     /// live (`glyph` is a `menu_bar_island::Glyph`), and its tooltip.
     pub(crate) fn nl_mac_status_item_set_live(

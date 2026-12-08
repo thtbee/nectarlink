@@ -176,6 +176,16 @@ pub fn run(args: &[&str]) -> Result<()> {
     if os == Os::Linux {
         write_icu(&mut text, &root)?;
         write_ffmpeg(&mut text, &root)?;
+        let protocol = include_str!("../../../desktop/app/cpp/protocols/hyprland-focus-grab-v1.xml");
+        let (_, copyright) = protocol.split_once("<copyright>").context("missing focus-grab license")?;
+        let (copyright, _) = copyright.split_once("</copyright>").context("invalid focus-grab license")?;
+        writeln!(
+            text,
+            "\nHyprland focus-grab protocol (BSD-3-Clause)\n-------------------------------------------"
+        )?;
+        for line in copyright.trim().lines() {
+            writeln!(text, "{}", line.trim_start())?;
+        }
     }
     write_fonts(&mut text, &root)?;
     write_icons(&mut text, &root)?;

@@ -329,7 +329,7 @@ pub mod qobject {
         ) -> bool;
         /// Sends files, images, links, or text dropped onto the Shelf to the active phone.
         #[qinvokable]
-        fn drop_to_shelf(self: &AppController, urls: &QList_QVariant, text: &QString);
+        fn drop_to_shelf(self: &AppController, device: &QString, urls: &QList_QVariant, text: &QString);
         /// Opens, reveals, saves, or copies a Shelf item.
         #[qinvokable]
         fn activate_shelf_item(self: &AppController, kind: &QString, action: &QString, id_or_path: &QString);
@@ -502,6 +502,15 @@ pub mod qobject {
         /// Pins or unpins an item in local clipboard history.
         #[qinvokable]
         fn pin_clipboard_history(self: &AppController, id: &QString, pinned: bool);
+        /// Moves a pinned clipboard item before another pin, or to the end when `before_id` is empty.
+        #[qinvokable]
+        fn move_pinned_clipboard_history(self: &AppController, id: &QString, before_id: &QString);
+        /// Edits the text of one saved clipboard item.
+        #[qinvokable]
+        fn edit_clipboard_history_text(self: &AppController, id: &QString, text: &QString);
+        /// Clears recent clipboard history while keeping pinned items.
+        #[qinvokable]
+        fn clear_recent_clipboard_history(self: &AppController);
         /// Deletes one item from local clipboard history.
         #[qinvokable]
         fn delete_clipboard_history(self: &AppController, id: &QString);
@@ -2446,6 +2455,22 @@ impl qobject::AppController {
         crate::clipboard::pin_history_item(&String::from(id), pinned);
     }
 
+    pub fn move_pinned_clipboard_history(&self, id: &QString, before_id: &QString) {
+        let before_id = String::from(before_id);
+        crate::clipboard::move_pinned_history_item(
+            &String::from(id),
+            (!before_id.is_empty()).then_some(before_id.as_str()),
+        );
+    }
+
+    pub fn edit_clipboard_history_text(&self, id: &QString, text: &QString) {
+        crate::clipboard::edit_history_text(&String::from(id), &String::from(text));
+    }
+
+    pub fn clear_recent_clipboard_history(&self) {
+        crate::clipboard::clear_recent_history();
+    }
+
     pub fn delete_clipboard_history(&self, id: &QString) {
         crate::clipboard::delete_history_item(&String::from(id));
     }
@@ -3381,7 +3406,7 @@ impl qobject::AppController {
         }
     }
 
-    /// Toggles the slide-out Shelf panel at the screen edge without stealing focus.
+    /// Toggles the slide-out Shelf panel at the screen edge.
     pub fn toggle_shelf(mut self: Pin<&mut Self>) {
         if self.shelf_open {
             self.close_shelf();
@@ -3391,7 +3416,6 @@ impl qobject::AppController {
             let json = compute_shelf_items_json(idx);
             self.as_mut().set_shelf_items(QString::from(&json));
             self.as_mut().set_shelf_open(true);
-            platform::tray::apply_no_activate_style_by_title(&shelf_title());
         }
     }
 
@@ -3437,7 +3461,11 @@ impl qobject::AppController {
         if *self.layer_shell_supported() {
             super::native::ffi::linux_attach_layer_shell_overlays();
         }
-        platform::tray::apply_no_activate_style_by_title(&shelf_title());
+        #[cfg(target_os = "macos")]
+        platform::tray::apply_activating_overlay_style_by_title(&crate::i18n::translate(
+            "ShelfWindow",
+            "NectarLink Shelf",
+        ));
         platform::tray::apply_no_activate_style_by_title(&crate::i18n::translate(
             "IslandWindow",
             "Nectar Island",
@@ -3637,9 +3665,21 @@ impl qobject::AppController {
         super::native::ffi::start_external_drag("", &t)
     }
 
-    pub fn drop_to_shelf(&self, urls: &QList<QVariant>, text: &QString) {
-        let (Some(device), device_name, online) = resolve_shelf_device(self.current_device) else {
+    pub fn drop_to_shelf(&self, device: &QString, urls: &QList<QVariant>, text: &QString) {
+        let Some(device) = super::parse_device(device) else {
             show_message(tr!("App", "No phone is paired yet."));
+            return;
+        };
+        let target = core_host::host().hub.read(|s| {
+            s.device(&device).map(|d| {
+                (
+                    s.name_of(&device).unwrap_or_else(|| d.info.name.clone()),
+                    matches!(d.link, LinkState::Online { .. }),
+                )
+            })
+        });
+        let Some((device_name, online)) = target else {
+            show_message(describe(&Error::NotPaired));
             return;
         };
 
@@ -5212,13 +5252,6 @@ fn refresh_home_if_needed(device: DeviceId, force_sms: bool, force_calls: bool, 
     if do_photo {
         spawn_home_photo_fetch(device);
     }
-}
-
-/// Flattens a feature state for QML.
-/// The Shelf window's title as its QML shows it: windows are found by title,
-/// so in another language the English one isn't there.
-fn shelf_title() -> String {
-    crate::i18n::translate("ShelfWindow", "NectarLink Shelf")
 }
 
 /// Space between the tray media flyout and the taskbar, in logical pixels.

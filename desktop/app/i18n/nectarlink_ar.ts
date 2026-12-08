@@ -20119,207 +20119,268 @@ What it needs
 <context>
     <name>ShelfWindow</name>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="20"/>
+        <location filename="../qml/ShelfWindow.qml" line="15"/>
         <source>NectarLink Shelf</source>
         <translation>NectarLink Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="57"/>
+        <location filename="../qml/ShelfWindow.qml" line="133"/>
         <source>phone</source>
         <translation>الهاتف</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="164"/>
+        <location filename="../qml/ShelfWindow.qml" line="244"/>
         <source>%1 B</source>
         <translation>‏%1 بايت</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="166"/>
+        <location filename="../qml/ShelfWindow.qml" line="246"/>
         <source>%1 KB</source>
         <translation>‏%1 كيلوبايت</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="168"/>
+        <location filename="../qml/ShelfWindow.qml" line="248"/>
         <source>%1 MB</source>
         <translation>‏%1 ميغابايت</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="169"/>
+        <location filename="../qml/ShelfWindow.qml" line="249"/>
         <source>%1 GB</source>
         <translation>‏%1 غيغابايت</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="323"/>
+        <location filename="../qml/ShelfWindow.qml" line="430"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="336"/>
+        <location filename="../qml/ShelfWindow.qml" line="479"/>
         <source>No phone connected</source>
         <translation>لا يوجد هاتف متصل</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="354"/>
+        <location filename="../qml/ShelfWindow.qml" line="441"/>
         <source>Refresh Shelf</source>
         <translation>تحديث Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="360"/>
+        <location filename="../qml/ShelfWindow.qml" line="458"/>
         <source>Close Shelf</source>
         <translation>إغلاق Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="413"/>
+        <location filename="../qml/ShelfWindow.qml" line="1448"/>
         <source>Release to send to %1</source>
         <translation>أفلِت للإرسال إلى %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="416"/>
+        <location filename="../qml/ShelfWindow.qml" line="1451"/>
         <source>Sent to %1</source>
         <translation>تم الإرسال إلى %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="417"/>
+        <location filename="../qml/ShelfWindow.qml" line="1452"/>
         <source>Queued for %1</source>
         <translation>في قائمة الانتظار لـ %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="419"/>
+        <location filename="../qml/ShelfWindow.qml" line="1454"/>
         <source>Send cancelled</source>
         <translation>تم إلغاء الإرسال</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="420"/>
+        <location filename="../qml/ShelfWindow.qml" line="1455"/>
         <source>Drop or flick items here to send</source>
         <translation>أفلِت العناصر هنا أو اسحبها إلى هنا سريعًا لإرسالها</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="454"/>
+        <location filename="../qml/ShelfWindow.qml" line="1489"/>
         <source>Sending %1 to %2…</source>
         <translation>جارٍ إرسال %1 إلى %2…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="455"/>
+        <location filename="../qml/ShelfWindow.qml" line="1490"/>
         <source>Sending to %1…</source>
         <translation>جارٍ الإرسال إلى %1…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="465"/>
+        <location filename="../qml/ShelfWindow.qml" line="1500"/>
         <source>Undo</source>
         <translation>تراجع</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="505"/>
+        <location filename="../qml/ShelfWindow.qml" line="594"/>
         <source>Latest photo</source>
         <translation>أحدث صورة</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="506"/>
+        <location filename="../qml/ShelfWindow.qml" line="595"/>
         <source>No recent photo</source>
         <translation>لا توجد صورة حديثة</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="512"/>
+        <location filename="../qml/ShelfWindow.qml" line="601"/>
         <source>Latest screenshot</source>
         <translation>أحدث لقطة شاشة</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="513"/>
+        <location filename="../qml/ShelfWindow.qml" line="602"/>
         <source>No recent screenshot</source>
         <translation>لا توجد لقطة شاشة حديثة</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="754"/>
+        <location filename="../qml/ShelfWindow.qml" line="844"/>
         <source>Copy</source>
         <translation>نسخ</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="766"/>
+        <location filename="../qml/ShelfWindow.qml" line="856"/>
         <source>Open</source>
         <translation>فتح</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="861"/>
         <source>Current clip</source>
-        <translation>محتوى الحافظة الحالي</translation>
+        <translation type="vanished">محتوى الحافظة الحالي</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="879"/>
         <source>Send clip to %1</source>
-        <translation>إرسال محتوى الحافظة إلى %1</translation>
+        <translation type="vanished">إرسال محتوى الحافظة إلى %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="880"/>
         <source>Send clip to phone</source>
-        <translation>إرسال محتوى الحافظة إلى الهاتف</translation>
+        <translation type="vanished">إرسال محتوى الحافظة إلى الهاتف</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="884"/>
-        <location filename="../qml/ShelfWindow.qml" line="1004"/>
+        <location filename="../qml/ShelfWindow.qml" line="1531"/>
         <source>the copied image</source>
         <translation>الصورة المنسوخة</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="886"/>
-        <location filename="../qml/ShelfWindow.qml" line="1007"/>
+        <location filename="../qml/ShelfWindow.qml" line="1531"/>
         <source>the copied text</source>
         <translation>النص المنسوخ</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="894"/>
+        <location filename="../qml/ShelfWindow.qml" line="1045"/>
         <source>Copy clip</source>
         <translation>نسخ محتوى الحافظة</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="929"/>
-        <location filename="../qml/ShelfWindow.qml" line="950"/>
         <source>Clipboard is empty</source>
-        <translation>الحافظة فارغة</translation>
+        <translation type="vanished">الحافظة فارغة</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="949"/>
         <source>Current clip: %1</source>
-        <translation>محتوى الحافظة الحالي: %1</translation>
+        <translation type="vanished">محتوى الحافظة الحالي: %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1065"/>
+        <location filename="../qml/ShelfWindow.qml" line="1145"/>
         <source>Recent received files</source>
         <translation>الملفات المستلمة مؤخرًا</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1080"/>
+        <location filename="../qml/ShelfWindow.qml" line="1160"/>
         <source>No received files yet</source>
         <translation>لم تُستلم أي ملفات بعد</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1264"/>
+        <location filename="../qml/ShelfWindow.qml" line="1068"/>
+        <location filename="../qml/ShelfWindow.qml" line="1344"/>
         <source>Send to %1</source>
         <translation>إرسال إلى %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1265"/>
+        <location filename="../qml/ShelfWindow.qml" line="1345"/>
         <source>Send to phone</source>
         <translation>إرسال إلى الهاتف</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1276"/>
+        <location filename="../qml/ShelfWindow.qml" line="1356"/>
         <source>Open file</source>
         <translation>فتح الملف</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1284"/>
+        <location filename="../qml/ShelfWindow.qml" line="1364"/>
         <source>Show in folder</source>
         <translation>عرض في المجلد</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1300"/>
+        <location filename="../qml/ShelfWindow.qml" line="1382"/>
         <source>Flick any card up to send to %1, drag out to use, or drop files in</source>
         <translation>اسحب أي بطاقة سريعًا لأعلى لإرسالها إلى %1، أو اسحبها للخارج لاستخدامها، أو أفلِت الملفات هنا</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1301"/>
+        <location filename="../qml/ShelfWindow.qml" line="1383"/>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation>اسحب أي بطاقة سريعًا لأعلى لإرسالها إلى الهاتف، أو اسحبها للخارج لاستخدامها، أو أفلِت الملفات هنا</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="64"/>
+        <source>Current clipboard</source>
+        <translation>الحافظة الحالية</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="450"/>
+        <source>Unpin Shelf</source>
+        <translation>إلغاء تثبيت Shelf</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="450"/>
+        <source>Keep Shelf open</source>
+        <translation>إبقاء Shelf مفتوحًا</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="526"/>
+        <location filename="../qml/ShelfWindow.qml" line="533"/>
+        <source>Search Shelf</source>
+        <translation>البحث في Shelf</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="550"/>
+        <source>Images</source>
+        <translation>الصور</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1060"/>
+        <source>Clip actions</source>
+        <translation>إجراءات عنصر الحافظة</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1075"/>
+        <location filename="../qml/ShelfWindow.qml" line="1550"/>
+        <source>Edit clip</source>
+        <translation>تعديل عنصر الحافظة</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1103"/>
+        <source>No matching clips</source>
+        <translation>لا توجد عناصر مطابقة في الحافظة</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1160"/>
+        <source>No matching files</source>
+        <translation>لا توجد ملفات مطابقة</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1395"/>
+        <location filename="../qml/ShelfWindow.qml" line="1622"/>
+        <source>Clear recent</source>
+        <translation>مسح العناصر الأخيرة</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1579"/>
+        <source>Clip text</source>
+        <translation>نص عنصر الحافظة</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1611"/>
+        <source>Clear recent history?</source>
+        <translation>هل تريد مسح السجل الأخير؟</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1615"/>
+        <source>Remove unpinned clips from this PC. Pinned clips and received files stay on the Shelf.</source>
+        <translation>إزالة عناصر الحافظة غير المثبتة من هذا الكمبيوتر. تبقى العناصر المثبتة والملفات المستلمة في Shelf.</translation>
     </message>
 </context>
 <context>

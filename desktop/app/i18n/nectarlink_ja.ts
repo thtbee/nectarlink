@@ -20498,207 +20498,268 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>ShelfWindow</name>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="20"/>
+        <location filename="../qml/ShelfWindow.qml" line="15"/>
         <source>NectarLink Shelf</source>
         <translation>NectarLink Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="57"/>
+        <location filename="../qml/ShelfWindow.qml" line="133"/>
         <source>phone</source>
         <translation>スマートフォン</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="164"/>
+        <location filename="../qml/ShelfWindow.qml" line="244"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="166"/>
+        <location filename="../qml/ShelfWindow.qml" line="246"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="168"/>
+        <location filename="../qml/ShelfWindow.qml" line="248"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="169"/>
+        <location filename="../qml/ShelfWindow.qml" line="249"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="323"/>
+        <location filename="../qml/ShelfWindow.qml" line="430"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="336"/>
+        <location filename="../qml/ShelfWindow.qml" line="479"/>
         <source>No phone connected</source>
         <translation>接続中のスマートフォンはありません</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="354"/>
+        <location filename="../qml/ShelfWindow.qml" line="441"/>
         <source>Refresh Shelf</source>
         <translation>Shelf の更新</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="360"/>
+        <location filename="../qml/ShelfWindow.qml" line="458"/>
         <source>Close Shelf</source>
         <translation>Shelf を閉じる</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="413"/>
+        <location filename="../qml/ShelfWindow.qml" line="1448"/>
         <source>Release to send to %1</source>
         <translation>離すと %1 に送信</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="416"/>
+        <location filename="../qml/ShelfWindow.qml" line="1451"/>
         <source>Sent to %1</source>
         <translation>%1 に送信済み</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="417"/>
+        <location filename="../qml/ShelfWindow.qml" line="1452"/>
         <source>Queued for %1</source>
         <translation>%1 宛てにキュー登録済み</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="419"/>
+        <location filename="../qml/ShelfWindow.qml" line="1454"/>
         <source>Send cancelled</source>
         <translation>送信キャンセル済み</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="420"/>
+        <location filename="../qml/ShelfWindow.qml" line="1455"/>
         <source>Drop or flick items here to send</source>
         <translation>ここにアイテムをドロップまたはフリックして送信します</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="454"/>
+        <location filename="../qml/ShelfWindow.qml" line="1489"/>
         <source>Sending %1 to %2…</source>
         <translation>%1を%2に送信中…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="455"/>
+        <location filename="../qml/ShelfWindow.qml" line="1490"/>
         <source>Sending to %1…</source>
         <translation>%1へ送信中…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="465"/>
+        <location filename="../qml/ShelfWindow.qml" line="1500"/>
         <source>Undo</source>
         <translation>元に戻す</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="505"/>
+        <location filename="../qml/ShelfWindow.qml" line="594"/>
         <source>Latest photo</source>
         <translation>最新の写真</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="506"/>
+        <location filename="../qml/ShelfWindow.qml" line="595"/>
         <source>No recent photo</source>
         <translation>最近の写真なし</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="512"/>
+        <location filename="../qml/ShelfWindow.qml" line="601"/>
         <source>Latest screenshot</source>
         <translation>最新のスクリーンショット</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="513"/>
+        <location filename="../qml/ShelfWindow.qml" line="602"/>
         <source>No recent screenshot</source>
         <translation>最近のスクリーンショットなし</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="754"/>
+        <location filename="../qml/ShelfWindow.qml" line="844"/>
         <source>Copy</source>
         <translation>コピー</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="766"/>
+        <location filename="../qml/ShelfWindow.qml" line="856"/>
         <source>Open</source>
         <translation>開く</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="861"/>
         <source>Current clip</source>
-        <translation>現在のクリップ</translation>
+        <translation type="vanished">現在のクリップ</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="879"/>
         <source>Send clip to %1</source>
-        <translation>クリップを %1 に送信</translation>
+        <translation type="vanished">クリップを %1 に送信</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="880"/>
         <source>Send clip to phone</source>
-        <translation>クリップをスマートフォンに送信</translation>
+        <translation type="vanished">クリップをスマートフォンに送信</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="884"/>
-        <location filename="../qml/ShelfWindow.qml" line="1004"/>
+        <location filename="../qml/ShelfWindow.qml" line="1531"/>
         <source>the copied image</source>
         <translation>コピーした画像</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="886"/>
-        <location filename="../qml/ShelfWindow.qml" line="1007"/>
+        <location filename="../qml/ShelfWindow.qml" line="1531"/>
         <source>the copied text</source>
         <translation>コピーしたテキスト</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="894"/>
+        <location filename="../qml/ShelfWindow.qml" line="1045"/>
         <source>Copy clip</source>
         <translation>クリップをコピー</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="929"/>
-        <location filename="../qml/ShelfWindow.qml" line="950"/>
         <source>Clipboard is empty</source>
-        <translation>クリップボードは空です</translation>
+        <translation type="vanished">クリップボードは空です</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="949"/>
         <source>Current clip: %1</source>
-        <translation>現在のクリップ: %1</translation>
+        <translation type="vanished">現在のクリップ: %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1065"/>
+        <location filename="../qml/ShelfWindow.qml" line="1145"/>
         <source>Recent received files</source>
         <translation>最近受信したファイル</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1080"/>
+        <location filename="../qml/ShelfWindow.qml" line="1160"/>
         <source>No received files yet</source>
         <translation>受信済みファイルはまだありません</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1264"/>
+        <location filename="../qml/ShelfWindow.qml" line="1068"/>
+        <location filename="../qml/ShelfWindow.qml" line="1344"/>
         <source>Send to %1</source>
         <translation>%1 に送信</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1265"/>
+        <location filename="../qml/ShelfWindow.qml" line="1345"/>
         <source>Send to phone</source>
         <translation>スマートフォンに送信</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1276"/>
+        <location filename="../qml/ShelfWindow.qml" line="1356"/>
         <source>Open file</source>
         <translation>ファイルを開く</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1284"/>
+        <location filename="../qml/ShelfWindow.qml" line="1364"/>
         <source>Show in folder</source>
         <translation>フォルダーで表示</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1300"/>
+        <location filename="../qml/ShelfWindow.qml" line="1382"/>
         <source>Flick any card up to send to %1, drag out to use, or drop files in</source>
         <translation>カードを上にフリックして %1 に送信、外側にドラッグして使用、またはファイルをドロップしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1301"/>
+        <location filename="../qml/ShelfWindow.qml" line="1383"/>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation>カードを上にフリックしてスマートフォンに送信、外側にドラッグして使用、またはファイルをドロップしてください。</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="64"/>
+        <source>Current clipboard</source>
+        <translation>現在のクリップボード</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="450"/>
+        <source>Unpin Shelf</source>
+        <translation>Shelf の固定を解除</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="450"/>
+        <source>Keep Shelf open</source>
+        <translation>Shelf を開いたままにする</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="526"/>
+        <location filename="../qml/ShelfWindow.qml" line="533"/>
+        <source>Search Shelf</source>
+        <translation>Shelf 内を検索</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="550"/>
+        <source>Images</source>
+        <translation>画像</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1060"/>
+        <source>Clip actions</source>
+        <translation>クリップの操作</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1075"/>
+        <location filename="../qml/ShelfWindow.qml" line="1550"/>
+        <source>Edit clip</source>
+        <translation>クリップを編集</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1103"/>
+        <source>No matching clips</source>
+        <translation>一致するクリップはありません</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1160"/>
+        <source>No matching files</source>
+        <translation>一致するファイルはありません</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1395"/>
+        <location filename="../qml/ShelfWindow.qml" line="1622"/>
+        <source>Clear recent</source>
+        <translation>最近の項目を消去</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1579"/>
+        <source>Clip text</source>
+        <translation>クリップのテキスト</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1611"/>
+        <source>Clear recent history?</source>
+        <translation>最近の履歴を消去しますか？</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1615"/>
+        <source>Remove unpinned clips from this PC. Pinned clips and received files stay on the Shelf.</source>
+        <translation>この PC から固定されていないクリップを削除します。固定したクリップと受信ファイルは Shelf に残ります。</translation>
     </message>
 </context>
 <context>
