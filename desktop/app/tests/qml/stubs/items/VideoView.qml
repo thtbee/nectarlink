@@ -12,6 +12,8 @@ Item {
     property string windowAppId
     property string windowRelaunch
     property bool acceptsText: false
+    // Tests set it to stand for an input method composing.
+    property string preedit: ""
     property bool frosted: false
     property bool frozen: false
     property bool watchChanges: false

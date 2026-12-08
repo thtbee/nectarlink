@@ -732,6 +732,11 @@ change things that need a step from you, and its notes say so.
   screen keep their left-to-right order. Thanks to
   [@kh2000629kh-oss](https://github.com/kh2000629kh-oss) for the clear report
   ([#1251](https://github.com/thtbee/nectarlink/issues/1251)).
+- **Typing with an input method in phone windows holds up better.** When Assist can't put a word
+  from your PC's input method (Chinese pinyin, say) into the phone's text box, Elevated now pastes
+  it in, so it isn't lost. The word you're still spelling shows over the picture, and the keys
+  that spell and pick it stay on the PC. Thanks to [@3195035550](https://github.com/3195035550)
+  ([#1249](https://github.com/thtbee/nectarlink/issues/1249)).
 - **The phone app no longer crashes drawing the air mouse pad when it's very small.** In split screen or on the first layout, its aim dot was kept in an empty range, which threw. Thanks to whoever sent the report ([#1244](https://github.com/thtbee/nectarlink/issues/1244)).
 - **Elevated through Shizuku keeps running when Android closes the phone app in the background.**
   Shizuku ended the helper along with NectarLink, and the app Android started again couldn't start
