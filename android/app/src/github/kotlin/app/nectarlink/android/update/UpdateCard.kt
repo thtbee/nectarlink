@@ -25,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -118,8 +120,8 @@ private fun UpdatePanel(updater: AppUpdater, state: AppUpdater.State, update: Ap
 @Composable
 private fun SwitchRow(title: String, text: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        // The switch dims itself when it's off limits; its words dim with it.
-        Column(Modifier.weight(1f).padding(end = 12.dp).alpha(if (enabled) 1f else 0.5f)) {
+        // The switch dims itself when it's off limits; its words dim with it, still readable.
+        Column(Modifier.weight(1f).padding(end = 12.dp).alpha(if (enabled) 1f else 0.62f)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(
                 text,
@@ -132,6 +134,7 @@ private fun SwitchRow(title: String, text: String, checked: Boolean, enabled: Bo
             onCheckedChange = onChange,
             enabled = enabled,
             colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+            modifier = Modifier.semantics { contentDescription = title },
         )
     }
 }

@@ -1238,6 +1238,7 @@ fun SettingsScreen(
                                 syncPasswords = it
                                 PhoneClipboard.setSyncPasswords(context, it)
                             },
+                            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
                             modifier = Modifier.semantics { contentDescription = syncPasswordsTitle },
                         )
                     }
@@ -1313,14 +1314,14 @@ fun SettingsScreen(
                                 color = if (pcMediaNotification) {
                                     MaterialTheme.colorScheme.onSurface
                                 } else {
-                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f)
                                 },
                             )
                             Text(
                                 stringResource(R.string.settings_volume_keys_control_pc_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                    alpha = if (pcMediaNotification) 1f else 0.38f,
+                                    alpha = if (pcMediaNotification) 1f else 0.62f,
                                 ),
                             )
                         }
@@ -2445,6 +2446,7 @@ private fun Section(
     content: @Composable () -> Unit,
 ) {
     val isGlass = LocalGlassTheme.current
+    val isGraphite = app.nectarlink.android.ui.theme.LocalGraphiteTheme.current
     val scheme = MaterialTheme.colorScheme
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -2459,12 +2461,17 @@ private fun Section(
             modifier = Modifier
                 .fillMaxWidth()
                 .liquidGlassCard(
-                    cornerRadius = if (isGlass) 24.dp else 16.dp,
+                    cornerRadius = when {
+                        isGlass -> 24.dp
+                        isGraphite -> 4.dp
+                        else -> 16.dp
+                    },
                     isGlass = isGlass,
                     baseColor = if (highlighted) scheme.secondaryContainer else scheme.surfaceContainer,
+                    // Graphite's cards are the page's own colour: without their hairline they vanish.
                     outlineColor = when {
                         highlighted -> scheme.primary
-                        isGlass -> scheme.outlineVariant
+                        isGlass || isGraphite -> scheme.outlineVariant
                         else -> androidx.compose.ui.graphics.Color.Transparent
                     },
                 )
@@ -2838,9 +2845,10 @@ private fun AppsListAccess(onAccessChanged: () -> Unit) {
 private fun DailyCountRow() {
     val context = LocalContext.current
     var on by remember { mutableStateOf(app.nectarlink.android.diag.Reports.dailyCountOn(context)) }
+    val title = stringResource(R.string.settings_daily_count_title)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(stringResource(R.string.settings_daily_count_title), style = MaterialTheme.typography.titleSmall)
+            Text(title, style = MaterialTheme.typography.titleSmall)
             Text(
                 stringResource(R.string.settings_daily_count_body),
                 style = MaterialTheme.typography.bodySmall,
@@ -2854,6 +2862,7 @@ private fun DailyCountRow() {
                 app.nectarlink.android.diag.Reports.setDailyCount(context, it)
             },
             colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+            modifier = Modifier.semantics { contentDescription = title },
         )
     }
 }

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.settings
 
+import app.nectarlink.android.BuildConfig
+import app.nectarlink.android.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -42,5 +44,25 @@ class SettingsSearchTest {
             val (category, index) = settingsSectionPlace(section)
             assertTrue(section, category != "all" && index > 0)
         }
+    }
+
+    @Test
+    fun findsTheRowsItUsedToMiss() {
+        val titles = SETTINGS_SEARCH_INDEX.map { it.title }.toSet()
+        listOf(
+            R.string.settings_usb_only_title,
+            R.string.settings_bluetooth_link_title,
+            R.string.reconnect_known_only_title,
+            R.string.reconnect_give_up_title,
+            R.string.proximity_notify_title,
+            R.string.settings_received_folder,
+            R.string.battery_limits_upper,
+            R.string.settings_daily_count_title,
+            R.string.your_reports_title,
+            R.string.app_quit,
+        ).forEach { assertTrue(it.toString(), it in titles) }
+        // Pause for banking apps was filtered for the Play build but never indexed.
+        assertEquals(BuildConfig.BANKING_PAUSE, R.string.banking_title in titles)
+        assertEquals(BuildConfig.STORE == "github", R.string.update_check in titles)
     }
 }

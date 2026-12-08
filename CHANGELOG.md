@@ -696,6 +696,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Settings on the phone is easier to see and to find things in.** In Graphite, each card has its
+  thin border again; it had the page's own colour and disappeared. TalkBack now names the daily
+  count switch, the report's **It happened just now** and the update switches, and greyed out
+  text is easier to read. Search finds **Pause for banking apps**, **USB only**, Bluetooth, the
+  reconnect and away settings, battery limit alerts, **Show received files in**, the update
+  settings, **Your reports** and **Quit NectarLink**, which it missed.
 - **The phone app no longer crashes drawing the air mouse pad when it's very small.** In split screen or on the first layout, its aim dot was kept in an empty range, which threw. Thanks to whoever sent the report ([#1244](https://github.com/thtbee/nectarlink/issues/1244)).
 - **Elevated through Shizuku keeps running when Android closes the phone app in the background.**
   Shizuku ended the helper along with NectarLink, and the app Android started again couldn't start

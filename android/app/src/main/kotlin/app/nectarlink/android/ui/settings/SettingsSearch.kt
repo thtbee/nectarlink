@@ -28,6 +28,14 @@ private val BANKING_PAUSE_ONLY = setOf(R.string.settings_assist_on_demand, R.str
 /** Rows only the Google Play build has. */
 private val PLAY_ONLY = setOf(R.string.disclosure_apps_title, R.string.disclosure_privacy_policy)
 
+/** The update rows: only the GitHub build updates itself (src/storeUpdates shows nothing). */
+private val UPDATES_ONLY = setOf(
+    R.string.update_check_auto_title,
+    R.string.update_auto_title,
+    R.string.update_channel_title,
+    R.string.update_check,
+)
+
 /**
  * Every setting's title, by section. Built from the titles SettingsScreen
  * shows; a new row's title belongs here too.
@@ -58,8 +66,18 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("devices", R.string.clip_share_toggle),
     SettingsSearchEntry("devices", R.string.clip_accept_toggle),
     SettingsSearchEntry("devices", R.string.links_device_toggle),
+    SettingsSearchEntry("devices", R.string.device_control_toggle),
+    SettingsSearchEntry("devices", R.string.proximity_notify_title),
+    SettingsSearchEntry("devices", R.string.proximity_control_title),
+    SettingsSearchEntry("devices", R.string.proximity_clipboard_title),
+    SettingsSearchEntry("devices", R.string.proximity_level_title),
+    SettingsSearchEntry("devices", R.string.proximity_measure),
     SettingsSearchEntry("devices", R.string.guide_away_title),
     SettingsSearchEntry("devices", R.string.relay_settings_title),
+    SettingsSearchEntry("devices", R.string.settings_usb_only_title),
+    SettingsSearchEntry("devices", R.string.settings_bluetooth_link_title),
+    SettingsSearchEntry("devices", R.string.reconnect_known_only_title),
+    SettingsSearchEntry("devices", R.string.reconnect_give_up_title),
     SettingsSearchEntry("notifications", R.string.settings_notifications),
     SettingsSearchEntry("notifications", R.string.settings_quiet_while_using_pc),
     SettingsSearchEntry("notifications", R.string.settings_ring_sound),
@@ -73,6 +91,8 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("control", R.string.elevated_method_root),
     SettingsSearchEntry("control", R.string.write_settings_title),
     SettingsSearchEntry("control", R.string.settings_assist_on_demand),
+    SettingsSearchEntry("control", R.string.banking_title),
+    SettingsSearchEntry("control", R.string.elevated_turn_on_wireless),
     SettingsSearchEntry("control", R.string.settings_assist_always_listed),
     SettingsSearchEntry("control", R.string.settings_hide_phone_keyboard),
     SettingsSearchEntry("control", R.string.control_title),
@@ -86,6 +106,10 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("background", R.string.background_text),
     SettingsSearchEntry("background", R.string.battery_open_oem_settings),
     SettingsSearchEntry("background", R.string.battery_limits_title),
+    SettingsSearchEntry("background", R.string.battery_limits_upper),
+    SettingsSearchEntry("background", R.string.battery_limits_lower),
+    SettingsSearchEntry("background", R.string.battery_limits_silent),
+    SettingsSearchEntry("background", R.string.battery_limits_pc),
     SettingsSearchEntry("calls_contacts", R.string.settings_calls_and_contacts),
     SettingsSearchEntry("calls_contacts", R.string.calls_title),
     SettingsSearchEntry("calls_contacts", R.string.contacts_title),
@@ -96,6 +120,7 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("photos", R.string.storage_add_folder),
     SettingsSearchEntry("photos", R.string.settings_open_shared_files),
     SettingsSearchEntry("photos", R.string.photos_title),
+    SettingsSearchEntry("photos", R.string.settings_received_folder),
     SettingsSearchEntry("clipboard", R.string.settings_clipboard_title),
     SettingsSearchEntry("clipboard", R.string.settings_background_clipboard_title),
     SettingsSearchEntry("clipboard", R.string.settings_clipboard_passwords),
@@ -128,17 +153,26 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("about", R.string.settings_about),
     SettingsSearchEntry("about", R.string.guide_title),
     SettingsSearchEntry("about", R.string.disclosure_privacy_policy),
+    SettingsSearchEntry("about", R.string.guide_open_walkthrough),
+    SettingsSearchEntry("about", R.string.settings_daily_count_title),
+    SettingsSearchEntry("about", R.string.update_check_auto_title),
+    SettingsSearchEntry("about", R.string.update_auto_title),
+    SettingsSearchEntry("about", R.string.update_channel_title),
+    SettingsSearchEntry("about", R.string.update_check),
+    SettingsSearchEntry("about", R.string.app_quit),
     SettingsSearchEntry("support", R.string.community_title),
     SettingsSearchEntry("support", R.string.community_discord_title),
     SettingsSearchEntry("support", R.string.community_x_title),
     SettingsSearchEntry("support", R.string.community_github_title),
     SettingsSearchEntry("support", R.string.support_title),
     SettingsSearchEntry("support", R.string.report_title),
+    SettingsSearchEntry("support", R.string.your_reports_title),
 ).filter { entry ->
     // Per build: the Google Play build has no All files access, GitHub or donation rows,
     // and only it has the installed apps switch and the privacy page link.
     (if (BuildConfig.PLAY) entry.title !in PLAY_HIDDEN else entry.title !in PLAY_ONLY) &&
-        (BuildConfig.BANKING_PAUSE || entry.title !in BANKING_PAUSE_ONLY)
+        (BuildConfig.BANKING_PAUSE || entry.title !in BANKING_PAUSE_ONLY) &&
+        (BuildConfig.STORE == "github" || entry.title !in UPDATES_ONLY)
 }
 
 /** Which category chip shows [section], and its place in that category's list. */

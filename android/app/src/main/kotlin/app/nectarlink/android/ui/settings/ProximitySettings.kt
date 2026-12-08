@@ -263,7 +263,7 @@ private fun LevelRow(label: String, selected: Boolean, enabled: Boolean, onSelec
             color = if (enabled) {
                 MaterialTheme.colorScheme.onSurface
             } else {
-                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f)
             },
         )
     }
