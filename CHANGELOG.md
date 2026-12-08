@@ -8,6 +8,14 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Clear a chat, and let old chat notes go on their own.** **Clear chat** at the top of a chat
+  on the PC deletes its notes on this PC. Files you sent each other stay, and the other device
+  keeps its copy. **Delete chat notes after** in **Settings › Storage and privacy** deletes notes
+  older than a day, a week or 30 days, and it's off until you pick one. A shorter period asks
+  first and says how many notes go. Thanks to [@aihehye](https://github.com/aihehye), and to
+  [@jed84](https://github.com/jed84) for asking
+  ([#1235](https://github.com/thtbee/nectarlink/pull/1235),
+  [#1195](https://github.com/thtbee/nectarlink/issues/1195)).
 - **Keep Assist listed in Android's Accessibility settings.** While Assist is off, NectarLink hides
   it from Android so banking apps don't see it. If that gets in the way of turning it on, as on some
   Samsung phones, turn on **Keep Assist in Android's Accessibility list** in **Settings ›

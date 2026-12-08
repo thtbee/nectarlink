@@ -27,6 +27,12 @@ Item {
     readonly property int maxChars: 8192
     readonly property int typedChars: Array.from(input.text).length
     readonly property bool tooLong: typedChars > maxChars
+    // The title bar's Clear chat (#1195): only with notes to clear.
+    readonly property bool canClearChat: ChatModel.hasNotes
+    function askClearChat() {
+        clearChatSheet.open()
+        cancelClearChat.forceActiveFocus()
+    }
 
     // In front: a note that comes in needs no notification.
     readonly property bool inFront: active && Window.window !== null && Window.window.visible && Window.window.active
@@ -172,23 +178,9 @@ Item {
             onMoved: noteList.followLatest = false
             onSettled: noteList.noteEnd()
         }
-        Button {
-            id: clearChatButton
-            anchors.top: parent.top
-            anchors.topMargin: 8
-            anchors.right: parent.right
-            visible: ChatModel.hasNotes
-            variant: "text"
-            size: "sm"
-            text: qsTr("Clear chat")
-            onClicked: {
-                clearChatSheet.open()
-                cancelClearChat.forceActiveFocus()
-            }
-        }
         ListView {
             id: noteList
-            anchors.top: clearChatButton.visible ? clearChatButton.bottom : parent.top
+            anchors.top: parent.top
             anchors.bottom: transfersCard.visible ? transfersCard.top
                 : editBar.visible ? editBar.top : composer.top
             anchors.bottomMargin: 8
@@ -554,15 +546,11 @@ Item {
         }
     }
 
+    // Clearing the chat: its notes go from this PC only.
     Sheet {
         id: clearChatSheet
         cardWidth: 400
-        onOpenedChanged: if (!opened) {
-            if (clearChatButton.visible)
-                clearChatButton.forceActiveFocus()
-            else
-                input.forceActiveFocus()
-        }
+        onOpenedChanged: if (!opened) input.forceActiveFocus()
         Column {
             width: parent.width
             spacing: 18
@@ -577,7 +565,7 @@ Item {
                 role: "body"
                 muted: true
                 wrapMode: Text.WordWrap
-                text: qsTr("Deletes all notes in this chat from this PC. Shared files and the other device's history stay.")
+                text: qsTr("Deletes the notes on this PC. Files you sent each other stay, and %1 keeps its copy.").arg(page.name)
             }
             Row {
                 anchors.right: parent.right
@@ -592,7 +580,7 @@ Item {
                 }
                 Button {
                     id: confirmClearChat
-                    variant: "danger"
+                    iconPath: Icons.trash
                     text: qsTr("Clear chat")
                     onClicked: {
                         if (ChatModel.clearNotes()) {

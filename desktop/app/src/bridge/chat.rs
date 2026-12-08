@@ -61,6 +61,7 @@ pub mod qobject {
         /// Its app takes chat notes (as last heard).
         #[qproperty(bool, supported)]
         #[qproperty(i32, count)]
+        /// The chat has notes on this PC, to clear (files alone stay).
         #[qproperty(bool, has_notes)]
         /// Older items can be loaded.
         #[qproperty(bool, has_more)]
