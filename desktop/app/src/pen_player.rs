@@ -7,7 +7,9 @@
 //! network delivered it in ([`PenPlayout`]), by a thread of its own that wakes
 //! for each one. A pen the phone stopped telling about (the link dropped) is
 //! lifted, so it's never left pressed. The tablet lasts while the phone views
-//! the screen, and goes with it.
+//! the screen, and goes with it. A tablet bound to its thread keeps the
+//! thread too, between strokes, rather than a new device and thread for each
+//! time the pen comes near.
 
 use std::{
     io,
@@ -27,7 +29,10 @@ pub(crate) trait Tablet: Sized + Send {
     /// moment, and a stroke started before would be lost.
     const OPENS_AHEAD: bool;
     /// Whether the tablet is made, used and let go on one thread: it's let go
-    /// when the playing thread ends, and made again on the next.
+    /// when the playing thread ends, and made again on the next. The thread
+    /// then stays while the phone views the screen, idle between strokes, and
+    /// ends on [`release`] or after [`KEEP_BOUND_TABLET_FOR`] without a word
+    /// from the phone.
     const BOUND_TO_THREAD: bool = false;
 
     /// Makes a tablet for the screen the phone shows, as that screen is now.
@@ -78,6 +83,9 @@ struct Pen<T> {
     /// The phone stopped viewing: the playing thread lifts the pen and lets
     /// the tablet go, as the tablet is the thread's to use.
     release_asked: bool,
+    /// The pen has to be lifted now (Windows' secure desktop): the playing
+    /// thread does it, as the tablet is the thread's to use.
+    lift_asked: bool,
     /// When making the tablet last failed: it isn't tried again for
     /// [`RETRY_AFTER`], not for every sample.
     failed_at: Option<Instant>,
@@ -93,6 +101,7 @@ impl<T: Tablet> Pen<T> {
             playing: false,
             heard_from_phone: false,
             release_asked: false,
+            lift_asked: false,
             failed_at: None,
         }
     }
@@ -167,6 +176,18 @@ impl<T: Tablet> Pen<T> {
         true
     }
 
+    /// Lifts the pen now and drops what waits, rather than once the phone is
+    /// lost: by the thread if one plays, else there's no pen near to lift.
+    /// Returns whether the thread has to be woken.
+    fn lift_now(&mut self) -> bool {
+        self.playout.clear();
+        if !self.playing {
+            return false;
+        }
+        self.lift_asked = true;
+        true
+    }
+
     /// The playing thread ends, `step` having found nothing more to do.
     fn stop_playing(&mut self) {
         self.playing = false;
@@ -226,6 +247,9 @@ impl<T: Tablet> Pen<T> {
             self.lift();
             self.tablet = None;
         }
+        if std::mem::take(&mut self.lift_asked) {
+            self.take_away();
+        }
         if self.wants_tablet_ahead(now) {
             self.ensure_tablet(now);
         }
@@ -241,7 +265,19 @@ impl<T: Tablet> Pen<T> {
         }
         let refresh_at = self.tablet.as_ref().and_then(T::refresh_at);
         let lost_at = self.is_near().then_some(lost_at);
-        [self.playout.next_due(), lost_at, refresh_at].into_iter().flatten().min()
+        let due = [self.playout.next_due(), lost_at, refresh_at].into_iter().flatten().min();
+        due.or_else(|| self.keep_bound_tablet_until(now))
+    }
+
+    /// Until when the thread stays idle for a tablet bound to it, for the
+    /// pen's next stroke in this viewing session; `None` once the phone has
+    /// been silent for [`KEEP_BOUND_TABLET_FOR`], and the thread ends.
+    fn keep_bound_tablet_until(&self, now: Instant) -> Option<Instant> {
+        if !T::BOUND_TO_THREAD || self.tablet.is_none() {
+            return None;
+        }
+        let until = self.heard_at + KEEP_BOUND_TABLET_FOR;
+        (now < until).then_some(until)
     }
 }
 
@@ -296,6 +332,11 @@ const LATE_BY: Duration = Duration::from_millis(1);
 /// How long a tablet the system wouldn't make isn't asked for again.
 const RETRY_AFTER: Duration = Duration::from_secs(10);
 
+/// How long a tablet bound to its thread ([`Tablet::BOUND_TO_THREAD`]) and
+/// the thread stay without a word from the phone, though it still views the
+/// screen: a phone put down for this long gets a new one when it draws again.
+const KEEP_BOUND_TABLET_FOR: Duration = Duration::from_secs(60);
+
 static PEN: LazyLock<Mutex<Pen<PlatformTablet>>> = LazyLock::new(|| Mutex::new(Pen::new(Instant::now())));
 static ALARM: LazyLock<PlatformAlarm> = LazyLock::new(PlatformAlarm::new);
 
@@ -334,6 +375,16 @@ pub fn follow(samples: &[PenSample]) {
     ALARM.ring();
 }
 
+/// Lifts the pen and takes it out of range at once, dropping the samples
+/// waiting: the system won't take the pen for now (Windows' secure desktop),
+/// and it must not stay pressed until the phone counts as lost.
+pub fn take_away() {
+    let wake = pen().lift_now();
+    if wake {
+        ALARM.ring();
+    }
+}
+
 /// Lifts the pen, takes it out of range and lets the tablet go: the phone
 /// stopped viewing.
 pub fn release() {
@@ -343,7 +394,8 @@ pub fn release() {
     }
 }
 
-/// Shows each sample when it's due, until the pen is away and nothing waits.
+/// Shows each sample when it's due, until the pen is away and nothing waits
+/// (or, for a tablet bound to this thread, until the phone stops viewing).
 fn play() {
     crate::platform::pen::prime_thread();
     loop {
@@ -637,6 +689,73 @@ mod tests {
         play_out(&mut unbound, arrived);
         unbound.stop_playing();
         assert!(unbound.tablet.is_some(), "kept for the next stroke");
+    }
+
+    #[test]
+    fn a_tablet_bound_to_the_thread_stays_for_the_next_stroke() {
+        let arrived = Instant::now();
+        let mut pen = Pen::<FakeTablet<false, true>>::new(arrived);
+        assert!(pen.hear(&[sample(PenContact::Touch, 0), sample(PenContact::Away, 2_000)], arrived));
+        let mut now = arrived;
+        let idle_until = loop {
+            let wake_at = pen.step(now).expect("the stroke plays, then the thread waits");
+            if shown(&pen).last() == Some(&PenContact::Away) {
+                break wake_at;
+            }
+            now = wake_at;
+        };
+        assert_eq!(idle_until, arrived + KEEP_BOUND_TABLET_FOR, "waits for the next stroke");
+        assert!(pen.tablet.is_some(), "the same tablet, not one per stroke");
+
+        let next = now + Duration::from_secs(5);
+        assert!(!pen.hear(&[sample(PenContact::Hover, 5_002_000)], next), "no second thread");
+        while shown(&pen).len() < 3 {
+            now = pen.step(now.max(next)).expect("the next stroke plays");
+        }
+        assert_eq!(shown(&pen), &[PenContact::Touch, PenContact::Away, PenContact::Hover]);
+
+        // Silent for long enough, the thread ends and lets the tablet go.
+        let silent = next + KEEP_BOUND_TABLET_FOR;
+        assert_eq!(pen.step(silent), None);
+        pen.stop_playing();
+        assert!(pen.tablet.is_none());
+    }
+
+    #[test]
+    fn a_release_ends_an_idle_bound_thread() {
+        let arrived = Instant::now();
+        let mut pen = Pen::<FakeTablet<false, true>>::new(arrived);
+        pen.hear(&[sample(PenContact::Hover, 0), sample(PenContact::Away, 2_000)], arrived);
+        let mut now = arrived;
+        loop {
+            let wake_at = pen.step(now).expect("plays, then idles");
+            if shown(&pen).last() == Some(&PenContact::Away) {
+                break;
+            }
+            now = wake_at;
+        }
+        assert!(pen.tablet.is_some(), "idle, not ended");
+        assert!(pen.release(), "the idle thread is woken");
+        assert_eq!(pen.step(now), None, "and ends");
+        assert!(pen.tablet.is_none());
+    }
+
+    #[test]
+    fn a_pen_lifted_now_goes_away_before_it_would_be_lost() {
+        let arrived = Instant::now();
+        let mut pen = pushed::<FakeTablet>(&[PenContact::Touch, PenContact::Touch], arrived);
+        pen.playing = true;
+        let first_due = pen.playout.next_due().expect("waiting");
+        pen.step(first_due);
+        assert!(pen.tablet.as_ref().is_some_and(|tablet| tablet.is_touching()));
+
+        assert!(pen.lift_now(), "the playing thread lifts it");
+        assert!(pen.playout.is_empty(), "what waited is dropped");
+        assert_eq!(pen.step(first_due), None, "lifted at once, not after LOST_AFTER");
+        assert_eq!(shown(&pen), &[PenContact::Touch, PenContact::Away]);
+
+        let mut idle = Pen::<FakeTablet>::new(arrived);
+        assert!(!idle.lift_now(), "no thread, no pen near");
     }
 
     #[test]

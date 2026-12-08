@@ -565,9 +565,11 @@ mod imp {
             return;
         }
         // Not on Windows' secure desktop, which takes no input from this app
-        // (#1110): the pen is lifted once nothing comes, as for a lost link.
+        // (#1110): a pen down is lifted at once, so it isn't left pressed
+        // when the desktop comes back.
         #[cfg(windows)]
         if !platform::input::desktop_ready() {
+            crate::pen_player::take_away();
             return;
         }
         // A pen that only went away (the phone saying it has one) takes
