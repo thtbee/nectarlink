@@ -7,7 +7,8 @@
 //! playing. Each click can be set to something else in Settings, from the
 //! main icon's list (#914), which also has Previous, Next and Open the
 //! player's app. On Windows, resting the pointer on it opens Now playing
-//! beside it in place of the tooltip (#1067), as the main icon's hover can.
+//! beside it in place of the tooltip (#1067), as the main icon's hover can,
+//! unless its own hover setting is off (#1241).
 //! It goes away when nothing plays, unless the user keeps it.
 //!
 //! This file works out what the icon shows from the player the tray acts on
@@ -122,7 +123,8 @@ pub struct View {
     pub tooltip: String,
     /// Resting the pointer on the icon opens Now playing instead of showing
     /// the tooltip (Windows, #1067): only while there's a player, so with
-    /// nothing playing the tooltip says so.
+    /// nothing playing the tooltip says so, and only while the media icon's
+    /// hover setting is on (#1241).
     #[cfg_attr(not(windows), allow(dead_code))]
     pub hover: bool,
     pub glyph: Glyph,
@@ -130,8 +132,9 @@ pub struct View {
 }
 
 /// What the icon shows for `now` (the player, if any). `keep` keeps it in
-/// the tray when nothing plays.
-pub fn view(now: Option<&NowPlaying>, keep: bool) -> View {
+/// the tray when nothing plays; `hover` is the media icon's hover setting:
+/// resting the pointer on it opens Now playing (#1241).
+pub fn view(now: Option<&NowPlaying>, keep: bool, hover: bool) -> View {
     let Some(now) = now else {
         return View {
             visible: keep,
@@ -149,7 +152,7 @@ pub fn view(now: Option<&NowPlaying>, keep: bool) -> View {
     View {
         visible: true,
         tooltip: tooltip(now),
-        hover: true,
+        hover,
         glyph: if now.playing { Glyph::Playing } else { Glyph::Paused },
         menu: Menu {
             previous: Item { label: tr!("MediaTray", "Previous"), enabled: now.can_previous },
@@ -450,27 +453,27 @@ mod tests {
     #[test]
     fn the_tooltip_says_what_plays_and_where() {
         let now = NowPlaying::from_view(&player(phone(), true, ALL), Some("Pixel 9".into()));
-        assert_eq!(view(Some(&now), false).tooltip, "Clair de lune\nDebussy\nSpotify on Pixel 9");
+        assert_eq!(view(Some(&now), false, true).tooltip, "Clair de lune\nDebussy\nSpotify on Pixel 9");
 
         let pc =
             NowPlaying::from_view(&player(crate::media::LOCAL_DEVICE, true, ALL), Some("ignored".into()));
         assert_eq!(pc.source, Source::Pc);
-        assert_eq!(view(Some(&pc), false).tooltip, "Clair de lune\nDebussy\nSpotify on this PC");
+        assert_eq!(view(Some(&pc), false, true).tooltip, "Clair de lune\nDebussy\nSpotify on this PC");
 
         let unnamed = NowPlaying::from_view(&player(phone(), true, ALL), Some("  ".into()));
         assert_eq!(unnamed.source, Source::Phone(None));
-        assert!(view(Some(&unnamed), false).tooltip.ends_with("Spotify on your phone"));
+        assert!(view(Some(&unnamed), false, true).tooltip.ends_with("Spotify on your phone"));
     }
 
     #[test]
     fn a_paused_player_says_so_and_shows_play() {
         let now = NowPlaying::from_view(&player(phone(), false, ALL), Some("Pixel 9".into()));
-        let v = view(Some(&now), false);
+        let v = view(Some(&now), false, true);
         assert!(v.tooltip.ends_with("Spotify on Pixel 9 · Paused"), "{}", v.tooltip);
         assert_eq!(v.glyph, Glyph::Paused);
         assert_eq!(v.menu.play_pause.label, "Play");
         let playing = NowPlaying { playing: true, ..now };
-        let v = view(Some(&playing), false);
+        let v = view(Some(&playing), false, true);
         assert_eq!(v.glyph, Glyph::Playing);
         assert_eq!(v.menu.play_pause.label, "Pause");
     }
@@ -481,7 +484,7 @@ mod tests {
         p.player.title = Some("   ".into());
         let now = NowPlaying::from_view(&p, Some("Pixel 9".into()));
         assert_eq!(now.title, None);
-        assert_eq!(view(Some(&now), false).tooltip, "Spotify on Pixel 9");
+        assert_eq!(view(Some(&now), false, true).tooltip, "Spotify on Pixel 9");
     }
 
     #[test]
@@ -489,20 +492,20 @@ mod tests {
         let mut p = player(phone(), true, ALL);
         p.player.artist = p.player.title.clone();
         let now = NowPlaying::from_view(&p, Some("Pixel 9".into()));
-        assert_eq!(view(Some(&now), false).tooltip, "Clair de lune\nSpotify on Pixel 9");
+        assert_eq!(view(Some(&now), false, true).tooltip, "Clair de lune\nSpotify on Pixel 9");
 
         let long = "A".repeat(200);
         p.player.title = Some(long.clone());
         p.player.artist = Some("B".repeat(200));
         let now = NowPlaying::from_view(&p, Some(long));
-        let tip = view(Some(&now), false).tooltip;
+        let tip = view(Some(&now), false, true).tooltip;
         // Windows shows 127 characters of a tray tooltip; the last line must survive.
         assert!(tip.chars().count() <= 127, "{} chars", tip.chars().count());
         assert!(tip.ends_with("…"), "{tip}");
         assert_eq!(tip.lines().count(), 3);
         // Paused too.
         let paused = NowPlaying { playing: false, ..now };
-        let tip = view(Some(&paused), false).tooltip;
+        let tip = view(Some(&paused), false, true).tooltip;
         assert!(tip.chars().count() <= 127, "{} chars", tip.chars().count());
         assert!(tip.ends_with("Paused"), "{tip}");
     }
@@ -510,7 +513,7 @@ mod tests {
     #[test]
     fn the_menu_offers_only_what_the_player_can_do() {
         let now = NowPlaying::from_view(&player(phone(), true, &["pause", "next"]), None);
-        let m = view(Some(&now), false).menu;
+        let m = view(Some(&now), false, true).menu;
         assert!(!m.previous.enabled);
         assert!(m.play_pause.enabled);
         assert!(m.next.enabled);
@@ -519,14 +522,14 @@ mod tests {
 
         // Paused, and it can't play: Play is greyed.
         let stuck = NowPlaying::from_view(&player(phone(), false, &["pause"]), None);
-        assert!(!view(Some(&stuck), false).menu.play_pause.enabled);
+        assert!(!view(Some(&stuck), false, true).menu.play_pause.enabled);
     }
 
     #[test]
     fn nothing_playing_hides_the_icon_unless_kept() {
-        let hidden = view(None, false);
+        let hidden = view(None, false, true);
         assert!(!hidden.visible);
-        let kept = view(None, true);
+        let kept = view(None, true, true);
         assert!(kept.visible);
         assert_eq!(kept.tooltip, "Nothing playing");
         assert_eq!(kept.glyph, Glyph::Idle);
@@ -534,20 +537,35 @@ mod tests {
         assert!(kept.menu.open.enabled, "Now playing opens even with nothing in it");
 
         let now = NowPlaying::from_view(&player(phone(), false, ALL), None);
-        assert!(view(Some(&now), false).visible, "a paused player still shows");
+        assert!(view(Some(&now), false, true).visible, "a paused player still shows");
     }
 
     #[test]
     fn hovering_opens_now_playing_only_with_a_player() {
         // Something to show: the pointer on the icon opens Now playing.
         let playing = NowPlaying::from_view(&player(phone(), true, ALL), Some("Pixel 9".into()));
-        assert!(view(Some(&playing), false).hover);
+        assert!(view(Some(&playing), false, true).hover);
         let paused = NowPlaying { playing: false, ..playing };
-        assert!(view(Some(&paused), true).hover, "a paused player opens it too");
+        assert!(view(Some(&paused), true, true).hover, "a paused player opens it too");
         // Nothing playing, the icon kept: the tooltip says so instead.
-        let idle = view(None, true);
+        let idle = view(None, true, true);
         assert!(!idle.hover);
         assert_eq!(idle.tooltip, "Nothing playing");
+    }
+
+    #[test]
+    fn hover_set_to_off_keeps_the_tooltip() {
+        // #1241: with the media icon's hover off, resting the pointer shows
+        // the tooltip, and the icon is otherwise the same.
+        let playing = NowPlaying::from_view(&player(phone(), true, ALL), Some("Pixel 9".into()));
+        let on = view(Some(&playing), false, true);
+        let off = view(Some(&playing), false, false);
+        assert!(on.hover);
+        assert!(!off.hover);
+        assert_eq!(off, View { hover: false, ..on });
+        let paused = NowPlaying { playing: false, ..playing };
+        assert!(!view(Some(&paused), true, false).hover);
+        assert!(!view(None, true, false).hover, "nothing playing never opens it");
     }
 
     #[test]

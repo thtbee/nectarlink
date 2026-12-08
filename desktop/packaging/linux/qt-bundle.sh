@@ -5,6 +5,7 @@
 #
 #   qt-bundle.sh QMAKE LIB_DIR PLUGIN_DIR QML_DIR
 #   qt-bundle.sh --qml-modules     prints the QML modules it copies
+#   qt-bundle.sh --plugin-files    prints the single plugins it copies
 #
 # The lists are what the app's QML imports (desktop/app/qml), what those
 # modules import in turn, and the plugins Qt loads at run time. Left out:
@@ -53,6 +54,19 @@ QT_PLUGIN_DIRS=(
     iconengines
 )
 
+# Single plugins, which this Qt must have: typing through an input method.
+# IBus's carries Chinese, Japanese, Korean and other input methods to the
+# app; compose does dead keys and the Compose key without one. Fcitx 5's own
+# Qt plugin comes with the distribution, built for its Qt, and can't load
+# into this private copy; but Fcitx 5 also answers IBus's D-Bus protocol, so
+# IBus's plugin covers both (the launchers ask for it when QT_IM_MODULE names
+# Fcitx). Anything else in Qt's folder (the virtual keyboard's, when it's
+# installed) isn't bundled.
+QT_PLUGIN_FILES=(
+    platforminputcontexts/libibusplatforminputcontextplugin.so
+    platforminputcontexts/libcomposeplatforminputcontextplugin.so
+)
+
 # QML modules: the app's imports (QtQuick, Window, Shapes, Effects, Layouts,
 # Dialogs, QtQml.Models), what they import, and what QtQuick.Dialogs' own
 # dialog loads (Controls with Fusion and Basic, Templates, the folder model).
@@ -82,6 +96,10 @@ ICU_MAJOR=73
 
 if [[ "${1:-}" == "--qml-modules" ]]; then
     printf '%s\n' "${QT_QML_MODULES[@]}"
+    exit 0
+fi
+if [[ "${1:-}" == "--plugin-files" ]]; then
+    printf '%s\n' "${QT_PLUGIN_FILES[@]}"
     exit 0
 fi
 
@@ -119,6 +137,15 @@ for plug_dir in "${QT_PLUGIN_DIRS[@]}"; do
     if [[ -d "${qt_plugins}/${plug_dir}" ]]; then
         cp -a "${qt_plugins}/${plug_dir}" "${PLUGIN_DEST}/"
     fi
+done
+echo "Qt's input method plugins:" "${qt_plugins}"/platforminputcontexts/*
+for plugin in "${QT_PLUGIN_FILES[@]}"; do
+    if [[ ! -f "${qt_plugins}/${plugin}" ]]; then
+        echo "error: Qt has no ${plugin} (${qt_plugins}/${plugin})" >&2
+        exit 1
+    fi
+    mkdir -p "${PLUGIN_DEST}/$(dirname "${plugin}")"
+    cp -a "${qt_plugins}/${plugin}" "${PLUGIN_DEST}/${plugin}"
 done
 
 # copy_qml_module <module path>: the module's own files, without the ones

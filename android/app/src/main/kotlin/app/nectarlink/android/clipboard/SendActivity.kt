@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.clipboard
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -465,6 +466,38 @@ class SendActivity : ComponentActivity() {
                 PhoneClipboard.Read.Private -> done(context.getString(R.string.clip_private))
                 PhoneClipboard.Read.Empty -> done(context.getString(R.string.clip_empty))
             }
+        }
+
+        /**
+         * What was dropped onto the app (#1237) as a share to this screen, so it
+         * takes the share sheet's path: the same PC choice, the same question
+         * before text or a link goes, and the same checks on the files. Files
+         * carry their read grant from the drop; [pcId] sends to that device.
+         */
+        internal fun dropIntent(context: Context, plan: ShareDrops.Plan<Uri>, pcId: String?): Intent {
+            val intent = Intent(context, SendActivity::class.java)
+            when (plan) {
+                is ShareDrops.Plan.Files -> {
+                    val uris = plan.uris
+                    if (uris.size == 1) {
+                        intent.setAction(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
+                    } else {
+                        intent.setAction(Intent.ACTION_SEND_MULTIPLE)
+                            .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+                    }
+                    intent.type = "*/*"
+                    intent.clipData = ClipData.newRawUri(null, uris[0]).apply {
+                        uris.drop(1).forEach { addItem(ClipData.Item(it)) }
+                    }
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                is ShareDrops.Plan.Text -> {
+                    intent.setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, plan.text)
+                    plan.html?.let { intent.putExtra(Intent.EXTRA_HTML_TEXT, it) }
+                }
+            }
+            if (!pcId.isNullOrEmpty()) intent.putExtra(EXTRA_PC_ID, pcId)
+            return intent
         }
 
         fun sendClipboardIntent(context: Context, pcId: String? = null): Intent =

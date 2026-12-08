@@ -77,6 +77,9 @@
     <string name="notifications_restricted">Switch greyed out? Open App info, tap ⋮, choose “Allow restricted settings”, then try again.</string>
     <string name="action_allow">Allow</string>
     <string name="clip_share_label">Send with NectarLink</string>
+    <string name="process_text_send">Send to PC</string>
+    <string name="drop_send_to">Drop to send to %1$s</string>
+    <string name="drop_send">Drop to send</string>
     <string name="channel_transfers">File transfers</string>
     <string name="channel_received">Received files</string>
     <string name="channel_pc_media">Media on your PC</string>
@@ -2013,6 +2016,10 @@
     <string name="home_ghost_now_playing">Shows when something plays</string>
     <string name="home_ghost_localsend">Shows when LocalSend is on</string>
     <string name="home_ghost_clipboard">Shows when Clipboard history is on</string>
+    <string name="home_card_send_queue">Waiting to send</string>
+    <string name="home_ghost_send_queue">Shows while something waits to send</string>
+    <string name="home_ghost_transfers">Shows while files are on their way</string>
+    <string name="home_more_rows">+%1$d more</string>
     <string name="home_now_playing_idle">Nothing playing right now.</string>
     <string name="home_when_connected">When connected</string>
     <string name="home_empty_title">Nothing on Home for %1$s</string>

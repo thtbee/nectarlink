@@ -72,6 +72,9 @@
     <string name="notifications_restricted">Schalter ausgegraut? Öffne „App-Info“, tippe auf ⋮, wähle „Eingeschränkte Einstellungen zulassen“ und versuche es erneut.</string>
     <string name="action_allow">Erlauben</string>
     <string name="clip_share_label">Mit NectarLink senden</string>
+    <string name="process_text_send">An PC senden</string>
+    <string name="drop_send_to">Zum Senden an %1$s hier ablegen</string>
+    <string name="drop_send">Zum Senden hier ablegen</string>
     <string name="channel_transfers">Dateiübertragungen</string>
     <string name="channel_received">Empfangene Dateien</string>
     <string name="channel_pc_media">Medien auf deinem PC</string>
@@ -2011,6 +2014,10 @@
     <string name="home_ghost_now_playing">Wird gezeigt, wenn etwas läuft</string>
     <string name="home_ghost_localsend">Wird gezeigt, wenn LocalSend an ist</string>
     <string name="home_ghost_clipboard">Wird gezeigt, wenn der Zwischenablage-Verlauf an ist</string>
+    <string name="home_card_send_queue">Sendewarteschlange</string>
+    <string name="home_ghost_send_queue">Wird gezeigt, solange etwas auf das Senden wartet</string>
+    <string name="home_ghost_transfers">Wird gezeigt, solange Dateien unterwegs sind</string>
+    <string name="home_more_rows">+%1$d weitere</string>
     <string name="home_now_playing_idle">Gerade läuft nichts.</string>
     <string name="home_when_connected">Wenn verbunden</string>
     <string name="home_empty_title">Nichts auf der Startseite für %1$s</string>

@@ -72,6 +72,9 @@
     <string name="notifications_restricted">¿El interruptor aparece atenuado? Abre Información de la aplicación, toca ⋮, selecciona “Permitir ajustes restringidos” y vuelve a intentarlo.</string>
     <string name="action_allow">Permitir</string>
     <string name="clip_share_label">Enviar con NectarLink</string>
+    <string name="process_text_send">Enviar al PC</string>
+    <string name="drop_send_to">Suelta para enviar a %1$s</string>
+    <string name="drop_send">Suelta para enviar</string>
     <string name="channel_transfers">Transferencias de archivos</string>
     <string name="channel_received">Archivos recibidos</string>
     <string name="channel_pc_media">Contenido multimedia de tu PC</string>
@@ -2021,6 +2024,10 @@
     <string name="home_ghost_now_playing">Se muestra cuando algo se reproduce</string>
     <string name="home_ghost_localsend">Se muestra cuando LocalSend está activado</string>
     <string name="home_ghost_clipboard">Se muestra cuando el historial del portapapeles está activado</string>
+    <string name="home_card_send_queue">Pendiente de envío</string>
+    <string name="home_ghost_send_queue">Se muestra mientras algo espera para enviarse</string>
+    <string name="home_ghost_transfers">Se muestra mientras se transfieren archivos</string>
+    <string name="home_more_rows">+%1$d más</string>
     <string name="home_now_playing_idle">No se reproduce nada ahora.</string>
     <string name="home_when_connected">Al conectarse</string>
     <string name="home_empty_title">Nada en Inicio para %1$s</string>

@@ -72,6 +72,9 @@
     <string name="notifications_restricted">Przełącznik jest nieaktywny? Otwórz Informacje o aplikacji, dotknij ⋮, wybierz „Zezwól na ustawienia z ograniczonym dostępem” i spróbuj ponownie.</string>
     <string name="action_allow">Zezwól</string>
     <string name="clip_share_label">Wyślij przez NectarLink</string>
+    <string name="process_text_send">Wyślij na komputer</string>
+    <string name="drop_send_to">Upuść, aby wysłać do: %1$s</string>
+    <string name="drop_send">Upuść, aby wysłać</string>
     <string name="channel_transfers">Przesyłanie plików</string>
     <string name="channel_received">Odebrane pliki</string>
     <string name="channel_pc_media">Multimedia na komputerze</string>
@@ -2025,6 +2028,10 @@
     <string name="home_ghost_now_playing">Pojawia się podczas odtwarzania</string>
     <string name="home_ghost_localsend">Pojawia się, gdy LocalSend jest włączone</string>
     <string name="home_ghost_clipboard">Pojawia się, gdy historia schowka jest włączona</string>
+    <string name="home_card_send_queue">Oczekujące na wysłanie</string>
+    <string name="home_ghost_send_queue">Pojawia się, gdy coś czeka na wysłanie</string>
+    <string name="home_ghost_transfers">Pojawia się, gdy pliki są przesyłane</string>
+    <string name="home_more_rows">+%1$d więcej</string>
     <string name="home_now_playing_idle">Teraz nic nie jest odtwarzane.</string>
     <string name="home_when_connected">Po połączeniu</string>
     <string name="home_empty_title">Brak kart na Ekranie głównym dla %1$s</string>

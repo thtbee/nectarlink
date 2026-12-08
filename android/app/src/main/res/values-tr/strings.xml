@@ -72,6 +72,9 @@
     <string name="notifications_restricted">Anahtar gri mi görünüyor? Uygulama bilgileri\'ni açın, ⋮ simgesine dokunun, “Kısıtlanmış ayarlara izin ver”i seçin ve tekrar deneyin.</string>
     <string name="action_allow">İzin ver</string>
     <string name="clip_share_label">NectarLink ile gönder</string>
+    <string name="process_text_send">Bilgisayara gönder</string>
+    <string name="drop_send_to">%1$s cihazına göndermek için bırakın</string>
+    <string name="drop_send">Göndermek için bırakın</string>
     <string name="channel_transfers">Dosya aktarımları</string>
     <string name="channel_received">Alınan dosyalar</string>
     <string name="channel_pc_media">Bilgisayarınızdaki medya</string>
@@ -2010,6 +2013,10 @@
     <string name="home_ghost_now_playing">Bir şey çalarken görünür</string>
     <string name="home_ghost_localsend">LocalSend açıkken görünür</string>
     <string name="home_ghost_clipboard">Pano geçmişi açıkken görünür</string>
+    <string name="home_card_send_queue">Gönderilmeyi bekliyor</string>
+    <string name="home_ghost_send_queue">Gönderilmeyi bekleyen bir şey olduğunda görünür</string>
+    <string name="home_ghost_transfers">Dosyalar aktarılırken görünür</string>
+    <string name="home_more_rows">+%1$d daha</string>
     <string name="home_now_playing_idle">Şu anda hiçbir şey çalmıyor.</string>
     <string name="home_when_connected">Bağlandığında</string>
     <string name="home_empty_title">%1$s için Ana ekranda kart yok</string>

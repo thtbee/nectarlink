@@ -70,6 +70,9 @@
     <string name="notifications_restricted">هل المفتاح رمادي وغير نشط؟ افتح معلومات التطبيق، وانقر على ⋮، واختر \"السماح بالإعدادات المقيدة\"، ثم حاول مرة أخرى.</string>
     <string name="action_allow">السماح</string>
     <string name="clip_share_label">إرسال عبر NectarLink</string>
+    <string name="process_text_send">إرسال إلى الكمبيوتر</string>
+    <string name="drop_send_to">أفلِت للإرسال إلى %1$s</string>
+    <string name="drop_send">أفلِت للإرسال</string>
     <string name="channel_transfers">نقل الملفات</string>
     <string name="channel_received">الملفات المستلمة</string>
     <string name="channel_pc_media">الوسائط على جهاز الكمبيوتر الخاص بك</string>
@@ -1838,6 +1841,10 @@
     <string name="home_ghost_now_playing">يظهر عند تشغيل شيء ما</string>
     <string name="home_ghost_localsend">يظهر عندما يكون LocalSend قيد التشغيل</string>
     <string name="home_ghost_clipboard">يظهر عندما يكون سجل الحافظة قيد التشغيل</string>
+    <string name="home_card_send_queue">في انتظار الإرسال</string>
+    <string name="home_ghost_send_queue">يظهر عندما ينتظر شيء ما الإرسال</string>
+    <string name="home_ghost_transfers">يظهر أثناء نقل الملفات</string>
+    <string name="home_more_rows">+%1$d أخرى</string>
     <string name="home_now_playing_idle">لا يوجد شيء قيد التشغيل الآن.</string>
     <string name="home_when_connected">عند الاتصال</string>
     <string name="home_empty_title">لا شيء على الصفحة الرئيسية لـ %1$s</string>

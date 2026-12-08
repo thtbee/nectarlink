@@ -19,6 +19,8 @@ internal fun homeCardTitleRes(cardId: String): Int = when (cardId) {
     HomeCardIds.LOCAL_SEND -> R.string.localsend_card_title
     HomeCardIds.CLIPBOARD -> R.string.clipboard_history_title
     HomeCardIds.TIMELINE -> R.string.timeline_title
+    HomeCardIds.SEND_QUEUE -> R.string.home_card_send_queue
+    HomeCardIds.TRANSFERS -> R.string.transfers_title
     else -> R.string.home_card_pc
 }
 
@@ -105,5 +107,7 @@ internal fun homeCardIcon(cardId: String): Int = when (cardId) {
     HomeCardIds.LOCAL_SEND -> NectarIcons.Wifi
     HomeCardIds.CLIPBOARD -> NectarIcons.Clipboard
     HomeCardIds.TIMELINE -> NectarIcons.History
+    HomeCardIds.SEND_QUEUE -> NectarIcons.Schedule
+    HomeCardIds.TRANSFERS -> NectarIcons.Send
     else -> NectarIcons.Dashboard
 }

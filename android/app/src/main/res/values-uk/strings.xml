@@ -71,6 +71,9 @@
     <string name="notifications_restricted">Перемикач неактивний? Відкрийте «Про застосунок», натисніть ⋮, виберіть «Дозволити обмежені налаштування» й спробуйте ще раз.</string>
     <string name="action_allow">Дозволити</string>
     <string name="clip_share_label">Надіслати через NectarLink</string>
+    <string name="process_text_send">Надіслати на ПК</string>
+    <string name="drop_send_to">Відпустіть, щоб надіслати на %1$s</string>
+    <string name="drop_send">Відпустіть, щоб надіслати</string>
     <string name="channel_transfers">Передача файлів</string>
     <string name="channel_received">Отримані файли</string>
     <string name="channel_pc_media">Медіа на ПК</string>
@@ -2026,6 +2029,10 @@
     <string name="home_ghost_now_playing">Показується під час відтворення</string>
     <string name="home_ghost_localsend">Показується, коли увімкнено LocalSend</string>
     <string name="home_ghost_clipboard">Показується, коли увімкнено історію буфера обміну</string>
+    <string name="home_card_send_queue">Очікує надсилання</string>
+    <string name="home_ghost_send_queue">Показується, коли щось очікує надсилання</string>
+    <string name="home_ghost_transfers">Показується, поки передаються файли</string>
+    <string name="home_more_rows">ще %1$d</string>
     <string name="home_now_playing_idle">Зараз нічого не відтворюється.</string>
     <string name="home_when_connected">Після підключення</string>
     <string name="home_empty_title">На головній для %1$s поки порожньо</string>

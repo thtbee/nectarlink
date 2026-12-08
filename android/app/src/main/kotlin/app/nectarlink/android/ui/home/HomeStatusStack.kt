@@ -337,6 +337,11 @@ internal fun LazyListScope.homeStatusStack(
  */
 internal fun LazyListScope.homeSetupStack(
     state: CoreState,
+    /**
+     * The send queue and transfers are cards of Home's own (a PC's Home), which move and
+     * resize like the others: they're left out here. Without a device they show here.
+     */
+    liveCardsOnHome: Boolean = false,
     /** Whether paired PCs may get the installed apps list (asked first in the Google Play build). */
     appsShared: Boolean = true,
     /** What the user had listed on the setup card when they hid it ([HomeSetupPrompt]). */
@@ -427,7 +432,7 @@ internal fun LazyListScope.homeSetupStack(
         }
     }
     // Clips float above the dock instead ([PendingClipNoticeHost], #1197).
-    if (state.sendQueue.any { !it.kind.isClipboard() }) {
+    if (!liveCardsOnHome && sendQueueCardItems(state.sendQueue).isNotEmpty()) {
         item(key = "send_queue", contentType = "send_queue") {
             Box(
                 modifier = Modifier.guideHighlightRing(
@@ -464,7 +469,7 @@ internal fun LazyListScope.homeSetupStack(
             }
         }
     }
-    if (state.transfers.isNotEmpty()) {
+    if (!liveCardsOnHome && state.transfers.isNotEmpty()) {
         item(key = "transfers_card", contentType = "transfers") {
             TransfersCard(
                 state = state,

@@ -19,6 +19,9 @@ FocusScope {
     property string title: controller ? controller.title(cardId) : ""
     // The phone card: the hero colors.
     property bool hero: false
+    // The content has a header of its own (the call, the webcam): the
+    // card's title shows only while arranging.
+    property bool ownHeader: false
     // Whether the card can show at all right now (LocalSend: someone near).
     property bool available: true
     // Nothing to show right now (Now playing: nothing plays). With "Hide when
@@ -260,7 +263,7 @@ FocusScope {
             width: parent.width
             // The device card shows the phone itself: its name in a header above
             // would say it twice and leave a strip of space. Arranging names it.
-            visible: !frame.hero || frame.editing
+            visible: !(frame.hero || frame.ownHeader) || frame.editing
             // The card's own buttons drop to a line under the title when they
             // don't fit beside it (a narrow window, a long language, Graphite's
             // capitals), instead of running over the title and off the card.
@@ -297,6 +300,21 @@ FocusScope {
                     id: newPill
                     anchors.verticalCenter: parent.verticalCenter
                     visible: frame.fresh
+                }
+                // A card with nothing to show, while arranging: what it's for,
+                // on the title's line, so it takes one line and not three.
+                Txt {
+                    id: restingLine
+                    objectName: "cardRestingNote"
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: frame.editing && frame.resting && text.length > 0
+                    width: Math.max(0, Math.min(implicitWidth, titleRow.room - cardTitle.width - titleRow.spacing
+                                                - (newPill.visible ? newPill.width + titleRow.spacing : 0)))
+                    role: "caption"
+                    weight: 600
+                    color: Theme.primary
+                    elide: Text.ElideRight
+                    text: frame.restingNote
                 }
             }
             Row {
@@ -340,12 +358,16 @@ FocusScope {
             }
         }
 
-        // Edit mode: the card's sizes and Hide.
+        // Edit mode: the card's sizes and Hide (none for a card with one size
+        // that can't be hidden, such as the call).
         Item {
             id: editRow
             width: parent.width
             height: visible ? Math.max(sizes.height, hideButton.height) : 0
-            visible: frame.editing
+            // Not on a card with nothing to show: its sizes are in its menu,
+            // and it stays one line while arranging.
+            visible: frame.editing && !frame.resting
+                     && ((frame.spec.sizes !== undefined && frame.spec.sizes.length > 1) || frame.spec.hideable === true)
             Row {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
@@ -377,16 +399,6 @@ FocusScope {
                 Accessible.name: qsTr("Hide %1").arg(frame.title)
                 onClicked: frame.controller.hide(frame.cardId)
             }
-        }
-
-        Txt {
-            width: parent.width
-            visible: frame.editing && frame.resting && text.length > 0
-            role: "caption"
-            weight: 600
-            color: Theme.primary
-            wrapMode: Text.WordWrap
-            text: frame.restingNote
         }
 
         Item {

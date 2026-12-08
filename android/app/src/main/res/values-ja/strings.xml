@@ -72,6 +72,9 @@
     <string name="notifications_restricted">スイッチがグレーアウトしていますか？アプリ情報を開き、⋮をタップして「制限付き設定を許可」を選択し、再度お試しください。</string>
     <string name="action_allow">許可</string>
     <string name="clip_share_label">NectarLink で送信</string>
+    <string name="process_text_send">PCに送信</string>
+    <string name="drop_send_to">ドロップして%1$sに送信</string>
+    <string name="drop_send">ドロップして送信</string>
     <string name="channel_transfers">ファイル転送</string>
     <string name="channel_received">受信済みファイル</string>
     <string name="channel_pc_media">PCでのメディア</string>
@@ -2001,6 +2004,10 @@
     <string name="home_ghost_now_playing">再生中に表示されます</string>
     <string name="home_ghost_localsend">LocalSend がオンのときに表示されます</string>
     <string name="home_ghost_clipboard">クリップボード履歴がオンのときに表示されます</string>
+    <string name="home_card_send_queue">送信待ち</string>
+    <string name="home_ghost_send_queue">送信待ちのものがあるときに表示されます</string>
+    <string name="home_ghost_transfers">ファイルを転送しているときに表示されます</string>
+    <string name="home_more_rows">他 %1$d 件</string>
     <string name="home_now_playing_idle">現在再生中のメディアはありません。</string>
     <string name="home_when_connected">接続時に表示</string>
     <string name="home_empty_title">%1$s のホームにカードがありません</string>

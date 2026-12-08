@@ -72,6 +72,9 @@
     <string name="notifications_restricted">A opção está desativada? Abra Informações do app, toque em ⋮, escolha “Permitir configurações restritas” e tente de novo.</string>
     <string name="action_allow">Permitir</string>
     <string name="clip_share_label">Enviar com o NectarLink</string>
+    <string name="process_text_send">Enviar para o PC</string>
+    <string name="drop_send_to">Solte para enviar para %1$s</string>
+    <string name="drop_send">Solte para enviar</string>
     <string name="channel_transfers">Transferências de arquivos</string>
     <string name="channel_received">Arquivos recebidos</string>
     <string name="channel_pc_media">Mídia no seu PC</string>
@@ -2011,6 +2014,10 @@
     <string name="home_ghost_now_playing">Aparece quando algo estiver tocando</string>
     <string name="home_ghost_localsend">Aparece quando o LocalSend está ativado</string>
     <string name="home_ghost_clipboard">Aparece quando o histórico da área de transferência está ativado</string>
+    <string name="home_card_send_queue">Aguardando para enviar</string>
+    <string name="home_ghost_send_queue">Aparece quando algo está aguardando para enviar</string>
+    <string name="home_ghost_transfers">Aparece enquanto arquivos estão sendo transferidos</string>
+    <string name="home_more_rows">+%1$d mais</string>
     <string name="home_now_playing_idle">Nada tocando no momento.</string>
     <string name="home_when_connected">Quando conectado</string>
     <string name="home_empty_title">Nada no Início para %1$s</string>

@@ -27,6 +27,7 @@ pub const NEW: &[(&str, &str)] = &[
     ("media-tray", "general"),
     ("tray-clicks", "general"),
     ("media-tray-clicks", "general"),
+    ("media-tray-hover", "general"),
     ("call-media", "calls"),
     ("island-edge", "general"),
     ("play-one-at-a-time", "sound"),

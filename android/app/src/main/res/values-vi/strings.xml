@@ -69,6 +69,9 @@
 <string name="notifications_restricted">Công tắc bị mờ? Mở Thông tin ứng dụng, chạm ⋮, chọn “Cho phép cài đặt bị hạn chế”, rồi thử lại.</string>
 <string name="action_allow">Cho phép</string>
 <string name="clip_share_label">Gửi bằng NectarLink</string>
+<string name="process_text_send">Gửi tới PC</string>
+<string name="drop_send_to">Thả để gửi tới %1$s</string>
+<string name="drop_send">Thả để gửi</string>
 <string name="channel_transfers">Chuyển tệp</string>
 <string name="channel_received">Tệp đã nhận</string>
 <string name="channel_pc_media">Phương tiện trên PC của bạn</string>
@@ -1936,6 +1939,10 @@
     <string name="home_ghost_now_playing">Hiện khi có nội dung đang phát</string>
     <string name="home_ghost_localsend">Hiện khi LocalSend đang bật</string>
     <string name="home_ghost_clipboard">Hiện khi lịch sử bảng nhớ tạm đang bật</string>
+    <string name="home_card_send_queue">Đang chờ gửi</string>
+    <string name="home_ghost_send_queue">Hiện khi có nội dung đang chờ gửi</string>
+    <string name="home_ghost_transfers">Hiện khi đang chuyển tệp</string>
+    <string name="home_more_rows">+%1$d mục khác</string>
     <string name="home_now_playing_idle">Hiện không có gì đang phát.</string>
     <string name="home_when_connected">Khi đã kết nối</string>
     <string name="home_empty_title">Chưa có thẻ trên Trang chủ cho %1$s</string>

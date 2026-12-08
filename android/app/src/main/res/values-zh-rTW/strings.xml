@@ -66,6 +66,9 @@
     <string name="notifications_restricted">開關是灰色的？開啟應用程式資訊，輕觸 ⋮，選擇「允許受限設定」，然後重試。</string>
     <string name="action_allow">允許</string>
     <string name="clip_share_label">用 NectarLink 傳送</string>
+    <string name="process_text_send">傳送到電腦</string>
+    <string name="drop_send_to">放開即可傳送到 %1$s</string>
+    <string name="drop_send">放開即可傳送</string>
     <string name="channel_transfers">檔案傳輸</string>
     <string name="channel_received">已接收檔案</string>
     <string name="channel_pc_media">電腦上的媒體</string>
@@ -1869,6 +1872,10 @@
     <string name="home_ghost_now_playing">有內容播放時顯示</string>
     <string name="home_ghost_localsend">開啟 LocalSend 時顯示</string>
     <string name="home_ghost_clipboard">開啟剪貼簿歷史紀錄時顯示</string>
+    <string name="home_card_send_queue">等待傳送</string>
+    <string name="home_ghost_send_queue">有內容等待傳送時顯示</string>
+    <string name="home_ghost_transfers">傳輸檔案時顯示</string>
+    <string name="home_more_rows">還有 %1$d 項</string>
     <string name="home_now_playing_idle">目前沒有正在播放的內容。</string>
     <string name="home_when_connected">連線後可用</string>
     <string name="home_empty_title">%1$s 的首頁還沒有卡片</string>

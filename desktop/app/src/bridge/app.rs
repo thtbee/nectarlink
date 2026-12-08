@@ -1472,8 +1472,8 @@ impl cxx_qt::Initialize for qobject::AppController {
     }
 }
 
-/// The media tray icon was turned on or off, or set to stay when nothing
-/// plays (#911). Any thread.
+/// The media tray icon was turned on or off, set to stay when nothing plays
+/// (#911), or its hover setting changed (#1241). Any thread.
 pub fn media_tray_settings_changed() {
     #[cfg(any(windows, target_os = "linux"))]
     {
@@ -1485,9 +1485,9 @@ pub fn media_tray_settings_changed() {
 
 /// A click, menu pick or hover on the media tray icon (#911). Clicks and
 /// menu picks act on the player the tray acts on now, which the icon shows;
-/// resting the pointer on it opens Now playing beside it (#1067). A click set
-/// to something else (#1100) does what it does on the main icon, or opens
-/// the player's app.
+/// resting the pointer on it opens Now playing beside it (#1067) while its
+/// hover setting is on (#1241). A click set to something else (#1100) does
+/// what it does on the main icon, or opens the player's app.
 #[cfg(any(windows, target_os = "linux"))]
 fn on_media_tray_event(qt: &CxxQtThread<qobject::AppController>, event: crate::media_tray::Event) {
     use crate::{
@@ -2341,7 +2341,11 @@ impl qobject::AppController {
             };
             crate::media_tray::NowPlaying::from_view(&player, phone)
         });
-        let view = crate::media_tray::view(now.as_ref(), crate::settings::media_tray_keep());
+        let view = crate::media_tray::view(
+            now.as_ref(),
+            crate::settings::media_tray_keep(),
+            crate::settings::media_tray_hover() == crate::settings::TrayHoverAction::Flyout,
+        );
         if self.rust().media_tray.is_none() {
             let qt = self.qt_thread();
             match platform::media_tray::MediaTray::create(move |event| on_media_tray_event(&qt, event)) {
