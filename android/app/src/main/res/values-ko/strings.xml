@@ -1628,6 +1628,10 @@
     <string name="banking_partly_paused">일시중지되었지만 Android가 일부 설정을 켜진 상태로 유지해 뱅킹 앱이 이를 감지할 수 있습니다.</string>
     <string name="banking_not_paused">Android에서 NectarLink가 이 설정을 끄도록 허용하지 않아 뱅킹 앱이 계속 감지할 수 있습니다. 뱅킹 앱을 열기 전에 개발자 옵션과 Assist를 직접 끄세요.</string>
     <string name="banking_cant_change">일부 뱅킹 앱은 루트, Shizuku, Play 스토어 외부에서 설치한 앱 등 NectarLink가 끌 수 없는 항목도 검사합니다.</string>
+    <string name="banking_other_accessibility_title">다른 접근성 서비스 일시중지</string>
+    <string name="banking_other_accessibility_text">선택 사항입니다. 선택한 뱅킹 앱이 열려 있는 동안 일시중지할 앱 서비스를 고르세요. 꺼도 문제가 없는 서비스만 선택하세요. 화면 읽기 프로그램과 기타 보조 기능 서비스는 계속 켜져 있습니다. Elevated가 실행 중이고 백그라운드에서 실행이 켜져 있어야 합니다.</string>
+    <string name="banking_other_accessibility_choose">서비스 선택</string>
+    <string name="banking_other_accessibility_empty">일시중지할 수 있는 접근성 서비스가 켜져 있지 않습니다.</string>
     <string name="banking_paused_shortcut">그래도 %1$s이(가) 열리지 않으면 NectarLink의 뱅킹 앱 사용 시 일시중지에서 바로 가기를 추가하고 바로 가기로 여세요.</string>
     <string name="banking_channel">뱅킹 앱 사용 시 일시중지</string>
     <string name="banking_paused_title">뱅킹 앱 사용으로 일시중지됨</string>

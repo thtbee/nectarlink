@@ -1632,6 +1632,10 @@
     <string name="banking_partly_paused">Pausado agora, mas o Android manteve algumas dessas opções ativadas, então um app bancário ainda pode percebê-las.</string>
     <string name="banking_not_paused">O Android não deixou o NectarLink desativar essas opções, então os apps bancários ainda as veem. Desative as Opções do desenvolvedor e o Assist manualmente antes de abrir um deles.</string>
     <string name="banking_cant_change">Alguns apps bancários também verificam coisas que o NectarLink não consegue desativar, como root, Shizuku ou apps instalados fora da Play Store.</string>
+    <string name="banking_other_accessibility_title">Pausar outros serviços de acessibilidade</string>
+    <string name="banking_other_accessibility_text">Opcional. Escolha quais serviços de apps pausar enquanto um app bancário selecionado estiver aberto. Escolha apenas serviços que você pode desativar com segurança. Leitores de tela e outros serviços assistivos continuam ativos. É preciso que o Elevated esteja em execução e que a opção Manter em segundo plano esteja ativada.</string>
+    <string name="banking_other_accessibility_choose">Escolher serviços</string>
+    <string name="banking_other_accessibility_empty">Nenhum serviço de acessibilidade que possa ser pausado está ativado.</string>
     <string name="banking_paused_shortcut">Se o %1$s ainda não abrir, adicione o atalho dele no NectarLink, em Pausar para apps bancários, e abra por ali.</string>
     <string name="banking_channel">Pausar para apps bancários</string>
     <string name="banking_paused_title">Pausado enquanto um app bancário está aberto</string>

@@ -1631,6 +1631,10 @@
     <string name="banking_partly_paused">Şu anda duraklatıldı, ancak Android bu ayarların bazılarını açık bıraktı; bir bankacılık uygulaması bunları yine de fark edebilir.</string>
     <string name="banking_not_paused">Android, NectarLink\'in bu ayarları kapatmasına izin vermedi; bankacılık uygulamaları bunları hâlâ görüyor. Birini açmadan önce Geliştirici seçeneklerini ve Assist\'i elle kapatın.</string>
     <string name="banking_cant_change">Bazı bankacılık uygulamaları NectarLink\'in kapatamayacağı şeyleri de kontrol eder: root, Shizuku veya Play Store dışından yüklenen uygulamalar gibi.</string>
+    <string name="banking_other_accessibility_title">Diğer erişilebilirlik hizmetlerini duraklat</string>
+    <string name="banking_other_accessibility_text">İsteğe bağlı. Seçili bir bankacılık uygulaması açıkken hangi uygulama hizmetlerinin duraklatılacağını seçin. Yalnızca güvenle kapatabileceğiniz hizmetleri seçin. Ekran okuyucular ve diğer yardımcı hizmetler açık kalır. Elevated çalışıyor ve Arka planda çalıştır seçeneği açık olmalıdır.</string>
+    <string name="banking_other_accessibility_choose">Hizmetleri seç</string>
+    <string name="banking_other_accessibility_empty">Duraklatılabilecek etkin bir erişilebilirlik hizmeti yok.</string>
     <string name="banking_paused_shortcut">%1$s hâlâ açılmıyorsa NectarLink\'te Bankacılık uygulamaları için duraklat bölümünden kısayolunu ekleyin ve oradan açın.</string>
     <string name="banking_channel">Bankacılık uygulamaları için duraklat</string>
     <string name="banking_paused_title">Bir bankacılık uygulaması için duraklatıldı</string>

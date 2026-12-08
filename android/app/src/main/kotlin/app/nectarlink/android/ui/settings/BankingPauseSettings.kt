@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -52,6 +54,8 @@ import app.nectarlink.android.R
 import app.nectarlink.android.banking.AssistOffer
 import app.nectarlink.android.banking.AssistOnDemand
 import app.nectarlink.android.banking.BankingPause
+import app.nectarlink.android.banking.BankingServiceChoice
+import app.nectarlink.android.banking.BankingServiceChoices
 import app.nectarlink.android.banking.OpenWithPauseActivity
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.ui.Disclosures
@@ -186,6 +190,9 @@ internal fun BankingPauseAccess(hideElevated: Boolean = false) {
                 }
             }
             Note(stringResource(R.string.banking_cant_change))
+            if (BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY) {
+                OtherAccessibilityAccess(paused)
+            }
         }
     }
 
@@ -217,6 +224,63 @@ internal fun BankingPauseAccess(hideElevated: Boolean = false) {
             onCancel = { picking = false },
         )
     }
+}
+
+@Composable
+private fun OtherAccessibilityAccess(paused: Boolean) {
+    val context = LocalContext.current
+    var picking by remember { mutableStateOf(false) }
+    Text(stringResource(R.string.banking_other_accessibility_title), style = MaterialTheme.typography.titleSmall)
+    Note(stringResource(R.string.banking_other_accessibility_text))
+    OutlinedButton(onClick = { picking = true }, enabled = !paused) {
+        Text(stringResource(R.string.banking_other_accessibility_choose))
+    }
+    if (!picking) return
+
+    val choices by produceState<List<BankingServiceChoice>?>(initialValue = null, key1 = context) {
+        value = withContext(Dispatchers.IO) { BankingServiceChoices.eligible(context) }
+    }
+    var selected by remember { mutableStateOf(BankingPause.selectedOtherServices(context)) }
+    AlertDialog(
+        onDismissRequest = { picking = false },
+        title = { Text(stringResource(R.string.banking_other_accessibility_title)) },
+        text = {
+            val services = choices
+            when {
+                services == null -> CircularProgressIndicator()
+                services.isEmpty() -> Note(stringResource(R.string.banking_other_accessibility_empty))
+                else -> LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                    items(services, key = { it.component }) { service ->
+                        val checked = service.component in selected
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().toggleable(
+                                value = checked,
+                                role = Role.Checkbox,
+                                onValueChange = { on ->
+                                    selected = if (on) selected + service.component else selected - service.component
+                                },
+                            ),
+                        ) {
+                            Checkbox(checked = checked, onCheckedChange = null, modifier = Modifier.padding(12.dp))
+                            Text(service.label, modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = choices != null,
+                onClick = {
+                    val available = choices.orEmpty().map { it.component }
+                    BankingPause.setSelectedOtherServices(context, selected.intersect(available))
+                    picking = false
+                },
+            ) { Text(stringResource(R.string.action_done)) }
+        },
+        dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 @Composable

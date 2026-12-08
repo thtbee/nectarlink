@@ -1647,6 +1647,10 @@
     <string name="banking_partly_paused">Obecnie wstrzymane, ale Android pozostawił część tych ustawień włączoną, więc aplikacja bankowa może je nadal wykryć.</string>
     <string name="banking_not_paused">Android nie pozwolił NectarLink wyłączyć tych ustawień, więc aplikacje bankowe nadal je widzą. Przed otwarciem takiej aplikacji wyłącz ręcznie opcje programisty i Assist.</string>
     <string name="banking_cant_change">Niektóre aplikacje bankowe sprawdzają też rzeczy, których NectarLink nie może wyłączyć, np. root, Shizuku lub aplikacje zainstalowane spoza Sklepu Play.</string>
+    <string name="banking_other_accessibility_title">Wstrzymuj inne usługi ułatwień dostępu</string>
+    <string name="banking_other_accessibility_text">Opcjonalnie wybierz usługi aplikacji, które mają być wstrzymywane, gdy otwarta jest wybrana aplikacja bankowa. Wybieraj tylko usługi, które możesz bezpiecznie wyłączyć. Czytniki ekranu i inne usługi wspomagające pozostają włączone. Wymaga uruchomionego trybu Elevated i włączonej opcji Działaj w tle.</string>
+    <string name="banking_other_accessibility_choose">Wybierz usługi</string>
+    <string name="banking_other_accessibility_empty">Nie ma włączonych usług ułatwień dostępu, które można wstrzymać.</string>
     <string name="banking_paused_shortcut">Jeśli %1$s nadal się nie otwiera, dodaj jej skrót w NectarLink w sekcji Wstrzymuj na czas korzystania z aplikacji bankowych i otwieraj ją z niego.</string>
     <string name="banking_channel">Wstrzymywanie dla aplikacji bankowych</string>
     <string name="banking_paused_title">Wstrzymano na czas korzystania z aplikacji bankowej</string>

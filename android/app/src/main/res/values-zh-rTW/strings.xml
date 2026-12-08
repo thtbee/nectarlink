@@ -1491,6 +1491,10 @@
     <string name="banking_partly_paused">已暫停，但 Android 讓其中一些設定保持開啟，銀行應用程式可能仍會察覺。</string>
     <string name="banking_not_paused">Android 不允許 NectarLink 關閉這些設定，銀行應用程式仍能看到它們。開啟銀行應用程式前，請手動關閉開發者選項和 Assist。</string>
     <string name="banking_cant_change">部分銀行應用程式還會檢查 NectarLink 無法關閉的內容，例如 root、Shizuku 或從 Play 商店以外安裝的應用程式。</string>
+    <string name="banking_other_accessibility_title">暫停其他無障礙服務</string>
+    <string name="banking_other_accessibility_text">選用功能。選擇開啟所選銀行應用程式時要暫停的應用程式服務。請僅選擇可安全關閉的服務。螢幕閱讀器和其他輔助服務會繼續運作。此功能需要 Elevated 正在執行，並已開啟「在背景執行」。</string>
+    <string name="banking_other_accessibility_choose">選擇服務</string>
+    <string name="banking_other_accessibility_empty">沒有已啟用且可暫停的無障礙服務。</string>
     <string name="banking_paused_shortcut">如果%1$s仍然無法開啟，請在 NectarLink 的「為銀行應用程式暫停」中新增它的捷徑，並從那裡開啟。</string>
     <string name="banking_channel">為銀行應用程式暫停</string>
     <string name="banking_paused_title">已為銀行應用程式暫停</string>
