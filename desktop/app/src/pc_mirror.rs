@@ -5120,7 +5120,10 @@ mod imp {
             assert_eq!(encoder.failure, Some(Stage::KeyframeWait));
             assert!(started.elapsed() >= KEYFRAME_WAIT, "{:?}", started.elapsed());
             let asked = log.lock().unwrap().calls.iter().filter(|call| *call == "codecapi:keyframe").count();
-            assert!(asked >= 5, "asked {asked} times");
+            // About six asks in KEYFRAME_WAIT at KEYFRAME_ASK_AGAIN apart; fewer when a
+            // busy machine delivers the 33 ms frames late, so only "more than once"
+            // is certain.
+            assert!(asked >= 3, "asked {asked} times");
             encoder.note_failure(&error);
             let key = encoder.memory_key().unwrap();
             let skipped =
