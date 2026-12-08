@@ -246,6 +246,7 @@ class ConnectionService : LifecycleService() {
 
     override fun onDestroy() {
         runningInForeground = false
+        BankingPause.restoreOtherServicesOnServiceStop(this)
         foregroundStarted = false
         unregisterScreenWake()
         multicastLock?.runCatching { if (isHeld) release() }

@@ -1648,6 +1648,12 @@
     <string name="banking_partly_paused">Зараз призупинено, але Android залишив частину цих налаштувань увімкненими, тож банківський застосунок усе ще може їх помітити.</string>
     <string name="banking_not_paused">Android не дозволив NectarLink вимкнути ці налаштування, тож банківські застосунки й далі їх бачать. Перед відкриттям такого застосунку вимкніть параметри розробника та Assist вручну.</string>
     <string name="banking_cant_change">Деякі банківські застосунки перевіряють і те, що NectarLink вимкнути не може: root, Shizuku або застосунки, встановлені не з Play Маркету.</string>
+    <string name="banking_other_accessibility_title">Призупиняти інші служби спеціальних можливостей</string>
+    <string name="banking_other_accessibility_text">Необов’язково. Виберіть, які служби застосунків призупиняти, поки відкрито вибраний банківський застосунок. Вибирайте лише служби, які можна безпечно вимкнути. Програми зчитування з екрана та інші допоміжні служби продовжать працювати. Потрібні активний режим Elevated і ввімкнене налаштування «Працювати у фоні».</string>
+    <string name="banking_other_accessibility_choose">Вибрати служби</string>
+    <string name="banking_other_accessibility_empty">Немає ввімкнених служб спеціальних можливостей, які можна призупинити.</string>
+    <string name="banking_other_accessibility_none">Нічого не вибрано, тому служби інших застосунків залишаються ввімкненими.</string>
+    <string name="banking_other_accessibility_chosen">Вимикаються, поки відкрито банківський застосунок, і знову вмикаються, коли ви з нього виходите:</string>
     <string name="banking_paused_shortcut">Якщо %1$s однаково не відкривається, додайте ярлик у NectarLink у розділі «Пауза для банківських застосунків» і відкривайте його звідти.</string>
     <string name="banking_channel">Пауза для банківських застосунків</string>
     <string name="banking_paused_title">Призупинено для банківського застосунку</string>
