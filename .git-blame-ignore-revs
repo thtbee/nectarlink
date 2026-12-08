@@ -5,3 +5,6 @@
 # GitHub's blame view reads this file. Locally:
 #   git config blame.ignoreRevsFile .git-blame-ignore-revs
 # See "Following code that moved" in CONTRIBUTING.md.
+
+# refactor(desktop): name the platform layer platform, not win
+635e8219ba19cb95c9a9c0596545adc120343140
