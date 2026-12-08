@@ -1269,7 +1269,9 @@ object InputServer {
 
     internal data class OwnedProfile(val userId: Int, val kind: String)
 
-    @Volatile private var allowedSecondaryApps: Set<Pair<Int, String>> = emptySet()
+    private data class SecondaryAppList(val ownerUserId: Int, val apps: Set<Pair<Int, String>>)
+
+    @Volatile private var lastSecondaryAppList: SecondaryAppList? = null
 
     private const val FLAG_GUEST = 0x00000004
     private const val FLAG_MANAGED_PROFILE = 0x00000020
@@ -1359,7 +1361,11 @@ object InputServer {
         return shouldExcludeSamsungProfile(userId, kind, isSamsung, reflected)
     }
 
-    internal fun parseOwnedSecondaryProfiles(dumpsysUserOutput: String, ownerUserId: Int = 0): List<OwnedProfile> {
+    internal fun parseOwnedSecondaryProfiles(
+        dumpsysUserOutput: String,
+        ownerUserId: Int = 0,
+        profileParentId: (Int) -> Int? = { null },
+    ): List<OwnedProfile> {
         val header = Regex("""UserInfo\{(\d+):([^:]*):([0-9a-fA-F]+)\}""")
         val parentRegex = Regex("""\bparentId=(-?\d+)\b""")
         val typeRegex = Regex("""(?:^|\s)Type:\s*([^\s,]+)""")
@@ -1394,7 +1400,7 @@ object InputServer {
             }
             if (userId == null || userId == ownerUserId || userId !in 1..MAX_APP_USER || userId in seen) continue
             if (isExcludedProfileId(userId) || isExcludedProfileName(profileName)) continue
-            if (headerUnusable || parentId != ownerUserId) continue
+            if (headerUnusable || (parentId != null && parentId != ownerUserId)) continue
             if ((headerFlags and (FLAG_GUEST or FLAG_DISABLED or FLAG_QUIET_MODE)) != 0) continue
 
             val text = block.joinToString("\n")
@@ -1404,7 +1410,10 @@ object InputServer {
 
             val isClonedProfile = (headerFlags and FLAG_CLONED_PROFILE) != 0 ||
                 Regex("""\bCLONED_PROFILE\b""").containsMatchIn(flagsNames)
-            if ((headerFlags and FLAG_PROFILE) == 0 && !isClonedProfile) continue
+            val isManagedProfile = userType == "android.os.usertype.profile.MANAGED" ||
+                (headerFlags and FLAG_MANAGED_PROFILE) != 0 ||
+                Regex("""\bMANAGED_PROFILE\b""").containsMatchIn(flagsNames)
+            if ((headerFlags and FLAG_PROFILE) == 0 && !isClonedProfile && !isManagedProfile) continue
             if (isExcludedProfileType(userType) &&
                 !(isClonedProfile && userType == "android.os.usertype.full.SECONDARY")
             ) continue
@@ -1412,14 +1421,10 @@ object InputServer {
             val state = stateRegex.find(text)?.groupValues?.get(1)
             if (state != "RUNNING_UNLOCKED") continue
 
-            val kind = if (userType == "android.os.usertype.profile.MANAGED" ||
-                (headerFlags and FLAG_MANAGED_PROFILE) != 0 ||
-                Regex("""\bMANAGED_PROFILE\b""").containsMatchIn(flagsNames)
-            ) {
-                "work"
-            } else {
-                "clone"
-            }
+            // Older Android releases omit parentId and predate FLAG_PROFILE. For a
+            // managed profile, ask UserManager directly when the dump omits its parent.
+            if (parentId == null && (!isManagedProfile || profileParentId(userId) != ownerUserId)) continue
+            val kind = if (isManagedProfile) "work" else "clone"
             seen += userId
             profiles += OwnedProfile(userId, kind)
         }
@@ -1433,19 +1438,36 @@ object InputServer {
             .distinct()
             .toList()
 
-    /** Lists `<userId>\t<kind>\t<pkg>\t<label>` lines for launchable apps in owned unlocked secondary profiles. */
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
-    private fun listSecondaryApps(out: java.io.OutputStream, ownerUserId: Int) {
+    private fun managedProfileParentId(userId: Int): Int? = runCatching {
+        val binder = Class.forName("android.os.ServiceManager")
+            .getMethod("getService", String::class.java)
+            .invoke(null, "user") as? android.os.IBinder ?: return@runCatching null
+        val manager = Class.forName("android.os.IUserManager\$Stub")
+            .getMethod("asInterface", android.os.IBinder::class.java)
+            .invoke(null, binder) ?: return@runCatching null
+        val parent = Class.forName("android.os.IUserManager")
+            .getMethod("getProfileParent", Int::class.javaPrimitiveType)
+            .invoke(manager, userId) ?: return@runCatching null
+        parent.javaClass.getField("id").getInt(parent)
+    }.getOrNull()
+
+    private fun activeSecondaryProfiles(ownerUserId: Int): List<OwnedProfile> {
         val usersText = runCatching {
             val proc = Runtime.getRuntime().exec(arrayOf("dumpsys", "user"))
             val text = proc.inputStream.bufferedReader().readText()
             proc.waitFor()
             text
         }.getOrDefault("")
+        return parseOwnedSecondaryProfiles(usersText, ownerUserId, ::managedProfileParentId)
+            .filterNot { isSamsungSecureFolder(it.userId, it.kind) }
+    }
+
+    /** Lists `<userId>\t<kind>\t<pkg>\t<label>` lines for launchable apps in owned unlocked secondary profiles. */
+    private fun listSecondaryApps(out: java.io.OutputStream, ownerUserId: Int) {
         val allow = HashSet<Pair<Int, String>>()
         val writer = java.io.OutputStreamWriter(out, Charsets.UTF_8)
-        for (profile in parseOwnedSecondaryProfiles(usersText, ownerUserId)) {
-            if (isSamsungSecureFolder(profile.userId, profile.kind)) continue
+        for (profile in activeSecondaryProfiles(ownerUserId)) {
             val apps = querySecondaryUserAppsViaBinder(profile.userId) ?: querySecondaryUserAppsViaCmd(profile.userId)
             val seen = HashSet<String>()
             for ((pkg, label) in apps) {
@@ -1454,7 +1476,7 @@ object InputServer {
                 writer.write("${profile.userId}\t${profile.kind}\t$pkg\t$label\n")
             }
         }
-        allowedSecondaryApps = allow
+        lastSecondaryAppList = SecondaryAppList(ownerUserId, allow)
         writer.flush()
     }
 
@@ -1513,8 +1535,13 @@ object InputServer {
         val userArg = parts.getOrNull(8)?.takeIf { it.isNotEmpty() }
         val userId = if (userArg != null) parseAppWindowUser(userArg) ?: return else 0
         if (pkg == "-" && userId != 0) return
-        if (userId > 0 && (userId to pkg) !in allowedSecondaryApps) return
         if (width !in 16..4096 || height !in 16..4096 || dpi !in 72..1000) return
+        val profile = if (userId > 0) {
+            val listed = lastSecondaryAppList ?: return
+            if ((userId to pkg) !in listed.apps) return
+            // The profile can be paused or locked after the PC fetched its list.
+            activeSecondaryProfiles(listed.ownerUserId).firstOrNull { it.userId == userId } ?: return
+        } else null
         val window = AppDisplay(
             width,
             height,
@@ -1553,7 +1580,7 @@ object InputServer {
             window.stop()
         }.start()
         try {
-            runCatching { window.run(pkg, client.getOutputStream(), userId) }.onFailure { e ->
+            runCatching { window.run(pkg, client.getOutputStream(), userId, cloned = profile?.kind == "clone") }.onFailure { e ->
                 // Reflection wraps the real failure; report the innermost one, with where it happened.
                 var cause: Throwable = e
                 while (cause.cause != null && cause.cause !== cause) cause = cause.cause!!

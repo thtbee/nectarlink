@@ -465,28 +465,30 @@ class AppWindows(
 
                 // Owned unlocked Work / Clone profiles exposed via LauncherApps.
                 val coveredUsers = HashSet<Int>()
+                val unavailableUsers = HashSet<Int>()
+                val workProfiles = HashMap<Int, android.os.UserHandle>()
                 val launcherApps = context.getSystemService(android.content.pm.LauncherApps::class.java)
                 val userManager = context.getSystemService(android.os.UserManager::class.java)
-                for (profile in launcherApps?.profiles.orEmpty()) {
+                for (profile in runCatching { launcherApps?.profiles }.getOrNull().orEmpty()) {
                     if (profile == myUser) continue
                     val userId = userIdOf(profile)
                     val profileKind = allowedKinds[userId] ?: continue
                     if (InputServer.isExcludedProfileId(userId)) continue
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-                        runCatching { userManager?.isQuietModeEnabled(profile) == true }.getOrDefault(false)
-                    ) {
-                        continue
-                    }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
+                    val unavailable = runCatching {
+                        userManager != null &&
+                            (userManager.isQuietModeEnabled(profile) || !userManager.isUserUnlocked(profile))
+                    }.getOrDefault(false)
+                    val excludedType = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
                         runCatching {
-                            val userType = launcherApps.getLauncherUserInfo(profile)?.userType.orEmpty()
+                            val userType = launcherApps?.getLauncherUserInfo(profile)?.userType.orEmpty()
                             InputServer.isExcludedProfileType(userType)
                         }.getOrDefault(false)
-                    ) {
+                    if (unavailable || excludedType) {
+                        unavailableUsers += userId
                         continue
                     }
-                    coveredUsers += userId
-                    val activities = runCatching { launcherApps.getActivityList(null, profile) }.getOrDefault(emptyList())
+                    if (profileKind == "work") workProfiles[userId] = profile else coveredUsers += userId
+                    val activities = runCatching { launcherApps?.getActivityList(null, profile) }.getOrNull().orEmpty()
                     for (info in activities) {
                         val pkg = info.applicationInfo?.packageName ?: continue
                         if (pkg == context.packageName || (userId to pkg) !in allowedKeys || !seen.add(pkg to userId)) continue
@@ -502,16 +504,22 @@ class AppWindows(
                     }
                 }
 
-                // OEM App Twin / Dual Apps (Xiaomi/HyperOS 999, Honor/Huawei 128+, Samsung 95, ColorOS 999)
-                // hidden from LauncherApps.profiles.
+                // LauncherApps can omit work entries as well as entire OEM clone profiles.
+                // Use the helper's list for those entries, unless Android reported the profile unavailable.
                 for (entry in secondaryEntries) {
                     val userId = entry.userId
-                    if (userId !in 1..MAX_APP_USER || userId in coveredUsers) continue
+                    if (userId !in 1..MAX_APP_USER || userId in coveredUsers || userId in unavailableUsers ||
+                        InputServer.isExcludedProfileId(userId)
+                    ) continue
                     val pkg = entry.pkg
                     if (pkg == context.packageName || !seen.add(pkg to userId)) continue
                     val base = mainByPkg[pkg]
                     val label = entry.label.ifEmpty { base?.first ?: loadFallbackLabel(manager, pkg) }
-                    val source = base?.second ?: IconSource(listOf(appIcon(manager, pkg, installed(manager, pkg)), generic))
+                    val fallback = base?.second?.candidates ?: listOf(appIcon(manager, pkg, installed(manager, pkg)), generic)
+                    val profile = workProfiles[userId]
+                    val source = IconSource(if (profile == null) fallback else fallback.map { (key, load) ->
+                        "${key}@${userId}|work" to { load()?.let { manager.getUserBadgedIcon(it, profile) } }
+                    })
                     add(Listed(pkg, label, source, userId = userId.toUInt(), profileKind = entry.profileKind))
                 }
             }

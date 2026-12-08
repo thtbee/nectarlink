@@ -660,6 +660,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Work profile apps show and open more reliably.** The PC's Apps list includes the work
+  profile's apps on older Android releases too, and the ones Android's own list leaves out, while
+  the profile is on and unlocked. A work profile paused or locked since the list loaded no longer
+  opens its apps, and a work app opens by its own profile's launcher. Thanks to
+  [@sirok1](https://github.com/sirok1) for asking, and to [@aihehye](https://github.com/aihehye)
+  for the fix ([#1096](https://github.com/thtbee/nectarlink/issues/1096)).
 - **Keep phone screen off works for app windows on Android 14 and later.** Opening an app from
   the PC's Apps list turns the phone's screen off when the setting is on, and the app window's
   toolbar can turn it off or back on. Keep phone awake isn't in those windows, since their apps
