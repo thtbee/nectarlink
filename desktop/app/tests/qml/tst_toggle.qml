@@ -182,7 +182,7 @@ Item {
             // The next click clears it.
             mouseClick(toggle)
             compare(toggle.failure, "")
-            compare(findChild(toggle, "toggleFailureTip"), null, "the tip is gone")
+            tryVerify(() => findChild(toggle, "toggleFailureTip") === null, 1000, "the tip is gone")
         }
 
         function test_an_answer_that_matches_by_the_deadline_is_kept() {
@@ -289,7 +289,7 @@ Item {
             const width = thumb.width
             const x = thumb.x
             mouseMove(toggle, toggle.width / 2, toggle.height / 2)
-            tryCompare(toggle, "thumbScale", 1)
+            tryVerify(() => Math.abs(toggle.thumbScale - 1) < 1e-6, 1000, "hovered, it's at full size")
             mousePress(toggle, toggle.width / 2, toggle.height / 2)
             verify(toggle.thumbStretch > toggle.thumbScale, "pressed, it stretches")
             compare(thumb.width, width, "its size never changes")

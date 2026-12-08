@@ -57,7 +57,7 @@ Item {
             compare(bar.tone, 0)
             bar.checked = true
             tryCompare(bar, "tone", 1)
-            compare(bar.color, Theme.graphite ? Theme.surfaceContent : Theme.secondaryContainer)
+            verify(Qt.colorEqual(bar.color, Theme.graphite ? Theme.surfaceContent : Theme.secondaryContainer))
         }
 
         function test_a_greyed_out_bar_takes_no_click() {
