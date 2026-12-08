@@ -72,6 +72,9 @@
     <string name="notifications_restricted">Przełącznik jest nieaktywny? Otwórz Informacje o aplikacji, dotknij ⋮, wybierz „Zezwól na ustawienia z ograniczonym dostępem” i spróbuj ponownie.</string>
     <string name="action_allow">Zezwól</string>
     <string name="clip_share_label">Wyślij przez NectarLink</string>
+    <string name="process_text_send">Wyślij na komputer</string>
+    <string name="drop_send_to">Upuść, aby wysłać do: %1$s</string>
+    <string name="drop_send">Upuść, aby wysłać</string>
     <string name="channel_transfers">Przesyłanie plików</string>
     <string name="channel_received">Odebrane pliki</string>
     <string name="channel_pc_media">Multimedia na komputerze</string>

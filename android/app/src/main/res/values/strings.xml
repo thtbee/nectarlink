@@ -77,6 +77,9 @@
     <string name="notifications_restricted">Switch greyed out? Open App info, tap ⋮, choose “Allow restricted settings”, then try again.</string>
     <string name="action_allow">Allow</string>
     <string name="clip_share_label">Send with NectarLink</string>
+    <string name="process_text_send">Send to PC</string>
+    <string name="drop_send_to">Drop to send to %1$s</string>
+    <string name="drop_send">Drop to send</string>
     <string name="channel_transfers">File transfers</string>
     <string name="channel_received">Received files</string>
     <string name="channel_pc_media">Media on your PC</string>

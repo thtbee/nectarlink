@@ -66,6 +66,9 @@
     <string name="notifications_restricted">開關是灰色的？開啟應用程式資訊，輕觸 ⋮，選擇「允許受限設定」，然後重試。</string>
     <string name="action_allow">允許</string>
     <string name="clip_share_label">用 NectarLink 傳送</string>
+    <string name="process_text_send">傳送到電腦</string>
+    <string name="drop_send_to">放開即可傳送到 %1$s</string>
+    <string name="drop_send">放開即可傳送</string>
     <string name="channel_transfers">檔案傳輸</string>
     <string name="channel_received">已接收檔案</string>
     <string name="channel_pc_media">電腦上的媒體</string>
