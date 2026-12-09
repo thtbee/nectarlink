@@ -6639,6 +6639,10 @@ async fn bind_endpoint(
     if let Some(proxy) = proxy {
         builder = builder.proxy_url(proxy.clone());
     }
+    #[cfg(feature = "test-support")]
+    if config.pin_first_path {
+        builder = builder.path_selector(std::sync::Arc::new(crate::test_support::PinFirstPath));
+    }
     if !config.away_mode || ports.is_some() {
         builder = builder.clear_ip_transports();
     }

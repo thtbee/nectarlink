@@ -53,6 +53,8 @@ mod session;
 mod sms;
 pub mod storage;
 mod store;
+#[cfg(feature = "test-support")]
+mod test_support;
 pub mod threads;
 pub mod timeline;
 mod tls;

@@ -55,6 +55,11 @@ pub struct NodeConfig {
     /// How connections pace bulk data (file transfers): the congestion
     /// controller and the flow-control windows.
     pub transport: TransportTuning,
+    /// Tests only (the `test-support` feature): keep each connection on the
+    /// path it opened on, so it doesn't move to the direct path two test nodes
+    /// on one machine also have.
+    #[cfg(feature = "test-support")]
+    pub pin_first_path: bool,
 }
 
 /// The congestion controller for connections.
@@ -151,6 +156,8 @@ impl NodeConfig {
             private_clip_lifetime: std::time::Duration::from_secs(60),
             adb_server: None,
             transport: TransportTuning::from_env(),
+            #[cfg(feature = "test-support")]
+            pin_first_path: false,
         }
     }
 }

@@ -50,12 +50,19 @@ libc = "0.2"
 
 [dev-dependencies]
 tempfile.workspace = true
+# This crate's own tests build it with test-support; nothing else turns that on.
+nectarlink-core = { path = ".", features = ["test-support"] }
 
 [features]
 # The scale and transfer benchmarks (tests/scale_tests.rs, tests/transfer_bench.rs):
 # opt-in, so a plain `cargo test` doesn't compile and link two more test binaries
 # against the whole core for tests that are all `#[ignore]` (#1053).
 perf-tests = []
+# Hooks only this crate's tests use (dev-dependency on itself above): never in a
+# release build. Pins a connection to the path it started on, so the two test
+# nodes on one machine stay on a USB or Bluetooth link instead of moving to the
+# direct path between them.
+test-support = ["iroh/unstable-custom-transports"]
 
 [[test]]
 name = "scale_tests"
