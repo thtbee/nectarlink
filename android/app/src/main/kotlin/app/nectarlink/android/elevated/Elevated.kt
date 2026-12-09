@@ -400,7 +400,7 @@ object Elevated {
 
     private var retryJob: Job? = null
     /** How soon to try again, also after a helper that ended soon after it started (#1272). */
-    private val restarts = HelperRestarts(RETRY_MS)
+    private val restarts by lazy { HelperRestarts(RETRY_MS) }
     /** A start over USB waiting out [HelperRestarts.holdOffLeft], see [startOverUsb]. */
     private var usbStartJob: Job? = null
     /** Whether the running helper was started by a PC over USB. */
