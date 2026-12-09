@@ -107,6 +107,13 @@ object InputServer {
     @Volatile private var displayTurnedOff = false
     /** The screen went off through requestDisplayPower, so it comes back on through it too. */
     @Volatile private var offThroughDisplay = false
+    /** The panel went off through its power mode, and is kept off ([keepPanelOff]). */
+    @Volatile private var panelHeldOff = false
+    /** Turning the panel on or off, and keeping it off, one at a time. */
+    private val panelLock = Any()
+    /** The thread keeping the panel off, while there is one; under [panelLock]. */
+    private var panelWatch: Thread? = null
+    private val phoneInteractive by lazy { UserActivity.interactive() }
     /** The phone was asleep and was woken, dark, for app windows (#483): it sleeps again after them. */
     @Volatile private var wokenForWindows = false
     private var lastWokenForWindows = 0L
@@ -1191,7 +1198,7 @@ object InputServer {
 
     /** Turns the physical screen panel on or off while keeping the display pipeline alive for capture. */
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
-    private fun setDisplayPower(on: Boolean) {
+    private fun setDisplayPower(on: Boolean): Unit = synchronized(panelLock) {
         displayTurnedOff = !on
         // The panel alone first: the display keeps running, so the mirror of the
         // built-in screen keeps showing it. Android 15's requestDisplayPower turns
@@ -1219,6 +1226,8 @@ object InputServer {
             if (how != null) "screen ${if (on) "on" else "off"} through $how"
             else "can't turn the phone's screen ${if (on) "on" else "off"}",
         )
+        panelHeldOff = !on && how == "setDisplayPowerMode" && PanelPower.keepsOff(android.os.Build.VERSION.SDK_INT)
+        if (panelHeldOff) keepPanelOff()
         if (!on) {
             // Only when the panel is still on: on Android 16 this write wakes
             // a panel that just went off, leaving it dim but lit (#217).
@@ -1230,6 +1239,51 @@ object InputServer {
                 runCatching {
                     Runtime.getRuntime().exec(arrayOf("settings", "put", "system", "screen_brightness", saved.toString())).waitFor()
                 }
+            }
+        }
+    }
+
+    /**
+     * Keeps a panel turned off through its power mode off, on Android 16 and
+     * newer: the display controller turns it back on when it updates the
+     * brightness (#247), and adaptive brightness does that by itself, so the
+     * panel came back on dimmer instead of staying off (#1264). Turning it
+     * off again does nothing while it's off. Once the phone goes to sleep (its
+     * power button was pressed), the panel is left to it, so the screen lights
+     * up as usual when it wakes. Under [panelLock].
+     */
+    private fun keepPanelOff() {
+        if (panelWatch != null) return
+        panelWatch = thread(isDaemon = true, name = "panel-off") {
+            var lastOff = SystemClock.uptimeMillis()
+            var wasAwake = false
+            while (true) {
+                Thread.sleep(PanelPower.CHECK_MS)
+                val keep = synchronized(panelLock) {
+                    if (!panelHeldOff) {
+                        panelWatch = null
+                        return@synchronized false
+                    }
+                    val now = SystemClock.uptimeMillis()
+                    val interactive = phoneInteractive?.invoke()
+                    val step = PanelPower.check(interactive, wasAwake, now, lastOff)
+                    if (interactive == true) wasAwake = true
+                    when (step) {
+                        PanelPower.Step.WAIT -> true
+                        PanelPower.Step.TURN_OFF -> {
+                            setPanelPowerMode(false, log = false)
+                            lastOff = now
+                            true
+                        }
+                        PanelPower.Step.LET_GO -> {
+                            System.err.println("the phone went to sleep: its screen is left to it")
+                            panelHeldOff = false
+                            panelWatch = null
+                            false
+                        }
+                    }
+                }
+                if (!keep) break
             }
         }
     }
@@ -1259,18 +1313,17 @@ object InputServer {
     }
 
     /**
-     * Before Android 15: each built-in panel's power mode through
-     * SurfaceControl. Newer releases keep the panels' tokens in
-     * `DisplayControl`, a class of `services.jar` whose native half lives in
-     * `libandroid_servers`, which has to be loaded first.
+     * Each built-in panel's power mode through SurfaceControl. From Android
+     * 14 the panels' tokens are in `DisplayControl` ([displayControl]). The
+     * tokens are asked for each time: a foldable's built-in panels change.
      */
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
-    private fun setPanelPowerMode(on: Boolean): Boolean = runCatching {
+    private fun setPanelPowerMode(on: Boolean, log: Boolean = true): Boolean = runCatching {
         val sc = Class.forName("android.view.SurfaceControl")
         val tokens = runCatching {
             listOfNotNull(sc.getMethod("getInternalDisplayToken").invoke(null) as? android.os.IBinder)
         }.getOrNull().orEmpty().ifEmpty {
-            val dc = displayControl()
+            val dc = checkNotNull(displayControl) { "no DisplayControl" }
             val ids = dc.getMethod("getPhysicalDisplayIds").invoke(null) as? LongArray ?: LongArray(0)
             val token = dc.getMethod("getPhysicalDisplayToken", Long::class.javaPrimitiveType)
             buildList { for (id in ids) (token.invoke(null, id) as? android.os.IBinder)?.let(::add) }
@@ -1279,18 +1332,30 @@ object InputServer {
         val setMode = sc.getMethod("setDisplayPowerMode", android.os.IBinder::class.java, Int::class.javaPrimitiveType)
         tokens.forEach { setMode.invoke(null, it, if (on) POWER_MODE_NORMAL else POWER_MODE_OFF) }
         true
-    }.onFailure { System.err.println("setDisplayPowerMode: $it") }.getOrDefault(false)
+    }.onFailure { if (log) System.err.println("setDisplayPowerMode: $it") }.getOrDefault(false)
+
+    /**
+     * `DisplayControl`, a class of the system server whose native half lives
+     * in `libandroid_servers`, loaded once ([PanelPower]): the library opens in
+     * one class loader only, so every load after the first failed and the
+     * screen only dimmed (#1264). Null when it can't be loaded, which a second
+     * try wouldn't change.
+     */
+    private val displayControl: Class<*>? by lazy {
+        runCatching { loadDisplayControl() }.onFailure { System.err.println("DisplayControl: $it") }.getOrNull()
+    }
 
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
-    private fun displayControl(): Class<*> {
+    private fun loadDisplayControl(): Class<*> {
         val factory = Class.forName("com.android.internal.os.ClassLoaderFactory")
         val create = factory.getDeclaredMethod(
             "createClassLoader",
             String::class.java, String::class.java, String::class.java, ClassLoader::class.java,
             Int::class.javaPrimitiveType, Boolean::class.javaPrimitiveType, String::class.java,
         )
+        val classpath = PanelPower.displayControlClasspath(System.getenv("SYSTEMSERVERCLASSPATH"))
         val loader = create.invoke(
-            null, "/system/framework/services.jar", null, null, ClassLoader.getSystemClassLoader(), 0, true, null,
+            null, classpath, null, null, ClassLoader.getSystemClassLoader(), 0, true, null,
         ) as ClassLoader
         val dc = loader.loadClass("com.android.server.display.DisplayControl")
         Runtime::class.java.getDeclaredMethod("loadLibrary0", Class::class.java, String::class.java)

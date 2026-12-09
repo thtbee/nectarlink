@@ -746,6 +746,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Keep phone screen off turns the screen off, not just darker.** On Android 14 and newer,
+  Elevated could turn the phone's screen off only the first time it was asked. Mirroring asks
+  twice as it starts, so the second time it turned the brightness down instead, and on Android 16
+  the screen came back on, dim. It now turns the screen off every time. Android 16 also turns the
+  screen back on when the brightness changes by itself, so Elevated turns it off again, until you
+  press the phone's power button. Thanks to [@isaacsa51](https://github.com/isaacsa51)
+  ([#1264](https://github.com/thtbee/nectarlink/issues/1264)).
 - **A PC on the phone's hotspot finds the phone again on Android 15 and newer.** Android now lists
   the phone's own hotspot among its networks, which hid it from NectarLink's search, so the phone
   announced itself on mobile data and a laptop on its hotspot never saw it. Thanks to
