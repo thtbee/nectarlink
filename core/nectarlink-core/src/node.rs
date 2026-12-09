@@ -3700,7 +3700,7 @@ impl Node {
             self.shared.storage.lock().unwrap_or_else(|e| e.into_inner()).remove_remote_peer(&peer);
         }
         if toggle == crate::remote::TOGGLE && !enabled {
-            self.shared.platform.secure_desktop_peer_disconnected(&peer);
+            self.shared.platform.secure_desktop_peer_gone(&peer);
         }
         if (toggle == crate::mirror::TOGGLE || toggle == crate::mirror::PC_MIRROR_TOGGLE) && !enabled {
             if toggle == crate::mirror::PC_MIRROR_TOGGLE {
@@ -5633,25 +5633,15 @@ impl Node {
         crate::remote::input(&self.shared, &session, input).await
     }
 
-    /// Phone side: updates whether this phone wants live JPEG frames while a
-    /// Windows secure desktop is active on `pc`.
-    pub async fn set_secure_desktop_video(
-        &self,
-        pc: DeviceId,
-        want_video: bool,
-        max_size: u32,
-    ) -> Result<()> {
-        crate::secure_desktop::set_video_wanted(&self.shared, pc, want_video, max_size).await
-    }
-
-    /// Phone side: arms an active secure-desktop session after the user
-    /// explicitly tapped "Allow control", sending an encrypted `Grant`.
+    /// Phone side: arms the live consent-prompt session after the user tapped
+    /// Allow control, with a `Grant` naming the newest picture. `Denied` when
+    /// there's no live picture yet.
     pub async fn arm_secure_desktop(&self, pc: DeviceId, session_id: [u8; 16]) -> Result<()> {
         crate::secure_desktop::arm(&self.shared, pc, session_id).await
     }
 
-    /// Phone side: sends one encrypted pointer or keyboard action on an armed
-    /// secure-desktop session.
+    /// Phone side: sends one encrypted pointer or key action on an armed
+    /// session. `Denied` when not armed or the picture went stale.
     pub async fn send_secure_desktop_input(
         &self,
         pc: DeviceId,
@@ -5666,29 +5656,15 @@ impl Node {
         crate::secure_desktop::stop(&self.shared, pc, session_id).await
     }
 
-    /// Phone side: confirms and pins a changed Windows SYSTEM secure-desktop key for `pc`.
-    pub fn accept_secure_desktop_key(&self, pc: DeviceId, host_key: [u8; 32]) -> Result<()> {
-        crate::secure_desktop::accept_host_key(&self.shared, pc, host_key)
+    /// Phone side: the user cancelled the enrollment code screen for `pc`.
+    pub async fn cancel_secure_desktop_enroll(&self, pc: DeviceId) -> Result<()> {
+        crate::secure_desktop::cancel_enroll(&self.shared, pc).await
     }
 
-    /// PC side: sends the Windows SYSTEM secure-desktop public key (`sd.key`) to `peer`.
-    pub async fn send_secure_desktop_key(&self, peer: DeviceId, key: crate::SdHostKey) -> Result<()> {
-        crate::secure_desktop::send_host_key(&self.shared, peer, key).await
-    }
-
-    /// PC side: relays an `sd.hello` from the Windows SYSTEM helper to `peer`.
-    pub async fn send_secure_desktop_hello(&self, peer: DeviceId, hello: crate::SdHostHello) -> Result<()> {
-        crate::secure_desktop::send_host_hello(&self.shared, peer, hello).await
-    }
-
-    /// PC side: relays an encrypted `sd.packet` from the Windows SYSTEM helper to `peer`.
-    pub async fn send_secure_desktop_packet(&self, peer: DeviceId, packet: crate::SdPacket) -> Result<()> {
-        crate::secure_desktop::send_packet(&self.shared, peer, packet).await
-    }
-
-    /// PC side: relays an `sd.end` from the Windows SYSTEM helper to `peer`.
-    pub async fn send_secure_desktop_end(&self, peer: DeviceId, end: crate::SdEnd) -> Result<()> {
-        crate::secure_desktop::send_end(&self.shared, peer, end).await
+    /// PC side: relays one `sd.*` message from the SYSTEM helper or the
+    /// elevated setup step to `peer`, unread. Only PC-to-phone types pass.
+    pub async fn relay_secure_desktop(&self, peer: DeviceId, env: Envelope) -> Result<()> {
+        crate::secure_desktop::relay_to_phone(&self.shared, peer, env).await
     }
 
     /// Sends relative pointer motion `(dx, dy)` in a QUIC datagram (never on

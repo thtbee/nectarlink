@@ -239,16 +239,24 @@ pub mod types {
     pub const WALLPAPER_WATCH: &str = "wallpaper.watch";
     /// A phone's home-screen wallpaper, or why it doesn't send it.
     pub const WALLPAPER_IMAGE: &str = "wallpaper.image";
-    /// PC to phone: the Windows SYSTEM secure-desktop signing key (`SdHostKey`).
-    pub const SD_KEY: &str = "sd.key";
-    /// PC to phone: a Windows secure desktop is active (`SdHostHello`), signed by SYSTEM.
+    /// PC to phone: a UAC consent prompt is up (`SdHostHello`), signed by the SYSTEM helper.
     pub const SD_HELLO: &str = "sd.hello";
-    /// Phone to PC: joins the active secure-desktop session (`SdPhoneHello`), signed by the phone.
+    /// Phone to PC: joins that session (`SdPhoneHello`), signed by the enrolled phone.
     pub const SD_JOIN: &str = "sd.join";
-    /// Either way: an end-to-end encrypted secure-desktop record (`SdPacket`).
+    /// Either way: one end-to-end encrypted record (`SdPacket`).
     pub const SD_PACKET: &str = "sd.packet";
-    /// Either way: tears down the active secure-desktop session (`SdEnd`).
+    /// Either way: the session is over (`SdEnd`).
     pub const SD_END: &str = "sd.end";
+    /// PC to phone: the elevated setup step asks the phone to show a code (`SdEnrollStart`).
+    pub const SD_ENROLL_START: &str = "sd.enroll.start";
+    /// Phone to PC: the phone's half of the code-based exchange (`SdEnrollPhone`).
+    pub const SD_ENROLL_PHONE: &str = "sd.enroll.phone";
+    /// PC to phone: the setup step's half and confirmation (`SdEnrollHost`).
+    pub const SD_ENROLL_HOST: &str = "sd.enroll.host";
+    /// Phone to PC: the phone pinned the host key and confirms (`SdEnrollDone`).
+    pub const SD_ENROLL_DONE: &str = "sd.enroll.done";
+    /// Either way: enrollment stopped or failed (`SdEnrollEnd`).
+    pub const SD_ENROLL_END: &str = "sd.enroll.end";
 }
 
 /// What kind of device this is.
@@ -6589,52 +6597,75 @@ impl Wallpaper {
     }
 }
 
-/// Control and viewing of Windows' secure desktop (`winsta0\Winlogon`) via an
-/// end-to-end authenticated channel directly between the SYSTEM helper and the
-/// paired phone.
+/// Phone control of Windows UAC consent prompts (`winsta0\Winlogon`) over an
+/// end-to-end authenticated channel between a SYSTEM helper on the PC and the
+/// paired phone. The PC's desktop app only relays these messages and can't
+/// read, forge or replay them. See `docs/protocol/remote.md` and the design
+/// record for the threat model.
 pub mod secure_desktop {
     use sha2::{Digest, Sha256};
 
-    use super::{KeyMod, SdHostHello, remote, remote_keys};
+    use super::{SdHostHello, remote_keys};
 
-    /// Both sides: supports `sd.key`, `sd.hello`, `sd.join`, `sd.packet`, `sd.end`.
-    /// On Windows, advertised only while the user opted in via UAC for this peer.
+    /// Both sides speak `sd.*`. A phone always offers it; a Windows PC offers it
+    /// only while a phone is enrolled for the signed-in account.
     pub const CAP: &str = "input.secure_desktop";
     /// Protocol version inside signed transcripts.
     pub const VERSION: u8 = 1;
-    /// Maximum encrypted payload bytes in one `SdPacket` (room for a JPEG frame plus AEAD tag).
+    /// Largest ciphertext in one [`super::SdPacket`] (a JPEG frame plus the AEAD tag).
     pub const MAX_CIPHERTEXT_BYTES: usize = 300 * 1024;
-    /// Maximum JPEG bytes in one encrypted `SdHostPayload::Frame`.
+    /// Largest JPEG in one [`super::SdHostPayload::Frame`].
     pub const MAX_FRAME_JPEG_BYTES: usize = 256 * 1024;
-    /// Maximum frame side in pixels (both requested `max_size` and received JPEG dimensions).
+    /// Largest frame side in pixels, asked for and received.
     pub const MAX_FRAME_SIDE: u32 = 1600;
-    /// Minimum requested `max_size` when `want_video` is true.
+    /// Smallest frame side a phone may ask for.
     pub const MIN_FRAME_SIDE: u32 = 320;
-    /// Default `max_size` when video is requested.
+    /// Frame side a phone asks for by default.
     pub const DEFAULT_FRAME_SIDE: u32 = 1280;
-    /// Maximum reason string length in `SdEnd` and `SdHostPayload::Closed`.
+    /// Largest reason string in [`super::SdEnd`], [`super::SdEnrollEnd`] and `Closed`.
     pub const MAX_REASON_BYTES: usize = 64;
-    /// Maximum UTF-8 bytes in a single `SdInput::Text`.
-    pub const MAX_TEXT_BYTES: usize = remote::MAX_TEXT_BYTES;
+    /// Digits in the enrollment code the phone shows and the user types on the PC.
+    pub const ENROLL_CODE_DIGITS: usize = 6;
 
-    /// Domain separator for binding `pk_sys` to `pk_phone` (`sd.key`).
-    pub const DOMAIN_BIND: &[u8] = b"nectarlink-sd-v1-bind\0";
+    /// The host sends an authenticated record (a frame or a tick) at least this often.
+    pub const TICK_INTERVAL_MS: u64 = 500;
+    /// The host resends the picture at least this often, changed or not.
+    pub const KEYFRAME_INTERVAL_MS: u64 = 2_000;
+    /// Input counts only if the host record it acknowledges was sent this recently.
+    pub const INPUT_MAX_AGE_MS: u64 = 1_500;
+    /// A `Grant` counts only if the frame it names was sent this recently.
+    pub const GRANT_MAX_AGE_MS: u64 = 5_000;
+    /// The phone treats the picture as stale, and disarms, after this long without a host record.
+    pub const PHONE_STALE_MS: u64 = 1_500;
+
+    /// The only keys a phone may press on a consent prompt: no modifiers, no text.
+    pub const KEYS: &[&str] = &[
+        remote_keys::TAB,
+        remote_keys::ENTER,
+        remote_keys::ESCAPE,
+        remote_keys::SPACE,
+        remote_keys::LEFT,
+        remote_keys::RIGHT,
+        remote_keys::UP,
+        remote_keys::DOWN,
+    ];
+
     /// Domain separator for the host's signed hello transcript.
     pub const DOMAIN_HOST: &[u8] = b"nectarlink-sd-v1-host\0";
-    /// Domain separator for the full handshake transcript (signed by the phone and used as HKDF salt).
+    /// Domain separator for the full handshake transcript (signed by the phone, HKDF salt).
     pub const DOMAIN_FULL: &[u8] = b"nectarlink-sd-v1-full\0";
     /// HKDF info label for the host-to-phone AES-256-GCM key.
     pub const INFO_H2P: &[u8] = b"nectarlink-sd-v1-h2p";
     /// HKDF info label for the phone-to-host AES-256-GCM key.
     pub const INFO_P2H: &[u8] = b"nectarlink-sd-v1-p2h";
-    /// AEAD associated-data prefix for encrypted `SdPacket` records.
+    /// AEAD associated-data prefix for [`super::SdPacket`] records.
     pub const DOMAIN_RECORD: &[u8] = b"nectarlink-sd-v1-rec\0";
     /// Direction byte for host-to-phone records.
     pub const DIR_H2P: u8 = 0x01;
     /// Direction byte for phone-to-host records.
     pub const DIR_P2H: u8 = 0x02;
 
-    /// Close and teardown reason codes.
+    /// Close and teardown reasons.
     pub const REASON_DESKTOP_CLOSED: &str = "desktop_closed";
     pub const REASON_USER_STOPPED: &str = "user_stopped";
     pub const REASON_TIMEOUT: &str = "timeout";
@@ -6642,60 +6673,34 @@ pub mod secure_desktop {
     pub const REASON_NOT_ALLOWED: &str = "not_allowed";
     pub const REASON_BUSY: &str = "busy";
     pub const REASON_KEY_MISMATCH: &str = "key_mismatch";
+    pub const REASON_STALE: &str = "stale";
+    /// Enrollment: the code typed on the PC didn't match the phone's.
+    pub const REASON_CODE_MISMATCH: &str = "code_mismatch";
+    /// Enrollment: someone cancelled it on the phone or the PC.
+    pub const REASON_CANCELLED: &str = "cancelled";
 
-    /// Whether `jpeg` is a valid secure-desktop frame JPEG within the protocol limits.
+    /// Whether `jpeg` is a frame within the protocol limits.
     pub fn is_valid_frame_jpeg(jpeg: &[u8]) -> bool {
         super::valid_jpeg_within(jpeg, MAX_FRAME_JPEG_BYTES, MAX_FRAME_SIDE)
     }
 
-    /// Whether `key` and `mods` are permitted on the secure desktop.
-    ///
-    /// Permits named navigation, editing and function keys (except `win`), and
-    /// single ASCII lowercase letters or digits with modifiers (never `Win`,
-    /// never `Ctrl+Alt+Delete`, never desktop-level shortcuts like `lock` or
-    /// `task_view`).
-    pub fn is_valid_key(key: &str, mods: &[KeyMod]) -> bool {
-        if mods.len() > remote::MAX_MODS {
-            return false;
-        }
-        for (i, m) in mods.iter().enumerate() {
-            if *m == KeyMod::Win || mods[i + 1..].contains(m) {
-                return false;
-            }
-        }
-        if key == remote_keys::DELETE && mods.contains(&KeyMod::Ctrl) && mods.contains(&KeyMod::Alt) {
-            return false;
-        }
-        if key == remote_keys::WIN {
-            return false;
-        }
-        if remote_keys::NAMED.contains(&key) {
-            return true;
-        }
-        if let [b] = key.as_bytes() {
-            return !mods.is_empty() && (b.is_ascii_lowercase() || b.is_ascii_digit());
-        }
-        false
+    /// Whether `key` may be pressed on a consent prompt ([`KEYS`]).
+    pub fn is_valid_key(key: &str) -> bool {
+        KEYS.contains(&key)
     }
 
-    /// Canonical bytes signed by `sk_sys` to bind `host_key` to an allowed `phone_key`.
-    pub fn bind_transcript(host_key: &[u8; 32], phone_key: &[u8; 32]) -> Vec<u8> {
-        let mut out = Vec::with_capacity(DOMAIN_BIND.len() + 1 + 64);
-        out.extend_from_slice(DOMAIN_BIND);
-        out.push(VERSION);
-        out.extend_from_slice(host_key);
-        out.extend_from_slice(phone_key);
-        out
+    /// Whether `reason` is short and has no control characters.
+    pub fn is_valid_reason(reason: &str) -> bool {
+        reason.len() <= MAX_REASON_BYTES && !reason.chars().any(char::is_control)
     }
 
-    /// SHA-256 transcript digest binding the full host and phone hello messages.
-    /// Used both as the HKDF-SHA256 salt and inside the phone's signature.
+    /// SHA-256 digest binding the host hello and the phone's hello fields.
+    /// The phone signs it, and both sides use it as the HKDF salt.
     pub fn full_transcript_hash(
         host: &SdHostHello,
         phone_key: &[u8; 32],
         nonce_p: &[u8; 32],
         eph_pk_p: &[u8; 32],
-        want_video: bool,
         max_size: u32,
     ) -> [u8; 32] {
         let mut h = Sha256::new();
@@ -6705,12 +6710,11 @@ pub mod secure_desktop {
         h.update(phone_key);
         h.update(nonce_p);
         h.update(eph_pk_p);
-        h.update([u8::from(want_video)]);
         h.update(max_size.to_be_bytes());
         h.finalize().into()
     }
 
-    /// Canonical bytes signed by the phone's identity key (`Ed25519`).
+    /// Bytes the phone's identity key signs over the full transcript.
     pub fn phone_signing_bytes(transcript_hash: &[u8; 32]) -> Vec<u8> {
         let mut out = Vec::with_capacity(DOMAIN_FULL.len() + 32);
         out.extend_from_slice(DOMAIN_FULL);
@@ -6718,7 +6722,7 @@ pub mod secure_desktop {
         out
     }
 
-    /// 96-bit AES-256-GCM nonce derived from the record direction and strictly monotonic sequence.
+    /// 96-bit AES-256-GCM nonce from the record direction and its sequence number.
     pub fn record_nonce(dir: u8, seq: u64) -> [u8; 12] {
         let mut nonce = [0u8; 12];
         nonce[0] = dir;
@@ -6726,7 +6730,7 @@ pub mod secure_desktop {
         nonce
     }
 
-    /// AEAD associated data binding a record to its direction, session ID, and sequence number.
+    /// AEAD associated data binding a record to its direction, session and sequence number.
     pub fn record_aad(dir: u8, session_id: &[u8; 16], seq: u64) -> Vec<u8> {
         let mut out = Vec::with_capacity(DOMAIN_RECORD.len() + 1 + 16 + 8);
         out.extend_from_slice(DOMAIN_RECORD);
@@ -6737,49 +6741,12 @@ pub mod secure_desktop {
     }
 }
 
-/// Which Windows secure desktop is currently active.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SecureDesktopKind {
-    /// A UAC admin prompt or other secure screen while the session is unlocked.
-    Prompt,
-    /// The Windows lock screen (or Ctrl+Alt+Del screen while locked).
-    Lock,
-}
-
-impl SecureDesktopKind {
-    /// Stable single-byte tag for signed transcripts.
-    pub const fn tag(self) -> u8 {
-        match self {
-            SecureDesktopKind::Prompt => 1,
-            SecureDesktopKind::Lock => 2,
-        }
-    }
-}
-
-/// Body of `sd.key` (PC to phone): delivers the Windows SYSTEM signing public key
-/// with a binding signature over `(pk_sys, pk_phone)`.
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SdHostKey {
-    #[serde(with = "serde_bytes")]
-    pub host_key: [u8; 32],
-    #[serde(with = "serde_bytes")]
-    pub bind_sig: [u8; 64],
-}
-
-impl std::fmt::Debug for SdHostKey {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("SdHostKey").finish_non_exhaustive()
-    }
-}
-
-/// Body of `sd.hello` (SYSTEM helper -> user relay -> phone): announces an active
-/// secure desktop and starts an ephemeral X25519 + Ed25519 handshake.
+/// Body of `sd.hello` (SYSTEM helper, relayed to the phone): a consent prompt is
+/// up, and the helper starts an ephemeral X25519 handshake signed by its host key.
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SdHostHello {
     #[serde(with = "serde_bytes")]
     pub session_id: [u8; 16],
-    pub kind: SecureDesktopKind,
     pub width: u32,
     pub height: u32,
     #[serde(with = "serde_bytes")]
@@ -6795,7 +6762,6 @@ pub struct SdHostHello {
 impl std::fmt::Debug for SdHostHello {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("SdHostHello")
-            .field("kind", &self.kind)
             .field("width", &self.width)
             .field("height", &self.height)
             .finish_non_exhaustive()
@@ -6807,13 +6773,12 @@ impl SdHostHello {
         self.width > 0 && self.width <= 16_384 && self.height > 0 && self.height <= 16_384
     }
 
-    /// Canonical transcript bytes signed by `sk_sys`.
+    /// Canonical transcript bytes the host key signs.
     pub fn host_transcript(&self) -> Vec<u8> {
-        let mut out = Vec::with_capacity(secure_desktop::DOMAIN_HOST.len() + 1 + 16 + 1 + 8 + 96);
+        let mut out = Vec::with_capacity(secure_desktop::DOMAIN_HOST.len() + 1 + 16 + 8 + 96);
         out.extend_from_slice(secure_desktop::DOMAIN_HOST);
         out.push(secure_desktop::VERSION);
         out.extend_from_slice(&self.session_id);
-        out.push(self.kind.tag());
         out.extend_from_slice(&self.width.to_be_bytes());
         out.extend_from_slice(&self.height.to_be_bytes());
         out.extend_from_slice(&self.host_key);
@@ -6823,8 +6788,8 @@ impl SdHostHello {
     }
 }
 
-/// Body of `sd.join` (phone -> user relay -> SYSTEM helper): authenticates the
-/// paired phone and completes the ephemeral X25519 key exchange.
+/// Body of `sd.join` (phone, relayed to the SYSTEM helper): the enrolled phone
+/// signs the handshake and finishes the X25519 exchange.
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SdPhoneHello {
     #[serde(with = "serde_bytes")]
@@ -6835,7 +6800,7 @@ pub struct SdPhoneHello {
     pub nonce_p: [u8; 32],
     #[serde(with = "serde_bytes")]
     pub eph_pk_p: [u8; 32],
-    pub want_video: bool,
+    /// Longest side of the frames the phone wants, in pixels.
     pub max_size: u32,
     #[serde(with = "serde_bytes")]
     pub sig_p: [u8; 64],
@@ -6843,21 +6808,17 @@ pub struct SdPhoneHello {
 
 impl std::fmt::Debug for SdPhoneHello {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("SdPhoneHello")
-            .field("want_video", &self.want_video)
-            .field("max_size", &self.max_size)
-            .finish_non_exhaustive()
+        f.debug_struct("SdPhoneHello").field("max_size", &self.max_size).finish_non_exhaustive()
     }
 }
 
 impl SdPhoneHello {
     pub fn is_valid(&self) -> bool {
-        !self.want_video
-            || (secure_desktop::MIN_FRAME_SIDE..=secure_desktop::MAX_FRAME_SIDE).contains(&self.max_size)
+        (secure_desktop::MIN_FRAME_SIDE..=secure_desktop::MAX_FRAME_SIDE).contains(&self.max_size)
     }
 }
 
-/// Body of `sd.packet` (either direction): an end-to-end encrypted AES-256-GCM record.
+/// Body of `sd.packet` (either way): one AES-256-GCM record.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SdPacket {
     #[serde(with = "serde_bytes")]
@@ -6877,7 +6838,7 @@ impl std::fmt::Debug for SdPacket {
 }
 
 impl SdPacket {
-    /// Minimum ciphertext length is the 16-byte AES-GCM authentication tag.
+    /// The ciphertext holds at least the 16-byte AES-GCM tag.
     pub fn is_valid(&self) -> bool {
         self.seq >= 1
             && self.ciphertext.len() >= 16
@@ -6885,7 +6846,7 @@ impl SdPacket {
     }
 }
 
-/// Body of `sd.end` (either direction): tears down the active secure-desktop session.
+/// Body of `sd.end` (either way): the session is over.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SdEnd {
     #[serde(with = "serde_bytes")]
@@ -6896,22 +6857,24 @@ pub struct SdEnd {
 
 impl SdEnd {
     pub fn is_valid(&self) -> bool {
-        self.reason.len() <= secure_desktop::MAX_REASON_BYTES && !self.reason.chars().any(char::is_control)
+        secure_desktop::is_valid_reason(&self.reason)
     }
 }
 
-/// Plaintext payload inside a host-to-phone [`SdPacket`].
+/// Plaintext inside a host-to-phone [`SdPacket`].
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum SdHostPayload {
-    /// One authenticated JPEG snapshot of the primary secure desktop screen.
+    /// The primary screen of the secure desktop, as a JPEG.
     Frame {
         width: u32,
         height: u32,
         #[serde(with = "serde_bytes")]
         jpeg: Vec<u8>,
     },
-    /// The SYSTEM helper is ending this session.
+    /// Nothing changed; sent so the phone can tell a still picture from a stalled one.
+    Tick,
+    /// The helper is ending the session.
     Closed {
         #[serde(default, skip_serializing_if = "String::is_empty")]
         reason: String,
@@ -6927,6 +6890,7 @@ impl std::fmt::Debug for SdHostPayload {
                 .field("height", height)
                 .field("bytes", &jpeg.len())
                 .finish(),
+            SdHostPayload::Tick => f.write_str("Tick"),
             SdHostPayload::Closed { reason } => f.debug_struct("Closed").field("reason", reason).finish(),
         }
     }
@@ -6942,9 +6906,8 @@ impl SdHostPayload {
                     && *height <= 16_384
                     && secure_desktop::is_valid_frame_jpeg(jpeg)
             }
-            SdHostPayload::Closed { reason } => {
-                reason.len() <= secure_desktop::MAX_REASON_BYTES && !reason.chars().any(char::is_control)
-            }
+            SdHostPayload::Tick => true,
+            SdHostPayload::Closed { reason } => secure_desktop::is_valid_reason(reason),
         }
     }
 
@@ -6959,41 +6922,21 @@ impl SdHostPayload {
     }
 }
 
-/// An input action injected on `winsta0\Winlogon` after an explicit [`SdPhonePayload::Grant`].
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
+/// One pointer or key action on a consent prompt, sent only after a `Grant`.
+/// No typed text and no modifiers: a consent prompt needs neither.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum SdInput {
-    /// Relative pointer motion in logical pixels (`dx` right, `dy` down).
+    /// Relative pointer motion in pixels (`dx` right, `dy` down).
     MoveRel { dx: f32, dy: f32 },
-    /// Absolute pointer position normalized to `0.0..=1.0` on the primary screen.
+    /// Absolute pointer position on the primary screen, `0.0..=1.0` on each axis.
     MoveAbs { x: f32, y: f32 },
-    /// Mouse button press, release, or click.
+    /// A mouse button. Phones send taps as one `Click`, and `Down`/`Up` only for drags.
     Button { button: MouseButton, action: ButtonAction },
-    /// Wheel scroll in notches (`dx` right, `dy` vertical).
+    /// Wheel scroll in notches (`dx` right, `dy` down).
     Scroll { dx: f32, dy: f32 },
-    /// Typed Unicode text (never printed in logs or Debug output).
-    Text { text: String },
-    /// A named or modified key permitted by [`secure_desktop::is_valid_key`].
-    Key {
-        key: String,
-        #[serde(default, skip_serializing_if = "Vec::is_empty")]
-        mods: Vec<KeyMod>,
-    },
-}
-
-/// Never prints typed text.
-impl std::fmt::Debug for SdInput {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            SdInput::MoveRel { dx, dy } => write!(f, "MoveRel({dx}, {dy})"),
-            SdInput::MoveAbs { x, y } => write!(f, "MoveAbs({x}, {y})"),
-            SdInput::Button { button, action } => write!(f, "Button({button:?}, {action:?})"),
-            SdInput::Scroll { dx, dy } => write!(f, "Scroll({dx}, {dy})"),
-            SdInput::Text { text } => write!(f, "Text({} bytes)", text.len()),
-            SdInput::Key { key, mods } if mods.is_empty() => write!(f, "Key({key})"),
-            SdInput::Key { key, mods } => write!(f, "Key({mods:?}+{key})"),
-        }
-    }
+    /// One key from [`secure_desktop::KEYS`].
+    Key { key: String },
 }
 
 impl SdInput {
@@ -7015,42 +6958,34 @@ impl SdInput {
                     && dx.abs() <= remote::MAX_SCROLL_DELTA
                     && dy.abs() <= remote::MAX_SCROLL_DELTA
             }
-            SdInput::Text { text } => {
-                !text.is_empty()
-                    && text.len() <= secure_desktop::MAX_TEXT_BYTES
-                    && !text.chars().any(char::is_control)
-            }
-            SdInput::Key { key, mods } => secure_desktop::is_valid_key(key, mods),
+            SdInput::Key { key } => secure_desktop::is_valid_key(key),
         }
     }
 }
 
-/// Plaintext payload inside a phone-to-host [`SdPacket`].
+/// Plaintext inside a phone-to-host [`SdPacket`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum SdPhonePayload {
-    /// Explicit user tap on "Allow control" for this session.
-    /// The SYSTEM helper rejects all `Input` until this arrives.
-    Grant,
-    /// One pointer or keyboard action to inject on `winsta0\Winlogon`.
-    Input { input: SdInput },
-    /// Toggle or resize live JPEG snapshots within this session.
-    Video { want_video: bool, max_size: u32 },
-    /// Keep-alive ping so the helper knows the phone is still viewing.
-    Ping,
-    /// The user tapped "Stop" on the phone.
+    /// The user tapped Allow control while looking at frame `frame_seq` (the
+    /// record sequence number of a `Frame` the host sent in this session).
+    Grant { frame_seq: u64 },
+    /// One action, with `ack` the sequence number of the newest host record the
+    /// phone had when it was sent, so the host can drop input that arrives late.
+    Input { input: SdInput, ack: u64 },
+    /// The phone is still watching; `ack` as for `Input`.
+    Ping { ack: u64 },
+    /// The user tapped Stop.
     Close,
 }
 
 impl SdPhonePayload {
     pub fn is_valid(&self) -> bool {
         match self {
-            SdPhonePayload::Grant | SdPhonePayload::Ping | SdPhonePayload::Close => true,
-            SdPhonePayload::Input { input } => input.is_valid(),
-            SdPhonePayload::Video { want_video, max_size } => {
-                !*want_video
-                    || (secure_desktop::MIN_FRAME_SIDE..=secure_desktop::MAX_FRAME_SIDE).contains(max_size)
-            }
+            SdPhonePayload::Grant { frame_seq } => *frame_seq >= 1,
+            SdPhonePayload::Input { input, ack } => *ack >= 1 && input.is_valid(),
+            SdPhonePayload::Ping { ack } => *ack >= 1,
+            SdPhonePayload::Close => true,
         }
     }
 
@@ -7062,6 +6997,94 @@ impl SdPhonePayload {
 
     pub fn from_cbor(bytes: &[u8]) -> Result<Self, crate::ProtocolError> {
         ciborium::from_reader(bytes).map_err(|e| crate::ProtocolError::BadMessage(e.to_string()))
+    }
+}
+
+/// Body of `sd.enroll.start` (the PC's elevated setup step, relayed to the
+/// phone): asks the phone to show a code, and names the PC's host key.
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SdEnrollStart {
+    #[serde(with = "serde_bytes")]
+    pub session: [u8; 16],
+    #[serde(with = "serde_bytes")]
+    pub host_key: [u8; 32],
+}
+
+impl std::fmt::Debug for SdEnrollStart {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SdEnrollStart").finish_non_exhaustive()
+    }
+}
+
+/// Body of `sd.enroll.phone` (phone to the setup step): the phone's identity key
+/// and its half of the code-based key exchange.
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SdEnrollPhone {
+    #[serde(with = "serde_bytes")]
+    pub session: [u8; 16],
+    #[serde(with = "serde_bytes")]
+    pub phone_key: [u8; 32],
+    #[serde(with = "serde_bytes")]
+    pub share: [u8; 32],
+}
+
+impl std::fmt::Debug for SdEnrollPhone {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SdEnrollPhone").finish_non_exhaustive()
+    }
+}
+
+/// Body of `sd.enroll.host` (setup step to the phone): its half of the exchange,
+/// a confirmation only a holder of the typed code can make, and a signature by
+/// the host key over the transcript.
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SdEnrollHost {
+    #[serde(with = "serde_bytes")]
+    pub session: [u8; 16],
+    #[serde(with = "serde_bytes")]
+    pub share: [u8; 32],
+    #[serde(with = "serde_bytes")]
+    pub confirm: [u8; 32],
+    #[serde(with = "serde_bytes")]
+    pub sig: [u8; 64],
+}
+
+impl std::fmt::Debug for SdEnrollHost {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SdEnrollHost").finish_non_exhaustive()
+    }
+}
+
+/// Body of `sd.enroll.done` (phone to the setup step): the phone's confirmation
+/// and its signature over the transcript. Sent only after the phone pinned the host key.
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SdEnrollDone {
+    #[serde(with = "serde_bytes")]
+    pub session: [u8; 16],
+    #[serde(with = "serde_bytes")]
+    pub confirm: [u8; 32],
+    #[serde(with = "serde_bytes")]
+    pub sig: [u8; 64],
+}
+
+impl std::fmt::Debug for SdEnrollDone {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SdEnrollDone").finish_non_exhaustive()
+    }
+}
+
+/// Body of `sd.enroll.end` (either way): enrollment stopped or failed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SdEnrollEnd {
+    #[serde(with = "serde_bytes")]
+    pub session: [u8; 16],
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub reason: String,
+}
+
+impl SdEnrollEnd {
+    pub fn is_valid(&self) -> bool {
+        secure_desktop::is_valid_reason(&self.reason)
     }
 }
 
@@ -10419,14 +10442,8 @@ name"
 
     #[test]
     fn secure_desktop_messages_round_trip_and_validate() {
-        let key = SdHostKey { host_key: [0x11; 32], bind_sig: [0x22; 64] };
-        let back: SdHostKey = Envelope::new(types::SD_KEY, &key).unwrap().expect_body(types::SD_KEY).unwrap();
-        assert_eq!(back, key);
-        assert!(!format!("{key:?}").contains("17"));
-
         let hello = SdHostHello {
             session_id: [0x33; 16],
-            kind: SecureDesktopKind::Prompt,
             width: 1920,
             height: 1080,
             host_key: [0x11; 32],
@@ -10439,13 +10456,15 @@ name"
             Envelope::new(types::SD_HELLO, &hello).unwrap().expect_body(types::SD_HELLO).unwrap();
         assert_eq!(back, hello);
         assert!(!SdHostHello { width: 0, ..hello }.is_valid());
+        assert!(!SdHostHello { height: 16_385, ..hello }.is_valid());
+        // Keys and nonces stay out of logs.
+        assert!(!format!("{hello:?}").contains("17"));
 
         let join = SdPhoneHello {
             session_id: [0x33; 16],
             phone_key: [0x77; 32],
             nonce_p: [0x88; 32],
             eph_pk_p: [0x99; 32],
-            want_video: true,
             max_size: secure_desktop::DEFAULT_FRAME_SIDE,
             sig_p: [0xAA; 64],
         };
@@ -10454,7 +10473,7 @@ name"
             Envelope::new(types::SD_JOIN, &join).unwrap().expect_body(types::SD_JOIN).unwrap();
         assert_eq!(back, join);
         assert!(!SdPhoneHello { max_size: 100, ..join }.is_valid());
-        assert!(SdPhoneHello { want_video: false, max_size: 0, ..join }.is_valid());
+        assert!(!SdPhoneHello { max_size: 0, ..join }.is_valid());
 
         let pkt = SdPacket { session_id: [0x33; 16], seq: 1, ciphertext: vec![0xBB; 32] };
         assert!(pkt.is_valid());
@@ -10462,30 +10481,17 @@ name"
             Envelope::new(types::SD_PACKET, &pkt).unwrap().expect_body(types::SD_PACKET).unwrap();
         assert_eq!(back, pkt);
         assert!(!SdPacket { seq: 0, ..pkt.clone() }.is_valid());
-        assert!(!SdPacket { ciphertext: vec![0; 15], ..pkt }.is_valid());
+        assert!(!SdPacket { ciphertext: vec![0; 15], ..pkt.clone() }.is_valid());
+        assert!(
+            !SdPacket { ciphertext: vec![0; secure_desktop::MAX_CIPHERTEXT_BYTES + 1], ..pkt }.is_valid()
+        );
 
         let end = SdEnd { session_id: [0x33; 16], reason: secure_desktop::REASON_DESKTOP_CLOSED.into() };
         assert!(end.is_valid());
         let back: SdEnd = Envelope::new(types::SD_END, &end).unwrap().expect_body(types::SD_END).unwrap();
         assert_eq!(back, end);
         assert!(!SdEnd { session_id: [0; 16], reason: "bad\nline".into() }.is_valid());
-
-        // Inner payloads round-trip and redact typed text / JPEG bytes.
-        let secret_text = SdInput::Text { text: "s3cr3t-pass!".into() };
-        assert!(secret_text.is_valid());
-        assert!(!format!("{secret_text:?}").contains("s3cr3t"));
-        assert!(!SdInput::MoveAbs { x: 1.5, y: 0.5 }.is_valid());
-        assert!(SdInput::MoveAbs { x: 0.5, y: 0.5 }.is_valid());
-        assert!(SdInput::Key { key: "enter".into(), mods: vec![] }.is_valid());
-        assert!(SdInput::Key { key: "y".into(), mods: vec![KeyMod::Alt] }.is_valid());
-        assert!(!SdInput::Key { key: "win".into(), mods: vec![] }.is_valid());
-        assert!(!SdInput::Key { key: "l".into(), mods: vec![KeyMod::Win] }.is_valid());
-        assert!(!SdInput::Key { key: "lock".into(), mods: vec![] }.is_valid());
-        assert!(!SdInput::Key { key: "delete".into(), mods: vec![KeyMod::Ctrl, KeyMod::Alt] }.is_valid());
-
-        let phone_payload = SdPhonePayload::Input { input: secret_text };
-        assert!(phone_payload.is_valid());
-        assert_eq!(SdPhonePayload::from_cbor(&phone_payload.to_cbor()).unwrap(), phone_payload);
+        assert!(!SdEnd { session_id: [0; 16], reason: "x".repeat(65) }.is_valid());
 
         let tiny_jpeg =
             vec![0xFF, 0xD8, 0xFF, 0xC0, 0x00, 0x0B, 8, 0x00, 0x64, 0x00, 0xC8, 1, 1, 0x11, 0, 0xFF, 0xD9];
@@ -10493,5 +10499,63 @@ name"
         assert!(frame.is_valid());
         assert!(!format!("{frame:?}").contains("255, 216"));
         assert_eq!(SdHostPayload::from_cbor(&frame.to_cbor()).unwrap(), frame);
+        assert_eq!(SdHostPayload::from_cbor(&SdHostPayload::Tick.to_cbor()).unwrap(), SdHostPayload::Tick);
+        assert!(!SdHostPayload::Frame { width: 1, height: 1, jpeg: vec![1, 2, 3] }.is_valid());
+
+        let input = SdPhonePayload::Input { input: SdInput::Key { key: "enter".into() }, ack: 7 };
+        assert!(input.is_valid());
+        assert_eq!(SdPhonePayload::from_cbor(&input.to_cbor()).unwrap(), input);
+        assert!(!SdPhonePayload::Input { input: SdInput::Key { key: "enter".into() }, ack: 0 }.is_valid());
+        assert!(SdPhonePayload::Grant { frame_seq: 3 }.is_valid());
+        assert!(!SdPhonePayload::Grant { frame_seq: 0 }.is_valid());
+        assert!(!SdPhonePayload::Ping { ack: 0 }.is_valid());
+    }
+
+    #[test]
+    fn secure_desktop_input_is_only_what_a_consent_prompt_needs() {
+        for key in ["tab", "enter", "escape", "space", "left", "right", "up", "down"] {
+            assert!(SdInput::Key { key: key.into() }.is_valid(), "{key}");
+        }
+        // No Win, no letters (Alt+Y would need a chord anyway), no function keys,
+        // no shortcuts, nothing that could reach the lock or Ctrl+Alt+Del screens.
+        for key in ["win", "y", "n", "a", "1", "f4", "delete", "backspace", "lock", "task_view", "copy", ""] {
+            assert!(!SdInput::Key { key: key.into() }.is_valid(), "{key}");
+        }
+        assert!(SdInput::MoveAbs { x: 0.5, y: 0.5 }.is_valid());
+        assert!(!SdInput::MoveAbs { x: 1.5, y: 0.5 }.is_valid());
+        assert!(!SdInput::MoveAbs { x: f32::NAN, y: 0.5 }.is_valid());
+        assert!(!SdInput::MoveRel { dx: f32::INFINITY, dy: 0.0 }.is_valid());
+        assert!(!SdInput::Scroll { dx: 0.0, dy: 10_000.0 }.is_valid());
+        assert!(SdInput::Button { button: MouseButton::Left, action: ButtonAction::Click }.is_valid());
+    }
+
+    #[test]
+    fn secure_desktop_enrollment_messages_round_trip() {
+        let start = SdEnrollStart { session: [1; 16], host_key: [2; 32] };
+        let back: SdEnrollStart = Envelope::new(types::SD_ENROLL_START, &start)
+            .unwrap()
+            .expect_body(types::SD_ENROLL_START)
+            .unwrap();
+        assert_eq!(back, start);
+        let phone = SdEnrollPhone { session: [1; 16], phone_key: [3; 32], share: [4; 32] };
+        let back: SdEnrollPhone = Envelope::new(types::SD_ENROLL_PHONE, &phone)
+            .unwrap()
+            .expect_body(types::SD_ENROLL_PHONE)
+            .unwrap();
+        assert_eq!(back, phone);
+        let host = SdEnrollHost { session: [1; 16], share: [5; 32], confirm: [6; 32], sig: [7; 64] };
+        let back: SdEnrollHost =
+            Envelope::new(types::SD_ENROLL_HOST, &host).unwrap().expect_body(types::SD_ENROLL_HOST).unwrap();
+        assert_eq!(back, host);
+        let done = SdEnrollDone { session: [1; 16], confirm: [8; 32], sig: [9; 64] };
+        let back: SdEnrollDone =
+            Envelope::new(types::SD_ENROLL_DONE, &done).unwrap().expect_body(types::SD_ENROLL_DONE).unwrap();
+        assert_eq!(back, done);
+        let end = SdEnrollEnd { session: [1; 16], reason: secure_desktop::REASON_CODE_MISMATCH.into() };
+        assert!(end.is_valid());
+        let back: SdEnrollEnd =
+            Envelope::new(types::SD_ENROLL_END, &end).unwrap().expect_body(types::SD_ENROLL_END).unwrap();
+        assert_eq!(back, end);
+        assert!(!SdEnrollEnd { session: [1; 16], reason: "a\u{7}b".into() }.is_valid());
     }
 }

@@ -936,28 +936,19 @@ pub trait Platform: Send + Sync + 'static {
     /// helper if `winsta0\Winlogon` is already up.
     fn remote_checked(&self, _peer: &nectarlink_protocol::DeviceId) {}
 
-    /// PC side: a paired phone joined the active secure-desktop session (`sd.join`).
-    fn secure_desktop_join(
+    /// PC side: a phone with remote control on sent an `sd.*` message for the
+    /// SYSTEM helper or the elevated setup step. The desktop app relays it
+    /// unread; it can't read or forge what's inside.
+    fn secure_desktop_message(
         &self,
         _peer: &nectarlink_protocol::DeviceId,
-        _join: crate::secure_desktop::SdPhoneHello,
+        _env: nectarlink_protocol::Envelope,
     ) {
     }
 
-    /// PC side: a paired phone sent an encrypted secure-desktop record (`sd.packet`).
-    fn secure_desktop_packet(
-        &self,
-        _peer: &nectarlink_protocol::DeviceId,
-        _packet: crate::secure_desktop::SdPacket,
-    ) {
-    }
-
-    /// PC side: a paired phone ended the active secure-desktop session (`sd.end`).
-    fn secure_desktop_end(&self, _peer: &nectarlink_protocol::DeviceId, _end: crate::secure_desktop::SdEnd) {}
-
-    /// PC side: `peer` disconnected or was unpaired while a secure-desktop relay
-    /// might be running for it.
-    fn secure_desktop_peer_disconnected(&self, _peer: &nectarlink_protocol::DeviceId) {}
+    /// PC side: `peer` disconnected, was unpaired, or lost remote control, so
+    /// any secure-desktop relay or enrollment for it stops.
+    fn secure_desktop_peer_gone(&self, _peer: &nectarlink_protocol::DeviceId) {}
 }
 
 /// A platform that does nothing; useful for tests and headless tools.

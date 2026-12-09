@@ -25,6 +25,9 @@ thiserror.workspace = true
 blake3.workspace = true
 bytes.workspace = true
 data-encoding.workspace = true
+# Ristretto255 for the code-based enrollment exchange (CPace) in `secure_desktop`;
+# already in the tree through iroh's Ed25519.
+curve25519-dalek = { version = "5.1", default-features = false }
 ring = "0.17"
 # aws-lc-rs for the hybrid post-quantum key exchange (X25519MLKEM768), which
 # ring doesn't have; prefer-post-quantum puts it first for iroh's relay and DNS

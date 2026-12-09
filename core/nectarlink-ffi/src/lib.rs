@@ -870,17 +870,15 @@ pub enum Event {
         device_name: String,
         dropped_count: u32,
     },
-    /// A paired Windows PC opened an authenticated secure-desktop session
-    /// (UAC prompt or lock screen). Control begins unarmed until the user taps
-    /// "Allow control".
+    /// A UAC consent prompt on a paired Windows PC started a live,
+    /// authenticated session. Unarmed until the user taps Allow control.
     SecureDesktopActive {
         id: String,
         session_id: Vec<u8>,
-        kind: SecureDesktopKind,
         width: u32,
         height: u32,
     },
-    /// One authenticated JPEG snapshot of the active Windows secure desktop.
+    /// One authenticated picture of that prompt (JPEG).
     SecureDesktopFrame {
         id: String,
         session_id: Vec<u8>,
@@ -888,17 +886,31 @@ pub enum Event {
         height: u32,
         jpeg: Vec<u8>,
     },
-    /// The active Windows secure-desktop session ended.
+    /// The PC went quiet (`live` false: the picture is stale and control was
+    /// withdrawn, so Allow control is needed again) or came back.
+    SecureDesktopLive {
+        id: String,
+        session_id: Vec<u8>,
+        live: bool,
+    },
+    /// The session ended.
     SecureDesktopEnded {
         id: String,
         session_id: Vec<u8>,
         reason: String,
     },
-    /// A paired Windows PC advertised a different SYSTEM secure-desktop key than
-    /// the one pinned on this phone. Requires explicit user confirmation.
-    SecureDesktopKeyChanged {
+    /// A paired PC's setup step asks to enroll this phone for its admin
+    /// prompts: show `code` for the user to type on that PC.
+    SecureDesktopEnrollCode {
         id: String,
-        host_key: Vec<u8>,
+        code: String,
+    },
+    /// Enrollment finished (`enrolled`) or stopped, with a reason such as
+    /// `code_mismatch`, `cancelled`, `timeout` or `busy`.
+    SecureDesktopEnrollEnded {
+        id: String,
+        enrolled: bool,
+        reason: String,
     },
 }
 
@@ -1432,59 +1444,38 @@ pub enum TouchPhase {
     Up,
 }
 
-/// Which Windows secure desktop is currently active (`winsta0\Winlogon`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum SecureDesktopKind {
-    Prompt,
-    Lock,
-}
-
-impl From<core::SecureDesktopKind> for SecureDesktopKind {
-    fn from(kind: core::SecureDesktopKind) -> Self {
-        match kind {
-            core::SecureDesktopKind::Prompt => SecureDesktopKind::Prompt,
-            core::SecureDesktopKind::Lock => SecureDesktopKind::Lock,
-        }
-    }
-}
-
-impl From<SecureDesktopKind> for core::SecureDesktopKind {
-    fn from(kind: SecureDesktopKind) -> Self {
-        match kind {
-            SecureDesktopKind::Prompt => core::SecureDesktopKind::Prompt,
-            SecureDesktopKind::Lock => core::SecureDesktopKind::Lock,
-        }
-    }
-}
-
-/// One pointer or keyboard action sent over an armed secure-desktop session.
-#[derive(Clone, PartialEq, uniffi::Enum)]
+/// One pointer or key action on an armed consent-prompt session. No text and
+/// no modifiers: a consent prompt needs neither.
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum SecureDesktopInputEvent {
-    MoveRel { dx: f32, dy: f32 },
-    MoveAbs { x: f32, y: f32 },
-    Button { button: String, action: String },
-    Scroll { dx: f32, dy: f32 },
-    Text { text: String },
-    Key { key: String, mods: Vec<String> },
-}
-
-/// Never prints typed text.
-impl std::fmt::Debug for SecureDesktopInputEvent {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            SecureDesktopInputEvent::MoveRel { .. } => f.write_str("MoveRel"),
-            SecureDesktopInputEvent::MoveAbs { .. } => f.write_str("MoveAbs"),
-            SecureDesktopInputEvent::Button { button, action } => write!(f, "Button({button} {action})"),
-            SecureDesktopInputEvent::Scroll { .. } => f.write_str("Scroll"),
-            SecureDesktopInputEvent::Text { text } => write!(f, "Text({} bytes)", text.len()),
-            SecureDesktopInputEvent::Key { key, mods } => write!(f, "Key({key} {mods:?})"),
-        }
-    }
+    MoveRel {
+        dx: f32,
+        dy: f32,
+    },
+    MoveAbs {
+        x: f32,
+        y: f32,
+    },
+    /// `button` is `left`, `right` or `middle`; `action` is `down`, `up` or `click`.
+    Button {
+        button: String,
+        action: String,
+    },
+    Scroll {
+        dx: f32,
+        dy: f32,
+    },
+    /// `tab`, `enter`, `escape`, `space`, `left`, `right`, `up` or `down`.
+    Key {
+        key: String,
+    },
 }
 
 impl SecureDesktopInputEvent {
     fn try_into_core(self) -> Result<core::SdInput> {
-        Ok(match self {
+        let invalid =
+            |what: &str| NectarlinkError::Internal { reason: format!("invalid secure-desktop {what}") };
+        let input = match self {
             SecureDesktopInputEvent::MoveRel { dx, dy } => core::SdInput::MoveRel { dx, dy },
             SecureDesktopInputEvent::MoveAbs { x, y } => core::SdInput::MoveAbs { x, y },
             SecureDesktopInputEvent::Button { button, action } => {
@@ -1492,44 +1483,20 @@ impl SecureDesktopInputEvent {
                     "left" => core::MouseButton::Left,
                     "right" => core::MouseButton::Right,
                     "middle" => core::MouseButton::Middle,
-                    _ => {
-                        return Err(NectarlinkError::Internal {
-                            reason: format!("invalid mouse button: {button}"),
-                        });
-                    }
+                    _ => return Err(invalid("mouse button")),
                 };
                 let action = match action.as_str() {
                     "down" => core::ButtonAction::Down,
                     "up" => core::ButtonAction::Up,
                     "click" => core::ButtonAction::Click,
-                    _ => {
-                        return Err(NectarlinkError::Internal {
-                            reason: format!("invalid button action: {action}"),
-                        });
-                    }
+                    _ => return Err(invalid("button action")),
                 };
                 core::SdInput::Button { button, action }
             }
             SecureDesktopInputEvent::Scroll { dx, dy } => core::SdInput::Scroll { dx, dy },
-            SecureDesktopInputEvent::Text { text } => core::SdInput::Text { text },
-            SecureDesktopInputEvent::Key { key, mods } => {
-                let mut parsed_mods = Vec::with_capacity(mods.len());
-                for m in mods {
-                    let km = match m.as_str() {
-                        "ctrl" => core::KeyMod::Ctrl,
-                        "alt" => core::KeyMod::Alt,
-                        "shift" => core::KeyMod::Shift,
-                        _ => {
-                            return Err(NectarlinkError::Internal {
-                                reason: format!("invalid secure-desktop key modifier: {m}"),
-                            });
-                        }
-                    };
-                    parsed_mods.push(km);
-                }
-                core::SdInput::Key { key, mods: parsed_mods }
-            }
-        })
+            SecureDesktopInputEvent::Key { key } => core::SdInput::Key { key },
+        };
+        if input.is_valid() { Ok(input) } else { Err(invalid("input")) }
     }
 }
 
@@ -3334,15 +3301,12 @@ impl Event {
                 Event::CallAudioTestUplink { device: device.to_string(), pcm }
             }
             NodeEvent::CallAudioTestEnded { device } => Event::CallAudioTestEnded { device: device.to_string() },
-            NodeEvent::SecureDesktopActive { device, session_id, kind, width, height } => {
-                Event::SecureDesktopActive {
-                    id: device.to_string(),
-                    session_id: session_id.to_vec(),
-                    kind: kind.into(),
-                    width,
-                    height,
-                }
-            }
+            NodeEvent::SecureDesktopActive { device, session_id, width, height } => Event::SecureDesktopActive {
+                id: device.to_string(),
+                session_id: session_id.to_vec(),
+                width,
+                height,
+            },
             NodeEvent::SecureDesktopFrame { device, session_id, width, height, jpeg } => {
                 Event::SecureDesktopFrame {
                     id: device.to_string(),
@@ -3352,13 +3316,19 @@ impl Event {
                     jpeg,
                 }
             }
+            NodeEvent::SecureDesktopLive { device, session_id, live } => {
+                Event::SecureDesktopLive { id: device.to_string(), session_id: session_id.to_vec(), live }
+            }
             NodeEvent::SecureDesktopEnded { device, session_id, reason } => Event::SecureDesktopEnded {
                 id: device.to_string(),
                 session_id: session_id.to_vec(),
                 reason,
             },
-            NodeEvent::SecureDesktopKeyChanged { device, host_key } => {
-                Event::SecureDesktopKeyChanged { id: device.to_string(), host_key: host_key.to_vec() }
+            NodeEvent::SecureDesktopEnrollCode { device, code } => {
+                Event::SecureDesktopEnrollCode { id: device.to_string(), code }
+            }
+            NodeEvent::SecureDesktopEnrollEnded { device, enrolled, reason } => {
+                Event::SecureDesktopEnrollEnded { id: device.to_string(), enrolled, reason }
             }
         })
     }
@@ -6065,20 +6035,8 @@ impl NectarlinkNode {
         Ok(self.node.mirror_pen(id, &samples)?)
     }
 
-    /// Tells the core whether this phone is currently viewing `pc_id`'s screen
-    /// so authenticated JPEG frames are requested while Windows' secure desktop is up.
-    pub async fn set_secure_desktop_video(
-        &self,
-        pc_id: String,
-        want_video: bool,
-        max_size: u32,
-    ) -> Result<()> {
-        let id = parse_id(&pc_id)?;
-        let node = self.node.clone();
-        self.run(async move { Ok(node.set_secure_desktop_video(id, want_video, max_size).await?) }).await
-    }
-
-    /// Arms an active secure-desktop session after the user tapped "Allow control".
+    /// Arms the live consent-prompt session after the user tapped Allow control.
+    /// Fails while there's no live picture yet.
     pub async fn arm_secure_desktop(&self, pc_id: String, session_id: Vec<u8>) -> Result<()> {
         let id = parse_id(&pc_id)?;
         let session_id: [u8; 16] = session_id
@@ -6088,7 +6046,7 @@ impl NectarlinkNode {
         self.run(async move { Ok(node.arm_secure_desktop(id, session_id).await?) }).await
     }
 
-    /// Sends one encrypted pointer or keyboard action on an armed secure-desktop session.
+    /// Sends one encrypted pointer or key action on an armed consent-prompt session.
     pub async fn send_secure_desktop_input(
         &self,
         pc_id: String,
@@ -6104,7 +6062,7 @@ impl NectarlinkNode {
         self.run(async move { Ok(node.send_secure_desktop_input(id, session_id, input).await?) }).await
     }
 
-    /// Ends the active secure-desktop session with `pc_id`.
+    /// Stops the consent-prompt session with `pc_id` (the user tapped Stop).
     pub async fn stop_secure_desktop(&self, pc_id: String, session_id: Vec<u8>) -> Result<()> {
         let id = parse_id(&pc_id)?;
         let session_id: [u8; 16] = session_id
@@ -6114,13 +6072,11 @@ impl NectarlinkNode {
         self.run(async move { Ok(node.stop_secure_desktop(id, session_id).await?) }).await
     }
 
-    /// Accepts and pins a changed Windows SYSTEM secure-desktop key after user confirmation.
-    pub fn accept_secure_desktop_key(&self, pc_id: String, host_key: Vec<u8>) -> Result<()> {
+    /// The user cancelled the enrollment code screen for `pc_id`.
+    pub async fn cancel_secure_desktop_enroll(&self, pc_id: String) -> Result<()> {
         let id = parse_id(&pc_id)?;
-        let host_key: [u8; 32] = host_key
-            .try_into()
-            .map_err(|_| NectarlinkError::Internal { reason: "invalid host key".into() })?;
-        Ok(self.node.accept_secure_desktop_key(id, host_key)?)
+        let node = self.node.clone();
+        self.run(async move { Ok(node.cancel_secure_desktop_enroll(id).await?) }).await
     }
 
     /// Preferred webcam codecs accepted by the connected PC, with H.264 as fallback.

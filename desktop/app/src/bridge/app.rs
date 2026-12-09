@@ -492,18 +492,18 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "unlockNeedsProgramFiles"]
         fn unlock_needs_program_files(self: &AppController) -> bool;
-        /// Whether `device` is allowed to view and control Windows admin
-        /// prompts and the lock screen for the signed-in account. Windows only.
+        /// Whether `device` is enrolled to answer Windows admin prompts for
+        /// the signed-in account. Windows only.
         #[qinvokable]
         #[cxx_name = "secureDesktopEnabled"]
         fn secure_desktop_enabled(self: &AppController, device: &QString) -> bool;
         /// Whether this copy of NectarLink is outside an administrator-only
-        /// folder and therefore cannot enable secure-desktop control. Windows only.
+        /// folder, so phone control of admin prompts can't be turned on. Windows only.
         #[qinvokable]
         #[cxx_name = "secureDesktopNeedsProtectedFolder"]
         fn secure_desktop_needs_protected_folder(self: &AppController) -> bool;
-        /// Prompts Windows for administrator approval and enables or disables
-        /// secure-desktop control for `device`. Emits `secureDesktopResult`.
+        /// Turns phone control of admin prompts on (Windows' prompt, then the
+        /// code the phone shows) or off for `device`. Emits `secureDesktopResult`.
         #[qinvokable]
         #[cxx_name = "setSecureDesktopEnabled"]
         fn set_secure_desktop_enabled(self: Pin<&mut AppController>, device: &QString, on: bool);
@@ -733,7 +733,8 @@ pub mod qobject {
         #[cxx_name = "unlockResult"]
         fn unlock_result(self: Pin<&mut AppController>, device: QString, result: QString);
         /// Outcome of `setSecureDesktopEnabled`: `ok`, `declined`,
-        /// `needs_protected_folder`, or `failed`.
+        /// `needs_protected_folder`, `needs_admin_account`, `code_mismatch`,
+        /// `phone_unavailable` or `failed`.
         #[qsignal]
         #[cxx_name = "secureDesktopResult"]
         fn secure_desktop_result(self: Pin<&mut AppController>, device: QString, result: QString);
@@ -2962,31 +2963,27 @@ impl qobject::AppController {
 
     pub fn set_secure_desktop_enabled(self: Pin<&mut Self>, device: &QString, on: bool) {
         #[cfg(windows)]
-        if let Some(id) = super::parse_device(device) {
+        if let (Some(id), Some(node)) = (super::parse_device(device), core_host::node()) {
             let qt = self.qt_thread();
             let device = device.clone();
+            let rt = core_host::host().runtime.handle().clone();
             std::thread::spawn(move || {
                 use crate::platform::secure_desktop_service::{self, ToggleError};
-                let result = match secure_desktop_service::set_device_enabled_elevated(id, on) {
+                let outcome = if on {
+                    secure_desktop_service::enroll_device(id, node, rt)
+                } else {
+                    secure_desktop_service::disable_device(id)
+                };
+                let result = match outcome {
                     Ok(()) => {
                         core_host::refresh_capabilities();
-                        if on {
-                            if let Some(host_key) = secure_desktop_service::host_key_for_device(&id)
-                                && let Some(node) = core_host::node()
-                            {
-                                core_host::spawn(async move {
-                                    if node.peer_offers(id, nectarlink_core::INPUT_SECURE_DESKTOP) {
-                                        let _ = node.send_secure_desktop_key(id, host_key).await;
-                                    }
-                                });
-                            }
-                        } else {
-                            secure_desktop_service::relay::on_peer_disconnected(&id);
-                        }
                         "ok"
                     }
                     Err(ToggleError::NotProtectedFolder) => "needs_protected_folder",
                     Err(ToggleError::Declined) => "declined",
+                    Err(ToggleError::NeedsAdminAccount) => "needs_admin_account",
+                    Err(ToggleError::CodeMismatch) => "code_mismatch",
+                    Err(ToggleError::PhoneUnavailable) => "phone_unavailable",
                     Err(ToggleError::Failed(msg)) => {
                         tracing::warn!(error = %msg, "secure-desktop toggle failed");
                         "failed"

@@ -246,6 +246,10 @@ class MainActivity : ComponentActivity() {
                     )
                     // What's shared, before Android's own prompt for it (Google Play build).
                     DisclosureHost()
+                    // A PC asks to let this phone answer its admin prompts: the code to type there.
+                    app.nectarlink.android.ui.remote.SecureDesktopEnrollHost(core) { pcId ->
+                        state.devices.firstOrNull { it.id == pcId }?.name ?: pcId.take(8)
+                    }
                     pendingPairingLink?.let { link ->
                         val pcName = remember(link) {
                             android.net.Uri.parse(link).getQueryParameter("n")?.trim()?.takeIf { it.isNotEmpty() }

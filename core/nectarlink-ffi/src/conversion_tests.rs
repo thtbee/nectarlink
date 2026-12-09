@@ -640,16 +640,23 @@ fn an_exception_in_the_app_maps_to_a_safe_failure() {
 }
 
 #[test]
-fn secure_desktop_types_convert_and_redact_text() {
-    assert_round_trips::<_, core::SecureDesktopKind>([SecureDesktopKind::Prompt, SecureDesktopKind::Lock]);
-    let secret = SecureDesktopInputEvent::Text { text: "p4ssw0rd".into() };
-    assert!(!format!("{secret:?}").contains("p4ssw0rd"));
-    assert_eq!(secret.try_into_core().unwrap(), core::SdInput::Text { text: "p4ssw0rd".into() });
-    assert!(
-        SecureDesktopInputEvent::Key { key: "l".into(), mods: vec!["win".into()] }.try_into_core().is_err()
+fn secure_desktop_input_converts_only_what_a_consent_prompt_takes() {
+    assert_eq!(
+        SecureDesktopInputEvent::Key { key: "enter".into() }.try_into_core().unwrap(),
+        core::SdInput::Key { key: "enter".into() }
     );
     assert_eq!(
-        SecureDesktopInputEvent::Key { key: "y".into(), mods: vec!["alt".into()] }.try_into_core().unwrap(),
-        core::SdInput::Key { key: "y".into(), mods: vec![core::KeyMod::Alt] }
+        SecureDesktopInputEvent::Button { button: "left".into(), action: "click".into() }
+            .try_into_core()
+            .unwrap(),
+        core::SdInput::Button { button: core::MouseButton::Left, action: core::ButtonAction::Click }
     );
+    assert!(SecureDesktopInputEvent::Key { key: "win".into() }.try_into_core().is_err());
+    assert!(SecureDesktopInputEvent::Key { key: "y".into() }.try_into_core().is_err());
+    assert!(
+        SecureDesktopInputEvent::Button { button: "side".into(), action: "click".into() }
+            .try_into_core()
+            .is_err()
+    );
+    assert!(SecureDesktopInputEvent::MoveAbs { x: 2.0, y: 0.5 }.try_into_core().is_err());
 }

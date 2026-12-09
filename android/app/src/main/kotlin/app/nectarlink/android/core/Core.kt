@@ -484,17 +484,18 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     )
 
     /**
-     * Authenticated Windows secure-desktop session (`winsta0\Winlogon`) with [pcId].
-     * Always begins unarmed (`armed = false`) until the user taps "Allow control".
+     * A live, authenticated session with a UAC consent prompt on [pcId]'s
+     * Windows desktop. Unarmed until the user taps Allow control, and disarmed
+     * again whenever the picture goes stale ([live] false).
      */
     data class SecureDesktopState(
         val pcId: String,
         val sessionId: ByteArray,
         val sessionKey: String,
-        val kind: app.nectarlink.core.SecureDesktopKind,
         val width: Int,
         val height: Int,
         val armed: Boolean = false,
+        val live: Boolean = true,
         val frameJpeg: ByteArray? = null,
         val frameWidth: Int = 0,
         val frameHeight: Int = 0,
@@ -505,10 +506,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             if (other !is SecureDesktopState) return false
             return pcId == other.pcId &&
                 sessionKey == other.sessionKey &&
-                kind == other.kind &&
                 width == other.width &&
                 height == other.height &&
                 armed == other.armed &&
+                live == other.live &&
                 frameWidth == other.frameWidth &&
                 frameHeight == other.frameHeight &&
                 frameSeq == other.frameSeq
@@ -517,28 +518,20 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         override fun hashCode(): Int {
             var h = pcId.hashCode()
             h = 31 * h + sessionKey.hashCode()
-            h = 31 * h + kind.hashCode()
             h = 31 * h + width
             h = 31 * h + height
             h = 31 * h + armed.hashCode()
+            h = 31 * h + live.hashCode()
             h = 31 * h + frameSeq.hashCode()
             return h
         }
     }
 
-    /** A paired PC sent a different Windows SYSTEM secure-desktop key than the pinned one. */
-    data class SecureDesktopKeyChangeState(
-        val pcId: String,
-        val hostKey: ByteArray,
-    ) {
-        override fun equals(other: Any?): Boolean {
-            if (this === other) return true
-            if (other !is SecureDesktopKeyChangeState) return false
-            return pcId == other.pcId && hostKey.contentEquals(other.hostKey)
-        }
+    /** A PC's setup step asks to enroll this phone for its admin prompts: show [code]. */
+    data class SecureDesktopEnrollState(val pcId: String, val code: String)
 
-        override fun hashCode(): Int = 31 * pcId.hashCode() + hostKey.contentHashCode()
-    }
+    /** How the last enrollment with [pcId] ended. */
+    data class SecureDesktopEnrollResult(val pcId: String, val enrolled: Boolean, val reason: String)
 
     private val _pcMirrorConfig = MutableStateFlow<PcMirrorConfigState?>(null)
     val pcMirrorConfig: StateFlow<PcMirrorConfigState?> = _pcMirrorConfig.asStateFlow()
@@ -548,8 +541,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     val pcMirrorSecureScreen: StateFlow<PcMirrorSecureScreenState?> = _pcMirrorSecureScreen.asStateFlow()
     private val _secureDesktop = MutableStateFlow<SecureDesktopState?>(null)
     val secureDesktop: StateFlow<SecureDesktopState?> = _secureDesktop.asStateFlow()
-    private val _secureDesktopKeyChange = MutableStateFlow<SecureDesktopKeyChangeState?>(null)
-    val secureDesktopKeyChange: StateFlow<SecureDesktopKeyChangeState?> = _secureDesktopKeyChange.asStateFlow()
+    private val _secureDesktopEnroll = MutableStateFlow<SecureDesktopEnrollState?>(null)
+    val secureDesktopEnroll: StateFlow<SecureDesktopEnrollState?> = _secureDesktopEnroll.asStateFlow()
+    private val _secureDesktopEnrollResult = MutableStateFlow<SecureDesktopEnrollResult?>(null)
+    val secureDesktopEnrollResult: StateFlow<SecureDesktopEnrollResult?> = _secureDesktopEnrollResult.asStateFlow()
+    /** Turns a consent prompt's taps into one click, and drags into down, moves and up. */
+    private val secureDesktopTouch = app.nectarlink.android.ui.remote.SecureDesktopTouchMapper()
 
     @Volatile private var lastPcMirrorKeyframe: PcMirrorPacket? = null
     private val pcMirrorConfigCount = java.util.concurrent.atomic.AtomicLong(0)
@@ -1254,15 +1251,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 if (_pcMirrorSecureScreen.value?.pcId == event.id) {
                     _pcMirrorSecureScreen.value = null
                 }
-                val sessionKey = event.sessionId.joinToString("") { "%02x".format(it) }
+                secureDesktopTouch.reset()
                 _secureDesktop.value = SecureDesktopState(
                     pcId = event.id,
                     sessionId = event.sessionId.copyOf(),
-                    sessionKey = sessionKey,
-                    kind = event.kind,
+                    sessionKey = event.sessionId.joinToString("") { "%02x".format(it) },
                     width = event.width.toInt(),
                     height = event.height.toInt(),
-                    armed = false,
                 )
             }
             is Event.SecureDesktopFrame -> {
@@ -1276,17 +1271,31 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     )
                 }
             }
+            is Event.SecureDesktopLive -> {
+                val cur = _secureDesktop.value
+                if (cur != null && cur.pcId == event.id && cur.sessionId.contentEquals(event.sessionId)) {
+                    // Stale: the core withdrew control, so Allow control is needed again.
+                    _secureDesktop.value = cur.copy(live = event.live, armed = cur.armed && event.live)
+                }
+            }
             is Event.SecureDesktopEnded -> {
                 val cur = _secureDesktop.value
                 if (cur != null && cur.pcId == event.id && cur.sessionId.contentEquals(event.sessionId)) {
                     _secureDesktop.value = null
                 }
             }
-            is Event.SecureDesktopKeyChanged -> {
-                _secureDesktopKeyChange.value = SecureDesktopKeyChangeState(
-                    pcId = event.id,
-                    hostKey = event.hostKey.copyOf(),
-                )
+            is Event.SecureDesktopEnrollCode -> {
+                _secureDesktopEnrollResult.value = null
+                _secureDesktopEnroll.value = SecureDesktopEnrollState(event.id, event.code)
+            }
+            is Event.SecureDesktopEnrollEnded -> {
+                if (_secureDesktopEnroll.value?.pcId == event.id) {
+                    _secureDesktopEnroll.value = null
+                }
+                // Cancelled here: nothing more to say.
+                if (event.reason != "cancelled") {
+                    _secureDesktopEnrollResult.value = SecureDesktopEnrollResult(event.id, event.enrolled, event.reason)
+                }
             }
             // A PC that's gone isn't playing for this phone anymore; it
             // sends what plays when it's back.
@@ -1375,8 +1384,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 if (_secureDesktop.value?.pcId == event.id) {
                     _secureDesktop.value = null
                 }
-                if (_secureDesktopKeyChange.value?.pcId == event.id) {
-                    _secureDesktopKeyChange.value = null
+                if (_secureDesktopEnroll.value?.pcId == event.id) {
+                    _secureDesktopEnroll.value = null
                 }
                 // Paired again later, it asks again until chosen again.
                 PcAutoStart.set(context, event.id, false)
@@ -3779,18 +3788,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     /** Types Unicode text on a PC, splitting long strings into 256-byte chunks. */
     fun remoteText(id: String, text: String, onStatus: ((RemoteAccess) -> Unit)? = null) =
         remoteCommand(onStatus) { node ->
-            val sd = _secureDesktop.value?.takeIf { it.pcId == id }
-            if (sd != null) {
-                if (sd.armed) {
-                    for (chunk in app.nectarlink.android.ui.remote.UtteranceJoiner.chunkUtf8(text)) {
-                        node.sendSecureDesktopInput(
-                            id,
-                            sd.sessionId,
-                            app.nectarlink.core.SecureDesktopInputEvent.Text(chunk),
-                        )
-                    }
-                }
-            } else {
+            // A consent prompt takes no typing: text waits for the PC's own desktop.
+            if (_secureDesktop.value?.pcId != id) {
                 for (chunk in app.nectarlink.android.ui.remote.UtteranceJoiner.chunkUtf8(text)) {
                     node.remoteText(id, chunk)
                 }
@@ -3982,7 +3981,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             val sd = _secureDesktop.value?.takeIf { it.pcId == id }
             if (sd != null) {
                 if (sd.armed) {
-                    val events = app.nectarlink.android.ui.remote.SecureDesktopInputMapper.mapMirrorInput(input)
+                    val events = app.nectarlink.android.ui.remote.SecureDesktopInputMapper.mapMirrorInput(input, secureDesktopTouch)
                     for (ev in events) {
                         runCatching { node.sendSecureDesktopInput(id, sd.sessionId, ev) }
                             .onFailure { android.util.Log.w("Nectarlink", "secure desktop input not sent", it) }
@@ -3995,20 +3994,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
-    /** Tells the core whether live authenticated secure-desktop frames are wanted for [pcId]. */
-    fun setSecureDesktopVideo(pcId: String, wantVideo: Boolean, maxSize: Int) {
-        enqueueRemoteOp { node ->
-            runCatching {
-                node.setSecureDesktopVideo(
-                    pcId,
-                    wantVideo,
-                    if (wantVideo) maxSize.coerceIn(320, 1600).toUInt() else 0u,
-                )
-            }
-        }
-    }
-
-    /** Arms an active secure-desktop session after the user explicitly taps "Allow control". */
+    /** Arms the consent-prompt session after the user taps Allow control (refused while the picture isn't live). */
     fun armSecureDesktop(pcId: String, sessionId: ByteArray) {
         val copy = sessionId.copyOf()
         enqueueRemoteOp { node ->
@@ -4023,7 +4009,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
-    /** Stops an active secure-desktop session on [pcId]. */
+    /** Stops the consent-prompt session on [pcId] (the user tapped Stop). */
     fun stopSecureDesktop(pcId: String, sessionId: ByteArray) {
         val copy = sessionId.copyOf()
         val cur = _secureDesktop.value
@@ -4035,23 +4021,18 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
-    /** Trusts and pins a changed Windows SYSTEM secure-desktop key after user confirmation. */
-    fun acceptSecureDesktopKey(pcId: String, hostKey: ByteArray) {
-        val copy = hostKey.copyOf()
-        if (_secureDesktopKeyChange.value?.pcId == pcId) {
-            _secureDesktopKeyChange.value = null
+    /** The user cancelled the enrollment code for [pcId]. */
+    fun cancelSecureDesktopEnroll(pcId: String) {
+        if (_secureDesktopEnroll.value?.pcId == pcId) {
+            _secureDesktopEnroll.value = null
         }
-        enqueueRemoteOp { node ->
-            runCatching { node.acceptSecureDesktopKey(pcId, copy) }
-                .onFailure { android.util.Log.w("Nectarlink", "accept secure desktop key failed", it) }
-        }
+        enqueueRemoteOp { node -> runCatching { node.cancelSecureDesktopEnroll(pcId) } }
     }
 
-    /** Dismisses a pending Windows SYSTEM secure-desktop key change warning without trusting it. */
-    fun dismissSecureDesktopKeyChange(pcId: String) {
-        if (_secureDesktopKeyChange.value?.pcId == pcId) {
-            _secureDesktopKeyChange.value = null
-        }
+    /** The user closed the enrollment result. */
+    fun dismissSecureDesktopEnrollResult() {
+        _secureDesktopEnrollResult.value = null
+    }
     }
 
     @Volatile private var penFailureLogged = false

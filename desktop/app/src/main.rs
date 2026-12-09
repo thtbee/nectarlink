@@ -436,20 +436,12 @@ impl Platform for DesktopPlatform {
         remote::on_checked(peer);
     }
     #[cfg(windows)]
-    fn secure_desktop_join(&self, peer: &nectarlink_core::DeviceId, join: nectarlink_core::SdPhoneHello) {
-        platform::secure_desktop_service::relay::on_join(peer, join);
+    fn secure_desktop_message(&self, peer: &nectarlink_core::DeviceId, env: nectarlink_protocol::Envelope) {
+        platform::secure_desktop_service::relay::on_message(peer, env);
     }
     #[cfg(windows)]
-    fn secure_desktop_packet(&self, peer: &nectarlink_core::DeviceId, packet: nectarlink_core::SdPacket) {
-        platform::secure_desktop_service::relay::on_packet(peer, packet);
-    }
-    #[cfg(windows)]
-    fn secure_desktop_end(&self, peer: &nectarlink_core::DeviceId, end: nectarlink_core::SdEnd) {
-        platform::secure_desktop_service::relay::on_end(peer, end);
-    }
-    #[cfg(windows)]
-    fn secure_desktop_peer_disconnected(&self, peer: &nectarlink_core::DeviceId) {
-        platform::secure_desktop_service::relay::on_peer_disconnected(peer);
+    fn secure_desktop_peer_gone(&self, peer: &nectarlink_core::DeviceId) {
+        platform::secure_desktop_service::relay::on_peer_gone(peer);
     }
 }
 
@@ -486,15 +478,16 @@ struct Options {
     register_unlock: bool,
     #[cfg(windows)]
     unregister_unlock: bool,
-    /// Secure-desktop control (Windows): SYSTEM broker, Winlogon helper, and elevated setup.
+    /// Phone control of admin prompts (Windows): the SYSTEM broker and helper,
+    /// and the elevated setup steps (device ID, and the setup step's pipe name).
     #[cfg(windows)]
     secure_desktop_broker: bool,
     #[cfg(windows)]
     secure_desktop_helper: bool,
     #[cfg(windows)]
-    secure_desktop_enable: Option<(String, String)>,
+    secure_desktop_enroll: Option<(String, String)>,
     #[cfg(windows)]
-    secure_desktop_disable: Option<(String, String)>,
+    secure_desktop_disable: Option<String>,
     #[cfg(windows)]
     secure_desktop_repair_task: bool,
     /// Start the optional Linux phone unlock relay in a disposable test profile.
@@ -668,18 +661,17 @@ fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(iter: I) -> Op
                 options.secure_desktop_helper = true;
             }
             #[cfg(windows)]
-            Some(platform::secure_desktop_service::ENABLE_ARG) => {
+            Some(platform::secure_desktop_service::ENROLL_ARG) => {
                 in_share = false;
-                let sid = args.next().and_then(|a| a.into_string().ok()).unwrap_or_default();
                 let dev = args.next().and_then(|a| a.into_string().ok()).unwrap_or_default();
-                options.secure_desktop_enable = Some((sid, dev));
+                let pipe = args.next().and_then(|a| a.into_string().ok()).unwrap_or_default();
+                options.secure_desktop_enroll = Some((dev, pipe));
             }
             #[cfg(windows)]
             Some(platform::secure_desktop_service::DISABLE_ARG) => {
                 in_share = false;
-                let sid = args.next().and_then(|a| a.into_string().ok()).unwrap_or_default();
                 let dev = args.next().and_then(|a| a.into_string().ok()).unwrap_or_default();
-                options.secure_desktop_disable = Some((sid, dev));
+                options.secure_desktop_disable = Some(dev);
             }
             #[cfg(windows)]
             Some(platform::secure_desktop_service::REPAIR_TASK_ARG) => {
@@ -1023,12 +1015,12 @@ fn main() -> ExitCode {
         return ExitCode::from(platform::secure_desktop_service::run_helper() as u8);
     }
     #[cfg(windows)]
-    if let Some((sid, dev)) = &options.secure_desktop_enable {
-        return ExitCode::from(platform::secure_desktop_service::run_enable(sid, dev) as u8);
+    if let Some((dev, pipe)) = &options.secure_desktop_enroll {
+        return ExitCode::from(platform::secure_desktop_service::run_enroll(dev, pipe) as u8);
     }
     #[cfg(windows)]
-    if let Some((sid, dev)) = &options.secure_desktop_disable {
-        return ExitCode::from(platform::secure_desktop_service::run_disable(sid, dev) as u8);
+    if let Some(dev) = &options.secure_desktop_disable {
+        return ExitCode::from(platform::secure_desktop_service::run_disable(dev) as u8);
     }
     #[cfg(windows)]
     if options.secure_desktop_repair_task {

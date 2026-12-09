@@ -246,18 +246,8 @@ fun RemoteScreen(
 
     val onStatus: (Core.RemoteAccess) -> Unit = { next -> access = next }
     val secureDesktopState by core.secureDesktop.collectAsStateWithLifecycle()
-    val secureDesktopKeyChangeState by core.secureDesktopKeyChange.collectAsStateWithLifecycle()
     val activeSecureDesktop = secureDesktopState?.takeIf { it.pcId == device.id }
-    val pendingKeyChange = secureDesktopKeyChangeState?.takeIf { it.pcId == device.id }
-
-    if (pendingKeyChange != null) {
-        SecureDesktopKeyChangedDialog(
-            pcName = device.name,
-            hostKey = pendingKeyChange.hostKey,
-            onConfirm = { core.acceptSecureDesktopKey(device.id, pendingKeyChange.hostKey) },
-            onDismiss = { core.dismissSecureDesktopKeyChange(device.id) },
-        )
-    }
+    val secureDesktopPicture = rememberSecureDesktopPicture(activeSecureDesktop)
 
     Column(
         modifier = modifier
@@ -404,9 +394,13 @@ fun RemoteScreen(
         }
 
         if (activeSecureDesktop != null && mode != RemoteMode.Screen) {
+            // Away from Screen view the bar shows the prompt's picture itself:
+            // Allow control only after seeing what Windows is asking.
             SecureDesktopBanner(
                 state = activeSecureDesktop,
                 pcName = device.name,
+                picture = secureDesktopPicture,
+                showPicture = true,
                 onAllow = { core.armSecureDesktop(device.id, activeSecureDesktop.sessionId) },
                 onStop = { core.stopSecureDesktop(device.id, activeSecureDesktop.sessionId) },
                 modifier = if (isFullScreen) Modifier.padding(horizontal = 16.dp, vertical = 8.dp) else Modifier,

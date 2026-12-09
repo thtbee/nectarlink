@@ -2,10 +2,10 @@
 import QtQuick
 import app.nectarlink
 
-// Settings › Control (Windows, phones and tablets): opt-in toggle allowing
-// this paired phone to view and click Windows admin prompts and the lock
-// screen via an end-to-end authenticated SYSTEM helper. Default OFF; turning
-// it on or off asks Windows for administrator approval.
+// Settings › Control (Windows, phones and tablets): lets this phone see
+// Windows admin prompts and answer Yes or No. Off by default. Turning it on
+// asks Windows for permission, then for the code the phone shows; turning it
+// off asks Windows again.
 Column {
     id: row
     property string deviceId: ""
@@ -23,6 +23,26 @@ Column {
     readonly property bool allowed: shown && AppController.togglesRevision >= 0
                                     && AppController.secureDesktopEnabled(deviceId)
 
+    // What a result from the bridge says, or "" when there's nothing to say.
+    function outcomeText(result) {
+        switch (result) {
+        case "ok":
+            return ""
+        case "declined":
+            return qsTranslate("SettingsPage", "Windows' permission or the code was cancelled.")
+        case "needs_protected_folder":
+            return qsTranslate("SettingsPage", "Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.")
+        case "needs_admin_account":
+            return qsTranslate("SettingsPage", "Needs an administrator account that gets Yes or No prompts.")
+        case "code_mismatch":
+            return qsTranslate("SettingsPage", "The code didn't match. Try again.")
+        case "phone_unavailable":
+            return qsTranslate("SettingsPage", "Connect the phone and open NectarLink on it, then try again.")
+        default:
+            return qsTranslate("Toggle", "Couldn't change this. Try again.")
+        }
+    }
+
     visible: shown
     width: parent ? parent.width : 0
 
@@ -37,19 +57,20 @@ Column {
         visible: row.shown
         width: parent.width
         iconPath: StrokeIcons.shield
-        title: qsTranslate("SettingsPage", "Let my phone use admin prompts and the lock screen")
+        title: qsTranslate("SettingsPage", "Let my phone answer admin prompts")
         description: row.needsProtectedFolder
-            ? qsTranslate("SettingsPage", "Needs NectarLink in an administrator-only folder such as Program Files. Reinstall it there to use this; your settings and pairings stay.")
+            ? qsTranslate("SettingsPage", "Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.")
             : (!row.remoteOn
-                ? qsTranslate("SettingsPage", "Turn on Remote mouse, keyboard & Deck above first. Turning this on asks Windows for administrator approval.")
-                : qsTranslate("SettingsPage", "Let this phone view and click Windows admin prompts and the lock screen after you tap Allow control on the phone. Turning this on asks Windows for administrator approval."))
+                ? qsTranslate("SettingsPage", "Turn on Remote mouse, keyboard & Deck above first.")
+                : qsTranslate("SettingsPage", "See Windows admin prompts on this phone and tap Yes or No. Turning this on asks Windows for permission, then for a code your phone shows."))
         Toggle {
             id: secureDesktopToggle
             objectName: "secureDesktopToggle"
-            label: qsTranslate("SettingsPage", "Let my phone use admin prompts and the lock screen")
-            confirmTimeout: 65000
+            label: qsTranslate("SettingsPage", "Let my phone answer admin prompts")
+            // Windows' prompt and typing the code can take a few minutes.
+            confirmTimeout: 250000
             checked: row.allowed
-            // Always allow turning off even if Remote mouse, keyboard & Deck was turned off later.
+            // Turning it off always works, even after remote control went off.
             enabled: (!row.needsProtectedFolder && row.remoteOn) || checked
             onToggled: (on) => {
                 row.note = ""
@@ -60,18 +81,10 @@ Column {
                 function onSecureDesktopResult(device, result) {
                     if (device !== row.deviceId)
                         return
-                    if (result === "ok") {
-                        row.note = ""
-                    } else if (result === "declined") {
-                        secureDesktopToggle.reject(qsTranslate("SettingsPage", "Administrator approval was cancelled."))
-                        row.note = qsTranslate("SettingsPage", "Windows administrator approval is needed to change this setting.")
-                    } else if (result === "needs_protected_folder") {
-                        secureDesktopToggle.reject(qsTranslate("SettingsPage", "Needs NectarLink in Program Files."))
-                        row.note = qsTranslate("SettingsPage", "Reinstall NectarLink in Program Files to use this setting.")
-                    } else {
-                        secureDesktopToggle.reject(qsTranslate("SettingsPage", "Couldn't change this setting."))
-                        row.note = qsTranslate("SettingsPage", "Couldn't change this setting. Try again.")
-                    }
+                    const text = row.outcomeText(result)
+                    row.note = text
+                    if (text.length > 0)
+                        secureDesktopToggle.reject(text)
                 }
             }
         }

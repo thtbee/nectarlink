@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.database.ContentObserver
-import android.graphics.BitmapFactory
 import android.graphics.SurfaceTexture
 import android.media.MediaCodec
 import android.media.MediaFormat
@@ -119,6 +118,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -126,7 +126,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
@@ -826,26 +825,7 @@ internal fun PcMirrorView(
     val withSound = PcViewerSound.asks(soundOn, watching = watch != null || window != null, pcSends = pcSendsSound)
     val activeSecureDesktop = secureDesktopState?.takeIf { it.pcId == pcId && controlsEnabled }
     val secureScreen = secureScreenState?.takeIf { it.pcId == pcId && controlsEnabled && activeSecureDesktop == null }
-    var secureDesktopBitmap by remember(activeSecureDesktop?.sessionKey) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(activeSecureDesktop?.sessionKey, activeSecureDesktop?.frameSeq) {
-        val jpeg = activeSecureDesktop?.frameJpeg
-        if (jpeg == null) {
-            secureDesktopBitmap = null
-        } else {
-            val decoded = withContext(Dispatchers.Default) {
-                runCatching { BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)?.asImageBitmap() }.getOrNull()
-            }
-            if (decoded != null) secureDesktopBitmap = decoded
-        }
-    }
-    DisposableEffect(core, pcId, controlsEnabled, resolution) {
-        if (controlsEnabled) {
-            core.setSecureDesktopVideo(pcId, true, resolution.coerceIn(320, 1600))
-        }
-        onDispose {
-            core.setSecureDesktopVideo(pcId, false, 0)
-        }
-    }
+    val secureDesktopBitmap = rememberSecureDesktopPicture(activeSecureDesktop)
     val inlineWindow = window != null && !isFullScreen
     var showKeyboardBar by rememberSaveable { mutableStateOf(false) }
     // Full screen only: Touch (direct taps) or Mouse (pointer ring dragged like a touchpad).
@@ -997,8 +977,10 @@ internal fun PcMirrorView(
 
     // The picture shows another screen's card until its first frame: a click
     // now would land on the screen it switched away from.
-    val hasVisualFrame = hasRenderedFrame || secureDesktopBitmap != null
-    val secureDesktopUnarmed = activeSecureDesktop != null && !activeSecureDesktop.armed
+    // While a consent prompt is up, only its own authenticated picture counts:
+    // the last mirror frame shows the desktop from before the prompt.
+    val hasVisualFrame = if (activeSecureDesktop != null) secureDesktopBitmap != null else hasRenderedFrame
+    val secureDesktopUnarmed = activeSecureDesktop != null && (!activeSecureDesktop.armed || !activeSecureDesktop.live)
     fun leftClick() {
         if (!controlsEnabled || !hasVisualFrame || captureFailed || swipe.awaitingFrame || secureScreen != null || secureDesktopUnarmed) return
         val p = pointerPos
@@ -2343,9 +2325,12 @@ internal fun PcMirrorView(
                         if (sdBmp != null) {
                             Image(
                                 bitmap = sdBmp,
-                                contentDescription = stringResource(R.string.pc_secure_desktop_frame_desc, pcName),
+                                contentDescription = stringResource(R.string.pc_secure_desktop_prompt_title, pcName),
                                 contentScale = ContentScale.Fit,
-                                modifier = Modifier.fillMaxSize(),
+                                // Stale: dimmed, and control is paused until it's live again.
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .alpha(if (activeSecureDesktop.live) 1f else 0.4f),
                             )
                         } else {
                             CircularProgressIndicator(
@@ -2467,6 +2452,8 @@ internal fun PcMirrorView(
                             SecureDesktopBanner(
                                 state = activeSecureDesktop,
                                 pcName = pcName,
+                                picture = secureDesktopBitmap,
+                                showPicture = false,
                                 onAllow = { core.armSecureDesktop(pcId, activeSecureDesktop.sessionId) },
                                 onStop = { core.stopSecureDesktop(pcId, activeSecureDesktop.sessionId) },
                                 modifier = Modifier

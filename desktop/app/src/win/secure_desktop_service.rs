@@ -1,49 +1,54 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Windows secure-desktop (`winsta0\Winlogon`) broker, Winlogon helper, HKLM
-//! policy store, and user-mode relay.
+//! Phone control of Windows UAC consent prompts: the elevated setup step, the
+//! SYSTEM broker and helper, the admin-only policy in HKLM, and the user-mode
+//! relay.
 //!
-//! Security model:
-//! - Never modifies any Windows UAC or SAS policy registry value.
-//! - Default OFF; turning it on for a paired phone requires an elevated UAC
-//!   prompt (`--secure-desktop-enable <user_sid> <device_id>`).
-//! - The SYSTEM host Ed25519 seed lives under
-//!   `HKLM\Software\Nectarlink\SecureDesktop\Secret\HostSeed` with an explicit
-//!   `SYSTEM + Administrators` DACL (standard users have zero access).
-//! - The per-user phone allowlist lives under
-//!   `HKLM\Software\Nectarlink\SecureDesktop\Users\<SID>\Allowed` (read-only for
-//!   standard users). Both broker and helper fail closed if any HKLM ACL or the
-//!   installed executable path is writable by non-administrators.
-//! - The SYSTEM helper runs an end-to-end authenticated X25519 + Ed25519 +
-//!   AES-256-GCM session directly with the paired phone. The user-mode desktop
-//!   app relays opaque envelopes over the per-session named pipe and cannot
-//!   forge frames, forge `Grant`, forge input, or replay old packets.
-//! - Every screen capture and `SendInput` verifies `OpenInputDesktop == Winlogon`
-//!   first, and the helper exits as soon as Winlogon closes or the session ends.
+//! - Nothing here changes a Windows UAC or SAS policy value; it only reads them.
+//! - Off by default. Turning it on for a phone runs the elevated setup step
+//!   (`--secure-desktop-enroll`), where the user types the code the phone shows
+//!   ([`super::secure_desktop_code`]). Only a phone that proved it knew that
+//!   code is written to `HKLM\Software\Nectarlink\SecureDesktop\Users\<SID>\Allowed`,
+//!   and the phone pins this PC's host key in the same exchange.
+//! - The host key's seed is in `...\SecureDesktop\Secret`, readable only by
+//!   SYSTEM and Administrators. Broker, helper and setup fail closed when an
+//!   HKLM key's owner or DACL, or the installed executable, is writable by
+//!   non-administrators.
+//! - The helper runs only for a UAC consent prompt (a single `consent.exe` on
+//!   the secure desktop, an unlocked session, an admin-approval account and a
+//!   consent policy), binds itself to that one `consent.exe` process, checks it
+//!   and the input desktop before every `SendInput`, and exits when either goes.
+//!   Pipe reads and writes run on their own threads, so the user-mode relay
+//!   can't stall those checks.
+//! - The desktop app relays opaque `sd.*` envelopes. It can't read the picture,
+//!   forge or replay a tap, or hold one back past the freshness window.
 
 #![allow(unsafe_code)]
 
 use std::{
-    ffi::OsStr,
-    os::windows::{ffi::OsStrExt, process::CommandExt},
+    os::windows::process::CommandExt,
     path::{Path, PathBuf},
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+        mpsc::{self, Receiver, RecvTimeoutError, SyncSender, TrySendError},
     },
     time::{Duration, Instant},
 };
 
 use nectarlink_core::{
-    ButtonAction, DeviceId, INPUT_SECURE_DESKTOP, KeyMod, MouseButton, Node, SdEnd, SdHostHello, SdHostKey,
-    SdHostPayload, SdInput, SdPacket, SdPhoneHello, SdPhonePayload, SecureDesktopKind,
-    secure_desktop::{HostKeyPair, HostPending, HostSession, generate_host_seed, proto, verify_host_bind},
+    ButtonAction, DeviceId, INPUT_SECURE_DESKTOP, MouseButton, Node, SdEnd, SdEnrollDone, SdEnrollEnd,
+    SdEnrollPhone, SdHostPayload, SdInput, SdPacket, SdPhoneHello,
+    secure_desktop::{
+        EnrollHost, HostKeyPair, HostPending, HostSession, PhoneAction, generate_host_seed, proto,
+    },
 };
 use nectarlink_protocol::{Envelope, MAX_FRAME_LEN, messages::types};
 use windows::{
     Win32::{
         Foundation::{
-            CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_IO_PENDING, ERROR_MORE_DATA, ERROR_PIPE_CONNECTED,
-            ERROR_SUCCESS, GENERIC_READ, GENERIC_WRITE, HANDLE, HLOCAL, LUID, LocalFree, RECT, WAIT_OBJECT_0,
+            CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_IO_PENDING, ERROR_MORE_DATA, ERROR_NOT_ALL_ASSIGNED,
+            ERROR_PIPE_CONNECTED, ERROR_SUCCESS, GENERIC_READ, GENERIC_WRITE, GetLastError, HANDLE, HLOCAL,
+            HWND, LUID, LocalFree, RECT, WAIT_OBJECT_0, WAIT_TIMEOUT,
         },
         Graphics::Gdi::{
             BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BitBlt, CreateCompatibleDC, CreateDIBSection,
@@ -54,32 +59,34 @@ use windows::{
             ACCESS_ALLOWED_ACE, ACE_HEADER, ACL, AdjustTokenPrivileges,
             Authorization::{
                 ConvertStringSecurityDescriptorToSecurityDescriptorW, GetSecurityInfo, SDDL_REVISION_1,
-                SE_REGISTRY_KEY,
+                SE_KERNEL_OBJECT, SE_REGISTRY_KEY,
             },
             DACL_SECURITY_INFORMATION, DuplicateTokenEx, GetAce, GetTokenInformation, IsWellKnownSid,
             LUID_AND_ATTRIBUTES, LookupPrivilegeValueW, OWNER_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR,
-            PSID, RevertToSelf, SE_ASSIGNPRIMARYTOKEN_NAME, SE_INCREASE_QUOTA_NAME, SE_PRIVILEGE_ENABLED,
-            SE_TCB_NAME, SECURITY_ATTRIBUTES, SecurityIdentification, SetTokenInformation,
-            TOKEN_ADJUST_PRIVILEGES, TOKEN_ALL_ACCESS, TOKEN_DUPLICATE, TOKEN_PRIVILEGES, TOKEN_QUERY,
-            TOKEN_USER, TokenPrimary, TokenSessionId, TokenUser, WinLocalSystemSid,
+            PSID, SE_ASSIGNPRIMARYTOKEN_NAME, SE_CHANGE_NOTIFY_NAME, SE_INCREASE_QUOTA_NAME,
+            SE_PRIVILEGE_ENABLED, SE_PRIVILEGE_REMOVED, SE_TCB_NAME, SECURITY_ATTRIBUTES,
+            SecurityIdentification, SetTokenInformation, TOKEN_ADJUST_PRIVILEGES, TOKEN_ALL_ACCESS,
+            TOKEN_DUPLICATE, TOKEN_ELEVATION_TYPE, TOKEN_PRIVILEGES, TOKEN_QUERY, TOKEN_USER,
+            TokenElevationType, TokenElevationTypeLimited, TokenPrimary, TokenPrivileges, TokenSessionId,
+            TokenUser, WinLocalSystemSid,
         },
         Storage::FileSystem::{
             CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAG_OVERLAPPED,
-            FILE_SHARE_NONE, FlushFileBuffers, OPEN_EXISTING, PIPE_ACCESS_DUPLEX, ReadFile,
-            SECURITY_IDENTIFICATION, SECURITY_SQOS_PRESENT, WriteFile,
+            FILE_SHARE_NONE, OPEN_EXISTING, PIPE_ACCESS_DUPLEX, ReadFile, SECURITY_IDENTIFICATION,
+            SECURITY_SQOS_PRESENT, WriteFile,
         },
         System::{
-            IO::{CancelIo, GetOverlappedResult, OVERLAPPED},
+            IO::{CancelIo, CancelIoEx, GetOverlappedResult, OVERLAPPED},
             Pipes::{
-                ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, GetNamedPipeClientSessionId,
-                ImpersonateNamedPipeClient, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE,
-                PIPE_WAIT, PeekNamedPipe,
+                ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, GetNamedPipeClientProcessId,
+                GetNamedPipeClientSessionId, GetNamedPipeServerSessionId, PIPE_READMODE_BYTE,
+                PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_WAIT,
             },
             Registry::{
                 HKEY, HKEY_LOCAL_MACHINE, KEY_ALL_ACCESS, KEY_READ, KEY_SET_VALUE, REG_BINARY,
                 REG_CREATE_KEY_DISPOSITION, REG_OPTION_NON_VOLATILE, REG_SAM_FLAGS, RRF_RT_REG_BINARY,
-                RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegEnumKeyExW, RegEnumValueW, RegGetValueW,
-                RegOpenKeyExW, RegSetKeySecurity, RegSetValueExW,
+                RRF_RT_REG_DWORD, RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegEnumKeyExW,
+                RegEnumValueW, RegGetValueW, RegOpenKeyExW, RegSetKeySecurity, RegSetValueExW,
             },
             RemoteDesktop::{
                 ProcessIdToSessionId, WTS_CURRENT_SERVER_HANDLE, WTS_SESSION_INFOW, WTSActive,
@@ -88,24 +95,26 @@ use windows::{
             },
             Threading::{
                 CREATE_NO_WINDOW, CreateEventW, CreateProcessAsUserW, GetCurrentProcess, GetCurrentProcessId,
-                GetCurrentThread, OpenProcessToken, OpenThreadToken, PROCESS_INFORMATION, STARTUPINFOW,
-                WaitForSingleObject,
+                OpenProcess, OpenProcessToken, PROCESS_INFORMATION, PROCESS_NAME_WIN32,
+                PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, QueryFullProcessImageNameW,
+                STARTUPINFOW, WaitForSingleObject,
             },
         },
         UI::{
+            Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent},
             HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext},
             Input::KeyboardAndMouse::{
                 INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBD_EVENT_FLAGS, KEYBDINPUT,
-                KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, MOUSE_EVENT_FLAGS,
-                MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
-                MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN,
-                MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_WHEEL, MOUSEINPUT, SendInput, VIRTUAL_KEY, VK_BACK,
-                VK_CONTROL, VK_DELETE, VK_DOWN, VK_END, VK_ESCAPE, VK_F1, VK_HOME, VK_LEFT, VK_MENU, VK_NEXT,
-                VK_PRIOR, VK_RETURN, VK_RIGHT, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
+                KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, MOUSE_EVENT_FLAGS, MOUSEEVENTF_ABSOLUTE,
+                MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEDOWN,
+                MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP,
+                MOUSEEVENTF_WHEEL, MOUSEINPUT, SendInput, VIRTUAL_KEY, VK_DOWN, VK_ESCAPE, VK_LEFT,
+                VK_RETURN, VK_RIGHT, VK_SPACE, VK_TAB, VK_UP,
             },
             WindowsAndMessaging::{
-                CURSOR_SHOWING, CURSORINFO, DI_NORMAL, DrawIconEx, GetCursorInfo, GetSystemMetrics,
-                SM_CXSCREEN, SM_CYSCREEN, WHEEL_DELTA,
+                CURSOR_SHOWING, CURSORINFO, DI_NORMAL, DispatchMessageW, DrawIconEx, GetCursorInfo,
+                GetSystemMetrics, GetWindowThreadProcessId, IsWindowVisible, MSG, PM_REMOVE, PeekMessageW,
+                SM_CXSCREEN, SM_CYSCREEN, TranslateMessage, WHEEL_DELTA, WINEVENT_OUTOFCONTEXT,
             },
         },
     },
@@ -118,28 +127,30 @@ use super::{
     install_dir::{Ace, exe_is_admin_only, sid_string},
     screen_capture::{cursor_hotspot, pointer_in_frame},
     secure_desktop::{InputDesktop, input_desktop},
+    secure_desktop_code::{self, CodeResult},
     unlock::current_user_sid,
     update_off::is_sid,
 };
 
-/// Scheduled task name registered when at least one phone has secure-desktop control enabled.
+/// Scheduled task, registered while at least one phone is enrolled.
 pub const TASK: &str = "Nectarlink Secure Desktop";
-/// Task entry point running as SYSTEM in session 0; launches [`HELPER_ARG`] on `winsta0\Winlogon`.
+/// The task's entry point: SYSTEM in session 0, starts [`HELPER_ARG`] for a consent prompt.
 pub const BROKER_ARG: &str = "--secure-desktop-broker";
-/// Short-lived SYSTEM helper running inside the active user's session on `winsta0\Winlogon`.
+/// The short-lived SYSTEM helper in the user's session, on `winsta0\Winlogon`.
 pub const HELPER_ARG: &str = "--secure-desktop-helper";
-/// Elevated setup step: enables secure-desktop control for `<user_sid> <device_id>`.
-pub const ENABLE_ARG: &str = "--secure-desktop-enable";
-/// Elevated teardown step: disables secure-desktop control for `<user_sid> <device_id>`.
+/// Elevated setup step: `--secure-desktop-enroll <device_id> <pipe_name>`.
+pub const ENROLL_ARG: &str = "--secure-desktop-enroll";
+/// Elevated step: `--secure-desktop-disable <device_id>`.
 pub const DISABLE_ARG: &str = "--secure-desktop-disable";
-/// Installer step (elevated): if any user has secure-desktop control enabled,
-/// updates the scheduled task to point at the newly installed executable.
+/// Installer step (elevated): points the task at the newly installed executable, or removes it.
 pub const REPAIR_TASK_ARG: &str = "--secure-desktop-repair-task";
 
 const PARENT_KEY: &str = r"Software\Nectarlink";
 pub const ROOT_KEY: &str = r"Software\Nectarlink\SecureDesktop";
 pub const SECRET_KEY: &str = r"Software\Nectarlink\SecureDesktop\Secret";
 pub const USERS_KEY: &str = r"Software\Nectarlink\SecureDesktop\Users";
+/// Read only: Windows' UAC policy values.
+const UAC_POLICY_KEY: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
 
 const VALUE_HOST_SEED: &str = "HostSeed";
 const VALUE_HOST_PUBKEY: &str = "HostPublicKey";
@@ -150,42 +161,98 @@ const ACCESS_ALLOWED_ACE_TYPE: u8 = 0;
 const ACCESS_DENIED_ACE_TYPE: u8 = 1;
 const INHERIT_ONLY_ACE: u8 = 0x08;
 
+const SYSTEM_SID: &str = "S-1-5-18";
+const ADMINS_SID: &str = "S-1-5-32-544";
 /// SYSTEM and Built-in Administrators.
-const TRUSTED_SECRET_SIDS: [&str; 2] = ["S-1-5-18", "S-1-5-32-544"];
+const TRUSTED_SECRET_SIDS: [&str; 2] = [SYSTEM_SID, ADMINS_SID];
 /// SYSTEM, Built-in Administrators, and TrustedInstaller (for inherited parent HKLM keys).
 const TRUSTED_POLICY_SIDS: [&str; 3] =
-    ["S-1-5-18", "S-1-5-32-544", "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464"];
+    [SYSTEM_SID, ADMINS_SID, "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464"];
 
 /// Owned by Administrators; SYSTEM and Admins full control; Users read-only; no inheritance.
 const POLICY_SDDL: &str = "O:BAD:P(A;CI;KA;;;SY)(A;CI;KA;;;BA)(A;CI;KR;;;BU)";
-/// Owned by Administrators; SYSTEM and Admins full control ONLY; no inheritance.
+/// Owned by Administrators; SYSTEM and Admins full control only; no inheritance.
 const SECRET_SDDL: &str = "O:BAD:P(A;;KA;;;SY)(A;;KA;;;BA)";
 
-/// `WTS_SESSIONSTATE_LOCK` in `WTSINFOEX_LEVEL1_W::SessionFlags`.
-const SESSION_LOCKED: i32 = 0;
+/// `WTS_SESSIONSTATE_UNLOCK` in `WTSINFOEX_LEVEL1_W::SessionFlags`.
+const SESSION_UNLOCKED: i32 = 1;
+/// `EVENT_SYSTEM_DESKTOPSWITCH`.
+const EVENT_SYSTEM_DESKTOPSWITCH: u32 = 0x0020;
 
-/// Helper lifecycle limits.
+/// Helper limits.
+const CONSENT_WAIT: Duration = Duration::from_secs(3);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(15);
-const IDLE_TIMEOUT: Duration = Duration::from_secs(120);
+/// The phone pings every second while it watches; this long without one ends the session.
+const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_LIFETIME: Duration = Duration::from_secs(300);
 const CAPTURE_INTERVAL: Duration = Duration::from_millis(150);
+/// The relay stopped reading for this long: end the session.
+const WRITER_STALL: Duration = Duration::from_secs(3);
+/// The broker waits this long for the helper, then leaves it running.
+const BROKER_WAIT: Duration = Duration::from_secs(20);
 
-/// Why enabling or disabling secure-desktop control failed.
+/// The setup step's limits.
+const ENROLL_CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
+const ENROLL_CODE_TIMEOUT: Duration = Duration::from_secs(150);
+const ENROLL_DONE_TIMEOUT: Duration = Duration::from_secs(30);
+/// What the user-mode side waits for the whole setup step.
+const ENROLL_TOTAL_TIMEOUT: Duration = Duration::from_secs(240);
+
+/// Exit codes of the elevated steps, read by [`enroll_device`] and [`disable_device`].
+pub mod exit {
+    pub const OK: i32 = 0;
+    pub const NOT_PROTECTED_FOLDER: i32 = 20;
+    pub const BAD_ARGUMENTS: i32 = 21;
+    pub const KEY_FAILURE: i32 = 22;
+    pub const TASK_FAILURE: i32 = 23;
+    /// The account that approved isn't the signed-in one, or isn't an admin-approval account.
+    pub const NEEDS_ADMIN_ACCOUNT: i32 = 24;
+    /// The user closed the code window.
+    pub const CANCELLED: i32 = 25;
+    /// The phone said the code didn't match.
+    pub const CODE_MISMATCH: i32 = 26;
+    /// The phone was busy, cancelled, timed out or never answered.
+    pub const PHONE_UNAVAILABLE: i32 = 27;
+    /// The desktop app never connected, or the link broke.
+    pub const LINK_FAILURE: i32 = 28;
+}
+
+/// Why turning phone control of admin prompts on or off failed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ToggleError {
-    /// NectarLink is not installed in an administrator-only folder.
+    /// NectarLink isn't installed in an administrator-only folder.
     NotProtectedFolder,
-    /// The user declined the Windows administrator prompt.
+    /// The user said no to Windows' prompt or closed the code window.
     Declined,
-    /// Something else failed (safe short reason for logs/UI).
+    /// Needs an administrator account with admin approval (consent prompts).
+    NeedsAdminAccount,
+    /// The phone said the typed code didn't match.
+    CodeMismatch,
+    /// The phone isn't connected, is too old, was busy, or didn't answer.
+    PhoneUnavailable,
+    /// Something else (a short reason for logs).
     Failed(String),
 }
 
-// ---- Pure ACL & XML validation (unit-tested) ----
+/// What an elevated step's exit code means for the toggle.
+pub fn toggle_result(code: Option<u32>) -> Result<(), ToggleError> {
+    match code.map(|c| c as i32) {
+        Some(exit::OK) => Ok(()),
+        Some(exit::NOT_PROTECTED_FOLDER) => Err(ToggleError::NotProtectedFolder),
+        Some(exit::CANCELLED) => Err(ToggleError::Declined),
+        Some(exit::NEEDS_ADMIN_ACCOUNT) => Err(ToggleError::NeedsAdminAccount),
+        Some(exit::CODE_MISMATCH) => Err(ToggleError::CodeMismatch),
+        Some(exit::PHONE_UNAVAILABLE) => Err(ToggleError::PhoneUnavailable),
+        Some(other) => Err(ToggleError::Failed(format!("setup exited with code {other}"))),
+        None => Err(ToggleError::Failed("setup timed out".into())),
+    }
+}
 
-/// Whether `owner` and `aces` restrict a secret key exclusively to SYSTEM and
-/// Built-in Administrators (not even read access for standard users).
+// ---- Pure checks (unit-tested) ----
+
+/// Whether `owner` and `aces` keep a key to SYSTEM and Administrators only
+/// (not even read access for anyone else).
 pub fn is_trusted_secret_acl(owner: &str, aces: &[Ace]) -> bool {
     TRUSTED_SECRET_SIDS.contains(&owner)
         && aces.iter().all(|ace| match ace.kind {
@@ -196,8 +263,8 @@ pub fn is_trusted_secret_acl(owner: &str, aces: &[Ace]) -> bool {
         })
 }
 
-/// Whether `owner` and `aces` prevent any non-administrator from writing,
-/// renaming, deleting, or re-permissioning a policy key.
+/// Whether `owner` and `aces` stop any non-administrator writing, renaming,
+/// deleting or re-permissioning a policy key.
 pub fn is_trusted_policy_acl(owner: &str, aces: &[Ace]) -> bool {
     TRUSTED_POLICY_SIDS.contains(&owner)
         && aces.iter().all(|ace| match ace.kind {
@@ -208,6 +275,52 @@ pub fn is_trusted_policy_acl(owner: &str, aces: &[Ace]) -> bool {
             }
             _ => false,
         })
+}
+
+/// Whether Windows' UAC policy shows an administrator a consent prompt (Yes or
+/// No) rather than asking for a password, PIN or Windows Hello. Missing values
+/// mean Windows' defaults.
+///
+/// `ConsentPromptBehaviorAdmin`: 2, 4 and 5 ask for consent; 1 and 3 ask for
+/// credentials; 0 doesn't ask. `TypeOfAdminApprovalMode` 2 is Administrator
+/// protection, which asks for Windows Hello.
+pub fn consent_policy_allows(behavior_admin: Option<u32>, admin_approval_mode: Option<u32>) -> bool {
+    matches!(behavior_admin.unwrap_or(5), 2 | 4 | 5) && admin_approval_mode.unwrap_or(1) != 2
+}
+
+/// What's on the secure desktop, from the image paths of the processes that
+/// own its visible windows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PromptKind {
+    /// Exactly one `consent.exe`, and no lock or Ctrl+Alt+Del screen: a UAC prompt, by its process ID.
+    Consent(u32),
+    /// Anything else: nothing to control.
+    Other,
+}
+
+/// Classifies the secure desktop from `(pid, image path)` pairs.
+pub fn classify_prompt(owners: &[(u32, PathBuf)], system32: &Path) -> PromptKind {
+    let is = |path: &Path, name: &str| {
+        path.parent().is_some_and(|dir| dir.as_os_str().eq_ignore_ascii_case(system32.as_os_str()))
+            && path.file_name().is_some_and(|f| f.eq_ignore_ascii_case(name))
+    };
+    if owners.iter().any(|(_, path)| is(path, "LogonUI.exe")) {
+        return PromptKind::Other;
+    }
+    let mut consent: Vec<u32> =
+        owners.iter().filter(|(_, path)| is(path, "consent.exe")).map(|(pid, _)| *pid).collect();
+    consent.sort_unstable();
+    consent.dedup();
+    match consent.as_slice() {
+        [pid] => PromptKind::Consent(*pid),
+        _ => PromptKind::Other,
+    }
+}
+
+/// Whether `name` is a pipe name the setup step may serve: `NectarLink.SdEnroll.` and 32 hex digits.
+pub fn is_enroll_pipe_name(name: &str) -> bool {
+    name.strip_prefix("NectarLink.SdEnroll.")
+        .is_some_and(|rest| rest.len() == 32 && rest.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
 fn xml_escape(text: &str) -> String {
@@ -225,8 +338,9 @@ fn xml_escape(text: &str) -> String {
     out
 }
 
-/// Task Scheduler XML for [`TASK`], matching `"Nectarlink Update"`'s security
-/// descriptor so signed-in users can start it on demand without modifying it.
+/// Task Scheduler XML for [`TASK`]: runs as SYSTEM, and only interactive
+/// (signed-in) users may start it. A start does nothing without an enrolled
+/// phone, a consent prompt and the phone's keys.
 pub fn task_xml(exe: &Path) -> String {
     let escaped = xml_escape(&exe.to_string_lossy());
     format!(
@@ -234,8 +348,8 @@ pub fn task_xml(exe: &Path) -> String {
             "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n",
             "<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n",
             "  <RegistrationInfo>\r\n",
-            "    <Description>Lets an opted-in paired phone view and control Windows admin prompts and the lock screen.</Description>\r\n",
-            "    <SecurityDescriptor>D:(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;AU)</SecurityDescriptor>\r\n",
+            "    <Description>Lets an enrolled phone answer Windows admin prompts.</Description>\r\n",
+            "    <SecurityDescriptor>D:(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;IU)</SecurityDescriptor>\r\n",
             "  </RegistrationInfo>\r\n",
             "  <Principals>\r\n",
             "    <Principal id=\"Author\"><UserId>S-1-5-18</UserId><RunLevel>HighestAvailable</RunLevel></Principal>\r\n",
@@ -247,7 +361,7 @@ pub fn task_xml(exe: &Path) -> String {
             "    <AllowStartOnDemand>true</AllowStartOnDemand>\r\n",
             "    <Enabled>true</Enabled>\r\n",
             "    <Hidden>true</Hidden>\r\n",
-            "    <ExecutionTimeLimit>PT5M</ExecutionTimeLimit>\r\n",
+            "    <ExecutionTimeLimit>PT1M</ExecutionTimeLimit>\r\n",
             "  </Settings>\r\n",
             "  <Actions Context=\"Author\">\r\n",
             "    <Exec><Command>\"{escaped}\"</Command><Arguments>{BROKER_ARG}</Arguments></Exec>\r\n",
@@ -259,7 +373,16 @@ pub fn task_xml(exe: &Path) -> String {
     )
 }
 
-// ---- Low-level Registry & Security helpers ----
+/// Wait before the next task start after `failures` starts in a row whose
+/// helper never answered: 3 s, then 5 s doubling up to a minute.
+pub fn start_backoff(failures: u32) -> Duration {
+    if failures == 0 {
+        return Duration::from_secs(3);
+    }
+    Duration::from_secs(5).saturating_mul(1 << (failures - 1).min(4)).min(Duration::from_secs(60))
+}
+
+// ---- Registry & security ----
 
 struct RegKey(HKEY);
 
@@ -287,6 +410,14 @@ impl Descriptor {
         .map_err(|e| e.message())?;
         Ok(Self(sd))
     }
+
+    fn attributes(&self) -> SECURITY_ATTRIBUTES {
+        SECURITY_ATTRIBUTES {
+            nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
+            lpSecurityDescriptor: self.0.0,
+            bInheritHandle: false.into(),
+        }
+    }
 }
 
 impl Drop for Descriptor {
@@ -294,6 +425,35 @@ impl Drop for Descriptor {
         // SAFETY: allocated by ConvertStringSecurityDescriptorToSecurityDescriptorW.
         let _ = unsafe { LocalFree(Some(HLOCAL(self.0.0))) };
     }
+}
+
+fn read_owner_and_aces(
+    handle: HANDLE,
+    kind: windows::Win32::Security::Authorization::SE_OBJECT_TYPE,
+) -> Option<(String, Vec<Ace>)> {
+    let mut owner = PSID::default();
+    let mut dacl: *mut ACL = std::ptr::null_mut();
+    let mut sd = PSECURITY_DESCRIPTOR::default();
+    // SAFETY: out pointers live across the call; `sd` freed below.
+    let status = unsafe {
+        GetSecurityInfo(
+            handle,
+            kind,
+            OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
+            Some(&mut owner),
+            None,
+            Some(&mut dacl),
+            None,
+            Some(&mut sd),
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return None;
+    }
+    let result = if dacl.is_null() { None } else { sid_string(owner).zip(read_aces(dacl)) };
+    // SAFETY: allocated by GetSecurityInfo with LocalAlloc.
+    let _ = unsafe { LocalFree(Some(HLOCAL(sd.0))) };
+    result
 }
 
 impl RegKey {
@@ -307,11 +467,7 @@ impl RegKey {
 
     fn create_or_harden(parent: HKEY, path: &str, sddl: &str) -> Result<Self, String> {
         let descriptor = Descriptor::from_sddl(sddl)?;
-        let attrs = SECURITY_ATTRIBUTES {
-            nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
-            lpSecurityDescriptor: descriptor.0.0,
-            bInheritHandle: false.into(),
-        };
+        let attrs = descriptor.attributes();
         let mut key = HKEY::default();
         let mut disp = REG_CREATE_KEY_DISPOSITION::default();
         // SAFETY: `attrs` and path outlive the call; handle owned by returned RegKey.
@@ -332,8 +488,8 @@ impl RegKey {
             return Err(format!("RegCreateKeyExW({path}): {}", status.0));
         }
         let key = Self(key);
-        // Always re-apply owner and DACL so a pre-existing key cannot keep weaker ACLs.
-        // SAFETY: live key opened with WRITE_DAC | WRITE_OWNER and valid descriptor.
+        // Re-apply owner and DACL so a key someone made earlier can't keep weaker ones.
+        // SAFETY: live key opened with WRITE_DAC | WRITE_OWNER and a valid descriptor.
         let sec_status = unsafe {
             RegSetKeySecurity(key.0, OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION, descriptor.0)
         };
@@ -344,29 +500,7 @@ impl RegKey {
     }
 
     fn security(&self) -> Option<(String, Vec<Ace>)> {
-        let mut owner = PSID::default();
-        let mut dacl: *mut ACL = std::ptr::null_mut();
-        let mut sd = PSECURITY_DESCRIPTOR::default();
-        // SAFETY: out pointers live across the call; `sd` freed below.
-        let status = unsafe {
-            GetSecurityInfo(
-                HANDLE(self.0.0),
-                SE_REGISTRY_KEY,
-                OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
-                Some(&mut owner),
-                None,
-                Some(&mut dacl),
-                None,
-                Some(&mut sd),
-            )
-        };
-        if status != ERROR_SUCCESS {
-            return None;
-        }
-        let result = if dacl.is_null() { None } else { sid_string(owner).zip(read_aces(dacl)) };
-        // SAFETY: allocated by GetSecurityInfo with LocalAlloc.
-        let _ = unsafe { LocalFree(Some(HLOCAL(sd.0))) };
-        result
+        read_owner_and_aces(HANDLE(self.0.0), SE_REGISTRY_KEY)
     }
 
     fn get_binary(&self, name: &str, expected_len: usize) -> Option<Vec<u8>> {
@@ -385,6 +519,24 @@ impl RegKey {
             )
         };
         (status == ERROR_SUCCESS && size as usize == expected_len).then_some(buf)
+    }
+
+    fn get_dword(&self, name: &str) -> Option<u32> {
+        let mut value = 0u32;
+        let mut size = 4u32;
+        // SAFETY: a 4-byte output for a REG_DWORD.
+        let status = unsafe {
+            RegGetValueW(
+                self.0,
+                PCWSTR::null(),
+                &HSTRING::from(name),
+                RRF_RT_REG_DWORD,
+                None,
+                Some(std::ptr::from_mut(&mut value).cast()),
+                Some(&mut size),
+            )
+        };
+        (status == ERROR_SUCCESS).then_some(value)
     }
 
     fn set_binary(&self, name: &str, data: &[u8]) -> Result<(), String> {
@@ -425,7 +577,7 @@ impl RegKey {
         names
     }
 
-    /// Reads all valid 32-byte `REG_BINARY` phone public keys stored as values in this key.
+    /// The enrolled phone keys: 32-byte `REG_BINARY` values named by their device ID.
     fn allowed_phone_keys(&self) -> Vec<[u8; 32]> {
         let mut out = Vec::new();
         for index in 0u32.. {
@@ -455,9 +607,7 @@ impl RegKey {
             }
             if value_type == REG_BINARY.0 && data_len == 32 {
                 let name = String::from_utf16_lossy(&name_buf[..name_len as usize]);
-                if let Ok(id) = name.parse::<DeviceId>()
-                    && id.as_bytes() == &data
-                {
+                if name.parse::<DeviceId>().is_ok_and(|id| id.as_bytes() == &data) {
                     out.push(data);
                 }
             }
@@ -478,7 +628,7 @@ fn read_aces(dacl: *mut ACL) -> Option<Vec<Ace>> {
         let header = unsafe { *(raw as *const ACE_HEADER) };
         let ace = if matches!(header.AceType, ACCESS_ALLOWED_ACE_TYPE | ACCESS_DENIED_ACE_TYPE) {
             let entry = raw as *const ACCESS_ALLOWED_ACE;
-            // SAFETY: allowed and denied ACEs share `Mask` + `SidStart` layout.
+            // SAFETY: allowed and denied ACEs share the `Mask` + `SidStart` layout.
             let (mask, sid) =
                 unsafe { ((*entry).Mask, PSID(std::ptr::addr_of!((*entry).SidStart) as *mut _)) };
             Ace { kind: header.AceType, flags: header.AceFlags, sid: sid_string(sid)?, mask }
@@ -511,8 +661,23 @@ fn verify_policy_tree(user_sid: &str) -> Option<RegKey> {
     let _users = verify_policy_key(USERS_KEY)?;
     let user_path = format!(r"{USERS_KEY}\{user_sid}");
     let _user_key = verify_policy_key(&user_path)?;
-    let allowed_path = format!(r"{user_path}\Allowed");
-    verify_policy_key(&allowed_path)
+    verify_policy_key(&format!(r"{user_path}\Allowed"))
+}
+
+struct OwnedHandle(HANDLE);
+
+// SAFETY: a kernel handle may be used and closed from any thread.
+unsafe impl Send for OwnedHandle {}
+// SAFETY: as above; overlapped calls from two threads each use their own OVERLAPPED.
+unsafe impl Sync for OwnedHandle {}
+
+impl Drop for OwnedHandle {
+    fn drop(&mut self) {
+        if !self.0.is_invalid() {
+            // SAFETY: owned Win32 handle closed once.
+            let _ = unsafe { CloseHandle(self.0) };
+        }
+    }
 }
 
 fn token_user_sid(token: HANDLE) -> Option<String> {
@@ -523,43 +688,59 @@ fn token_user_sid(token: HANDLE) -> Option<String> {
         GetTokenInformation(token, TokenUser, Some(buf.as_mut_ptr().cast()), buf.len() as u32, &mut len)
     }
     .ok()?;
-    // SAFETY: `GetTokenInformation` populated `TOKEN_USER` in `buf`.
+    // SAFETY: `GetTokenInformation` populated `TOKEN_USER` in `buf`, still alive.
     let user = unsafe { std::ptr::read_unaligned(buf.as_ptr().cast::<TOKEN_USER>()) };
     sid_string(user.User.Sid)
 }
 
 fn is_running_as_system() -> bool {
     let mut token = HANDLE::default();
-    // SAFETY: pseudo handle; closed below.
+    // SAFETY: pseudo handle; token closed by OwnedHandle.
     if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) }.is_err() {
         return false;
     }
+    let token = OwnedHandle(token);
     let mut buf = vec![0u8; 256];
     let mut len = 0u32;
     // SAFETY: `buf` holds `TOKEN_USER`.
-    let ok = unsafe {
-        GetTokenInformation(token, TokenUser, Some(buf.as_mut_ptr().cast()), buf.len() as u32, &mut len)
+    if unsafe {
+        GetTokenInformation(token.0, TokenUser, Some(buf.as_mut_ptr().cast()), buf.len() as u32, &mut len)
     }
-    .is_ok();
-    // SAFETY: opened above, closed once.
-    let _ = unsafe { CloseHandle(token) };
-    if !ok {
+    .is_err()
+    {
         return false;
     }
     // SAFETY: `TOKEN_USER` points into `buf`, still alive.
     let user = unsafe { std::ptr::read_unaligned(buf.as_ptr().cast::<TOKEN_USER>()) };
-    // SAFETY: valid SID from token.
+    // SAFETY: valid SID from the token.
     unsafe { IsWellKnownSid(user.User.Sid, WinLocalSystemSid) }.as_bool()
 }
 
-fn session_user_sid(session_id: u32) -> Option<String> {
+/// The session's user token (SYSTEM only).
+fn session_user_token(session_id: u32) -> Option<OwnedHandle> {
     let mut token = HANDLE::default();
-    // SAFETY: `WTSQueryUserToken` returns an owned token handle when running as SYSTEM.
+    // SAFETY: returns an owned token handle when running as SYSTEM.
     unsafe { WTSQueryUserToken(session_id, &mut token) }.ok()?;
-    let sid = token_user_sid(token);
-    // SAFETY: opened above, closed once.
-    let _ = unsafe { CloseHandle(token) };
-    sid
+    Some(OwnedHandle(token))
+}
+
+/// Whether a user token is an admin-approval account's filtered token, the
+/// kind Windows shows a consent prompt for.
+fn is_admin_approval_token(token: HANDLE) -> bool {
+    let mut kind = TOKEN_ELEVATION_TYPE(0);
+    let mut len = 0u32;
+    // SAFETY: a TOKEN_ELEVATION_TYPE-sized output.
+    unsafe {
+        GetTokenInformation(
+            token,
+            TokenElevationType,
+            Some(std::ptr::from_mut(&mut kind).cast()),
+            std::mem::size_of::<TOKEN_ELEVATION_TYPE>() as u32,
+            &mut len,
+        )
+    }
+    .is_ok()
+        && kind == TokenElevationTypeLimited
 }
 
 fn current_session_id() -> Option<u32> {
@@ -569,25 +750,408 @@ fn current_session_id() -> Option<u32> {
     (id != 0).then_some(id)
 }
 
+fn process_user_sid(pid: u32) -> Option<String> {
+    // SAFETY: a query-only handle to a live process, closed by OwnedHandle.
+    let process = OwnedHandle(unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok()?);
+    let mut token = HANDLE::default();
+    // SAFETY: query-only token of that process, closed by OwnedHandle.
+    unsafe { OpenProcessToken(process.0, TOKEN_QUERY, &mut token) }.ok()?;
+    token_user_sid(OwnedHandle(token).0)
+}
+
+fn session_unlocked(session_id: u32) -> bool {
+    let mut info = PWSTR::null();
+    let mut len = 0u32;
+    // SAFETY: queries WTSInfoEx for `session_id`; freed below.
+    if unsafe {
+        WTSQuerySessionInformationW(
+            Some(WTS_CURRENT_SERVER_HANDLE),
+            session_id,
+            WTSSessionInfoEx,
+            &mut info,
+            &mut len,
+        )
+    }
+    .is_err()
+    {
+        return false;
+    }
+    let unlocked = if (len as usize) >= std::mem::size_of::<WTSINFOEXW>() && !info.is_null() {
+        // SAFETY: Windows filled `info` with a `WTSINFOEXW`.
+        let ex = unsafe { std::ptr::read_unaligned(info.0.cast::<WTSINFOEXW>()) };
+        // SAFETY: `Level == 1` means `WTSInfoExLevel1` is the valid member.
+        ex.Level == 1 && unsafe { ex.Data.WTSInfoExLevel1.SessionFlags } == SESSION_UNLOCKED
+    } else {
+        false
+    };
+    // SAFETY: allocated by WTSQuerySessionInformationW.
+    unsafe { WTSFreeMemory(info.0.cast()) };
+    unlocked
+}
+
+fn system32() -> Option<PathBuf> {
+    admin_folder::windows_dir().map(|w| w.join("System32"))
+}
+
+fn schtasks_path() -> Result<PathBuf, String> {
+    system32().map(|s| s.join("schtasks.exe")).ok_or_else(|| "Windows directory unknown".to_owned())
+}
+
 fn pipe_name(session_id: u32) -> String {
     format!(r"\\.\pipe\NectarLink.SecureDesktop.{session_id}")
 }
 
-fn schtasks_path() -> Result<PathBuf, String> {
-    let windows = admin_folder::windows_dir().ok_or_else(|| "Windows directory unknown".to_owned())?;
-    Ok(windows.join("System32").join("schtasks.exe"))
+// ---- Named pipe links ----
+
+fn new_event() -> Option<OwnedHandle> {
+    // SAFETY: an anonymous manual-reset event, closed by OwnedHandle.
+    unsafe { CreateEventW(None, true, false, PCWSTR::null()) }.ok().map(OwnedHandle)
 }
 
-// ---- Public user-mode queries & elevated toggle ----
+/// Overlapped `ConnectNamedPipe`, given up at `deadline` or once `keep_going` says so.
+fn connect_pipe(pipe: HANDLE, deadline: Instant, keep_going: impl Fn() -> bool) -> bool {
+    let Some(event) = new_event() else { return false };
+    let mut ov = OVERLAPPED { hEvent: event.0, ..Default::default() };
+    // SAFETY: `pipe` is overlapped and `ov` lives until the I/O finishes or is cancelled.
+    match unsafe { ConnectNamedPipe(pipe, Some(&mut ov)) } {
+        Ok(()) => return true,
+        Err(e) if e.code() == ERROR_PIPE_CONNECTED.to_hresult() => return true,
+        Err(e) if e.code() == ERROR_IO_PENDING.to_hresult() => {}
+        Err(_) => return false,
+    }
+    loop {
+        if Instant::now() >= deadline || !keep_going() {
+            // SAFETY: cancels our pending connect before `ov` drops, and waits for it.
+            unsafe {
+                let _ = CancelIo(pipe);
+                let mut transferred = 0u32;
+                let _ = GetOverlappedResult(pipe, &ov, &mut transferred, true);
+            }
+            return false;
+        }
+        // SAFETY: valid event handle.
+        if unsafe { WaitForSingleObject(event.0, 100) } == WAIT_OBJECT_0 {
+            let mut transferred = 0u32;
+            // SAFETY: the operation signalled completion.
+            return unsafe { GetOverlappedResult(pipe, &ov, &mut transferred, false) }.is_ok();
+        }
+    }
+}
 
-/// Whether this executable is installed in an administrator-only folder
-/// (Program Files or a similarly locked folder) safe for SYSTEM execution.
+enum Read {
+    Data(usize),
+    Timeout,
+    Closed,
+}
+
+fn read_some(pipe: HANDLE, buf: &mut [u8], wait: Duration) -> Read {
+    let Some(event) = new_event() else { return Read::Closed };
+    let mut ov = OVERLAPPED { hEvent: event.0, ..Default::default() };
+    // SAFETY: `buf` and `ov` stay alive until completion or cancellation below.
+    match unsafe { ReadFile(pipe, Some(buf), None, Some(&mut ov)) } {
+        Ok(()) => {}
+        Err(e) if e.code() == ERROR_IO_PENDING.to_hresult() => {
+            let ms = u32::try_from(wait.as_millis()).unwrap_or(1000);
+            // SAFETY: valid event handle.
+            if unsafe { WaitForSingleObject(event.0, ms) } != WAIT_OBJECT_0 {
+                // SAFETY: cancel our read and wait for it, so `ov`/`buf` aren't used after.
+                unsafe {
+                    let _ = CancelIo(pipe);
+                }
+                let mut read = 0u32;
+                // SAFETY: waits for the cancelled (or just-finished) read.
+                return match unsafe { GetOverlappedResult(pipe, &ov, &mut read, true) } {
+                    Ok(()) if read > 0 => Read::Data(read as usize),
+                    _ => Read::Timeout,
+                };
+            }
+        }
+        Err(_) => return Read::Closed,
+    }
+    let mut read = 0u32;
+    // SAFETY: the read completed.
+    match unsafe { GetOverlappedResult(pipe, &ov, &mut read, false) } {
+        Ok(()) if read > 0 => Read::Data(read as usize),
+        _ => Read::Closed,
+    }
+}
+
+/// Writes all of `data`, giving up if `stop` is set.
+fn write_all(pipe: HANDLE, mut data: &[u8], stop: &AtomicBool) -> bool {
+    let Some(event) = new_event() else { return false };
+    while !data.is_empty() {
+        let mut ov = OVERLAPPED { hEvent: event.0, ..Default::default() };
+        // SAFETY: `data` and `ov` stay alive until completion or cancellation.
+        let pending = match unsafe { WriteFile(pipe, Some(data), None, Some(&mut ov)) } {
+            Ok(()) => false,
+            Err(e) if e.code() == ERROR_IO_PENDING.to_hresult() => true,
+            Err(_) => return false,
+        };
+        if pending {
+            loop {
+                // SAFETY: valid event handle.
+                if unsafe { WaitForSingleObject(event.0, 250) } == WAIT_OBJECT_0 {
+                    break;
+                }
+                if stop.load(Ordering::Acquire) {
+                    // SAFETY: cancel and wait, so `ov`/`data` aren't used after.
+                    unsafe {
+                        let _ = CancelIo(pipe);
+                        let mut ignored = 0u32;
+                        let _ = GetOverlappedResult(pipe, &ov, &mut ignored, true);
+                    }
+                    return false;
+                }
+            }
+        }
+        let mut written = 0u32;
+        // SAFETY: the write completed.
+        if unsafe { GetOverlappedResult(pipe, &ov, &mut written, false) }.is_err() || written == 0 {
+            return false;
+        }
+        data = &data[written as usize..];
+    }
+    true
+}
+
+fn frame_envelope(env: &Envelope) -> Option<Vec<u8>> {
+    let body = env.to_cbor();
+    if body.is_empty() || body.len() > MAX_FRAME_LEN {
+        return None;
+    }
+    let mut frame = Vec::with_capacity(4 + body.len());
+    frame.extend_from_slice(&(body.len() as u32).to_be_bytes());
+    frame.extend_from_slice(&body);
+    Some(frame)
+}
+
+/// Takes whole envelopes off the front of `buf`; `Err` on a bad frame.
+fn take_envelopes(buf: &mut Vec<u8>) -> Result<Vec<Envelope>, ()> {
+    let mut out = Vec::new();
+    loop {
+        if buf.len() < 4 {
+            return Ok(out);
+        }
+        let len = u32::from_be_bytes([buf[0], buf[1], buf[2], buf[3]]) as usize;
+        if len == 0 || len > MAX_FRAME_LEN {
+            return Err(());
+        }
+        if buf.len() < 4 + len {
+            return Ok(out);
+        }
+        let env = Envelope::from_cbor(&buf[4..4 + len]).map_err(|_| ())?;
+        buf.drain(..4 + len);
+        out.push(env);
+    }
+}
+
+/// A connected pipe with its reads and writes on threads of their own, so
+/// whoever holds it never blocks on the other end.
+struct PipeLink {
+    pipe: Arc<OwnedHandle>,
+    out: Option<SyncSender<Vec<u8>>>,
+    incoming: Receiver<Envelope>,
+    closed: Arc<AtomicBool>,
+    queued: Arc<AtomicUsize>,
+    last_progress: Arc<Mutex<Instant>>,
+    threads: Vec<std::thread::JoinHandle<()>>,
+}
+
+impl PipeLink {
+    fn start(pipe: OwnedHandle, out_depth: usize) -> Option<Self> {
+        let pipe = Arc::new(pipe);
+        let closed = Arc::new(AtomicBool::new(false));
+        let queued = Arc::new(AtomicUsize::new(0));
+        let last_progress = Arc::new(Mutex::new(Instant::now()));
+        let (out_tx, out_rx) = mpsc::sync_channel::<Vec<u8>>(out_depth);
+        let (in_tx, in_rx) = mpsc::sync_channel::<Envelope>(64);
+
+        let reader = {
+            let (pipe, closed) = (Arc::clone(&pipe), Arc::clone(&closed));
+            std::thread::Builder::new()
+                .name("sd-pipe-read".into())
+                .spawn(move || {
+                    let mut buf = Vec::new();
+                    let mut chunk = vec![0u8; 64 * 1024];
+                    while !closed.load(Ordering::Acquire) {
+                        match read_some(pipe.0, &mut chunk, Duration::from_millis(250)) {
+                            Read::Data(n) => {
+                                buf.extend_from_slice(&chunk[..n]);
+                                if buf.len() > MAX_FRAME_LEN + 4 + chunk.len() {
+                                    break;
+                                }
+                                let Ok(envs) = take_envelopes(&mut buf) else { break };
+                                if envs.into_iter().any(|env| in_tx.send(env).is_err()) {
+                                    break;
+                                }
+                            }
+                            Read::Timeout => {}
+                            Read::Closed => break,
+                        }
+                    }
+                    closed.store(true, Ordering::Release);
+                })
+                .ok()?
+        };
+        let writer = {
+            let (pipe, closed, queued, progress) =
+                (Arc::clone(&pipe), Arc::clone(&closed), Arc::clone(&queued), Arc::clone(&last_progress));
+            std::thread::Builder::new()
+                .name("sd-pipe-write".into())
+                .spawn(move || {
+                    for frame in out_rx {
+                        if !write_all(pipe.0, &frame, &closed) {
+                            break;
+                        }
+                        queued.fetch_sub(1, Ordering::AcqRel);
+                        *progress.lock().unwrap_or_else(|e| e.into_inner()) = Instant::now();
+                    }
+                    closed.store(true, Ordering::Release);
+                })
+                .ok()?
+        };
+        Some(Self {
+            pipe,
+            out: Some(out_tx),
+            incoming: in_rx,
+            closed,
+            queued,
+            last_progress,
+            threads: vec![reader, writer],
+        })
+    }
+
+    fn is_closed(&self) -> bool {
+        self.closed.load(Ordering::Acquire)
+    }
+
+    fn mark_queued(&self) {
+        if self.queued.fetch_add(1, Ordering::AcqRel) == 0 {
+            *self.last_progress.lock().unwrap_or_else(|e| e.into_inner()) = Instant::now();
+        }
+    }
+
+    /// Queues `env` if there's room; never blocks.
+    fn try_send(&self, env: &Envelope) -> bool {
+        let (Some(out), Some(frame)) = (self.out.as_ref(), frame_envelope(env)) else { return false };
+        self.mark_queued();
+        match out.try_send(frame) {
+            Ok(()) => true,
+            Err(TrySendError::Full(_) | TrySendError::Disconnected(_)) => {
+                self.queued.fetch_sub(1, Ordering::AcqRel);
+                false
+            }
+        }
+    }
+
+    /// Queues `env`, waiting for room.
+    fn send(&self, env: &Envelope) -> bool {
+        let (Some(out), Some(frame)) = (self.out.as_ref(), frame_envelope(env)) else { return false };
+        self.mark_queued();
+        if out.send(frame).is_err() {
+            self.queued.fetch_sub(1, Ordering::AcqRel);
+            return false;
+        }
+        true
+    }
+
+    /// Whether something waits to be written and the other end hasn't read for `limit`.
+    fn stalled(&self, limit: Duration) -> bool {
+        self.queued.load(Ordering::Acquire) > 0
+            && self.last_progress.lock().unwrap_or_else(|e| e.into_inner()).elapsed() > limit
+    }
+
+    /// Waits up to `limit` for everything queued to be written.
+    fn flush(&self, limit: Duration) {
+        let deadline = Instant::now() + limit;
+        while self.queued.load(Ordering::Acquire) > 0 && !self.is_closed() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+}
+
+impl Drop for PipeLink {
+    fn drop(&mut self) {
+        self.closed.store(true, Ordering::Release);
+        self.out = None;
+        // SAFETY: cancels every pending read and write on our handle, from any thread.
+        let _ = unsafe { CancelIoEx(self.pipe.0, None) };
+        for thread in self.threads.drain(..) {
+            let _ = thread.join();
+        }
+    }
+}
+
+/// Creates a single-instance, local-only, overlapped server pipe with `sddl`.
+fn create_server_pipe(name: &str, sddl: &str) -> Option<OwnedHandle> {
+    let sd = Descriptor::from_sddl(sddl).ok()?;
+    let attrs = sd.attributes();
+    // SAFETY: `attrs` and the name outlive the call; the handle is owned by OwnedHandle.
+    let pipe = unsafe {
+        CreateNamedPipeW(
+            &HSTRING::from(name),
+            PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE | FILE_FLAG_OVERLAPPED,
+            PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
+            1,
+            64 * 1024,
+            64 * 1024,
+            0,
+            Some(&attrs),
+        )
+    };
+    (!pipe.is_invalid()).then_some(OwnedHandle(pipe))
+}
+
+/// Opens the client end of `name` (identification-only, overlapped).
+fn open_client_pipe(name: &str) -> Option<OwnedHandle> {
+    // SAFETY: opening a pipe by name; the handle is owned by OwnedHandle.
+    unsafe {
+        CreateFileW(
+            &HSTRING::from(name),
+            GENERIC_READ.0 | GENERIC_WRITE.0,
+            FILE_SHARE_NONE,
+            None,
+            OPEN_EXISTING,
+            FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION,
+            None,
+        )
+    }
+    .ok()
+    .map(OwnedHandle)
+}
+
+/// Whether a connected server pipe's client is in `session` and runs as `sid`.
+fn pipe_client_is(pipe: HANDLE, session: u32, sid: &str) -> bool {
+    let mut client_session = 0u32;
+    let mut client_pid = 0u32;
+    // SAFETY: connected server pipe handle and plain outputs.
+    let ok = unsafe {
+        GetNamedPipeClientSessionId(pipe, &mut client_session).is_ok()
+            && GetNamedPipeClientProcessId(pipe, &mut client_pid).is_ok()
+    };
+    ok && client_session == session && process_user_sid(client_pid).as_deref() == Some(sid)
+}
+
+/// Whether a client pipe's server is in `session` and the pipe is owned by one of `owners`.
+fn pipe_server_is(pipe: HANDLE, session: u32, owners: &[&str]) -> bool {
+    let mut server_session = 0u32;
+    // SAFETY: connected client pipe handle and a plain output.
+    let in_session = unsafe { GetNamedPipeServerSessionId(pipe, &mut server_session) }.is_ok()
+        && server_session == session;
+    in_session
+        && read_owner_and_aces(pipe, SE_KERNEL_OBJECT)
+            .is_some_and(|(owner, _)| owners.contains(&owner.as_str()))
+}
+
+// ---- User-mode queries & the toggle ----
+
+/// Whether this executable is in an administrator-only folder, safe for SYSTEM to run.
 pub fn installed_in_protected_folder() -> bool {
     std::env::current_exe().ok().is_some_and(|exe| exe_is_admin_only(&exe))
 }
 
-/// Whether `device` is currently allowed for secure-desktop control for the
-/// signed-in Windows account (reading the admin-only HKLM policy tree).
+/// Whether `device` is enrolled for the signed-in account (read from the
+/// admin-only HKLM policy).
 pub fn is_device_allowed(device: &DeviceId) -> bool {
     let Some(sid) = current_user_sid() else { return false };
     let Some(root) = verify_policy_key(ROOT_KEY) else { return false };
@@ -595,55 +1159,92 @@ pub fn is_device_allowed(device: &DeviceId) -> bool {
         return false;
     }
     let Some(allowed) = verify_policy_tree(&sid) else { return false };
-    let name = device.to_string();
-    allowed.get_binary(&name, 32).is_some_and(|bytes| bytes.as_slice() == device.as_bytes())
+    allowed.get_binary(&device.to_string(), 32).is_some_and(|bytes| bytes.as_slice() == device.as_bytes())
 }
 
-/// Reads the public host key + binding signature (`sd.key`) for `device` so
-/// the user-mode app can deliver it to the phone on enable and reconnect.
-pub fn host_key_for_device(device: &DeviceId) -> Option<SdHostKey> {
-    let sid = current_user_sid()?;
-    let root = verify_policy_key(ROOT_KEY)?;
-    let pub_bytes: [u8; 32] = root.get_binary(VALUE_HOST_PUBKEY, 32)?.try_into().ok()?;
-    let allowed = verify_policy_tree(&sid)?;
-    let name = device.to_string();
-    if allowed.get_binary(&name, 32)?.as_slice() != device.as_bytes() {
-        return None;
-    }
-    let bind_path = format!(r"{USERS_KEY}\{sid}\BindSigs");
-    let bind_key = verify_policy_key(&bind_path)?;
-    let sig_bytes: [u8; 64] = bind_key.get_binary(&name, 64)?.try_into().ok()?;
-    let host_key = SdHostKey { host_key: pub_bytes, bind_sig: sig_bytes };
-    verify_host_bind(&host_key, device.as_bytes()).ok()?;
-    Some(host_key)
-}
-
-/// Prompts for Windows administrator approval (UAC) and enables or disables
-/// secure-desktop control for `device` under the current Windows account.
-/// Blocking: call from a background worker thread, never on the UI thread.
-pub fn set_device_enabled_elevated(device: DeviceId, enable: bool) -> Result<(), ToggleError> {
+/// Turns phone control of admin prompts on for `device`: Windows asks for
+/// administrator approval, the setup step opens its code window, and this
+/// relays the code-based exchange between it and the phone. Blocking: call
+/// from a worker thread.
+pub fn enroll_device(device: DeviceId, node: Node, rt: tokio::runtime::Handle) -> Result<(), ToggleError> {
     if !installed_in_protected_folder() {
         return Err(ToggleError::NotProtectedFolder);
     }
-    let exe = std::env::current_exe().map_err(|e| ToggleError::Failed(e.to_string()))?;
-    let sid = current_user_sid().ok_or_else(|| ToggleError::Failed("no Windows user SID".into()))?;
-    if !is_sid(&sid) {
-        return Err(ToggleError::Failed("invalid Windows user SID".into()));
+    if node.session_epoch(&device).is_none() || !node.peer_offers(device, INPUT_SECURE_DESKTOP) {
+        return Err(ToggleError::PhoneUnavailable);
     }
-    let arg = if enable { ENABLE_ARG } else { DISABLE_ARG };
-    let params = format!("{arg} {sid} {device}");
-    let proc = elevated::start(&exe, &params).map_err(|e| match e {
+    let exe = std::env::current_exe().map_err(|e| ToggleError::Failed(e.to_string()))?;
+    let mut rnd = [0u8; 16];
+    if !super::secure_random(&mut rnd) {
+        return Err(ToggleError::Failed("no secure random source".into()));
+    }
+    let name = format!("NectarLink.SdEnroll.{}", rnd.iter().map(|b| format!("{b:02x}")).collect::<String>());
+    let Some(session) = current_session_id() else { return Err(ToggleError::Failed("no session".into())) };
+    let from_phone = relay::begin_enroll(device);
+    let result = (|| {
+        let proc = elevated::start(&exe, &format!("{ENROLL_ARG} {device} {name}")).map_err(|e| match e {
+            elevated::Error::Declined => ToggleError::Declined,
+            elevated::Error::Other(msg) => ToggleError::Failed(msg),
+        })?;
+        let deadline = Instant::now() + ENROLL_CONNECT_TIMEOUT;
+        let path = format!(r"\\.\pipe\{name}");
+        let pipe = loop {
+            if let Some(code) = proc.exit_code() {
+                return toggle_result(Some(code));
+            }
+            if let Some(pipe) = open_client_pipe(&path) {
+                break pipe;
+            }
+            if Instant::now() >= deadline {
+                return Err(ToggleError::Failed("setup step didn't open its pipe".into()));
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        };
+        // The setup step runs as an administrator: its pipe is owned by Administrators.
+        if !pipe_server_is(pipe.0, session, &[ADMINS_SID, SYSTEM_SID]) {
+            return Err(ToggleError::Failed("setup pipe isn't the setup step's".into()));
+        }
+        let link = PipeLink::start(pipe, 16).ok_or_else(|| ToggleError::Failed("pipe threads".into()))?;
+        let deadline = Instant::now() + ENROLL_TOTAL_TIMEOUT;
+        loop {
+            if let Some(code) = proc.exit_code() {
+                return toggle_result(Some(code));
+            }
+            if Instant::now() >= deadline {
+                return toggle_result(proc.wait(Duration::from_secs(5)));
+            }
+            while let Ok(env) = from_phone.try_recv() {
+                let _ = link.send(&env);
+            }
+            match link.incoming.recv_timeout(Duration::from_millis(50)) {
+                Ok(env) => {
+                    let node = node.clone();
+                    let _ = rt.block_on(async move { node.relay_secure_desktop(device, env).await });
+                }
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => {
+                    return toggle_result(proc.wait(Duration::from_secs(10)));
+                }
+            }
+        }
+    })();
+    relay::end_enroll(device);
+    result
+}
+
+/// Turns phone control of admin prompts off for `device` (Windows asks for
+/// administrator approval). Blocking: call from a worker thread.
+pub fn disable_device(device: DeviceId) -> Result<(), ToggleError> {
+    let exe = std::env::current_exe().map_err(|e| ToggleError::Failed(e.to_string()))?;
+    let proc = elevated::start(&exe, &format!("{DISABLE_ARG} {device}")).map_err(|e| match e {
         elevated::Error::Declined => ToggleError::Declined,
         elevated::Error::Other(msg) => ToggleError::Failed(msg),
     })?;
-    match proc.wait(Duration::from_secs(60)) {
-        Some(0) => Ok(()),
-        Some(code) => Err(ToggleError::Failed(format!("setup exited with code {code}"))),
-        None => Err(ToggleError::Failed("setup timed out".into())),
-    }
+    relay::on_peer_gone(&device);
+    toggle_result(proc.wait(Duration::from_secs(60)))
 }
 
-// ---- Elevated enable / disable entry points ----
+// ---- Elevated steps ----
 
 fn create_admin_temp_dir() -> Result<PathBuf, String> {
     let windows = admin_folder::windows_dir().ok_or_else(|| "Windows directory unknown".to_owned())?;
@@ -665,19 +1266,15 @@ fn create_admin_temp_dir() -> Result<PathBuf, String> {
 fn register_scheduled_task(exe: &Path) -> Result<(), String> {
     let dir = create_admin_temp_dir()?;
     let xml_path = dir.join("secure-desktop-task.xml");
-    let xml = task_xml(exe);
-    let mut utf16 = Vec::with_capacity(2 + xml.len() * 2);
-    utf16.extend_from_slice(&[0xFF, 0xFE]); // UTF-16LE BOM
-    for unit in xml.encode_utf16() {
+    let mut utf16 = vec![0xFF, 0xFE]; // UTF-16LE BOM
+    for unit in task_xml(exe).encode_utf16() {
         utf16.extend_from_slice(&unit.to_le_bytes());
     }
-    let write_res = std::fs::write(&xml_path, &utf16);
-    if let Err(e) = write_res {
+    if let Err(e) = std::fs::write(&xml_path, &utf16) {
         let _ = std::fs::remove_dir_all(&dir);
         return Err(format!("write task xml: {e}"));
     }
-    let schtasks = schtasks_path()?;
-    let status = std::process::Command::new(&schtasks)
+    let status = std::process::Command::new(schtasks_path()?)
         .args(["/Create", "/TN", TASK, "/XML"])
         .arg(&xml_path)
         .arg("/F")
@@ -701,94 +1298,213 @@ fn delete_scheduled_task() {
     }
 }
 
-/// Elevated entry point for `--secure-desktop-enable <sid> <device_id>`.
-pub fn run_enable(sid: &str, device_str: &str) -> i32 {
-    match run_enable_inner(sid, device_str) {
-        Ok(()) => 0,
-        Err(e) => {
-            tracing::error!(error = %e, "secure-desktop enable failed");
-            1
+/// Elevated entry point for `--secure-desktop-enroll <device_id> <pipe_name>`.
+pub fn run_enroll(device_str: &str, pipe: &str) -> i32 {
+    match run_enroll_inner(device_str, pipe) {
+        Ok(()) => exit::OK,
+        Err((code, reason)) => {
+            tracing::warn!(code, reason, "secure-desktop enrollment stopped");
+            code
         }
     }
 }
 
-fn run_enable_inner(sid: &str, device_str: &str) -> Result<(), String> {
+type StepResult = Result<(), (i32, String)>;
+
+fn fail(code: i32, reason: impl Into<String>) -> (i32, String) {
+    (code, reason.into())
+}
+
+fn run_enroll_inner(device_str: &str, pipe_name_arg: &str) -> StepResult {
     if !elevated::is_elevated() {
-        return Err("administrator privileges required".into());
+        return Err(fail(exit::BAD_ARGUMENTS, "not elevated"));
     }
-    if !is_sid(sid) {
-        return Err("invalid user SID".into());
+    let device: DeviceId = device_str.parse().map_err(|_| fail(exit::BAD_ARGUMENTS, "bad device ID"))?;
+    if !is_enroll_pipe_name(pipe_name_arg) {
+        return Err(fail(exit::BAD_ARGUMENTS, "bad pipe name"));
     }
-    let device: DeviceId = device_str.parse().map_err(|_| "invalid device ID".to_owned())?;
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let exe = std::env::current_exe().map_err(|e| fail(exit::BAD_ARGUMENTS, e.to_string()))?;
     if !exe_is_admin_only(&exe) {
-        return Err("executable is not in an administrator-only folder".into());
+        return Err(fail(exit::NOT_PROTECTED_FOLDER, "executable isn't in an administrator-only folder"));
     }
+    // The allowlist is this account's: the elevated account, which must be the
+    // one signed in (the desktop app connecting below runs as it). Someone who
+    // approved with another administrator's password gets nothing.
+    let sid =
+        current_user_sid().filter(|s| is_sid(s)).ok_or_else(|| fail(exit::NEEDS_ADMIN_ACCOUNT, "no SID"))?;
+    let session = current_session_id().ok_or_else(|| fail(exit::LINK_FAILURE, "no session"))?;
 
-    let root = RegKey::create_or_harden(HKEY_LOCAL_MACHINE, ROOT_KEY, POLICY_SDDL)?;
-    let secret = RegKey::create_or_harden(HKEY_LOCAL_MACHINE, SECRET_KEY, SECRET_SDDL)?;
-    let _users = RegKey::create_or_harden(HKEY_LOCAL_MACHINE, USERS_KEY, POLICY_SDDL)?;
-    let user_path = format!(r"{USERS_KEY}\{sid}");
-    let _user_key = RegKey::create_or_harden(HKEY_LOCAL_MACHINE, &user_path, POLICY_SDDL)?;
-    let allowed_key =
-        RegKey::create_or_harden(HKEY_LOCAL_MACHINE, &format!(r"{user_path}\Allowed"), POLICY_SDDL)?;
-    let bind_key =
-        RegKey::create_or_harden(HKEY_LOCAL_MACHINE, &format!(r"{user_path}\BindSigs"), POLICY_SDDL)?;
+    // Medium-integrity label so the desktop app can write to it; only this account may connect.
+    let sddl = format!("O:BAD:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;{sid})S:(ML;;NW;;;ME)");
+    let pipe = create_server_pipe(&format!(r"\\.\pipe\{pipe_name_arg}"), &sddl)
+        .ok_or_else(|| fail(exit::LINK_FAILURE, "couldn't create the pipe"))?;
+    if !connect_pipe(pipe.0, Instant::now() + ENROLL_CONNECT_TIMEOUT, || true) {
+        return Err(fail(exit::LINK_FAILURE, "the desktop app didn't connect"));
+    }
+    if !pipe_client_is(pipe.0, session, &sid) {
+        return Err(fail(exit::NEEDS_ADMIN_ACCOUNT, "the approving account isn't the signed-in one"));
+    }
+    let link = PipeLink::start(pipe, 16).ok_or_else(|| fail(exit::LINK_FAILURE, "pipe threads"))?;
 
+    let root = RegKey::create_or_harden(HKEY_LOCAL_MACHINE, ROOT_KEY, POLICY_SDDL)
+        .map_err(|e| fail(exit::KEY_FAILURE, e))?;
+    let secret = RegKey::create_or_harden(HKEY_LOCAL_MACHINE, SECRET_KEY, SECRET_SDDL)
+        .map_err(|e| fail(exit::KEY_FAILURE, e))?;
     let mut seed: [u8; 32] = match secret.get_binary(VALUE_HOST_SEED, 32) {
-        Some(existing) => existing.try_into().map_err(|_| "corrupt host seed".to_owned())?,
+        Some(existing) => existing.try_into().map_err(|_| fail(exit::KEY_FAILURE, "corrupt host seed"))?,
         None => {
-            let fresh = generate_host_seed().map_err(|e| e.to_string())?;
-            secret.set_binary(VALUE_HOST_SEED, &fresh)?;
+            let fresh = generate_host_seed().map_err(|e| fail(exit::KEY_FAILURE, e.to_string()))?;
+            secret.set_binary(VALUE_HOST_SEED, &fresh).map_err(|e| fail(exit::KEY_FAILURE, e))?;
             fresh
         }
     };
-    let host_keypair = HostKeyPair::from_seed(&seed);
+    let host = HostKeyPair::from_seed(&seed);
     seed.fill(0);
+    root.set_binary(VALUE_HOST_PUBKEY, &host.public_bytes()).map_err(|e| fail(exit::KEY_FAILURE, e))?;
 
-    root.set_binary(VALUE_HOST_PUBKEY, &host_keypair.public_bytes())?;
-    let dev_name = device.to_string();
-    allowed_key.set_binary(&dev_name, device.as_bytes())?;
-    let bind = host_keypair.sign_bind(device.as_bytes());
-    bind_key.set_binary(&dev_name, &bind.bind_sig)?;
+    let (enroll, start) = EnrollHost::begin(&host).map_err(|e| fail(exit::KEY_FAILURE, e.to_string()))?;
+    let session_tag = enroll.session();
+    let send_end = |reason: &str| {
+        if let Ok(env) =
+            Envelope::new(types::SD_ENROLL_END, &SdEnrollEnd { session: session_tag, reason: reason.into() })
+        {
+            let _ = link.send(&env);
+            link.flush(Duration::from_secs(1));
+        }
+    };
+    let start_env =
+        Envelope::new(types::SD_ENROLL_START, &start).map_err(|e| fail(exit::LINK_FAILURE, e.to_string()))?;
+    if !link.send(&start_env) {
+        return Err(fail(exit::LINK_FAILURE, "couldn't reach the desktop app"));
+    }
 
-    register_scheduled_task(&exe)?;
+    // The code window and the phone's share arrive in either order.
+    let answers = secure_desktop_code::ask();
+    let mut typed: Option<String> = None;
+    let mut share: Option<SdEnrollPhone> = None;
+    let deadline = Instant::now() + ENROLL_CODE_TIMEOUT;
+    while typed.is_none() || share.is_none() {
+        if Instant::now() >= deadline {
+            secure_desktop_code::close();
+            send_end(proto::REASON_TIMEOUT);
+            return Err(fail(exit::PHONE_UNAVAILABLE, "timed out"));
+        }
+        if link.is_closed() {
+            secure_desktop_code::close();
+            return Err(fail(exit::LINK_FAILURE, "the desktop app went away"));
+        }
+        match answers.try_recv() {
+            Ok(CodeResult::Code(code)) => typed = Some(code),
+            Ok(CodeResult::Cancelled) => {
+                send_end(proto::REASON_CANCELLED);
+                return Err(fail(exit::CANCELLED, "cancelled"));
+            }
+            Err(_) => {}
+        }
+        match link.incoming.recv_timeout(Duration::from_millis(50)) {
+            Ok(env) if env.t == types::SD_ENROLL_PHONE => {
+                if let Ok(msg) = env.body::<SdEnrollPhone>()
+                    && msg.session == session_tag
+                {
+                    share = Some(msg);
+                }
+            }
+            Ok(env)
+                if env.t == types::SD_ENROLL_END
+                    && env.body::<SdEnrollEnd>().is_ok_and(|end| end.session == session_tag) =>
+            {
+                secure_desktop_code::close();
+                return Err(fail(exit::PHONE_UNAVAILABLE, "the phone stopped"));
+            }
+            _ => {}
+        }
+    }
+    let (Some(code), Some(share)) = (typed, share) else {
+        return Err(fail(exit::LINK_FAILURE, "unreachable"));
+    };
+    let (await_done, reply) = match enroll.respond(&host, &share, &code) {
+        Ok(pair) => pair,
+        Err(e) => {
+            send_end(proto::REASON_NOT_ALLOWED);
+            return Err(fail(exit::PHONE_UNAVAILABLE, e.to_string()));
+        }
+    };
+    drop(code);
+    let reply_env =
+        Envelope::new(types::SD_ENROLL_HOST, &reply).map_err(|e| fail(exit::LINK_FAILURE, e.to_string()))?;
+    if !link.send(&reply_env) {
+        return Err(fail(exit::LINK_FAILURE, "couldn't reach the desktop app"));
+    }
+    let deadline = Instant::now() + ENROLL_DONE_TIMEOUT;
+    let done = loop {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() || link.is_closed() {
+            return Err(fail(exit::PHONE_UNAVAILABLE, "the phone didn't confirm"));
+        }
+        match link.incoming.recv_timeout(left.min(Duration::from_millis(200))) {
+            Ok(env) if env.t == types::SD_ENROLL_DONE => {
+                if let Ok(done) = env.body::<SdEnrollDone>()
+                    && done.session == session_tag
+                {
+                    break done;
+                }
+            }
+            Ok(env) if env.t == types::SD_ENROLL_END => {
+                if let Ok(end) = env.body::<SdEnrollEnd>()
+                    && end.session == session_tag
+                {
+                    let code = if end.reason == proto::REASON_CODE_MISMATCH {
+                        exit::CODE_MISMATCH
+                    } else {
+                        exit::PHONE_UNAVAILABLE
+                    };
+                    return Err(fail(code, end.reason));
+                }
+            }
+            _ => {}
+        }
+    };
+    // Only now, with the phone's proof, does anything reach the allowlist.
+    let phone_key = await_done
+        .verify(&done)
+        .map_err(|_| fail(exit::CODE_MISMATCH, "the phone's confirmation didn't verify"))?;
+    if phone_key != *device.as_bytes() {
+        return Err(fail(exit::PHONE_UNAVAILABLE, "a different phone answered"));
+    }
+    let _users = RegKey::create_or_harden(HKEY_LOCAL_MACHINE, USERS_KEY, POLICY_SDDL)
+        .map_err(|e| fail(exit::KEY_FAILURE, e))?;
+    let user_path = format!(r"{USERS_KEY}\{sid}");
+    let _user = RegKey::create_or_harden(HKEY_LOCAL_MACHINE, &user_path, POLICY_SDDL)
+        .map_err(|e| fail(exit::KEY_FAILURE, e))?;
+    let allowed = RegKey::create_or_harden(HKEY_LOCAL_MACHINE, &format!(r"{user_path}\Allowed"), POLICY_SDDL)
+        .map_err(|e| fail(exit::KEY_FAILURE, e))?;
+    allowed.set_binary(&device.to_string(), device.as_bytes()).map_err(|e| fail(exit::KEY_FAILURE, e))?;
+    register_scheduled_task(&exe).map_err(|e| fail(exit::TASK_FAILURE, e))?;
     Ok(())
 }
 
-/// Elevated entry point for `--secure-desktop-disable <sid> <device_id>`.
-pub fn run_disable(sid: &str, device_str: &str) -> i32 {
-    match run_disable_inner(sid, device_str) {
-        Ok(()) => 0,
-        Err(e) => {
-            tracing::error!(error = %e, "secure-desktop disable failed");
-            1
+/// Elevated entry point for `--secure-desktop-disable <device_id>`.
+pub fn run_disable(device_str: &str) -> i32 {
+    match run_disable_inner(device_str) {
+        Ok(()) => exit::OK,
+        Err((code, reason)) => {
+            tracing::warn!(code, reason, "secure-desktop disable failed");
+            code
         }
     }
 }
 
-fn run_disable_inner(sid: &str, device_str: &str) -> Result<(), String> {
+fn run_disable_inner(device_str: &str) -> StepResult {
     if !elevated::is_elevated() {
-        return Err("administrator privileges required".into());
+        return Err(fail(exit::BAD_ARGUMENTS, "not elevated"));
     }
-    if !is_sid(sid) {
-        return Err("invalid user SID".into());
+    let device: DeviceId = device_str.parse().map_err(|_| fail(exit::BAD_ARGUMENTS, "bad device ID"))?;
+    let sid = current_user_sid().filter(|s| is_sid(s)).ok_or_else(|| fail(exit::BAD_ARGUMENTS, "no SID"))?;
+    let path = format!(r"{USERS_KEY}\{sid}\Allowed");
+    if let Some(allowed) = RegKey::open(HKEY_LOCAL_MACHINE, &path, KEY_SET_VALUE.0) {
+        allowed.delete_value(&device.to_string()).map_err(|e| fail(exit::KEY_FAILURE, e))?;
     }
-    let device: DeviceId = device_str.parse().map_err(|_| "invalid device ID".to_owned())?;
-    let dev_name = device.to_string();
-    let user_path = format!(r"{USERS_KEY}\{sid}");
-    if let Some(allowed) = RegKey::open(HKEY_LOCAL_MACHINE, &format!(r"{user_path}\Allowed"), KEY_SET_VALUE.0)
-    {
-        allowed.delete_value(&dev_name)?;
-    }
-    if let Some(binds) = RegKey::open(HKEY_LOCAL_MACHINE, &format!(r"{user_path}\BindSigs"), KEY_SET_VALUE.0)
-    {
-        binds.delete_value(&dev_name)?;
-    }
-
-    // If no Windows user on this PC still has an allowed device, remove the scheduled task.
-    let any_left = any_user_has_allowed_devices();
-    if !any_left {
+    if !any_user_has_allowed_devices() {
         delete_scheduled_task();
     }
     Ok(())
@@ -803,32 +1519,31 @@ fn any_user_has_allowed_devices() -> bool {
     })
 }
 
-/// Installer step (`--secure-desktop-repair-task`): updates the scheduled task's
-/// executable path after an install/upgrade if the feature is already enabled for
-/// any user on this PC, or removes it if no user has it enabled.
+/// Installer step (`--secure-desktop-repair-task`): keeps the task pointed at
+/// the installed executable while a phone is enrolled, or removes it.
 pub fn run_repair_task() -> i32 {
     if !elevated::is_elevated() {
-        return 1;
+        return exit::BAD_ARGUMENTS;
     }
-    let Ok(exe) = std::env::current_exe() else { return 1 };
+    let Ok(exe) = std::env::current_exe() else { return exit::BAD_ARGUMENTS };
     if !exe_is_admin_only(&exe) || !any_user_has_allowed_devices() {
         delete_scheduled_task();
-        return 0;
+        return exit::OK;
     }
     match register_scheduled_task(&exe) {
-        Ok(()) => 0,
+        Ok(()) => exit::OK,
         Err(e) => {
             tracing::error!(error = %e, "secure-desktop repair-task failed");
-            1
+            exit::TASK_FAILURE
         }
     }
 }
 
-// ---- SYSTEM Broker (--secure-desktop-broker) ----
+// ---- SYSTEM broker (--secure-desktop-broker) ----
 
 fn enable_privilege(token: HANDLE, name: PCWSTR) -> bool {
     let mut luid = LUID::default();
-    // SAFETY: static privilege name string and valid LUID output.
+    // SAFETY: static privilege name and a valid LUID output.
     if unsafe { LookupPrivilegeValueW(PCWSTR::null(), name, &mut luid) }.is_err() {
         return false;
     }
@@ -836,13 +1551,13 @@ fn enable_privilege(token: HANDLE, name: PCWSTR) -> bool {
         PrivilegeCount: 1,
         Privileges: [LUID_AND_ATTRIBUTES { Luid: luid, Attributes: SE_PRIVILEGE_ENABLED }],
     };
-    // SAFETY: live token and initialized `TOKEN_PRIVILEGES`.
+    // SAFETY: live token and an initialized `TOKEN_PRIVILEGES`.
     unsafe { AdjustTokenPrivileges(token, false, Some(&tp), 0, None, None) }.is_ok()
 }
 
-fn spawn_helper_in_session(exe: &Path, session_id: u32) -> Result<HANDLE, String> {
+fn spawn_helper_in_session(exe: &Path, session_id: u32) -> Result<OwnedHandle, String> {
     let mut proc_token = HANDLE::default();
-    // SAFETY: pseudo handle; closed below.
+    // SAFETY: pseudo handle; token closed by OwnedHandle.
     unsafe {
         OpenProcessToken(
             GetCurrentProcess(),
@@ -851,43 +1566,32 @@ fn spawn_helper_in_session(exe: &Path, session_id: u32) -> Result<HANDLE, String
         )
     }
     .map_err(|e| format!("OpenProcessToken: {e}"))?;
+    let proc_token = OwnedHandle(proc_token);
+    // Setting a token's session and creating a process with it need these in
+    // the caller's own token. The helper removes every privilege it gets.
+    let _ = enable_privilege(proc_token.0, SE_TCB_NAME);
+    let _ = enable_privilege(proc_token.0, SE_ASSIGNPRIMARYTOKEN_NAME);
+    let _ = enable_privilege(proc_token.0, SE_INCREASE_QUOTA_NAME);
 
-    let _ = enable_privilege(proc_token, SE_TCB_NAME);
-    let _ = enable_privilege(proc_token, SE_ASSIGNPRIMARYTOKEN_NAME);
-    let _ = enable_privilege(proc_token, SE_INCREASE_QUOTA_NAME);
-
-    let mut dup_token = HANDLE::default();
-    // SAFETY: duplicating current SYSTEM token as a primary token; closed below.
-    let dup_res = unsafe {
-        DuplicateTokenEx(
-            proc_token,
-            TOKEN_ALL_ACCESS,
-            None,
-            SecurityIdentification,
-            TokenPrimary,
-            &mut dup_token,
-        )
-    };
-    // SAFETY: closed once.
-    let _ = unsafe { CloseHandle(proc_token) };
-    dup_res.map_err(|e| format!("DuplicateTokenEx: {e}"))?;
-
-    // SAFETY: setting TokenSessionId (`u32`) on our duplicated SYSTEM primary token.
-    let set_res = unsafe {
+    let mut dup = HANDLE::default();
+    // SAFETY: duplicating our SYSTEM token as a primary token; closed by OwnedHandle.
+    unsafe {
+        DuplicateTokenEx(proc_token.0, TOKEN_ALL_ACCESS, None, SecurityIdentification, TokenPrimary, &mut dup)
+    }
+    .map_err(|e| format!("DuplicateTokenEx: {e}"))?;
+    let dup = OwnedHandle(dup);
+    // SAFETY: setting TokenSessionId (`u32`) on our duplicated primary token.
+    unsafe {
         SetTokenInformation(
-            dup_token,
+            dup.0,
             TokenSessionId,
             std::ptr::from_ref(&session_id).cast(),
             std::mem::size_of::<u32>() as u32,
         )
-    };
-    if let Err(e) = set_res {
-        // SAFETY: closed once on error.
-        let _ = unsafe { CloseHandle(dup_token) };
-        return Err(format!("SetTokenInformation(TokenSessionId): {e}"));
     }
+    .map_err(|e| format!("SetTokenInformation(TokenSessionId): {e}"))?;
 
-    let mut desktop: Vec<u16> = OsStr::new(r"winsta0\Winlogon").encode_wide().chain(Some(0)).collect();
+    let mut desktop: Vec<u16> = r"winsta0\Winlogon".encode_utf16().chain(Some(0)).collect();
     let mut cmdline: Vec<u16> =
         format!("\"{}\" {HELPER_ARG}", exe.display()).encode_utf16().chain(Some(0)).collect();
     let si = STARTUPINFOW {
@@ -896,10 +1600,10 @@ fn spawn_helper_in_session(exe: &Path, session_id: u32) -> Result<HANDLE, String
         ..Default::default()
     };
     let mut pi = PROCESS_INFORMATION::default();
-    // SAFETY: `dup_token`, `desktop`, `cmdline`, and `si` remain alive across the call.
-    let create_res = unsafe {
+    // SAFETY: the token, desktop, command line and `si` stay alive across the call.
+    unsafe {
         CreateProcessAsUserW(
-            Some(dup_token),
+            Some(dup.0),
             &HSTRING::from(exe.as_os_str()),
             Some(PWSTR(cmdline.as_mut_ptr())),
             None,
@@ -911,13 +1615,10 @@ fn spawn_helper_in_session(exe: &Path, session_id: u32) -> Result<HANDLE, String
             &si,
             &mut pi,
         )
-    };
-    // SAFETY: duplicated token no longer needed after process creation.
-    let _ = unsafe { CloseHandle(dup_token) };
-    create_res.map_err(|e| format!("CreateProcessAsUserW: {e}"))?;
-    // SAFETY: thread handle not needed; caller owns `pi.hProcess`.
-    let _ = unsafe { CloseHandle(pi.hThread) };
-    Ok(pi.hProcess)
+    }
+    .map_err(|e| format!("CreateProcessAsUserW: {e}"))?;
+    drop(OwnedHandle(pi.hThread));
+    Ok(OwnedHandle(pi.hProcess))
 }
 
 /// Entry point for the SYSTEM scheduled task (`--secure-desktop-broker`).
@@ -936,7 +1637,6 @@ pub fn run_broker() -> i32 {
     {
         return 1;
     }
-
     let mut sessions_ptr: *mut WTS_SESSION_INFOW = std::ptr::null_mut();
     let mut count = 0u32;
     // SAFETY: out pointers live across the call; freed with WTSFreeMemory below.
@@ -946,43 +1646,35 @@ pub fn run_broker() -> i32 {
     {
         return 1;
     }
-
-    let mut active_session = None;
-    // SAFETY: Windows returned `count` valid `WTS_SESSION_INFOW` entries.
-    let slice = unsafe { std::slice::from_raw_parts(sessions_ptr, count as usize) };
-    for info in slice {
-        if info.State == WTSActive && info.SessionId != 0 {
-            if let Some(sid) = session_user_sid(info.SessionId)
-                && let Some(allowed) = verify_policy_tree(&sid)
-                && !allowed.allowed_phone_keys().is_empty()
-            {
-                active_session = Some(info.SessionId);
-                break;
-            }
+    let mut chosen = None;
+    // SAFETY: Windows returned `count` valid entries.
+    for info in unsafe { std::slice::from_raw_parts(sessions_ptr, count as usize) } {
+        if info.State == WTSActive
+            && info.SessionId != 0
+            && let Some(token) = session_user_token(info.SessionId)
+            && let Some(sid) = token_user_sid(token.0)
+            && verify_policy_tree(&sid).is_some_and(|allowed| !allowed.allowed_phone_keys().is_empty())
+        {
+            chosen = Some(info.SessionId);
+            break;
         }
     }
     // SAFETY: allocated by WTSEnumerateSessionsW.
     unsafe { WTSFreeMemory(sessions_ptr.cast()) };
-
-    let Some(session_id) = active_session else {
-        return 0;
-    };
-
+    let Some(session_id) = chosen else { return 0 };
     match spawn_helper_in_session(&exe, session_id) {
         Ok(process) => {
-            // SAFETY: valid process handle; wait bounded slightly above helper's max lifetime.
-            unsafe {
-                let _ =
-                    WaitForSingleObject(process, (MAX_LIFETIME.as_millis() as u32).saturating_add(10_000));
-                let _ = CloseHandle(process);
-            }
+            // Long enough to see the helper through its checks and connect;
+            // after that the task ends and a new start is possible.
+            // SAFETY: a valid process handle.
+            let _ = unsafe { WaitForSingleObject(process.0, BROKER_WAIT.as_millis() as u32) };
             0
         }
         Err(_) => 1,
     }
 }
 
-// ---- SYSTEM Winlogon Helper (--secure-desktop-helper) ----
+// ---- SYSTEM helper (--secure-desktop-helper) ----
 
 #[link(name = "user32")]
 unsafe extern "system" {
@@ -996,6 +1688,11 @@ unsafe extern "system" {
         length: u32,
         needed: *mut u32,
     ) -> i32;
+    fn EnumDesktopWindows(
+        desktop: isize,
+        func: unsafe extern "system" fn(isize, isize) -> i32,
+        lparam: isize,
+    ) -> i32;
 }
 
 const DESKTOP_READOBJECTS: u32 = 0x0001;
@@ -1005,7 +1702,7 @@ const UOI_NAME: i32 = 2;
 fn desktop_name(hdesk: isize) -> Option<String> {
     let mut name = [0u16; 64];
     let mut needed = 0u32;
-    // SAFETY: valid desktop handle and stack buffer matching passed byte size.
+    // SAFETY: valid desktop handle and a stack buffer of the size passed.
     let ok = unsafe {
         GetUserObjectInformationW(
             hdesk,
@@ -1021,9 +1718,9 @@ fn desktop_name(hdesk: isize) -> Option<String> {
     })
 }
 
-/// Strictly verifies that the current input desktop is named `"Winlogon"`.
+/// Whether the input desktop right now is `Winlogon`.
 fn is_winlogon_active() -> bool {
-    // SAFETY: plain user32 desktop query; closed immediately.
+    // SAFETY: a desktop query, closed straight away.
     unsafe {
         let h = OpenInputDesktop(0, 0, DESKTOP_READOBJECTS);
         if h == 0 {
@@ -1035,16 +1732,16 @@ fn is_winlogon_active() -> bool {
     }
 }
 
-/// Opens the input desktop if and only if its name is `"Winlogon"`.
-fn open_winlogon_desktop() -> Option<isize> {
-    // SAFETY: opens input desktop and closes it immediately if it isn't Winlogon.
+/// Opens the input desktop only if it's `Winlogon`.
+fn open_winlogon_desktop() -> Option<DesktopGuard> {
+    // SAFETY: opens the input desktop and closes it at once if it isn't Winlogon.
     unsafe {
         let h = OpenInputDesktop(0, 0, DESKTOP_HELPER_ACCESS);
         if h == 0 {
             return None;
         }
         if desktop_name(h).is_some_and(|n| n.eq_ignore_ascii_case("Winlogon")) {
-            Some(h)
+            Some(DesktopGuard(h))
         } else {
             CloseDesktop(h);
             None
@@ -1056,229 +1753,201 @@ struct DesktopGuard(isize);
 
 impl Drop for DesktopGuard {
     fn drop(&mut self) {
-        if self.0 != 0 {
-            // SAFETY: desktop handle opened by `open_winlogon_desktop`.
-            unsafe {
-                CloseDesktop(self.0);
-            }
+        // SAFETY: a desktop handle we opened.
+        unsafe {
+            CloseDesktop(self.0);
         }
     }
 }
 
-fn detect_secure_desktop_kind(session_id: u32) -> SecureDesktopKind {
-    let mut info = PWSTR::null();
+unsafe extern "system" fn collect_window(hwnd: isize, out: isize) -> i32 {
+    // SAFETY: `out` is the `Vec<isize>` passed by `desktop_window_owners`, alive for the enumeration.
+    unsafe { (*(out as *mut Vec<isize>)).push(hwnd) };
+    1
+}
+
+fn process_image(pid: u32) -> Option<(OwnedHandle, PathBuf)> {
+    // SAFETY: a query-and-wait handle to `pid`, owned by OwnedHandle.
+    let process = OwnedHandle(
+        unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE, false, pid) }.ok()?,
+    );
+    let mut buf = [0u16; 1024];
+    let mut len = buf.len() as u32;
+    // SAFETY: `buf` holds `len` UTF-16 units.
+    unsafe { QueryFullProcessImageNameW(process.0, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len) }
+        .ok()?;
+    Some((process, PathBuf::from(String::from_utf16_lossy(&buf[..len as usize]))))
+}
+
+/// The one UAC consent prompt this helper serves: the `consent.exe` process,
+/// held open so its ID can't be reused while the helper runs.
+struct ConsentPrompt {
+    process: OwnedHandle,
+}
+
+impl ConsentPrompt {
+    /// Finds it among the processes owning visible windows on `desktop`.
+    fn find(desktop: isize) -> Option<Self> {
+        let system32 = system32()?;
+        let mut windows: Vec<isize> = Vec::new();
+        // SAFETY: the callback only pushes into `windows`, alive across the call.
+        unsafe { EnumDesktopWindows(desktop, collect_window, std::ptr::from_mut(&mut windows) as isize) };
+        let mut owners: Vec<(u32, PathBuf)> = Vec::new();
+        let mut handles: Vec<(u32, OwnedHandle)> = Vec::new();
+        for hwnd in windows {
+            let hwnd = HWND(hwnd as *mut _);
+            // SAFETY: plain window queries; a window that went away just answers 0.
+            let (visible, pid) = unsafe {
+                let mut pid = 0u32;
+                let visible = IsWindowVisible(hwnd).as_bool();
+                GetWindowThreadProcessId(hwnd, Some(&mut pid));
+                (visible, pid)
+            };
+            if !visible || pid == 0 || owners.iter().any(|(p, _)| *p == pid) {
+                continue;
+            }
+            if let Some((handle, image)) = process_image(pid) {
+                owners.push((pid, image));
+                handles.push((pid, handle));
+            }
+        }
+        match classify_prompt(&owners, &system32) {
+            PromptKind::Consent(pid) => {
+                handles.into_iter().find(|(p, _)| *p == pid).map(|(_, process)| Self { process })
+            }
+            PromptKind::Other => None,
+        }
+    }
+
+    /// Whether that same prompt is still up.
+    fn alive(&self) -> bool {
+        // SAFETY: a process handle with SYNCHRONIZE; zero wait.
+        let state = unsafe { WaitForSingleObject(self.process.0, 0) };
+        state == WAIT_TIMEOUT
+    }
+}
+
+/// Removes every privilege from this process's token except
+/// `SeChangeNotifyPrivilege`, so a bug past this point can't use SYSTEM's.
+fn drop_privileges() -> bool {
+    let mut token = HANDLE::default();
+    // SAFETY: our own token, closed by OwnedHandle.
+    if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY | TOKEN_ADJUST_PRIVILEGES, &mut token) }
+        .is_err()
+    {
+        return false;
+    }
+    let token = OwnedHandle(token);
+    // u32 buffer, so TOKEN_PRIVILEGES (4-byte aligned) can be read and written in place.
+    let mut buf = vec![0u32; 1024];
     let mut len = 0u32;
-    // SAFETY: queries WTSInfoEx for `session_id`; freed below.
+    // SAFETY: `buf` has `buf.len() * 4` writable bytes.
     if unsafe {
-        WTSQuerySessionInformationW(
-            Some(WTS_CURRENT_SERVER_HANDLE),
-            session_id,
-            WTSSessionInfoEx,
-            &mut info,
+        GetTokenInformation(
+            token.0,
+            TokenPrivileges,
+            Some(buf.as_mut_ptr().cast()),
+            (buf.len() * 4) as u32,
             &mut len,
         )
     }
     .is_err()
     {
-        return SecureDesktopKind::Prompt;
-    }
-    let locked = if (len as usize) >= std::mem::size_of::<WTSINFOEXW>() && !info.is_null() {
-        // SAFETY: Windows filled `info` with `WTSINFOEXW`.
-        let ex = unsafe { std::ptr::read_unaligned(info.0.cast::<WTSINFOEXW>()) };
-        // SAFETY: `Level == 1` indicates `WTSInfoExLevel1` is valid.
-        ex.Level == 1 && unsafe { ex.Data.WTSInfoExLevel1.SessionFlags } == SESSION_LOCKED
-    } else {
-        false
-    };
-    // SAFETY: allocated by WTSQuerySessionInformationW.
-    unsafe { WTSFreeMemory(info.0.cast()) };
-    if locked { SecureDesktopKind::Lock } else { SecureDesktopKind::Prompt }
-}
-
-struct OwnedHandle(HANDLE);
-
-impl Drop for OwnedHandle {
-    fn drop(&mut self) {
-        if !self.0.is_invalid() {
-            // SAFETY: owned Win32 handle closed once.
-            let _ = unsafe { CloseHandle(self.0) };
-        }
-    }
-}
-
-/// Overlapped connect with timeout and Winlogon liveness checks.
-fn connect_pipe_overlapped(pipe: HANDLE, deadline: Instant) -> bool {
-    // SAFETY: anonymous manual-reset event closed by `OwnedHandle`.
-    let Ok(event_h) = (unsafe { CreateEventW(None, true, false, PCWSTR::null()) }) else {
         return false;
-    };
-    let event = OwnedHandle(event_h);
-    let mut ov = OVERLAPPED { hEvent: event.0, ..Default::default() };
-    // SAFETY: `pipe` is overlapped and `ov` lives until the I/O finishes or is cancelled.
-    match unsafe { ConnectNamedPipe(pipe, Some(&mut ov)) } {
-        Ok(()) => return true,
-        Err(e) if e.code() == ERROR_PIPE_CONNECTED.to_hresult() => return true,
-        Err(e) if e.code() == ERROR_IO_PENDING.to_hresult() => {}
-        Err(_) => return false,
     }
-    loop {
-        if Instant::now() >= deadline || !is_winlogon_active() {
-            // SAFETY: cancels our pending ConnectNamedPipe before `ov` drops.
-            let _ = unsafe { CancelIo(pipe) };
-            let mut transferred = 0u32;
-            let _ = unsafe { GetOverlappedResult(pipe, &ov, &mut transferred, true) };
-            return false;
-        }
-        // SAFETY: valid event handle.
-        let wait = unsafe { WaitForSingleObject(event.0, 100) };
-        if wait == WAIT_OBJECT_0 {
-            let mut transferred = 0u32;
-            // SAFETY: overlapped operation signaled complete.
-            return unsafe { GetOverlappedResult(pipe, &ov, &mut transferred, false) }.is_ok();
-        }
+    let mut keep = LUID::default();
+    // SAFETY: a static privilege name and a LUID output.
+    if unsafe { LookupPrivilegeValueW(PCWSTR::null(), SE_CHANGE_NOTIFY_NAME, &mut keep) }.is_err() {
+        return false;
     }
+    let count = buf[0] as usize;
+    if 1 + count * 3 > buf.len() {
+        return false;
+    }
+    // Each LUID_AND_ATTRIBUTES is three u32s: LUID low, LUID high, attributes.
+    let mut removed = 0usize;
+    let mut out = vec![0u32; 1 + count * 3];
+    for i in 0..count {
+        let (low, high) = (buf[1 + i * 3], buf[2 + i * 3]);
+        if low == keep.LowPart && high as i32 == keep.HighPart {
+            continue;
+        }
+        out[1 + removed * 3] = low;
+        out[2 + removed * 3] = high;
+        out[3 + removed * 3] = SE_PRIVILEGE_REMOVED.0;
+        removed += 1;
+    }
+    out[0] = removed as u32;
+    if removed == 0 {
+        return true;
+    }
+    // SAFETY: `out` is a TOKEN_PRIVILEGES with `removed` entries, 4-byte aligned.
+    let ok = unsafe {
+        AdjustTokenPrivileges(token.0, false, Some(out.as_ptr().cast::<TOKEN_PRIVILEGES>()), 0, None, None)
+    }
+    .is_ok();
+    // SAFETY: reads this thread's last error right after the call.
+    ok && unsafe { GetLastError() } != ERROR_NOT_ALL_ASSIGNED
 }
 
-fn write_all_overlapped(pipe: HANDLE, mut data: &[u8], timeout: Duration) -> bool {
-    let Ok(event_h) = (unsafe { CreateEventW(None, true, false, PCWSTR::null()) }) else {
-        return false;
-    };
-    let event = OwnedHandle(event_h);
-    let deadline = Instant::now() + timeout;
-    while !data.is_empty() {
-        let mut ov = OVERLAPPED { hEvent: event.0, ..Default::default() };
-        // SAFETY: `pipe` is overlapped, `data` and `ov` stay alive until completion/cancel.
-        let pending = match unsafe { WriteFile(pipe, Some(data), None, Some(&mut ov)) } {
-            Ok(()) => false,
-            Err(e) if e.code() == ERROR_IO_PENDING.to_hresult() => true,
-            Err(_) => return false,
+/// Set by the desktop-switch event hook; the helper ends on any switch.
+static DESKTOP_SWITCHED: AtomicBool = AtomicBool::new(false);
+
+unsafe extern "system" fn on_desktop_switch(
+    _: HWINEVENTHOOK,
+    _: u32,
+    _: HWND,
+    _: i32,
+    _: i32,
+    _: u32,
+    _: u32,
+) {
+    DESKTOP_SWITCHED.store(true, Ordering::Release);
+}
+
+struct EventHook(HWINEVENTHOOK);
+
+impl EventHook {
+    fn desktop_switch() -> Option<Self> {
+        // SAFETY: an out-of-context hook whose callback only sets an atomic.
+        let hook = unsafe {
+            SetWinEventHook(
+                EVENT_SYSTEM_DESKTOPSWITCH,
+                EVENT_SYSTEM_DESKTOPSWITCH,
+                None,
+                Some(on_desktop_switch),
+                0,
+                0,
+                WINEVENT_OUTOFCONTEXT,
+            )
         };
-        if pending {
-            let rem = deadline.saturating_duration_since(Instant::now());
-            let ms = u32::try_from(rem.as_millis()).unwrap_or(2000).min(2000);
-            // SAFETY: valid event handle.
-            if unsafe { WaitForSingleObject(event.0, ms) } != WAIT_OBJECT_0 {
-                let _ = unsafe { CancelIo(pipe) };
-                let mut ignored = 0u32;
-                let _ = unsafe { GetOverlappedResult(pipe, &ov, &mut ignored, true) };
-                return false;
-            }
-        }
-        let mut written = 0u32;
-        // SAFETY: overlapped write completed.
-        if unsafe { GetOverlappedResult(pipe, &ov, &mut written, false) }.is_err() || written == 0 {
-            return false;
-        }
-        data = &data[written as usize..];
+        (!hook.is_invalid()).then_some(Self(hook))
     }
-    true
 }
 
-fn write_envelope_overlapped(pipe: HANDLE, env: &Envelope) -> bool {
-    let body = env.to_cbor();
-    if body.len() > MAX_FRAME_LEN {
-        return false;
+impl Drop for EventHook {
+    fn drop(&mut self) {
+        // SAFETY: a hook we installed.
+        let _ = unsafe { UnhookWinEvent(self.0) };
     }
-    let mut frame = Vec::with_capacity(4 + body.len());
-    frame.extend_from_slice(&(body.len() as u32).to_be_bytes());
-    frame.extend_from_slice(&body);
-    write_all_overlapped(pipe, &frame, Duration::from_secs(2))
 }
 
-fn read_some_overlapped(pipe: HANDLE, buf: &mut [u8], timeout: Duration) -> Result<usize, ()> {
-    let Ok(event_h) = (unsafe { CreateEventW(None, true, false, PCWSTR::null()) }) else {
-        return Err(());
-    };
-    let event = OwnedHandle(event_h);
-    let mut ov = OVERLAPPED { hEvent: event.0, ..Default::default() };
-    // SAFETY: `buf` and `ov` stay live until completion or cancellation.
-    let pending = match unsafe { ReadFile(pipe, Some(buf), None, Some(&mut ov)) } {
-        Ok(()) => false,
-        Err(e) if e.code() == ERROR_IO_PENDING.to_hresult() => true,
-        Err(_) => return Err(()),
-    };
-    if pending {
-        let ms = u32::try_from(timeout.as_millis()).unwrap_or(1000).min(1000);
-        // SAFETY: valid event handle.
-        if unsafe { WaitForSingleObject(event.0, ms) } != WAIT_OBJECT_0 {
-            let _ = unsafe { CancelIo(pipe) };
-            let mut ignored = 0u32;
-            let _ = unsafe { GetOverlappedResult(pipe, &ov, &mut ignored, true) };
-            return Err(());
+fn pump_messages() {
+    let mut msg = MSG::default();
+    // SAFETY: drains this thread's queue so the out-of-context hook is delivered.
+    unsafe {
+        while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
+            let _ = TranslateMessage(&msg);
+            DispatchMessageW(&msg);
         }
     }
-    let mut read = 0u32;
-    // SAFETY: overlapped read completed.
-    unsafe { GetOverlappedResult(pipe, &ov, &mut read, false) }.map_err(|_| ())?;
-    if read == 0 {
-        return Err(());
-    }
-    Ok(read as usize)
 }
 
-/// Non-blocking poll + frame decode from the named pipe.
-/// Returns `Ok(Some(env))` when a full frame is ready, `Ok(None)` when waiting,
-/// or `Err(())` when disconnected or framing is invalid.
-fn poll_pipe_envelope(pipe: HANDLE, read_buf: &mut Vec<u8>) -> Result<Option<Envelope>, ()> {
-    let mut avail = 0u32;
-    // SAFETY: valid connected pipe handle.
-    unsafe { PeekNamedPipe(pipe, None, 0, None, Some(&mut avail), None) }.map_err(|_| ())?;
-    if avail > 0 {
-        let to_read = (avail as usize).min(64 * 1024);
-        let start = read_buf.len();
-        if start.saturating_add(to_read) > MAX_FRAME_LEN + 4 + 64 * 1024 {
-            return Err(());
-        }
-        read_buf.resize(start + to_read, 0);
-        let got = read_some_overlapped(pipe, &mut read_buf[start..], Duration::from_secs(1))?;
-        read_buf.truncate(start + got);
-    }
-    if read_buf.len() < 4 {
-        return Ok(None);
-    }
-    let len = u32::from_be_bytes([read_buf[0], read_buf[1], read_buf[2], read_buf[3]]) as usize;
-    if len == 0 || len > MAX_FRAME_LEN {
-        return Err(());
-    }
-    if read_buf.len() < 4 + len {
-        return Ok(None);
-    }
-    let env = Envelope::from_cbor(&read_buf[4..4 + len]).map_err(|_| ())?;
-    read_buf.drain(..4 + len);
-    Ok(Some(env))
-}
-
-/// Verifies the connected pipe client belongs to `expected_sid` (or SYSTEM)
-/// after reading at least one message from the pipe.
-fn verify_pipe_client_sid(pipe: HANDLE, expected_sid: &str) -> bool {
-    // SAFETY: client has written to the pipe; reverted immediately below.
-    if unsafe { ImpersonateNamedPipeClient(pipe) }.is_err() {
-        return false;
-    }
-    let mut token = HANDLE::default();
-    // SAFETY: opens impersonation token on current thread.
-    let opened = unsafe { OpenThreadToken(GetCurrentThread(), TOKEN_QUERY, true, &mut token) };
-    // SAFETY: always revert impersonation immediately; abort if RevertToSelf fails.
-    if unsafe { RevertToSelf() }.is_err() {
-        std::process::abort();
-    }
-    if opened.is_err() {
-        return false;
-    }
-    let sid = token_user_sid(token);
-    // SAFETY: opened above, closed once.
-    let _ = unsafe { CloseHandle(token) };
-    sid.as_deref().is_some_and(|s| s == expected_sid || s == "S-1-5-18")
-}
-
-/// Captures the primary Winlogon screen via GDI (`BitBlt` / `StretchBlt`) with
-/// the hardware pointer drawn via `DrawIconEx`, scaled so the longest side is
-/// at most `max_size`. Must be called on the thread bound to `winsta0\Winlogon`.
+/// Captures the primary screen of the secure desktop with the pointer drawn
+/// in, scaled so its longest side is at most `max_size`. Call on the thread
+/// attached to `winsta0\Winlogon`.
 fn capture_primary_screen(max_size: u32) -> Option<Bitmap> {
-    if !is_winlogon_active() {
-        return None;
-    }
-    // SAFETY: plain GDI queries on the thread's attached desktop (`winsta0\Winlogon`).
+    // SAFETY: GDI calls on this thread's desktop; every object is released below.
     unsafe {
         let src_w = GetSystemMetrics(SM_CXSCREEN);
         let src_h = GetSystemMetrics(SM_CYSCREEN);
@@ -1296,7 +1965,6 @@ fn capture_primary_screen(max_size: u32) -> Option<Bitmap> {
                 ((f64::from(src_h) * scale).round() as i32).max(1),
             )
         };
-
         let screen_dc = GetDC(None);
         if screen_dc.is_invalid() {
             return None;
@@ -1310,7 +1978,7 @@ fn capture_primary_screen(max_size: u32) -> Option<Bitmap> {
             bmiHeader: BITMAPINFOHEADER {
                 biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
                 biWidth: dst_w,
-                biHeight: -dst_h, // top-down DIB
+                biHeight: -dst_h, // top-down
                 biPlanes: 1,
                 biBitCount: 32,
                 biCompression: BI_RGB.0,
@@ -1332,7 +2000,6 @@ fn capture_primary_screen(max_size: u32) -> Option<Bitmap> {
             let _ = ReleaseDC(None, screen_dc);
             return None;
         }
-
         let prev = SelectObject(mem_dc, dib.into());
         let blitted = if dst_w == src_w && dst_h == src_h {
             BitBlt(mem_dc, 0, 0, dst_w, dst_h, Some(screen_dc), 0, 0, SRCCOPY).is_ok()
@@ -1340,7 +2007,6 @@ fn capture_primary_screen(max_size: u32) -> Option<Bitmap> {
             let _ = SetStretchBltMode(mem_dc, HALFTONE);
             StretchBlt(mem_dc, 0, 0, dst_w, dst_h, Some(screen_dc), 0, 0, src_w, src_h, SRCCOPY).as_bool()
         };
-
         if blitted {
             let mut cursor =
                 CURSORINFO { cbSize: std::mem::size_of::<CURSORINFO>() as u32, ..Default::default() };
@@ -1360,7 +2026,6 @@ fn capture_primary_screen(max_size: u32) -> Option<Bitmap> {
                 }
             }
         }
-
         let byte_len = (dst_w as usize).checked_mul(dst_h as usize).and_then(|n| n.checked_mul(4));
         let bitmap = if blitted && let Some(len) = byte_len {
             let pixels = std::slice::from_raw_parts(bits.cast::<u8>(), len).to_vec();
@@ -1368,7 +2033,6 @@ fn capture_primary_screen(max_size: u32) -> Option<Bitmap> {
         } else {
             None
         };
-
         let _ = SelectObject(mem_dc, prev);
         let _ = DeleteObject(dib.into());
         let _ = DeleteDC(mem_dc);
@@ -1377,49 +2041,61 @@ fn capture_primary_screen(max_size: u32) -> Option<Bitmap> {
     }
 }
 
+/// A JPEG of `bitmap` within the frame limit, smaller if it has to be.
+fn encode_frame(bitmap: &Bitmap) -> Option<(u32, u32, Vec<u8>)> {
+    let jpeg = encode_jpeg(bitmap).ok()?;
+    if jpeg.len() <= proto::MAX_FRAME_JPEG_BYTES {
+        return Some((bitmap.width, bitmap.height, jpeg));
+    }
+    let smaller = scale_to(bitmap, (bitmap.width.max(bitmap.height) * 3 / 4).max(proto::MIN_FRAME_SIDE));
+    let jpeg = encode_jpeg(&smaller).ok()?;
+    (jpeg.len() <= proto::MAX_FRAME_JPEG_BYTES).then_some((smaller.width, smaller.height, jpeg))
+}
+
+/// `SendInput` was refused or did only part of the batch.
+struct Blocked;
+
 #[derive(Default)]
-struct HelperInputState {
-    move_rem_x: f32,
-    move_rem_y: f32,
-    scroll_rem_x: f32,
-    scroll_rem_y: f32,
-    held_left: bool,
-    held_right: bool,
-    held_middle: bool,
+struct HeldButtons {
+    left: bool,
+    right: bool,
+    middle: bool,
+    move_rem: (f32, f32),
+    scroll_rem: (f32, f32),
 }
 
-impl HelperInputState {
-    fn release_held_buttons(&mut self) {
-        let mut release = Vec::new();
-        if std::mem::take(&mut self.held_left) {
-            release.push(mouse_input(0, 0, 0, MOUSEEVENTF_LEFTUP));
+impl HeldButtons {
+    /// Lets go of every held button, whatever the desktop: a button left down
+    /// across a desktop switch would stay down. A failure here
+    /// only means there was nothing to release on.
+    fn release_all(&mut self) {
+        let mut ups = Vec::new();
+        if std::mem::take(&mut self.left) {
+            ups.push(mouse_input(0, 0, 0, MOUSEEVENTF_LEFTUP));
         }
-        if std::mem::take(&mut self.held_right) {
-            release.push(mouse_input(0, 0, 0, MOUSEEVENTF_RIGHTUP));
+        if std::mem::take(&mut self.right) {
+            ups.push(mouse_input(0, 0, 0, MOUSEEVENTF_RIGHTUP));
         }
-        if std::mem::take(&mut self.held_middle) {
-            release.push(mouse_input(0, 0, 0, MOUSEEVENTF_MIDDLEUP));
+        if std::mem::take(&mut self.middle) {
+            ups.push(mouse_input(0, 0, 0, MOUSEEVENTF_MIDDLEUP));
         }
-        if !release.is_empty() && is_winlogon_active() {
-            send_inputs(&release);
-        }
+        let _ = send_inputs(&ups);
     }
 }
 
-impl Drop for HelperInputState {
+impl Drop for HeldButtons {
     fn drop(&mut self) {
-        self.release_held_buttons();
+        self.release_all();
     }
 }
 
-fn send_inputs(inputs: &[INPUT]) {
+fn send_inputs(inputs: &[INPUT]) -> Result<(), Blocked> {
     if inputs.is_empty() {
-        return;
+        return Ok(());
     }
-    // SAFETY: `inputs` is a valid slice of initialized `INPUT` structs.
-    unsafe {
-        let _ = SendInput(inputs, std::mem::size_of::<INPUT>() as i32);
-    }
+    // SAFETY: a slice of initialized INPUT structs.
+    let sent = unsafe { SendInput(inputs, std::mem::size_of::<INPUT>() as i32) };
+    if sent as usize == inputs.len() { Ok(()) } else { Err(Blocked) }
 }
 
 fn mouse_input(dx: i32, dy: i32, mouse_data: i32, flags: MOUSE_EVENT_FLAGS) -> INPUT {
@@ -1445,96 +2121,53 @@ fn vk_input(vk: VIRTUAL_KEY, extended: bool, up: bool) -> INPUT {
     }
 }
 
-fn unicode_input(unit: u16, up: bool) -> INPUT {
-    let mut flags = KEYEVENTF_UNICODE;
-    if up {
-        flags |= KEYEVENTF_KEYUP;
-    }
-    INPUT {
-        r#type: INPUT_KEYBOARD,
-        Anonymous: INPUT_0 {
-            ki: KEYBDINPUT { wVk: VIRTUAL_KEY(0), wScan: unit, dwFlags: flags, time: 0, dwExtraInfo: 0 },
-        },
-    }
-}
-
+/// The virtual key for one of [`proto::KEYS`].
 fn map_sd_key(key: &str) -> Option<(VIRTUAL_KEY, bool)> {
     Some(match key {
-        "enter" => (VK_RETURN, false),
-        "backspace" => (VK_BACK, false),
         "tab" => (VK_TAB, false),
+        "enter" => (VK_RETURN, false),
         "escape" => (VK_ESCAPE, false),
         "space" => (VK_SPACE, false),
         "left" => (VK_LEFT, true),
         "right" => (VK_RIGHT, true),
         "up" => (VK_UP, true),
         "down" => (VK_DOWN, true),
-        "home" => (VK_HOME, true),
-        "end" => (VK_END, true),
-        "page_up" => (VK_PRIOR, true),
-        "page_down" => (VK_NEXT, true),
-        "delete" => (VK_DELETE, true),
-        "f1" => (VK_F1, false),
-        "f2" => (VIRTUAL_KEY(VK_F1.0 + 1), false),
-        "f3" => (VIRTUAL_KEY(VK_F1.0 + 2), false),
-        "f4" => (VIRTUAL_KEY(VK_F1.0 + 3), false),
-        "f5" => (VIRTUAL_KEY(VK_F1.0 + 4), false),
-        "f6" => (VIRTUAL_KEY(VK_F1.0 + 5), false),
-        "f7" => (VIRTUAL_KEY(VK_F1.0 + 6), false),
-        "f8" => (VIRTUAL_KEY(VK_F1.0 + 7), false),
-        "f9" => (VIRTUAL_KEY(VK_F1.0 + 8), false),
-        "f10" => (VIRTUAL_KEY(VK_F1.0 + 9), false),
-        "f11" => (VIRTUAL_KEY(VK_F1.0 + 10), false),
-        "f12" => (VIRTUAL_KEY(VK_F1.0 + 11), false),
-        other => match other.as_bytes() {
-            [b] if b.is_ascii_lowercase() => (VIRTUAL_KEY(u16::from(b.to_ascii_uppercase())), false),
-            [b] if b.is_ascii_digit() => (VIRTUAL_KEY(u16::from(*b)), false),
-            _ => return None,
-        },
+        _ => return None,
     })
 }
 
-fn inject_sd_input(input: &SdInput, state: &mut HelperInputState) {
-    if !input.is_valid() || !is_winlogon_active() {
-        return;
-    }
+/// The inputs for one action, updating held buttons and remainders.
+fn inputs_for(input: &SdInput, held: &mut HeldButtons) -> Vec<INPUT> {
     match input {
         SdInput::MoveRel { dx, dy } => {
-            let total_x = state.move_rem_x + dx;
-            let total_y = state.move_rem_y + dy;
-            let ix = total_x.round() as i32;
-            let iy = total_y.round() as i32;
-            state.move_rem_x = total_x - ix as f32;
-            state.move_rem_y = total_y - iy as f32;
-            if ix != 0 || iy != 0 {
-                send_inputs(&[mouse_input(ix, iy, 0, MOUSEEVENTF_MOVE)]);
-            }
+            let (tx, ty) = (held.move_rem.0 + dx, held.move_rem.1 + dy);
+            let (ix, iy) = (tx.round() as i32, ty.round() as i32);
+            held.move_rem = (tx - ix as f32, ty - iy as f32);
+            if ix == 0 && iy == 0 { Vec::new() } else { vec![mouse_input(ix, iy, 0, MOUSEEVENTF_MOVE)] }
         }
         SdInput::MoveAbs { x, y } => {
             let ax = (x.clamp(0.0, 1.0) * 65535.0).round() as i32;
             let ay = (y.clamp(0.0, 1.0) * 65535.0).round() as i32;
-            send_inputs(&[mouse_input(ax, ay, 0, MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE)]);
+            vec![mouse_input(ax, ay, 0, MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE)]
         }
         SdInput::Button { button, action } => {
             let (down, up, slot) = match button {
-                MouseButton::Left => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, &mut state.held_left),
-                MouseButton::Right => (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, &mut state.held_right),
-                MouseButton::Middle => (MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, &mut state.held_middle),
+                MouseButton::Left => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, &mut held.left),
+                MouseButton::Right => (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, &mut held.right),
+                MouseButton::Middle => (MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, &mut held.middle),
             };
             *slot = matches!(action, ButtonAction::Down);
             match action {
-                ButtonAction::Down => send_inputs(&[mouse_input(0, 0, 0, down)]),
-                ButtonAction::Up => send_inputs(&[mouse_input(0, 0, 0, up)]),
-                ButtonAction::Click => send_inputs(&[mouse_input(0, 0, 0, down), mouse_input(0, 0, 0, up)]),
+                ButtonAction::Down => vec![mouse_input(0, 0, 0, down)],
+                ButtonAction::Up => vec![mouse_input(0, 0, 0, up)],
+                ButtonAction::Click => vec![mouse_input(0, 0, 0, down), mouse_input(0, 0, 0, up)],
             }
         }
         SdInput::Scroll { dx, dy } => {
-            let total_x = state.scroll_rem_x + dx * (WHEEL_DELTA as f32);
-            let total_y = state.scroll_rem_y - dy * (WHEEL_DELTA as f32);
-            let ix = total_x.round() as i32;
-            let iy = total_y.round() as i32;
-            state.scroll_rem_x = total_x - ix as f32;
-            state.scroll_rem_y = total_y - iy as f32;
+            let tx = held.scroll_rem.0 + dx * (WHEEL_DELTA as f32);
+            let ty = held.scroll_rem.1 - dy * (WHEEL_DELTA as f32);
+            let (ix, iy) = (tx.round() as i32, ty.round() as i32);
+            held.scroll_rem = (tx - ix as f32, ty - iy as f32);
             let mut batch = Vec::with_capacity(2);
             if iy != 0 {
                 batch.push(mouse_input(0, 0, iy, MOUSEEVENTF_WHEEL));
@@ -1542,358 +2175,297 @@ fn inject_sd_input(input: &SdInput, state: &mut HelperInputState) {
             if ix != 0 {
                 batch.push(mouse_input(0, 0, ix, MOUSEEVENTF_HWHEEL));
             }
-            send_inputs(&batch);
+            batch
         }
-        SdInput::Text { text } => {
-            let mut batch = Vec::with_capacity(text.len() * 2);
-            for unit in text.encode_utf16() {
-                batch.push(unicode_input(unit, false));
-                batch.push(unicode_input(unit, true));
-            }
-            if is_winlogon_active() {
-                send_inputs(&batch);
-            }
-        }
-        SdInput::Key { key, mods } => {
-            if !proto::is_valid_key(key, mods) {
-                return;
-            }
-            let Some((vk, extended)) = map_sd_key(key) else {
-                return;
-            };
-            let mut mod_vks = Vec::with_capacity(mods.len());
-            for m in mods {
-                match m {
-                    KeyMod::Ctrl => mod_vks.push(VK_CONTROL),
-                    KeyMod::Alt => mod_vks.push(VK_MENU),
-                    KeyMod::Shift => mod_vks.push(VK_SHIFT),
-                    KeyMod::Win => return,
-                }
-            }
-            let mut batch = Vec::with_capacity(mod_vks.len() * 2 + 2);
-            for &m in &mod_vks {
-                batch.push(vk_input(m, false, false));
-            }
-            batch.push(vk_input(vk, extended, false));
-            batch.push(vk_input(vk, extended, true));
-            for &m in mod_vks.iter().rev() {
-                batch.push(vk_input(m, false, true));
-            }
-            if is_winlogon_active() {
-                send_inputs(&batch);
-            }
+        SdInput::Key { key } => match map_sd_key(key) {
+            Some((vk, extended)) => vec![vk_input(vk, extended, false), vk_input(vk, extended, true)],
+            None => Vec::new(),
+        },
+    }
+}
+
+/// Entry point for the short-lived SYSTEM helper (`--secure-desktop-helper`).
+pub fn run_helper() -> i32 {
+    match run_helper_inner() {
+        Ok(()) => 0,
+        Err(reason) => {
+            tracing::debug!(reason, "secure-desktop helper stopped");
+            1
         }
     }
 }
 
-/// Entry point for the short-lived SYSTEM Winlogon helper (`--secure-desktop-helper`).
-pub fn run_helper() -> i32 {
+fn run_helper_inner() -> Result<(), &'static str> {
     if !is_running_as_system() {
-        return 1;
+        return Err("not SYSTEM");
     }
-    let Ok(exe) = std::env::current_exe() else { return 1 };
+    let exe = std::env::current_exe().map_err(|_| "no exe")?;
     if !exe_is_admin_only(&exe) {
-        return 1;
+        return Err("exe not admin-only");
     }
-    // SAFETY: per-monitor DPI awareness before any GetSystemMetrics / GDI calls.
+    // SAFETY: per-monitor DPI awareness before any GDI or metrics call.
     let _ = unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
-
-    let Some(session_id) = current_session_id() else { return 1 };
-    let Some(user_sid) = session_user_sid(session_id) else { return 1 };
-    if !is_sid(&user_sid) {
-        return 1;
+    let session_id = current_session_id().ok_or("no session")?;
+    let user_token = session_user_token(session_id).ok_or("no user token")?;
+    let user_sid = token_user_sid(user_token.0).filter(|s| is_sid(s)).ok_or("no user SID")?;
+    // Consent prompts only: an admin-approval account, an unlocked session,
+    // and a policy that asks for consent rather than a password or PIN.
+    if !is_admin_approval_token(user_token.0) {
+        return Err("not an admin-approval account");
     }
-    let Some(allowed_key) = verify_policy_tree(&user_sid) else { return 1 };
-    let Some(secret_key) = verify_secret_key() else { return 1 };
-
-    let allowed_phones = allowed_key.allowed_phone_keys();
+    drop(user_token);
+    if !session_unlocked(session_id) {
+        return Err("session locked");
+    }
+    let policy = RegKey::open(HKEY_LOCAL_MACHINE, UAC_POLICY_KEY, KEY_READ.0);
+    let behavior = policy.as_ref().and_then(|k| k.get_dword("ConsentPromptBehaviorAdmin"));
+    let approval_mode = policy.as_ref().and_then(|k| k.get_dword("TypeOfAdminApprovalMode"));
+    drop(policy);
+    if !consent_policy_allows(behavior, approval_mode) {
+        return Err("policy asks for credentials");
+    }
+    let allowed_phones = verify_policy_tree(&user_sid).ok_or("policy tree")?.allowed_phone_keys();
     if allowed_phones.is_empty() {
-        return 0;
+        return Err("no enrolled phone");
     }
-    let Some(seed_vec) = secret_key.get_binary(VALUE_HOST_SEED, 32) else { return 1 };
-    let Ok(mut seed): Result<[u8; 32], _> = seed_vec.try_into() else { return 1 };
-    let host_keypair = HostKeyPair::from_seed(&seed);
+    let secret = verify_secret_key().ok_or("secret key")?;
+    let mut seed: [u8; 32] =
+        secret.get_binary(VALUE_HOST_SEED, 32).and_then(|v| v.try_into().ok()).ok_or("seed")?;
+    drop(secret);
+    let host_key = HostKeyPair::from_seed(&seed);
     seed.fill(0);
 
-    // Wait briefly for Winlogon to finish switching, then attach this thread to
-    // `winsta0\Winlogon` BEFORE any COM/WIC initialization creates a hidden window.
+    // Attach to Winlogon before anything (COM, WIC) makes a hidden window here.
     let attach_deadline = Instant::now() + Duration::from_secs(2);
-    let winlogon_handle = loop {
-        if let Some(h) = open_winlogon_desktop() {
-            break h;
+    let desktop = loop {
+        if let Some(d) = open_winlogon_desktop() {
+            break d;
         }
         if Instant::now() >= attach_deadline {
-            return 0;
+            return Err("no Winlogon desktop");
         }
         std::thread::sleep(Duration::from_millis(50));
     };
-    let _desktop_guard = DesktopGuard(winlogon_handle);
-    // SAFETY: valid Winlogon desktop handle; thread has no windows or hooks yet.
-    if unsafe { SetThreadDesktop(winlogon_handle) } == 0 {
-        return 1;
+    // SAFETY: a Winlogon desktop handle; this thread has no windows or hooks yet.
+    if unsafe { SetThreadDesktop(desktop.0) } == 0 {
+        return Err("SetThreadDesktop");
     }
-
-    let kind = detect_secure_desktop_kind(session_id);
-    // SAFETY: plain screen size queries on the attached Winlogon desktop.
-    let (width, height) = unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) };
-    if width <= 0 || height <= 0 {
-        return 1;
-    }
-
-    // Create single-instance named pipe accessible only to SYSTEM and this session's user.
-    let sddl = format!("D:P(A;;GA;;;SY)(A;;GRGW;;;{user_sid})");
-    let Ok(sd) = Descriptor::from_sddl(&sddl) else { return 1 };
-    let attrs = SECURITY_ATTRIBUTES {
-        nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
-        lpSecurityDescriptor: sd.0.0,
-        bInheritHandle: false.into(),
+    let consent_deadline = Instant::now() + CONSENT_WAIT;
+    let prompt = loop {
+        if let Some(p) = ConsentPrompt::find(desktop.0) {
+            break p;
+        }
+        if Instant::now() >= consent_deadline || !is_winlogon_active() {
+            return Err("not a consent prompt");
+        }
+        std::thread::sleep(Duration::from_millis(100));
     };
-    let pipe_path = HSTRING::from(pipe_name(session_id));
-    // SAFETY: `attrs` and `pipe_path` outlive the call; handle owned by `OwnedHandle`.
-    let pipe_raw = unsafe {
-        CreateNamedPipeW(
-            &pipe_path,
-            PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE | FILE_FLAG_OVERLAPPED,
-            PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
-            1,
-            64 * 1024,
-            64 * 1024,
-            0,
-            Some(&attrs),
-        )
-    };
-    if pipe_raw.is_invalid() {
-        return 1;
+    // Everything that needed SYSTEM's privileges is done.
+    if !drop_privileges() {
+        return Err("couldn't drop privileges");
     }
-    let pipe = OwnedHandle(pipe_raw);
+    let (width, height) = {
+        // SAFETY: screen size on the attached desktop.
+        let (w, h) = unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) };
+        (u32::try_from(w).map_err(|_| "screen")?, u32::try_from(h).map_err(|_| "screen")?)
+    };
 
+    // Only this session's user may connect; medium-integrity label so its desktop app can write.
+    let sddl = format!("O:SYD:P(A;;GA;;;SY)(A;;GRGW;;;{user_sid})S:(ML;;NW;;;ME)");
+    let pipe = create_server_pipe(&pipe_name(session_id), &sddl).ok_or("pipe")?;
     let started = Instant::now();
-    let max_deadline = started + MAX_LIFETIME;
-    if !connect_pipe_overlapped(pipe.0, started + CONNECT_TIMEOUT) {
-        return 0;
+    if !connect_pipe(pipe.0, started + CONNECT_TIMEOUT, || prompt.alive() && is_winlogon_active()) {
+        return Err("no relay");
     }
-
-    // Verify connecting process belongs to this session.
-    let mut client_session = 0u32;
-    // SAFETY: connected server pipe handle.
-    if unsafe { GetNamedPipeClientSessionId(pipe.0, &mut client_session) }.is_err()
-        || client_session != session_id
-    {
-        return 1;
+    if !pipe_client_is(pipe.0, session_id, &user_sid) {
+        return Err("pipe client isn't the session user");
     }
-
-    // Begin cryptographic handshake and send signed `sd.hello`.
-    let Ok((pending, hello)) = HostPending::begin(&host_keypair, kind, width as u32, height as u32) else {
-        return 1;
+    let link = PipeLink::start(pipe, 8).ok_or("pipe threads")?;
+    let (pending, hello) = HostPending::begin(&host_key, width, height).map_err(|_| "hello")?;
+    if !link.send(&Envelope::new(types::SD_HELLO, &hello).map_err(|_| "hello")?) {
+        return Err("relay gone");
+    }
+    let end_with = |session_id: [u8; 16], reason: &str| {
+        if let Ok(env) = Envelope::new(types::SD_END, &SdEnd { session_id, reason: reason.into() }) {
+            let _ = link.try_send(&env);
+            link.flush(Duration::from_millis(500));
+        }
     };
-    let Ok(hello_env) = Envelope::new(types::SD_HELLO, &hello) else { return 1 };
-    if !write_envelope_overlapped(pipe.0, &hello_env) {
-        return 0;
-    }
 
-    // Wait for `sd.join` from an allowlisted paired phone.
-    let mut read_buf = Vec::new();
     let hs_deadline = Instant::now() + HANDSHAKE_TIMEOUT;
     let mut session: HostSession = loop {
-        if !is_winlogon_active() || Instant::now() >= hs_deadline {
-            let end = SdEnd {
-                session_id: pending.session_id(),
-                reason: if is_winlogon_active() {
-                    proto::REASON_TIMEOUT.into()
-                } else {
-                    proto::REASON_DESKTOP_CLOSED.into()
-                },
-            };
-            if let Ok(env) = Envelope::new(types::SD_END, &end) {
-                let _ = write_envelope_overlapped(pipe.0, &env);
-            }
-            return 0;
+        if !prompt.alive() || !is_winlogon_active() {
+            end_with(hello.session_id, proto::REASON_DESKTOP_CLOSED);
+            return Ok(());
         }
-        match poll_pipe_envelope(pipe.0, &mut read_buf) {
-            Ok(Some(env)) => {
-                // Client has now written to the pipe; verify its user SID matches this session.
-                if !verify_pipe_client_sid(pipe.0, &user_sid) {
-                    return 1;
-                }
-                if env.t == types::SD_END {
-                    return 0;
-                }
-                if env.t == types::SD_JOIN
-                    && let Ok(join) = env.body::<SdPhoneHello>()
-                {
-                    match pending.accept_phone(&join, &allowed_phones) {
-                        Ok(established) => break established,
-                        Err(_) => {
-                            let end = SdEnd {
-                                session_id: hello.session_id,
-                                reason: proto::REASON_NOT_ALLOWED.into(),
-                            };
-                            if let Ok(reply) = Envelope::new(types::SD_END, &end) {
-                                let _ = write_envelope_overlapped(pipe.0, &reply);
-                            }
-                            return 0;
-                        }
+        if Instant::now() >= hs_deadline || link.is_closed() {
+            end_with(hello.session_id, proto::REASON_TIMEOUT);
+            return Ok(());
+        }
+        match link.incoming.recv_timeout(Duration::from_millis(50)) {
+            Ok(env) if env.t == types::SD_END => return Ok(()),
+            Ok(env) if env.t == types::SD_JOIN => {
+                let Ok(join) = env.body::<SdPhoneHello>() else { continue };
+                match pending.accept_phone(&join, &allowed_phones) {
+                    Ok(established) => break established,
+                    Err(_) => {
+                        end_with(hello.session_id, proto::REASON_NOT_ALLOWED);
+                        return Ok(());
                     }
                 }
             }
-            Ok(None) => std::thread::sleep(Duration::from_millis(15)),
-            Err(()) => return 0,
+            _ => {}
         }
     };
 
-    let mut input_state = HelperInputState::default();
-    let mut last_activity = Instant::now();
+    DESKTOP_SWITCHED.store(false, Ordering::Release);
+    let _hook = EventHook::desktop_switch();
+    let mut held = HeldButtons::default();
+    let mut last_phone = Instant::now();
     let mut last_capture: Option<Instant> = None;
-    let mut last_frame_hash: Option<[u8; 32]> = None;
+    let mut last_frame_sent: Option<Instant> = None;
+    let mut last_record = Instant::now();
+    let mut last_hash: Option<[u8; 32]> = None;
+    let max_deadline = started + MAX_LIFETIME;
+    // Same prompt, same desktop, no switch since: checked before every SendInput.
+    let still_ours = |prompt: &ConsentPrompt| {
+        !DESKTOP_SWITCHED.load(Ordering::Acquire) && prompt.alive() && is_winlogon_active()
+    };
 
-    let close_reason = loop {
-        if !is_winlogon_active() {
+    let close_reason = 'session: loop {
+        pump_messages();
+        let now = Instant::now();
+        if !still_ours(&prompt) {
             break proto::REASON_DESKTOP_CLOSED;
         }
-        if Instant::now() >= max_deadline || last_activity.elapsed() >= IDLE_TIMEOUT {
+        if now >= max_deadline || now.duration_since(last_phone) >= IDLE_TIMEOUT {
             break proto::REASON_TIMEOUT;
         }
-
-        let mut handled_any = false;
-        let mut stop_reason: Option<&'static str> = None;
-        loop {
-            match poll_pipe_envelope(pipe.0, &mut read_buf) {
-                Ok(Some(env)) => {
-                    handled_any = true;
-                    if env.t == types::SD_END {
-                        stop_reason = Some(proto::REASON_USER_STOPPED);
-                        break;
+        if link.is_closed() || link.stalled(WRITER_STALL) {
+            break proto::REASON_DISCONNECTED;
+        }
+        for _ in 0..32 {
+            let Ok(env) = link.incoming.try_recv() else { break };
+            if env.t == types::SD_END {
+                break 'session proto::REASON_USER_STOPPED;
+            }
+            if env.t != types::SD_PACKET {
+                continue;
+            }
+            let Ok(pkt) = env.body::<SdPacket>() else { continue };
+            match session.open(&pkt, Instant::now()) {
+                Ok(PhoneAction::Granted | PhoneAction::Ping) => last_phone = Instant::now(),
+                Ok(PhoneAction::Input(input)) => {
+                    last_phone = Instant::now();
+                    let batch = inputs_for(&input, &mut held);
+                    if !still_ours(&prompt) {
+                        break 'session proto::REASON_DESKTOP_CLOSED;
                     }
-                    if env.t == types::SD_PACKET
-                        && let Ok(pkt) = env.body::<SdPacket>()
-                    {
-                        match session.decrypt(&pkt) {
-                            Ok(SdPhonePayload::Grant) => {
-                                last_activity = Instant::now();
-                            }
-                            Ok(SdPhonePayload::Input { input }) => {
-                                last_activity = Instant::now();
-                                if session.granted() {
-                                    inject_sd_input(&input, &mut input_state);
-                                }
-                            }
-                            Ok(SdPhonePayload::Video { .. }) => {
-                                last_activity = Instant::now();
-                                last_frame_hash = None;
-                                last_capture = None;
-                            }
-                            Ok(SdPhonePayload::Ping) => {
-                                last_activity = Instant::now();
-                            }
-                            Ok(SdPhonePayload::Close) => {
-                                stop_reason = Some(proto::REASON_USER_STOPPED);
-                                break;
-                            }
-                            Err(_) => {}
-                        }
+                    if send_inputs(&batch).is_err() {
+                        break 'session proto::REASON_DESKTOP_CLOSED;
                     }
                 }
-                Ok(None) => break,
-                Err(()) => {
-                    stop_reason = Some(proto::REASON_DISCONNECTED);
-                    break;
-                }
+                Ok(PhoneAction::Close) => break 'session proto::REASON_USER_STOPPED,
+                // Late, ungranted or forged: dropped.
+                Err(_) => {}
             }
         }
-        if let Some(reason) = stop_reason {
-            break reason;
-        }
-
-        if session.want_video() && last_capture.is_none_or(|t| t.elapsed() >= CAPTURE_INTERVAL) {
-            last_capture = Some(Instant::now());
+        let now = Instant::now();
+        if last_capture.is_none_or(|t| now.duration_since(t) >= CAPTURE_INTERVAL) {
+            last_capture = Some(now);
             if let Some(bitmap) = capture_primary_screen(session.max_size()) {
                 let hash = *blake3::hash(&bitmap.bgra).as_bytes();
-                if last_frame_hash != Some(hash) {
-                    let mut encoded = encode_jpeg(&bitmap).ok();
-                    let mut frame_w = bitmap.width;
-                    let mut frame_h = bitmap.height;
-                    if let Some(ref jpeg) = encoded
-                        && jpeg.len() > proto::MAX_FRAME_JPEG_BYTES
-                    {
-                        let smaller_side =
-                            (bitmap.width.max(bitmap.height) * 3 / 4).max(proto::MIN_FRAME_SIDE);
-                        let smaller = scale_to(&bitmap, smaller_side);
-                        frame_w = smaller.width;
-                        frame_h = smaller.height;
-                        encoded = encode_jpeg(&smaller).ok();
-                    }
-                    if let Some(jpeg) = encoded
-                        && jpeg.len() <= proto::MAX_FRAME_JPEG_BYTES
-                        && let Ok(pkt) =
-                            session.encrypt(&SdHostPayload::Frame { width: frame_w, height: frame_h, jpeg })
-                        && let Ok(env) = Envelope::new(types::SD_PACKET, &pkt)
-                    {
-                        if !write_envelope_overlapped(pipe.0, &env) {
-                            break proto::REASON_DISCONNECTED;
-                        }
-                        last_frame_hash = Some(hash);
-                    }
+                let keyframe_due = last_frame_sent.is_none_or(|t| {
+                    now.duration_since(t) >= Duration::from_millis(proto::KEYFRAME_INTERVAL_MS)
+                });
+                if (last_hash != Some(hash) || keyframe_due)
+                    && let Some((w, h, jpeg)) = encode_frame(&bitmap)
+                    && let Ok(pkt) = session.seal(&SdHostPayload::Frame { width: w, height: h, jpeg })
+                    && let Ok(env) = Envelope::new(types::SD_PACKET, &pkt)
+                    && link.try_send(&env)
+                {
+                    let sent_at = Instant::now();
+                    session.note_sent(&pkt, true, sent_at);
+                    last_hash = Some(hash);
+                    last_frame_sent = Some(sent_at);
+                    last_record = sent_at;
                 }
-            } else if !is_winlogon_active() {
-                break proto::REASON_DESKTOP_CLOSED;
             }
         }
-
-        if !handled_any {
-            std::thread::sleep(Duration::from_millis(12));
+        if now.duration_since(last_record) >= Duration::from_millis(proto::TICK_INTERVAL_MS)
+            && let Ok(pkt) = session.seal(&SdHostPayload::Tick)
+            && let Ok(env) = Envelope::new(types::SD_PACKET, &pkt)
+            && link.try_send(&env)
+        {
+            let sent_at = Instant::now();
+            session.note_sent(&pkt, false, sent_at);
+            last_record = sent_at;
         }
+        std::thread::sleep(Duration::from_millis(10));
     };
 
-    input_state.release_held_buttons();
-    if let Ok(pkt) = session.encrypt(&SdHostPayload::Closed { reason: close_reason.into() })
+    held.release_all();
+    if let Ok(pkt) = session.seal(&SdHostPayload::Closed { reason: close_reason.into() })
         && let Ok(env) = Envelope::new(types::SD_PACKET, &pkt)
     {
-        let _ = write_envelope_overlapped(pipe.0, &env);
+        let _ = link.try_send(&env);
+        link.flush(Duration::from_millis(500));
     }
-    // SAFETY: flush final Closed packet before disconnecting the pipe.
-    unsafe {
-        let _ = FlushFileBuffers(pipe.0);
-        let _ = DisconnectNamedPipe(pipe.0);
-    }
-    0
+    // SAFETY: our server pipe; the link's threads stop when it drops.
+    let _ = unsafe { DisconnectNamedPipe(link.pipe.0) };
+    drop(desktop);
+    Ok(())
 }
 
-// ---- User-mode relay (untrusted transport bridge inside desktop app) ----
+// ---- User-mode relay (an untrusted bridge inside the desktop app) ----
 
 pub mod relay {
-    use std::sync::mpsc::{self, SyncSender};
-
     use super::*;
 
-    struct ActiveRelay {
+    struct Active {
         peer: DeviceId,
-        tx: SyncSender<Envelope>,
+        to_helper: SyncSender<Envelope>,
         stop: Arc<AtomicBool>,
     }
 
-    static ACTIVE: Mutex<Option<ActiveRelay>> = Mutex::new(None);
-
-    /// Whether a secure-desktop relay is currently running for `peer`.
-    pub fn is_active_for(peer: &DeviceId) -> bool {
-        ACTIVE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .as_ref()
-            .is_some_and(|a| a.peer == *peer && !a.stop.load(Ordering::Acquire))
+    struct Enrolling {
+        peer: DeviceId,
+        to_setup: mpsc::Sender<Envelope>,
     }
 
-    /// Starts the SYSTEM broker + pipe relay for `peer` if and only if:
-    /// - this PC has secure-desktop control allowed for `peer` in HKLM,
-    /// - `peer` has `remote_input` enabled,
-    /// - `peer` offers `input.secure_desktop`.
-    ///
-    /// Returns `true` when the relay is active (or was already active for `peer`).
-    /// Returns `false` when the caller should fall back to the #1110 notice.
+    #[derive(Default)]
+    struct Backoff {
+        next_start: Option<Instant>,
+        failures: u32,
+    }
+
+    static ACTIVE: Mutex<Option<Active>> = Mutex::new(None);
+    static ENROLLING: Mutex<Option<Enrolling>> = Mutex::new(None);
+    static BACKOFF: Mutex<Backoff> = Mutex::new(Backoff { next_start: None, failures: 0 });
+
+    fn lock<T>(m: &'static Mutex<T>) -> std::sync::MutexGuard<'static, T> {
+        m.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Whether a relay is running for `peer`.
+    pub fn is_active_for(peer: &DeviceId) -> bool {
+        lock(&ACTIVE).as_ref().is_some_and(|a| a.peer == *peer && !a.stop.load(Ordering::Acquire))
+    }
+
+    /// Starts the broker and the pipe relay for `peer` when it's enrolled here,
+    /// has remote control on and offers `input.secure_desktop`, and the last
+    /// start isn't too recent. `true` while the relay runs; `false`
+    /// means the caller keeps today's notice.
     pub fn start_if_allowed(peer: DeviceId, node: Node, rt: tokio::runtime::Handle) -> bool {
-        if !is_device_allowed(&peer) {
+        if let Some(active) = lock(&ACTIVE).as_ref()
+            && !active.stop.load(Ordering::Acquire)
+        {
+            return active.peer == peer;
+        }
+        if lock(&BACKOFF).next_start.is_some_and(|at| Instant::now() < at) {
             return false;
         }
-        if !node.peer_offers(peer, INPUT_SECURE_DESKTOP) {
+        if !node.peer_offers(peer, INPUT_SECURE_DESKTOP) || !is_device_allowed(&peer) {
             return false;
         }
         let remote_on = node
@@ -1902,9 +2474,8 @@ pub mod relay {
         if !remote_on {
             return false;
         }
-
         let (rx, stop) = {
-            let mut slot = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+            let mut slot = lock(&ACTIVE);
             if let Some(existing) = slot.as_ref()
                 && !existing.stop.load(Ordering::Acquire)
             {
@@ -1912,71 +2483,79 @@ pub mod relay {
             }
             let (tx, rx) = mpsc::sync_channel(64);
             let stop = Arc::new(AtomicBool::new(false));
-            *slot = Some(ActiveRelay { peer, tx, stop: Arc::clone(&stop) });
+            *slot = Some(Active { peer, to_helper: tx, stop: Arc::clone(&stop) });
             (rx, stop)
         };
-
-        let stop_thread = Arc::clone(&stop);
+        {
+            let mut backoff = lock(&BACKOFF);
+            backoff.next_start = Some(Instant::now() + start_backoff(backoff.failures));
+        }
+        let thread_stop = Arc::clone(&stop);
         let spawned = std::thread::Builder::new().name("sd-relay".into()).spawn(move || {
-            run_relay_thread(peer, node, rt, rx, &stop_thread);
-            stop_thread.store(true, Ordering::Release);
-            let mut slot = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-            if slot.as_ref().is_some_and(|a| Arc::ptr_eq(&a.stop, &stop_thread)) {
+            let reached_helper = run(peer, &node, &rt, &rx, &thread_stop);
+            {
+                let mut backoff = lock(&BACKOFF);
+                backoff.failures = if reached_helper { 0 } else { backoff.failures.saturating_add(1) };
+                backoff.next_start = Some(Instant::now() + start_backoff(backoff.failures));
+            }
+            thread_stop.store(true, Ordering::Release);
+            let mut slot = lock(&ACTIVE);
+            if slot.as_ref().is_some_and(|a| Arc::ptr_eq(&a.stop, &thread_stop)) {
                 *slot = None;
             }
         });
         if spawned.is_err() {
             stop.store(true, Ordering::Release);
-            let mut slot = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-            if slot.as_ref().is_some_and(|a| Arc::ptr_eq(&a.stop, &stop)) {
-                *slot = None;
-            }
+            *lock(&ACTIVE) = None;
             return false;
         }
         true
     }
 
-    pub fn on_join(peer: &DeviceId, join: SdPhoneHello) {
-        if let Ok(env) = Envelope::new(types::SD_JOIN, &join) {
-            forward(peer, env);
+    /// An `sd.*` message from `peer`, for the helper or the setup step.
+    pub fn on_message(peer: &DeviceId, env: Envelope) {
+        if env.t.starts_with("sd.enroll.") {
+            if let Some(enrolling) = lock(&ENROLLING).as_ref()
+                && enrolling.peer == *peer
+            {
+                let _ = enrolling.to_setup.send(env);
+            }
+            return;
         }
-    }
-
-    pub fn on_packet(peer: &DeviceId, packet: SdPacket) {
-        if let Ok(env) = Envelope::new(types::SD_PACKET, &packet) {
-            forward(peer, env);
-        }
-    }
-
-    pub fn on_end(peer: &DeviceId, end: SdEnd) {
-        if let Ok(env) = Envelope::new(types::SD_END, &end) {
-            forward(peer, env);
-        }
-    }
-
-    pub fn on_peer_disconnected(peer: &DeviceId) {
-        let slot = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(active) = slot.as_ref()
-            && active.peer == *peer
-        {
-            active.stop.store(true, Ordering::Release);
-        }
-    }
-
-    pub fn stop_all() {
-        let slot = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(active) = slot.as_ref() {
-            active.stop.store(true, Ordering::Release);
-        }
-    }
-
-    fn forward(peer: &DeviceId, env: Envelope) {
-        let slot = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(active) = slot.as_ref()
+        if let Some(active) = lock(&ACTIVE).as_ref()
             && active.peer == *peer
             && !active.stop.load(Ordering::Acquire)
         {
-            let _ = active.tx.try_send(env);
+            let _ = active.to_helper.try_send(env);
+        }
+    }
+
+    pub(super) fn begin_enroll(peer: DeviceId) -> Receiver<Envelope> {
+        let (tx, rx) = mpsc::channel();
+        *lock(&ENROLLING) = Some(Enrolling { peer, to_setup: tx });
+        rx
+    }
+
+    pub(super) fn end_enroll(peer: DeviceId) {
+        let mut slot = lock(&ENROLLING);
+        if slot.as_ref().is_some_and(|e| e.peer == peer) {
+            *slot = None;
+        }
+    }
+
+    /// `peer` disconnected, was unpaired or lost remote control.
+    pub fn on_peer_gone(peer: &DeviceId) {
+        if let Some(active) = lock(&ACTIVE).as_ref()
+            && active.peer == *peer
+        {
+            active.stop.store(true, Ordering::Release);
+        }
+        end_enroll(*peer);
+    }
+
+    pub fn stop_all() {
+        if let Some(active) = lock(&ACTIVE).as_ref() {
+            active.stop.store(true, Ordering::Release);
         }
     }
 
@@ -1989,122 +2568,72 @@ pub mod relay {
             .is_ok_and(|s| s.success())
     }
 
-    fn open_client_pipe(session_id: u32, stop: &AtomicBool) -> Option<OwnedHandle> {
-        let name = HSTRING::from(pipe_name(session_id));
-        let deadline = Instant::now() + Duration::from_secs(5);
+    /// Opens the helper's pipe once it's there, and only if its server is
+    /// SYSTEM's in this session.
+    fn open_helper_pipe(session_id: u32, stop: &AtomicBool) -> Option<OwnedHandle> {
+        let name = pipe_name(session_id);
+        let deadline = Instant::now() + Duration::from_secs(8);
         while !stop.load(Ordering::Acquire) && Instant::now() < deadline {
             if input_desktop() != InputDesktop::Secure {
                 return None;
             }
-            // SAFETY: opens client end of the SYSTEM helper's named pipe with
-            // identification-only SQOS and overlapped I/O.
-            let opened = unsafe {
-                CreateFileW(
-                    &name,
-                    GENERIC_READ.0 | GENERIC_WRITE.0,
-                    FILE_SHARE_NONE,
-                    None,
-                    OPEN_EXISTING,
-                    FILE_ATTRIBUTE_NORMAL
-                        | FILE_FLAG_OVERLAPPED
-                        | SECURITY_SQOS_PRESENT
-                        | SECURITY_IDENTIFICATION,
-                    None,
-                )
-            };
-            if let Ok(h) = opened {
-                return Some(OwnedHandle(h));
+            if let Some(pipe) = open_client_pipe(&name) {
+                return pipe_server_is(pipe.0, session_id, &[SYSTEM_SID]).then_some(pipe);
             }
             std::thread::sleep(Duration::from_millis(50));
         }
         None
     }
 
-    enum Outbound {
-        Hello(SdHostHello),
-        Packet(SdPacket),
-        End(SdEnd),
-    }
-
-    fn run_relay_thread(
+    /// Relays until the helper or the phone ends it. `true` if it reached the helper.
+    fn run(
         peer: DeviceId,
-        node: Node,
-        rt: tokio::runtime::Handle,
-        rx: mpsc::Receiver<Envelope>,
+        node: &Node,
+        rt: &tokio::runtime::Handle,
+        rx: &Receiver<Envelope>,
         stop: &AtomicBool,
-    ) {
-        let Some(session_id) = current_session_id() else { return };
+    ) -> bool {
+        let Some(session_id) = current_session_id() else { return false };
         if !trigger_broker_task() {
-            tracing::warn!(%peer, "secure-desktop relay: couldn't start scheduled task");
-            return;
+            tracing::warn!(%peer, "secure-desktop relay: couldn't start the scheduled task");
+            return false;
         }
-        let Some(pipe) = open_client_pipe(session_id, stop) else {
-            tracing::debug!(%peer, "secure-desktop relay: helper pipe didn't open");
-            return;
+        let Some(pipe) = open_helper_pipe(session_id, stop) else {
+            tracing::debug!(%peer, "secure-desktop relay: no helper pipe");
+            return false;
         };
-
-        // Single ordered sender task so `sd.hello`, sequential `sd.packet`s, and
-        // `sd.end` never overtake each other on the QUIC control stream.
-        let (out_tx, mut out_rx) = tokio::sync::mpsc::channel::<Outbound>(64);
+        let Some(link) = PipeLink::start(pipe, 64) else { return false };
+        // One ordered sender, so hello, records and end keep their order on the control stream.
+        let (out_tx, mut out_rx) = tokio::sync::mpsc::channel::<Envelope>(64);
         let send_node = node.clone();
         rt.spawn(async move {
-            while let Some(msg) = out_rx.recv().await {
-                let res = match msg {
-                    Outbound::Hello(hello) => send_node.send_secure_desktop_hello(peer, hello).await,
-                    Outbound::Packet(pkt) => send_node.send_secure_desktop_packet(peer, pkt).await,
-                    Outbound::End(end) => send_node.send_secure_desktop_end(peer, end).await,
-                };
-                if res.is_err() {
+            while let Some(env) = out_rx.recv().await {
+                if send_node.relay_secure_desktop(peer, env).await.is_err() {
                     break;
                 }
             }
         });
-
-        let mut read_buf = Vec::new();
-        while !stop.load(Ordering::Acquire) {
-            let mut active = false;
+        while !stop.load(Ordering::Acquire) && !link.is_closed() {
             while let Ok(env) = rx.try_recv() {
-                active = true;
-                if !write_envelope_overlapped(pipe.0, &env) {
-                    return;
+                let ended = env.t == types::SD_END;
+                let _ = link.try_send(&env);
+                if ended {
+                    link.flush(Duration::from_millis(500));
+                    return true;
                 }
             }
-            loop {
-                match poll_pipe_envelope(pipe.0, &mut read_buf) {
-                    Ok(Some(env)) => {
-                        active = true;
-                        match env.t.as_str() {
-                            types::SD_HELLO => {
-                                if let Ok(hello) = env.body::<SdHostHello>()
-                                    && out_tx.blocking_send(Outbound::Hello(hello)).is_err()
-                                {
-                                    return;
-                                }
-                            }
-                            types::SD_PACKET => {
-                                if let Ok(pkt) = env.body::<SdPacket>()
-                                    && out_tx.blocking_send(Outbound::Packet(pkt)).is_err()
-                                {
-                                    return;
-                                }
-                            }
-                            types::SD_END => {
-                                if let Ok(end) = env.body::<SdEnd>() {
-                                    let _ = out_tx.blocking_send(Outbound::End(end));
-                                }
-                                return;
-                            }
-                            _ => {}
-                        }
+            match link.incoming.recv_timeout(Duration::from_millis(20)) {
+                Ok(env) => {
+                    let ended = env.t == types::SD_END;
+                    if out_tx.blocking_send(env).is_err() || ended {
+                        return true;
                     }
-                    Ok(None) => break,
-                    Err(()) => return,
                 }
-            }
-            if !active {
-                std::thread::sleep(Duration::from_millis(10));
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => return true,
             }
         }
+        true
     }
 }
 
@@ -2128,7 +2657,6 @@ mod tests {
         let valid = [allow(SYSTEM, KEY_ALL), allow(ADMINS, KEY_ALL)];
         assert!(is_trusted_secret_acl(ADMINS, &valid));
         assert!(is_trusted_secret_acl(SYSTEM, &valid));
-        // Even read-only access for Users or Everyone on Secret is rejected.
         assert!(!is_trusted_secret_acl(ADMINS, &[allow(SYSTEM, KEY_ALL), allow(USERS, KEY_READ.0)]));
         assert!(!is_trusted_secret_acl(ADMINS, &[allow(SYSTEM, KEY_ALL), allow(EVERYONE, KEY_READ.0)]));
         assert!(!is_trusted_secret_acl(USER_SID, &valid));
@@ -2144,16 +2672,15 @@ mod tests {
         assert!(is_trusted_policy_acl(ADMINS, &valid));
         assert!(is_trusted_policy_acl(SYSTEM, &valid));
         assert!(!is_trusted_policy_acl(USER_SID, &valid));
-
         for extra in [
-            0x0000_0002, // KEY_SET_VALUE
-            0x0000_0004, // KEY_CREATE_SUB_KEY
-            0x0000_0020, // KEY_CREATE_LINK
-            0x0001_0000, // DELETE
+            0x0000_0002,
+            0x0000_0004,
+            0x0000_0020,
+            0x0001_0000,
             WRITE_DAC,
             WRITE_OWNER,
-            0x1000_0000, // GENERIC_ALL
-            0x4000_0000, // GENERIC_WRITE
+            0x1000_0000,
+            0x4000_0000,
         ] {
             let mut tampered = valid.to_vec();
             tampered[2].mask |= extra;
@@ -2162,25 +2689,130 @@ mod tests {
     }
 
     #[test]
-    fn task_xml_escapes_path_and_sets_hardened_sddl() {
+    fn task_xml_escapes_the_path_and_lets_only_interactive_users_start_it() {
         let xml = task_xml(Path::new(r"C:\Program Files\A & B\nectarlink-desktop.exe"));
         assert!(xml.contains(r#"<Command>"C:\Program Files\A &amp; B\nectarlink-desktop.exe"</Command>"#));
         assert!(xml.contains(&format!("<Arguments>{BROKER_ARG}</Arguments>")));
         assert!(
-            xml.contains("<SecurityDescriptor>D:(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;AU)</SecurityDescriptor>")
+            xml.contains("<SecurityDescriptor>D:(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;IU)</SecurityDescriptor>")
         );
+        assert!(!xml.contains(";;;AU)"));
         assert!(xml.contains("<UserId>S-1-5-18</UserId>"));
-        assert!(xml.contains("<ExecutionTimeLimit>PT5M</ExecutionTimeLimit>"));
+        assert!(xml.contains("<ExecutionTimeLimit>PT1M</ExecutionTimeLimit>"));
     }
 
     #[test]
-    fn key_mapping_matches_protocol_allowlist() {
-        assert!(map_sd_key("enter").is_some());
-        assert!(map_sd_key("f12").is_some());
-        assert!(map_sd_key("y").is_some());
-        assert!(map_sd_key("0").is_some());
-        assert!(map_sd_key("win").is_none());
-        assert!(map_sd_key("lock").is_none());
-        assert!(map_sd_key("task_view").is_none());
+    fn task_starts_back_off() {
+        assert_eq!(start_backoff(0), Duration::from_secs(3));
+        assert_eq!(start_backoff(1), Duration::from_secs(5));
+        assert_eq!(start_backoff(2), Duration::from_secs(10));
+        assert_eq!(start_backoff(4), Duration::from_secs(40));
+        assert_eq!(start_backoff(5), Duration::from_secs(60));
+        assert_eq!(start_backoff(50), Duration::from_secs(60));
+    }
+
+    #[test]
+    fn only_consent_policies_qualify() {
+        // Windows' defaults: consent for non-Windows binaries.
+        assert!(consent_policy_allows(None, None));
+        for consent in [2, 4, 5] {
+            assert!(consent_policy_allows(Some(consent), Some(1)), "{consent}");
+        }
+        // Credentials on the secure desktop, credentials, or no prompt at all.
+        for other in [0, 1, 3, 6] {
+            assert!(!consent_policy_allows(Some(other), None), "{other}");
+        }
+        // Administrator protection asks for Windows Hello: stays a notice.
+        assert!(!consent_policy_allows(Some(5), Some(2)));
+    }
+
+    #[test]
+    fn only_a_single_consent_exe_counts_as_a_consent_prompt() {
+        let sys = Path::new(r"C:\Windows\System32");
+        let consent = |pid| (pid, PathBuf::from(r"C:\Windows\System32\consent.exe"));
+        assert_eq!(classify_prompt(&[consent(40)], sys), PromptKind::Consent(40));
+        assert_eq!(
+            classify_prompt(&[consent(40), (40, PathBuf::from(r"c:\windows\system32\CONSENT.EXE"))], sys),
+            PromptKind::Consent(40)
+        );
+        // Lock screen or Ctrl+Alt+Del screen.
+        assert_eq!(
+            classify_prompt(&[(7, PathBuf::from(r"C:\Windows\System32\LogonUI.exe"))], sys),
+            PromptKind::Other
+        );
+        assert_eq!(
+            classify_prompt(&[consent(40), (7, PathBuf::from(r"C:\Windows\System32\LogonUI.exe"))], sys),
+            PromptKind::Other
+        );
+        // Two prompts at once, none, or a look-alike outside System32.
+        assert_eq!(classify_prompt(&[consent(40), consent(41)], sys), PromptKind::Other);
+        assert_eq!(classify_prompt(&[], sys), PromptKind::Other);
+        assert_eq!(classify_prompt(&[(9, PathBuf::from(r"C:\Users\x\consent.exe"))], sys), PromptKind::Other);
+    }
+
+    #[test]
+    fn setup_pipe_names_are_strict() {
+        assert!(is_enroll_pipe_name("NectarLink.SdEnroll.0123456789abcdef0123456789ABCDEF"));
+        assert!(!is_enroll_pipe_name("NectarLink.SdEnroll.0123"));
+        assert!(!is_enroll_pipe_name(r"NectarLink.SdEnroll.0123456789abcdef0123456789abcde\"));
+        assert!(!is_enroll_pipe_name("NectarLink.SecureDesktop.1"));
+        assert!(!is_enroll_pipe_name(r"..\NectarLink.SdEnroll.0123456789abcdef0123456789abcdef"));
+    }
+
+    #[test]
+    fn setup_exit_codes_map_to_toggle_results() {
+        assert_eq!(toggle_result(Some(0)), Ok(()));
+        assert_eq!(toggle_result(Some(25)), Err(ToggleError::Declined));
+        assert_eq!(toggle_result(Some(26)), Err(ToggleError::CodeMismatch));
+        assert_eq!(toggle_result(Some(24)), Err(ToggleError::NeedsAdminAccount));
+        assert_eq!(toggle_result(Some(27)), Err(ToggleError::PhoneUnavailable));
+        assert_eq!(toggle_result(Some(20)), Err(ToggleError::NotProtectedFolder));
+        assert!(matches!(toggle_result(Some(1)), Err(ToggleError::Failed(_))));
+        assert!(matches!(toggle_result(None), Err(ToggleError::Failed(_))));
+    }
+
+    #[test]
+    fn pipe_frames_split_and_join() {
+        let a = Envelope::new(types::SD_END, &SdEnd { session_id: [1; 16], reason: "x".into() }).unwrap();
+        let b = Envelope::new(types::SD_END, &SdEnd { session_id: [2; 16], reason: String::new() }).unwrap();
+        let mut stream = frame_envelope(&a).unwrap();
+        stream.extend(frame_envelope(&b).unwrap());
+        let mut buf = stream[..5].to_vec();
+        assert!(take_envelopes(&mut buf).unwrap().is_empty());
+        buf.extend_from_slice(&stream[5..]);
+        let envs = take_envelopes(&mut buf).unwrap();
+        assert_eq!(envs.len(), 2);
+        assert!(buf.is_empty());
+        let mut bad = vec![0, 0, 0, 0];
+        assert!(take_envelopes(&mut bad).is_err());
+        let mut huge = ((MAX_FRAME_LEN + 1) as u32).to_be_bytes().to_vec();
+        assert!(take_envelopes(&mut huge).is_err());
+    }
+
+    #[test]
+    fn keys_map_only_the_consent_set() {
+        for key in proto::KEYS {
+            assert!(map_sd_key(key).is_some(), "{key}");
+        }
+        for key in ["win", "y", "f4", "delete", "lock", "task_view"] {
+            assert!(map_sd_key(key).is_none(), "{key}");
+        }
+    }
+
+    #[test]
+    fn a_tap_is_one_click_and_held_buttons_are_tracked() {
+        let mut held = HeldButtons::default();
+        let click = inputs_for(
+            &SdInput::Button { button: MouseButton::Left, action: ButtonAction::Click },
+            &mut held,
+        );
+        assert_eq!(click.len(), 2);
+        assert!(!held.left);
+        inputs_for(&SdInput::Button { button: MouseButton::Left, action: ButtonAction::Down }, &mut held);
+        assert!(held.left);
+        inputs_for(&SdInput::Button { button: MouseButton::Left, action: ButtonAction::Up }, &mut held);
+        assert!(!held.left);
+        // Nothing held, so dropping sends nothing.
+        std::mem::forget(held);
     }
 }

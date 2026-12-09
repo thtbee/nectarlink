@@ -3,10 +3,10 @@ import QtQuick
 import QtTest
 import app.nectarlink
 
-// Settings › Control (Windows): opt-in secure-desktop control row defaults off,
-// gates enabling on Remote mouse, keyboard & Deck and a protected install
-// folder, allows turning off even if remote_input is off, and surfaces calm
-// feedback when administrator approval is declined.
+// Settings › Control (Windows): the row for answering admin prompts from the
+// phone is off by default, needs Remote mouse, keyboard & Deck and a protected
+// install folder to turn on, can always be turned off, and says plainly why a
+// change didn't happen.
 Item {
     id: root
     width: 640
@@ -74,8 +74,27 @@ Item {
 
             AppController.secureDesktopResult("p1", "declined")
             verify(note().visible)
-            verify(note().text.indexOf("administrator approval") >= 0)
+            compare(note().text, row.outcomeText("declined"))
+            verify(note().text.indexOf("cancelled") >= 0)
             verify(!toggle().checked)
+        }
+
+        function test_each_outcome_says_why_and_ok_says_nothing() {
+            if (Qt.platform.os !== "windows")
+                skip("Secure-desktop control row is Windows-only")
+            AppController.deviceTogglesFor = { p1: [{ name: "remote_input", on: true }] }
+            AppController.togglesRevision++
+            AppController.secureDesktopResult("p1", "code_mismatch")
+            verify(note().text.indexOf("didn't match") >= 0)
+            AppController.secureDesktopResult("p1", "phone_unavailable")
+            verify(note().text.indexOf("Connect the phone") >= 0)
+            AppController.secureDesktopResult("p1", "needs_admin_account")
+            verify(note().text.indexOf("administrator account") >= 0)
+            // Another phone's result doesn't touch this row.
+            AppController.secureDesktopResult("p2", "failed")
+            verify(note().text.indexOf("administrator account") >= 0)
+            AppController.secureDesktopResult("p1", "ok")
+            verify(!note().visible)
         }
 
         function test_blocked_outside_protected_folder() {

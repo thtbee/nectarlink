@@ -388,17 +388,16 @@ pub enum NodeEvent {
         peer_name: String,
         dropped_count: u32,
     },
-    /// Phone side: a paired Windows PC's secure desktop (`winsta0\Winlogon`)
-    /// started an authenticated session. Begins unarmed until the user taps
-    /// "Allow control".
+    /// Phone side: a UAC consent prompt on a paired Windows PC started a live,
+    /// authenticated session (its first record decrypted). Unarmed until the
+    /// user taps Allow control.
     SecureDesktopActive {
         device: DeviceId,
         session_id: [u8; 16],
-        kind: crate::SecureDesktopKind,
         width: u32,
         height: u32,
     },
-    /// Phone side: one authenticated JPEG snapshot of the active secure desktop.
+    /// Phone side: one authenticated picture of that prompt.
     SecureDesktopFrame {
         device: DeviceId,
         session_id: [u8; 16],
@@ -406,17 +405,29 @@ pub enum NodeEvent {
         height: u32,
         jpeg: Vec<u8>,
     },
-    /// Phone side: the active secure-desktop session ended.
+    /// Phone side: the helper went quiet (`live` false: the picture is stale and
+    /// control was withdrawn) or came back.
+    SecureDesktopLive {
+        device: DeviceId,
+        session_id: [u8; 16],
+        live: bool,
+    },
+    /// Phone side: the session ended.
     SecureDesktopEnded {
         device: DeviceId,
         session_id: [u8; 16],
         reason: String,
     },
-    /// Phone side: a paired PC advertised a different SYSTEM secure-desktop key
-    /// than the one pinned for it. Requires explicit user confirmation before
-    /// the phone will trust the new key.
-    SecureDesktopKeyChanged {
+    /// Phone side: a PC's elevated setup step asked to enroll this phone; show
+    /// `code` for the user to type on that PC.
+    SecureDesktopEnrollCode {
         device: DeviceId,
-        host_key: [u8; 32],
+        code: String,
+    },
+    /// Phone side: enrollment finished (`enrolled`) or stopped, with a reason.
+    SecureDesktopEnrollEnded {
+        device: DeviceId,
+        enrolled: bool,
+        reason: String,
     },
 }

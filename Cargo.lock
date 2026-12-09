@@ -2564,6 +2564,7 @@ version = "0.1.6"
 dependencies = [
  "blake3",
  "bytes",
+ "curve25519-dalek",
  "data-encoding",
  "iroh",
  "iroh-mdns-address-lookup",

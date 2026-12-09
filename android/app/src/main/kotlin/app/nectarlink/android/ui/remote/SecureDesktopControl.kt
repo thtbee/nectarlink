@@ -1,17 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.remote
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -20,172 +26,173 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.SecureDesktopInputEvent
-import app.nectarlink.core.SecureDesktopKind
 import app.nectarlink.core.TouchPhase
-import java.security.MessageDigest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
- * Pure input mapping and fingerprint formatting for Windows secure-desktop
- * (`winsta0\Winlogon`) sessions. Kept pure so unit tests can verify every
- * filtering and coordinate rule without Android framework dependencies.
+ * Turns Screen view touches into consent-prompt input: a tap is one click
+ * (one record, so it can't be split by a desktop switch), and only a finger
+ * that moves becomes a drag with its own down, moves and up.
  */
-object SecureDesktopInputMapper {
-    private val ALLOWED_NAMED_KEYS = setOf(
-        "enter",
-        "backspace",
-        "tab",
-        "escape",
-        "space",
-        "left",
-        "right",
-        "up",
-        "down",
-        "home",
-        "end",
-        "page_up",
-        "page_down",
-        "delete",
-        "f1",
-        "f2",
-        "f3",
-        "f4",
-        "f5",
-        "f6",
-        "f7",
-        "f8",
-        "f9",
-        "f10",
-        "f11",
-        "f12",
-    )
+class SecureDesktopTouchMapper {
+    private var downAt: Pair<Float, Float>? = null
+    private var dragging = false
 
-    private val ALLOWED_MODS = setOf("ctrl", "alt", "shift")
-
-    private val SHORTCUT_TO_CHORD = mapOf(
-        "copy" to ("c" to listOf("ctrl")),
-        "paste" to ("v" to listOf("ctrl")),
-        "cut" to ("x" to listOf("ctrl")),
-        "undo" to ("z" to listOf("ctrl")),
-        "select_all" to ("a" to listOf("ctrl")),
-    )
-
-    /**
-     * Maps a remote keyboard action to a [SecureDesktopInputEvent.Key], or
-     * returns `null` if the key/modifier combination is disallowed on Winlogon
-     * (for example `win`, `Win+*`, `lock`, `task_view`, or `Ctrl+Alt+Delete`).
-     */
-    fun mapRemoteKey(key: String, mods: List<String> = emptyList()): SecureDesktopInputEvent.Key? {
-        if (mods.isEmpty()) {
-            SHORTCUT_TO_CHORD[key]?.let { (mappedKey, mappedMods) ->
-                return SecureDesktopInputEvent.Key(mappedKey, mappedMods)
-            }
-        }
-        val cleanMods = mutableListOf<String>()
-        for (m in mods) {
-            if (m !in ALLOWED_MODS || m in cleanMods) return null
-            cleanMods.add(m)
-        }
-        if (key == "delete" && "ctrl" in cleanMods && "alt" in cleanMods) {
-            return null
-        }
-        if (key in ALLOWED_NAMED_KEYS) {
-            return SecureDesktopInputEvent.Key(key, cleanMods)
-        }
-        if (key.length == 1 && cleanMods.isNotEmpty()) {
-            val ch = key[0]
-            if (ch in 'a'..'z' || ch in '0'..'9') {
-                return SecureDesktopInputEvent.Key(key, cleanMods)
-            }
-        }
-        return null
+    fun reset() {
+        downAt = null
+        dragging = false
     }
 
-    /**
-     * Translates a [MirrorInputEvent] from `PcMirrorView` into one or more
-     * encrypted [SecureDesktopInputEvent]s for the SYSTEM Winlogon helper.
-     */
-    fun mapMirrorInput(input: MirrorInputEvent): List<SecureDesktopInputEvent> = when (input) {
-        is MirrorInputEvent.Touch -> {
-            val x = input.x.coerceIn(0f, 1f)
-            val y = input.y.coerceIn(0f, 1f)
-            when (input.action) {
-                TouchPhase.DOWN -> listOf(
-                    SecureDesktopInputEvent.MoveAbs(x, y),
-                    SecureDesktopInputEvent.Button("left", "down"),
-                )
-                TouchPhase.MOVE -> listOf(SecureDesktopInputEvent.MoveAbs(x, y))
-                TouchPhase.UP -> listOf(
-                    SecureDesktopInputEvent.MoveAbs(x, y),
-                    SecureDesktopInputEvent.Button("left", "up"),
-                )
+    fun map(phase: TouchPhase, x: Float, y: Float): List<SecureDesktopInputEvent> {
+        val cx = x.coerceIn(0f, 1f)
+        val cy = y.coerceIn(0f, 1f)
+        return when (phase) {
+            TouchPhase.DOWN -> {
+                downAt = cx to cy
+                dragging = false
+                emptyList()
+            }
+            TouchPhase.MOVE -> {
+                val start = downAt ?: return emptyList()
+                if (!dragging) {
+                    val moved = kotlin.math.abs(cx - start.first) > DRAG_SLOP || kotlin.math.abs(cy - start.second) > DRAG_SLOP
+                    if (!moved) return emptyList()
+                    dragging = true
+                    listOf(
+                        SecureDesktopInputEvent.MoveAbs(start.first, start.second),
+                        SecureDesktopInputEvent.Button("left", "down"),
+                        SecureDesktopInputEvent.MoveAbs(cx, cy),
+                    )
+                } else {
+                    listOf(SecureDesktopInputEvent.MoveAbs(cx, cy))
+                }
+            }
+            TouchPhase.UP -> {
+                val start = downAt
+                val wasDragging = dragging
+                reset()
+                when {
+                    start == null -> emptyList()
+                    wasDragging -> listOf(
+                        SecureDesktopInputEvent.MoveAbs(cx, cy),
+                        SecureDesktopInputEvent.Button("left", "up"),
+                    )
+                    else -> listOf(
+                        SecureDesktopInputEvent.MoveAbs(start.first, start.second),
+                        SecureDesktopInputEvent.Button("left", "click"),
+                    )
+                }
             }
         }
-        is MirrorInputEvent.Scroll -> listOf(
-            SecureDesktopInputEvent.MoveAbs(input.x.coerceIn(0f, 1f), input.y.coerceIn(0f, 1f)),
-            SecureDesktopInputEvent.Scroll(input.dx, input.dy),
-        )
-        is MirrorInputEvent.Text -> if (input.text.isNotEmpty()) {
-            listOf(SecureDesktopInputEvent.Text(input.text))
-        } else {
-            emptyList()
-        }
-        is MirrorInputEvent.Key -> mapRemoteKey(input.key)?.let(::listOf).orEmpty()
     }
 
-    /**
-     * Short human-readable SHA-256 fingerprint of a 32-byte Windows SYSTEM
-     * secure-desktop public key, shown when the key changes.
-     */
-    fun formatHostKeyFingerprint(hostKey: ByteArray): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(hostKey)
-        return buildString(19) {
-            for (i in 0 until 8) {
-                if (i > 0 && i % 2 == 0) append(' ')
-                val v = digest[i].toInt() and 0xFF
-                append("0123456789ABCDEF"[v ushr 4])
-                append("0123456789ABCDEF"[v and 0x0F])
-            }
-        }
+    private companion object {
+        /** How far, as a share of the screen, a finger moves before a tap becomes a drag. */
+        const val DRAG_SLOP = 0.01f
     }
 }
 
 /**
- * Persistent calm indicator shown while a Windows secure-desktop (UAC prompt or
- * lock screen) session is active. Begins unarmed until the user explicitly taps
- * "Allow control". Never uses green for status.
+ * What a consent prompt accepts from the phone: the pointer and the keys a
+ * Yes or No needs. No typed text, no modifiers, no shortcuts.
+ */
+object SecureDesktopInputMapper {
+    /** Mirrors the core's list (`secure_desktop::KEYS`). */
+    val KEYS = setOf("tab", "enter", "escape", "space", "left", "right", "up", "down")
+
+    /** One of [KEYS] with no modifiers, or `null` for anything else. */
+    fun mapRemoteKey(key: String, mods: List<String> = emptyList()): SecureDesktopInputEvent.Key? =
+        if (mods.isEmpty() && key in KEYS) SecureDesktopInputEvent.Key(key) else null
+
+    /** Screen view input as consent-prompt input; text is dropped. */
+    fun mapMirrorInput(input: MirrorInputEvent, touch: SecureDesktopTouchMapper): List<SecureDesktopInputEvent> =
+        when (input) {
+            is MirrorInputEvent.Touch -> touch.map(input.action, input.x, input.y)
+            is MirrorInputEvent.Scroll -> listOf(
+                SecureDesktopInputEvent.MoveAbs(input.x.coerceIn(0f, 1f), input.y.coerceIn(0f, 1f)),
+                SecureDesktopInputEvent.Scroll(input.dx, input.dy),
+            )
+            is MirrorInputEvent.Text -> emptyList()
+            is MirrorInputEvent.Key -> mapRemoteKey(input.key)?.let(::listOf).orEmpty()
+        }
+
+    /** The code in two groups of three, easier to read and type. */
+    fun formatCode(code: String): String =
+        if (code.length == 6) code.substring(0, 3) + " " + code.substring(3) else code
+}
+
+/** The newest authenticated picture of the prompt, decoded off the main thread. */
+@Composable
+fun rememberSecureDesktopPicture(state: Core.SecureDesktopState?): ImageBitmap? {
+    var bitmap by remember(state?.sessionKey) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(state?.sessionKey, state?.frameSeq) {
+        val jpeg = state?.frameJpeg ?: return@LaunchedEffect
+        val decoded = withContext(Dispatchers.Default) {
+            runCatching { BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)?.asImageBitmap() }.getOrNull()
+        }
+        if (decoded != null) bitmap = decoded
+    }
+    return bitmap
+}
+
+/**
+ * The bar shown while a consent prompt is up on the PC. Allow control works
+ * only once an authenticated picture has arrived and while it's live; with
+ * [showPicture] (any mode but Screen) the bar shows that picture itself.
+ * Never green.
  */
 @Composable
 fun SecureDesktopBanner(
     state: Core.SecureDesktopState,
     pcName: String,
+    picture: ImageBitmap?,
+    showPicture: Boolean,
     onAllow: () -> Unit,
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isLock = state.kind == SecureDesktopKind.LOCK
-    val title = when {
-        state.armed && isLock -> stringResource(R.string.pc_secure_desktop_controlling_lock)
-        state.armed -> stringResource(R.string.pc_secure_desktop_controlling_prompt)
-        isLock -> stringResource(R.string.pc_secure_desktop_lock_title, pcName)
-        else -> stringResource(R.string.pc_secure_desktop_prompt_title, pcName)
+    val title = if (state.armed) {
+        stringResource(R.string.pc_secure_desktop_controlling_prompt)
+    } else {
+        stringResource(R.string.pc_secure_desktop_prompt_title, pcName)
     }
     val subtitle = stringResource(
-        if (state.armed) R.string.pc_secure_desktop_armed_hint else R.string.pc_secure_desktop_unarmed_hint,
+        when {
+            !state.live -> R.string.pc_secure_desktop_stale_hint
+            picture == null -> R.string.pc_secure_desktop_waiting
+            state.armed -> R.string.pc_secure_desktop_armed_hint
+            else -> R.string.pc_secure_desktop_unarmed_hint
+        },
     )
+    val canAllow = picture != null && state.live
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -201,32 +208,41 @@ fun SecureDesktopBanner(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Icon(
                     painter = painterResource(NectarIcons.Lock),
                     contentDescription = null,
-                    tint = if (state.armed) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    tint = if (state.armed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(NectarIconSize.Md),
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Text(text = title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                    Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (showPicture) {
+                val aspect = if (state.width > 0 && state.height > 0) state.width.toFloat() / state.height else 16f / 9f
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 220.dp)
+                        .aspectRatio(aspect, matchHeightConstraintsFirst = true)
+                        .clip(RoundedCornerShape(8.dp)),
+                ) {
+                    if (picture != null) {
+                        Image(
+                            bitmap = picture,
+                            contentDescription = stringResource(R.string.pc_secure_desktop_prompt_title, pcName),
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .alpha(if (state.live) 1f else 0.4f),
+                        )
+                    } else {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                    }
                 }
             }
             Row(
@@ -235,14 +251,10 @@ fun SecureDesktopBanner(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (state.armed) {
-                    OutlinedButton(onClick = onStop) {
-                        Text(stringResource(R.string.pc_secure_desktop_stop))
-                    }
+                    OutlinedButton(onClick = onStop) { Text(stringResource(R.string.pc_secure_desktop_stop)) }
                 } else {
-                    TextButton(onClick = onStop) {
-                        Text(stringResource(R.string.pc_secure_desktop_stop))
-                    }
-                    FilledTonalButton(onClick = onAllow) {
+                    TextButton(onClick = onStop) { Text(stringResource(R.string.pc_secure_desktop_stop)) }
+                    FilledTonalButton(onClick = onAllow, enabled = canAllow) {
                         Text(stringResource(R.string.pc_secure_desktop_allow))
                     }
                 }
@@ -252,32 +264,59 @@ fun SecureDesktopBanner(
 }
 
 /**
- * Confirmation dialog shown if a paired PC advertises a different Windows
- * SYSTEM secure-desktop key than the one previously pinned on this phone.
+ * App-wide: shows the code when a PC's setup step asks to enroll this phone
+ * for its admin prompts, and how that ended.
  */
 @Composable
-fun SecureDesktopKeyChangedDialog(
-    pcName: String,
-    hostKey: ByteArray,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val fingerprint = SecureDesktopInputMapper.formatHostKeyFingerprint(hostKey)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.pc_secure_desktop_key_changed_title)) },
-        text = {
-            Text(stringResource(R.string.pc_secure_desktop_key_changed_body, pcName, fingerprint))
-        },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.pc_secure_desktop_trust_key))
+fun SecureDesktopEnrollHost(core: Core, pcName: (String) -> String) {
+    val enroll by core.secureDesktopEnroll.collectAsStateWithLifecycle()
+    val result by core.secureDesktopEnrollResult.collectAsStateWithLifecycle()
+    enroll?.let { asked ->
+        val name = pcName(asked.pcId)
+        AlertDialog(
+            // Only Cancel ends it: a stray tap outside mustn't lose the code.
+            onDismissRequest = {},
+            title = { Text(stringResource(R.string.pc_secure_desktop_enroll_title, name)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.pc_secure_desktop_enroll_body, name))
+                    Text(
+                        text = SecureDesktopInputMapper.formatCode(asked.code),
+                        style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 4.sp),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    )
+                    Text(
+                        stringResource(R.string.pc_secure_desktop_enroll_warning),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { core.cancelSecureDesktopEnroll(asked.pcId) }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+    if (enroll == null) {
+        result?.let { ended ->
+            val name = pcName(ended.pcId)
+            val text = when {
+                ended.enrolled -> stringResource(R.string.pc_secure_desktop_enroll_done, name)
+                ended.reason == "code_mismatch" -> stringResource(R.string.pc_secure_desktop_enroll_mismatch, name)
+                else -> stringResource(R.string.pc_secure_desktop_enroll_failed, name)
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        },
-    )
+            AlertDialog(
+                onDismissRequest = { core.dismissSecureDesktopEnrollResult() },
+                text = { Text(text) },
+                confirmButton = {
+                    TextButton(onClick = { core.dismissSecureDesktopEnrollResult() }) {
+                        Text(stringResource(R.string.action_done))
+                    }
+                },
+            )
+        }
+    }
 }

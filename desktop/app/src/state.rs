@@ -734,8 +734,10 @@ impl AppState {
             | NodeEvent::ProximityAsked { .. }
             | NodeEvent::SecureDesktopActive { .. }
             | NodeEvent::SecureDesktopFrame { .. }
+            | NodeEvent::SecureDesktopLive { .. }
             | NodeEvent::SecureDesktopEnded { .. }
-            | NodeEvent::SecureDesktopKeyChanged { .. }
+            | NodeEvent::SecureDesktopEnrollCode { .. }
+            | NodeEvent::SecureDesktopEnrollEnded { .. }
             // crate::phone_picture keeps it.
             | NodeEvent::Wallpaper { .. } => Changes::NONE,
             NodeEvent::CameraCaptureReceived { .. } => Changes::TIMELINE,
