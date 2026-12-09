@@ -162,12 +162,20 @@ class CallAudioService : Service() {
     /**
      * Gives the call back to the phone when the PC's microphone stops arriving: the PC records
      * it without pause for as long as it has the call, so a gap means the link is gone, and
-     * the phone's own volume, kept low meanwhile, must not stay that way.
+     * the phone's own volume, kept low meanwhile, must not stay that way. Also ends it when
+     * Telecom says the call is over: the helper no longer does while the call's sound still
+     * comes (#1290). Without the permission to ask, the call ending stops the PC's
+     * microphone, and that gap ends it.
      */
     private fun watch(call: Active) = scope.launch {
         while (isActive) {
             delay(CallAudioStall.CHECK_MS)
             if (synchronized(lock) { active !== call }) return@launch
+            if (telecomInCall() == false) {
+                core().callAudioStop(call.pcId)
+                end(call)
+                return@launch
+            }
             if (CallAudioStall.stalled(SystemClock.elapsedRealtime(), call.startedAt, call.heardAt)) {
                 Log.w(TAG, "the PC's microphone stopped arriving; the call is back on the phone")
                 core().callAudioStop(call.pcId)

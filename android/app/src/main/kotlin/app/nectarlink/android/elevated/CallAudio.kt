@@ -26,7 +26,9 @@ import kotlin.concurrent.thread
  * a real call runs (#1183), so it falls back to the plain capture sources and
  * to the call assistant usage without redirection ([Downlink], [Uplink]),
  * also when one stops in the middle of the call. A source that fails is never
- * taken for the call ending: only Telecom (or the audio mode) says that.
+ * taken for the call ending: only Telecom (or the audio mode) says that. While
+ * sound still comes, the helper doesn't end it at all: the app, which can ask
+ * Telecom, closes the connection when the call ends (#1290).
  */
 internal object CallAudio {
     const val RATE = 16_000
@@ -49,8 +51,8 @@ internal object CallAudio {
 
     private const val SHELL_PACKAGE = "com.android.shell"
 
-    /** How often the call is checked to still be going. */
-    private const val CALL_CHECK_NS = 1_000_000_000L
+    /** How often the audio mode is looked at, for the log. */
+    private const val MODE_LOG_NS = 1_000_000_000L
 
     /** How long a read that brought nothing waits before the next. */
     private const val IDLE_WAIT_MS = 20L
@@ -98,6 +100,15 @@ internal object CallAudio {
         n == 0 && idleReads + 1 < MAX_IDLE_READS -> Read.WAIT
         else -> Read.SWITCH
     }
+
+    /**
+     * Whether the helper ends the call's sound by itself after a read with
+     * [outcome]: only when the source stopped and [callGoing] says the call is
+     * over. Sound still coming is never ended by the helper's own look at the
+     * call: on a TECNO Spark 30 Pro (HiOS) that look ended it a second in while
+     * Telecom still had the call (#1290). The app ends it when the call does.
+     */
+    fun ends(outcome: Read, callGoing: () -> Boolean): Boolean = outcome == Read.SWITCH && !callGoing()
 
     /**
      * Whether [way] counts as unfed: a fallback source that has brought only
@@ -172,16 +183,17 @@ internal object CallAudio {
             }
 
             var last = first
-            // Whether the call is still going, logging each change of mode once,
-            // so a phone that moves the mode once the sound is redirected shows it.
-            val going = {
+            // The audio mode, logging each change once, so a phone that moves the
+            // mode once the sound is redirected shows it.
+            val modeNow = {
                 val now = mode()
                 if (now != last) {
                     System.err.println("call sound: audio mode $last -> $now")
                     last = now
                 }
-                inCall(inCall(telecom), now)
+                now
             }
+            val going = { inCall(inCall(telecom), modeNow()) }
             val chunk = ByteArray(CHUNK_BYTES)
             var idle = 0
             var silent = 0
@@ -213,7 +225,7 @@ internal object CallAudio {
                         release(hearing)
                         record = null
                         // The call ending often stops the source first: that's the end, not a failure.
-                        if (!going()) break
+                        if (ends(outcome, going)) break
                         val reopened = downlinks.next(hearingKind, retry = true)
                             ?.let { openFirst(it, downlinks, ::downlinkRecord) }
                         if (reopened == null) {
@@ -232,9 +244,9 @@ internal object CallAudio {
                     }
                 }
                 val now = System.nanoTime()
-                if (now - checkedAt < CALL_CHECK_NS) continue
+                if (now - checkedAt < MODE_LOG_NS) continue
                 checkedAt = now
-                if (!going()) break
+                modeNow()
             }
             System.err.println("call sound ended: audio mode $last")
         } catch (_: IOException) {

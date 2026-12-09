@@ -94,4 +94,16 @@ class CallAudioFallbackTest {
         assertTrue(CallAudio.inCall(null, 5))
         assertFalse(CallAudio.inCall(null, 0))
     }
+
+    @Test
+    fun soundStillComingIsNeverEndedByTheHelpersCallCheck() {
+        // #1290: on HiOS the helper's own look at the call ended it a second in while Telecom
+        // (asked by the app) still had the call. Sound keeps coming: keep it.
+        assertFalse(CallAudio.ends(Read.SEND) { false })
+        assertFalse(CallAudio.ends(Read.WAIT) { false })
+        // A source that stops after the call ended is the end.
+        assertTrue(CallAudio.ends(Read.SWITCH) { false })
+        // One that stops while the call goes on moves to another source.
+        assertFalse(CallAudio.ends(Read.SWITCH) { true })
+    }
 }

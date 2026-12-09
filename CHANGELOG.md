@@ -1194,7 +1194,9 @@ change things that need a step from you, and its notes say so.
   NectarLink first reaches the call, it now tries the other ways Android has, also in the middle of
   a call, and goes by whether the call is still on rather than whether the sound stopped. If none
   keeps working, the sound goes back to the phone and the PC says why instead of flipping back
-  without a word ([#1183](https://github.com/thtbee/nectarlink/issues/1183)).
+  without a word ([#1183](https://github.com/thtbee/nectarlink/issues/1183)). On phones that hide
+  the call from NectarLink's helper once its sound moves, it no longer goes back after a second
+  ([#1290](https://github.com/thtbee/nectarlink/issues/1290)).
 - **The Connection Doctor's progress ring turns again, and two Settings footers line up.** The
   ring on Test the connection, like every progress ring on the PC, now turns by itself instead of
   waiting for something else on screen to change. Under a feature's device cards in Settings, the
