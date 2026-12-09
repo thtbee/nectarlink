@@ -2595,11 +2595,11 @@ pub mod relay {
     ) -> bool {
         let Some(session_id) = current_session_id() else { return false };
         if !trigger_broker_task() {
-            tracing::warn!(%peer, "secure-desktop relay: couldn't start the scheduled task");
+            tracing::warn!(peer = %peer.short(), "secure-desktop relay: couldn't start the scheduled task");
             return false;
         }
         let Some(pipe) = open_helper_pipe(session_id, stop) else {
-            tracing::debug!(%peer, "secure-desktop relay: no helper pipe");
+            tracing::debug!(peer = %peer.short(), "secure-desktop relay: no helper pipe");
             return false;
         };
         let Some(link) = PipeLink::start(pipe, 64) else { return false };

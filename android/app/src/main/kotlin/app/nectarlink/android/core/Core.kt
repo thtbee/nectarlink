@@ -4033,7 +4033,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun dismissSecureDesktopEnrollResult() {
         _secureDesktopEnrollResult.value = null
     }
-    }
 
     @Volatile private var penFailureLogged = false
 

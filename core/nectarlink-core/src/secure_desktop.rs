@@ -983,7 +983,7 @@ async fn handle_on_phone(
             ) {
                 Ok(pair) => pair,
                 Err(e) => {
-                    tracing::warn!(%peer, error = %e, "refusing sd.hello");
+                    tracing::warn!(peer = %peer.short(), error = %e, "refusing sd.hello");
                     let reason = match e {
                         SecureDesktopError::KeyMismatch | SecureDesktopError::InvalidSignature => {
                             proto::REASON_KEY_MISMATCH
@@ -1094,7 +1094,7 @@ fn on_phone_packet(shared: &Arc<Shared>, peer: DeviceId, pkt: &SdPacket) {
                     (payload, previous.map(|p| p.session_id()))
                 }
                 Err(e) => {
-                    tracing::debug!(%peer, error = %e, "dropping sd.packet for a pending session");
+                    tracing::debug!(peer = %peer.short(), error = %e, "dropping sd.packet for a pending session");
                     inner.pending.insert(peer, pending);
                     return;
                 }
@@ -1104,7 +1104,7 @@ fn on_phone_packet(shared: &Arc<Shared>, peer: DeviceId, pkt: &SdPacket) {
             match active.open(pkt, now) {
                 Ok(payload) => (payload, None),
                 Err(e) => {
-                    tracing::debug!(%peer, error = %e, "dropping sd.packet");
+                    tracing::debug!(peer = %peer.short(), error = %e, "dropping sd.packet");
                     return;
                 }
             }
@@ -1284,7 +1284,7 @@ async fn on_enroll_host(
             });
         }
         Err(e) => {
-            tracing::warn!(%peer, error = %e, "secure-desktop enrollment failed");
+            tracing::warn!(peer = %peer.short(), error = %e, "secure-desktop enrollment failed");
             note_enroll_failure(&mut lock(&shared.secure_desktop), peer, Instant::now());
             send_enroll_end(session, host.session, proto::REASON_CODE_MISMATCH).await;
             shared.emit(NodeEvent::SecureDesktopEnrollEnded {
