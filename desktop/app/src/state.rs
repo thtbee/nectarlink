@@ -736,7 +736,7 @@ impl AppState {
             | NodeEvent::SecureDesktopFrame { .. }
             | NodeEvent::SecureDesktopLive { .. }
             | NodeEvent::SecureDesktopEnded { .. }
-            | NodeEvent::SecureDesktopEnrollCode { .. }
+            | NodeEvent::SecureDesktopEnrollAsk { .. }
             | NodeEvent::SecureDesktopEnrollEnded { .. }
             // crate::phone_picture keeps it.
             | NodeEvent::Wallpaper { .. } => Changes::NONE,

@@ -5656,7 +5656,13 @@ impl Node {
         crate::secure_desktop::stop(&self.shared, pc, session_id).await
     }
 
-    /// Phone side: the user cancelled the enrollment code screen for `pc`.
+    /// Phone side: the user typed the code `pc` shows. `Denied` when it isn't
+    /// six digits, `NotFound` when `pc` isn't asking.
+    pub async fn submit_secure_desktop_code(&self, pc: DeviceId, code: String) -> Result<()> {
+        crate::secure_desktop::submit_code(&self.shared, pc, &code).await
+    }
+
+    /// Phone side: the user cancelled the enrollment code dialog for `pc`.
     pub async fn cancel_secure_desktop_enroll(&self, pc: DeviceId) -> Result<()> {
         crate::secure_desktop::cancel_enroll(&self.shared, pc).await
     }

@@ -6600,8 +6600,8 @@ impl Wallpaper {
 /// Phone control of Windows UAC consent prompts (`winsta0\Winlogon`) over an
 /// end-to-end authenticated channel between a SYSTEM helper on the PC and the
 /// paired phone. The PC's desktop app only relays these messages and can't
-/// read, forge or replay them. See `docs/protocol/remote.md` and the design
-/// record for the threat model.
+/// read, forge, replay, drop or reorder them unnoticed. The state machines
+/// and the threat model are in `nectarlink_core::secure_desktop`.
 pub mod secure_desktop {
     use sha2::{Digest, Sha256};
 
@@ -6674,6 +6674,10 @@ pub mod secure_desktop {
     pub const REASON_BUSY: &str = "busy";
     pub const REASON_KEY_MISMATCH: &str = "key_mismatch";
     pub const REASON_STALE: &str = "stale";
+    /// A record went missing on the way, so the session ended.
+    pub const REASON_OUT_OF_ORDER: &str = "out_of_order";
+    /// Enrollment: the PC's private desktop lost the screen (something switched away).
+    pub const REASON_INTERRUPTED: &str = "interrupted";
     /// Enrollment: the code typed on the PC didn't match the phone's.
     pub const REASON_CODE_MISMATCH: &str = "code_mismatch";
     /// Enrollment: someone cancelled it on the phone or the PC.
@@ -6931,10 +6935,15 @@ pub enum SdInput {
     MoveRel { dx: f32, dy: f32 },
     /// Absolute pointer position on the primary screen, `0.0..=1.0` on each axis.
     MoveAbs { x: f32, y: f32 },
-    /// A mouse button. Phones send taps as one `Click`, and `Down`/`Up` only for drags.
+    /// A mouse button where the pointer is (`Down`/`Up` for drags, `Click` from a touchpad).
     Button { button: MouseButton, action: ButtonAction },
-    /// Wheel scroll in notches (`dx` right, `dy` down).
+    /// A tap at `x`, `y` (as `MoveAbs`): the move and the click in one record,
+    /// so no one can deliver the click without the move.
+    Tap { x: f32, y: f32, button: MouseButton },
+    /// Wheel scroll in notches (`dx` right, `dy` down) where the pointer is.
     Scroll { dx: f32, dy: f32 },
+    /// Wheel scroll at `x`, `y` (as `MoveAbs`), in one record.
+    ScrollAt { x: f32, y: f32, dx: f32, dy: f32 },
     /// One key from [`secure_desktop::KEYS`].
     Key { key: String },
 }
@@ -6952,6 +6961,19 @@ impl SdInput {
                 x.is_finite() && y.is_finite() && (0.0..=1.0).contains(x) && (0.0..=1.0).contains(y)
             }
             SdInput::Button { .. } => true,
+            SdInput::Tap { x, y, .. } => {
+                x.is_finite() && y.is_finite() && (0.0..=1.0).contains(x) && (0.0..=1.0).contains(y)
+            }
+            SdInput::ScrollAt { x, y, dx, dy } => {
+                x.is_finite()
+                    && y.is_finite()
+                    && (0.0..=1.0).contains(x)
+                    && (0.0..=1.0).contains(y)
+                    && dx.is_finite()
+                    && dy.is_finite()
+                    && dx.abs() <= remote::MAX_SCROLL_DELTA
+                    && dy.abs() <= remote::MAX_SCROLL_DELTA
+            }
             SdInput::Scroll { dx, dy } => {
                 dx.is_finite()
                     && dy.is_finite()
@@ -7001,7 +7023,9 @@ impl SdPhonePayload {
 }
 
 /// Body of `sd.enroll.start` (the PC's elevated setup step, relayed to the
-/// phone): asks the phone to show a code, and names the PC's host key.
+/// phone): the PC shows a code on its own private desktop and asks the phone
+/// to take it, naming the PC's host key. A new one for the same PC replaces
+/// the last (a fresh code after a mismatch).
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SdEnrollStart {
     #[serde(with = "serde_bytes")]
@@ -7017,7 +7041,8 @@ impl std::fmt::Debug for SdEnrollStart {
 }
 
 /// Body of `sd.enroll.phone` (phone to the setup step): the phone's identity key
-/// and its half of the code-based key exchange.
+/// and its half of the code-based key exchange, made with the code the user
+/// typed on the phone. The setup step takes one per code.
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SdEnrollPhone {
     #[serde(with = "serde_bytes")]
@@ -7035,7 +7060,7 @@ impl std::fmt::Debug for SdEnrollPhone {
 }
 
 /// Body of `sd.enroll.host` (setup step to the phone): its half of the exchange,
-/// a confirmation only a holder of the typed code can make, and a signature by
+/// a confirmation only a holder of the same code can make, and a signature by
 /// the host key over the transcript.
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SdEnrollHost {
@@ -10527,6 +10552,10 @@ name"
         assert!(!SdInput::MoveRel { dx: f32::INFINITY, dy: 0.0 }.is_valid());
         assert!(!SdInput::Scroll { dx: 0.0, dy: 10_000.0 }.is_valid());
         assert!(SdInput::Button { button: MouseButton::Left, action: ButtonAction::Click }.is_valid());
+        assert!(SdInput::Tap { x: 0.5, y: 0.5, button: MouseButton::Left }.is_valid());
+        assert!(!SdInput::Tap { x: -0.1, y: 0.5, button: MouseButton::Left }.is_valid());
+        assert!(SdInput::ScrollAt { x: 0.5, y: 0.5, dx: 0.0, dy: 3.0 }.is_valid());
+        assert!(!SdInput::ScrollAt { x: 0.5, y: 0.5, dx: 0.0, dy: 10_000.0 }.is_valid());
     }
 
     #[test]

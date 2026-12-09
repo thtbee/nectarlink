@@ -492,8 +492,11 @@
     <string name="pc_secure_desktop_allow">允許控制</string>
     <string name="pc_secure_desktop_stop">停止</string>
     <string name="pc_secure_desktop_enroll_title">在 %1$s 上回應系統管理員提示</string>
-    <string name="pc_secure_desktop_enroll_body">在 %1$s 上的 NectarLink 視窗中輸入此代碼。</string>
-    <string name="pc_secure_desktop_enroll_warning">只在 Windows 要求權限後開啟的視窗中輸入。切勿在其他任何地方輸入。</string>
+    <string name="pc_secure_desktop_enroll_ask_body">輸入 %1$s 上顯示的代碼。</string>
+    <string name="pc_secure_desktop_enroll_retry">那組代碼不符。請輸入 %1$s 上顯示的新代碼。</string>
+    <string name="pc_secure_desktop_enroll_field">代碼</string>
+    <string name="pc_secure_desktop_enroll_hint">只有在你剛剛於 %1$s 上開啟此功能時才繼續。</string>
+    <string name="pc_secure_desktop_enroll_replaces">這支手機已在同名電腦上回應系統管理員提示。繼續會取代它。只有在你剛剛於 %1$s 上開啟此功能時才繼續。</string>
     <string name="pc_secure_desktop_enroll_done">這支手機現在可以回應 %1$s 上的系統管理員提示。</string>
     <string name="pc_secure_desktop_enroll_mismatch">代碼不符，因此沒有任何變更。請在 %1$s 上重試。</string>
     <string name="pc_secure_desktop_enroll_failed">沒有任何變更。請在 %1$s 上重試。</string>

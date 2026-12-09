@@ -1948,8 +1948,11 @@
     <string name="pc_secure_desktop_allow">Izinkan kontrol</string>
     <string name="pc_secure_desktop_stop">Hentikan</string>
     <string name="pc_secure_desktop_enroll_title">Jawab permintaan admin di %1$s</string>
-    <string name="pc_secure_desktop_enroll_body">Ketik kode ini di jendela NectarLink di %1$s.</string>
-    <string name="pc_secure_desktop_enroll_warning">Ketik hanya di jendela yang terbuka setelah Windows meminta izin. Jangan pernah mengetiknya di tempat lain.</string>
+    <string name="pc_secure_desktop_enroll_ask_body">Ketik kode yang ditampilkan %1$s.</string>
+    <string name="pc_secure_desktop_enroll_retry">Kode itu tidak cocok. Ketik kode baru yang ditampilkan %1$s.</string>
+    <string name="pc_secure_desktop_enroll_field">Kode</string>
+    <string name="pc_secure_desktop_enroll_hint">Lanjutkan hanya jika Anda baru saja mengaktifkannya di %1$s.</string>
+    <string name="pc_secure_desktop_enroll_replaces">Ponsel ini sudah menjawab permintaan admin di PC dengan nama ini. Melanjutkan akan menggantinya. Lanjutkan hanya jika Anda baru saja mengaktifkannya di %1$s.</string>
     <string name="pc_secure_desktop_enroll_done">Ponsel ini sekarang dapat menjawab permintaan admin di %1$s.</string>
     <string name="pc_secure_desktop_enroll_mismatch">Kode tidak cocok, jadi tidak ada yang berubah. Coba lagi dari %1$s.</string>
     <string name="pc_secure_desktop_enroll_failed">Tidak ada yang berubah. Coba lagi dari %1$s.</string>

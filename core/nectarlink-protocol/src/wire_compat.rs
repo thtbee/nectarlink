@@ -738,8 +738,10 @@ fn sd_inputs(rng: &mut Rng) -> Result<Vec<crate::messages::SdInput>, String> {
         out.push(SdInput::Button { button: arb::<MouseButton>(rng)?, action: arb::<ButtonAction>(rng)? });
         out.push(SdInput::Scroll { dx: rng.f32(), dy: rng.f32() });
         out.push(SdInput::Key { key: rng.text() });
+        out.push(SdInput::Tap { x: rng.f32(), y: rng.f32(), button: arb::<MouseButton>(rng)? });
+        out.push(SdInput::ScrollAt { x: rng.f32(), y: rng.f32(), dx: rng.f32(), dy: rng.f32() });
     }
-    let mut seen = [false; 5];
+    let mut seen = [false; 7];
     for input in &out {
         seen[match input {
             SdInput::MoveRel { .. } => 0,
@@ -747,6 +749,8 @@ fn sd_inputs(rng: &mut Rng) -> Result<Vec<crate::messages::SdInput>, String> {
             SdInput::Button { .. } => 2,
             SdInput::Scroll { .. } => 3,
             SdInput::Key { .. } => 4,
+            SdInput::Tap { .. } => 5,
+            SdInput::ScrollAt { .. } => 6,
         }] = true;
     }
     if seen.contains(&false) {

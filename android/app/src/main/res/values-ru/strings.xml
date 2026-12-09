@@ -503,8 +503,11 @@
     <string name="pc_secure_desktop_allow">Разрешить управление</string>
     <string name="pc_secure_desktop_stop">Остановить</string>
     <string name="pc_secure_desktop_enroll_title">Отвечать на запросы администратора на %1$s</string>
-    <string name="pc_secure_desktop_enroll_body">Введите этот код в окне NectarLink на %1$s.</string>
-    <string name="pc_secure_desktop_enroll_warning">Вводите его только в окне, которое открылось после того, как Windows запросила разрешение. Никогда не вводите его где-либо ещё.</string>
+    <string name="pc_secure_desktop_enroll_ask_body">Введите код, который показывает %1$s.</string>
+    <string name="pc_secure_desktop_enroll_retry">Этот код не совпал. Введите новый, который показывает %1$s.</string>
+    <string name="pc_secure_desktop_enroll_field">Код</string>
+    <string name="pc_secure_desktop_enroll_hint">Продолжайте, только если вы только что включили это на %1$s.</string>
+    <string name="pc_secure_desktop_enroll_replaces">Этот телефон уже отвечает на запросы администратора на ПК с таким именем. Если продолжить, это будет заменено. Продолжайте, только если вы только что включили это на %1$s.</string>
     <string name="pc_secure_desktop_enroll_done">Теперь этот телефон может отвечать на запросы администратора на %1$s.</string>
     <string name="pc_secure_desktop_enroll_mismatch">Код не совпал, поэтому ничего не изменилось. Попробуйте ещё раз на %1$s.</string>
     <string name="pc_secure_desktop_enroll_failed">Ничего не изменилось. Попробуйте ещё раз на %1$s.</string>

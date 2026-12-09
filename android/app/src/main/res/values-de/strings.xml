@@ -506,8 +506,11 @@
     <string name="pc_secure_desktop_allow">Steuerung erlauben</string>
     <string name="pc_secure_desktop_stop">Stopp</string>
     <string name="pc_secure_desktop_enroll_title">Administratoranfragen auf %1$s beantworten</string>
-    <string name="pc_secure_desktop_enroll_body">Gib diesen Code im NectarLink-Fenster auf %1$s ein.</string>
-    <string name="pc_secure_desktop_enroll_warning">Gib ihn nur in dem Fenster ein, das sich geöffnet hat, nachdem Windows um Erlaubnis gefragt hat. Gib ihn nirgendwo sonst ein.</string>
+    <string name="pc_secure_desktop_enroll_ask_body">Gib den Code ein, den %1$s zeigt.</string>
+    <string name="pc_secure_desktop_enroll_retry">Der Code hat nicht gepasst. Gib den neuen ein, den %1$s zeigt.</string>
+    <string name="pc_secure_desktop_enroll_field">Code</string>
+    <string name="pc_secure_desktop_enroll_hint">Mach nur weiter, wenn du das gerade auf %1$s eingeschaltet hast.</string>
+    <string name="pc_secure_desktop_enroll_replaces">Dieses Handy beantwortet schon Administratoranfragen auf einem PC mit diesem Namen. Wenn du weitermachst, wird das ersetzt. Mach nur weiter, wenn du das gerade auf %1$s eingeschaltet hast.</string>
     <string name="pc_secure_desktop_enroll_done">Dieses Handy kann jetzt Administratoranfragen auf %1$s beantworten.</string>
     <string name="pc_secure_desktop_enroll_mismatch">Der Code hat nicht gepasst, daher hat sich nichts geändert. Versuche es auf %1$s erneut.</string>
     <string name="pc_secure_desktop_enroll_failed">Es hat sich nichts geändert. Versuche es auf %1$s erneut.</string>

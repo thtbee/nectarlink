@@ -528,7 +528,15 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /** A PC's setup step asks to enroll this phone for its admin prompts: show [code]. */
-    data class SecureDesktopEnrollState(val pcId: String, val code: String)
+    data class SecureDesktopEnrollState(
+        val pcId: String,
+        /** This phone already trusts another key for that PC: going on replaces it. */
+        val replacesPin: Boolean,
+        /** The last code didn't match; the PC shows a new one. */
+        val retry: Boolean,
+        /** The code was sent and the phone waits for the PC. */
+        val checking: Boolean = false,
+    )
 
     /** How the last enrollment with [pcId] ended. */
     data class SecureDesktopEnrollResult(val pcId: String, val enrolled: Boolean, val reason: String)
@@ -541,8 +549,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     val pcMirrorSecureScreen: StateFlow<PcMirrorSecureScreenState?> = _pcMirrorSecureScreen.asStateFlow()
     private val _secureDesktop = MutableStateFlow<SecureDesktopState?>(null)
     val secureDesktop: StateFlow<SecureDesktopState?> = _secureDesktop.asStateFlow()
-    private val _secureDesktopEnroll = MutableStateFlow<SecureDesktopEnrollState?>(null)
-    val secureDesktopEnroll: StateFlow<SecureDesktopEnrollState?> = _secureDesktopEnroll.asStateFlow()
+    /** Every PC asking right now, oldest first; the dialog shows the first. */
+    private val _secureDesktopEnroll = MutableStateFlow<List<SecureDesktopEnrollState>>(emptyList())
+    val secureDesktopEnroll: StateFlow<List<SecureDesktopEnrollState>> = _secureDesktopEnroll.asStateFlow()
     private val _secureDesktopEnrollResult = MutableStateFlow<SecureDesktopEnrollResult?>(null)
     val secureDesktopEnrollResult: StateFlow<SecureDesktopEnrollResult?> = _secureDesktopEnrollResult.asStateFlow()
     /** Turns a consent prompt's taps into one click, and drags into down, moves and up. */
@@ -1284,14 +1293,17 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     _secureDesktop.value = null
                 }
             }
-            is Event.SecureDesktopEnrollCode -> {
-                _secureDesktopEnrollResult.value = null
-                _secureDesktopEnroll.value = SecureDesktopEnrollState(event.id, event.code)
+            is Event.SecureDesktopEnrollAsk -> {
+                if (_secureDesktopEnrollResult.value?.pcId == event.id) {
+                    _secureDesktopEnrollResult.value = null
+                }
+                val ask = SecureDesktopEnrollState(event.id, event.replacesPin, event.retry)
+                _secureDesktopEnroll.update { list ->
+                    if (list.any { it.pcId == event.id }) list.map { if (it.pcId == event.id) ask else it } else list + ask
+                }
             }
             is Event.SecureDesktopEnrollEnded -> {
-                if (_secureDesktopEnroll.value?.pcId == event.id) {
-                    _secureDesktopEnroll.value = null
-                }
+                _secureDesktopEnroll.update { list -> list.filterNot { it.pcId == event.id } }
                 // Cancelled here: nothing more to say.
                 if (event.reason != "cancelled") {
                     _secureDesktopEnrollResult.value = SecureDesktopEnrollResult(event.id, event.enrolled, event.reason)
@@ -1384,9 +1396,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 if (_secureDesktop.value?.pcId == event.id) {
                     _secureDesktop.value = null
                 }
-                if (_secureDesktopEnroll.value?.pcId == event.id) {
-                    _secureDesktopEnroll.value = null
-                }
+                _secureDesktopEnroll.update { list -> list.filterNot { it.pcId == event.id } }
                 // Paired again later, it asks again until chosen again.
                 PcAutoStart.set(context, event.id, false)
                 scope.launch(Dispatchers.Default) {
@@ -4023,10 +4033,20 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** The user cancelled the enrollment code for [pcId]. */
     fun cancelSecureDesktopEnroll(pcId: String) {
-        if (_secureDesktopEnroll.value?.pcId == pcId) {
-            _secureDesktopEnroll.value = null
-        }
+        _secureDesktopEnroll.update { list -> list.filterNot { it.pcId == pcId } }
         enqueueRemoteOp { node -> runCatching { node.cancelSecureDesktopEnroll(pcId) } }
+    }
+
+    /** The user typed the code [pcId] shows; the dialog waits for the PC's answer. */
+    fun submitSecureDesktopCode(pcId: String, code: String) {
+        _secureDesktopEnroll.update { list -> list.map { if (it.pcId == pcId) it.copy(checking = true) else it } }
+        enqueueRemoteOp { node ->
+            runCatching { node.submitSecureDesktopCode(pcId, code) }.onFailure {
+                // Not sent (the PC went away, or it isn't asking any more): let them try again.
+                _secureDesktopEnroll.update { list -> list.map { if (it.pcId == pcId) it.copy(checking = false) else it } }
+                android.util.Log.w("Nectarlink", "secure desktop code not sent", it)
+            }
+        }
     }
 
     /** The user closed the enrollment result. */

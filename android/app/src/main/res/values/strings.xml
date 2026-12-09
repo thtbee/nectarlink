@@ -512,8 +512,11 @@
     <string name="pc_secure_desktop_allow">Allow control</string>
     <string name="pc_secure_desktop_stop">Stop</string>
     <string name="pc_secure_desktop_enroll_title">Answer admin prompts on %1$s</string>
-    <string name="pc_secure_desktop_enroll_body">Type this code in the NectarLink window on %1$s.</string>
-    <string name="pc_secure_desktop_enroll_warning">Only type it in the window that opened after Windows asked for permission. Never type it anywhere else.</string>
+    <string name="pc_secure_desktop_enroll_ask_body">Type the code shown on %1$s.</string>
+    <string name="pc_secure_desktop_enroll_retry">That code didn\'t match. Type the new one %1$s shows.</string>
+    <string name="pc_secure_desktop_enroll_field">Code</string>
+    <string name="pc_secure_desktop_enroll_hint">Only go on if you just turned this on at %1$s.</string>
+    <string name="pc_secure_desktop_enroll_replaces">This phone already answers admin prompts on a PC with this name. Going on replaces that. Only go on if you just turned this on at %1$s.</string>
     <string name="pc_secure_desktop_enroll_done">This phone can now answer admin prompts on %1$s.</string>
     <string name="pc_secure_desktop_enroll_mismatch">The code didn\'t match, so nothing changed. Try again from %1$s.</string>
     <string name="pc_secure_desktop_enroll_failed">Nothing changed. Try again from %1$s.</string>

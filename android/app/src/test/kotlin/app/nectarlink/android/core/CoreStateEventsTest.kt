@@ -146,7 +146,7 @@ class CoreStateEventsTest {
         Event.SecureDesktopFrame(PC, ByteArray(16), 1280u, 720u, ByteArray(4)),
         Event.SecureDesktopLive(PC, ByteArray(16), false),
         Event.SecureDesktopEnded(PC, ByteArray(16), "desktop_closed"),
-        Event.SecureDesktopEnrollCode(PC, "123456"),
+        Event.SecureDesktopEnrollAsk(PC, false, false),
         Event.SecureDesktopEnrollEnded(PC, true, ""),
         Event.ProximityAsked(PC),
         // Test calls of a PC's audio: Core plays and ends them; the state is left alone.

@@ -516,8 +516,11 @@
     <string name="pc_secure_desktop_allow">Zezwól na sterowanie</string>
     <string name="pc_secure_desktop_stop">Zatrzymaj</string>
     <string name="pc_secure_desktop_enroll_title">Odpowiadaj na monity administratora na %1$s</string>
-    <string name="pc_secure_desktop_enroll_body">Wpisz ten kod w oknie NectarLink na %1$s.</string>
-    <string name="pc_secure_desktop_enroll_warning">Wpisz go tylko w oknie, które otworzyło się po prośbie Windows o zgodę. Nigdy nie wpisuj go nigdzie indziej.</string>
+    <string name="pc_secure_desktop_enroll_ask_body">Wpisz kod pokazany na %1$s.</string>
+    <string name="pc_secure_desktop_enroll_retry">Ten kod się nie zgadzał. Wpisz nowy, który pokazuje %1$s.</string>
+    <string name="pc_secure_desktop_enroll_field">Kod</string>
+    <string name="pc_secure_desktop_enroll_hint">Kontynuuj tylko wtedy, gdy właśnie to włączono na %1$s.</string>
+    <string name="pc_secure_desktop_enroll_replaces">Ten telefon już odpowiada na monity administratora na komputerze o tej nazwie. Kontynuacja to zastąpi. Kontynuuj tylko wtedy, gdy właśnie to włączono na %1$s.</string>
     <string name="pc_secure_desktop_enroll_done">Ten telefon może teraz odpowiadać na monity administratora na %1$s.</string>
     <string name="pc_secure_desktop_enroll_mismatch">Kod się nie zgadzał, więc nic się nie zmieniło. Spróbuj ponownie na %1$s.</string>
     <string name="pc_secure_desktop_enroll_failed">Nic się nie zmieniło. Spróbuj ponownie na %1$s.</string>

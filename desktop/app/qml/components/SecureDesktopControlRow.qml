@@ -4,8 +4,8 @@ import app.nectarlink
 
 // Settings › Control (Windows, phones and tablets): lets this phone see
 // Windows admin prompts and answer Yes or No. Off by default. Turning it on
-// asks Windows for permission, then for the code the phone shows; turning it
-// off asks Windows again.
+// asks Windows for permission, then shows a code on a screen of its own for
+// the user to type on the phone; turning it off asks Windows again.
 Column {
     id: row
     property string deviceId: ""
@@ -38,6 +38,8 @@ Column {
             return qsTranslate("SettingsPage", "The code didn't match. Try again.")
         case "phone_unavailable":
             return qsTranslate("SettingsPage", "Connect the phone and open NectarLink on it, then try again.")
+        case "interrupted":
+            return qsTranslate("SettingsPage", "Setup stopped because something else took over the screen. Try again.")
         default:
             return qsTranslate("Toggle", "Couldn't change this. Try again.")
         }
@@ -62,13 +64,13 @@ Column {
             ? qsTranslate("SettingsPage", "Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.")
             : (!row.remoteOn
                 ? qsTranslate("SettingsPage", "Turn on Remote mouse, keyboard & Deck above first.")
-                : qsTranslate("SettingsPage", "See Windows admin prompts on this phone and tap Yes or No. Turning this on asks Windows for permission, then for a code your phone shows."))
+                : qsTranslate("SettingsPage", "See Windows admin prompts on this phone and tap Yes or No. Turning this on asks Windows for permission, then shows a code to type on your phone."))
         Toggle {
             id: secureDesktopToggle
             objectName: "secureDesktopToggle"
             label: qsTranslate("SettingsPage", "Let my phone answer admin prompts")
-            // Windows' prompt and typing the code can take a few minutes.
-            confirmTimeout: 250000
+            // Windows' prompt and typing the code (up to three) can take a few minutes.
+            confirmTimeout: 320000
             checked: row.allowed
             // Turning it off always works, even after remote control went off.
             enabled: (!row.needsProtectedFolder && row.remoteOn) || checked

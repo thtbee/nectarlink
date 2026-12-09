@@ -900,10 +900,13 @@ pub enum Event {
         reason: String,
     },
     /// A paired PC's setup step asks to enroll this phone for its admin
-    /// prompts: show `code` for the user to type on that PC.
-    SecureDesktopEnrollCode {
+    /// prompts and shows a code on its screen: ask the user to type it here
+    /// (`submit_secure_desktop_code`). `replaces_pin` when this phone trusts
+    /// another key for that PC; `retry` after a code that didn't match.
+    SecureDesktopEnrollAsk {
         id: String,
-        code: String,
+        replaces_pin: bool,
+        retry: bool,
     },
     /// Enrollment finished (`enrolled`) or stopped, with a reason such as
     /// `code_mismatch`, `cancelled`, `timeout` or `busy`.
@@ -1465,10 +1468,32 @@ pub enum SecureDesktopInputEvent {
         dx: f32,
         dy: f32,
     },
+    /// A tap at `x`, `y` (`0.0..=1.0`): the move and the click in one record.
+    Tap {
+        x: f32,
+        y: f32,
+        button: String,
+    },
+    /// A scroll at `x`, `y`, in one record.
+    ScrollAt {
+        x: f32,
+        y: f32,
+        dx: f32,
+        dy: f32,
+    },
     /// `tab`, `enter`, `escape`, `space`, `left`, `right`, `up` or `down`.
     Key {
         key: String,
     },
+}
+
+fn mouse_button(name: &str) -> Option<core::MouseButton> {
+    match name {
+        "left" => Some(core::MouseButton::Left),
+        "right" => Some(core::MouseButton::Right),
+        "middle" => Some(core::MouseButton::Middle),
+        _ => None,
+    }
 }
 
 impl SecureDesktopInputEvent {
@@ -1479,12 +1504,7 @@ impl SecureDesktopInputEvent {
             SecureDesktopInputEvent::MoveRel { dx, dy } => core::SdInput::MoveRel { dx, dy },
             SecureDesktopInputEvent::MoveAbs { x, y } => core::SdInput::MoveAbs { x, y },
             SecureDesktopInputEvent::Button { button, action } => {
-                let button = match button.as_str() {
-                    "left" => core::MouseButton::Left,
-                    "right" => core::MouseButton::Right,
-                    "middle" => core::MouseButton::Middle,
-                    _ => return Err(invalid("mouse button")),
-                };
+                let button = mouse_button(&button).ok_or_else(|| invalid("mouse button"))?;
                 let action = match action.as_str() {
                     "down" => core::ButtonAction::Down,
                     "up" => core::ButtonAction::Up,
@@ -1494,6 +1514,12 @@ impl SecureDesktopInputEvent {
                 core::SdInput::Button { button, action }
             }
             SecureDesktopInputEvent::Scroll { dx, dy } => core::SdInput::Scroll { dx, dy },
+            SecureDesktopInputEvent::Tap { x, y, button } => core::SdInput::Tap {
+                x,
+                y,
+                button: mouse_button(&button).ok_or_else(|| invalid("mouse button"))?,
+            },
+            SecureDesktopInputEvent::ScrollAt { x, y, dx, dy } => core::SdInput::ScrollAt { x, y, dx, dy },
             SecureDesktopInputEvent::Key { key } => core::SdInput::Key { key },
         };
         if input.is_valid() { Ok(input) } else { Err(invalid("input")) }
@@ -3324,8 +3350,8 @@ impl Event {
                 session_id: session_id.to_vec(),
                 reason,
             },
-            NodeEvent::SecureDesktopEnrollCode { device, code } => {
-                Event::SecureDesktopEnrollCode { id: device.to_string(), code }
+            NodeEvent::SecureDesktopEnrollAsk { device, replaces_pin, retry } => {
+                Event::SecureDesktopEnrollAsk { id: device.to_string(), replaces_pin, retry }
             }
             NodeEvent::SecureDesktopEnrollEnded { device, enrolled, reason } => {
                 Event::SecureDesktopEnrollEnded { id: device.to_string(), enrolled, reason }
@@ -6072,7 +6098,14 @@ impl NectarlinkNode {
         self.run(async move { Ok(node.stop_secure_desktop(id, session_id).await?) }).await
     }
 
-    /// The user cancelled the enrollment code screen for `pc_id`.
+    /// The user typed the code `pc_id` shows on its screen.
+    pub async fn submit_secure_desktop_code(&self, pc_id: String, code: String) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.submit_secure_desktop_code(id, code).await?) }).await
+    }
+
+    /// The user cancelled the enrollment code dialog for `pc_id`.
     pub async fn cancel_secure_desktop_enroll(&self, pc_id: String) -> Result<()> {
         let id = parse_id(&pc_id)?;
         let node = self.node.clone();

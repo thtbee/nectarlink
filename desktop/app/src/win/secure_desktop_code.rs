@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The window where the user types the code their phone shows, in the
-//! elevated setup step for phone control of admin prompts
-//! (`secure_desktop_service::run_enroll`).
+//! The screen that shows the enrollment code, in the elevated setup step for
+//! phone control of admin prompts (`secure_desktop_service::run_enroll`).
+//!
+//! The code goes on a desktop of its own, made for this and open only to
+//! SYSTEM and Administrators. The user's programs can't open it, so they
+//! can't capture it, read its windows or draw over it. If anything switches
+//! the screen away from it, the screen reports [`ScreenEvent::Interrupted`]
+//! and the setup step drops that code. Whatever happens, the guard switches
+//! back to the user's own desktop on the way out.
 //!
 //! Plain Win32 on purpose: this runs as an administrator, and Qt would read
-//! plugin and import paths from the user's own environment. The window runs at
-//! high integrity, so the user's own programs can't type into it or read it
-//! (UIPI). Its few strings come from [`STRINGS`], since Qt's translations
-//! aren't loaded here.
+//! plugin and import paths from the user's own environment. Its few strings
+//! come from [`STRINGS`], since Qt's translations aren't loaded here.
 
 #![allow(unsafe_code)]
 
@@ -19,52 +23,51 @@ use std::sync::{
 
 use windows::{
     Win32::{
-        Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM},
+        Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPARAM},
         Globalization::GetUserDefaultUILanguage,
         Graphics::Gdi::{
-            CreateFontIndirectW, DeleteObject, GetStockObject, HBRUSH, HFONT, HGDIOBJ, WHITE_BRUSH,
+            BeginPaint, CreateFontIndirectW, CreateSolidBrush, DT_CENTER, DT_NOPREFIX, DT_RTLREADING,
+            DT_WORDBREAK, DeleteObject, DrawTextW, EndPaint, FillRect, HFONT, HGDIOBJ, InvalidateRect,
+            PAINTSTRUCT, SelectObject, SetBkMode, SetTextColor, TRANSPARENT,
         },
-        System::{Diagnostics::Debug::MessageBeep, LibraryLoader::GetModuleHandleW},
+        Security::SECURITY_ATTRIBUTES,
+        System::LibraryLoader::GetModuleHandleW,
         UI::{
-            Controls::EM_LIMITTEXT,
             HiDpi::{
                 DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow, SetProcessDpiAwarenessContext,
             },
-            Input::KeyboardAndMouse::SetFocus,
             WindowsAndMessaging::{
-                BS_DEFPUSHBUTTON, BS_PUSHBUTTON, CreateWindowExW, DefWindowProcW, DestroyWindow,
-                DispatchMessageW, ES_CENTER, ES_NUMBER, GetMessageW, GetSystemMetrics, GetWindowTextW, HMENU,
-                HWND_TOPMOST, IDC_ARROW, IsDialogMessageW, LoadCursorW, MB_ICONWARNING, MSG,
-                NONCLIENTMETRICSW, PostMessageW, PostQuitMessage, RegisterClassW, SM_CXSCREEN, SM_CYSCREEN,
-                SPI_GETNONCLIENTMETRICS, SW_SHOW, SWP_NOMOVE, SWP_NOSIZE,
-                SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SendMessageW, SetForegroundWindow, SetWindowPos,
-                SetWindowTextW, ShowWindow, SystemParametersInfoW, TranslateMessage, WINDOW_EX_STYLE,
-                WINDOW_STYLE, WM_CLOSE, WM_COMMAND, WM_DESTROY, WM_SETFONT, WNDCLASSW, WS_CAPTION, WS_CHILD,
-                WS_EX_DLGMODALFRAME, WS_EX_TOPMOST, WS_SYSMENU, WS_TABSTOP, WS_VISIBLE,
+                BS_PUSHBUTTON, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
+                GetClientRect, GetMessageW, GetSystemMetrics, HMENU, IDC_ARROW, IsDialogMessageW, KillTimer,
+                LoadCursorW, MSG, NONCLIENTMETRICSW, PostMessageW, PostQuitMessage, RegisterClassW,
+                SM_CXSCREEN, SM_CYSCREEN, SPI_GETNONCLIENTMETRICS, SW_SHOW,
+                SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SendMessageW, SetForegroundWindow, SetTimer,
+                SetWindowPos, ShowWindow, SystemParametersInfoW, TranslateMessage, WINDOW_EX_STYLE,
+                WINDOW_STYLE, WM_APP, WM_CLOSE, WM_COMMAND, WM_DESTROY, WM_PAINT, WM_SETFONT, WM_TIMER,
+                WNDCLASSW, WS_CHILD, WS_EX_LAYOUTRTL, WS_EX_TOPMOST, WS_POPUP, WS_TABSTOP, WS_VISIBLE,
             },
         },
     },
     core::{HSTRING, PCWSTR, w},
 };
 
-/// What the user did with the window.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CodeResult {
-    /// The digits they typed (already checked to be a whole code).
-    Code(String),
-    /// They closed it or pressed Cancel.
+/// What happened on the code screen, besides the setup step closing it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScreenEvent {
+    /// The user pressed Cancel or Escape.
     Cancelled,
+    /// The screen couldn't be shown, or something switched away from it: the
+    /// code may have been seen somewhere else, so it's dropped.
+    Interrupted,
 }
 
-/// The texts the window shows, by language.
+/// The texts the screen shows, by language.
 pub struct Strings {
-    pub title: &'static str,
     pub heading: &'static str,
     pub body: &'static str,
-    pub warning: &'static str,
-    pub ok: &'static str,
+    pub retry: &'static str,
+    pub foot: &'static str,
     pub cancel: &'static str,
-    pub incomplete: &'static str,
 }
 
 /// Every language the app speaks (`crate::i18n`), English first.
@@ -72,181 +75,151 @@ pub const STRINGS: &[(&str, Strings)] = &[
     (
         "en",
         Strings {
-            title: "NectarLink",
-            heading: "Type the code from your phone",
-            body: "Your phone shows a 6-digit code. Type it here to let that phone answer admin prompts on this PC.",
-            warning: "Only type a code your phone shows. Never type a code shown on this PC.",
-            ok: "Continue",
+            heading: "Type this code on your phone",
+            body: "Your phone shows a box for it. That lets the phone answer admin prompts on this PC.",
+            retry: "That code didn't match. Here's a new one.",
+            foot: "This screen is only for NectarLink and closes by itself when you're done.",
             cancel: "Cancel",
-            incomplete: "Type all 6 digits.",
         },
     ),
     (
         "ar",
         Strings {
-            title: "NectarLink",
-            heading: "اكتب الرمز الظاهر على هاتفك",
-            body: "يعرض هاتفك رمزًا من 6 أرقام. اكتبه هنا ليتمكن ذلك الهاتف من الرد على مطالبات المسؤول على هذا الكمبيوتر.",
-            warning: "اكتب فقط رمزًا يعرضه هاتفك. لا تكتب أبدًا رمزًا يظهر على هذا الكمبيوتر.",
-            ok: "متابعة",
+            heading: "اكتب هذا الرمز على هاتفك",
+            body: "يعرض هاتفك مربعًا له. يتيح ذلك للهاتف الرد على مطالبات المسؤول على هذا الكمبيوتر.",
+            retry: "لم يتطابق ذلك الرمز. إليك رمزًا جديدًا.",
+            foot: "هذه الشاشة خاصة بـ NectarLink فقط وتُغلق تلقائيًا عند الانتهاء.",
             cancel: "إلغاء",
-            incomplete: "اكتب الأرقام الستة كلها.",
         },
     ),
     (
         "de",
         Strings {
-            title: "NectarLink",
-            heading: "Code vom Handy eingeben",
-            body: "Dein Handy zeigt einen 6-stelligen Code. Gib ihn hier ein, damit dieses Handy Administratoranfragen auf diesem PC beantworten kann.",
-            warning: "Gib nur einen Code ein, den dein Handy zeigt. Gib nie einen Code ein, der auf diesem PC angezeigt wird.",
-            ok: "Weiter",
+            heading: "Gib diesen Code auf deinem Handy ein",
+            body: "Dein Handy zeigt ein Feld dafür. Damit kann das Handy Administratoranfragen auf diesem PC beantworten.",
+            retry: "Der Code hat nicht gepasst. Hier ist ein neuer.",
+            foot: "Dieser Bildschirm gehört nur zu NectarLink und schließt sich von selbst, wenn du fertig bist.",
             cancel: "Abbrechen",
-            incomplete: "Gib alle 6 Ziffern ein.",
         },
     ),
     (
         "es",
         Strings {
-            title: "NectarLink",
-            heading: "Escribe el código de tu teléfono",
-            body: "Tu teléfono muestra un código de 6 dígitos. Escríbelo aquí para que ese teléfono pueda responder a las solicitudes de administrador en este PC.",
-            warning: "Escribe solo un código que muestre tu teléfono. Nunca escribas un código que aparezca en este PC.",
-            ok: "Continuar",
+            heading: "Escribe este código en tu teléfono",
+            body: "Tu teléfono muestra un campo para él. Así el teléfono podrá responder a las solicitudes de administrador en este PC.",
+            retry: "Ese código no coincidía. Aquí tienes uno nuevo.",
+            foot: "Esta pantalla es solo de NectarLink y se cierra sola cuando termines.",
             cancel: "Cancelar",
-            incomplete: "Escribe los 6 dígitos.",
         },
     ),
     (
         "id",
         Strings {
-            title: "NectarLink",
-            heading: "Ketik kode dari ponsel Anda",
-            body: "Ponsel Anda menampilkan kode 6 digit. Ketik di sini agar ponsel itu dapat menjawab permintaan admin di PC ini.",
-            warning: "Ketik hanya kode yang ditampilkan ponsel Anda. Jangan pernah mengetik kode yang muncul di PC ini.",
-            ok: "Lanjutkan",
+            heading: "Ketik kode ini di ponsel Anda",
+            body: "Ponsel Anda menampilkan kotak untuknya. Dengan itu ponsel dapat menjawab permintaan admin di PC ini.",
+            retry: "Kode itu tidak cocok. Ini kode baru.",
+            foot: "Layar ini hanya untuk NectarLink dan tertutup sendiri setelah selesai.",
             cancel: "Batal",
-            incomplete: "Ketik keenam digitnya.",
         },
     ),
     (
         "ja",
         Strings {
-            title: "NectarLink",
-            heading: "スマートフォンに表示されたコードを入力",
-            body: "スマートフォンに 6 桁のコードが表示されています。ここに入力すると、そのスマートフォンでこの PC の管理者の確認に応答できるようになります。",
-            warning: "スマートフォンに表示されたコードだけを入力してください。この PC に表示されたコードは絶対に入力しないでください。",
-            ok: "続行",
+            heading: "このコードをスマートフォンに入力してください",
+            body: "スマートフォンに入力欄が表示されます。入力すると、スマートフォンでこの PC の管理者の確認に応答できるようになります。",
+            retry: "コードが一致しませんでした。新しいコードはこちらです。",
+            foot: "この画面は NectarLink 専用で、終わると自動で閉じます。",
             cancel: "キャンセル",
-            incomplete: "6 桁すべてを入力してください。",
         },
     ),
     (
         "ko",
         Strings {
-            title: "NectarLink",
-            heading: "휴대폰에 표시된 코드 입력",
-            body: "휴대폰에 6자리 코드가 표시됩니다. 여기에 입력하면 그 휴대폰으로 이 PC의 관리자 확인에 응답할 수 있습니다.",
-            warning: "휴대폰에 표시된 코드만 입력하세요. 이 PC에 표시된 코드는 절대 입력하지 마세요.",
-            ok: "계속",
+            heading: "이 코드를 휴대폰에 입력하세요",
+            body: "휴대폰에 입력란이 표시됩니다. 입력하면 휴대폰으로 이 PC의 관리자 확인에 응답할 수 있습니다.",
+            retry: "코드가 일치하지 않았습니다. 새 코드입니다.",
+            foot: "이 화면은 NectarLink 전용이며 끝나면 저절로 닫힙니다.",
             cancel: "취소",
-            incomplete: "6자리를 모두 입력하세요.",
         },
     ),
     (
         "pl",
         Strings {
-            title: "NectarLink",
-            heading: "Wpisz kod z telefonu",
-            body: "Telefon pokazuje 6-cyfrowy kod. Wpisz go tutaj, aby ten telefon mógł odpowiadać na monity administratora na tym komputerze.",
-            warning: "Wpisuj tylko kod pokazany przez telefon. Nigdy nie wpisuj kodu pokazanego na tym komputerze.",
-            ok: "Dalej",
+            heading: "Wpisz ten kod na telefonie",
+            body: "Telefon pokazuje na niego pole. Dzięki temu telefon będzie mógł odpowiadać na monity administratora na tym komputerze.",
+            retry: "Ten kod się nie zgadzał. Oto nowy.",
+            foot: "Ten ekran należy tylko do NectarLink i zamknie się sam, gdy skończysz.",
             cancel: "Anuluj",
-            incomplete: "Wpisz wszystkie 6 cyfr.",
         },
     ),
     (
         "pt_BR",
         Strings {
-            title: "NectarLink",
-            heading: "Digite o código do seu celular",
-            body: "Seu celular mostra um código de 6 dígitos. Digite-o aqui para que esse celular possa responder a pedidos de administrador neste PC.",
-            warning: "Digite apenas um código mostrado pelo seu celular. Nunca digite um código mostrado neste PC.",
-            ok: "Continuar",
+            heading: "Digite este código no seu celular",
+            body: "Seu celular mostra um campo para ele. Assim o celular pode responder a pedidos de administrador neste PC.",
+            retry: "Esse código não confere. Aqui está um novo.",
+            foot: "Esta tela é só do NectarLink e fecha sozinha quando você terminar.",
             cancel: "Cancelar",
-            incomplete: "Digite os 6 dígitos.",
         },
     ),
     (
         "ru",
         Strings {
-            title: "NectarLink",
-            heading: "Введите код с телефона",
-            body: "Телефон показывает 6-значный код. Введите его здесь, чтобы этот телефон мог отвечать на запросы администратора на этом ПК.",
-            warning: "Вводите только код, который показывает телефон. Никогда не вводите код, показанный на этом ПК.",
-            ok: "Продолжить",
+            heading: "Введите этот код на телефоне",
+            body: "Телефон покажет для него поле. Так телефон сможет отвечать на запросы администратора на этом ПК.",
+            retry: "Этот код не совпал. Вот новый.",
+            foot: "Этот экран только для NectarLink и закроется сам, когда вы закончите.",
             cancel: "Отмена",
-            incomplete: "Введите все 6 цифр.",
         },
     ),
     (
         "tr",
         Strings {
-            title: "NectarLink",
-            heading: "Telefonunuzdaki kodu yazın",
-            body: "Telefonunuz 6 haneli bir kod gösteriyor. O telefonun bu bilgisayardaki yönetici isteklerine yanıt verebilmesi için kodu buraya yazın.",
-            warning: "Yalnızca telefonunuzun gösterdiği kodu yazın. Bu bilgisayarda gösterilen bir kodu asla yazmayın.",
-            ok: "Devam",
+            heading: "Bu kodu telefonunuza yazın",
+            body: "Telefonunuz bunun için bir kutu gösterir. Böylece telefon bu bilgisayardaki yönetici isteklerine yanıt verebilir.",
+            retry: "O kod eşleşmedi. İşte yeni bir kod.",
+            foot: "Bu ekran yalnızca NectarLink içindir ve işiniz bitince kendiliğinden kapanır.",
             cancel: "İptal",
-            incomplete: "6 hanenin tümünü yazın.",
         },
     ),
     (
         "uk",
         Strings {
-            title: "NectarLink",
-            heading: "Введіть код із телефона",
-            body: "Телефон показує 6-значний код. Введіть його тут, щоб цей телефон міг відповідати на запити адміністратора на цьому ПК.",
-            warning: "Вводьте лише код, який показує телефон. Ніколи не вводьте код, показаний на цьому ПК.",
-            ok: "Продовжити",
+            heading: "Введіть цей код на телефоні",
+            body: "Телефон покаже для нього поле. Так телефон зможе відповідати на запити адміністратора на цьому ПК.",
+            retry: "Цей код не збігся. Ось новий.",
+            foot: "Цей екран лише для NectarLink і закриється сам, коли ви закінчите.",
             cancel: "Скасувати",
-            incomplete: "Введіть усі 6 цифр.",
         },
     ),
     (
         "vi",
         Strings {
-            title: "NectarLink",
-            heading: "Nhập mã trên điện thoại",
-            body: "Điện thoại của bạn hiển thị một mã 6 chữ số. Nhập mã vào đây để điện thoại đó có thể trả lời các yêu cầu quản trị viên trên máy tính này.",
-            warning: "Chỉ nhập mã do điện thoại của bạn hiển thị. Không bao giờ nhập mã hiển thị trên máy tính này.",
-            ok: "Tiếp tục",
+            heading: "Nhập mã này trên điện thoại",
+            body: "Điện thoại hiển thị một ô để nhập. Nhờ đó điện thoại có thể trả lời yêu cầu quản trị viên trên máy tính này.",
+            retry: "Mã đó không khớp. Đây là mã mới.",
+            foot: "Màn hình này chỉ dành cho NectarLink và tự đóng khi bạn xong.",
             cancel: "Hủy",
-            incomplete: "Hãy nhập đủ 6 chữ số.",
         },
     ),
     (
         "zh_CN",
         Strings {
-            title: "NectarLink",
-            heading: "输入手机上显示的代码",
-            body: "你的手机显示一个 6 位数代码。在此输入，即可让该手机在这台电脑上回应管理员提示。",
-            warning: "只输入手机显示的代码。切勿输入这台电脑上显示的代码。",
-            ok: "继续",
+            heading: "在手机上输入此代码",
+            body: "你的手机会显示一个输入框。输入后，手机就能回应这台电脑上的管理员提示。",
+            retry: "那个代码不匹配。这是新的代码。",
+            foot: "此屏幕仅供 NectarLink 使用，完成后会自动关闭。",
             cancel: "取消",
-            incomplete: "请输入全部 6 位数字。",
         },
     ),
     (
         "zh_TW",
         Strings {
-            title: "NectarLink",
-            heading: "輸入手機上顯示的代碼",
-            body: "你的手機顯示一組 6 位數代碼。在此輸入，即可讓該手機在這台電腦上回應系統管理員提示。",
-            warning: "只輸入手機顯示的代碼。切勿輸入這台電腦上顯示的代碼。",
-            ok: "繼續",
+            heading: "在手機上輸入此代碼",
+            body: "你的手機會顯示一個輸入框。輸入後，手機就能回應這台電腦上的系統管理員提示。",
+            retry: "那組代碼不符。這是新的代碼。",
+            foot: "此畫面僅供 NectarLink 使用，完成後會自動關閉。",
             cancel: "取消",
-            incomplete: "請輸入全部 6 位數字。",
         },
     ),
 ];
@@ -279,120 +252,293 @@ pub fn strings_for(language: &str) -> &'static Strings {
     STRINGS.iter().find(|(code, _)| *code == language).map_or(&STRINGS[0].1, |(_, s)| s)
 }
 
-const ID_EDIT: i32 = 100;
-const ID_OK: i32 = 1; // IDOK, so Enter presses it
+/// Whether `language` is written right to left.
+pub fn is_rtl(language: &str) -> bool {
+    language == "ar"
+}
+
+/// The code in two groups of three, easier to read and type.
+pub fn grouped(code: &str) -> String {
+    if code.len() == 6 && code.is_ascii() {
+        format!("{} {}", &code[..3], &code[3..])
+    } else {
+        code.to_owned()
+    }
+}
+
 const ID_CANCEL: i32 = 2; // IDCANCEL, so Escape presses it
-const ID_HINT: i32 = 101;
+const TIMER_WATCH: usize = 1;
+/// `WM_APP + 1`: the code or the retry note changed; repaint.
+const MSG_REFRESH: u32 = WM_APP + 1;
 
-/// The open window (its `HWND`), so another thread can close it.
+/// SYSTEM and Administrators only: the user's own programs (BA deny-only in
+/// their token) can't open this desktop at all.
+const DESKTOP_SDDL: &str = "O:BAD:P(A;;GA;;;SY)(A;;GA;;;BA)";
+const GENERIC_ALL: u32 = 0x1000_0000;
+const DESKTOP_SWITCHDESKTOP: u32 = 0x0100;
+const DESKTOP_READOBJECTS: u32 = 0x0001;
+const UOI_NAME: i32 = 2;
+
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn CreateDesktopW(
+        name: PCWSTR,
+        device: PCWSTR,
+        devmode: *const std::ffi::c_void,
+        flags: u32,
+        access: u32,
+        attributes: *const SECURITY_ATTRIBUTES,
+    ) -> isize;
+    fn OpenDesktopW(name: PCWSTR, flags: u32, inherit: i32, access: u32) -> isize;
+    fn OpenInputDesktop(flags: u32, inherit: i32, access: u32) -> isize;
+    fn SwitchDesktop(desktop: isize) -> i32;
+    fn SetThreadDesktop(desktop: isize) -> i32;
+    fn CloseDesktop(desktop: isize) -> i32;
+    fn GetUserObjectInformationW(
+        object: isize,
+        index: i32,
+        info: *mut std::ffi::c_void,
+        length: u32,
+        needed: *mut u32,
+    ) -> i32;
+}
+
+#[derive(Default)]
+struct Shown {
+    code: String,
+    retry: bool,
+}
+
+/// The open screen's window, its desktop's name, what it shows, and where
+/// its events go.
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
-/// Where the window's answer goes.
-static RESULT: Mutex<Option<Sender<CodeResult>>> = Mutex::new(None);
-static TEXTS: Mutex<Option<&'static Strings>> = Mutex::new(None);
+static SHOWN: Mutex<Shown> = Mutex::new(Shown { code: String::new(), retry: false });
+static EVENTS: Mutex<Option<Sender<ScreenEvent>>> = Mutex::new(None);
+static TEXTS: Mutex<Option<(&'static Strings, bool)>> = Mutex::new(None);
+static DESKTOP_NAME: Mutex<String> = Mutex::new(String::new());
 
-fn deliver(result: CodeResult) {
-    if let Some(tx) = RESULT.lock().unwrap_or_else(|e| e.into_inner()).take() {
-        let _ = tx.send(result);
+fn report(event: ScreenEvent) {
+    if let Some(tx) = EVENTS.lock().unwrap_or_else(|e| e.into_inner()).take() {
+        let _ = tx.send(event);
     }
 }
 
-/// Opens the window on a thread of its own. The receiver gets the user's
-/// answer once; [`close`] ends it from elsewhere (the answer is then `Cancelled`).
-pub fn ask() -> Receiver<CodeResult> {
-    let (tx, rx) = mpsc::channel();
-    *RESULT.lock().unwrap_or_else(|e| e.into_inner()) = Some(tx);
-    // SAFETY: plain Win32 query with no arguments.
-    let language = language_for(unsafe { GetUserDefaultUILanguage() });
-    *TEXTS.lock().unwrap_or_else(|e| e.into_inner()) = Some(strings_for(language));
-    let spawned = std::thread::Builder::new().name("sd-code".into()).spawn(|| {
-        run_window();
-        deliver(CodeResult::Cancelled);
-    });
-    if spawned.is_err() {
-        deliver(CodeResult::Cancelled);
-    }
-    rx
+fn texts() -> (&'static Strings, bool) {
+    TEXTS.lock().unwrap_or_else(|e| e.into_inner()).unwrap_or((&STRINGS[0].1, false))
 }
 
-/// Closes the window if it's open.
-pub fn close() {
+/// The code screen while it's up. Dropping it closes the screen.
+pub struct CodeScreen {
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+
+impl CodeScreen {
+    /// Opens the screen on a private desktop of its own and switches to it,
+    /// showing `code`. Events (Cancel, an interruption) arrive on the receiver.
+    pub fn open(code: &str) -> (Self, Receiver<ScreenEvent>) {
+        let (tx, rx) = mpsc::channel();
+        *EVENTS.lock().unwrap_or_else(|e| e.into_inner()) = Some(tx);
+        {
+            let mut shown = SHOWN.lock().unwrap_or_else(|e| e.into_inner());
+            shown.code = grouped(code);
+            shown.retry = false;
+        }
+        // SAFETY: plain Win32 query with no arguments.
+        let language = language_for(unsafe { GetUserDefaultUILanguage() });
+        *TEXTS.lock().unwrap_or_else(|e| e.into_inner()) = Some((strings_for(language), is_rtl(language)));
+        let thread = std::thread::Builder::new()
+            .name("sd-code-screen".into())
+            .spawn(|| {
+                if !run_screen() {
+                    report(ScreenEvent::Interrupted);
+                }
+            })
+            .ok();
+        if thread.is_none() {
+            report(ScreenEvent::Interrupted);
+        }
+        (Self { thread }, rx)
+    }
+
+    /// Shows a fresh code after one that didn't match.
+    pub fn show_new_code(&self, code: &str) {
+        {
+            let mut shown = SHOWN.lock().unwrap_or_else(|e| e.into_inner());
+            let mut old = std::mem::take(&mut shown.code).into_bytes();
+            old.fill(0);
+            shown.code = grouped(code);
+            shown.retry = true;
+        }
+        post(MSG_REFRESH);
+    }
+}
+
+impl Drop for CodeScreen {
+    fn drop(&mut self) {
+        post(WM_CLOSE);
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+        let mut shown = SHOWN.lock().unwrap_or_else(|e| e.into_inner());
+        let mut old = std::mem::take(&mut shown.code).into_bytes();
+        old.fill(0);
+        EVENTS.lock().unwrap_or_else(|e| e.into_inner()).take();
+    }
+}
+
+fn post(msg: u32) {
     let hwnd = WINDOW.load(Ordering::Acquire);
     if hwnd != 0 {
         // SAFETY: posting to a window this process made; a stale handle just fails.
-        let _ = unsafe { PostMessageW(Some(HWND(hwnd as *mut _)), WM_CLOSE, WPARAM(0), LPARAM(0)) };
+        let _ = unsafe { PostMessageW(Some(HWND(hwnd as *mut _)), msg, WPARAM(0), LPARAM(0)) };
     }
 }
 
-fn texts() -> &'static Strings {
-    TEXTS.lock().unwrap_or_else(|e| e.into_inner()).unwrap_or(&STRINGS[0].1)
+fn desktop_name(hdesk: isize) -> Option<String> {
+    let mut name = [0u16; 128];
+    let mut needed = 0u32;
+    // SAFETY: a desktop handle and a stack buffer of the size passed.
+    let ok = unsafe {
+        GetUserObjectInformationW(
+            hdesk,
+            UOI_NAME,
+            name.as_mut_ptr().cast(),
+            std::mem::size_of_val(&name) as u32,
+            &mut needed,
+        ) != 0
+    };
+    ok.then(|| {
+        let len = name.iter().position(|&c| c == 0).unwrap_or(name.len());
+        String::from_utf16_lossy(&name[..len])
+    })
 }
 
-fn child(parent: HWND, class: PCWSTR, text: &str, style: u32, id: i32, font: HFONT) -> HWND {
-    let text = HSTRING::from(text);
-    // SAFETY: a child of our own window; strings outlive the call.
-    let hwnd = unsafe {
-        CreateWindowExW(
-            WINDOW_EX_STYLE(0),
-            class,
-            &text,
-            WINDOW_STYLE(WS_CHILD.0 | WS_VISIBLE.0 | style),
-            0,
-            0,
-            0,
-            0,
-            Some(parent),
-            Some(HMENU(id as isize as *mut _)),
-            None,
-            None,
-        )
+/// The name of the desktop that has the screen and keyboard right now.
+fn input_desktop_name() -> Option<String> {
+    // SAFETY: a read-only desktop query, closed straight away.
+    unsafe {
+        let h = OpenInputDesktop(0, 0, DESKTOP_READOBJECTS);
+        if h == 0 {
+            return None;
+        }
+        let name = desktop_name(h);
+        CloseDesktop(h);
+        name
     }
-    .unwrap_or_default();
-    // SAFETY: WM_SETFONT with a font that lives as long as the window.
-    unsafe { SendMessageW(hwnd, WM_SETFONT, Some(WPARAM(font.0 as usize)), Some(LPARAM(1))) };
-    hwnd
+}
+
+/// Owns the private desktop and, on the way out (also on a panic), switches
+/// back to the user's own desktop if the private one still has the screen.
+struct PrivateDesktop {
+    desktop: isize,
+    default: isize,
+    name: String,
+}
+
+impl PrivateDesktop {
+    fn create() -> Option<Self> {
+        let mut rnd = [0u8; 8];
+        if !super::secure_random(&mut rnd) {
+            return None;
+        }
+        let name = format!("NectarLinkCode{}", rnd.iter().map(|b| format!("{b:02x}")).collect::<String>());
+        let descriptor = super::secure_desktop_service::Descriptor::from_sddl(DESKTOP_SDDL).ok()?;
+        let attrs = descriptor.attributes();
+        let wide = HSTRING::from(name.as_str());
+        // SAFETY: a new desktop with an explicit SYSTEM/Administrators-only DACL.
+        let desktop = unsafe {
+            CreateDesktopW(PCWSTR(wide.as_ptr()), PCWSTR::null(), std::ptr::null(), 0, GENERIC_ALL, &attrs)
+        };
+        if desktop == 0 {
+            return None;
+        }
+        // SAFETY: the user's own desktop, opened only to switch back to it.
+        let default = unsafe { OpenDesktopW(w!("Default"), 0, 0, DESKTOP_SWITCHDESKTOP) };
+        if default == 0 {
+            // SAFETY: the desktop made above.
+            unsafe { CloseDesktop(desktop) };
+            return None;
+        }
+        Some(Self { desktop, default, name })
+    }
+}
+
+impl Drop for PrivateDesktop {
+    fn drop(&mut self) {
+        // Only take the screen back from our own desktop; if something else
+        // (Ctrl+Alt+Del, a UAC prompt) has it, leave it there.
+        if input_desktop_name().is_some_and(|n| n.eq_ignore_ascii_case(&self.name)) {
+            // SAFETY: the user's own desktop handle opened in `create`.
+            unsafe { SwitchDesktop(self.default) };
+        }
+        // SAFETY: handles opened in `create`, closed once.
+        unsafe {
+            CloseDesktop(self.default);
+            CloseDesktop(self.desktop);
+        }
+    }
 }
 
 fn scaled(value: i32, dpi: u32) -> i32 {
     value * dpi as i32 / 96
 }
 
-fn run_window() {
-    // SAFETY: setting this process's DPI awareness before it has windows.
+/// `RGB(r, g, b)` as Windows wants it.
+const fn rgb(r: u8, g: u8, b: u8) -> COLORREF {
+    COLORREF(r as u32 | (g as u32) << 8 | (b as u32) << 16)
+}
+
+struct Fonts {
+    heading: HFONT,
+    body: HFONT,
+    code: HFONT,
+}
+
+static FONTS: Mutex<Option<(isize, isize, isize)>> = Mutex::new(None);
+
+/// Runs the screen until it closes. `false` if it couldn't be shown.
+fn run_screen() -> bool {
+    let Some(private) = PrivateDesktop::create() else { return false };
+    *DESKTOP_NAME.lock().unwrap_or_else(|e| e.into_inner()) = private.name.clone();
+    // SAFETY: this thread has no windows or hooks yet, so it can move to the new desktop.
+    if unsafe { SetThreadDesktop(private.desktop) } == 0 {
+        return false;
+    }
+    // SAFETY: before this process makes windows.
     let _ = unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
-    let t = texts();
+    let (t, rtl) = texts();
     // SAFETY: class registration and window creation with static strings; the
     // window procedure only touches this module's statics.
     unsafe {
-        let Ok(instance) = GetModuleHandleW(None) else { return };
-        let class = w!("NectarLinkSecureDesktopCode");
+        let Ok(instance) = GetModuleHandleW(None) else { return false };
+        let class = w!("NectarLinkSecureDesktopCodeScreen");
         let wc = WNDCLASSW {
             lpfnWndProc: Some(window_proc),
             hInstance: instance.into(),
             lpszClassName: class,
             hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(),
-            hbrBackground: HBRUSH(GetStockObject(WHITE_BRUSH).0),
             ..Default::default()
         };
         RegisterClassW(&wc);
-        let title = HSTRING::from(t.title);
+        let (sw, sh) = (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
+        let ex = if rtl { WS_EX_TOPMOST | WS_EX_LAYOUTRTL } else { WS_EX_TOPMOST };
         let Ok(hwnd) = CreateWindowExW(
-            WS_EX_DLGMODALFRAME | WS_EX_TOPMOST,
+            ex,
             class,
-            &title,
-            WINDOW_STYLE(WS_CAPTION.0 | WS_SYSMENU.0),
+            w!("NectarLink"),
+            WINDOW_STYLE(WS_POPUP.0),
             0,
             0,
-            100,
-            100,
+            sw,
+            sh,
             None,
             None,
             Some(instance.into()),
             None,
         ) else {
-            return;
+            return false;
         };
         WINDOW.store(hwnd.0 as isize, Ordering::Release);
-
         let dpi = GetDpiForWindow(hwnd).max(96);
         let mut metrics = NONCLIENTMETRICSW {
             cbSize: std::mem::size_of::<NONCLIENTMETRICSW>() as u32,
@@ -404,76 +550,52 @@ fn run_window() {
             Some(std::ptr::from_mut(&mut metrics).cast()),
             SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
         );
-        let mut body_font = metrics.lfMessageFont;
-        body_font.lfHeight = -scaled(15, dpi);
-        let mut heading_font = body_font;
-        heading_font.lfHeight = -scaled(20, dpi);
-        heading_font.lfWeight = 600;
-        let mut code_font = body_font;
-        code_font.lfHeight = -scaled(28, dpi);
-        let body = CreateFontIndirectW(&body_font);
-        let heading = CreateFontIndirectW(&heading_font);
-        let code = CreateFontIndirectW(&code_font);
-
-        let pad = scaled(24, dpi);
-        let width = scaled(440, dpi);
-        let inner = width - 2 * pad;
-        let static_class = w!("STATIC");
-        let mut y = pad;
-        let place = |h: HWND, x: i32, y: i32, w: i32, height: i32| {
-            let _ = SetWindowPos(h, None, x, y, w, height, Default::default());
+        let mut body = metrics.lfMessageFont;
+        body.lfHeight = -scaled(16, dpi);
+        let mut heading = body;
+        heading.lfHeight = -scaled(26, dpi);
+        heading.lfWeight = 600;
+        let mut code = body;
+        code.lfHeight = -scaled(72, dpi);
+        code.lfWeight = 600;
+        let fonts = Fonts {
+            heading: CreateFontIndirectW(&heading),
+            body: CreateFontIndirectW(&body),
+            code: CreateFontIndirectW(&code),
         };
-        let heading_h = child(hwnd, static_class, t.heading, 0, -1, heading);
-        place(heading_h, pad, y, inner, scaled(30, dpi));
-        y += scaled(38, dpi);
-        let body_h = child(hwnd, static_class, t.body, 0, -1, body);
-        place(body_h, pad, y, inner, scaled(44, dpi));
-        y += scaled(56, dpi);
-        let edit = child(
-            hwnd,
-            w!("EDIT"),
-            "",
-            (WS_TABSTOP.0 as i32 | ES_NUMBER | ES_CENTER) as u32 | 0x0080_0000,
-            ID_EDIT,
-            code,
-        );
-        SendMessageW(edit, EM_LIMITTEXT, Some(WPARAM(6)), None);
-        place(edit, pad + inner / 4, y, inner / 2, scaled(44, dpi));
-        y += scaled(52, dpi);
-        let hint = child(hwnd, static_class, "", 0x1 /* SS_CENTER */, ID_HINT, body);
-        place(hint, pad, y, inner, scaled(20, dpi));
-        y += scaled(28, dpi);
-        let warning_h = child(hwnd, static_class, t.warning, 0, -1, body);
-        place(warning_h, pad, y, inner, scaled(44, dpi));
-        y += scaled(60, dpi);
-        let button_w = scaled(110, dpi);
-        let button_h = scaled(32, dpi);
-        let cancel =
-            child(hwnd, w!("BUTTON"), t.cancel, WS_TABSTOP.0 | BS_PUSHBUTTON as u32, ID_CANCEL, body);
-        place(cancel, width - pad - button_w, y, button_w, button_h);
-        let ok = child(hwnd, w!("BUTTON"), t.ok, WS_TABSTOP.0 | BS_DEFPUSHBUTTON as u32, ID_OK, body);
-        place(ok, width - pad - 2 * button_w - scaled(8, dpi), y, button_w, button_h);
-        y += button_h + pad;
+        *FONTS.lock().unwrap_or_else(|e| e.into_inner()) =
+            Some((fonts.heading.0 as isize, fonts.body.0 as isize, fonts.code.0 as isize));
 
-        // Outer size for that client area, centred on the main screen.
-        let mut frame = RECT { left: 0, top: 0, right: width, bottom: y };
-        let _ = windows::Win32::UI::WindowsAndMessaging::AdjustWindowRectEx(
-            &mut frame,
-            WINDOW_STYLE(WS_CAPTION.0 | WS_SYSMENU.0),
-            false,
-            WS_EX_DLGMODALFRAME | WS_EX_TOPMOST,
-        );
-        let (fw, fh) = (frame.right - frame.left, frame.bottom - frame.top);
-        let (sw, sh) = (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
-        let _ =
-            SetWindowPos(hwnd, Some(HWND_TOPMOST), (sw - fw) / 2, (sh - fh) / 2, fw, fh, Default::default());
-        // The first ShowWindow takes the hidden state ShellExecute started us
-        // with; the second one shows the window.
+        let (bw, bh) = (scaled(120, dpi), scaled(36, dpi));
+        let cancel_text = HSTRING::from(t.cancel);
+        let cancel = CreateWindowExW(
+            WINDOW_EX_STYLE(0),
+            w!("BUTTON"),
+            &cancel_text,
+            WINDOW_STYLE(WS_CHILD.0 | WS_VISIBLE.0 | WS_TABSTOP.0 | BS_PUSHBUTTON as u32),
+            (sw - bw) / 2,
+            sh / 2 + scaled(190, dpi),
+            bw,
+            bh,
+            Some(hwnd),
+            Some(HMENU(ID_CANCEL as isize as *mut _)),
+            None,
+            None,
+        )
+        .unwrap_or_default();
+        SendMessageW(cancel, WM_SETFONT, Some(WPARAM(fonts.body.0 as usize)), Some(LPARAM(1)));
+
+        // Switch only once everything is in place, so the user never sees a blank desktop.
+        if SwitchDesktop(private.desktop) == 0 {
+            let _ = DestroyWindow(hwnd);
+            WINDOW.store(0, Ordering::Release);
+            return false;
+        }
         let _ = ShowWindow(hwnd, SW_SHOW);
         let _ = ShowWindow(hwnd, SW_SHOW);
-        let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+        let _ = SetWindowPos(hwnd, None, 0, 0, sw, sh, Default::default());
         let _ = SetForegroundWindow(hwnd);
-        let _ = SetFocus(Some(edit));
+        SetTimer(Some(hwnd), TIMER_WATCH, 100, None);
 
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {
@@ -484,49 +606,114 @@ fn run_window() {
             DispatchMessageW(&msg);
         }
         WINDOW.store(0, Ordering::Release);
-        for font in [body, heading, code] {
+        FONTS.lock().unwrap_or_else(|e| e.into_inner()).take();
+        for font in [fonts.heading, fonts.body, fonts.code] {
             let _ = DeleteObject(HGDIOBJ(font.0));
         }
+    }
+    drop(private);
+    true
+}
+
+/// Draws one block of text centred in `area`, moving its top down past it.
+fn draw_block(
+    hdc: windows::Win32::Graphics::Gdi::HDC,
+    font: isize,
+    color: COLORREF,
+    text: &str,
+    area: &mut RECT,
+    gap: i32,
+    rtl: bool,
+) {
+    let mut wide: Vec<u16> = text.encode_utf16().collect();
+    let mut flags = DT_CENTER | DT_WORDBREAK | DT_NOPREFIX;
+    if rtl {
+        flags |= DT_RTLREADING;
+    }
+    // SAFETY: a paint DC, a live font, and a buffer DrawText may not grow (no DT_MODIFYSTRING).
+    unsafe {
+        SelectObject(hdc, HGDIOBJ(font as *mut _));
+        SetTextColor(hdc, color);
+        let mut measure = *area;
+        DrawTextW(hdc, &mut wide, &mut measure, flags | windows::Win32::Graphics::Gdi::DT_CALCRECT);
+        let height = measure.bottom - measure.top;
+        let mut target = RECT { bottom: area.top + height, ..*area };
+        DrawTextW(hdc, &mut wide, &mut target, flags);
+        area.top += height + gap;
+    }
+}
+
+fn paint(hwnd: HWND) {
+    let (t, rtl) = texts();
+    let Some((heading, body, code)) = *FONTS.lock().unwrap_or_else(|e| e.into_inner()) else { return };
+    let (shown_code, retry) = {
+        let shown = SHOWN.lock().unwrap_or_else(|e| e.into_inner());
+        (shown.code.clone(), shown.retry)
+    };
+    // SAFETY: standard WM_PAINT handling on our own window.
+    unsafe {
+        let mut ps = PAINTSTRUCT::default();
+        let hdc = BeginPaint(hwnd, &mut ps);
+        let mut client = RECT::default();
+        let _ = GetClientRect(hwnd, &mut client);
+        // Calm paper background and ink text; nothing green.
+        let brush = CreateSolidBrush(rgb(0xF5, 0xF2, 0xEB));
+        FillRect(hdc, &client, brush);
+        let _ = DeleteObject(HGDIOBJ(brush.0));
+        SetBkMode(hdc, TRANSPARENT);
+        let dpi = GetDpiForWindow(hwnd).max(96);
+        let width = scaled(560, dpi).min(client.right - client.left);
+        let left = (client.right - client.left - width) / 2;
+        let mut area = RECT {
+            left,
+            right: left + width,
+            top: client.bottom / 2 - scaled(170, dpi),
+            bottom: client.bottom,
+        };
+        let ink = rgb(0x1C, 0x1B, 0x1F);
+        let muted = rgb(0x5A, 0x57, 0x5E);
+        draw_block(hdc, heading, ink, t.heading, &mut area, scaled(28, dpi), rtl);
+        draw_block(hdc, code, ink, &shown_code, &mut area, scaled(24, dpi), false);
+        if retry {
+            draw_block(hdc, body, ink, t.retry, &mut area, scaled(12, dpi), rtl);
+        }
+        draw_block(hdc, body, muted, t.body, &mut area, scaled(12, dpi), rtl);
+        draw_block(hdc, body, muted, t.foot, &mut area, 0, rtl);
+        let _ = EndPaint(hwnd, &ps);
     }
 }
 
 unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     match msg {
-        WM_COMMAND => {
-            let id = (wparam.0 & 0xFFFF) as i32;
-            if id == ID_OK {
-                let mut buf = [0u16; 16];
-                // SAFETY: our own edit control; `buf` holds its whole text (limited to 6).
-                let len = unsafe {
-                    let edit = windows::Win32::UI::WindowsAndMessaging::GetDlgItem(Some(hwnd), ID_EDIT)
-                        .unwrap_or_default();
-                    GetWindowTextW(edit, &mut buf)
-                };
-                let typed = String::from_utf16_lossy(&buf[..len.max(0) as usize]);
-                if let Some(code) = nectarlink_core::secure_desktop::normalize_code(&typed) {
-                    deliver(CodeResult::Code(code));
-                    // SAFETY: our own window, from its own thread.
-                    let _ = unsafe { DestroyWindow(hwnd) };
-                } else {
-                    // SAFETY: our own static control and a plain beep.
-                    unsafe {
-                        let hint = windows::Win32::UI::WindowsAndMessaging::GetDlgItem(Some(hwnd), ID_HINT)
-                            .unwrap_or_default();
-                        let _ = SetWindowTextW(hint, &HSTRING::from(texts().incomplete));
-                        let _ = MessageBeep(MB_ICONWARNING);
-                    }
-                }
-                return LRESULT(0);
-            }
-            if id == ID_CANCEL {
-                deliver(CodeResult::Cancelled);
+        WM_PAINT => {
+            paint(hwnd);
+            return LRESULT(0);
+        }
+        MSG_REFRESH => {
+            // SAFETY: our own window.
+            let _ = unsafe { InvalidateRect(Some(hwnd), None, true) };
+            return LRESULT(0);
+        }
+        WM_TIMER if wparam.0 == TIMER_WATCH => {
+            // Anything else has the screen now: the code may be seen elsewhere.
+            let ours = DESKTOP_NAME.lock().unwrap_or_else(|e| e.into_inner()).clone();
+            if !input_desktop_name().is_some_and(|n| n.eq_ignore_ascii_case(&ours)) {
+                report(ScreenEvent::Interrupted);
                 // SAFETY: our own window, from its own thread.
-                let _ = unsafe { DestroyWindow(hwnd) };
-                return LRESULT(0);
+                unsafe {
+                    let _ = KillTimer(Some(hwnd), TIMER_WATCH);
+                    let _ = DestroyWindow(hwnd);
+                }
             }
+            return LRESULT(0);
+        }
+        WM_COMMAND if (wparam.0 & 0xFFFF) as i32 == ID_CANCEL => {
+            report(ScreenEvent::Cancelled);
+            // SAFETY: our own window, from its own thread.
+            let _ = unsafe { DestroyWindow(hwnd) };
+            return LRESULT(0);
         }
         WM_CLOSE => {
-            deliver(CodeResult::Cancelled);
             // SAFETY: our own window, from its own thread.
             let _ = unsafe { DestroyWindow(hwnd) };
             return LRESULT(0);
@@ -553,9 +740,9 @@ mod tests {
         ];
         assert_eq!(STRINGS.len(), offered.len());
         for code in offered {
-            let s = strings_for(code);
             assert!(STRINGS.iter().any(|(c, _)| *c == code), "{code} missing");
-            for text in [s.title, s.heading, s.body, s.warning, s.ok, s.cancel, s.incomplete] {
+            let s = strings_for(code);
+            for text in [s.heading, s.body, s.retry, s.foot, s.cancel] {
                 assert!(!text.trim().is_empty(), "{code} has an empty text");
                 assert!(!text.contains('\u{2014}') && !text.contains('\u{2013}'), "{code} has a dash");
             }
@@ -574,6 +761,13 @@ mod tests {
         assert_eq!(language_for(0x0C04), "zh_TW");
         assert_eq!(language_for(0x0401), "ar");
         assert_eq!(language_for(0x0421), "id");
-        assert_eq!(strings_for("xx").ok, "Continue");
+        assert_eq!(strings_for("xx").cancel, "Cancel");
+        assert!(is_rtl("ar") && !is_rtl("de"));
+    }
+
+    #[test]
+    fn the_code_reads_in_two_groups() {
+        assert_eq!(grouped("482913"), "482 913");
+        assert_eq!(grouped("12345"), "12345");
     }
 }

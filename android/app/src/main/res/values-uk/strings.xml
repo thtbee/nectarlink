@@ -516,8 +516,11 @@
     <string name="pc_secure_desktop_allow">Дозволити керування</string>
     <string name="pc_secure_desktop_stop">Зупинити</string>
     <string name="pc_secure_desktop_enroll_title">Відповідати на запити адміністратора на %1$s</string>
-    <string name="pc_secure_desktop_enroll_body">Введіть цей код у вікні NectarLink на %1$s.</string>
-    <string name="pc_secure_desktop_enroll_warning">Вводьте його лише у вікні, яке відкрилося після того, як Windows попросила дозвіл. Ніколи не вводьте його деінде.</string>
+    <string name="pc_secure_desktop_enroll_ask_body">Введіть код, який показує %1$s.</string>
+    <string name="pc_secure_desktop_enroll_retry">Цей код не збігся. Введіть новий, який показує %1$s.</string>
+    <string name="pc_secure_desktop_enroll_field">Код</string>
+    <string name="pc_secure_desktop_enroll_hint">Продовжуйте, лише якщо ви щойно ввімкнули це на %1$s.</string>
+    <string name="pc_secure_desktop_enroll_replaces">Цей телефон уже відповідає на запити адміністратора на ПК з такою назвою. Якщо продовжити, це буде замінено. Продовжуйте, лише якщо ви щойно ввімкнули це на %1$s.</string>
     <string name="pc_secure_desktop_enroll_done">Тепер цей телефон може відповідати на запити адміністратора на %1$s.</string>
     <string name="pc_secure_desktop_enroll_mismatch">Код не збігся, тому нічого не змінилося. Спробуйте ще раз на %1$s.</string>
     <string name="pc_secure_desktop_enroll_failed">Нічого не змінилося. Спробуйте ще раз на %1$s.</string>

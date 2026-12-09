@@ -500,8 +500,11 @@
 <string name="pc_secure_desktop_allow">Cho phép điều khiển</string>
 <string name="pc_secure_desktop_stop">Dừng</string>
 <string name="pc_secure_desktop_enroll_title">Trả lời yêu cầu quản trị viên trên %1$s</string>
-<string name="pc_secure_desktop_enroll_body">Nhập mã này vào cửa sổ NectarLink trên %1$s.</string>
-<string name="pc_secure_desktop_enroll_warning">Chỉ nhập vào cửa sổ đã mở sau khi Windows xin quyền. Không bao giờ nhập ở bất kỳ nơi nào khác.</string>
+<string name="pc_secure_desktop_enroll_ask_body">Nhập mã hiển thị trên %1$s.</string>
+<string name="pc_secure_desktop_enroll_retry">Mã đó không khớp. Hãy nhập mã mới mà %1$s hiển thị.</string>
+<string name="pc_secure_desktop_enroll_field">Mã</string>
+<string name="pc_secure_desktop_enroll_hint">Chỉ tiếp tục nếu bạn vừa bật tính năng này trên %1$s.</string>
+<string name="pc_secure_desktop_enroll_replaces">Điện thoại này đã trả lời yêu cầu quản trị viên trên một máy tính cùng tên. Tiếp tục sẽ thay thế điều đó. Chỉ tiếp tục nếu bạn vừa bật tính năng này trên %1$s.</string>
 <string name="pc_secure_desktop_enroll_done">Giờ điện thoại này có thể trả lời yêu cầu quản trị viên trên %1$s.</string>
 <string name="pc_secure_desktop_enroll_mismatch">Mã không khớp nên không có gì thay đổi. Hãy thử lại từ %1$s.</string>
 <string name="pc_secure_desktop_enroll_failed">Không có gì thay đổi. Hãy thử lại từ %1$s.</string>

@@ -27,13 +27,13 @@ class SecureDesktopControlTest {
     }
 
     @Test
-    fun aTapIsOneClickAtWhereTheFingerWentDown() {
+    fun aTapIsOneRecordAtWhereTheFingerWentDown() {
         val touch = SecureDesktopTouchMapper()
         assertEquals(emptyList<SecureDesktopInputEvent>(), touch.map(TouchPhase.DOWN, 0.25f, 0.75f))
         // A wobble smaller than the slop is still a tap.
         assertEquals(emptyList<SecureDesktopInputEvent>(), touch.map(TouchPhase.MOVE, 0.252f, 0.751f))
         assertEquals(
-            listOf(SecureDesktopInputEvent.MoveAbs(0.25f, 0.75f), SecureDesktopInputEvent.Button("left", "click")),
+            listOf(SecureDesktopInputEvent.Tap(0.25f, 0.75f, "left")),
             touch.map(TouchPhase.UP, 0.253f, 0.752f),
         )
     }
@@ -63,7 +63,7 @@ class SecureDesktopControlTest {
     fun screenViewInputDropsTextAndKeepsScroll() {
         val touch = SecureDesktopTouchMapper()
         assertEquals(
-            listOf(SecureDesktopInputEvent.MoveAbs(0.4f, 0.6f), SecureDesktopInputEvent.Scroll(0f, -2f)),
+            listOf(SecureDesktopInputEvent.ScrollAt(0.4f, 0.6f, 0f, -2f)),
             SecureDesktopInputMapper.mapMirrorInput(MirrorInputEvent.Scroll(0.4f, 0.6f, 0f, -2f), touch),
         )
         assertTrue(SecureDesktopInputMapper.mapMirrorInput(MirrorInputEvent.Text("hunter2"), touch).isEmpty())
@@ -72,11 +72,5 @@ class SecureDesktopControlTest {
             listOf(SecureDesktopInputEvent.Key("enter")),
             SecureDesktopInputMapper.mapMirrorInput(MirrorInputEvent.Key("enter"), touch),
         )
-    }
-
-    @Test
-    fun theCodeReadsInTwoGroups() {
-        assertEquals("482 913", SecureDesktopInputMapper.formatCode("482913"))
-        assertEquals("12345", SecureDesktopInputMapper.formatCode("12345"))
     }
 }

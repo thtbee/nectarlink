@@ -513,8 +513,11 @@
     <string name="pc_secure_desktop_allow">Permitir control</string>
     <string name="pc_secure_desktop_stop">Detener</string>
     <string name="pc_secure_desktop_enroll_title">Responder solicitudes de administrador en %1$s</string>
-    <string name="pc_secure_desktop_enroll_body">Escribe este código en la ventana de NectarLink en %1$s.</string>
-    <string name="pc_secure_desktop_enroll_warning">Escríbelo solo en la ventana que se abrió después de que Windows pidiera permiso. Nunca lo escribas en ningún otro sitio.</string>
+    <string name="pc_secure_desktop_enroll_ask_body">Escribe el código que muestra %1$s.</string>
+    <string name="pc_secure_desktop_enroll_retry">Ese código no coincidía. Escribe el nuevo que muestra %1$s.</string>
+    <string name="pc_secure_desktop_enroll_field">Código</string>
+    <string name="pc_secure_desktop_enroll_hint">Continúa solo si acabas de activarlo en %1$s.</string>
+    <string name="pc_secure_desktop_enroll_replaces">Este teléfono ya responde a solicitudes de administrador en un PC con este nombre. Si continúas, se reemplaza. Continúa solo si acabas de activarlo en %1$s.</string>
     <string name="pc_secure_desktop_enroll_done">Este teléfono ya puede responder solicitudes de administrador en %1$s.</string>
     <string name="pc_secure_desktop_enroll_mismatch">El código no coincidía, así que no cambió nada. Vuelve a intentarlo desde %1$s.</string>
     <string name="pc_secure_desktop_enroll_failed">No cambió nada. Vuelve a intentarlo desde %1$s.</string>

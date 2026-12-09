@@ -505,8 +505,11 @@
     <string name="pc_secure_desktop_allow">제어 허용</string>
     <string name="pc_secure_desktop_stop">중지</string>
     <string name="pc_secure_desktop_enroll_title">%1$s의 관리자 확인에 응답</string>
-    <string name="pc_secure_desktop_enroll_body">%1$s의 NectarLink 창에 이 코드를 입력하세요.</string>
-    <string name="pc_secure_desktop_enroll_warning">Windows가 권한을 요청한 뒤 열린 창에만 입력하세요. 다른 곳에는 절대 입력하지 마세요.</string>
+    <string name="pc_secure_desktop_enroll_ask_body">%1$s에 표시된 코드를 입력하세요.</string>
+    <string name="pc_secure_desktop_enroll_retry">코드가 일치하지 않았습니다. %1$s에 표시된 새 코드를 입력하세요.</string>
+    <string name="pc_secure_desktop_enroll_field">코드</string>
+    <string name="pc_secure_desktop_enroll_hint">%1$s에서 방금 이 기능을 켠 경우에만 계속하세요.</string>
+    <string name="pc_secure_desktop_enroll_replaces">이 휴대폰은 이미 이 이름의 PC에서 관리자 확인에 응답하고 있습니다. 계속하면 그 설정이 바뀝니다. %1$s에서 방금 이 기능을 켠 경우에만 계속하세요.</string>
     <string name="pc_secure_desktop_enroll_done">이제 이 휴대폰으로 %1$s의 관리자 확인에 응답할 수 있습니다.</string>
     <string name="pc_secure_desktop_enroll_mismatch">코드가 일치하지 않아 아무것도 바뀌지 않았습니다. %1$s에서 다시 시도하세요.</string>
     <string name="pc_secure_desktop_enroll_failed">아무것도 바뀌지 않았습니다. %1$s에서 다시 시도하세요.</string>

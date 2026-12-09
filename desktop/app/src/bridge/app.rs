@@ -507,6 +507,16 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setSecureDesktopEnabled"]
         fn set_secure_desktop_enabled(self: Pin<&mut AppController>, device: &QString, on: bool);
+        /// How many phones that aren't paired any more can still answer
+        /// Windows admin prompts for the signed-in account. Windows only.
+        #[qinvokable]
+        #[cxx_name = "secureDesktopOrphans"]
+        fn secure_desktop_orphans(self: &AppController) -> i32;
+        /// Removes those phones' access (one Windows prompt). Emits
+        /// `secureDesktopResult` with the device "orphans".
+        #[qinvokable]
+        #[cxx_name = "removeSecureDesktopOrphans"]
+        fn remove_secure_desktop_orphans(self: Pin<&mut AppController>);
         /// Why `device` can't unlock this PC, for the line Settings shows in
         /// place of the Unlock row: "" when it can, "phone" when the phone
         /// offers no key behind a strong biometric, "linux_setup" when this
@@ -2167,6 +2177,43 @@ fn ring_device(device: DeviceId, on: bool) {
     });
 }
 
+/// Phones enrolled for admin prompts here that aren't paired any more.
+#[cfg(windows)]
+fn secure_desktop_orphan_ids() -> Vec<nectarlink_core::DeviceId> {
+    let paired: Vec<nectarlink_core::DeviceId> = core_host::node()
+        .and_then(|node| node.paired_devices().ok())
+        .map(|devices| devices.into_iter().map(|d| d.id).collect())
+        .unwrap_or_default();
+    crate::platform::secure_desktop_service::allowed_devices()
+        .into_iter()
+        .filter(|id| !paired.contains(id))
+        .collect()
+}
+
+/// What Settings shows for a turn of the admin-prompt switch.
+#[cfg(windows)]
+fn secure_desktop_outcome(
+    outcome: Result<(), crate::platform::secure_desktop_service::ToggleError>,
+) -> &'static str {
+    use crate::platform::secure_desktop_service::ToggleError;
+    match outcome {
+        Ok(()) => {
+            core_host::refresh_capabilities();
+            "ok"
+        }
+        Err(ToggleError::NotProtectedFolder) => "needs_protected_folder",
+        Err(ToggleError::Declined) => "declined",
+        Err(ToggleError::NeedsAdminAccount) => "needs_admin_account",
+        Err(ToggleError::CodeMismatch) => "code_mismatch",
+        Err(ToggleError::PhoneUnavailable) => "phone_unavailable",
+        Err(ToggleError::Interrupted) => "interrupted",
+        Err(ToggleError::Failed(msg)) => {
+            tracing::warn!(error = %msg, "secure-desktop toggle failed");
+            "failed"
+        }
+    }
+}
+
 impl qobject::AppController {
     pub fn quit_app(self: Pin<&mut Self>) {
         self.quit_asked();
@@ -2968,27 +3015,13 @@ impl qobject::AppController {
             let device = device.clone();
             let rt = core_host::host().runtime.handle().clone();
             std::thread::spawn(move || {
-                use crate::platform::secure_desktop_service::{self, ToggleError};
+                use crate::platform::secure_desktop_service;
                 let outcome = if on {
                     secure_desktop_service::enroll_device(id, node, rt)
                 } else {
-                    secure_desktop_service::disable_device(id)
+                    secure_desktop_service::disable_devices(&[id])
                 };
-                let result = match outcome {
-                    Ok(()) => {
-                        core_host::refresh_capabilities();
-                        "ok"
-                    }
-                    Err(ToggleError::NotProtectedFolder) => "needs_protected_folder",
-                    Err(ToggleError::Declined) => "declined",
-                    Err(ToggleError::NeedsAdminAccount) => "needs_admin_account",
-                    Err(ToggleError::CodeMismatch) => "code_mismatch",
-                    Err(ToggleError::PhoneUnavailable) => "phone_unavailable",
-                    Err(ToggleError::Failed(msg)) => {
-                        tracing::warn!(error = %msg, "secure-desktop toggle failed");
-                        "failed"
-                    }
-                };
+                let result = secure_desktop_outcome(outcome);
                 let _ = qt.queue(move |mut object| {
                     let revision = object.toggles_revision.wrapping_add(1);
                     object.as_mut().set_toggles_revision(revision);
@@ -2999,6 +3032,37 @@ impl qobject::AppController {
         }
         let _ = on;
         self.secure_desktop_result(device.clone(), QString::from("failed"));
+    }
+
+    pub fn secure_desktop_orphans(&self) -> i32 {
+        #[cfg(windows)]
+        {
+            i32::try_from(secure_desktop_orphan_ids().len()).unwrap_or(i32::MAX)
+        }
+        #[cfg(not(windows))]
+        {
+            0
+        }
+    }
+
+    pub fn remove_secure_desktop_orphans(self: Pin<&mut Self>) {
+        #[cfg(windows)]
+        {
+            let qt = self.qt_thread();
+            std::thread::spawn(move || {
+                let orphans = secure_desktop_orphan_ids();
+                let result = secure_desktop_outcome(
+                    crate::platform::secure_desktop_service::disable_devices(&orphans),
+                );
+                let _ = qt.queue(move |mut object| {
+                    let revision = object.toggles_revision.wrapping_add(1);
+                    object.as_mut().set_toggles_revision(revision);
+                    object.secure_desktop_result(QString::from("orphans"), QString::from(result));
+                });
+            });
+        }
+        #[cfg(not(windows))]
+        let _ = self;
     }
 
     pub fn unlock_unavailable(&self, device: &QString) -> QString {

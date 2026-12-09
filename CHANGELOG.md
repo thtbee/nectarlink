@@ -10,9 +10,9 @@ change things that need a step from you, and its notes say so.
 
 - **Answer Windows admin prompts from your phone.** A new switch in **Settings › Control** on
   Windows, off until you turn it on, lets a paired phone see a UAC prompt and tap Yes or No.
-  Turning it on asks Windows for permission, then for a code the phone shows, and only that phone
-  is added. The phone asks before it sends a tap, and a tap only reaches the prompt it was meant
-  for. It needs NectarLink in Program Files and an administrator account that gets Yes or No
+  Turning it on asks Windows for permission, then shows a code on a screen of its own that you
+  type on the phone, and only that phone is added. The phone asks before it sends a tap, and a tap
+  only reaches the prompt it was meant for. It needs NectarLink in Program Files and an administrator account that gets Yes or No
   prompts. Password and PIN prompts and the lock screen keep today's notice, and Windows' own UAC
   settings aren't changed.
 - **Move and resize the Shelf, and open it from the screen edge.** Drag its top to move it and a

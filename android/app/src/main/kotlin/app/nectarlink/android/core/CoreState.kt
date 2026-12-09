@@ -548,7 +548,7 @@ data class CoreState(
         is Event.SecureDesktopFrame,
         is Event.SecureDesktopLive,
         is Event.SecureDesktopEnded,
-        is Event.SecureDesktopEnrollCode,
+        is Event.SecureDesktopEnrollAsk,
         is Event.SecureDesktopEnrollEnded,
         -> this
     }
@@ -648,7 +648,7 @@ internal fun Event.affectsCoreState(): Boolean = when (this) {
     is Event.SecureDesktopFrame,
     is Event.SecureDesktopLive,
     is Event.SecureDesktopEnded,
-    is Event.SecureDesktopEnrollCode,
+    is Event.SecureDesktopEnrollAsk,
     is Event.SecureDesktopEnrollEnded,
     is Event.ProximityAsked,
     -> false

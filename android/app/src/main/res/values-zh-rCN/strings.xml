@@ -492,8 +492,11 @@
     <string name="pc_secure_desktop_allow">允许控制</string>
     <string name="pc_secure_desktop_stop">停止</string>
     <string name="pc_secure_desktop_enroll_title">在 %1$s 上回应管理员提示</string>
-    <string name="pc_secure_desktop_enroll_body">在 %1$s 上的 NectarLink 窗口中输入此代码。</string>
-    <string name="pc_secure_desktop_enroll_warning">只在 Windows 请求权限后打开的窗口中输入。切勿在其他任何地方输入。</string>
+    <string name="pc_secure_desktop_enroll_ask_body">输入 %1$s 上显示的代码。</string>
+    <string name="pc_secure_desktop_enroll_retry">那个代码不匹配。请输入 %1$s 上显示的新代码。</string>
+    <string name="pc_secure_desktop_enroll_field">代码</string>
+    <string name="pc_secure_desktop_enroll_hint">只有在你刚刚于 %1$s 上打开此功能时才继续。</string>
+    <string name="pc_secure_desktop_enroll_replaces">这部手机已在同名电脑上回应管理员提示。继续会替换它。只有在你刚刚于 %1$s 上打开此功能时才继续。</string>
     <string name="pc_secure_desktop_enroll_done">这部手机现在可以回应 %1$s 上的管理员提示。</string>
     <string name="pc_secure_desktop_enroll_mismatch">代码不匹配，因此没有任何更改。请在 %1$s 上重试。</string>
     <string name="pc_secure_desktop_enroll_failed">没有任何更改。请在 %1$s 上重试。</string>

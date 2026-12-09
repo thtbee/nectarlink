@@ -6,15 +6,17 @@
 //! desktop app only relays their messages: it can't read the picture, forge a
 //! tap, replay one, or choose when one lands.
 //!
-//! - **Enrollment** ([`EnrollHost`], [`EnrollPhone`]): the phone shows a short
-//!   code, the user types it into the PC's elevated setup step, and both sides
-//!   run CPace (a password-authenticated key exchange over Ristretto255) with
-//!   that code. Only a phone that knew the code is written to the PC's
-//!   allowlist, and the phone pins the PC's host key in the same step. The code
-//!   never crosses the network, so the relay can't guess it offline.
+//! - **Enrollment** ([`EnrollHost`], [`EnrollWithShare`], [`EnrollPhone`]): the
+//!   PC's elevated setup step shows a short code on its own private desktop,
+//!   the user types it on the phone, and both sides run CPace (a
+//!   password-authenticated key exchange over Ristretto255) with it. The setup
+//!   step takes one share per code, from the device it was started for, and
+//!   only a phone that knew the code is written to the PC's allowlist; the
+//!   phone pins the PC's host key in the same step. The code never crosses
+//!   the network, and nothing a program on the PC shows is worth typing.
 //! - **Sessions** ([`HostPending`], [`HostSession`], [`PhoneSession`]): a
-//!   signed X25519 handshake per consent prompt, then AES-256-GCM records with
-//!   strict sequence numbers. The phone shows nothing until the first record
+//!   signed X25519 handshake per consent prompt, then AES-256-GCM records
+//!   numbered without gaps: a missing record ends the session. The phone shows nothing until the first record
 //!   decrypts (so a replayed hello raises no banner), a `Grant` must name a
 //!   frame the host sent recently, and every input carries the newest host
 //!   record the phone had, so the host drops input the relay held back.
@@ -101,6 +103,10 @@ pub enum SecureDesktopError {
     NoFrame,
     #[error("the code didn't match")]
     CodeMismatch,
+    #[error("a record is missing: the session has to end")]
+    Gap,
+    #[error("this enrollment already has the phone's share")]
+    ShareTaken,
 }
 
 type SdResult<T> = std::result::Result<T, SecureDesktopError>;
@@ -211,6 +217,9 @@ impl Sealer {
 }
 
 /// The other direction: a key and the last sequence number accepted.
+/// Records must arrive with every number in order: the transport is ordered
+/// and reliable, so a missing number means someone dropped a record, and the
+/// session ends ([`SecureDesktopError::Gap`]).
 struct Opener {
     key: LessSafeKey,
     dir: u8,
@@ -236,8 +245,14 @@ impl Opener {
             .open_in_place(nonce, aad, &mut buf)
             .map_err(|_| SecureDesktopError::DecryptFailed)?
             .len();
-        // Only an authenticated record moves the counter, so garbage can't
-        // poison it, and a record refused before a Grant can't be replayed after.
+        // Only an authenticated record counts, so garbage can't poison the
+        // counter or end the session. An authentic one that skips a number
+        // means a record was dropped on the way: refuse it, and the caller
+        // ends the session (a tap's move dropped and its click passed would
+        // otherwise land wherever the pointer was).
+        if packet.seq != self.last_seq + 1 {
+            return Err(SecureDesktopError::Gap);
+        }
         self.last_seq = packet.seq;
         buf.truncate(len);
         Ok(buf)
@@ -607,7 +622,7 @@ impl PhoneSession {
     }
 }
 
-// ---- Enrollment (CPace with the code the phone shows) ----
+// ---- Enrollment (CPace with the code the PC shows) ----
 
 /// A uniformly random code of [`proto::ENROLL_CODE_DIGITS`] digits.
 fn random_code(rng: &SystemRandom) -> SdResult<String> {
@@ -652,12 +667,16 @@ fn random_scalar(rng: &SystemRandom) -> SdResult<Scalar> {
     }
 }
 
-fn shared_point(secret: &Scalar, share: &[u8; 32]) -> SdResult<RistrettoPoint> {
+fn decompress_share(share: &[u8; 32]) -> SdResult<RistrettoPoint> {
     let point = CompressedRistretto(*share).decompress().ok_or(SecureDesktopError::InvalidMessage)?;
     if point.is_identity() {
         return Err(SecureDesktopError::InvalidMessage);
     }
-    let k = secret * point;
+    Ok(point)
+}
+
+fn shared_point(secret: &Scalar, share: &[u8; 32]) -> SdResult<RistrettoPoint> {
+    let k = secret * decompress_share(share)?;
     if k.is_identity() {
         return Err(SecureDesktopError::InvalidMessage);
     }
@@ -707,10 +726,21 @@ fn check_tag(key: &hmac::Key, domain: &[u8], transcript: &[u8; 32], tag: &[u8; 3
     hmac::verify(key, &with_domain(domain, transcript), tag).map_err(|_| SecureDesktopError::CodeMismatch)
 }
 
-/// The PC's elevated setup step, before the phone's share arrives.
+fn wipe(code: &mut String) {
+    let mut bytes = std::mem::take(code).into_bytes();
+    bytes.fill(0);
+}
+
+/// The PC's elevated setup step with the code it shows on its private
+/// desktop, waiting for the phone's share.
+///
+/// The steps are types so the order can't go wrong: [`EnrollHost::accept_share`]
+/// takes exactly one share, from the device the step was started for, and
+/// only an [`EnrollWithShare`] can answer. A relay gets one guess per code.
 pub struct EnrollHost {
     session: [u8; 16],
     host_key: [u8; 32],
+    code: String,
 }
 
 impl fmt::Debug for EnrollHost {
@@ -719,49 +749,103 @@ impl fmt::Debug for EnrollHost {
     }
 }
 
+impl Drop for EnrollHost {
+    fn drop(&mut self) {
+        wipe(&mut self.code);
+    }
+}
+
 impl EnrollHost {
-    /// Starts an enrollment with a fresh session ID; `sd.enroll.start` goes to the phone.
+    /// A fresh session and code; `sd.enroll.start` goes to the phone and the
+    /// code goes on the private desktop.
     pub fn begin(host_key: &HostKeyPair) -> SdResult<(Self, SdEnrollStart)> {
-        let session = random(&SystemRandom::new())?;
+        let rng = SystemRandom::new();
+        let session = random(&rng)?;
+        let code = random_code(&rng)?;
         let host_key = host_key.public_bytes();
-        Ok((Self { session, host_key }, SdEnrollStart { session, host_key }))
+        Ok((Self { session, host_key, code }, SdEnrollStart { session, host_key }))
     }
 
     pub fn session(&self) -> [u8; 16] {
         self.session
     }
 
-    /// Runs the PC's half with the code the user typed. The result is
-    /// `sd.enroll.host` for the phone, and what checks the phone's answer.
-    /// A wrong code shows up only when the phone checks the confirmation.
-    pub fn respond(
-        &self,
-        host_keypair: &HostKeyPair,
+    /// The code to show (only on the private desktop).
+    pub fn code(&self) -> &str {
+        &self.code
+    }
+
+    /// Takes the phone's share if it's for this session, from `device`, and
+    /// well formed. Anything else hands this enrollment back unchanged with
+    /// the reason, so the setup step keeps waiting for the real one.
+    pub fn accept_share(
+        self,
         phone: &SdEnrollPhone,
-        typed_code: &str,
-    ) -> SdResult<(EnrollAwaitDone, SdEnrollHost)> {
+        device: &[u8; 32],
+    ) -> Result<EnrollWithShare, (Self, SecureDesktopError)> {
         if phone.session != self.session {
-            return Err(SecureDesktopError::SessionMismatch);
+            return Err((self, SecureDesktopError::SessionMismatch));
         }
+        if phone.phone_key != *device {
+            return Err((self, SecureDesktopError::UntrustedPhone));
+        }
+        if iroh::PublicKey::from_bytes(&phone.phone_key).is_err() || decompress_share(&phone.share).is_err() {
+            return Err((self, SecureDesktopError::InvalidMessage));
+        }
+        let mut this = std::mem::ManuallyDrop::new(self);
+        let code = std::mem::take(&mut this.code);
+        Ok(EnrollWithShare { session: this.session, host_key: this.host_key, code, phone: *phone })
+    }
+}
+
+/// The setup step after it took the phone's share: it can only answer that share.
+pub struct EnrollWithShare {
+    session: [u8; 16],
+    host_key: [u8; 32],
+    code: String,
+    phone: SdEnrollPhone,
+}
+
+impl fmt::Debug for EnrollWithShare {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("EnrollWithShare").finish_non_exhaustive()
+    }
+}
+
+impl Drop for EnrollWithShare {
+    fn drop(&mut self) {
+        wipe(&mut self.code);
+    }
+}
+
+impl EnrollWithShare {
+    /// Runs the PC's half with its code. The result is `sd.enroll.host` for
+    /// the phone, and what checks the phone's answer. A wrong code typed on
+    /// the phone shows up when the phone checks the confirmation.
+    pub fn respond(self, host_keypair: &HostKeyPair) -> SdResult<(EnrollAwaitDone, SdEnrollHost)> {
         if host_keypair.public_bytes() != self.host_key {
             return Err(SecureDesktopError::KeyMismatch);
         }
-        let code = normalize_code(typed_code).ok_or(SecureDesktopError::InvalidMessage)?;
-        iroh::PublicKey::from_bytes(&phone.phone_key).map_err(|_| SecureDesktopError::InvalidMessage)?;
         let rng = SystemRandom::new();
-        let g = generator(&code, &self.session, &self.host_key, &phone.phone_key);
+        let g = generator(&self.code, &self.session, &self.host_key, &self.phone.phone_key);
         let y = random_scalar(&rng)?;
         let host_share = (y * g).compress().to_bytes();
-        let k = shared_point(&y, &phone.share)?;
-        let keys =
-            enroll_keys(&self.session, &self.host_key, &phone.phone_key, &phone.share, &host_share, &k);
+        let k = shared_point(&y, &self.phone.share)?;
+        let keys = enroll_keys(
+            &self.session,
+            &self.host_key,
+            &self.phone.phone_key,
+            &self.phone.share,
+            &host_share,
+            &k,
+        );
         let reply = SdEnrollHost {
             session: self.session,
             share: host_share,
             confirm: confirm_tag(&keys.isk, DOMAIN_ENROLL_HOST_CONFIRM, &keys.transcript),
             sig: host_keypair.sign(&with_domain(DOMAIN_ENROLL_HOST_SIG, &keys.transcript)),
         };
-        Ok((EnrollAwaitDone { session: self.session, phone_key: phone.phone_key, keys }, reply))
+        Ok((EnrollAwaitDone { session: self.session, phone_key: self.phone.phone_key, keys }, reply))
     }
 }
 
@@ -791,14 +875,13 @@ impl EnrollAwaitDone {
     }
 }
 
-/// The phone's half of an enrollment, while it shows the code.
+/// The phone's half of an enrollment, after the user typed the PC's code.
 pub struct EnrollPhone {
     session: [u8; 16],
     host_key: [u8; 32],
     phone_key: [u8; 32],
     share: [u8; 32],
     secret: Scalar,
-    code: String,
 }
 
 impl fmt::Debug for EnrollPhone {
@@ -808,32 +891,32 @@ impl fmt::Debug for EnrollPhone {
 }
 
 impl EnrollPhone {
-    /// Answers `sd.enroll.start` with a fresh code (for the user to type on the
-    /// PC) and the phone's share (`sd.enroll.phone`).
-    pub fn start(phone_secret: &iroh::SecretKey, start: &SdEnrollStart) -> SdResult<(Self, SdEnrollPhone)> {
+    /// The phone's share for `start`, made with the code the user typed
+    /// (`sd.enroll.phone`). The typed code isn't kept.
+    pub fn start(
+        phone_secret: &iroh::SecretKey,
+        start: &SdEnrollStart,
+        typed_code: &str,
+    ) -> SdResult<(Self, SdEnrollPhone)> {
         iroh::PublicKey::from_bytes(&start.host_key).map_err(|_| SecureDesktopError::InvalidMessage)?;
+        let mut code = normalize_code(typed_code).ok_or(SecureDesktopError::InvalidMessage)?;
         let rng = SystemRandom::new();
-        let code = random_code(&rng)?;
         let phone_key = *phone_secret.public().as_bytes();
         let g = generator(&code, &start.session, &start.host_key, &phone_key);
+        wipe(&mut code);
         let secret = random_scalar(&rng)?;
         let share = (secret * g).compress().to_bytes();
         let msg = SdEnrollPhone { session: start.session, phone_key, share };
-        Ok((Self { session: start.session, host_key: start.host_key, phone_key, share, secret, code }, msg))
-    }
-
-    /// The code to show.
-    pub fn code(&self) -> &str {
-        &self.code
+        Ok((Self { session: start.session, host_key: start.host_key, phone_key, share, secret }, msg))
     }
 
     pub fn session(&self) -> [u8; 16] {
         self.session
     }
 
-    /// Checks the PC's confirmation (only a holder of the code can make it) and
-    /// its host-key signature. On success, returns the host key to pin and the
-    /// phone's `sd.enroll.done`.
+    /// Checks the PC's confirmation (only a holder of the same code can make
+    /// it) and its host-key signature. On success, returns the host key to pin
+    /// and the phone's `sd.enroll.done`.
     pub fn finish(
         self,
         phone_secret: &iroh::SecretKey,
@@ -855,14 +938,6 @@ impl EnrollPhone {
     }
 }
 
-impl Drop for EnrollPhone {
-    fn drop(&mut self) {
-        // The code is spent: don't leave it in memory.
-        let mut bytes = std::mem::take(&mut self.code).into_bytes();
-        bytes.fill(0);
-    }
-}
-
 // ---- Phone-side runtime ----
 
 /// Per-node state for the phone side.
@@ -876,10 +951,35 @@ struct Pending {
     session: PhoneSession,
 }
 
+/// A live session and the one ordered sender everything for it goes through,
+/// so records leave in the order they were sealed.
+#[derive(Debug)]
+struct Live {
+    session: PhoneSession,
+    out: tokio::sync::mpsc::UnboundedSender<Envelope>,
+}
+
+impl Live {
+    /// Seals with `seal` and queues the record, both under the caller's lock.
+    fn send_sealed(&mut self, seal: impl FnOnce(&mut PhoneSession) -> SdResult<SdPacket>) -> SdResult<()> {
+        let pkt = seal(&mut self.session)?;
+        let env = Envelope::new(types::SD_PACKET, &pkt).map_err(|_| SecureDesktopError::InvalidMessage)?;
+        self.out.send(env).map_err(|_| SecureDesktopError::Crypto)
+    }
+}
+
+#[derive(Debug)]
+enum EnrollPhase {
+    /// The code box is up on the phone.
+    Asked,
+    /// The phone sent its share and waits for the PC.
+    Sent(EnrollPhone),
+}
+
 #[derive(Debug)]
 struct Enrolling {
-    enroll: EnrollPhone,
-    started: Instant,
+    start: SdEnrollStart,
+    phase: EnrollPhase,
 }
 
 #[derive(Debug, Default)]
@@ -893,7 +993,7 @@ struct Inner {
     /// Handshakes whose first host record hasn't arrived yet: no banner for these.
     pending: HashMap<DeviceId, Pending>,
     /// Live, confirmed sessions.
-    sessions: HashMap<DeviceId, PhoneSession>,
+    sessions: HashMap<DeviceId, Live>,
     enrolls: HashMap<DeviceId, Enrolling>,
     cooldowns: HashMap<DeviceId, Cooldown>,
 }
@@ -909,10 +1009,10 @@ impl State {
             inner.pending.remove(peer);
             (inner.sessions.remove(peer), inner.enrolls.remove(peer))
         };
-        if let Some(session) = ended {
+        if let Some(live) = ended {
             shared.emit(NodeEvent::SecureDesktopEnded {
                 device: *peer,
-                session_id: session.session_id(),
+                session_id: live.session.session_id(),
                 reason: proto::REASON_DISCONNECTED.to_owned(),
             });
         }
@@ -956,6 +1056,21 @@ async fn send_enroll_end(session: &Arc<Session>, id: [u8; 16], reason: &str) {
     if let Ok(reply) = Envelope::new(types::SD_ENROLL_END, &end) {
         let _ = session.send(reply).await;
     }
+}
+
+/// One task per live session that sends its records in order.
+fn spawn_sender(shared: &Arc<Shared>, peer: DeviceId) -> tokio::sync::mpsc::UnboundedSender<Envelope> {
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<Envelope>();
+    let shared = Arc::clone(shared);
+    tokio::spawn(async move {
+        while let Some(env) = rx.recv().await {
+            let Some(session) = shared.session(&peer) else { break };
+            if session.send(env).await.is_err() {
+                break;
+            }
+        }
+    });
+    tx
 }
 
 async fn handle_on_phone(
@@ -1027,7 +1142,7 @@ async fn handle_on_phone(
                 if inner.pending.get(&peer).is_some_and(|p| p.session.session_id() == end.session_id) {
                     inner.pending.remove(&peer);
                 }
-                if inner.sessions.get(&peer).is_some_and(|s| s.session_id() == end.session_id) {
+                if inner.sessions.get(&peer).is_some_and(|s| s.session.session_id() == end.session_id) {
                     inner.sessions.remove(&peer)
                 } else {
                     None
@@ -1044,7 +1159,7 @@ async fn handle_on_phone(
         }
         types::SD_ENROLL_START => {
             let Ok(start) = env.body::<SdEnrollStart>() else { return Ok(true) };
-            on_enroll_start(shared, session, peer, &start).await;
+            on_enroll_start(shared, session, peer, start).await?;
             Ok(true)
         }
         types::SD_ENROLL_HOST => {
@@ -1059,7 +1174,7 @@ async fn handle_on_phone(
             }
             let removed = {
                 let mut inner = lock(&shared.secure_desktop);
-                if inner.enrolls.get(&peer).is_some_and(|e| e.enroll.session() == end.session) {
+                if inner.enrolls.get(&peer).is_some_and(|e| e.start.session == end.session) {
                     inner.enrolls.remove(&peer)
                 } else {
                     None
@@ -1078,6 +1193,16 @@ async fn handle_on_phone(
     }
 }
 
+/// Ends a live session from the phone's side: tells the helper, then the app.
+fn end_live(shared: &Arc<Shared>, peer: DeviceId, live: Live, reason: &str) {
+    let session_id = live.session.session_id();
+    let end = SdEnd { session_id, reason: reason.into() };
+    if let Ok(env) = Envelope::new(types::SD_END, &end) {
+        let _ = live.out.send(env);
+    }
+    shared.emit(NodeEvent::SecureDesktopEnded { device: peer, session_id, reason: reason.into() });
+}
+
 fn on_phone_packet(shared: &Arc<Shared>, peer: DeviceId, pkt: &SdPacket) {
     let now = Instant::now();
     let mut confirmed_now = None;
@@ -1090,9 +1215,12 @@ fn on_phone_packet(shared: &Arc<Shared>, peer: DeviceId, pkt: &SdPacket) {
                 Ok(payload) => {
                     let (w, h) = pending.session.dimensions();
                     confirmed_now = Some((pending.session.session_id(), w, h));
-                    let previous = inner.sessions.insert(peer, pending.session);
-                    (payload, previous.map(|p| p.session_id()))
+                    let live = Live { session: pending.session, out: spawn_sender(shared, peer) };
+                    let previous = inner.sessions.insert(peer, live);
+                    (payload, previous)
                 }
+                // Its first record skipped a number: never live.
+                Err(SecureDesktopError::Gap) => return,
                 Err(e) => {
                     tracing::debug!(peer = %peer.short(), error = %e, "dropping sd.packet for a pending session");
                     inner.pending.insert(peer, pending);
@@ -1101,8 +1229,19 @@ fn on_phone_packet(shared: &Arc<Shared>, peer: DeviceId, pkt: &SdPacket) {
             }
         } else {
             let Some(active) = inner.sessions.get_mut(&peer) else { return };
-            match active.open(pkt, now) {
+            if active.session.session_id() != pkt.session_id {
+                return;
+            }
+            match active.session.open(pkt, now) {
                 Ok(payload) => (payload, None),
+                Err(SecureDesktopError::Gap) => {
+                    // A record was dropped on the way: this session can't be trusted any more.
+                    let Some(live) = inner.sessions.remove(&peer) else { return };
+                    drop(inner);
+                    tracing::warn!(peer = %peer.short(), "secure-desktop record missing; ending the session");
+                    end_live(shared, peer, live, proto::REASON_OUT_OF_ORDER);
+                    return;
+                }
                 Err(e) => {
                     tracing::debug!(peer = %peer.short(), error = %e, "dropping sd.packet");
                     return;
@@ -1113,7 +1252,7 @@ fn on_phone_packet(shared: &Arc<Shared>, peer: DeviceId, pkt: &SdPacket) {
     if let Some(previous) = ended_previous {
         shared.emit(NodeEvent::SecureDesktopEnded {
             device: peer,
-            session_id: previous,
+            session_id: previous.session.session_id(),
             reason: proto::REASON_DESKTOP_CLOSED.into(),
         });
     }
@@ -1135,7 +1274,7 @@ fn on_phone_packet(shared: &Arc<Shared>, peer: DeviceId, pkt: &SdPacket) {
         SdHostPayload::Closed { reason } => {
             let removed = {
                 let mut inner = lock(&shared.secure_desktop);
-                if inner.sessions.get(&peer).is_some_and(|s| s.session_id() == pkt.session_id) {
+                if inner.sessions.get(&peer).is_some_and(|s| s.session.session_id() == pkt.session_id) {
                     inner.sessions.remove(&peer)
                 } else {
                     None
@@ -1161,32 +1300,26 @@ fn spawn_watch(shared: Arc<Shared>, peer: DeviceId, session_id: [u8; 16]) {
         loop {
             tokio::time::sleep(WATCH_INTERVAL).await;
             let now = Instant::now();
-            let (stale, ping) = {
+            let stale = {
                 let mut inner = lock(&shared.secure_desktop);
-                let Some(active) = inner.sessions.get_mut(&peer).filter(|s| s.session_id() == session_id)
+                let Some(active) =
+                    inner.sessions.get_mut(&peer).filter(|s| s.session.session_id() == session_id)
                 else {
                     return;
                 };
-                let stale = active.is_stale(now);
+                let stale = active.session.is_stale(now);
                 if stale {
-                    active.disarm();
+                    active.session.disarm();
+                } else if now.duration_since(last_ping) >= PING_INTERVAL
+                    && active.send_sealed(PhoneSession::seal_ping).is_ok()
+                {
+                    last_ping = now;
                 }
-                let ping = (!stale && now.duration_since(last_ping) >= PING_INTERVAL)
-                    .then(|| active.seal_ping().ok())
-                    .flatten();
-                (stale, ping)
+                stale
             };
             if stale == live {
                 live = !stale;
                 shared.emit(NodeEvent::SecureDesktopLive { device: peer, session_id, live });
-            }
-            if let Some(pkt) = ping {
-                last_ping = now;
-                if let (Some(session), Ok(env)) =
-                    (shared.session(&peer), Envelope::new(types::SD_PACKET, &pkt))
-                {
-                    let _ = session.send(env).await;
-                }
             }
         }
     });
@@ -1196,39 +1329,40 @@ async fn on_enroll_start(
     shared: &Arc<Shared>,
     session: &Arc<Session>,
     peer: DeviceId,
-    start: &SdEnrollStart,
-) {
+    start: SdEnrollStart,
+) -> Result<()> {
     let now = Instant::now();
-    let refused = {
-        let inner = lock(&shared.secure_desktop);
-        let busy = inner.enrolls.get(&peer).is_some_and(|e| now.duration_since(e.started) < ENROLL_TIMEOUT);
-        let cooling = inner.cooldowns.get(&peer).and_then(|c| c.until).is_some_and(|until| now < until);
-        busy || cooling
-    };
-    if refused {
-        send_enroll_end(session, start.session, proto::REASON_BUSY).await;
-        return;
+    if iroh::PublicKey::from_bytes(&start.host_key).is_err() {
+        send_enroll_end(session, start.session, proto::REASON_NOT_ALLOWED).await;
+        return Ok(());
     }
-    let (enroll, reply) = match EnrollPhone::start(shared.secret(), start) {
-        Ok(pair) => pair,
-        Err(_) => {
-            send_enroll_end(session, start.session, proto::REASON_NOT_ALLOWED).await;
-            return;
+    let retry = {
+        let mut inner = lock(&shared.secure_desktop);
+        let cooling = inner.cooldowns.get(&peer).and_then(|c| c.until).is_some_and(|until| now < until);
+        if cooling {
+            None
+        } else {
+            // A new start for a PC already enrolling is its fresh code after a
+            // mismatch: same dialog, new code.
+            let retry = inner.enrolls.contains_key(&peer);
+            inner.enrolls.insert(peer, Enrolling { start, phase: EnrollPhase::Asked });
+            Some(retry)
         }
     };
-    let code = enroll.code().to_owned();
-    lock(&shared.secure_desktop).enrolls.insert(peer, Enrolling { enroll, started: now });
-    if let Ok(env) = Envelope::new(types::SD_ENROLL_PHONE, &reply) {
-        let _ = session.send(env).await;
-    }
-    shared.emit(NodeEvent::SecureDesktopEnrollCode { device: peer, code });
+    let Some(retry) = retry else {
+        send_enroll_end(session, start.session, proto::REASON_BUSY).await;
+        return Ok(());
+    };
+    let replaces_pin =
+        shared.store.peer_secure_desktop_host_key(&peer)?.is_some_and(|pin| pin != start.host_key);
+    shared.emit(NodeEvent::SecureDesktopEnrollAsk { device: peer, replaces_pin, retry });
     let shared = Arc::clone(shared);
     let id = start.session;
     tokio::spawn(async move {
         tokio::time::sleep(ENROLL_TIMEOUT).await;
         let removed = {
             let mut inner = lock(&shared.secure_desktop);
-            if inner.enrolls.get(&peer).is_some_and(|e| e.enroll.session() == id) {
+            if inner.enrolls.get(&peer).is_some_and(|e| e.start.session == id) {
                 inner.enrolls.remove(&peer)
             } else {
                 None
@@ -1245,6 +1379,7 @@ async fn on_enroll_start(
             });
         }
     });
+    Ok(())
 }
 
 fn note_enroll_failure(inner: &mut Inner, peer: DeviceId, now: Instant) {
@@ -1254,26 +1389,51 @@ fn note_enroll_failure(inner: &mut Inner, peer: DeviceId, now: Instant) {
     cooldown.until = Some(now + wait.min(ENROLL_MAX_COOLDOWN));
 }
 
+/// Phone side: the user typed the PC's code in the dialog.
+pub(crate) async fn submit_code(shared: &Arc<Shared>, pc: DeviceId, typed: &str) -> Result<()> {
+    let session = shared.session(&pc).ok_or(Error::Offline)?;
+    let reply = {
+        let mut inner = lock(&shared.secure_desktop);
+        let enrolling = inner.enrolls.get_mut(&pc).ok_or(Error::NotFound)?;
+        if !matches!(enrolling.phase, EnrollPhase::Asked) {
+            return Err(Error::NotFound);
+        }
+        let (enroll, reply) =
+            EnrollPhone::start(shared.secret(), &enrolling.start, typed).map_err(|_| Error::Denied)?;
+        enrolling.phase = EnrollPhase::Sent(enroll);
+        reply
+    };
+    session.send(Envelope::new(types::SD_ENROLL_PHONE, &reply)?).await
+}
+
 async fn on_enroll_host(
     shared: &Arc<Shared>,
     session: &Arc<Session>,
     peer: DeviceId,
     host: &SdEnrollHost,
 ) -> Result<()> {
-    let enrolling = {
+    let enroll = {
         let mut inner = lock(&shared.secure_desktop);
-        if inner.enrolls.get(&peer).is_some_and(|e| e.enroll.session() == host.session) {
-            inner.enrolls.remove(&peer)
-        } else {
-            None
+        match inner.enrolls.get_mut(&peer) {
+            Some(e) if e.start.session == host.session && matches!(e.phase, EnrollPhase::Sent(_)) => {
+                match std::mem::replace(&mut e.phase, EnrollPhase::Asked) {
+                    EnrollPhase::Sent(enroll) => Some(enroll),
+                    EnrollPhase::Asked => None,
+                }
+            }
+            _ => None,
         }
     };
-    // One answer per code: whatever happens next, this code is spent.
-    let Some(enrolling) = enrolling else { return Ok(()) };
-    match enrolling.enroll.finish(shared.secret(), host) {
+    // One answer per share: whatever happens next, this share is spent.
+    let Some(enroll) = enroll else { return Ok(()) };
+    match enroll.finish(shared.secret(), host) {
         Ok((host_key, done)) => {
             shared.store.set_peer_secure_desktop_host_key(&peer, &host_key)?;
-            lock(&shared.secure_desktop).cooldowns.remove(&peer);
+            {
+                let mut inner = lock(&shared.secure_desktop);
+                inner.enrolls.remove(&peer);
+                inner.cooldowns.remove(&peer);
+            }
             if let Ok(env) = Envelope::new(types::SD_ENROLL_DONE, &done) {
                 let _ = session.send(env).await;
             }
@@ -1283,14 +1443,18 @@ async fn on_enroll_host(
                 reason: String::new(),
             });
         }
+        Err(SecureDesktopError::CodeMismatch) => {
+            // The dialog stays up: the PC shows a fresh code and sends a new start.
+            send_enroll_end(session, host.session, proto::REASON_CODE_MISMATCH).await;
+        }
         Err(e) => {
             tracing::warn!(peer = %peer.short(), error = %e, "secure-desktop enrollment failed");
-            note_enroll_failure(&mut lock(&shared.secure_desktop), peer, Instant::now());
-            send_enroll_end(session, host.session, proto::REASON_CODE_MISMATCH).await;
+            lock(&shared.secure_desktop).enrolls.remove(&peer);
+            send_enroll_end(session, host.session, proto::REASON_NOT_ALLOWED).await;
             shared.emit(NodeEvent::SecureDesktopEnrollEnded {
                 device: peer,
                 enrolled: false,
-                reason: proto::REASON_CODE_MISMATCH.into(),
+                reason: proto::REASON_NOT_ALLOWED.into(),
             });
         }
     }
@@ -1338,25 +1502,19 @@ pub(crate) async fn relay_to_phone(shared: &Arc<Shared>, peer: DeviceId, env: En
     session.send(env).await
 }
 
-fn matching_session<'a>(
-    inner: &'a mut Inner,
-    pc: &DeviceId,
-    session_id: &[u8; 16],
-) -> Result<&'a mut PhoneSession> {
-    inner.sessions.get_mut(pc).filter(|s| s.session_id() == *session_id).ok_or(Error::NotFound)
+fn matching_live<'a>(inner: &'a mut Inner, pc: &DeviceId, session_id: &[u8; 16]) -> Result<&'a mut Live> {
+    inner.sessions.get_mut(pc).filter(|s| s.session.session_id() == *session_id).ok_or(Error::NotFound)
 }
 
 /// Phone side: the user tapped Allow control.
 pub(crate) async fn arm(shared: &Arc<Shared>, pc: DeviceId, session_id: [u8; 16]) -> Result<()> {
-    let pkt = {
-        let mut inner = lock(&shared.secure_desktop);
-        matching_session(&mut inner, &pc, &session_id)?.arm(Instant::now()).map_err(|e| match e {
-            SecureDesktopError::NoFrame | SecureDesktopError::Stale => Error::Denied,
-            other => Error::Protocol(other.to_string()),
-        })?
-    };
-    let session = shared.session(&pc).ok_or(Error::Offline)?;
-    session.send(Envelope::new(types::SD_PACKET, &pkt)?).await
+    shared.session(&pc).ok_or(Error::Offline)?;
+    let mut inner = lock(&shared.secure_desktop);
+    let now = Instant::now();
+    matching_live(&mut inner, &pc, &session_id)?.send_sealed(|s| s.arm(now)).map_err(|e| match e {
+        SecureDesktopError::NoFrame | SecureDesktopError::Stale => Error::Denied,
+        other => Error::Protocol(other.to_string()),
+    })
 }
 
 /// Phone side: one input action on an armed session.
@@ -1369,48 +1527,47 @@ pub(crate) async fn send_input(
     if !input.is_valid() {
         return Err(Error::Protocol("input not allowed on a consent prompt".into()));
     }
-    let pkt = {
-        let mut inner = lock(&shared.secure_desktop);
-        matching_session(&mut inner, &pc, &session_id)?.seal_input(input, Instant::now()).map_err(
-            |e| match e {
-                SecureDesktopError::NotGranted | SecureDesktopError::Stale => Error::Denied,
-                other => Error::Protocol(other.to_string()),
-            },
-        )?
-    };
-    let session = shared.session(&pc).ok_or(Error::Offline)?;
-    session.send(Envelope::new(types::SD_PACKET, &pkt)?).await
+    shared.session(&pc).ok_or(Error::Offline)?;
+    let mut inner = lock(&shared.secure_desktop);
+    let now = Instant::now();
+    matching_live(&mut inner, &pc, &session_id)?.send_sealed(|s| s.seal_input(input, now)).map_err(
+        |e| match e {
+            SecureDesktopError::NotGranted | SecureDesktopError::Stale => Error::Denied,
+            other => Error::Protocol(other.to_string()),
+        },
+    )
 }
 
 /// Phone side: the user tapped Stop.
 pub(crate) async fn stop(shared: &Arc<Shared>, pc: DeviceId, session_id: [u8; 16]) -> Result<()> {
-    let close = {
+    let live = {
         let mut inner = lock(&shared.secure_desktop);
-        if inner.sessions.get(&pc).is_none_or(|s| s.session_id() != session_id) {
+        if inner.sessions.get(&pc).is_none_or(|s| s.session.session_id() != session_id) {
             return Ok(());
         }
-        inner.sessions.remove(&pc).and_then(|mut s| s.seal_close().ok())
+        inner.sessions.remove(&pc)
     };
-    if let Some(session) = shared.session(&pc) {
-        if let Some(pkt) = close {
-            let _ = session.send(Envelope::new(types::SD_PACKET, &pkt)?).await;
-        }
-        send_end(&session, session_id, proto::REASON_USER_STOPPED).await;
+    if let Some(mut live) = live {
+        let _ = live.send_sealed(PhoneSession::seal_close);
+        end_live(shared, pc, live, proto::REASON_USER_STOPPED);
     }
-    shared.emit(NodeEvent::SecureDesktopEnded {
-        device: pc,
-        session_id,
-        reason: proto::REASON_USER_STOPPED.into(),
-    });
     Ok(())
 }
 
-/// Phone side: the user cancelled the code screen.
+/// Phone side: the user cancelled the code dialog.
 pub(crate) async fn cancel_enroll(shared: &Arc<Shared>, pc: DeviceId) -> Result<()> {
-    let removed = lock(&shared.secure_desktop).enrolls.remove(&pc);
+    let removed = {
+        let mut inner = lock(&shared.secure_desktop);
+        let removed = inner.enrolls.remove(&pc);
+        if removed.is_some() {
+            // A PC that keeps asking after a No waits longer each time.
+            note_enroll_failure(&mut inner, pc, Instant::now());
+        }
+        removed
+    };
     if let Some(enrolling) = removed {
         if let Some(session) = shared.session(&pc) {
-            send_enroll_end(&session, enrolling.enroll.session(), proto::REASON_CANCELLED).await;
+            send_enroll_end(&session, enrolling.start.session, proto::REASON_CANCELLED).await;
         }
         shared.emit(NodeEvent::SecureDesktopEnrollEnded {
             device: pc,
@@ -1541,8 +1698,7 @@ mod tests {
         let mut now = t0;
         for _ in 0..4 {
             now += Duration::from_millis(proto::TICK_INTERVAL_MS);
-            let pkt = h.seal(&SdHostPayload::Tick).unwrap();
-            h.note_sent(&pkt, false, now);
+            deliver(&mut h, &mut p, &SdHostPayload::Tick, now);
         }
         assert_eq!(h.open(&tap, now), Err(SecureDesktopError::Stale));
 
@@ -1663,17 +1819,15 @@ mod tests {
         let zero = SdPacket { seq: 0, ..grant.clone() };
         assert_eq!(h.open(&zero, t0), Err(SecureDesktopError::InvalidMessage));
 
-        let a = p.seal_input(SdInput::MoveRel { dx: 5.0, dy: -2.0 }, t0).unwrap();
-        let b = p.seal_input(SdInput::MoveRel { dx: 1.0, dy: 1.0 }, t0).unwrap();
-        assert!(h.open(&b, t0).is_ok());
-        assert_eq!(h.open(&a, t0), Err(SecureDesktopError::Replay));
-
-        // A forged record doesn't move the counter.
+        // A forged record (right number, wrong bytes) neither moves the counter
+        // nor ends anything.
         let c = p.seal_input(SdInput::Key { key: "tab".into() }, t0).unwrap();
         let mut forged = c.clone();
-        forged.seq = 99;
         forged.ciphertext[0] ^= 0xFF;
         assert_eq!(h.open(&forged, t0), Err(SecureDesktopError::DecryptFailed));
+        let mut far = c.clone();
+        far.seq = 99;
+        assert_eq!(h.open(&far, t0), Err(SecureDesktopError::DecryptFailed));
         assert!(h.open(&c, t0).is_ok());
 
         // A host record reflected back fails authentication.
@@ -1685,6 +1839,42 @@ mod tests {
         assert_eq!(h2.open(&grant, t0), Err(SecureDesktopError::SessionMismatch));
         let retagged = SdPacket { session_id: h2.session_id(), ..grant };
         assert_eq!(h2.open(&retagged, t0), Err(SecureDesktopError::DecryptFailed));
+    }
+
+    #[test]
+    fn a_dropped_record_is_a_gap_in_both_directions() {
+        let (host, phone_sk, phone_pk) = keys(0x61);
+        let (mut h, mut p) = establish(&host, &phone_sk, &[phone_pk]);
+        let t0 = Instant::now();
+        deliver(&mut h, &mut p, &frame(), t0);
+        assert_eq!(h.open(&p.arm(t0).unwrap(), t0), Ok(PhoneAction::Granted));
+        // Phone to host: the relay drops a move and passes the click after it.
+        let _dropped = p.seal_input(SdInput::MoveAbs { x: 0.7, y: 0.8 }, t0).unwrap();
+        let click = p.seal_input(click(), t0).unwrap();
+        assert_eq!(h.open(&click, t0), Err(SecureDesktopError::Gap));
+        // Host to phone: the relay drops a frame and passes the tick after it.
+        let f = h.seal(&frame()).unwrap();
+        h.note_sent(&f, true, t0);
+        let tick = h.seal(&SdHostPayload::Tick).unwrap();
+        h.note_sent(&tick, false, t0);
+        assert_eq!(p.open(&tick, t0), Err(SecureDesktopError::Gap));
+    }
+
+    #[test]
+    fn a_tap_and_a_positioned_scroll_are_one_record_each() {
+        let (host, phone_sk, phone_pk) = keys(0x62);
+        let (mut h, mut p) = establish(&host, &phone_sk, &[phone_pk]);
+        let t0 = Instant::now();
+        deliver(&mut h, &mut p, &frame(), t0);
+        h.open(&p.arm(t0).unwrap(), t0).unwrap();
+        let tap = SdInput::Tap { x: 0.3, y: 0.6, button: MouseButton::Left };
+        assert_eq!(h.open(&p.seal_input(tap.clone(), t0).unwrap(), t0), Ok(PhoneAction::Input(tap)));
+        let scroll = SdInput::ScrollAt { x: 0.5, y: 0.5, dx: 0.0, dy: 2.0 };
+        assert_eq!(h.open(&p.seal_input(scroll.clone(), t0).unwrap(), t0), Ok(PhoneAction::Input(scroll)));
+        assert_eq!(
+            p.seal_input(SdInput::Tap { x: 1.5, y: 0.6, button: MouseButton::Left }, t0),
+            Err(SecureDesktopError::InvalidMessage)
+        );
     }
 
     #[test]
@@ -1703,91 +1893,101 @@ mod tests {
         assert!(p.seal_input(SdInput::Key { key: "enter".into() }, t0).is_ok());
     }
 
-    /// A whole enrollment where the user types the phone's code.
-    struct Enrolled {
-        phone_result: SdResult<([u8; 32], SdEnrollDone)>,
-        await_done: EnrollAwaitDone,
-        host_pk: [u8; 32],
-        phone_pk: [u8; 32],
-    }
+    /// The PC's step and the phone, with the user typing `typed` on the phone
+    /// (the PC's own code when `None`).
+    /// What the phone made of the PC's answer, and what the PC waits with.
+    type Enrolled = (SdResult<([u8; 32], SdEnrollDone)>, EnrollAwaitDone, [u8; 32], [u8; 32]);
 
-    fn enroll_with_the_right_code() -> Enrolled {
-        let (host, phone_sk, phone_pk) = keys(0x80);
+    fn enroll(byte: u8, typed: Option<&str>) -> Enrolled {
+        let (host, phone_sk, phone_pk) = keys(byte);
         let (pc, start) = EnrollHost::begin(&host).unwrap();
-        let (phone, share) = EnrollPhone::start(&phone_sk, &start).unwrap();
-        let typed = phone.code().to_owned();
-        let (await_done, reply) = pc.respond(&host, &share, &typed).unwrap();
-        Enrolled {
-            phone_result: phone.finish(&phone_sk, &reply),
-            await_done,
-            host_pk: host.public_bytes(),
-            phone_pk,
-        }
+        let code = typed.map_or_else(|| pc.code().to_owned(), str::to_owned);
+        let (phone, share) = EnrollPhone::start(&phone_sk, &start, &code).unwrap();
+        let (await_done, reply) = pc.accept_share(&share, &phone_pk).unwrap().respond(&host).unwrap();
+        (phone.finish(&phone_sk, &reply), await_done, host.public_bytes(), phone_pk)
     }
 
     #[test]
-    fn enrollment_with_the_right_code_pins_both_keys() {
-        let enrolled = enroll_with_the_right_code();
-        let (pinned, done) = enrolled.phone_result.expect("phone accepts");
-        assert_eq!(pinned, enrolled.host_pk);
-        assert_eq!(enrolled.await_done.verify(&done), Ok(enrolled.phone_pk));
+    fn enrollment_with_the_pcs_code_typed_on_the_phone_pins_both_keys() {
+        let (phone_result, await_done, host_pk, phone_pk) = enroll(0x80, None);
+        let (pinned, done) = phone_result.expect("phone accepts");
+        assert_eq!(pinned, host_pk);
+        assert_eq!(await_done.verify(&done), Ok(phone_pk));
     }
 
     #[test]
-    fn enrollment_with_a_wrong_code_pins_and_enrolls_nothing() {
-        let (host, phone_sk, _) = keys(0x81);
-        let (pc, start) = EnrollHost::begin(&host).unwrap();
-        let (phone, share) = EnrollPhone::start(&phone_sk, &start).unwrap();
-        let wrong = format!("{:06}", (phone.code().parse::<u32>().unwrap() + 1) % 1_000_000);
-        let (await_done, reply) = pc.respond(&host, &share, &wrong).unwrap();
-        assert_eq!(phone.finish(&phone_sk, &reply).unwrap_err(), SecureDesktopError::CodeMismatch);
-        // Nor can anything the relay makes up get the PC to enroll a key.
-        let fake = SdEnrollDone { session: start.session, confirm: [0; 32], sig: [0; 64] };
-        assert_eq!(await_done.verify(&fake), Err(SecureDesktopError::CodeMismatch));
-    }
-
-    #[test]
-    fn a_relay_swapping_keys_in_enrollment_is_caught() {
-        let (host, phone_sk, _) = keys(0x82);
-        let attacker = iroh::SecretKey::from_bytes(&[0x99; 32]);
-        let attacker_host = HostKeyPair::from_seed(&[0x98; 32]);
-
-        // The relay tells the PC its own key is the phone's, but doesn't know the code.
-        let (pc, start) = EnrollHost::begin(&host).unwrap();
-        let (phone, _) = EnrollPhone::start(&phone_sk, &start).unwrap();
-        let (fake_phone, fake_share) = EnrollPhone::start(&attacker, &start).unwrap();
-        let (await_done, reply) = pc.respond(&host, &fake_share, phone.code()).unwrap();
-        // The PC's confirmation, made with the code the user typed, doesn't verify
-        // for the relay's guess, so it can't produce the phone's half either.
-        assert_eq!(fake_phone.finish(&attacker, &reply).unwrap_err(), SecureDesktopError::CodeMismatch);
-        let fake = SdEnrollDone { session: start.session, confirm: [7; 32], sig: [7; 64] };
+    fn a_mistyped_code_pins_and_enrolls_nothing() {
+        let (phone_result, await_done, _, _) = enroll(0x81, Some("000000"));
+        assert_eq!(phone_result.unwrap_err(), SecureDesktopError::CodeMismatch);
+        let fake = SdEnrollDone { session: [0; 16], confirm: [0; 32], sig: [0; 64] };
         assert!(await_done.verify(&fake).is_err());
+    }
 
-        // The relay tells the phone its own key is the PC's: the phone's code is
-        // bound to that key, so the real PC's answer fails on the phone.
+    #[test]
+    fn the_setup_step_takes_one_share_and_only_from_the_device() {
+        let (host, phone_sk, phone_pk) = keys(0x82);
+        let malware = iroh::SecretKey::from_bytes(&[0x99; 32]);
         let (pc, start) = EnrollHost::begin(&host).unwrap();
+        let code = pc.code().to_owned();
+        // A share from another key is refused and the step keeps waiting...
+        let (_, wrong_key) = EnrollPhone::start(&malware, &start, "123456").unwrap();
+        let (pc, reason) = pc.accept_share(&wrong_key, &phone_pk).unwrap_err();
+        assert_eq!(reason, SecureDesktopError::UntrustedPhone);
+        // ...so is one for another session or a broken share...
+        let (_, other) =
+            EnrollPhone::start(&phone_sk, &SdEnrollStart { session: [7; 16], ..start }, "123456").unwrap();
+        let (pc, reason) = pc.accept_share(&other, &phone_pk).unwrap_err();
+        assert_eq!(reason, SecureDesktopError::SessionMismatch);
+        let (_, good) = EnrollPhone::start(&phone_sk, &start, &code).unwrap();
+        let (pc, reason) = pc.accept_share(&SdEnrollPhone { share: [0; 32], ..good }, &phone_pk).unwrap_err();
+        assert_eq!(reason, SecureDesktopError::InvalidMessage);
+        // ...and the first good one is the only one: what comes next has no
+        // way in (the step is now an EnrollWithShare, which can only answer).
+        let (phone, share) = EnrollPhone::start(&phone_sk, &start, &code).unwrap();
+        let with_share = pc.accept_share(&share, &phone_pk).unwrap();
+        let (await_done, reply) = with_share.respond(&host).unwrap();
+        let (_, done) = phone.finish(&phone_sk, &reply).unwrap();
+        assert_eq!(await_done.verify(&done), Ok(phone_pk));
+    }
+
+    #[test]
+    fn a_relay_guessing_as_the_phone_gets_one_try_and_its_done_is_refused() {
+        // The relay started the step for its own key (it controls the device
+        // argument) but can't see the code on the private desktop.
+        let (host, _, _) = keys(0x83);
+        let malware = iroh::SecretKey::from_bytes(&[0x98; 32]);
+        let malware_key = *malware.public().as_bytes();
+        let (pc, start) = EnrollHost::begin(&host).unwrap();
+        let guess = if pc.code() == "000000" { "000001" } else { "000000" };
+        let (fake, share) = EnrollPhone::start(&malware, &start, guess).unwrap();
+        let (await_done, reply) = pc.accept_share(&share, &malware_key).unwrap().respond(&host).unwrap();
+        // Its own check fails, so it can't produce a confirmation the PC takes.
+        assert_eq!(fake.finish(&malware, &reply).unwrap_err(), SecureDesktopError::CodeMismatch);
+        let forged = SdEnrollDone { session: start.session, confirm: [1; 32], sig: [1; 64] };
+        assert_eq!(await_done.verify(&forged), Err(SecureDesktopError::CodeMismatch));
+    }
+
+    #[test]
+    fn a_relay_swapping_the_host_key_toward_the_phone_is_caught() {
+        let (host, phone_sk, phone_pk) = keys(0x84);
+        let attacker_host = HostKeyPair::from_seed(&[0x97; 32]);
+        let (pc, start) = EnrollHost::begin(&host).unwrap();
+        let code = pc.code().to_owned();
         let swapped = SdEnrollStart { host_key: attacker_host.public_bytes(), ..start };
-        let (phone, share) = EnrollPhone::start(&phone_sk, &swapped).unwrap();
-        let (_, reply) = pc.respond(&host, &share, phone.code()).unwrap();
+        let (phone, share) = EnrollPhone::start(&phone_sk, &swapped, &code).unwrap();
+        let (_, reply) = pc.accept_share(&share, &phone_pk).unwrap().respond(&host).unwrap();
         assert_eq!(phone.finish(&phone_sk, &reply).unwrap_err(), SecureDesktopError::CodeMismatch);
     }
 
     #[test]
-    fn enrollment_refuses_bad_shares_and_mismatched_sessions() {
-        let (host, phone_sk, _) = keys(0x83);
-        let (pc, start) = EnrollHost::begin(&host).unwrap();
-        let (phone, share) = EnrollPhone::start(&phone_sk, &start).unwrap();
-        let identity = SdEnrollPhone { share: [0; 32], ..share };
+    fn the_phone_refuses_a_code_that_isnt_six_digits() {
+        let (host, phone_sk, _) = keys(0x85);
+        let (_, start) = EnrollHost::begin(&host).unwrap();
         assert_eq!(
-            pc.respond(&host, &identity, phone.code()).unwrap_err(),
+            EnrollPhone::start(&phone_sk, &start, "12345").unwrap_err(),
             SecureDesktopError::InvalidMessage
         );
-        let other_session = SdEnrollPhone { session: [9; 16], ..share };
-        assert_eq!(
-            pc.respond(&host, &other_session, phone.code()).unwrap_err(),
-            SecureDesktopError::SessionMismatch
-        );
-        assert_eq!(pc.respond(&host, &share, "12345").unwrap_err(), SecureDesktopError::InvalidMessage);
+        assert!(EnrollPhone::start(&phone_sk, &start, "123 456").is_ok());
     }
 
     #[test]

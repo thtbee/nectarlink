@@ -260,6 +260,10 @@ QtObject {
         secureDesktopCalls = secureDesktopCalls.concat([{ device: device, on: on }])
     }
     signal secureDesktopResult(string device, string result)
+    property int secureDesktopOrphansForTest: 0
+    property int removeSecureDesktopOrphansCalls: 0
+    function secureDesktopOrphans() { return secureDesktopOrphansForTest }
+    function removeSecureDesktopOrphans() { removeSecureDesktopOrphansCalls++ }
     // Why a device can't unlock this PC, by device ID ("" when it can).
     property var unlockUnavailableFor: ({})
     property var unlockSetUpFor: ({})

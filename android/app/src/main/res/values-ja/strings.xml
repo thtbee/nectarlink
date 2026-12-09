@@ -501,8 +501,11 @@
     <string name="pc_secure_desktop_allow">操作を許可</string>
     <string name="pc_secure_desktop_stop">停止</string>
     <string name="pc_secure_desktop_enroll_title">%1$s で管理者の確認に応答</string>
-    <string name="pc_secure_desktop_enroll_body">このコードを %1$s の NectarLink ウィンドウに入力してください。</string>
-    <string name="pc_secure_desktop_enroll_warning">Windows が許可を求めた後に開いたウィンドウにだけ入力してください。それ以外の場所には絶対に入力しないでください。</string>
+    <string name="pc_secure_desktop_enroll_ask_body">%1$s に表示されたコードを入力してください。</string>
+    <string name="pc_secure_desktop_enroll_retry">コードが一致しませんでした。%1$s に表示された新しいコードを入力してください。</string>
+    <string name="pc_secure_desktop_enroll_field">コード</string>
+    <string name="pc_secure_desktop_enroll_hint">%1$s でこれをオンにしたばかりの場合だけ続けてください。</string>
+    <string name="pc_secure_desktop_enroll_replaces">このスマートフォンは同じ名前の PC の管理者の確認にすでに応答しています。続けるとそれが置き換わります。%1$s でこれをオンにしたばかりの場合だけ続けてください。</string>
     <string name="pc_secure_desktop_enroll_done">このスマートフォンで %1$s の管理者の確認に応答できるようになりました。</string>
     <string name="pc_secure_desktop_enroll_mismatch">コードが一致しなかったため、何も変更されていません。%1$s からもう一度お試しください。</string>
     <string name="pc_secure_desktop_enroll_failed">何も変更されていません。%1$s からもう一度お試しください。</string>

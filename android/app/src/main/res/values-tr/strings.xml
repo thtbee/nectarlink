@@ -506,8 +506,11 @@
     <string name="pc_secure_desktop_allow">Denetime izin ver</string>
     <string name="pc_secure_desktop_stop">Durdur</string>
     <string name="pc_secure_desktop_enroll_title">%1$s üzerindeki yönetici isteklerini yanıtla</string>
-    <string name="pc_secure_desktop_enroll_body">Bu kodu %1$s üzerindeki NectarLink penceresine yazın.</string>
-    <string name="pc_secure_desktop_enroll_warning">Yalnızca Windows izin istedikten sonra açılan pencereye yazın. Başka hiçbir yere asla yazmayın.</string>
+    <string name="pc_secure_desktop_enroll_ask_body">%1$s üzerinde gösterilen kodu yazın.</string>
+    <string name="pc_secure_desktop_enroll_retry">O kod eşleşmedi. %1$s üzerinde gösterilen yeni kodu yazın.</string>
+    <string name="pc_secure_desktop_enroll_field">Kod</string>
+    <string name="pc_secure_desktop_enroll_hint">Yalnızca bunu %1$s üzerinde az önce açtıysanız devam edin.</string>
+    <string name="pc_secure_desktop_enroll_replaces">Bu telefon bu adlı bir bilgisayarda zaten yönetici isteklerine yanıt veriyor. Devam etmek bunu değiştirir. Yalnızca bunu %1$s üzerinde az önce açtıysanız devam edin.</string>
     <string name="pc_secure_desktop_enroll_done">Bu telefon artık %1$s üzerindeki yönetici isteklerini yanıtlayabilir.</string>
     <string name="pc_secure_desktop_enroll_mismatch">Kod eşleşmedi, bu yüzden hiçbir şey değişmedi. %1$s üzerinden yeniden deneyin.</string>
     <string name="pc_secure_desktop_enroll_failed">Hiçbir şey değişmedi. %1$s üzerinden yeniden deneyin.</string>

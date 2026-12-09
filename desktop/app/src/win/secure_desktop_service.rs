@@ -37,7 +37,7 @@ use std::{
 
 use nectarlink_core::{
     ButtonAction, DeviceId, INPUT_SECURE_DESKTOP, MouseButton, Node, SdEnd, SdEnrollDone, SdEnrollEnd,
-    SdEnrollPhone, SdHostPayload, SdInput, SdPacket, SdPhoneHello,
+    SdEnrollPhone, SdHostPayload, SdInput, SdPacket, SdPhoneHello, SecureDesktopError,
     secure_desktop::{
         EnrollHost, HostKeyPair, HostPending, HostSession, PhoneAction, generate_host_seed, proto,
     },
@@ -67,8 +67,8 @@ use windows::{
             SE_PRIVILEGE_ENABLED, SE_PRIVILEGE_REMOVED, SE_TCB_NAME, SECURITY_ATTRIBUTES,
             SecurityIdentification, SetTokenInformation, TOKEN_ADJUST_PRIVILEGES, TOKEN_ALL_ACCESS,
             TOKEN_DUPLICATE, TOKEN_ELEVATION_TYPE, TOKEN_PRIVILEGES, TOKEN_QUERY, TOKEN_USER,
-            TokenElevationType, TokenElevationTypeLimited, TokenPrimary, TokenPrivileges, TokenSessionId,
-            TokenUser, WinLocalSystemSid,
+            TokenElevationType, TokenElevationTypeFull, TokenElevationTypeLimited, TokenPrimary,
+            TokenPrivileges, TokenSessionId, TokenUser, WinLocalSystemSid,
         },
         Storage::FileSystem::{
             CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAG_OVERLAPPED,
@@ -127,7 +127,7 @@ use super::{
     install_dir::{Ace, exe_is_admin_only, sid_string},
     screen_capture::{cursor_hotspot, pointer_in_frame},
     secure_desktop::{InputDesktop, input_desktop},
-    secure_desktop_code::{self, CodeResult},
+    secure_desktop_code::{CodeScreen, ScreenEvent},
     unlock::current_user_sid,
     update_off::is_sid,
 };
@@ -191,13 +191,26 @@ const CAPTURE_INTERVAL: Duration = Duration::from_millis(150);
 const WRITER_STALL: Duration = Duration::from_secs(3);
 /// The broker waits this long for the helper, then leaves it running.
 const BROKER_WAIT: Duration = Duration::from_secs(20);
+/// The broker never ends sooner than this, so the task's `IgnoreNew` limits
+/// how often anyone (including a program of the user's) can start it.
+const BROKER_MIN_LIFETIME: Duration = Duration::from_secs(3);
+/// How long the relay looks for the helper's pipe after starting the task.
+const HELPER_PIPE_WAIT: Duration = Duration::from_secs(4);
+/// How long the relay remembers that a phone isn't enrolled here.
+const NOT_ALLOWED_CACHE: Duration = Duration::from_secs(5);
+/// How often the helper re-checks the prompt is still a consent prompt on
+/// an unlocked session (and always before input).
+const PROMPT_RECHECK: Duration = Duration::from_millis(250);
 
 /// The setup step's limits.
 const ENROLL_CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
-const ENROLL_CODE_TIMEOUT: Duration = Duration::from_secs(150);
+/// How long one code stays on the screen waiting for the phone.
+const ENROLL_CODE_TIMEOUT: Duration = Duration::from_secs(120);
+/// Fresh codes per approval after a mismatch; each takes one guess.
+const ENROLL_MAX_CODES: usize = 3;
 const ENROLL_DONE_TIMEOUT: Duration = Duration::from_secs(30);
 /// What the user-mode side waits for the whole setup step.
-const ENROLL_TOTAL_TIMEOUT: Duration = Duration::from_secs(240);
+const ENROLL_TOTAL_TIMEOUT: Duration = Duration::from_secs(300);
 
 /// Exit codes of the elevated steps, read by [`enroll_device`] and [`disable_device`].
 pub mod exit {
@@ -216,6 +229,8 @@ pub mod exit {
     pub const PHONE_UNAVAILABLE: i32 = 27;
     /// The desktop app never connected, or the link broke.
     pub const LINK_FAILURE: i32 = 28;
+    /// Something switched the screen away from the code: that code was dropped.
+    pub const INTERRUPTED: i32 = 29;
 }
 
 /// Why turning phone control of admin prompts on or off failed.
@@ -231,6 +246,8 @@ pub enum ToggleError {
     CodeMismatch,
     /// The phone isn't connected, is too old, was busy, or didn't answer.
     PhoneUnavailable,
+    /// Something switched the screen away from the code, so setup stopped.
+    Interrupted,
     /// Something else (a short reason for logs).
     Failed(String),
 }
@@ -244,6 +261,7 @@ pub fn toggle_result(code: Option<u32>) -> Result<(), ToggleError> {
         Some(exit::NEEDS_ADMIN_ACCOUNT) => Err(ToggleError::NeedsAdminAccount),
         Some(exit::CODE_MISMATCH) => Err(ToggleError::CodeMismatch),
         Some(exit::PHONE_UNAVAILABLE) => Err(ToggleError::PhoneUnavailable),
+        Some(exit::INTERRUPTED) => Err(ToggleError::Interrupted),
         Some(other) => Err(ToggleError::Failed(format!("setup exited with code {other}"))),
         None => Err(ToggleError::Failed("setup timed out".into())),
     }
@@ -315,6 +333,13 @@ pub fn classify_prompt(owners: &[(u32, PathBuf)], system32: &Path) -> PromptKind
         [pid] => PromptKind::Consent(*pid),
         _ => PromptKind::Other,
     }
+}
+
+/// Whether the helper may keep going: the session is still unlocked and the
+/// secure desktop still shows the same single `consent.exe` (no lock or
+/// Ctrl+Alt+Del screen, which live on the same desktop).
+pub fn prompt_still_qualifies(unlocked: bool, now: PromptKind, consent_pid: u32) -> bool {
+    unlocked && now == PromptKind::Consent(consent_pid)
 }
 
 /// Whether `name` is a pipe name the setup step may serve: `NectarLink.SdEnroll.` and 32 hex digits.
@@ -393,10 +418,10 @@ impl Drop for RegKey {
     }
 }
 
-struct Descriptor(PSECURITY_DESCRIPTOR);
+pub(super) struct Descriptor(PSECURITY_DESCRIPTOR);
 
 impl Descriptor {
-    fn from_sddl(sddl: &str) -> Result<Self, String> {
+    pub(super) fn from_sddl(sddl: &str) -> Result<Self, String> {
         let mut sd = PSECURITY_DESCRIPTOR::default();
         // SAFETY: valid out pointer; freed in Drop.
         unsafe {
@@ -411,7 +436,7 @@ impl Descriptor {
         Ok(Self(sd))
     }
 
-    fn attributes(&self) -> SECURITY_ATTRIBUTES {
+    pub(super) fn attributes(&self) -> SECURITY_ATTRIBUTES {
         SECURITY_ATTRIBUTES {
             nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
             lpSecurityDescriptor: self.0.0,
@@ -949,6 +974,7 @@ fn take_envelopes(buf: &mut Vec<u8>) -> Result<Vec<Envelope>, ()> {
 /// whoever holds it never blocks on the other end.
 struct PipeLink {
     pipe: Arc<OwnedHandle>,
+    depth: usize,
     out: Option<SyncSender<Vec<u8>>>,
     incoming: Receiver<Envelope>,
     closed: Arc<AtomicBool>,
@@ -1012,6 +1038,7 @@ impl PipeLink {
         };
         Some(Self {
             pipe,
+            depth: out_depth,
             out: Some(out_tx),
             incoming: in_rx,
             closed,
@@ -1023,6 +1050,13 @@ impl PipeLink {
 
     fn is_closed(&self) -> bool {
         self.closed.load(Ordering::Acquire)
+    }
+
+    /// Whether one more record fits. Check before sealing one, so a full
+    /// queue never costs a sequence number (a skipped number ends the session
+    /// on the phone).
+    fn has_room(&self) -> bool {
+        self.queued.load(Ordering::Acquire) < self.depth
     }
 
     fn mark_queued(&self) {
@@ -1163,9 +1197,9 @@ pub fn is_device_allowed(device: &DeviceId) -> bool {
 }
 
 /// Turns phone control of admin prompts on for `device`: Windows asks for
-/// administrator approval, the setup step opens its code window, and this
-/// relays the code-based exchange between it and the phone. Blocking: call
-/// from a worker thread.
+/// administrator approval, the setup step shows a code on its private
+/// desktop, the phone asks for it, and this relays the code-based exchange
+/// between the two. Blocking: call from a worker thread.
 pub fn enroll_device(device: DeviceId, node: Node, rt: tokio::runtime::Handle) -> Result<(), ToggleError> {
     if !installed_in_protected_folder() {
         return Err(ToggleError::NotProtectedFolder);
@@ -1180,7 +1214,8 @@ pub fn enroll_device(device: DeviceId, node: Node, rt: tokio::runtime::Handle) -
     }
     let name = format!("NectarLink.SdEnroll.{}", rnd.iter().map(|b| format!("{b:02x}")).collect::<String>());
     let Some(session) = current_session_id() else { return Err(ToggleError::Failed("no session".into())) };
-    let from_phone = relay::begin_enroll(device);
+    // One enrollment per phone at a time.
+    let Some(from_phone) = relay::begin_enroll(device) else { return Err(ToggleError::PhoneUnavailable) };
     let result = (|| {
         let proc = elevated::start(&exe, &format!("{ENROLL_ARG} {device} {name}")).map_err(|e| match e {
             elevated::Error::Declined => ToggleError::Declined,
@@ -1232,16 +1267,47 @@ pub fn enroll_device(device: DeviceId, node: Node, rt: tokio::runtime::Handle) -
     result
 }
 
-/// Turns phone control of admin prompts off for `device` (Windows asks for
-/// administrator approval). Blocking: call from a worker thread.
-pub fn disable_device(device: DeviceId) -> Result<(), ToggleError> {
+/// The phones enrolled for the signed-in account (read from the admin-only
+/// HKLM policy), including ones no longer paired.
+pub fn allowed_devices() -> Vec<DeviceId> {
+    let Some(sid) = current_user_sid() else { return Vec::new() };
+    verify_policy_tree(&sid)
+        .map(|allowed| allowed.allowed_phone_keys().into_iter().map(DeviceId).collect())
+        .unwrap_or_default()
+}
+
+/// Turns phone control of admin prompts off for `devices` (Windows asks for
+/// administrator approval once). Blocking: call from a worker thread.
+pub fn disable_devices(devices: &[DeviceId]) -> Result<(), ToggleError> {
+    if devices.is_empty() {
+        return Ok(());
+    }
     let exe = std::env::current_exe().map_err(|e| ToggleError::Failed(e.to_string()))?;
-    let proc = elevated::start(&exe, &format!("{DISABLE_ARG} {device}")).map_err(|e| match e {
+    let list = devices.iter().map(ToString::to_string).collect::<Vec<_>>().join(",");
+    let proc = elevated::start(&exe, &format!("{DISABLE_ARG} {list}")).map_err(|e| match e {
         elevated::Error::Declined => ToggleError::Declined,
         elevated::Error::Other(msg) => ToggleError::Failed(msg),
     })?;
-    relay::on_peer_gone(&device);
+    for device in devices {
+        relay::on_peer_gone(device);
+    }
     toggle_result(proc.wait(Duration::from_secs(60)))
+}
+
+/// What `--secure-desktop-disable` was given: every phone, or a list.
+#[derive(Debug, PartialEq, Eq)]
+pub enum DisableTarget {
+    All,
+    Devices(Vec<DeviceId>),
+}
+
+/// Parses `all` or comma-separated device IDs; `None` if any part is wrong.
+pub fn parse_disable_target(arg: &str) -> Option<DisableTarget> {
+    if arg == "all" {
+        return Some(DisableTarget::All);
+    }
+    let devices = arg.split(',').map(|part| part.parse::<DeviceId>().ok()).collect::<Option<Vec<_>>>()?;
+    (!devices.is_empty() && devices.len() <= 64).then_some(DisableTarget::Devices(devices))
 }
 
 // ---- Elevated steps ----
@@ -1315,6 +1381,64 @@ fn fail(code: i32, reason: impl Into<String>) -> (i32, String) {
     (code, reason.into())
 }
 
+fn own_token_is_admin_approval_full() -> bool {
+    let mut token = HANDLE::default();
+    // SAFETY: our own token, query only, closed by OwnedHandle.
+    if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) }.is_err() {
+        return false;
+    }
+    let token = OwnedHandle(token);
+    let mut kind = TOKEN_ELEVATION_TYPE(0);
+    let mut len = 0u32;
+    // SAFETY: a TOKEN_ELEVATION_TYPE-sized output.
+    unsafe {
+        GetTokenInformation(
+            token.0,
+            TokenElevationType,
+            Some(std::ptr::from_mut(&mut kind).cast()),
+            std::mem::size_of::<TOKEN_ELEVATION_TYPE>() as u32,
+            &mut len,
+        )
+    }
+    .is_ok()
+        && kind == TokenElevationTypeFull
+}
+
+fn uac_policy() -> (Option<u32>, Option<u32>) {
+    let policy = RegKey::open(HKEY_LOCAL_MACHINE, UAC_POLICY_KEY, KEY_READ.0);
+    (
+        policy.as_ref().and_then(|k| k.get_dword("ConsentPromptBehaviorAdmin")),
+        policy.as_ref().and_then(|k| k.get_dword("TypeOfAdminApprovalMode")),
+    )
+}
+
+/// The host key, and its seed when it's new and still has to be stored.
+type HostKeyAndNewSeed = (HostKeyPair, Option<[u8; 32]>);
+
+/// The host key: the stored one when its key is intact, else a fresh one
+/// that's only written once a phone has proved itself.
+fn load_or_new_host_key() -> Result<HostKeyAndNewSeed, (i32, String)> {
+    if let Some(secret) = verify_secret_key()
+        && let Some(existing) = secret.get_binary(VALUE_HOST_SEED, 32)
+    {
+        let mut seed: [u8; 32] =
+            existing.try_into().map_err(|_| fail(exit::KEY_FAILURE, "corrupt host seed"))?;
+        let host = HostKeyPair::from_seed(&seed);
+        seed.fill(0);
+        return Ok((host, None));
+    }
+    let seed = generate_host_seed().map_err(|e| fail(exit::KEY_FAILURE, e.to_string()))?;
+    Ok((HostKeyPair::from_seed(&seed), Some(seed)))
+}
+
+/// What ended one code's turn.
+enum CodeTurn {
+    /// The phone confirmed: this key may be enrolled.
+    Enrolled([u8; 32]),
+    /// The phone's code didn't match; show a fresh one.
+    Mismatch,
+}
+
 fn run_enroll_inner(device_str: &str, pipe_name_arg: &str) -> StepResult {
     if !elevated::is_elevated() {
         return Err(fail(exit::BAD_ARGUMENTS, "not elevated"));
@@ -1327,9 +1451,14 @@ fn run_enroll_inner(device_str: &str, pipe_name_arg: &str) -> StepResult {
     if !exe_is_admin_only(&exe) {
         return Err(fail(exit::NOT_PROTECTED_FOLDER, "executable isn't in an administrator-only folder"));
     }
+    // Only an account that gets Yes/No prompts can use this: an elevated
+    // admin-approval token (linked to a filtered one) and a consent policy.
+    let (behavior, approval_mode) = uac_policy();
+    if !own_token_is_admin_approval_full() || !consent_policy_allows(behavior, approval_mode) {
+        return Err(fail(exit::NEEDS_ADMIN_ACCOUNT, "this account doesn't get consent prompts"));
+    }
     // The allowlist is this account's: the elevated account, which must be the
-    // one signed in (the desktop app connecting below runs as it). Someone who
-    // approved with another administrator's password gets nothing.
+    // one signed in (the desktop app connecting below runs as it).
     let sid =
         current_user_sid().filter(|s| is_sid(s)).ok_or_else(|| fail(exit::NEEDS_ADMIN_ACCOUNT, "no SID"))?;
     let session = current_session_id().ok_or_else(|| fail(exit::LINK_FAILURE, "no session"))?;
@@ -1345,132 +1474,43 @@ fn run_enroll_inner(device_str: &str, pipe_name_arg: &str) -> StepResult {
         return Err(fail(exit::NEEDS_ADMIN_ACCOUNT, "the approving account isn't the signed-in one"));
     }
     let link = PipeLink::start(pipe, 16).ok_or_else(|| fail(exit::LINK_FAILURE, "pipe threads"))?;
+    let (host, new_seed) = load_or_new_host_key()?;
 
-    let root = RegKey::create_or_harden(HKEY_LOCAL_MACHINE, ROOT_KEY, POLICY_SDDL)
-        .map_err(|e| fail(exit::KEY_FAILURE, e))?;
-    let secret = RegKey::create_or_harden(HKEY_LOCAL_MACHINE, SECRET_KEY, SECRET_SDDL)
-        .map_err(|e| fail(exit::KEY_FAILURE, e))?;
-    let mut seed: [u8; 32] = match secret.get_binary(VALUE_HOST_SEED, 32) {
-        Some(existing) => existing.try_into().map_err(|_| fail(exit::KEY_FAILURE, "corrupt host seed"))?,
-        None => {
-            let fresh = generate_host_seed().map_err(|e| fail(exit::KEY_FAILURE, e.to_string()))?;
-            secret.set_binary(VALUE_HOST_SEED, &fresh).map_err(|e| fail(exit::KEY_FAILURE, e))?;
-            fresh
+    let mut screen: Option<(CodeScreen, Receiver<ScreenEvent>)> = None;
+    let mut enrolled = None;
+    for _ in 0..ENROLL_MAX_CODES {
+        let (enroll, start) = EnrollHost::begin(&host).map_err(|e| fail(exit::KEY_FAILURE, e.to_string()))?;
+        match &screen {
+            None => screen = Some(CodeScreen::open(enroll.code())),
+            Some((open, _)) => open.show_new_code(enroll.code()),
         }
-    };
-    let host = HostKeyPair::from_seed(&seed);
-    seed.fill(0);
-    root.set_binary(VALUE_HOST_PUBKEY, &host.public_bytes()).map_err(|e| fail(exit::KEY_FAILURE, e))?;
-
-    let (enroll, start) = EnrollHost::begin(&host).map_err(|e| fail(exit::KEY_FAILURE, e.to_string()))?;
-    let session_tag = enroll.session();
-    let send_end = |reason: &str| {
-        if let Ok(env) =
-            Envelope::new(types::SD_ENROLL_END, &SdEnrollEnd { session: session_tag, reason: reason.into() })
-        {
-            let _ = link.send(&env);
-            link.flush(Duration::from_secs(1));
-        }
-    };
-    let start_env =
-        Envelope::new(types::SD_ENROLL_START, &start).map_err(|e| fail(exit::LINK_FAILURE, e.to_string()))?;
-    if !link.send(&start_env) {
-        return Err(fail(exit::LINK_FAILURE, "couldn't reach the desktop app"));
-    }
-
-    // The code window and the phone's share arrive in either order.
-    let answers = secure_desktop_code::ask();
-    let mut typed: Option<String> = None;
-    let mut share: Option<SdEnrollPhone> = None;
-    let deadline = Instant::now() + ENROLL_CODE_TIMEOUT;
-    while typed.is_none() || share.is_none() {
-        if Instant::now() >= deadline {
-            secure_desktop_code::close();
-            send_end(proto::REASON_TIMEOUT);
-            return Err(fail(exit::PHONE_UNAVAILABLE, "timed out"));
-        }
-        if link.is_closed() {
-            secure_desktop_code::close();
-            return Err(fail(exit::LINK_FAILURE, "the desktop app went away"));
-        }
-        match answers.try_recv() {
-            Ok(CodeResult::Code(code)) => typed = Some(code),
-            Ok(CodeResult::Cancelled) => {
-                send_end(proto::REASON_CANCELLED);
-                return Err(fail(exit::CANCELLED, "cancelled"));
+        let Some((_, events)) = screen.as_ref() else { unreachable!("opened above") };
+        match one_code(&link, events, &host, enroll, &start, &device)? {
+            CodeTurn::Enrolled(key) => {
+                enrolled = Some(key);
+                break;
             }
-            Err(_) => {}
-        }
-        match link.incoming.recv_timeout(Duration::from_millis(50)) {
-            Ok(env) if env.t == types::SD_ENROLL_PHONE => {
-                if let Ok(msg) = env.body::<SdEnrollPhone>()
-                    && msg.session == session_tag
-                {
-                    share = Some(msg);
-                }
-            }
-            Ok(env)
-                if env.t == types::SD_ENROLL_END
-                    && env.body::<SdEnrollEnd>().is_ok_and(|end| end.session == session_tag) =>
-            {
-                secure_desktop_code::close();
-                return Err(fail(exit::PHONE_UNAVAILABLE, "the phone stopped"));
-            }
-            _ => {}
+            CodeTurn::Mismatch => {}
         }
     }
-    let (Some(code), Some(share)) = (typed, share) else {
-        return Err(fail(exit::LINK_FAILURE, "unreachable"));
-    };
-    let (await_done, reply) = match enroll.respond(&host, &share, &code) {
-        Ok(pair) => pair,
-        Err(e) => {
-            send_end(proto::REASON_NOT_ALLOWED);
-            return Err(fail(exit::PHONE_UNAVAILABLE, e.to_string()));
-        }
-    };
-    drop(code);
-    let reply_env =
-        Envelope::new(types::SD_ENROLL_HOST, &reply).map_err(|e| fail(exit::LINK_FAILURE, e.to_string()))?;
-    if !link.send(&reply_env) {
-        return Err(fail(exit::LINK_FAILURE, "couldn't reach the desktop app"));
-    }
-    let deadline = Instant::now() + ENROLL_DONE_TIMEOUT;
-    let done = loop {
-        let left = deadline.saturating_duration_since(Instant::now());
-        if left.is_zero() || link.is_closed() {
-            return Err(fail(exit::PHONE_UNAVAILABLE, "the phone didn't confirm"));
-        }
-        match link.incoming.recv_timeout(left.min(Duration::from_millis(200))) {
-            Ok(env) if env.t == types::SD_ENROLL_DONE => {
-                if let Ok(done) = env.body::<SdEnrollDone>()
-                    && done.session == session_tag
-                {
-                    break done;
-                }
-            }
-            Ok(env) if env.t == types::SD_ENROLL_END => {
-                if let Ok(end) = env.body::<SdEnrollEnd>()
-                    && end.session == session_tag
-                {
-                    let code = if end.reason == proto::REASON_CODE_MISMATCH {
-                        exit::CODE_MISMATCH
-                    } else {
-                        exit::PHONE_UNAVAILABLE
-                    };
-                    return Err(fail(code, end.reason));
-                }
-            }
-            _ => {}
-        }
-    };
-    // Only now, with the phone's proof, does anything reach the allowlist.
-    let phone_key = await_done
-        .verify(&done)
-        .map_err(|_| fail(exit::CODE_MISMATCH, "the phone's confirmation didn't verify"))?;
+    // Back to the user's desktop before anything else.
+    drop(screen);
+    let Some(phone_key) = enrolled else { return Err(fail(exit::CODE_MISMATCH, "codes didn't match")) };
     if phone_key != *device.as_bytes() {
         return Err(fail(exit::PHONE_UNAVAILABLE, "a different phone answered"));
     }
+
+    // Only now, with the phone's proof, does anything reach HKLM.
+    let root = RegKey::create_or_harden(HKEY_LOCAL_MACHINE, ROOT_KEY, POLICY_SDDL)
+        .map_err(|e| fail(exit::KEY_FAILURE, e))?;
+    if let Some(mut seed) = new_seed {
+        let secret = RegKey::create_or_harden(HKEY_LOCAL_MACHINE, SECRET_KEY, SECRET_SDDL)
+            .map_err(|e| fail(exit::KEY_FAILURE, e))?;
+        let written = secret.set_binary(VALUE_HOST_SEED, &seed);
+        seed.fill(0);
+        written.map_err(|e| fail(exit::KEY_FAILURE, e))?;
+    }
+    root.set_binary(VALUE_HOST_PUBKEY, &host.public_bytes()).map_err(|e| fail(exit::KEY_FAILURE, e))?;
     let _users = RegKey::create_or_harden(HKEY_LOCAL_MACHINE, USERS_KEY, POLICY_SDDL)
         .map_err(|e| fail(exit::KEY_FAILURE, e))?;
     let user_path = format!(r"{USERS_KEY}\{sid}");
@@ -1483,9 +1523,129 @@ fn run_enroll_inner(device_str: &str, pipe_name_arg: &str) -> StepResult {
     Ok(())
 }
 
-/// Elevated entry point for `--secure-desktop-disable <device_id>`.
-pub fn run_disable(device_str: &str) -> i32 {
-    match run_disable_inner(device_str) {
+/// One code's turn: send `sd.enroll.start`, take exactly one share from
+/// `device`, answer it, and wait for the phone's verdict.
+fn one_code(
+    link: &PipeLink,
+    events: &Receiver<ScreenEvent>,
+    host: &HostKeyPair,
+    enroll: EnrollHost,
+    start: &nectarlink_core::SdEnrollStart,
+    device: &DeviceId,
+) -> Result<CodeTurn, (i32, String)> {
+    let session_tag = start.session;
+    let send_end = |reason: &str| {
+        if let Ok(env) =
+            Envelope::new(types::SD_ENROLL_END, &SdEnrollEnd { session: session_tag, reason: reason.into() })
+        {
+            let _ = link.send(&env);
+            link.flush(Duration::from_secs(1));
+        }
+    };
+    // Something the user or the screen did ends everything.
+    let check_screen = || -> Result<(), (i32, String)> {
+        match events.try_recv() {
+            Ok(ScreenEvent::Cancelled) => {
+                send_end(proto::REASON_CANCELLED);
+                Err(fail(exit::CANCELLED, "cancelled on the PC"))
+            }
+            Ok(ScreenEvent::Interrupted) => {
+                send_end(proto::REASON_INTERRUPTED);
+                Err(fail(exit::INTERRUPTED, "the screen switched away from the code"))
+            }
+            Err(_) => Ok(()),
+        }
+    };
+    let phone_stopped = |end: SdEnrollEnd| {
+        let code =
+            if end.reason == proto::REASON_CANCELLED { exit::CANCELLED } else { exit::PHONE_UNAVAILABLE };
+        fail(code, format!("the phone stopped: {}", end.reason))
+    };
+    let start_env =
+        Envelope::new(types::SD_ENROLL_START, start).map_err(|e| fail(exit::LINK_FAILURE, e.to_string()))?;
+    if !link.send(&start_env) {
+        return Err(fail(exit::LINK_FAILURE, "couldn't reach the desktop app"));
+    }
+
+    // The share: the first one from `device` for this session, and no other.
+    let deadline = Instant::now() + ENROLL_CODE_TIMEOUT;
+    let mut waiting = Some(enroll);
+    let with_share = loop {
+        check_screen()?;
+        if Instant::now() >= deadline {
+            send_end(proto::REASON_TIMEOUT);
+            return Err(fail(exit::PHONE_UNAVAILABLE, "timed out"));
+        }
+        if link.is_closed() {
+            return Err(fail(exit::LINK_FAILURE, "the desktop app went away"));
+        }
+        match link.incoming.recv_timeout(Duration::from_millis(50)) {
+            Ok(env) if env.t == types::SD_ENROLL_PHONE => {
+                let (Ok(msg), Some(enroll)) = (env.body::<SdEnrollPhone>(), waiting.take()) else { continue };
+                match enroll.accept_share(&msg, device.as_bytes()) {
+                    Ok(taken) => break taken,
+                    Err((back, reason)) => {
+                        tracing::debug!(%reason, "ignoring an enrollment share");
+                        waiting = Some(back);
+                    }
+                }
+            }
+            Ok(env) if env.t == types::SD_ENROLL_END => {
+                if let Ok(end) = env.body::<SdEnrollEnd>()
+                    && end.session == session_tag
+                {
+                    return Err(phone_stopped(end));
+                }
+            }
+            _ => {}
+        }
+    };
+    let (await_done, reply) = with_share.respond(host).map_err(|e| {
+        send_end(proto::REASON_NOT_ALLOWED);
+        fail(exit::PHONE_UNAVAILABLE, e.to_string())
+    })?;
+    let reply_env =
+        Envelope::new(types::SD_ENROLL_HOST, &reply).map_err(|e| fail(exit::LINK_FAILURE, e.to_string()))?;
+    if !link.send(&reply_env) {
+        return Err(fail(exit::LINK_FAILURE, "couldn't reach the desktop app"));
+    }
+    let deadline = Instant::now() + ENROLL_DONE_TIMEOUT;
+    let done = loop {
+        check_screen()?;
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() || link.is_closed() {
+            return Err(fail(exit::PHONE_UNAVAILABLE, "the phone didn't confirm"));
+        }
+        match link.incoming.recv_timeout(left.min(Duration::from_millis(100))) {
+            Ok(env) if env.t == types::SD_ENROLL_DONE => {
+                if let Ok(done) = env.body::<SdEnrollDone>()
+                    && done.session == session_tag
+                {
+                    break done;
+                }
+            }
+            Ok(env) if env.t == types::SD_ENROLL_END => {
+                if let Ok(end) = env.body::<SdEnrollEnd>()
+                    && end.session == session_tag
+                {
+                    if end.reason == proto::REASON_CODE_MISMATCH {
+                        return Ok(CodeTurn::Mismatch);
+                    }
+                    return Err(phone_stopped(end));
+                }
+            }
+            _ => {}
+        }
+    };
+    let phone_key = await_done
+        .verify(&done)
+        .map_err(|_| fail(exit::CODE_MISMATCH, "the phone's confirmation didn't verify"))?;
+    Ok(CodeTurn::Enrolled(phone_key))
+}
+
+/// Elevated entry point for `--secure-desktop-disable <all | id,id,...>`.
+pub fn run_disable(arg: &str) -> i32 {
+    match run_disable_inner(arg) {
         Ok(()) => exit::OK,
         Err((code, reason)) => {
             tracing::warn!(code, reason, "secure-desktop disable failed");
@@ -1494,15 +1654,21 @@ pub fn run_disable(device_str: &str) -> i32 {
     }
 }
 
-fn run_disable_inner(device_str: &str) -> StepResult {
+fn run_disable_inner(arg: &str) -> StepResult {
     if !elevated::is_elevated() {
         return Err(fail(exit::BAD_ARGUMENTS, "not elevated"));
     }
-    let device: DeviceId = device_str.parse().map_err(|_| fail(exit::BAD_ARGUMENTS, "bad device ID"))?;
+    let target = parse_disable_target(arg).ok_or_else(|| fail(exit::BAD_ARGUMENTS, "bad device list"))?;
     let sid = current_user_sid().filter(|s| is_sid(s)).ok_or_else(|| fail(exit::BAD_ARGUMENTS, "no SID"))?;
     let path = format!(r"{USERS_KEY}\{sid}\Allowed");
-    if let Some(allowed) = RegKey::open(HKEY_LOCAL_MACHINE, &path, KEY_SET_VALUE.0) {
-        allowed.delete_value(&device.to_string()).map_err(|e| fail(exit::KEY_FAILURE, e))?;
+    if let Some(allowed) = RegKey::open(HKEY_LOCAL_MACHINE, &path, KEY_READ.0 | KEY_SET_VALUE.0) {
+        let devices = match target {
+            DisableTarget::All => allowed.allowed_phone_keys().into_iter().map(DeviceId).collect(),
+            DisableTarget::Devices(list) => list,
+        };
+        for device in devices {
+            allowed.delete_value(&device.to_string()).map_err(|e| fail(exit::KEY_FAILURE, e))?;
+        }
     }
     if !any_user_has_allowed_devices() {
         delete_scheduled_task();
@@ -1622,7 +1788,18 @@ fn spawn_helper_in_session(exe: &Path, session_id: u32) -> Result<OwnedHandle, S
 }
 
 /// Entry point for the SYSTEM scheduled task (`--secure-desktop-broker`).
+/// It always lives at least [`BROKER_MIN_LIFETIME`], so with `IgnoreNew` the
+/// task itself limits how often it can run, whoever starts it.
 pub fn run_broker() -> i32 {
+    let started = Instant::now();
+    let code = run_broker_inner();
+    if let Some(left) = BROKER_MIN_LIFETIME.checked_sub(started.elapsed()) {
+        std::thread::sleep(left);
+    }
+    code
+}
+
+fn run_broker_inner() -> i32 {
     if !is_running_as_system() {
         return 1;
     }
@@ -1779,41 +1956,51 @@ fn process_image(pid: u32) -> Option<(OwnedHandle, PathBuf)> {
     Some((process, PathBuf::from(String::from_utf16_lossy(&buf[..len as usize]))))
 }
 
+/// The processes owning visible windows on `desktop`, with their images.
+fn desktop_window_owners(desktop: isize) -> Vec<(u32, PathBuf, OwnedHandle)> {
+    let mut windows: Vec<isize> = Vec::new();
+    // SAFETY: the callback only pushes into `windows`, alive across the call.
+    unsafe { EnumDesktopWindows(desktop, collect_window, std::ptr::from_mut(&mut windows) as isize) };
+    let mut owners: Vec<(u32, PathBuf, OwnedHandle)> = Vec::new();
+    for hwnd in windows {
+        let hwnd = HWND(hwnd as *mut _);
+        // SAFETY: plain window queries; a window that went away just answers 0.
+        let (visible, pid) = unsafe {
+            let mut pid = 0u32;
+            let visible = IsWindowVisible(hwnd).as_bool();
+            GetWindowThreadProcessId(hwnd, Some(&mut pid));
+            (visible, pid)
+        };
+        if !visible || pid == 0 || owners.iter().any(|(p, _, _)| *p == pid) {
+            continue;
+        }
+        if let Some((handle, image)) = process_image(pid) {
+            owners.push((pid, image, handle));
+        }
+    }
+    owners
+}
+
+fn classify_desktop(owners: &[(u32, PathBuf, OwnedHandle)]) -> PromptKind {
+    let Some(system32) = system32() else { return PromptKind::Other };
+    let named: Vec<(u32, PathBuf)> = owners.iter().map(|(pid, path, _)| (*pid, path.clone())).collect();
+    classify_prompt(&named, &system32)
+}
+
 /// The one UAC consent prompt this helper serves: the `consent.exe` process,
 /// held open so its ID can't be reused while the helper runs.
 struct ConsentPrompt {
     process: OwnedHandle,
+    pid: u32,
 }
 
 impl ConsentPrompt {
     /// Finds it among the processes owning visible windows on `desktop`.
     fn find(desktop: isize) -> Option<Self> {
-        let system32 = system32()?;
-        let mut windows: Vec<isize> = Vec::new();
-        // SAFETY: the callback only pushes into `windows`, alive across the call.
-        unsafe { EnumDesktopWindows(desktop, collect_window, std::ptr::from_mut(&mut windows) as isize) };
-        let mut owners: Vec<(u32, PathBuf)> = Vec::new();
-        let mut handles: Vec<(u32, OwnedHandle)> = Vec::new();
-        for hwnd in windows {
-            let hwnd = HWND(hwnd as *mut _);
-            // SAFETY: plain window queries; a window that went away just answers 0.
-            let (visible, pid) = unsafe {
-                let mut pid = 0u32;
-                let visible = IsWindowVisible(hwnd).as_bool();
-                GetWindowThreadProcessId(hwnd, Some(&mut pid));
-                (visible, pid)
-            };
-            if !visible || pid == 0 || owners.iter().any(|(p, _)| *p == pid) {
-                continue;
-            }
-            if let Some((handle, image)) = process_image(pid) {
-                owners.push((pid, image));
-                handles.push((pid, handle));
-            }
-        }
-        match classify_prompt(&owners, &system32) {
+        let owners = desktop_window_owners(desktop);
+        match classify_desktop(&owners) {
             PromptKind::Consent(pid) => {
-                handles.into_iter().find(|(p, _)| *p == pid).map(|(_, process)| Self { process })
+                owners.into_iter().find(|(p, _, _)| *p == pid).map(|(pid, _, process)| Self { process, pid })
             }
             PromptKind::Other => None,
         }
@@ -1824,6 +2011,14 @@ impl ConsentPrompt {
         // SAFETY: a process handle with SYNCHRONIZE; zero wait.
         let state = unsafe { WaitForSingleObject(self.process.0, 0) };
         state == WAIT_TIMEOUT
+    }
+
+    /// Whether the session is still unlocked and the desktop still shows only
+    /// this `consent.exe`: the lock and Ctrl+Alt+Del screens share Winlogon,
+    /// so a desktop check alone doesn't see them.
+    fn still_qualifies(&self, desktop: isize, session_id: u32) -> bool {
+        let owners = desktop_window_owners(desktop);
+        prompt_still_qualifies(session_unlocked(session_id), classify_desktop(&owners), self.pid)
     }
 }
 
@@ -2136,6 +2331,20 @@ fn map_sd_key(key: &str) -> Option<(VIRTUAL_KEY, bool)> {
     })
 }
 
+fn absolute_move(x: f32, y: f32) -> INPUT {
+    let ax = (x.clamp(0.0, 1.0) * 65535.0).round() as i32;
+    let ay = (y.clamp(0.0, 1.0) * 65535.0).round() as i32;
+    mouse_input(ax, ay, 0, MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE)
+}
+
+fn button_flags(button: MouseButton) -> (MOUSE_EVENT_FLAGS, MOUSE_EVENT_FLAGS) {
+    match button {
+        MouseButton::Left => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP),
+        MouseButton::Right => (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP),
+        MouseButton::Middle => (MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP),
+    }
+}
+
 /// The inputs for one action, updating held buttons and remainders.
 fn inputs_for(input: &SdInput, held: &mut HeldButtons) -> Vec<INPUT> {
     match input {
@@ -2145,11 +2354,7 @@ fn inputs_for(input: &SdInput, held: &mut HeldButtons) -> Vec<INPUT> {
             held.move_rem = (tx - ix as f32, ty - iy as f32);
             if ix == 0 && iy == 0 { Vec::new() } else { vec![mouse_input(ix, iy, 0, MOUSEEVENTF_MOVE)] }
         }
-        SdInput::MoveAbs { x, y } => {
-            let ax = (x.clamp(0.0, 1.0) * 65535.0).round() as i32;
-            let ay = (y.clamp(0.0, 1.0) * 65535.0).round() as i32;
-            vec![mouse_input(ax, ay, 0, MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE)]
-        }
+        SdInput::MoveAbs { x, y } => vec![absolute_move(*x, *y)],
         SdInput::Button { button, action } => {
             let (down, up, slot) = match button {
                 MouseButton::Left => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, &mut held.left),
@@ -2162,6 +2367,16 @@ fn inputs_for(input: &SdInput, held: &mut HeldButtons) -> Vec<INPUT> {
                 ButtonAction::Up => vec![mouse_input(0, 0, 0, up)],
                 ButtonAction::Click => vec![mouse_input(0, 0, 0, down), mouse_input(0, 0, 0, up)],
             }
+        }
+        SdInput::Tap { x, y, button } => {
+            // Move, press and release in one batch: one record, one SendInput.
+            let (down, up) = button_flags(*button);
+            vec![absolute_move(*x, *y), mouse_input(0, 0, 0, down), mouse_input(0, 0, 0, up)]
+        }
+        SdInput::ScrollAt { x, y, dx, dy } => {
+            let mut batch = vec![absolute_move(*x, *y)];
+            batch.extend(inputs_for(&SdInput::Scroll { dx: *dx, dy: *dy }, held));
+            batch
         }
         SdInput::Scroll { dx, dy } => {
             let tx = held.scroll_rem.0 + dx * (WHEEL_DELTA as f32);
@@ -2326,17 +2541,27 @@ fn run_helper_inner() -> Result<(), &'static str> {
     let mut last_frame_sent: Option<Instant> = None;
     let mut last_record = Instant::now();
     let mut last_hash: Option<[u8; 32]> = None;
+    let mut last_recheck = Instant::now();
     let max_deadline = started + MAX_LIFETIME;
-    // Same prompt, same desktop, no switch since: checked before every SendInput.
+    // Same prompt, same desktop, no switch since: cheap, checked all the time.
     let still_ours = |prompt: &ConsentPrompt| {
         !DESKTOP_SWITCHED.load(Ordering::Acquire) && prompt.alive() && is_winlogon_active()
     };
+    // Also unlocked and still only that consent.exe: every PROMPT_RECHECK, and before input.
+    let fully_ours =
+        |prompt: &ConsentPrompt| still_ours(prompt) && prompt.still_qualifies(desktop.0, session_id);
 
     let close_reason = 'session: loop {
         pump_messages();
         let now = Instant::now();
         if !still_ours(&prompt) {
             break proto::REASON_DESKTOP_CLOSED;
+        }
+        if now.duration_since(last_recheck) >= PROMPT_RECHECK {
+            last_recheck = now;
+            if !prompt.still_qualifies(desktop.0, session_id) {
+                break proto::REASON_DESKTOP_CLOSED;
+            }
         }
         if now >= max_deadline || now.duration_since(last_phone) >= IDLE_TIMEOUT {
             break proto::REASON_TIMEOUT;
@@ -2358,7 +2583,7 @@ fn run_helper_inner() -> Result<(), &'static str> {
                 Ok(PhoneAction::Input(input)) => {
                     last_phone = Instant::now();
                     let batch = inputs_for(&input, &mut held);
-                    if !still_ours(&prompt) {
+                    if !fully_ours(&prompt) {
                         break 'session proto::REASON_DESKTOP_CLOSED;
                     }
                     if send_inputs(&batch).is_err() {
@@ -2366,12 +2591,16 @@ fn run_helper_inner() -> Result<(), &'static str> {
                     }
                 }
                 Ok(PhoneAction::Close) => break 'session proto::REASON_USER_STOPPED,
+                // A record was dropped on the way: nothing after it can be trusted.
+                Err(SecureDesktopError::Gap) => break 'session proto::REASON_OUT_OF_ORDER,
                 // Late, ungranted or forged: dropped.
                 Err(_) => {}
             }
         }
         let now = Instant::now();
-        if last_capture.is_none_or(|t| now.duration_since(t) >= CAPTURE_INTERVAL) {
+        // Seal only what fits: a sealed record that can't be queued would
+        // leave a gap the phone ends the session on.
+        if last_capture.is_none_or(|t| now.duration_since(t) >= CAPTURE_INTERVAL) && link.has_room() {
             last_capture = Some(now);
             if let Some(bitmap) = capture_primary_screen(session.max_size()) {
                 let hash = *blake3::hash(&bitmap.bgra).as_bytes();
@@ -2381,9 +2610,13 @@ fn run_helper_inner() -> Result<(), &'static str> {
                 if (last_hash != Some(hash) || keyframe_due)
                     && let Some((w, h, jpeg)) = encode_frame(&bitmap)
                     && let Ok(pkt) = session.seal(&SdHostPayload::Frame { width: w, height: h, jpeg })
-                    && let Ok(env) = Envelope::new(types::SD_PACKET, &pkt)
-                    && link.try_send(&env)
                 {
+                    let Ok(env) = Envelope::new(types::SD_PACKET, &pkt) else {
+                        break proto::REASON_DISCONNECTED;
+                    };
+                    if !link.try_send(&env) {
+                        break proto::REASON_DISCONNECTED;
+                    }
                     let sent_at = Instant::now();
                     session.note_sent(&pkt, true, sent_at);
                     last_hash = Some(hash);
@@ -2393,10 +2626,13 @@ fn run_helper_inner() -> Result<(), &'static str> {
             }
         }
         if now.duration_since(last_record) >= Duration::from_millis(proto::TICK_INTERVAL_MS)
+            && link.has_room()
             && let Ok(pkt) = session.seal(&SdHostPayload::Tick)
-            && let Ok(env) = Envelope::new(types::SD_PACKET, &pkt)
-            && link.try_send(&env)
         {
+            let Ok(env) = Envelope::new(types::SD_PACKET, &pkt) else { break proto::REASON_DISCONNECTED };
+            if !link.try_send(&env) {
+                break proto::REASON_DISCONNECTED;
+            }
             let sent_at = Instant::now();
             session.note_sent(&pkt, false, sent_at);
             last_record = sent_at;
@@ -2405,7 +2641,8 @@ fn run_helper_inner() -> Result<(), &'static str> {
     };
 
     held.release_all();
-    if let Ok(pkt) = session.seal(&SdHostPayload::Closed { reason: close_reason.into() })
+    if link.has_room()
+        && let Ok(pkt) = session.seal(&SdHostPayload::Closed { reason: close_reason.into() })
         && let Ok(env) = Envelope::new(types::SD_PACKET, &pkt)
     {
         let _ = link.try_send(&env);
@@ -2420,17 +2657,16 @@ fn run_helper_inner() -> Result<(), &'static str> {
 // ---- User-mode relay (an untrusted bridge inside the desktop app) ----
 
 pub mod relay {
+    use std::collections::HashMap;
+
     use super::*;
 
     struct Active {
         peer: DeviceId,
-        to_helper: SyncSender<Envelope>,
+        // Unbounded: dropping a phone record here would leave a gap, which
+        // ends the session at the helper.
+        to_helper: mpsc::Sender<Envelope>,
         stop: Arc<AtomicBool>,
-    }
-
-    struct Enrolling {
-        peer: DeviceId,
-        to_setup: mpsc::Sender<Envelope>,
     }
 
     #[derive(Default)]
@@ -2440,8 +2676,11 @@ pub mod relay {
     }
 
     static ACTIVE: Mutex<Option<Active>> = Mutex::new(None);
-    static ENROLLING: Mutex<Option<Enrolling>> = Mutex::new(None);
+    /// One enrollment per phone, each with its own channel to its setup step.
+    static ENROLLING: Mutex<Option<HashMap<DeviceId, mpsc::Sender<Envelope>>>> = Mutex::new(None);
     static BACKOFF: Mutex<Backoff> = Mutex::new(Backoff { next_start: None, failures: 0 });
+    /// A phone found not enrolled here, and when: asked again only after a while.
+    static NOT_ALLOWED: Mutex<Option<(DeviceId, Instant)>> = Mutex::new(None);
 
     fn lock<T>(m: &'static Mutex<T>) -> std::sync::MutexGuard<'static, T> {
         m.lock().unwrap_or_else(|e| e.into_inner())
@@ -2453,25 +2692,32 @@ pub mod relay {
     }
 
     /// Starts the broker and the pipe relay for `peer` when it's enrolled here,
-    /// has remote control on and offers `input.secure_desktop`, and the last
-    /// start isn't too recent. `true` while the relay runs; `false`
-    /// means the caller keeps today's notice.
+    /// has remote control on and offers `input.secure_desktop`, the session
+    /// isn't locked, and the last start isn't too recent. `true` while the
+    /// relay runs; `false` means the caller keeps today's notice.
     pub fn start_if_allowed(peer: DeviceId, node: Node, rt: tokio::runtime::Handle) -> bool {
         if let Some(active) = lock(&ACTIVE).as_ref()
             && !active.stop.load(Ordering::Acquire)
         {
             return active.peer == peer;
         }
-        if lock(&BACKOFF).next_start.is_some_and(|at| Instant::now() < at) {
+        let now = Instant::now();
+        if lock(&BACKOFF).next_start.is_some_and(|at| now < at) {
             return false;
         }
-        if !node.peer_offers(peer, INPUT_SECURE_DESKTOP) || !is_device_allowed(&peer) {
+        // Called for every input while the secure desktop is up: remember a no.
+        if lock(&NOT_ALLOWED).is_some_and(|(p, at)| p == peer && now.duration_since(at) < NOT_ALLOWED_CACHE) {
+            return false;
+        }
+        // A locked session is never a consent prompt: keep today's notice at once.
+        if super::super::unlock::this_session_locked() {
             return false;
         }
         let remote_on = node
             .device_toggles(peer)
             .is_ok_and(|toggles| toggles.iter().any(|(name, on)| *name == "remote_input" && *on));
-        if !remote_on {
+        if !remote_on || !node.peer_offers(peer, INPUT_SECURE_DESKTOP) || !is_device_allowed(&peer) {
+            *lock(&NOT_ALLOWED) = Some((peer, now));
             return false;
         }
         let (rx, stop) = {
@@ -2481,21 +2727,24 @@ pub mod relay {
             {
                 return existing.peer == peer;
             }
-            let (tx, rx) = mpsc::sync_channel(64);
+            let (tx, rx) = mpsc::channel();
             let stop = Arc::new(AtomicBool::new(false));
             *slot = Some(Active { peer, to_helper: tx, stop: Arc::clone(&stop) });
             (rx, stop)
         };
         {
             let mut backoff = lock(&BACKOFF);
-            backoff.next_start = Some(Instant::now() + start_backoff(backoff.failures));
+            backoff.next_start = Some(now + start_backoff(backoff.failures));
         }
         let thread_stop = Arc::clone(&stop);
         let spawned = std::thread::Builder::new().name("sd-relay".into()).spawn(move || {
-            let reached_helper = run(peer, &node, &rt, &rx, &thread_stop);
+            // Only a task that couldn't be started counts against the next
+            // start. A helper that answered and ended, or one that rightly
+            // refused (a password prompt, the lock screen), doesn't.
+            let started = run(peer, &node, &rt, &rx, &thread_stop);
             {
                 let mut backoff = lock(&BACKOFF);
-                backoff.failures = if reached_helper { 0 } else { backoff.failures.saturating_add(1) };
+                backoff.failures = if started { 0 } else { backoff.failures.saturating_add(1) };
                 backoff.next_start = Some(Instant::now() + start_backoff(backoff.failures));
             }
             thread_stop.store(true, Ordering::Release);
@@ -2515,10 +2764,8 @@ pub mod relay {
     /// An `sd.*` message from `peer`, for the helper or the setup step.
     pub fn on_message(peer: &DeviceId, env: Envelope) {
         if env.t.starts_with("sd.enroll.") {
-            if let Some(enrolling) = lock(&ENROLLING).as_ref()
-                && enrolling.peer == *peer
-            {
-                let _ = enrolling.to_setup.send(env);
+            if let Some(tx) = lock(&ENROLLING).as_ref().and_then(|m| m.get(peer)) {
+                let _ = tx.send(env);
             }
             return;
         }
@@ -2526,20 +2773,25 @@ pub mod relay {
             && active.peer == *peer
             && !active.stop.load(Ordering::Acquire)
         {
-            let _ = active.to_helper.try_send(env);
+            let _ = active.to_helper.send(env);
         }
     }
 
-    pub(super) fn begin_enroll(peer: DeviceId) -> Receiver<Envelope> {
+    /// Starts relaying an enrollment for `peer`; `None` while one already runs for it.
+    pub(super) fn begin_enroll(peer: DeviceId) -> Option<Receiver<Envelope>> {
+        let mut slot = lock(&ENROLLING);
+        let map = slot.get_or_insert_with(HashMap::new);
+        if map.contains_key(&peer) {
+            return None;
+        }
         let (tx, rx) = mpsc::channel();
-        *lock(&ENROLLING) = Some(Enrolling { peer, to_setup: tx });
-        rx
+        map.insert(peer, tx);
+        Some(rx)
     }
 
     pub(super) fn end_enroll(peer: DeviceId) {
-        let mut slot = lock(&ENROLLING);
-        if slot.as_ref().is_some_and(|e| e.peer == peer) {
-            *slot = None;
+        if let Some(map) = lock(&ENROLLING).as_mut() {
+            map.remove(&peer);
         }
     }
 
@@ -2550,7 +2802,10 @@ pub mod relay {
         {
             active.stop.store(true, Ordering::Release);
         }
-        end_enroll(*peer);
+        let mut cached = lock(&NOT_ALLOWED);
+        if cached.is_some_and(|(p, _)| p == *peer) {
+            *cached = None;
+        }
     }
 
     pub fn stop_all() {
@@ -2572,7 +2827,7 @@ pub mod relay {
     /// SYSTEM's in this session.
     fn open_helper_pipe(session_id: u32, stop: &AtomicBool) -> Option<OwnedHandle> {
         let name = pipe_name(session_id);
-        let deadline = Instant::now() + Duration::from_secs(8);
+        let deadline = Instant::now() + HELPER_PIPE_WAIT;
         while !stop.load(Ordering::Acquire) && Instant::now() < deadline {
             if input_desktop() != InputDesktop::Secure {
                 return None;
@@ -2585,7 +2840,8 @@ pub mod relay {
         None
     }
 
-    /// Relays until the helper or the phone ends it. `true` if it reached the helper.
+    /// Relays until the helper or the phone ends it. `false` only when the
+    /// scheduled task couldn't be started.
     fn run(
         peer: DeviceId,
         node: &Node,
@@ -2599,10 +2855,10 @@ pub mod relay {
             return false;
         }
         let Some(pipe) = open_helper_pipe(session_id, stop) else {
-            tracing::debug!(peer = %peer.short(), "secure-desktop relay: no helper pipe");
-            return false;
+            tracing::debug!(peer = %peer.short(), "secure-desktop relay: no helper pipe (refused or not a consent prompt)");
+            return true;
         };
-        let Some(link) = PipeLink::start(pipe, 64) else { return false };
+        let Some(link) = PipeLink::start(pipe, 64) else { return true };
         // One ordered sender, so hello, records and end keep their order on the control stream.
         let (out_tx, mut out_rx) = tokio::sync::mpsc::channel::<Envelope>(64);
         let send_node = node.clone();
@@ -2616,7 +2872,10 @@ pub mod relay {
         while !stop.load(Ordering::Acquire) && !link.is_closed() {
             while let Ok(env) = rx.try_recv() {
                 let ended = env.t == types::SD_END;
-                let _ = link.try_send(&env);
+                // Waits for room rather than dropping: a dropped record is a gap.
+                if !link.send(&env) {
+                    return true;
+                }
                 if ended {
                     link.flush(Duration::from_millis(500));
                     return true;
@@ -2751,6 +3010,29 @@ mod tests {
     }
 
     #[test]
+    fn the_prompt_must_stay_the_same_consent_exe_on_an_unlocked_session() {
+        assert!(prompt_still_qualifies(true, PromptKind::Consent(40), 40));
+        // Win+L or LockWorkStation while the prompt is up: the session locks.
+        assert!(!prompt_still_qualifies(false, PromptKind::Consent(40), 40));
+        // The lock or Ctrl+Alt+Del screen comes up on the same Winlogon desktop.
+        assert!(!prompt_still_qualifies(true, PromptKind::Other, 40));
+        // Another consent.exe took its place.
+        assert!(!prompt_still_qualifies(true, PromptKind::Consent(41), 40));
+    }
+
+    #[test]
+    fn disable_takes_all_or_a_list_of_devices() {
+        assert_eq!(parse_disable_target("all"), Some(DisableTarget::All));
+        let a = DeviceId([1; 32]);
+        let b = DeviceId([2; 32]);
+        assert_eq!(parse_disable_target(&a.to_string()), Some(DisableTarget::Devices(vec![a])));
+        assert_eq!(parse_disable_target(&format!("{a},{b}")), Some(DisableTarget::Devices(vec![a, b])));
+        assert_eq!(parse_disable_target(""), None);
+        assert_eq!(parse_disable_target(&format!("{a},nope")), None);
+        assert_eq!(parse_disable_target("ALL"), None);
+    }
+
+    #[test]
     fn setup_pipe_names_are_strict() {
         assert!(is_enroll_pipe_name("NectarLink.SdEnroll.0123456789abcdef0123456789ABCDEF"));
         assert!(!is_enroll_pipe_name("NectarLink.SdEnroll.0123"));
@@ -2767,6 +3049,7 @@ mod tests {
         assert_eq!(toggle_result(Some(24)), Err(ToggleError::NeedsAdminAccount));
         assert_eq!(toggle_result(Some(27)), Err(ToggleError::PhoneUnavailable));
         assert_eq!(toggle_result(Some(20)), Err(ToggleError::NotProtectedFolder));
+        assert_eq!(toggle_result(Some(29)), Err(ToggleError::Interrupted));
         assert!(matches!(toggle_result(Some(1)), Err(ToggleError::Failed(_))));
         assert!(matches!(toggle_result(None), Err(ToggleError::Failed(_))));
     }
@@ -2797,6 +3080,17 @@ mod tests {
         for key in ["win", "y", "f4", "delete", "lock", "task_view"] {
             assert!(map_sd_key(key).is_none(), "{key}");
         }
+    }
+
+    #[test]
+    fn a_tap_and_a_positioned_scroll_are_one_batch_each() {
+        let mut held = HeldButtons::default();
+        let tap = inputs_for(&SdInput::Tap { x: 0.5, y: 0.5, button: MouseButton::Left }, &mut held);
+        assert_eq!(tap.len(), 3, "move, press and release together");
+        let scroll = inputs_for(&SdInput::ScrollAt { x: 0.5, y: 0.5, dx: 0.0, dy: 1.0 }, &mut held);
+        assert_eq!(scroll.len(), 2, "move and wheel together");
+        assert!(!held.left);
+        std::mem::forget(held);
     }
 
     #[test]

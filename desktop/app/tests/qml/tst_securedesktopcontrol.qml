@@ -88,6 +88,8 @@ Item {
             verify(note().text.indexOf("didn't match") >= 0)
             AppController.secureDesktopResult("p1", "phone_unavailable")
             verify(note().text.indexOf("Connect the phone") >= 0)
+            AppController.secureDesktopResult("p1", "interrupted")
+            verify(note().text.indexOf("took over the screen") >= 0)
             AppController.secureDesktopResult("p1", "needs_admin_account")
             verify(note().text.indexOf("administrator account") >= 0)
             // Another phone's result doesn't touch this row.

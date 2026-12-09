@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -58,9 +59,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Turns Screen view touches into consent-prompt input: a tap is one click
- * (one record, so it can't be split by a desktop switch), and only a finger
- * that moves becomes a drag with its own down, moves and up.
+ * Turns Screen view touches into consent-prompt input: a tap is one `Tap`
+ * record (the move and the click together), and only a finger that moves
+ * becomes a drag with its own down, moves and up.
  */
 class SecureDesktopTouchMapper {
     private var downAt: Pair<Float, Float>? = null
@@ -105,10 +106,8 @@ class SecureDesktopTouchMapper {
                         SecureDesktopInputEvent.MoveAbs(cx, cy),
                         SecureDesktopInputEvent.Button("left", "up"),
                     )
-                    else -> listOf(
-                        SecureDesktopInputEvent.MoveAbs(start.first, start.second),
-                        SecureDesktopInputEvent.Button("left", "click"),
-                    )
+                    // One record: no one can deliver the click without the move.
+                    else -> listOf(SecureDesktopInputEvent.Tap(start.first, start.second, "left"))
                 }
             }
         }
@@ -137,18 +136,13 @@ object SecureDesktopInputMapper {
         when (input) {
             is MirrorInputEvent.Touch -> touch.map(input.action, input.x, input.y)
             is MirrorInputEvent.Scroll -> listOf(
-                SecureDesktopInputEvent.MoveAbs(input.x.coerceIn(0f, 1f), input.y.coerceIn(0f, 1f)),
-                SecureDesktopInputEvent.Scroll(input.dx, input.dy),
+                SecureDesktopInputEvent.ScrollAt(input.x.coerceIn(0f, 1f), input.y.coerceIn(0f, 1f), input.dx, input.dy),
             )
             is MirrorInputEvent.Text -> emptyList()
             is MirrorInputEvent.Key -> mapRemoteKey(input.key)?.let(::listOf).orEmpty()
             // A controller has nothing to press on a consent prompt.
             is MirrorInputEvent.Gamepad -> emptyList()
         }
-
-    /** The code in two groups of three, easier to read and type. */
-    fun formatCode(code: String): String =
-        if (code.length == 6) code.substring(0, 3) + " " + code.substring(3) else code
 }
 
 /** The newest authenticated picture of the prompt, decoded off the main thread. */
@@ -194,7 +188,14 @@ fun SecureDesktopBanner(
             else -> R.string.pc_secure_desktop_unarmed_hint
         },
     )
-    val canAllow = picture != null && state.live
+    // A second after the bar first shows, so a tap meant for something else
+    // can't land on Allow when a prompt pops up under the finger.
+    var settled by remember(state.sessionKey) { mutableStateOf(false) }
+    LaunchedEffect(state.sessionKey) {
+        kotlinx.coroutines.delay(ALLOW_DELAY_MS)
+        settled = true
+    }
+    val canAllow = picture != null && state.live && settled
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -265,31 +266,71 @@ fun SecureDesktopBanner(
     }
 }
 
+/** How long Allow control waits after the bar first shows. */
+private const val ALLOW_DELAY_MS = 1_000L
+
 /**
- * App-wide: shows the code when a PC's setup step asks to enroll this phone
- * for its admin prompts, and how that ended.
+ * App-wide: when a PC's setup step asks to enroll this phone for its admin
+ * prompts, asks for the code that PC shows on its screen, then says how it
+ * ended. Opens by itself; Cancel ends it. After a code that didn't match the
+ * same dialog stays, and the PC shows a new code.
  */
 @Composable
 fun SecureDesktopEnrollHost(core: Core, pcName: (String) -> String) {
-    val enroll by core.secureDesktopEnroll.collectAsStateWithLifecycle()
+    val asks by core.secureDesktopEnroll.collectAsStateWithLifecycle()
     val result by core.secureDesktopEnrollResult.collectAsStateWithLifecycle()
-    enroll?.let { asked ->
+    val asked = asks.firstOrNull()
+    if (asked != null) {
         val name = pcName(asked.pcId)
+        var code by remember(asked.pcId, asked.retry) { mutableStateOf("") }
+        val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+        LaunchedEffect(asked.pcId, asked.retry, asked.checking) {
+            if (!asked.checking) runCatching { focus.requestFocus() }
+        }
         AlertDialog(
-            // Only Cancel ends it: a stray tap outside mustn't lose the code.
+            // Only Cancel ends it: a stray tap outside mustn't drop the step.
             onDismissRequest = {},
             title = { Text(stringResource(R.string.pc_secure_desktop_enroll_title, name)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.pc_secure_desktop_enroll_body, name))
                     Text(
-                        text = SecureDesktopInputMapper.formatCode(asked.code),
-                        style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 4.sp),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                        stringResource(
+                            if (asked.retry) R.string.pc_secure_desktop_enroll_retry else R.string.pc_secure_desktop_enroll_ask_body,
+                            name,
+                        ),
+                    )
+                    androidx.compose.material3.OutlinedTextField(
+                        value = code,
+                        onValueChange = { typed ->
+                            val digits = typed.filter(Char::isDigit).take(6)
+                            code = digits
+                            // Six digits is the whole code: send it, no extra tap.
+                            if (digits.length == 6 && !asked.checking) core.submitSecureDesktopCode(asked.pcId, digits)
+                        },
+                        enabled = !asked.checking,
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.pc_secure_desktop_enroll_field)) },
+                        textStyle = MaterialTheme.typography.headlineSmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            letterSpacing = 4.sp,
+                        ),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword,
+                        ),
+                        trailingIcon = if (asked.checking) {
+                            { CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp) }
+                        } else {
+                            null
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(focus),
                     )
                     Text(
-                        stringResource(R.string.pc_secure_desktop_enroll_warning),
+                        stringResource(
+                            if (asked.replacesPin) R.string.pc_secure_desktop_enroll_replaces else R.string.pc_secure_desktop_enroll_hint,
+                            name,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -302,7 +343,7 @@ fun SecureDesktopEnrollHost(core: Core, pcName: (String) -> String) {
             },
         )
     }
-    if (enroll == null) {
+    if (asked == null) {
         result?.let { ended ->
             val name = pcName(ended.pcId)
             val text = when {

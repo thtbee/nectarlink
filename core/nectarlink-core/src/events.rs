@@ -418,11 +418,14 @@ pub enum NodeEvent {
         session_id: [u8; 16],
         reason: String,
     },
-    /// Phone side: a PC's elevated setup step asked to enroll this phone; show
-    /// `code` for the user to type on that PC.
-    SecureDesktopEnrollCode {
+    /// Phone side: a PC's elevated setup step asks to enroll this phone and
+    /// shows a code on its screen: ask the user to type it here. `replaces_pin`
+    /// when this phone already trusts another key for that PC; `retry` after
+    /// a code that didn't match (the PC now shows a new one).
+    SecureDesktopEnrollAsk {
         device: DeviceId,
-        code: String,
+        replaces_pin: bool,
+        retry: bool,
     },
     /// Phone side: enrollment finished (`enrolled`) or stopped, with a reason.
     SecureDesktopEnrollEnded {
