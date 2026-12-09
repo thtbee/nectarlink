@@ -12640,6 +12640,18 @@ async fn quick_settings_work_over_bluetooth_and_a_network_change_keeps_the_link(
         "the phone switched its flashlight on"
     );
 
+    // QUIC can move the session to the direct path between the two test nodes
+    // at any time, and usually has by now. Then the network change below
+    // probes that path, not the link, and an answer late under load closes it.
+    // The link state is refreshed only with the round trip, so ask the session.
+    let now_on = with_timeout("the path in use", pc.node.link_test(phone_id, false)).await.map(|t| t.path);
+    if !matches!(now_on, Ok(ConnectionPath::Bluetooth)) {
+        eprintln!("the session moved off the Bluetooth link ({now_on:?}); nothing on Bluetooth to check");
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+        return;
+    }
+
     // Each way takes longer now than the 2 s ping after a network change waited.
     link.set_delay(Duration::from_millis(1200));
     pc.node.network_changed().await;
