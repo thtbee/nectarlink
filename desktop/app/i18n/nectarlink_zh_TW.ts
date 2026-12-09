@@ -4844,6 +4844,11 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="426"/>
+        <source>Phone as speaker records this PC&apos;s sound with parec or pw-record. Install pulseaudio-utils or pipewire-bin.</source>
+        <translation>「手機作為喇叭」透過 parec 或 pw-record 錄製此電腦的聲音。請安裝 pulseaudio-utils 或 pipewire-bin。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="426"/>
         <source>Phone as webcam is ready</source>
         <translation>「手機作為攝影機」已就緒</translation>
     </message>
@@ -4999,6 +5004,11 @@
         <translation>手機可以控制此電腦</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="458"/>
+        <source>Your phone can play this PC&apos;s sound</source>
+        <translation>手機可以播放此電腦的聲音</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="457"/>
         <source>Your phone can show this PC&apos;s screen</source>
         <translation>手機可以顯示此電腦的螢幕</translation>
@@ -5007,6 +5017,11 @@
         <location filename="rust_strings.h" line="458"/>
         <source>Your phone can&apos;t control this PC yet</source>
         <translation>手機還無法控制此電腦</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="461"/>
+        <source>Your phone can&apos;t play this PC&apos;s sound yet</source>
+        <translation>手機還無法播放此電腦的聲音</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="459"/>
@@ -12710,6 +12725,19 @@ What it needs
     </message>
 </context>
 <context>
+    <name>PcAudio</name>
+    <message>
+        <location filename="rust_strings.h" line="725"/>
+        <source>Phone as speaker turned off: it needs parec or pw-record to record this PC&apos;s sound. Install pulseaudio-utils or pipewire-bin, then turn it on again.</source>
+        <translation>「手機作為喇叭」已關閉：錄製此電腦的聲音需要 parec 或 pw-record。請安裝 pulseaudio-utils 或 pipewire-bin，然後重新開啟。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="726"/>
+        <source>Phone as speaker turned off: this PC&apos;s sound couldn&apos;t be recorded. Check that PipeWire or PulseAudio is running, then turn it on again.</source>
+        <translation>「手機作為喇叭」已關閉：無法錄製此電腦的聲音。請檢查 PipeWire 或 PulseAudio 是否正在執行，然後重新開啟。</translation>
+    </message>
+</context>
+<context>
     <name>PcMirror</name>
     <message>
         <location filename="rust_strings.h" line="722"/>
@@ -14298,6 +14326,16 @@ What it needs
         <location filename="rust_strings.h" line="791"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>手機未連線。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="797"/>
+        <source>The phone&apos;s sound can&apos;t play on this PC: it needs pacat, pw-play or aplay. Install pulseaudio-utils or pipewire-bin, then try again.</source>
+        <translation>無法在此電腦上播放手機的聲音：需要 pacat、pw-play 或 aplay。請安裝 pulseaudio-utils 或 pipewire-bin，然後重試。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="798"/>
+        <source>The phone&apos;s sound can&apos;t play on this PC: its speakers couldn&apos;t be started.</source>
+        <translation>無法在此電腦上播放手機的聲音：無法啟動喇叭。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="792"/>

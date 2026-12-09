@@ -401,6 +401,22 @@ pub fn sink(device: &DeviceId) -> Option<Arc<dyn MirrorSink>> {
         .map(|session| Arc::new(Sink { session, player: Mutex::new(None) }) as Arc<dyn MirrorSink>)
 }
 
+/// What the PC says when it can't start playing a phone's sound.
+fn cannot_play_message() -> String {
+    #[cfg(target_os = "linux")]
+    {
+        tr!(
+            "PhoneSound",
+            "The phone's sound can't play on this PC: it needs pacat, pw-play or aplay. Install \
+             pulseaudio-utils or pipewire-bin, then try again."
+        )
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        tr!("PhoneSound", "The phone's sound can't play on this PC: its speakers couldn't be started.")
+    }
+}
+
 /// Plays the sound stream; there's no picture with it.
 struct Sink {
     session: Session,
@@ -427,6 +443,13 @@ impl MirrorSink for Sink {
         if playing {
             update_current(self.session, Some(Session { phase: Phase::Playing, ..self.session }));
             tell_phone(self.session.device);
+        } else {
+            // Nothing here can play it: stop and say why, rather than show
+            // "asking" for two minutes and play nothing (#1263).
+            stop(self.session);
+            if !self.session.quiet {
+                show_message(cannot_play_message());
+            }
         }
     }
 

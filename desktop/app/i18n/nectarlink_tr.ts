@@ -4844,6 +4844,11 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="426"/>
+        <source>Phone as speaker records this PC&apos;s sound with parec or pw-record. Install pulseaudio-utils or pipewire-bin.</source>
+        <translation>Hoparlör olarak telefon, bu bilgisayarın sesini parec veya pw-record ile kaydeder. pulseaudio-utils veya pipewire-bin paketini kurun.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="426"/>
         <source>Phone as webcam is ready</source>
         <translation>Web kamerası olarak telefon hazır</translation>
     </message>
@@ -4999,6 +5004,11 @@
         <translation>Telefonunuz bu bilgisayarı kontrol edebilir</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="458"/>
+        <source>Your phone can play this PC&apos;s sound</source>
+        <translation>Telefonunuz bu bilgisayarın sesini çalabilir</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="457"/>
         <source>Your phone can show this PC&apos;s screen</source>
         <translation>Telefonunuz bu bilgisayarın ekranını gösterebilir</translation>
@@ -5007,6 +5017,11 @@
         <location filename="rust_strings.h" line="458"/>
         <source>Your phone can&apos;t control this PC yet</source>
         <translation>Telefonunuz bu bilgisayarı henüz kontrol edemiyor</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="461"/>
+        <source>Your phone can&apos;t play this PC&apos;s sound yet</source>
+        <translation>Telefonunuz bu bilgisayarın sesini henüz çalamıyor</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="459"/>
@@ -12706,6 +12721,19 @@ Neler gerekir
     </message>
 </context>
 <context>
+    <name>PcAudio</name>
+    <message>
+        <location filename="rust_strings.h" line="725"/>
+        <source>Phone as speaker turned off: it needs parec or pw-record to record this PC&apos;s sound. Install pulseaudio-utils or pipewire-bin, then turn it on again.</source>
+        <translation>Hoparlör olarak telefon kapatıldı: bu bilgisayarın sesini kaydetmek için parec veya pw-record gerekiyor. pulseaudio-utils veya pipewire-bin paketini kurun, sonra yeniden açın.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="726"/>
+        <source>Phone as speaker turned off: this PC&apos;s sound couldn&apos;t be recorded. Check that PipeWire or PulseAudio is running, then turn it on again.</source>
+        <translation>Hoparlör olarak telefon kapatıldı: bu bilgisayarın sesi kaydedilemedi. PipeWire veya PulseAudio&apos;nun çalıştığını kontrol edin, sonra yeniden açın.</translation>
+    </message>
+</context>
+<context>
     <name>PcMirror</name>
     <message>
         <location filename="rust_strings.h" line="722"/>
@@ -14294,6 +14322,16 @@ Neler gerekir
         <location filename="rust_strings.h" line="791"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Telefon bağlı değil.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="797"/>
+        <source>The phone&apos;s sound can&apos;t play on this PC: it needs pacat, pw-play or aplay. Install pulseaudio-utils or pipewire-bin, then try again.</source>
+        <translation>Telefonun sesi bu bilgisayarda çalınamıyor: pacat, pw-play veya aplay gerekiyor. pulseaudio-utils veya pipewire-bin paketini kurun, sonra yeniden deneyin.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="798"/>
+        <source>The phone&apos;s sound can&apos;t play on this PC: its speakers couldn&apos;t be started.</source>
+        <translation>Telefonun sesi bu bilgisayarda çalınamıyor: hoparlörler başlatılamadı.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="792"/>

@@ -4832,6 +4832,11 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="426"/>
+        <source>Phone as speaker records this PC&apos;s sound with parec or pw-record. Install pulseaudio-utils or pipewire-bin.</source>
+        <translation>Celular como alto-falante grava o som deste PC com parec ou pw-record. Instale pulseaudio-utils ou pipewire-bin.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="426"/>
         <source>Phone as webcam is ready</source>
         <translation>O celular como webcam está pronto</translation>
     </message>
@@ -4987,6 +4992,11 @@
         <translation>Seu celular pode controlar este PC</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="458"/>
+        <source>Your phone can play this PC&apos;s sound</source>
+        <translation>Seu celular pode tocar o som deste PC</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="457"/>
         <source>Your phone can show this PC&apos;s screen</source>
         <translation>Seu celular pode mostrar a tela deste PC</translation>
@@ -4995,6 +5005,11 @@
         <location filename="rust_strings.h" line="458"/>
         <source>Your phone can&apos;t control this PC yet</source>
         <translation>Seu celular ainda não pode controlar este PC</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="461"/>
+        <source>Your phone can&apos;t play this PC&apos;s sound yet</source>
+        <translation>Seu celular ainda não pode tocar o som deste PC</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="459"/>
@@ -12711,6 +12726,19 @@ O que precisa
     </message>
 </context>
 <context>
+    <name>PcAudio</name>
+    <message>
+        <location filename="rust_strings.h" line="725"/>
+        <source>Phone as speaker turned off: it needs parec or pw-record to record this PC&apos;s sound. Install pulseaudio-utils or pipewire-bin, then turn it on again.</source>
+        <translation>Celular como alto-falante foi desligado: ele precisa de parec ou pw-record para gravar o som deste PC. Instale pulseaudio-utils ou pipewire-bin e ligue de novo.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="726"/>
+        <source>Phone as speaker turned off: this PC&apos;s sound couldn&apos;t be recorded. Check that PipeWire or PulseAudio is running, then turn it on again.</source>
+        <translation>Celular como alto-falante foi desligado: não foi possível gravar o som deste PC. Verifique se o PipeWire ou o PulseAudio está em execução e ligue de novo.</translation>
+    </message>
+</context>
+<context>
     <name>PcMirror</name>
     <message>
         <location filename="rust_strings.h" line="722"/>
@@ -14299,6 +14327,16 @@ O que precisa
         <location filename="rust_strings.h" line="791"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>O celular não está conectado.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="797"/>
+        <source>The phone&apos;s sound can&apos;t play on this PC: it needs pacat, pw-play or aplay. Install pulseaudio-utils or pipewire-bin, then try again.</source>
+        <translation>O som do celular não pode tocar neste PC: é preciso ter pacat, pw-play ou aplay. Instale pulseaudio-utils ou pipewire-bin e tente de novo.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="798"/>
+        <source>The phone&apos;s sound can&apos;t play on this PC: its speakers couldn&apos;t be started.</source>
+        <translation>O som do celular não pode tocar neste PC: não foi possível iniciar os alto-falantes.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="792"/>

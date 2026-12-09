@@ -753,6 +753,13 @@ change things that need a step from you, and its notes say so.
   screen back on when the brightness changes by itself, so Elevated turns it off again, until you
   press the phone's power button. Thanks to [@isaacsa51](https://github.com/isaacsa51)
   ([#1264](https://github.com/thtbee/nectarlink/issues/1264)).
+- **Phone as speaker and the phone's sound on Linux say why they can't play.** When the program
+  NectarLink records or plays sound with (parec or pw-record; pacat, pw-play or aplay) ended right
+  away, it was started again and again with nothing said, and the next one wasn't tried. Now the
+  next one takes over. When none can record, Phone as speaker turns off and the PC says what to
+  install (pulseaudio-utils or pipewire-bin), as it does when nothing can play the phone's sound,
+  and the Connection Doctor checks for them. Thanks to whoever sent the report
+  ([#1263](https://github.com/thtbee/nectarlink/issues/1263)).
 - **A PC on the phone's hotspot finds the phone again on Android 15 and newer.** Android now lists
   the phone's own hotspot among its networks, which hid it from NectarLink's search, so the phone
   announced itself on mobile data and a laptop on its hotspot never saw it. Thanks to
@@ -1727,7 +1734,8 @@ change things that need a step from you, and its notes say so.
 - **The main window moves by its title bar again on Linux.** Since 0.1.6, dragging the top bar
   didn't move the window, and its top edge didn't resize it, on Wayland desktops such as GNOME
   (and on X11 too). Holding Super and dragging still worked. Thanks to
-  [@doodoobug-dot](https://github.com/doodoobug-dot) ([#757](https://github.com/thtbee/nectarlink/issues/757)).
+  [@doodoobug-dot](https://github.com/doodoobug-dot) ([#757](https://github.com/thtbee/nectarlink/issues/757)),
+  and to whoever sent the report on Ubuntu 24.04 ([#1263](https://github.com/thtbee/nectarlink/issues/1263)).
 - **Files over 10 GB send from the PC.** A single file bigger than 10 GB was refused with
   "Queue is full", although NectarLink reads a file sent from the PC from where it is and keeps
   no copy. Only the copies it keeps while they wait (files shared from the phone, clipboard

@@ -4829,6 +4829,11 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="426"/>
+        <source>Phone as speaker records this PC&apos;s sound with parec or pw-record. Install pulseaudio-utils or pipewire-bin.</source>
+        <translation>「スマートフォンをスピーカーとして使用」は、parec または pw-record でこのPCの音を録音します。pulseaudio-utils または pipewire-bin をインストールしてください。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="426"/>
         <source>Phone as webcam is ready</source>
         <translation>ウェブカメラとしてスマートフォンを利用可能です</translation>
     </message>
@@ -4983,6 +4988,11 @@
         <translation>お使いのスマートフォンでこのPCを操作できます</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="458"/>
+        <source>Your phone can play this PC&apos;s sound</source>
+        <translation>お使いのスマートフォンでこのPCの音を再生できます</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="457"/>
         <source>Your phone can show this PC&apos;s screen</source>
         <translation>お使いのスマートフォンでこのPCの画面を表示できます</translation>
@@ -4991,6 +5001,11 @@
         <location filename="rust_strings.h" line="458"/>
         <source>Your phone can&apos;t control this PC yet</source>
         <translation>お使いのスマートフォンはまだこのPCを操作できません</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="461"/>
+        <source>Your phone can&apos;t play this PC&apos;s sound yet</source>
+        <translation>お使いのスマートフォンではまだこのPCの音を再生できません</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="459"/>
@@ -12666,6 +12681,19 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
 </context>
 <context>
+    <name>PcAudio</name>
+    <message>
+        <location filename="rust_strings.h" line="725"/>
+        <source>Phone as speaker turned off: it needs parec or pw-record to record this PC&apos;s sound. Install pulseaudio-utils or pipewire-bin, then turn it on again.</source>
+        <translation>「スマートフォンをスピーカーとして使用」をオフにしました：このPCの音を録音するには parec または pw-record が必要です。pulseaudio-utils または pipewire-bin をインストールしてから、もう一度オンにしてください。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="726"/>
+        <source>Phone as speaker turned off: this PC&apos;s sound couldn&apos;t be recorded. Check that PipeWire or PulseAudio is running, then turn it on again.</source>
+        <translation>「スマートフォンをスピーカーとして使用」をオフにしました：このPCの音を録音できませんでした。PipeWire または PulseAudio が動作していることを確認してから、もう一度オンにしてください。</translation>
+    </message>
+</context>
+<context>
     <name>PcMirror</name>
     <message>
         <location filename="rust_strings.h" line="722"/>
@@ -14254,6 +14282,16 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="rust_strings.h" line="791"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>スマートフォンが接続されていません。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="797"/>
+        <source>The phone&apos;s sound can&apos;t play on this PC: it needs pacat, pw-play or aplay. Install pulseaudio-utils or pipewire-bin, then try again.</source>
+        <translation>スマートフォンの音をこのPCで再生できません：pacat、pw-play、aplay のいずれかが必要です。pulseaudio-utils または pipewire-bin をインストールしてから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="798"/>
+        <source>The phone&apos;s sound can&apos;t play on this PC: its speakers couldn&apos;t be started.</source>
+        <translation>スマートフォンの音をこのPCで再生できません：スピーカーを起動できませんでした。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="792"/>

@@ -153,46 +153,75 @@ impl Jitter {
     }
 }
 
-fn spawn_pcm_sink(rate: u32, channels: u16, device_id: Option<&str>) -> Option<Child> {
+/// The players tried in order: PulseAudio's `pacat`, PipeWire's `pw-play`,
+/// then ALSA's `aplay`.
+const BACKENDS: [&str; 3] = ["pacat", "pw-play", "aplay"];
+
+/// A player that ends sooner than this after it started didn't work here
+/// (`pacat` with no PulseAudio server to talk to, say): the next one is
+/// tried instead of starting the same one again (#1263).
+const QUICK_EXIT: Duration = Duration::from_secs(2);
+
+/// Which player to start after the one at `current` ended, `ran_for` after
+/// it started: the same one again if it had been playing a while, else the
+/// next one, and none once every player ended at once.
+fn next_backend(current: usize, ran_for: Duration) -> Option<usize> {
+    if ran_for >= QUICK_EXIT { Some(current) } else { (current + 1 < BACKENDS.len()).then_some(current + 1) }
+}
+
+fn pcm_sink_command(backend: usize, rate: u32, channels: u16, device: Option<&str>) -> Command {
     let rate_s = rate.to_string();
     let ch_s = channels.to_string();
+    let mut cmd = Command::new(BACKENDS[backend]);
+    match backend {
+        0 => {
+            cmd.args([
+                "--playback",
+                "--raw",
+                "--format=s16le",
+                &format!("--rate={rate_s}"),
+                &format!("--channels={ch_s}"),
+                "--latency-msec=20",
+            ]);
+            if let Some(d) = device {
+                cmd.arg(format!("--device={d}"));
+            }
+        }
+        1 => {
+            cmd.args(["--raw", "--format=s16", &format!("--rate={rate_s}"), &format!("--channels={ch_s}")]);
+            if let Some(d) = device {
+                cmd.arg(format!("--target={d}"));
+            }
+            cmd.arg("-");
+        }
+        _ => {
+            cmd.args([
+                "-q",
+                "-t",
+                "raw",
+                "-f",
+                "S16_LE",
+                "-r",
+                &rate_s,
+                "-c",
+                &ch_s,
+                "--buffer-size=1920",
+                "-",
+            ]);
+        }
+    }
+    cmd.stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null());
+    cmd
+}
+
+/// Starts the first player from `from` on that can be started, and says
+/// which one it is.
+fn spawn_pcm_sink(rate: u32, channels: u16, device_id: Option<&str>, from: usize) -> Option<(Child, usize)> {
     let dev = device_id.map(str::trim).filter(|s| {
         !s.is_empty() && *s != "default" && !s.starts_with('-') && !s.chars().any(char::is_control)
     });
-
-    let mut pacat = Command::new("pacat");
-    pacat.args([
-        "--playback",
-        "--raw",
-        "--format=s16le",
-        &format!("--rate={rate_s}"),
-        &format!("--channels={ch_s}"),
-        "--latency-msec=20",
-    ]);
-    if let Some(d) = dev {
-        pacat.arg(format!("--device={d}"));
-    }
-    if let Ok(child) = pacat.stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
-        return Some(child);
-    }
-
-    let mut pw = Command::new("pw-play");
-    pw.args(["--raw", "--format=s16", &format!("--rate={rate_s}"), &format!("--channels={ch_s}")]);
-    if let Some(d) = dev {
-        pw.arg(format!("--target={d}"));
-    }
-    pw.arg("-");
-    if let Ok(child) = pw.stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
-        return Some(child);
-    }
-
-    Command::new("aplay")
-        .args(["-q", "-t", "raw", "-f", "S16_LE", "-r", &rate_s, "-c", &ch_s, "--buffer-size=1920", "-"])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .ok()
+    (from..BACKENDS.len())
+        .find_map(|backend| pcm_sink_command(backend, rate, channels, dev).spawn().ok().map(|c| (c, backend)))
 }
 
 #[derive(Debug)]
@@ -214,12 +243,13 @@ impl Player {
     pub fn start_for_device(rate: u32, channels: u16, device_id: Option<&str>) -> Result<Player> {
         let clean_rate = rate.max(8_000);
         let clean_channels = channels.max(1);
-        let initial_child = spawn_pcm_sink(clean_rate, clean_channels, device_id).ok_or_else(|| {
-            std::io::Error::new(
-                std::io::ErrorKind::NotFound,
-                "no audio playback backend (pacat, pw-play, or aplay) available",
-            )
-        })?;
+        let (initial_child, initial_backend) = spawn_pcm_sink(clean_rate, clean_channels, device_id, 0)
+            .ok_or_else(|| {
+                std::io::Error::new(
+                    std::io::ErrorKind::NotFound,
+                    "no audio playback backend (pacat, pw-play, or aplay) available",
+                )
+            })?;
 
         let (tx, rx) = mpsc::sync_channel::<Vec<u8>>(64);
         let stop = Arc::new(AtomicBool::new(false));
@@ -237,6 +267,8 @@ impl Player {
             let frames_per_tick = ((clean_rate as usize) / 100).max(1);
             let mut scratch = vec![0u8; frames_per_tick * frame_bytes];
             let mut child = child_cell.take();
+            let mut backend = initial_backend;
+            let mut started = Instant::now();
             let tick = Duration::from_millis(10);
             let mut next_tick = Instant::now() + tick;
 
@@ -252,7 +284,24 @@ impl Player {
                 {
                     let _ = proc.kill();
                     let _ = proc.wait();
-                    child = spawn_pcm_sink(clean_rate, clean_channels, dev_owned.as_deref());
+                    let next = next_backend(backend, started.elapsed());
+                    if next != Some(backend) {
+                        tracing::info!(player = BACKENDS[backend], "the audio player ended at once");
+                    }
+                    child = next
+                        .and_then(|from| {
+                            spawn_pcm_sink(clean_rate, clean_channels, dev_owned.as_deref(), from)
+                        })
+                        .map(|(proc, at)| {
+                            backend = at;
+                            started = Instant::now();
+                            proc
+                        });
+                    if child.is_none() {
+                        tracing::warn!(
+                            "no audio player keeps running here (pacat, pw-play, aplay); the sound is dropped"
+                        );
+                    }
                 }
                 let now = Instant::now();
                 if next_tick > now {
@@ -331,6 +380,22 @@ mod tests {
         interpolate_frame_s16le(&a, &b, &mut out);
         assert_eq!(i16::from_le_bytes([out[0], out[1]]), 2000);
         assert_eq!(i16::from_le_bytes([out[2], out[3]]), -1500);
+    }
+
+    #[test]
+    fn a_player_that_ends_at_once_hands_over_to_the_next() {
+        let at_once = Duration::from_millis(50);
+        assert_eq!(next_backend(0, at_once), Some(1));
+        assert_eq!(next_backend(1, at_once), Some(2));
+        assert_eq!(next_backend(BACKENDS.len() - 1, at_once), None);
+    }
+
+    #[test]
+    fn a_player_that_played_a_while_starts_again() {
+        for backend in 0..BACKENDS.len() {
+            assert_eq!(next_backend(backend, QUICK_EXIT), Some(backend));
+            assert_eq!(next_backend(backend, Duration::from_secs(600)), Some(backend));
+        }
     }
 
     #[test]
