@@ -19746,6 +19746,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>%1からライブ配信中、%2で再生しています。VB-CABLE などの仮想オーディオケーブルをインストールすると、ほかのアプリでマイクとして選べます。</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3697"/>
+        <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Sharp for Chinese and Japanese on Windows below 150% scale.</source>
+        <translation>シャープは文字を画面のピクセルに合わせます。スムーズは本来の形を保ちます。自動では、Windows の拡大率が 150% 未満のとき、中国語と日本語にシャープを使います。</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="5189"/>
         <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
         <translation>1日1回、アプリのバージョン、プラットフォームと機種、各機能が成功・失敗した回数、インストール数を数えるためだけに作られたランダムなIDを送ります。個人的な情報は含みません。</translation>
@@ -20002,9 +20007,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>文字の表示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3697"/>
         <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Sharp for Chinese and Japanese on Windows.</source>
-        <translation>シャープは文字を画面のピクセルに合わせます。スムーズは本来の形を保ちます。自動では、Windows の中国語と日本語にシャープを使います。</translation>
+        <translation type="vanished">シャープは文字を画面のピクセルに合わせます。スムーズは本来の形を保ちます。自動では、Windows の中国語と日本語にシャープを使います。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3698"/>

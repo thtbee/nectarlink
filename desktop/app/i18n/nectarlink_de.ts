@@ -18282,6 +18282,11 @@ Voraussetzungen
         <translation>30 Tage</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3697"/>
+        <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Sharp for Chinese and Japanese on Windows below 150% scale.</source>
+        <translation>Scharf richtet die Buchstaben an den Pixeln des Bildschirms aus. Glatt behält ihre genaue Form. Automatisch nutzt unter Windows Scharf für Chinesisch und Japanisch bei einer Skalierung unter 150 %.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="5221"/>
         <source>%1 clips · %2 · kept until deleted</source>
         <translation>%1 Einträge · %2 · aufbewahrt bis zum Löschen</translation>
@@ -19713,9 +19718,8 @@ Voraussetzungen
         <translation>Text</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3697"/>
         <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Sharp for Chinese and Japanese on Windows.</source>
-        <translation>Scharf richtet die Buchstaben an den Pixeln des Bildschirms aus. Glatt behält ihre genaue Form. Automatisch nutzt unter Windows Scharf für Chinesisch und Japanisch.</translation>
+        <translation type="vanished">Scharf richtet die Buchstaben an den Pixeln des Bildschirms aus. Glatt behält ihre genaue Form. Automatisch nutzt unter Windows Scharf für Chinesisch und Japanisch.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3698"/>

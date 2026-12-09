@@ -19763,6 +19763,11 @@ Nó cần gì
         <translation>Đang trực tiếp từ %1, phát vào %2. Ứng dụng khác có thể chọn nó làm micrô sau khi cài một cáp âm thanh ảo như VB-CABLE.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3697"/>
+        <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Sharp for Chinese and Japanese on Windows below 150% scale.</source>
+        <translation>Sắc nét căn chữ theo điểm ảnh của màn hình. Mượt giữ nguyên hình dạng chữ. Tự động dùng Sắc nét cho tiếng Trung và tiếng Nhật trên Windows khi tỷ lệ dưới 150%.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="5189"/>
         <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
         <translation>Mỗi ngày một lần: phiên bản ứng dụng, nền tảng và mẫu máy, số lần mỗi tính năng hoạt động hoặc lỗi, và một ID ngẫu nhiên chỉ dùng để đếm số lượt cài đặt. Không có gì cá nhân.</translation>
@@ -20019,9 +20024,8 @@ Nó cần gì
         <translation>Chữ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3697"/>
         <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Sharp for Chinese and Japanese on Windows.</source>
-        <translation>Sắc nét căn chữ theo điểm ảnh của màn hình. Mượt giữ nguyên hình dạng chữ. Tự động dùng Sắc nét cho tiếng Trung và tiếng Nhật trên Windows.</translation>
+        <translation type="vanished">Sắc nét căn chữ theo điểm ảnh của màn hình. Mượt giữ nguyên hình dạng chữ. Tự động dùng Sắc nét cho tiếng Trung và tiếng Nhật trên Windows.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3698"/>

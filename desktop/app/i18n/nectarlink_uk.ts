@@ -18926,9 +18926,8 @@ What it needs
         <translation>Текст</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3697"/>
         <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Sharp for Chinese and Japanese on Windows.</source>
-        <translation>«Чіткий» вирівнює літери за пікселями екрана. «Плавний» зберігає їхню точну форму. «Автоматично» використовує «Чіткий» для китайської та японської у Windows.</translation>
+        <translation type="vanished">«Чіткий» вирівнює літери за пікселями екрана. «Плавний» зберігає їхню точну форму. «Автоматично» використовує «Чіткий» для китайської та японської у Windows.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3698"/>
@@ -19870,6 +19869,11 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="2365"/>
         <source>Also sends what password managers mark private. It leaves the phone&apos;s clipboard after a minute where Android allows it, and is never kept in history.</source>
         <translation>Також надсилає те, що менеджери паролів позначають як приватне. Де Android дозволяє, воно зникає з буфера обміну телефона за хвилину й ніколи не зберігається в історії.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3697"/>
+        <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Sharp for Chinese and Japanese on Windows below 150% scale.</source>
+        <translation>«Чіткий» вирівнює літери за пікселями екрана. «Плавний» зберігає їхню точну форму. «Автоматично» використовує «Чіткий» для китайської та японської у Windows за масштабу нижче 150%.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="5189"/>

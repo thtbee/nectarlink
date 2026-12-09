@@ -19,6 +19,7 @@ void register_qt_main_thread();
 void prepare_qt_for_ui_check();
 void set_ui_scale(int32_t percent);
 void set_text_render_type(bool native);
+double app_pixel_ratio();
 int32_t qml_problem_count();
 
 // Adds one size of the app icon (straight-alpha RGBA, size x size).

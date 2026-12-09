@@ -728,6 +728,17 @@ void set_text_render_type(bool native)
                                            : QQuickWindow::QtTextRendering);
 }
 
+// The highest screen scale, App size included: what Qt's DirectWrite engine
+// reads to decide whether to hint text to whole pixels (#1163).
+double app_pixel_ratio()
+{
+    const auto *app = qobject_cast<QGuiApplication *>(QCoreApplication::instance());
+    if (app == nullptr)
+        return 1.0;
+    const qreal ratio = app->devicePixelRatio();
+    return ratio > 0.0 ? double(ratio) : 1.0;
+}
+
 void prepare_qt_for_ui_check()
 {
     readQtDebugSwitch();

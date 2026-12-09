@@ -210,23 +210,46 @@ fn uses_native_text(language: &str) -> bool {
     language.starts_with("zh") || language.starts_with("ja")
 }
 
+/// The screen scale (device pixel ratio, App size included) from which
+/// Automatic draws Chinese and Japanese with Qt's renderer on Windows (#1163).
+///
+/// At any ratio other than 1, Qt's DirectWrite engine stops hinting glyphs to
+/// whole pixels (it keeps only vertical hinting, or none above 16 px), so
+/// Sharp loses most of what made it crisp, while Qt Quick still draws its
+/// glyphs with ClearType's colour fringes and without the gamma Windows
+/// blends them with: on a dark theme at 150% the characters come out rough.
+/// From 150% the screen has the pixels for Qt's greyscale outlines to look
+/// clean; below it (100%, 125%) hinting still sharpens small characters (#460).
+pub const SMOOTH_FROM_PIXEL_RATIO: f64 = 1.5;
+
 /// Whether text is drawn by the system's renderer (hinted to whole pixels)
 /// rather than Qt's, for the Text setting `choice` (#785) with the app in
-/// `language` on `os` (`std::env::consts::OS`). Automatic keeps what the app
-/// always did: Qt's own drawing doesn't snap to pixels the way Windows does,
-/// which shows most on small Chinese and Japanese characters (#460). macOS
-/// has no choice: Qt's drawing there already is the system's look.
-pub fn native_text(choice: &str, language: &str, os: &str) -> bool {
+/// `language` on `os` (`std::env::consts::OS`), on screens drawn at
+/// `pixel_ratio` (1 at 100%, 1.5 at 150%). Automatic picks the system's for
+/// Chinese and Japanese on Windows below [`SMOOTH_FROM_PIXEL_RATIO`]: Qt's
+/// own drawing doesn't snap to pixels the way Windows does, which shows most
+/// on small characters at 100% and 125% (#460), and above that the system's
+/// drawing looks rough (#1163). macOS has no choice: Qt's drawing there
+/// already is the system's look.
+pub fn native_text(choice: &str, language: &str, os: &str, pixel_ratio: f64) -> bool {
     match choice {
         "sharp" => os != "macos",
         "smooth" => false,
-        _ => os == "windows" && uses_native_text(language),
+        _ => os == "windows" && uses_native_text(language) && !smooth_at(pixel_ratio),
     }
 }
 
-/// [`native_text`] on this OS.
+/// Whether `pixel_ratio` is at or above [`SMOOTH_FROM_PIXEL_RATIO`], allowing
+/// for a screen that reports a hair under 150%. A ratio Qt couldn't read (NaN,
+/// 0) counts as 100%.
+fn smooth_at(pixel_ratio: f64) -> bool {
+    pixel_ratio >= SMOOTH_FROM_PIXEL_RATIO - 0.01
+}
+
+/// [`native_text`] on this OS and these screens. Call on the Qt thread, after
+/// the app object is made (before it, the ratio reads as 1).
 pub fn native_text_here(choice: &str, language: &str) -> bool {
-    native_text(choice, language, std::env::consts::OS)
+    native_text(choice, language, std::env::consts::OS, crate::bridge::native::ffi::app_pixel_ratio())
 }
 
 /// Makes `choice` (see [`native_text`]) the text drawing for windows and
@@ -252,26 +275,58 @@ mod tests {
 
     #[test]
     fn automatic_text_drawing_is_sharp_only_for_chinese_and_japanese_on_windows() {
-        assert!(native_text("auto", "zh_CN", "windows"));
-        assert!(native_text("auto", "zh_TW", "windows"));
-        assert!(native_text("auto", "ja", "windows"));
-        assert!(!native_text("auto", "de", "windows"));
-        assert!(!native_text("auto", "en", "windows"));
-        assert!(!native_text("auto", "zh_CN", "linux"));
-        assert!(!native_text("auto", "ja", "macos"));
+        assert!(native_text("auto", "zh_CN", "windows", 1.0));
+        assert!(native_text("auto", "zh_TW", "windows", 1.0));
+        assert!(native_text("auto", "ja", "windows", 1.0));
+        assert!(!native_text("auto", "de", "windows", 1.0));
+        assert!(!native_text("auto", "en", "windows", 1.0));
+        assert!(!native_text("auto", "zh_CN", "linux", 1.0));
+        assert!(!native_text("auto", "ja", "macos", 1.0));
         // A value from a newer build reads as Automatic.
-        assert!(native_text("bogus", "zh_CN", "windows"));
-        assert!(!native_text("bogus", "en", "windows"));
+        assert!(native_text("bogus", "zh_CN", "windows", 1.0));
+        assert!(!native_text("bogus", "en", "windows", 1.0));
+    }
+
+    #[test]
+    fn automatic_text_drawing_turns_smooth_from_150_percent() {
+        // 100%, 125% and 140%: hinting still sharpens small characters (#460).
+        for ratio in [1.0, 1.25, 1.4] {
+            for language in ["zh_CN", "zh_TW", "ja"] {
+                assert!(native_text("auto", language, "windows", ratio), "{language} at {ratio}");
+            }
+        }
+        // 150% (#1163), 175%, 200% and more, and App size on top of 100%
+        // (1.0 x 1.5): Qt's clean outlines.
+        for ratio in [1.5, 1.75, 2.0, 2.5, 3.0] {
+            for language in ["zh_CN", "zh_TW", "ja"] {
+                assert!(!native_text("auto", language, "windows", ratio), "{language} at {ratio}");
+            }
+        }
+        // A screen reported a hair under 150% (1.4999) is still 150%.
+        assert!(!native_text("auto", "zh_CN", "windows", 1.4999));
+        // A ratio Qt couldn't read counts as 100%.
+        for ratio in [f64::NAN, 0.0, -1.0] {
+            assert!(native_text("auto", "zh_CN", "windows", ratio), "{ratio}");
+        }
+        assert!(!native_text("auto", "zh_CN", "windows", f64::INFINITY));
+        // Other languages and systems never pick it, at any scale.
+        for ratio in [1.0, 1.5, 2.0] {
+            assert!(!native_text("auto", "en", "windows", ratio), "{ratio}");
+            assert!(!native_text("auto", "zh_CN", "linux", ratio), "{ratio}");
+            assert!(!native_text("auto", "ja", "macos", ratio), "{ratio}");
+        }
     }
 
     #[test]
     fn sharp_and_smooth_override_the_language() {
         for language in ["en", "zh_CN", "ja", "ru"] {
-            assert!(native_text("sharp", language, "windows"), "{language}");
-            assert!(native_text("sharp", language, "linux"), "{language}");
-            assert!(!native_text("sharp", language, "macos"), "{language}");
-            for os in ["windows", "linux", "macos"] {
-                assert!(!native_text("smooth", language, os), "{language} on {os}");
+            for ratio in [1.0, 1.5, 2.0] {
+                assert!(native_text("sharp", language, "windows", ratio), "{language} at {ratio}");
+                assert!(native_text("sharp", language, "linux", ratio), "{language} at {ratio}");
+                assert!(!native_text("sharp", language, "macos", ratio), "{language} at {ratio}");
+                for os in ["windows", "linux", "macos"] {
+                    assert!(!native_text("smooth", language, os, ratio), "{language} on {os} at {ratio}");
+                }
             }
         }
     }

@@ -18250,6 +18250,11 @@ Neler gerekir
         <translation>30 gün</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3697"/>
+        <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Sharp for Chinese and Japanese on Windows below 150% scale.</source>
+        <translation>Keskin, harfleri ekranın piksellerine hizalar. Yumuşak, harflerin tam şeklini korur. Otomatik, Windows&apos;ta ölçek %150&apos;nin altındayken Çince ve Japonca için Keskin&apos;i kullanır.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="5221"/>
         <source>%1 clips · %2 · kept until deleted</source>
         <translation>%1 öğe · %2 · silinene kadar saklanır</translation>
@@ -19680,9 +19685,8 @@ Neler gerekir
         <translation>Metin</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3697"/>
         <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Sharp for Chinese and Japanese on Windows.</source>
-        <translation>Keskin, harfleri ekranın piksellerine hizalar. Yumuşak, harflerin tam şeklini korur. Otomatik, Windows&apos;ta Çince ve Japonca için Keskin&apos;i kullanır.</translation>
+        <translation type="vanished">Keskin, harfleri ekranın piksellerine hizalar. Yumuşak, harflerin tam şeklini korur. Otomatik, Windows&apos;ta Çince ve Japonca için Keskin&apos;i kullanır.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3698"/>

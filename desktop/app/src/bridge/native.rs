@@ -45,6 +45,9 @@ pub mod ffi {
         /// when `native`, else with Qt's (#460, #785). For windows and items
         /// made from then on.
         fn set_text_render_type(native: bool);
+        /// The highest device pixel ratio of the screens (App size included),
+        /// or 1 before the app object is made (#1163).
+        fn app_pixel_ratio() -> f64;
         /// How many QML warnings and errors there were since
         /// `prepare_qt_for_ui_check`.
         fn qml_problem_count() -> i32;

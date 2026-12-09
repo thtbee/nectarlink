@@ -3716,7 +3716,7 @@ Item {
                             title: qsTr("Text")
                             newKey: "text-drawing"
                             description: Qt.platform.os === "windows"
-                                ? qsTr("Sharp lines letters up with the screen's pixels. Smooth keeps their exact shapes. Automatic uses Sharp for Chinese and Japanese on Windows.")
+                                ? qsTr("Sharp lines letters up with the screen's pixels. Smooth keeps their exact shapes. Automatic uses Sharp for Chinese and Japanese on Windows below 150% scale.")
                                 : qsTr("Sharp lines letters up with the screen's pixels. Smooth keeps their exact shapes. Automatic uses Smooth.")
                             Segmented {
                                 options: [

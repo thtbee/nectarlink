@@ -823,6 +823,11 @@ change things that need a step from you, and its notes say so.
   came from. A clip now names every device one copy went to, and the Shelf says **From** or
   **Sent to** before the name, as Home and the phone already do. Thanks to
   [@jed84](https://github.com/jed84) ([#1280](https://github.com/thtbee/nectarlink/issues/1280)).
+- **Chinese and Japanese text looks clean at 150% scale and above on Windows.** With **Text** on
+  Automatic, Chinese and Japanese always used Windows' own renderer, which at 150% drew characters
+  rough, with coloured edges, most visibly on dark themes. From 150% Automatic now uses Smooth.
+  Below it, it still uses Sharp, which keeps small characters crisp. Thanks to
+  [@yibanm](https://github.com/yibanm) ([#1163](https://github.com/thtbee/nectarlink/issues/1163)).
 - **Elevated stays on the USB cable when Wi-Fi comes on.** With the phone plugged into the PC and
   Elevated started over USB, turning Wi-Fi on (on the phone or the PC) could end the helper the PC
   had started, and a phone also set up for Wireless debugging then moved there and kept starting
