@@ -20578,149 +20578,144 @@ What it needs
 <context>
     <name>ShelfWindow</name>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="20"/>
+        <location filename="../qml/ShelfWindow.qml" line="15"/>
         <source>NectarLink Shelf</source>
         <translation>NectarLink Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="57"/>
+        <location filename="../qml/ShelfWindow.qml" line="133"/>
         <source>phone</source>
         <translation>手機</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="164"/>
+        <location filename="../qml/ShelfWindow.qml" line="244"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="166"/>
+        <location filename="../qml/ShelfWindow.qml" line="246"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="168"/>
+        <location filename="../qml/ShelfWindow.qml" line="248"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="169"/>
+        <location filename="../qml/ShelfWindow.qml" line="249"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="323"/>
+        <location filename="../qml/ShelfWindow.qml" line="430"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="336"/>
+        <location filename="../qml/ShelfWindow.qml" line="479"/>
         <source>No phone connected</source>
         <translation>未連線手機</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="354"/>
+        <location filename="../qml/ShelfWindow.qml" line="441"/>
         <source>Refresh Shelf</source>
         <translation>重新整理 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="360"/>
+        <location filename="../qml/ShelfWindow.qml" line="458"/>
         <source>Close Shelf</source>
         <translation>關閉 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="413"/>
+        <location filename="../qml/ShelfWindow.qml" line="1448"/>
         <source>Release to send to %1</source>
         <translation>放開以傳送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="416"/>
+        <location filename="../qml/ShelfWindow.qml" line="1451"/>
         <source>Sent to %1</source>
         <translation>已傳送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="417"/>
+        <location filename="../qml/ShelfWindow.qml" line="1452"/>
         <source>Queued for %1</source>
         <translation>已加入 %1 的傳送佇列</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="419"/>
+        <location filename="../qml/ShelfWindow.qml" line="1454"/>
         <source>Send cancelled</source>
         <translation>已取消傳送</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="420"/>
+        <location filename="../qml/ShelfWindow.qml" line="1455"/>
         <source>Drop or flick items here to send</source>
         <translation>將項目拖放到此處或向上輕掃即可傳送</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="454"/>
+        <location filename="../qml/ShelfWindow.qml" line="1489"/>
         <source>Sending %1 to %2…</source>
         <translation>正在將%1傳送到 %2…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="455"/>
+        <location filename="../qml/ShelfWindow.qml" line="1490"/>
         <source>Sending to %1…</source>
         <translation>正在傳送到 %1…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="465"/>
+        <location filename="../qml/ShelfWindow.qml" line="1500"/>
         <source>Undo</source>
         <translation>復原</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="505"/>
+        <location filename="../qml/ShelfWindow.qml" line="594"/>
         <source>Latest photo</source>
         <translation>最新照片</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="506"/>
+        <location filename="../qml/ShelfWindow.qml" line="595"/>
         <source>No recent photo</source>
         <translation>目前沒有近期照片</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="512"/>
+        <location filename="../qml/ShelfWindow.qml" line="601"/>
         <source>Latest screenshot</source>
         <translation>最新截圖</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="513"/>
+        <location filename="../qml/ShelfWindow.qml" line="602"/>
         <source>No recent screenshot</source>
         <translation>目前沒有近期截圖</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="754"/>
+        <location filename="../qml/ShelfWindow.qml" line="844"/>
         <source>Copy</source>
         <translation>複製</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="766"/>
+        <location filename="../qml/ShelfWindow.qml" line="856"/>
         <source>Open</source>
         <translation>開啟</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="861"/>
         <source>Current clip</source>
-        <translation>目前剪貼內容</translation>
+        <translation type="vanished">目前剪貼內容</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="879"/>
         <source>Send clip to %1</source>
-        <translation>傳送剪貼內容到 %1</translation>
+        <translation type="vanished">傳送剪貼內容到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="880"/>
         <source>Send clip to phone</source>
-        <translation>傳送剪貼內容到手機</translation>
+        <translation type="vanished">傳送剪貼內容到手機</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="884"/>
-        <location filename="../qml/ShelfWindow.qml" line="1004"/>
+        <location filename="../qml/ShelfWindow.qml" line="1531"/>
         <source>the copied image</source>
         <translation>複製的圖片</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="886"/>
-        <location filename="../qml/ShelfWindow.qml" line="1007"/>
+        <location filename="../qml/ShelfWindow.qml" line="1531"/>
         <source>the copied text</source>
         <translation>複製的文字</translation>
     </message>
@@ -20729,60 +20724,126 @@ What it needs
         <translation type="vanished">剪貼內容</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="894"/>
+        <location filename="../qml/ShelfWindow.qml" line="1045"/>
         <source>Copy clip</source>
         <translation>複製剪貼內容</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="929"/>
-        <location filename="../qml/ShelfWindow.qml" line="950"/>
         <source>Clipboard is empty</source>
-        <translation>剪貼簿為空</translation>
+        <translation type="vanished">剪貼簿為空</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="949"/>
         <source>Current clip: %1</source>
-        <translation>目前剪貼內容：%1</translation>
+        <translation type="vanished">目前剪貼內容：%1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1065"/>
+        <location filename="../qml/ShelfWindow.qml" line="1145"/>
         <source>Recent received files</source>
         <translation>最近接收的檔案</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1080"/>
+        <location filename="../qml/ShelfWindow.qml" line="1160"/>
         <source>No received files yet</source>
         <translation>目前沒有接收的檔案</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1264"/>
+        <location filename="../qml/ShelfWindow.qml" line="1068"/>
+        <location filename="../qml/ShelfWindow.qml" line="1344"/>
         <source>Send to %1</source>
         <translation>傳送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1265"/>
+        <location filename="../qml/ShelfWindow.qml" line="1345"/>
         <source>Send to phone</source>
         <translation>傳送到手機</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1276"/>
+        <location filename="../qml/ShelfWindow.qml" line="1356"/>
         <source>Open file</source>
         <translation>開啟檔案</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1284"/>
+        <location filename="../qml/ShelfWindow.qml" line="1364"/>
         <source>Show in folder</source>
         <translation>在資料夾中顯示</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1300"/>
+        <location filename="../qml/ShelfWindow.qml" line="1382"/>
         <source>Flick any card up to send to %1, drag out to use, or drop files in</source>
         <translation>向上輕掃任意卡片即可傳送到 %1，拖出即可使用，也可將檔案拖入</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1301"/>
+        <location filename="../qml/ShelfWindow.qml" line="1383"/>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation>向上輕掃任意卡片即可傳送到手機，拖出即可使用，也可將檔案拖入</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="64"/>
+        <source>Current clipboard</source>
+        <translation>目前的剪貼簿</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="450"/>
+        <source>Unpin Shelf</source>
+        <translation>取消固定 Shelf</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="450"/>
+        <source>Keep Shelf open</source>
+        <translation>讓 Shelf 保持開啟</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="526"/>
+        <location filename="../qml/ShelfWindow.qml" line="533"/>
+        <source>Search Shelf</source>
+        <translation>搜尋 Shelf</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="550"/>
+        <source>Images</source>
+        <translation>圖片</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1060"/>
+        <source>Clip actions</source>
+        <translation>剪貼簿項目操作</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1075"/>
+        <location filename="../qml/ShelfWindow.qml" line="1550"/>
+        <source>Edit clip</source>
+        <translation>編輯剪貼簿項目</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1103"/>
+        <source>No matching clips</source>
+        <translation>沒有相符的剪貼簿項目</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1160"/>
+        <source>No matching files</source>
+        <translation>沒有相符的檔案</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1395"/>
+        <location filename="../qml/ShelfWindow.qml" line="1622"/>
+        <source>Clear recent</source>
+        <translation>清除最近項目</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1579"/>
+        <source>Clip text</source>
+        <translation>剪貼簿項目文字</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1611"/>
+        <source>Clear recent history?</source>
+        <translation>清除最近的歷史記錄？</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1615"/>
+        <source>Remove unpinned clips from this PC. Pinned clips and received files stay on the Shelf.</source>
+        <translation>從這部電腦移除未固定的剪貼簿項目。已固定的項目和收到的檔案仍會保留在 Shelf。</translation>
     </message>
 </context>
 <context>

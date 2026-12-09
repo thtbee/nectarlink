@@ -64,6 +64,7 @@ Both the Windows app and the Android app keep an optional encrypted local **Clip
 1. Open **Clipboard history** from the Home screen (or `Timeline` / `Shelf` on PC).
 2. Search clips by text, filter by source device, click **Copy** to place any earlier clip back on your active clipboard, or click **Pin** so an important snippet is never pushed out when new clips arrive.
 3. Click **Delete** on an individual item or **Clear history** to wipe all stored clips.
+4. On the PC, the `Shelf` (`Ctrl+Alt+S`) shows the same history: drag pinned clips into the order you want, edit a text clip, or use **Clear recent** to remove the unpinned clips and keep the pinned ones. See [Desktop surfaces](desktop-surfaces.md).
 
 ## What the Options Do
 

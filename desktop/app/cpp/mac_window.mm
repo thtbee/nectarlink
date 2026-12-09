@@ -52,7 +52,7 @@ bool nl_mac_work_area(int32_t *x, int32_t *y, int32_t *width, int32_t *height)
 // Floating level, above app windows but below the menu bar, the Dock and
 // macOS's own panels: the window can never cover the menu bar, even while
 // it slides in, or a menu bar item's menu.
-void nl_mac_style_overlay_window(const char *title)
+void nl_mac_style_overlay_window(const char *title, bool non_activating)
 {
     @autoreleasepool {
         NSString *wanted = [NSString stringWithUTF8String:title ? title : ""];
@@ -66,14 +66,13 @@ void nl_mac_style_overlay_window(const char *title)
             window.canHide = NO;
             // The pill draws its own shadow.
             window.hasShadow = NO;
-            // Hover (the Island opens as the pointer comes) and clicks reach it
-            // while another app is in front, without making NectarLink the one.
             window.acceptsMouseMovedEvents = YES;
             if ([window isKindOfClass:NSPanel.class]) {
                 NSPanel *panel = static_cast<NSPanel *>(window);
                 panel.floatingPanel = YES;
-                panel.becomesKeyOnlyIfNeeded = YES;
-                panel.styleMask |= NSWindowStyleMaskNonactivatingPanel;
+                panel.becomesKeyOnlyIfNeeded = non_activating;
+                if (non_activating)
+                    panel.styleMask |= NSWindowStyleMaskNonactivatingPanel;
             }
         }
     }

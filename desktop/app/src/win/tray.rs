@@ -88,6 +88,9 @@ pub enum TrayEvent {
     FlyoutDismiss,
     CommandPalette,
     Shelf,
+    /// A click outside the Shelf, or another window came to the front, while
+    /// the Shelf was open without focus.
+    ShelfDismiss,
     /// Type the newest one-time code into the field in use (its shortcut).
     TypeOtp,
     TakePhoto,
@@ -134,6 +137,7 @@ const WM_UPDATE_HOTKEYS: u32 = WM_APP + 2;
 const WM_UPDATE_TRAY_MODE: u32 = WM_APP + 3;
 pub(super) const WM_TRAY_WHEEL: u32 = WM_APP + 4;
 pub(super) const WM_FLYOUT_DISMISS: u32 = WM_APP + 5;
+pub(super) const WM_SHELF_DISMISS: u32 = WM_APP + 6;
 const WM_PASTE_MSG: u32 = 0x0302;
 const TIMER_MOUSE_HOOK: usize = 1;
 /// A click waiting to see if it's the start of a double-click.
@@ -191,9 +195,11 @@ thread_local! {
     static FG_HOOK: Cell<HWINEVENTHOOK> = Cell::new(HWINEVENTHOOK::default());
     static WATCH_WHEEL: Cell<bool> = const { Cell::new(false) };
     static WATCH_FLYOUT_OUTSIDE: Cell<bool> = const { Cell::new(false) };
+    static WATCH_SHELF_OUTSIDE: Cell<bool> = const { Cell::new(false) };
     static WHEEL_ACCUM: Cell<i32> = const { Cell::new(0) };
     static ICON_RECT: Cell<RECT> = Cell::new(RECT::default());
     static FLYOUT_RECT: Cell<RECT> = Cell::new(RECT::default());
+    static SHELF_RECT: Cell<RECT> = Cell::new(RECT::default());
     static LAST_ANCHOR_PT: Cell<Option<POINT>> = const { Cell::new(None) };
     static TASKBAR_CREATED: Cell<u32> = const { Cell::new(0) };
     static CLICKS: RefCell<tray_clicks::Dispatcher> = RefCell::new(tray_clicks::Dispatcher::default());
@@ -556,11 +562,16 @@ fn sync_mouse_hook() {
         } else {
             tray_hook::NO_RECT
         },
+        shelf_outside: WATCH_SHELF_OUTSIDE.with(Cell::get),
+        shelf: SHELF_RECT.with(Cell::get),
     });
 }
 
 fn maybe_unhook_mouse(hwnd: HWND) {
-    if !WATCH_WHEEL.with(Cell::get) && !WATCH_FLYOUT_OUTSIDE.with(Cell::get) {
+    if !WATCH_WHEEL.with(Cell::get)
+        && !WATCH_FLYOUT_OUTSIDE.with(Cell::get)
+        && !WATCH_SHELF_OUTSIDE.with(Cell::get)
+    {
         WHEEL_ACCUM.with(|a| a.set(0));
         if !hwnd.0.is_null() {
             // SAFETY: `hwnd` is our tray window.
@@ -575,6 +586,34 @@ pub fn set_flyout_watching(watching: bool) {
     WATCH_FLYOUT_OUTSIDE.with(|w| w.set(watching));
     let raw = TRAY_HWND.load(Ordering::Acquire);
     let hwnd = HWND(raw as *mut _);
+    if watching {
+        if raw != 0 {
+            let _ = refresh_icon_rect(hwnd, None);
+        }
+        sync_mouse_hook();
+    } else {
+        maybe_unhook_mouse(hwnd);
+    }
+}
+
+/// Watches for a click outside the Shelf window titled `title`, or another
+/// window coming to the front, while it's open without focus: over a
+/// full-screen app it opens unfocused, and Windows can refuse it focus. Either
+/// way it never hears that focus went elsewhere, so it can't close by itself.
+pub fn set_shelf_watching(title: &str, watching: bool) {
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    let hwnd = HWND(raw as *mut _);
+    let window = if watching { find_own_window_by_title(title) } else { None };
+    let rect = window.and_then(|cur| {
+        let mut rect = RECT::default();
+        // SAFETY: `cur` is a live top-level window owned by this process.
+        unsafe { GetWindowRect(cur, &mut rect) }.ok().map(|()| rect)
+    });
+    // Without its rectangle every click would look outside it, so it isn't
+    // watched at all; it then stays open until it's closed.
+    let watching = rect.is_some();
+    SHELF_RECT.with(|r| r.set(rect.unwrap_or_default()));
+    WATCH_SHELF_OUTSIDE.with(|w| w.set(watching));
     if watching {
         if raw != 0 {
             let _ = refresh_icon_rect(hwnd, None);
@@ -834,6 +873,7 @@ impl Drop for Tray {
         let had_session = SESSION_NOTIFY_REGISTERED.swap(false, Ordering::AcqRel);
         WATCH_WHEEL.with(|w| w.set(false));
         WATCH_FLYOUT_OUTSIDE.with(|w| w.set(false));
+        WATCH_SHELF_OUTSIDE.with(|w| w.set(false));
         WHEEL_ACCUM.with(|a| a.set(0));
         tray_hook::stop();
         CLICKS.with(|c| *c.borrow_mut() = tray_clicks::Dispatcher::default());
@@ -1300,12 +1340,17 @@ unsafe extern "system" fn foreground_event_proc(
     _dwms_event_time: u32,
 ) {
     record_foreground_window();
-    if WATCH_FLYOUT_OUTSIDE.with(Cell::get) {
-        let raw = TRAY_HWND.load(Ordering::Acquire);
-        if raw != 0 {
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    if raw == 0 {
+        return;
+    }
+    for (watching, msg) in
+        [(&WATCH_FLYOUT_OUTSIDE, WM_FLYOUT_DISMISS), (&WATCH_SHELF_OUTSIDE, WM_SHELF_DISMISS)]
+    {
+        if watching.with(Cell::get) {
             // SAFETY: Posts a dismiss notice to our tray window on the GUI thread.
             unsafe {
-                let _ = PostMessageW(Some(HWND(raw as *mut _)), WM_FLYOUT_DISMISS, WPARAM(0), LPARAM(0));
+                let _ = PostMessageW(Some(HWND(raw as *mut _)), msg, WPARAM(0), LPARAM(0));
             }
         }
     }
@@ -1416,6 +1461,14 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                 WATCH_FLYOUT_OUTSIDE.with(|w| w.set(false));
                 maybe_unhook_mouse(hwnd);
                 emit(TrayEvent::FlyoutDismiss);
+            }
+            LRESULT(0)
+        }
+        WM_SHELF_DISMISS => {
+            if WATCH_SHELF_OUTSIDE.with(Cell::get) {
+                WATCH_SHELF_OUTSIDE.with(|w| w.set(false));
+                maybe_unhook_mouse(hwnd);
+                emit(TrayEvent::ShelfDismiss);
             }
             LRESULT(0)
         }

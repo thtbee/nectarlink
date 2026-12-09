@@ -306,7 +306,22 @@ QtObject {
     function ring(device, on) {}
     function selectRelayInterface(name) { return "" }
     function sendClipboard(device) {}
-    function sendClipboardHistory(device, id) {}
+    // The Shelf (ShelfWindow.qml): what it was given and what it asked for.
+    property string shelfItems: ""
+    property bool shelfNoActivate: false
+    property var shelfCalls: []
+    function recordShelfCall(name, args) { shelfCalls = shelfCalls.concat([{ name: name, args: args }]) }
+    function closeShelf() { recordShelfCall("closeShelf", []) }
+    function setShelfWatchingOutside(watching) { recordShelfCall("watchOutside", [watching]) }
+    function refreshShelf() {}
+    function setShelfDevice(device) { recordShelfCall("setShelfDevice", [device]) }
+    function dropToShelf(device, urls, text) { recordShelfCall("dropToShelf", [device, urls, text]) }
+    function startShelfDrag(kind, id, text) { return false }
+    function activateShelfItem(kind, action, idOrPath) {}
+    function movePinnedClipboardHistory(id, beforeId) { recordShelfCall("movePinned", [id, beforeId]) }
+    function editClipboardHistoryText(id, text) { recordShelfCall("editText", [id, text]) }
+    function clearRecentClipboardHistory() { recordShelfCall("clearRecent", []) }
+    function sendClipboardHistory(device, id) { recordShelfCall("sendClipboardHistory", [device, id]) }
     function setHotspotNetwork(device, network) {}
     function setPhoneToggle(device, id, value) {}
     function setProximityCalibrating(deviceId) {}

@@ -24,22 +24,21 @@ Beyond the main window, NectarLink integrates into your desktop on Windows, Linu
 
 ### 1. The `Shelf` Slide-Out Edge Panel and Flick to Send
 
-The `Shelf` is a lightweight edge panel on your PC that gives you instant drag-and-drop access to your phone's recent items without switching windows or stealing keyboard focus from your current app:
+The `Shelf` is a lightweight edge panel on your PC with your clipboard history and your phone's recent items, ready to copy, send or drag into another app:
 
 <p align="center">
   <img src="images/shelf-panel.png" alt="The slide-out Shelf edge panel showing the latest photo, screenshot, clipboard item, and recent files" width="760">
 </p>
 
-1. Press **`Ctrl+Alt+S`** from any application (or flick a file toward the screen edge) to slide out the `Shelf`.
-2. The `Shelf` displays four live slots from your connected phone:
-   - **Latest photo**
-   - **Latest screenshot**
-   - **Current clipboard**
-   - **Recent received files**
-3. **Drag out to any app**: Drag any item out of the `Shelf` directly into an email, document, browser upload box, chat window, or File Explorer folder.
-4. **Drop or Flick in to send**: Drag any file, folder, image, or text selection from your PC into the `Shelf` (or flick a file toward the `Shelf` screen edge) to send it straight to your phone, with a 3-second **Undo** option.
-5. **Pick where it sends**: The name under **Shelf** is the device it sends to. With more than one device paired, click it, or press `Enter` or `Down` with it focused, for a list of your devices, and pick another. The `Shelf` remembers your pick on this PC, and sends there even while that device is offline: what you drop waits for it. Until you pick one, it sends to the device the window shows when it's connected, or else to one that is.
-6. Press **Escape** or click outside the `Shelf` to hide it. When hidden, the `Shelf` unloads its QML surface completely so it uses zero background GPU or memory overhead.
+1. Press **`Ctrl+Alt+S`** from any application (or flick a file toward the screen edge) to slide out the `Shelf`. It takes the keyboard, so you can type a search straight away (`Ctrl+F` goes back to the search box).
+2. The top row has the device the `Shelf` sends to and the search box. Under it, **All**, **Text**, **Links**, **Images** and **Files** show one kind of item at a time. Search looks at a clip's text and the device it came from.
+3. **Clips**: **Pinned** clips stay at the top, in the order you give them, and **Recent** clips follow, newest first. **Copy** puts a clip back on the clipboard. The clip's menu pins or unpins it, sends it, edits its text, moves a pinned clip up or down, or deletes it. An edit changes the clip on this PC only. In **All**, with nothing in the search box, drag a pinned clip by its handle to reorder; the order stays after a restart.
+4. **Clear recent** under the list removes the unpinned clips from this PC, after asking. Pinned clips and received files stay.
+5. **Files** shows the **Latest photo** and **Latest screenshot** from your phone and your **Recent received files**.
+6. **Drag out to any app**: Drag any item out of the `Shelf` directly into an email, document, browser upload box, chat window, or File Explorer folder.
+7. **Drop or Flick in to send**: Drag any file, folder, image, or text selection from your PC into the `Shelf` (or flick a file toward the `Shelf` screen edge) to send it straight to your phone, with a 3-second **Undo** option.
+8. **Pick where it sends**: The name next to the search box is the device it sends to. With more than one device paired, click it, or press `Enter` or `Down` with it focused, for a list of your devices, and pick another. The `Shelf` remembers your pick on this PC, and sends there even while that device is offline: what you drop waits for it. A send waiting out its **Undo** goes to the device you picked when you sent it, even if you pick another meanwhile. Until you pick one, it sends to the device the window shows when it's connected, or else to one that is.
+9. Press **Escape**, click **Close**, or click outside the `Shelf` to hide it. To keep it open while you work in another window, for example to drag files in from File Explorer, click the pin at its top; click it again to let a click outside close it. When hidden, the `Shelf` unloads its QML surface completely so it uses zero background GPU or memory overhead.
 
 ### 2. `Nectar Island`
 

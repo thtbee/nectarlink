@@ -27,6 +27,7 @@ pub enum TrayEvent {
     FlyoutDismiss,
     CommandPalette,
     Shelf,
+    ShelfDismiss,
     TakePhoto,
     ScanDocument,
     FindPhone,
@@ -241,11 +242,19 @@ pub fn record_foreground_window() {}
 /// Makes the window titled `title` an overlay: above other windows, on every
 /// Space, and still shown when NectarLink isn't the active app. Runs on the
 /// Qt thread, once the window is up.
-#[allow(unsafe_code)]
 pub fn apply_no_activate_style_by_title(title: &str) {
+    apply_overlay_style_by_title(title, true);
+}
+
+pub fn apply_activating_overlay_style_by_title(title: &str) {
+    apply_overlay_style_by_title(title, false);
+}
+
+#[allow(unsafe_code)]
+fn apply_overlay_style_by_title(title: &str, non_activating: bool) {
     let Ok(title) = std::ffi::CString::new(title) else { return };
     // SAFETY: a NUL-terminated string that outlives the call.
-    unsafe { super::nl_mac_style_overlay_window(title.as_ptr()) };
+    unsafe { super::nl_mac_style_overlay_window(title.as_ptr(), non_activating) };
 }
 
 pub fn focus_window(_hwnd: isize) -> bool {
@@ -330,6 +339,9 @@ pub fn position_flyout_window(_title: &str, _phys_x: i32, _phys_y: i32, _no_acti
 pub fn activate_flyout_window(_title: &str) {}
 
 pub fn set_flyout_watching(_watching: bool) {}
+
+/// Windows only: the Shelf takes focus here, and closes when it loses it.
+pub fn set_shelf_watching(_title: &str, _watching: bool) {}
 
 #[cfg(test)]
 mod tests {

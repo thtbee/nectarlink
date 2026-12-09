@@ -224,6 +224,27 @@ pub fn pin_history_item(id: &str, pinned: bool) {
     }
 }
 
+pub fn move_pinned_history_item(id: &str, before_id: Option<&str>) {
+    let Some(node) = core_host::node() else { return };
+    if let Err(error) = node.move_pinned_clipboard_history(id, before_id) {
+        show_message(describe(&error));
+    }
+}
+
+pub fn edit_history_text(id: &str, text: &str) {
+    let Some(node) = core_host::node() else { return };
+    if let Err(error) = node.edit_clipboard_history_text(id, text) {
+        show_message(describe(&error));
+    }
+}
+
+pub fn clear_recent_history() {
+    let Some(node) = core_host::node() else { return };
+    if let Err(error) = node.clear_recent_clipboard_history() {
+        show_message(describe(&error));
+    }
+}
+
 pub fn delete_history_item(id: &str) {
     if let Some(node) = core_host::node() {
         let _ = node.delete_clipboard_history(id);

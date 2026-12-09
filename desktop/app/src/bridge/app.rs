@@ -178,6 +178,9 @@ pub mod qobject {
         /// Slide-out edge Shelf state and JSON items (`""` while closed so nothing runs while hidden).
         #[qproperty(bool, shelf_open)]
         #[qproperty(QString, shelf_items)]
+        /// The Shelf opened over a full-screen app, so it doesn't take focus
+        /// (that can minimise a game) until search or an edit needs the keyboard.
+        #[qproperty(bool, shelf_no_activate, cxx_name = "shelfNoActivate")]
         /// Compact tray media flyout state.
         #[qproperty(bool, media_flyout_open, cxx_name = "mediaFlyoutOpen")]
         #[qproperty(bool, media_flyout_hover, cxx_name = "mediaFlyoutHover")]
@@ -287,9 +290,14 @@ pub mod qobject {
         /// Recomputes the Shelf items while the Shelf is open.
         #[qinvokable]
         fn refresh_shelf(self: Pin<&mut AppController>);
-        /// Applies Win32 `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST` to the Shelf window.
+        /// Styles the Shelf window as an overlay: a layer-shell surface on Linux, a
+        /// floating panel on macOS.
         #[qinvokable]
         fn style_shelf_window(self: &AppController);
+        /// Closes the Shelf on a click outside it while it's open without focus
+        /// (over a full-screen app, or Windows refused it focus). Windows only.
+        #[qinvokable]
+        fn set_shelf_watching_outside(self: &AppController, watching: bool);
         /// Sends what's dropped on the Shelf to this paired device from now on,
         /// remembered on this PC (#1167).
         #[qinvokable]
@@ -329,7 +337,7 @@ pub mod qobject {
         ) -> bool;
         /// Sends files, images, links, or text dropped onto the Shelf to the active phone.
         #[qinvokable]
-        fn drop_to_shelf(self: &AppController, urls: &QList_QVariant, text: &QString);
+        fn drop_to_shelf(self: &AppController, device: &QString, urls: &QList_QVariant, text: &QString);
         /// Opens, reveals, saves, or copies a Shelf item.
         #[qinvokable]
         fn activate_shelf_item(self: &AppController, kind: &QString, action: &QString, id_or_path: &QString);
@@ -502,6 +510,15 @@ pub mod qobject {
         /// Pins or unpins an item in local clipboard history.
         #[qinvokable]
         fn pin_clipboard_history(self: &AppController, id: &QString, pinned: bool);
+        /// Moves a pinned clipboard item before another pin, or to the end when `before_id` is empty.
+        #[qinvokable]
+        fn move_pinned_clipboard_history(self: &AppController, id: &QString, before_id: &QString);
+        /// Edits the text of one saved clipboard item.
+        #[qinvokable]
+        fn edit_clipboard_history_text(self: &AppController, id: &QString, text: &QString);
+        /// Clears recent clipboard history while keeping pinned items.
+        #[qinvokable]
+        fn clear_recent_clipboard_history(self: &AppController);
         /// Deletes one item from local clipboard history.
         #[qinvokable]
         fn delete_clipboard_history(self: &AppController, id: &QString);
@@ -815,6 +832,10 @@ pub struct AppControllerRust {
     localsend_peers_json: QString,
     shelf_open: bool,
     shelf_items: QString,
+    shelf_no_activate: bool,
+    /// When the Shelf last closed, so the tray click that took its focus away
+    /// (and closed it) doesn't open it again on the way up.
+    shelf_closed_at: Option<std::time::Instant>,
     media_flyout_open: bool,
     media_flyout_hover: bool,
     media_flyout_no_activate: bool,
@@ -1791,6 +1812,13 @@ fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tray::TrayEven
         tray::TrayEvent::Shelf => {
             let _ = qt.queue(|object| object.toggle_shelf());
         }
+        tray::TrayEvent::ShelfDismiss => {
+            let _ = qt.queue(|object| {
+                if object.shelf_open {
+                    object.close_shelf();
+                }
+            });
+        }
         #[cfg(windows)]
         tray::TrayEvent::TypeOtp => crate::otp::type_latest(),
         tray::TrayEvent::TakePhoto => crate::continuity_camera::start("photo"),
@@ -2444,6 +2472,22 @@ impl qobject::AppController {
 
     pub fn pin_clipboard_history(&self, id: &QString, pinned: bool) {
         crate::clipboard::pin_history_item(&String::from(id), pinned);
+    }
+
+    pub fn move_pinned_clipboard_history(&self, id: &QString, before_id: &QString) {
+        let before_id = String::from(before_id);
+        crate::clipboard::move_pinned_history_item(
+            &String::from(id),
+            (!before_id.is_empty()).then_some(before_id.as_str()),
+        );
+    }
+
+    pub fn edit_clipboard_history_text(&self, id: &QString, text: &QString) {
+        crate::clipboard::edit_history_text(&String::from(id), &String::from(text));
+    }
+
+    pub fn clear_recent_clipboard_history(&self) {
+        crate::clipboard::clear_recent_history();
     }
 
     pub fn delete_clipboard_history(&self, id: &QString) {
@@ -3381,23 +3425,30 @@ impl qobject::AppController {
         }
     }
 
-    /// Toggles the slide-out Shelf panel at the screen edge without stealing focus.
+    /// Toggles the slide-out Shelf panel at the screen edge.
     pub fn toggle_shelf(mut self: Pin<&mut Self>) {
         if self.shelf_open {
             self.close_shelf();
-        } else {
+        } else if !self.rust().shelf_closed_at.is_some_and(|at| at.elapsed() < SHELF_REOPEN_GUARD) {
             SHELF_OPEN.store(true, Ordering::Relaxed);
             let idx = self.current_device;
             let json = compute_shelf_items_json(idx);
             self.as_mut().set_shelf_items(QString::from(&json));
+            // Over a full-screen game or video, taking focus can minimise it.
+            let no_activate = platform::tray::is_fullscreen_app_active();
+            self.as_mut().set_shelf_no_activate(no_activate);
             self.as_mut().set_shelf_open(true);
-            platform::tray::apply_no_activate_style_by_title(&shelf_title());
         }
     }
 
     pub fn close_shelf(mut self: Pin<&mut Self>) {
+        if self.shelf_open {
+            self.as_mut().rust_mut().shelf_closed_at = Some(std::time::Instant::now());
+        }
         SHELF_OPEN.store(false, Ordering::Relaxed);
+        platform::tray::set_shelf_watching(&shelf_title(), false);
         self.as_mut().set_shelf_open(false);
+        self.as_mut().set_shelf_no_activate(false);
         self.as_mut().set_shelf_items(QString::default());
     }
 
@@ -3437,11 +3488,18 @@ impl qobject::AppController {
         if *self.layer_shell_supported() {
             super::native::ffi::linux_attach_layer_shell_overlays();
         }
-        platform::tray::apply_no_activate_style_by_title(&shelf_title());
+        // The Shelf stays an activating panel on macOS: there's no full-screen
+        // check there, and click-away needs it to take focus.
+        #[cfg(target_os = "macos")]
+        platform::tray::apply_activating_overlay_style_by_title(&shelf_title());
         platform::tray::apply_no_activate_style_by_title(&crate::i18n::translate(
             "IslandWindow",
             "Nectar Island",
         ));
+    }
+
+    pub fn set_shelf_watching_outside(&self, watching: bool) {
+        platform::tray::set_shelf_watching(&shelf_title(), watching && self.shelf_open);
     }
 
     fn toggle_media_flyout(self: Pin<&mut Self>) {
@@ -3637,9 +3695,21 @@ impl qobject::AppController {
         super::native::ffi::start_external_drag("", &t)
     }
 
-    pub fn drop_to_shelf(&self, urls: &QList<QVariant>, text: &QString) {
-        let (Some(device), device_name, online) = resolve_shelf_device(self.current_device) else {
+    pub fn drop_to_shelf(&self, device: &QString, urls: &QList<QVariant>, text: &QString) {
+        let Some(device) = super::parse_device(device) else {
             show_message(tr!("App", "No phone is paired yet."));
+            return;
+        };
+        let target = core_host::host().hub.read(|s| {
+            s.device(&device).map(|d| {
+                (
+                    s.name_of(&device).unwrap_or_else(|| d.info.name.clone()),
+                    matches!(d.link, LinkState::Online { .. }),
+                )
+            })
+        });
+        let Some((device_name, online)) = target else {
+            show_message(describe(&Error::NotPaired));
             return;
         };
 
@@ -5214,7 +5284,6 @@ fn refresh_home_if_needed(device: DeviceId, force_sms: bool, force_calls: bool, 
     }
 }
 
-/// Flattens a feature state for QML.
 /// The Shelf window's title as its QML shows it: windows are found by title,
 /// so in another language the English one isn't there.
 fn shelf_title() -> String {
@@ -5223,6 +5292,11 @@ fn shelf_title() -> String {
 
 /// Space between the tray media flyout and the taskbar, in logical pixels.
 const FLYOUT_GAP: i32 = 10;
+
+/// How long after the Shelf closes a toggle can't open it again. Clicking the
+/// tray icon while the Shelf is open takes its focus on mouse-down, which closes
+/// it, just before the click arrives and would open it again.
+const SHELF_REOPEN_GUARD: std::time::Duration = std::time::Duration::from_millis(260);
 
 /// The scale Qt adds on top of the monitor's: the app's UI size (set as
 /// `QT_SCALE_FACTOR` by `set_ui_scale` in app_helpers.cpp before Qt starts),
