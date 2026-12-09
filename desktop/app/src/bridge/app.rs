@@ -4405,7 +4405,7 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              - Home › Type on phone.\n\
              - Command Palette › Type on phone with PC keyboard.\n\n\
              What it needs\n\
-             - Assist mode (Accessibility service), the NectarLink input method, or Elevated mode on your phone."
+             - Assist mode (Accessibility service) or Elevated mode on your phone."
             ),
         ),
         "phone-controls" => (
