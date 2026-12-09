@@ -69,6 +69,7 @@ Rectangle {
     // Sliding selection pill behind the segments.
     Rectangle {
         id: slideIndicator
+        objectName: "segmentedHighlight"
         visible: segmented.selectedItem !== null
         x: segmented.selectedItem ? row.x + segmented.selectedItem.x : row.x
         y: segmented.selectedItem ? row.y + segmented.selectedItem.y : row.y
@@ -168,6 +169,7 @@ Rectangle {
                 }
                 Txt {
                     id: label
+                    objectName: "segmentedLabel"
                     anchors.centerIn: parent
                     width: Math.min(Math.ceil(implicitWidth), Math.max(0, parent.width - 26))
                     horizontalAlignment: Text.AlignHCenter

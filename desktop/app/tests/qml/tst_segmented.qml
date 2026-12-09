@@ -72,6 +72,7 @@ Item {
                             title: section.words.theme
                             Segmented {
                                 Component.onCompleted: if (builtCount < options.length) section.builtLate += 1
+                                onPicked: (v) => value = v
                                 options: [
                                     { value: "hive", label: "Hive" },
                                     { value: "bloom", label: "Bloom" },
@@ -89,6 +90,7 @@ Item {
                             title: section.words.mode
                             Segmented {
                                 Component.onCompleted: if (builtCount < options.length) section.builtLate += 1
+                                onPicked: (v) => value = v
                                 options: [
                                     { value: "system", label: section.words.system },
                                     { value: "light", label: section.words.light },
@@ -104,6 +106,7 @@ Item {
                             title: section.words.appSize
                             Segmented {
                                 Component.onCompleted: if (builtCount < options.length) section.builtLate += 1
+                                onPicked: (v) => value = v
                                 options: [
                                     { value: 100, label: "100%" },
                                     { value: 110, label: "110%" },
@@ -121,6 +124,7 @@ Item {
                             description: section.words.textSizeHint
                             Segmented {
                                 Component.onCompleted: if (builtCount < options.length) section.builtLate += 1
+                                onPicked: (v) => value = v
                                 options: [
                                     { value: 100, label: section.words.normal },
                                     { value: 112, label: section.words.large },
@@ -135,6 +139,7 @@ Item {
                             title: "WhatsApp"
                             Segmented {
                                 Component.onCompleted: if (builtCount < options.length) section.builtLate += 1
+                                onPicked: (v) => value = v
                                 options: [
                                     { value: "show", label: section.words.show },
                                     { value: "quiet", label: section.words.quiet },
@@ -148,6 +153,7 @@ Item {
                             app: "org.mozilla.fenix"
                             name: "Firefox Nightly"
                             rule: "quiet"
+                            onRuleChosen: (r) => rule = r
                         }
                     }
                 }
@@ -195,6 +201,7 @@ Item {
 
         function cleanup() {
             Preferences.theme = "bloom"
+            Preferences.colorMode = "light"
             Preferences.textSize = 100
         }
 
@@ -305,6 +312,103 @@ Item {
             waitForPolish(root.Window.window)
             for (let i = 0; i < all.length; i++)
                 checkLaidOut(all[i], data.tag + " #" + i)
+        }
+
+        // What the selection pill and the selected label are drawn in, per look.
+        function highlightColor() {
+            if (Theme.graphite)
+                return Theme.surfaceContent
+            if (Theme.fluent)
+                return Theme.dark ? Qt.rgba(1, 1, 1, 0.084) : "#FFFFFF"
+            if (Theme.glass)
+                return Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.18 : 0.88),
+                               Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.22 : 0.10))
+            return Theme.hive ? Theme.primaryContainer : Theme.surface
+        }
+
+        function selectedLabelColor() {
+            return Theme.graphite ? Theme.surface : (Theme.hive ? Theme.primaryContainerContent : Theme.surfaceContent)
+        }
+
+        // The pill sits under the option that holds the value, in the look's
+        // color, and only that option reads as selected.
+        function checkHighlight(s, what) {
+            verify(s.selectedItem !== null, what + ": the saved value's option is known")
+            compare(String(s.selectedItem.modelData.value), s.value, what + ": the pill's option is the saved value")
+            const pill = findChild(s, "segmentedHighlight")
+            verify(pill !== null && pill.visible, what + ": the pill shows")
+            const flow = s.selectedItem.parent
+            tryVerify(() => Math.abs(pill.x - (flow.x + s.selectedItem.x)) < 0.5
+                      && Math.abs(pill.y - (flow.y + s.selectedItem.y)) < 0.5
+                      && Math.abs(pill.width - s.selectedItem.width) < 0.5,
+                      2000, what + ": the pill sits under the selected option")
+            verify(Qt.colorEqual(pill.color, highlightColor()), what + ": the pill is " + highlightColor() + ", not " + pill.color)
+            const opts = optionsOf(s)
+            for (let i = 0; i < opts.length; i++) {
+                compare(opts[i].selected, opts[i] === s.selectedItem, what + ": only the value's option is selected")
+                const label = findChild(opts[i], "segmentedLabel")
+                if (opts[i].selected)
+                    tryVerify(() => Qt.colorEqual(label.color, selectedLabelColor()), 2000,
+                              what + ": the selected label is " + selectedLabelColor() + ", not " + label.color)
+            }
+        }
+
+        function test_a_section_built_while_hidden_highlights_and_picks_in_one_click_data() {
+            const rows = []
+            const looks = ["hive", "bloom", "glass", "graphite", "fluent"]
+            for (let k = 0; k < looks.length; k++) {
+                for (const mode of ["light", "dark"]) {
+                    rows.push({ tag: looks[k] + " " + mode, look: looks[k], mode: mode,
+                                showEarly: (k % 2 === 1) === (mode === "dark") })
+                }
+            }
+            return rows
+        }
+
+        function test_a_section_built_while_hidden_highlights_and_picks_in_one_click(data) {
+            Preferences.theme = data.look
+            Preferences.colorMode = data.mode
+            const section = createTemporaryObject(lazySectionComponent, root,
+                                                  { words: root.spanish, width: 720 })
+            section.prefetch = true
+            if (data.showEarly)
+                section.shown = true
+            tryVerify(() => section.loaded, 5000, "the section builds")
+            const all = segmentedsIn(section.bodyItem, [])
+            compare(all.length, 6)
+            for (let i = 0; i < all.length; i++)
+                tryVerify(() => all[i].builtCount === all[i].options.length, 5000, "every option is built")
+            section.shown = true
+            waitForRendering(section)
+            waitForPolish(root.Window.window)
+            for (let i = 0; i < all.length; i++) {
+                const s = all[i]
+                const what = data.tag + " #" + i
+                checkHighlight(s, what + " as built")
+                const picks = []
+                const onPick = (v) => picks.push(v)
+                s.picked.connect(onPick)
+                // One click on each other option picks it, on this choice and
+                // no other, and the pill follows; then back to the first.
+                const first = s.value
+                const opts = optionsOf(s)
+                const order = []
+                for (let o = 0; o < opts.length; o++) {
+                    if (String(opts[o].modelData.value) !== first)
+                        order.push(o)
+                }
+                order.push(opts.findIndex((o) => String(o.modelData.value) === first))
+                for (let j = 0; j < order.length; j++) {
+                    const opt = opts[order[j]]
+                    const before = picks.length
+                    mouseClick(opt)
+                    compare(picks.length, before + 1, what + ": one click on " + opt.modelData.label + " picks it")
+                    compare(picks[picks.length - 1], String(opt.modelData.value), what + ": the clicked option is the one picked")
+                    compare(s.value, String(opt.modelData.value), what + ": the value follows")
+                    checkHighlight(s, what + " after picking " + opt.modelData.label)
+                }
+                s.picked.disconnect(onPick)
+            }
         }
 
         function test_a_choice_built_hidden_relays_out_when_its_row_narrows() {

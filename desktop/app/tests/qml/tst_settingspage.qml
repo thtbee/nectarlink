@@ -105,8 +105,10 @@ Item {
             Preferences.chatRetentionDays = 0
             Preferences.chatNotesToDelete = 0
             Preferences.theme = "bloom"
+            Preferences.colorMode = "light"
             Preferences.textSize = 100
             NotificationList.apps = "[]"
+            NotificationList.reset()
         }
 
         function segmentedsIn(item, into) {
@@ -316,6 +318,10 @@ Item {
                         for (let o = 0; o < opts.length; o++)
                             natural += opts[o].naturalWidth
                         fuzzyCompare(s.unwrappedWidth, natural, 0.5, what + ": measured with every option there")
+                        if (s.selectedIndex >= 0) {
+                            verify(s.selectedItem !== null, what + ": the saved value's option is known")
+                            verify(findChild(s, "segmentedHighlight").visible, what + ": the pill shows under it")
+                        }
                         if (s.widthLimit <= 0 || s.unwrappedWidth <= s.widthLimit)
                             compare(s.height, s.singleHeight, what + ": one line when it fits")
                         else
@@ -333,6 +339,91 @@ Item {
                 }
             }
             verify(checked > 6 * looks.length, "the choices across Settings were checked (" + checked + ")")
+        }
+
+        // The shown choice in a section that offers all these values.
+        function choiceWith(page, id, values) {
+            const all = segmentedsIn(page.sectionItem(id), [])
+            for (let i = 0; i < all.length; i++) {
+                const offered = all[i].options.map((o) => String(o.value))
+                if (all[i].visible && values.every((v) => offered.indexOf(v) >= 0))
+                    return all[i]
+            }
+            return null
+        }
+
+        // Scrolls Settings so the item is in the window, for a real click.
+        function bringIntoView(item) {
+            for (let p = item.parent; p; p = p.parent) {
+                if (p.contentY !== undefined && p.flickableDirection !== undefined) {
+                    const y = item.mapToItem(p.contentItem, 0, 0).y
+                    p.contentY = Math.max(0, Math.min(y - 120, p.contentHeight - p.height))
+                    break
+                }
+            }
+            waitForPolish(root.Window.window)
+            const at = item.mapToItem(root, 0, 0)
+            verify(at.y >= 0 && at.y + item.height <= root.height, "the option is in the window to click")
+        }
+
+        function clickOption(s, value) {
+            const opt = optionFor(s, value)
+            verify(opt !== null, value + " is offered")
+            bringIntoView(opt)
+            mouseClick(opt)
+        }
+
+        function optionFor(s, value) {
+            const opts = optionsOf(s)
+            for (let i = 0; i < opts.length; i++) {
+                if (String(opts[i].modelData.value) === value)
+                    return opts[i]
+            }
+            return null
+        }
+
+        // Nightly 5: in a section built in the background a choice had no
+        // pill, its selected label kept the pill's color, and picking took
+        // two clicks. One click picks, and the pill follows.
+        function test_one_click_picks_a_choice_in_a_section_built_in_the_background() {
+            NotificationList.apps = JSON.stringify([
+                { app: "org.mozilla.fenix", name: "Firefox Nightly", icon: "", rule: "show" },
+                { app: "com.whatsapp", name: "WhatsApp", icon: "", rule: "quiet" }
+            ])
+            addPhone()
+            const page = make()
+            waitForSections(page)
+
+            page.showSection("appearance")
+            waitForPolish(root.Window.window)
+            const themes = ["hive", "bloom", "glass", "graphite", "fluent"]
+            const looks = ["graphite", "hive", "fluent", "glass", "bloom"]
+            for (let k = 0; k < looks.length; k++) {
+                const theme = choiceWith(page, "appearance", themes)
+                verify(theme !== null, "the Theme choice")
+                verify(theme.selectedItem !== null && findChild(theme, "segmentedHighlight").visible,
+                       "the pill shows before " + looks[k])
+                clickOption(theme, looks[k])
+                compare(Preferences.theme, looks[k], "one click picks " + looks[k])
+                const after = choiceWith(page, "appearance", themes)
+                compare(String(after.selectedItem.modelData.value), looks[k], "the pill moves to " + looks[k])
+            }
+
+            const modes = ["system", "light", "dark"]
+            clickOption(choiceWith(page, "appearance", modes), "dark")
+            compare(Preferences.colorMode, "dark", "one click picks Dark")
+            clickOption(choiceWith(page, "appearance", modes), "light")
+            compare(Preferences.colorMode, "light", "one click picks Light")
+
+            page.showSection("notifications")
+            waitForPolish(root.Window.window)
+            const firefox = choiceWith(page, "notifications", ["show", "quiet", "hidden"])
+            verify(firefox !== null, "the first app's choice")
+            compare(firefox.value, "show")
+            verify(firefox.selectedItem !== null && findChild(firefox, "segmentedHighlight").visible,
+                   "the app's rule has its pill")
+            clickOption(firefox, "hidden")
+            compare(NotificationList.appRule("org.mozilla.fenix"), "hidden", "one click hides the app")
         }
 
         function test_opening_builds_only_the_section_on_screen() {
