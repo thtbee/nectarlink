@@ -768,7 +768,7 @@ internal data class LinkShape(
  * watch the network, so iroh needs this to re-check paths quickly.
  *
  * Also watches the phone's own hotspot and tethering, which serve other
- * devices and so never show up as one of the phone's networks: turning them
+ * devices rather than acting as the phone's default network: turning them
  * on or off changes no default network, only a system broadcast says so.
  */
 class NetworkMonitor(private val context: Context, private val onChange: (defaultNetwork: Boolean) -> Unit) {
@@ -860,30 +860,27 @@ class NetworkMonitor(private val context: Context, private val onChange: (defaul
     internal fun links(): LocalLinks {
         val manager = connectivity ?: return LocalLinks.UNKNOWN
         return runCatching {
-            val networkInterfaces = mutableSetOf<String>()
-            val lanAddresses = mutableListOf<String>()
-            var local = false
-            var wifi = false
-            for (network in manager.allNetworks) {
+            val networks = manager.allNetworks.map { network ->
                 val link = manager.getLinkProperties(network)
-                link?.interfaceName?.let(networkInterfaces::add)
-                val caps = manager.getNetworkCapabilities(network) ?: continue
-                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) wifi = true
-                if (LOCAL_TRANSPORTS.any(caps::hasTransport)) local = true
-                if (LAN_TRANSPORTS.any(caps::hasTransport)) {
-                    link?.linkAddresses.orEmpty().mapNotNullTo(lanAddresses) {
+                val caps = manager.getNetworkCapabilities(network)
+                LocalLinks.SystemNetwork(
+                    iface = link?.interfaceName,
+                    localOnly = caps != null && isLocalNetwork(caps),
+                    wifi = caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true,
+                    local = caps != null && LOCAL_TRANSPORTS.any(caps::hasTransport),
+                    lan = caps != null && LAN_TRANSPORTS.any(caps::hasTransport),
+                    ipv4 = link?.linkAddresses.orEmpty().mapNotNull {
                         (it.address as? Inet4Address)?.hostAddress
-                    }
-                }
+                    },
+                )
             }
-            val tether = LocalLinks.tetherAddresses(interfaces(), networkInterfaces, tethered)
-            LocalLinks(
-                local = local || tether.isNotEmpty(),
-                mdnsAddresses = LocalLinks.mdnsAddresses(tether, lanAddresses),
-                wifi = wifi,
-            )
+            LocalLinks.classify(networks, interfaces(), tethered)
         }.getOrDefault(LocalLinks.UNKNOWN)
     }
+
+    private fun isLocalNetwork(caps: NetworkCapabilities): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_LOCAL_NETWORK)
 
     private fun interfaces(): List<LocalLinks.Interface> = runCatching {
         NetworkInterface.getNetworkInterfaces()?.toList().orEmpty().map { nic ->

@@ -746,6 +746,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A PC on the phone's hotspot finds the phone again on Android 15 and newer.** Android now lists
+  the phone's own hotspot among its networks, which hid it from NectarLink's search, so the phone
+  announced itself on mobile data and a laptop on its hotspot never saw it. Thanks to
+  [@bttglc](https://github.com/bttglc) ([#1258](https://github.com/thtbee/nectarlink/pull/1258)).
 - **Sharing several pictures or files to the PC sends all of them.** The share screen closed
   while the files were still opening, and Android took back NectarLink's access to the rest with
   it, so a share of three pictures could arrive as two. It now waits until they're open. Thanks
