@@ -1,70 +1,72 @@
 {
   "schema": 1,
   "channel": "nightly",
-  "version": "0.1.7-nightly.4",
-  "name": "Copper Borage",
-  "published": "2026-12-05T21:39:46Z",
-  "notes": "https://github.com/thtbee/nectarlink/releases/tag/v0.1.7-nightly.4",
+  "version": "0.1.7-nightly.5",
+  "name": "Coral Sunflower",
+  "published": "2026-12-09T06:48:24Z",
+  "notes": "https://github.com/thtbee/nectarlink/releases/tag/v0.1.7-nightly.5",
   "files": [
     {
-      "name": "Nectarlink-0.1.7-nightly.4-android.apk",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.4/Nectarlink-0.1.7-nightly.4-android.apk",
-      "sha256": "4f6da34f88ee236f7ad352257bc58e15120e6ffc71ad1477b01209a319c6d951",
-      "size": 55563152
+      "name": "Nectarlink-0.1.7-nightly.5-android.apk",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.5/Nectarlink-0.1.7-nightly.5-android.apk",
+      "sha256": "af543c0ea6e49bc4d7fd77cf2b640d30e9e9b5f533b1bbab401e4a352c301cf5",
+      "size": 56608143
     },
     {
-      "name": "Nectarlink-0.1.7-nightly.4-arm64-setup.exe",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.4/Nectarlink-0.1.7-nightly.4-arm64-setup.exe",
-      "sha256": "1aa90c60ff2b91626846232531c452607e71bef835157d83b5cb2529360837e3",
-      "size": 47808921
+      "name": "Nectarlink-0.1.7-nightly.5-arm64-setup.exe",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.5/Nectarlink-0.1.7-nightly.5-arm64-setup.exe",
+      "sha256": "97af358679ba578ded3f8e051434254127f45f27a1262a8d0355e8e2970d1ed8",
+      "size": 27951054
     },
     {
-      "name": "Nectarlink-0.1.7-nightly.4-linux-aarch64-cli.tar.gz",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.4/Nectarlink-0.1.7-nightly.4-linux-aarch64-cli.tar.gz",
-      "sha256": "b345839981d78270832bb5d19f51394609cd63250e649073b9aec61dda74e81d",
-      "size": 12726677
+      "name": "Nectarlink-0.1.7-nightly.5-linux-aarch64-cli.tar.xz",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.5/Nectarlink-0.1.7-nightly.5-linux-aarch64-cli.tar.xz",
+      "sha256": "e0d989d63421b1c71ac8e4cff95c6e907a83d88689b01773fc8435c8fc21cc4f",
+      "size": 8092056
     },
     {
-      "name": "Nectarlink-0.1.7-nightly.4-linux-x86_64.tar.gz",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.4/Nectarlink-0.1.7-nightly.4-linux-x86_64.tar.gz",
-      "sha256": "584fc468db6903f96d1fd8622ba1409c393f8e60eaba96f9c2407ac329600a52",
-      "size": 83887778
+      "name": "Nectarlink-0.1.7-nightly.5-linux-x86_64.tar.gz",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.5/Nectarlink-0.1.7-nightly.5-linux-x86_64.tar.gz",
+      "sha256": "82384272a8cb712780ac88700eee2aa62d1298fb5abe1b51a0be93bcc1b1b84b",
+      "size": 72018475
     },
     {
-      "name": "Nectarlink-0.1.7-nightly.4-macos-arm64.dmg",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.4/Nectarlink-0.1.7-nightly.4-macos-arm64.dmg",
-      "sha256": "b8d9660b23a8508c43485be59f7039df32ea2fb48550953cc13df0fd546cf502",
-      "size": 95387268
+      "name": "Nectarlink-0.1.7-nightly.5-macos-universal.dmg",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.5/Nectarlink-0.1.7-nightly.5-macos-universal.dmg",
+      "sha256": "de005e56eca6e09f5230b4a51676b3ff48b097b3b6a05bb784682661e4cae198",
+      "size": 69401326
     },
     {
-      "name": "Nectarlink-0.1.7-nightly.4-x64-setup.exe",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.4/Nectarlink-0.1.7-nightly.4-x64-setup.exe",
-      "sha256": "44b85bf6780bdd0ac830a913398edfd53d5ef93e07cd702b846137a171cc1d39",
-      "size": 52096788
+      "name": "Nectarlink-0.1.7-nightly.5-x64-setup.exe",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.5/Nectarlink-0.1.7-nightly.5-x64-setup.exe",
+      "sha256": "7c05faf5ef0e5036d30b6c4518197e2134d4ec11632077a53779288cf22a559b",
+      "size": 32919064
     },
     {
-      "name": "Nectarlink-0.1.7-nightly.4-x86_64.AppImage",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.4/Nectarlink-0.1.7-nightly.4-x86_64.AppImage",
-      "sha256": "fff3d88b04dbcc0c50a4395896d05e5eca3ba9aab79bfeb842d7d09e1b3cabd1",
-      "size": 74033656
+      "name": "Nectarlink-0.1.7-nightly.5-x86_64.AppImage",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.5/Nectarlink-0.1.7-nightly.5-x86_64.AppImage",
+      "sha256": "551b06aae2c5b8500159478c9ca827607be754b2171ef13b3cb2238687330bb1",
+      "size": 65481208
     },
     {
       "name": "install.sh",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.4/install.sh",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.5/install.sh",
       "sha256": "5ba19f55b857478fb6dfd27cc67e5e08b0d1e39dd7d28384f4ee48d21b2b9942",
       "size": 24064
     },
     {
-      "name": "nectarlink-0.1.7-nightly.4-1.x86_64.rpm",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.4/nectarlink-0.1.7-nightly.4-1.x86_64.rpm",
-      "sha256": "685f5d3ab3a6cb04e83748a01f22cdff8a7991b580cfe9b46a3d8075f446d9b1",
-      "size": 81456769
+      "name": "nectarlink-0.1.7-nightly.5-1.x86_64.rpm",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.5/nectarlink-0.1.7-nightly.5-1.x86_64.rpm",
+      "sha256": "019ad945e89e51017eaba9ad533c51535cde998dd8f5d7daf647682158b63624",
+      "size": 46628153
     },
     {
-      "name": "nectarlink_0.1.7-nightly.4_amd64.deb",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.4/nectarlink_0.1.7-nightly.4_amd64.deb",
-      "sha256": "7a721db36fec5d901a6b1b83f0c64401d9aec4c8267a795a8e644052576f9254",
-      "size": 59265026
+      "name": "nectarlink_0.1.7-nightly.5_amd64.deb",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.5/nectarlink_0.1.7-nightly.5_amd64.deb",
+      "sha256": "2022c04bca55c3764fba11f6ed68e7738dfd2f561037fd68bd18b988220f15d0",
+      "size": 46606696
     }
-  ]
+  ],
+  "seq": 1796798904,
+  "signed_at": 1796798904
 }
