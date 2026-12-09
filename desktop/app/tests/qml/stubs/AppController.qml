@@ -334,6 +334,13 @@ QtObject {
         clipboardHistoryPolicy = JSON.stringify({ incognito: incognito, items: items, seconds: seconds })
     }
     function clearClipboardHistoryRange(minutes) { recordShelfCall("clearRange", [minutes]) }
+    // What clipboardHistoryPolicyRemoves answers, and the limits it was last asked about.
+    property int clipsToDelete: 0
+    property var clipLimitsAsked: null
+    function clipboardHistoryPolicyRemoves(items, seconds) {
+        clipLimitsAsked = [items, seconds]
+        return clipsToDelete
+    }
     function sendClipboardHistory(device, id) { recordShelfCall("sendClipboardHistory", [device, id]) }
     function setHotspotNetwork(device, network) {}
     // Every setPhoneToggle call, as [device, id, value].

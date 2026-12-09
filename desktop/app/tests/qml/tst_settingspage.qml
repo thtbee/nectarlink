@@ -704,6 +704,49 @@ Item {
             compare(Preferences.chatRetentionDays, 0)
         }
 
+        // A clipboard history limit picked on its row, and the sheet that asks
+        // first, if one opened.
+        function pickClipLimit(page, rowName, value) {
+            page.showSection("clipboard")
+            const choice = findChild(page, rowName)
+            verify(choice, rowName + " is in Clipboard")
+            choice.picked(value)
+            const asking = onDemandParts(page).filter((p) => p.item !== null && p.item.opened)
+            return asking.length > 0 ? asking[0].item : null
+        }
+
+        function test_a_tighter_clipboard_limit_asks_first_with_the_count() {
+            AppController.applyClipboardHistoryPolicy(false, 100, 604800)
+            AppController.clipsToDelete = 40
+            const page = make()
+            const sheet = pickClipLimit(page, "clipboardMaxItems", "50")
+            compare(AppController.clipLimitsAsked, [50, 604800])
+            verify(sheet, "it asks before deleting")
+            compare(sheet.title, "Delete 40 clips?")
+            compare(JSON.parse(AppController.clipboardHistoryPolicy).items, 100, "nothing changes while it asks")
+            firstIn(sheet, (it) => it.text === "Cancel" && typeof it.clicked === "function").clicked()
+            compare(JSON.parse(AppController.clipboardHistoryPolicy).items, 100)
+            // Delete applies it, keeping the age limit and incognito.
+            AppController.clipsToDelete = 1
+            const again = pickClipLimit(page, "clipboardRetention", "3600")
+            compare(again.title, "Delete 1 clip?")
+            firstIn(again, (it) => it.text === "Delete" && typeof it.clicked === "function").clicked()
+            compare(JSON.parse(AppController.clipboardHistoryPolicy),
+                    { incognito: false, items: 100, seconds: 3600 })
+            AppController.clipsToDelete = 0
+            AppController.applyClipboardHistoryPolicy(false, 50, 604800)
+        }
+
+        function test_a_clipboard_limit_that_deletes_nothing_applies_at_once() {
+            AppController.applyClipboardHistoryPolicy(true, 50, 604800)
+            AppController.clipsToDelete = 0
+            const page = make()
+            compare(pickClipLimit(page, "clipboardRetention", "0"), null)
+            compare(JSON.parse(AppController.clipboardHistoryPolicy),
+                    { incognito: true, items: 50, seconds: 0 })
+            AppController.applyClipboardHistoryPolicy(false, 50, 604800)
+        }
+
         function test_a_chat_notes_period_that_deletes_nothing_applies_at_once() {
             Preferences.chatRetentionDays = 7
             Preferences.chatNotesToDelete = 0

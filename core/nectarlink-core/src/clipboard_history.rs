@@ -299,6 +299,28 @@ impl ClipboardHistoryStore {
         self.replace_locked(&mut s, next, removed)
     }
 
+    /// How many clips a policy with these limits would delete now, to ask first.
+    pub(crate) fn removed_by_policy(&self, max_items: usize, retention_secs: i64) -> usize {
+        let mut next = self.state.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        next.max_items = max_items.max(1);
+        next.retention_secs = retention_secs.max(0);
+        Self::evict_locked(&mut next).len()
+    }
+
+    /// When the oldest unpinned clip runs out of time (Unix seconds), or `None`
+    /// when nothing expires.
+    pub(crate) fn next_expiry(&self) -> Option<i64> {
+        let s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        if s.retention_secs == 0 {
+            return None;
+        }
+        s.items
+            .iter()
+            .filter(|i| !i.entry.pinned && i.entry.timestamp > 0)
+            .map(|i| i.entry.timestamp.saturating_add(s.retention_secs).saturating_add(1))
+            .min()
+    }
+
     pub(crate) fn prune(&self) -> Result<Vec<String>, Error> {
         let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
         self.prune_locked(&mut s)
@@ -643,11 +665,14 @@ impl ClipboardHistoryStore {
             let cutoff = now_unix().saturating_sub(s.retention_secs);
             removed.extend(items.extract_if(.., |i| is_expired(i, cutoff)));
         }
-        while items.len() > s.max_items {
+        // The count limit is for recent clips: pins never push new clips out.
+        let mut unpinned = items.iter().filter(|i| !i.entry.pinned).count();
+        while unpinned > s.max_items {
             let Some(pos) = items.iter().rposition(|i| !i.entry.pinned) else {
                 break;
             };
             removed.push(items.remove(pos));
+            unpinned -= 1;
         }
         // Then the oldest unpinned images, while together they're too large.
         while items.iter().map(|i| i.size).sum::<u64>() > MAX_IMAGES_TOTAL {
@@ -843,13 +868,18 @@ mod tests {
         let (second, _) = store.record_text_with_id("second pin", "PC", false).unwrap();
         assert!(store.set_pinned(&first, true));
         assert!(store.set_pinned(&second, true));
+        let (older, _) = store.record_text_with_id("older clip", "PC", false).unwrap();
         let (recent, _) = store.record_text_with_id("recent clip", "PC", false).unwrap();
-        assert_eq!(store.set_policy(true, 1, 0).unwrap(), vec![recent]);
+        assert_eq!(store.removed_by_policy(1, 0), 1, "counted before it's applied");
+        assert_eq!(store.list(None).len(), 4);
+        assert_eq!(store.set_policy(true, 1, 0).unwrap(), vec![older]);
         assert!(!store.record_text("private note", "PC", false));
         assert!(!store.record_image("image/png", b"private image", "PC", true));
         let store = ClipboardHistoryStore::open(dir.path(), Arc::new(PlainKeyProtector));
         assert_eq!(store.policy(), (true, 1, 0));
-        assert_eq!(store.list(None).len(), 2);
+        let kept: Vec<_> = store.list(None).into_iter().map(|clip| clip.id).collect();
+        assert_eq!(kept.len(), 3, "both pins and the newest clip: pins don't use up the limit");
+        assert!(kept.contains(&recent));
         store.set_policy(false, 4, 3600).unwrap();
         assert!(store.record_text("normal note", "PC", false));
         store.clear().unwrap();
@@ -865,13 +895,20 @@ mod tests {
         let (pin, _) = store.record_text_with_id("pin clip", "PC", false).unwrap();
         let (recent, _) = store.record_text_with_id("recent clip", "PC", false).unwrap();
         assert!(store.set_pinned(&pin, true));
+        let old_at = now_unix() - 7200;
         {
             let mut state = store.state.lock().unwrap();
-            state.items.iter_mut().find(|i| i.entry.id == old).unwrap().entry.timestamp = now_unix() - 7200;
+            state.items.iter_mut().find(|i| i.entry.id == old).unwrap().entry.timestamp = old_at;
         }
+        assert_eq!(store.next_expiry(), Some(old_at + MAX_CLIPBOARD_AGE_SECS + 1));
         assert_eq!(store.clear_recent(Some(now_unix() - 900)).unwrap(), vec![recent]);
+        assert_eq!(store.removed_by_policy(50, 3600), 1);
         assert_eq!(store.set_policy(false, 50, 3600).unwrap(), vec![old]);
         assert_eq!(store.list(None)[0].id, pin);
+        assert_eq!(store.next_expiry(), None, "only a pin is left");
+        store.set_policy(false, 50, 0).unwrap();
+        store.record_text("kept forever", "PC", false);
+        assert_eq!(store.next_expiry(), None, "forever never expires");
     }
 
     #[test]
@@ -902,7 +939,7 @@ mod tests {
         }
 
         let all = store.list(None);
-        assert_eq!(all.len(), MAX_CLIPBOARD_HISTORY);
+        assert_eq!(all.len(), MAX_CLIPBOARD_HISTORY + 1, "the pin doesn't count toward the limit");
         assert_eq!(all[0].text, "clip number 0", "pinned clip stays at top and is not evicted");
         assert!(all[0].pinned);
 
@@ -913,7 +950,7 @@ mod tests {
 
         // Delete removes one item.
         assert!(store.delete(&filtered[0].id));
-        assert_eq!(store.list(None).len(), MAX_CLIPBOARD_HISTORY - 1);
+        assert_eq!(store.list(None).len(), MAX_CLIPBOARD_HISTORY);
 
         // Clear really deletes from disk.
         store.clear().unwrap();

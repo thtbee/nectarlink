@@ -384,6 +384,8 @@ pub(crate) struct Shared {
     pub(crate) usb_poke: Arc<Notify>,
     /// Wakes the persistent send-queue coordinator when items are enqueued, retried, or sessions change.
     pub(crate) queue_notify: Arc<Notify>,
+    /// Wakes the clipboard history expiry task when a clip is saved or the limits change.
+    pub(crate) clipboard_expiry: Arc<Notify>,
     /// Peers currently being drained by a per-peer queue runner task.
     /// Each device and lane whose queue is being worked through now.
     pub(crate) queue_active_peers: Mutex<std::collections::HashSet<(DeviceId, crate::store::QueueLane)>>,
@@ -532,6 +534,8 @@ impl Shared {
         clip_id: String,
         evicted_ids: Vec<String>,
     ) {
+        // A first clip, or the only one left, sets when the next one expires.
+        self.clipboard_expiry.notify_one();
         for evicted in evicted_ids {
             let _ = self.store.delete_timeline_by_ref(&evicted);
         }
@@ -557,7 +561,7 @@ impl Shared {
         }
     }
 
-    fn notify_clipboard_pruned(&self, removed: Vec<String>) {
+    pub(crate) fn notify_clipboard_pruned(&self, removed: Vec<String>) {
         if removed.is_empty() {
             return;
         }
@@ -2845,6 +2849,7 @@ impl Node {
             usb_adb_ports: Mutex::new(std::collections::HashSet::new()),
             usb_poke: Arc::new(Notify::new()),
             queue_notify: Arc::new(Notify::new()),
+            clipboard_expiry: Arc::new(Notify::new()),
             queue_active_peers: Mutex::new(std::collections::HashSet::new()),
             queue_coordinator_ticks: std::sync::atomic::AtomicUsize::new(0),
             data_dir: config.data_dir.clone(),
@@ -2896,23 +2901,11 @@ impl Node {
             shared.start_supervisor(peer.id);
         }
         run_queue_coordinator(Arc::downgrade(&shared), shared.cancel.child_token());
-        let history_owner = Arc::downgrade(&shared);
-        let history_cancel = shared.cancel.child_token();
-        tokio::spawn(async move {
-            loop {
-                tokio::select! {
-                    _ = history_cancel.cancelled() => break,
-                    _ = tokio::time::sleep(Duration::from_secs(60)) => {}
-                }
-                let Some(shared) = history_owner.upgrade() else { break };
-                let _ = tokio::task::spawn_blocking(move || {
-                    if let Ok(removed) = shared.clipboard_history.prune() {
-                        shared.notify_clipboard_pruned(removed);
-                    }
-                })
-                .await;
-            }
-        });
+        run_clipboard_expiry(
+            Arc::downgrade(&shared),
+            shared.clipboard_expiry.clone(),
+            shared.cancel.child_token(),
+        );
         watch_relay_scope(&shared);
         crate::proximity::start(&shared);
         tracing::info!(device = %id.short(), lan = config.lan_discovery, away = config.away_mode, "node started");
@@ -4297,8 +4290,14 @@ impl Node {
         retention_secs: i64,
     ) -> Result<()> {
         let removed = self.shared.clipboard_history.set_policy(incognito, max_items, retention_secs)?;
+        self.shared.clipboard_expiry.notify_one();
         self.shared.notify_clipboard_pruned(removed);
         Ok(())
+    }
+
+    /// How many saved clips these limits would delete now, so the app can ask first.
+    pub fn clipboard_history_removed_by_policy(&self, max_items: usize, retention_secs: i64) -> usize {
+        self.shared.clipboard_history.removed_by_policy(max_items, retention_secs)
     }
 
     /// Deletes one entry from the clipboard history.
@@ -7112,6 +7111,37 @@ impl Drop for ActivePeerQueueGuard {
             }
         }
     }
+}
+
+/// Deletes clipboard history clips as they pass the age limit, and their
+/// Timeline rows. It sleeps until the oldest unpinned clip is due, and is woken
+/// when a clip is saved or the limits change. The hour cap only bounds how late
+/// it can be after the PC or phone sleeps; there's no steady tick.
+fn run_clipboard_expiry(owner: Weak<Shared>, wake: Arc<Notify>, cancel: CancellationToken) {
+    const IDLE: Duration = Duration::from_secs(3600);
+    tokio::spawn(async move {
+        loop {
+            let wait = {
+                let Some(shared) = owner.upgrade() else { break };
+                shared.clipboard_history.next_expiry().map_or(IDLE, |at| {
+                    let secs = at.saturating_sub(crate::now_unix()).clamp(1, IDLE.as_secs() as i64);
+                    Duration::from_secs(secs as u64)
+                })
+            };
+            tokio::select! {
+                _ = cancel.cancelled() => break,
+                _ = wake.notified() => continue,
+                _ = tokio::time::sleep(wait) => {}
+            }
+            let Some(shared) = owner.upgrade() else { break };
+            let _ = tokio::task::spawn_blocking(move || {
+                if let Ok(removed) = shared.clipboard_history.prune() {
+                    shared.notify_clipboard_pruned(removed);
+                }
+            })
+            .await;
+        }
+    });
 }
 
 fn run_queue_coordinator(weak: Weak<Shared>, cancel: CancellationToken) {

@@ -142,9 +142,11 @@ pub mod qobject {
         /// Phone number to pre-fill in the Calls page dialer when opened from a
         /// clipboard context chip ("" when none).
         #[qproperty(QString, pending_dial)]
+        /// Clipboard history limits as JSON: `{ incognito, items, seconds }`
+        /// (`seconds` 0 keeps clips until they're deleted); empty before the core is up.
+        #[qproperty(QString, clipboard_history_policy)]
         /// Encrypted local clipboard history as JSON:
         /// `[{ id, kind, text, imageDataUrl, deviceName, incoming, timestamp, pinned }]`.
-        #[qproperty(QString, clipboard_history_policy)]
         #[qproperty(QString, clipboard_history)]
         /// Latest 4 timeline entries for the Home page card, as JSON.
         #[qproperty(QString, timeline_preview)]
@@ -291,13 +293,18 @@ pub mod qobject {
         /// Recomputes the Shelf items while the Shelf is open.
         #[qinvokable]
         fn refresh_shelf(self: Pin<&mut AppController>);
-
+        /// Opens the Shelf from the hover trigger, without taking focus; does
+        /// nothing over a full-screen app or game (Windows).
         #[qinvokable]
         fn open_shelf_from_edge(self: Pin<&mut AppController>);
-
+        /// The work area of the screen the rectangle overlaps most, as JSON
+        /// `[x, y, width, height]` in Qt's logical pixels (the primary screen's
+        /// when it overlaps none).
         #[qinvokable]
         fn shelf_work_area(self: &AppController, x: i32, y: i32, width: i32, height: i32) -> QString;
-
+        /// The primary screen's edge area and the pointer, as JSON
+        /// `[x, y, width, height, pointerX, pointerY]`; empty off Windows and
+        /// while a full-screen app or game is in front.
         #[qinvokable]
         fn shelf_edge_sample(self: &AppController) -> QString;
         /// Styles the Shelf window as an overlay: a layer-shell surface on Linux, a
@@ -530,6 +537,7 @@ pub mod qobject {
         #[qinvokable]
         fn clear_clipboard_history_range(self: &AppController, minutes: i32);
 
+        /// Saves incognito and the history limits, deleting what they leave out.
         #[qinvokable]
         fn apply_clipboard_history_policy(
             self: Pin<&mut AppController>,
@@ -537,6 +545,10 @@ pub mod qobject {
             items: i32,
             seconds: i32,
         );
+        /// How many saved clips those limits would delete now (`-1` before the
+        /// core is up), so Settings can ask first.
+        #[qinvokable]
+        fn clipboard_history_policy_removes(self: &AppController, items: i32, seconds: i32) -> i32;
         /// Deletes one item from local clipboard history.
         #[qinvokable]
         fn delete_clipboard_history(self: &AppController, id: &QString);
@@ -2519,11 +2531,18 @@ impl qobject::AppController {
     ) {
         let Some(node) = core_host::node() else { return };
         if let Err(error) =
-            node.set_clipboard_history_policy(incognito, items.max(1) as usize, i64::from(seconds))
+            node.set_clipboard_history_policy(incognito, items.max(1) as usize, i64::from(seconds.max(0)))
         {
             show_message(describe(&error));
         }
         self.as_mut().refresh_clipboard_history_policy();
+    }
+
+    pub fn clipboard_history_policy_removes(&self, items: i32, seconds: i32) -> i32 {
+        let Some(node) = core_host::node() else { return -1 };
+        let removed =
+            node.clipboard_history_removed_by_policy(items.max(1) as usize, i64::from(seconds.max(0)));
+        i32::try_from(removed).unwrap_or(i32::MAX)
     }
 
     fn refresh_clipboard_history_policy(self: Pin<&mut Self>) {
