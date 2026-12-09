@@ -61,11 +61,81 @@ QtObject {
         ShelfWindow {}
     }
 
+    readonly property var shelfControls: JSON.parse(Preferences.shelfControls || "{}")
+    property rect shelfEdgeZone: Qt.rect(0, 0, 0, 0)
+    property bool shelfEdgeInside: true
+    property bool openingShelfFromEdge: false
+
+    function updateShelfEdge() {
+        const sample = JSON.parse(AppController.shelfEdgeSample() || "[]")
+        let inZone = false
+        let inShelf = false
+        if (sample.length === 6 && sample[2] > 0 && sample[3] > 0) {
+            const [x, y, width, height, pointerX, pointerY] = sample
+            const thickness = Math.min(width, shelfControls.edgeThickness)
+            const span = Math.max(1, Math.round(height * shelfControls.edgeHeight / 100))
+            shelfEdgeZone = Qt.rect(shelfControls.edgeLeft ? x : x + width - thickness,
+                y + Math.round((height - span) * shelfControls.edgeOffset / 100), thickness, span)
+            function contains(rect) {
+                return pointerX >= rect.x && pointerX < rect.x + rect.width
+                    && pointerY >= rect.y && pointerY < rect.y + rect.height
+            }
+            inZone = contains(shelfEdgeZone)
+            inShelf = Boolean(shelfWindow && contains(shelfWindow))
+            if (inZone && !shelfEdgeInside && !AppController.shelfOpen) {
+                openingShelfFromEdge = true
+                AppController.openShelfFromEdge()
+                openingShelfFromEdge = false
+            }
+            shelfEdgeInside = inZone
+        } else {
+            shelfEdgeZone = Qt.rect(0, 0, 0, 0)
+            // Require a fresh entry after a fullscreen app or game.
+            shelfEdgeInside = true
+        }
+        if (!inZone && !inShelf && shelfWindow && shelfWindow.edgeCanDismiss)
+            shelfWindow.dismiss()
+    }
+
+    readonly property Timer shelfEdgeTimer: Timer {
+        interval: 120
+        repeat: true
+        running: Qt.platform.os === "windows" && Boolean(app.shelfControls.edgeEnabled)
+        onTriggered: app.updateShelfEdge()
+        onRunningChanged: {
+            if (!running) {
+                app.shelfEdgeZone = Qt.rect(0, 0, 0, 0)
+                app.shelfEdgeInside = true
+                if (app.shelfWindow && app.shelfWindow.edgeCanDismiss)
+                    app.shelfWindow.dismiss()
+            }
+        }
+    }
+
+    readonly property Loader shelfEdgeIndicator: Loader {
+        active: app.shelfEdgeZone.width > 0 && app.shelfControls.edgeIndicator !== "off" && !AppController.shelfOpen
+        sourceComponent: Component {
+            Window {
+                x: app.shelfEdgeZone.x
+                y: app.shelfEdgeZone.y
+                width: app.shelfEdgeZone.width
+                height: app.shelfEdgeZone.height
+                visible: true
+                flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+                    | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
+                color: app.shelfControls.edgeIndicator === "accent" ? Theme.primary : Theme.outlineVariant
+            }
+        }
+    }
+
     function syncShelfWindow() {
         if (AppController.shelfOpen) {
             trayTrimTimer.stop()
             if (!app.shelfWindow) {
-                const w = shelfWindowComponent.createObject(app)
+                const w = shelfWindowComponent.createObject(app, {
+                    edgeZone: app.openingShelfFromEdge ? app.shelfEdgeZone : Qt.rect(0, 0, 0, 0),
+                    edgeOnLeft: Boolean(app.shelfControls.edgeLeft)
+                })
                 if (w) {
                     app.shelfWindow = w
                 } else {

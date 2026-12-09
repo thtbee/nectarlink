@@ -42,6 +42,7 @@ QtObject {
     signal mediaFlyoutHoverLeft()
     property var workAreaForTest: null
     function workArea() { return workAreaForTest }
+    function shelfWorkArea(x, y, width, height) { return "[0,0,1920,1080]" }
     // What's around Nectar Island (#949), set by the tests.
     property bool islandAwareForTest: false
     property int islandCoverForTest: 0
@@ -283,7 +284,11 @@ QtObject {
     function clearPhotoThumbnails() {}
     function clearReceivedFileHistory() {}
     property string clipboardHistory: "[]"
-    function copyClipboardHistory(id) {}
+    property bool shelfCopySucceeds: true
+    function copyClipboardHistory(id) {
+        recordShelfCall("copyClip", [id])
+        return shelfCopySucceeds
+    }
     property int currentDevice: 0
     property string dataRetentionSummary: "{}"
     function deleteClipboardHistory(id) {}

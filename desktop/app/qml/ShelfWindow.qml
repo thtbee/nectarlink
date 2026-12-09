@@ -33,24 +33,121 @@ Window {
         && !keepOpen && !nativeDragActive && !nativeFocusGrabSupported
     onWatchOutsideChanged: outsideWatchSync.restart()
 
-    readonly property int availW: Screen.desktopAvailableWidth > 0 ? Screen.desktopAvailableWidth : 1920
-    readonly property int availH: Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight : 1080
+    readonly property bool compositorPlacesWindow: Qt.platform.pluginName.startsWith("wayland")
+    property rect edgeZone: Qt.rect(0, 0, 0, 0)
+    property bool edgeOnLeft: false
+    readonly property bool edgeOpened: edgeZone.width > 0
+    readonly property bool edgeCanDismiss: edgeOpened && !keepOpen && !nativeDragActive
+        && !deviceMenu.opened && !clipMenu.opened && !clearMenu.opened && !clearSheet.opened
+        && !editSheet.opened && !headerMove.active && !resizeGrip.pressed
+    property bool trackingGeometry: false
+    property bool geometryDirty: false
+    readonly property var controls: JSON.parse(Preferences.shelfControls || "{}")
 
-    // The work area (the screen minus the taskbar, wherever the taskbar is). Qt only knows
-    // its size, so Windows reports the position; refreshed when the work area changes.
-    property var workArea: AppController.workArea()
-    readonly property int workAreaKey: Screen.desktopAvailableWidth * 100000 + Screen.desktopAvailableHeight
-    onWorkAreaKeyChanged: workArea = AppController.workArea()
-    readonly property real dpr: Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1
-    readonly property real areaX: workArea && workArea.width ? workArea.x / dpr : Screen.virtualX
-    readonly property real areaY: workArea && workArea.height ? workArea.y / dpr : Screen.virtualY
-    readonly property real areaW: workArea && workArea.width ? workArea.width / dpr : availW
-    readonly property real areaH: workArea && workArea.height ? workArea.height / dpr : availH
+    readonly property int preferredMinWidth: 300
+    readonly property int preferredMinHeight: 420
+    minimumWidth: preferredMinWidth
+    minimumHeight: preferredMinHeight
+    maximumWidth: 900
+    maximumHeight: 1200
+    width: 440
+    height: 620
 
-    width: Math.max(300, Math.min(440, areaW - 24))
-    height: Math.min(620, Math.max(420, availH - 48))
-    x: areaX + areaW - width - 12
-    y: areaY + Math.round((areaH - height) / 2)
+    function clampGeometry(rect, area) {
+        const w = Math.min(area[2], Math.max(Math.min(preferredMinWidth, area[2]), Math.min(maximumWidth, rect[2])))
+        const h = Math.min(area[3], Math.max(Math.min(preferredMinHeight, area[3]), Math.min(maximumHeight, rect[3])))
+        return [Math.max(area[0], Math.min(rect[0], area[0] + area[2] - w)),
+            Math.max(area[1], Math.min(rect[1], area[1] + area[3] - h)), w, h]
+    }
+
+    function restoreGeometry() {
+        const remembered = JSON.parse(Preferences.shelfGeometry || "null")
+        const candidate = remembered || [0, 0, 0, 0]
+        const area = JSON.parse(edgeOpened
+            ? AppController.shelfWorkArea(0, 0, 0, 0)
+            : AppController.shelfWorkArea(...candidate))
+        if (area[2] <= 0 || area[3] <= 0)
+            return
+        const w = remembered ? remembered[2] : width
+        const h = remembered ? remembered[3] : height
+        let rect = remembered || [area[0] + area[2] - w - 12, area[1] + Math.round((area[3] - h) / 2), w, h]
+        if (edgeOpened)
+            rect = [edgeOnLeft ? edgeZone.x : edgeZone.x + edgeZone.width - Math.min(w, area[2]),
+                edgeZone.y + Math.round((edgeZone.height - h) / 2), w, h]
+        place(clampGeometry(rect, area))
+    }
+
+    function place(rect) {
+        minimumWidth = Math.min(preferredMinWidth, rect[2])
+        minimumHeight = Math.min(preferredMinHeight, rect[3])
+        width = rect[2]
+        height = rect[3]
+        if (!compositorPlacesWindow) {
+            x = rect[0]
+            y = rect[1]
+        }
+    }
+
+    function scheduleGeometrySave() {
+        if (trackingGeometry && !closing) {
+            geometryDirty = true
+            geometryTimer.restart()
+        }
+    }
+
+    function saveGeometry() {
+        if (!geometryDirty)
+            return
+        geometryTimer.stop()
+        trackingGeometry = false
+        const area = JSON.parse(AppController.shelfWorkArea(x, y, width, height))
+        if (!compositorPlacesWindow && area[2] > 0 && area[3] > 0)
+            place(clampGeometry([x, y, width, height], area))
+        Preferences.saveShelfGeometry(compositorPlacesWindow ? 0 : x,
+            compositorPlacesWindow ? 0 : y, width, height)
+        geometryDirty = false
+        trackingGeometry = true
+        syncOutsideWatch()
+    }
+
+    function fitCurrentWorkArea() {
+        if (!trackingGeometry || compositorPlacesWindow || closing)
+            return
+        const area = JSON.parse(AppController.shelfWorkArea(x, y, width, height))
+        if (area[2] <= 0 || area[3] <= 0)
+            return
+        const rect = clampGeometry([x, y, width, height], area)
+        if (rect[0] !== x || rect[1] !== y || rect[2] !== width || rect[3] !== height)
+            place(rect)
+    }
+
+    onXChanged: scheduleGeometrySave()
+    onYChanged: scheduleGeometrySave()
+    onWidthChanged: scheduleGeometrySave()
+    onHeightChanged: scheduleGeometrySave()
+
+    readonly property size desktopWorkSize: Qt.size(Screen.desktopAvailableWidth, Screen.desktopAvailableHeight)
+    onDesktopWorkSizeChanged: Qt.callLater(fitCurrentWorkArea)
+    Connections {
+        target: Qt.application
+        function onScreensChanged() { Qt.callLater(shelfWin.fitCurrentWorkArea) }
+    }
+
+    Timer {
+        id: geometryTimer
+        interval: 400
+        onTriggered: {
+            if (headerMove.active || resizeGrip.pressed)
+                restart()
+            else
+                shelfWin.saveGeometry()
+        }
+    }
+
+    function copyHistoryClip(id) {
+        if (AppController.copyClipboardHistory(id) && controls.closeOnCopy && !keepOpen)
+            dismiss()
+    }
 
     property bool keepOpen: false
     property bool wasActive: false
@@ -136,6 +233,7 @@ Window {
         if (closing)
             return
         closing = true
+        saveGeometry()
         commitPendingSend()
         AppController.closeShelf()
     }
@@ -297,9 +395,11 @@ Window {
     }
 
     Component.onCompleted: {
+        restoreGeometry()
         noActivate = AppController.shelfNoActivate
         AppController.styleShelfWindow()
         visible = true
+        Qt.callLater(() => { trackingGeometry = true })
         if (!noActivate)
             activateLater.start()
         if (!Theme.reduceMotion) {
@@ -322,13 +422,15 @@ Window {
     onActiveChanged: {
         if (active) {
             wasActive = true
-        } else if (wasActive && !keepOpen && !nativeDragActive && !nativeFocusGrabSupported) {
+        } else if (wasActive && !edgeOpened && !keepOpen && !nativeDragActive && !nativeFocusGrabSupported) {
             Qt.callLater(() => {
                 if (visible && !active && !keepOpen && !nativeDragActive && !nativeFocusGrabSupported)
                     dismiss()
             })
         }
     }
+
+    Component.onDestruction: saveGeometry()
 
     onClosing: (event) => {
         event.accepted = false
@@ -468,12 +570,26 @@ Window {
                     width: parent.width
                     height: 36
 
-                    // Wayland ignores where we ask to put the window, so let it be dragged
-                    // unless wlr-layer-shell anchors it to the screen edge.
                     DragHandler {
+                        id: headerMove
                         target: null
-                        enabled: Qt.platform.pluginName === "wayland" && !AppController.layerShellSupported
-                        onActiveChanged: if (active) shelfWin.startSystemMove()
+                        enabled: !shelfWin.compositorPlacesWindow || !AppController.layerShellSupported
+                        property bool manual: false
+                        property point origin
+                        onActiveChanged: {
+                            if (active) {
+                                origin = Qt.point(shelfWin.x, shelfWin.y)
+                                manual = !shelfWin.startSystemMove() && !shelfWin.compositorPlacesWindow
+                            } else {
+                                manual = false
+                            }
+                        }
+                        onActiveTranslationChanged: {
+                            if (manual) {
+                                shelfWin.x = Math.round(origin.x + activeTranslation.x)
+                                shelfWin.y = Math.round(origin.y + activeTranslation.y)
+                            }
+                        }
                     }
 
                     Row {
@@ -1173,7 +1289,7 @@ Window {
                                                     if (!historyRow.clip)
                                                         return
                                                     if (historyRow.clip.id)
-                                                        AppController.copyClipboardHistory(historyRow.clip.id)
+                                                        shelfWin.copyHistoryClip(historyRow.clip.id)
                                                     else
                                                         AppController.activateShelfItem("clip", "copy", "")
                                                 }
@@ -1645,6 +1761,44 @@ Window {
                         color: Theme.primary
                         visible: shelfWin.undoPending
                     }
+                }
+            }
+
+            MouseArea {
+                id: resizeGrip
+                width: 14
+                height: 14
+                LayoutMirroring.enabled: false
+                anchors.bottom: parent.bottom
+                cursorShape: leftGrip ? Qt.SizeBDiagCursor : Qt.SizeFDiagCursor
+                property point origin
+                property size startSize
+                property int startX
+                property bool manual: false
+                // The layer-shell Shelf is anchored to the right, so grow it
+                // inward from its left corner on that compositor.
+                readonly property bool leftGrip: (shelfWin.compositorPlacesWindow && AppController.layerShellSupported)
+                    || Qt.application.layoutDirection === Qt.RightToLeft
+                anchors.left: leftGrip ? parent.left : undefined
+                anchors.right: leftGrip ? undefined : parent.right
+                onPressed: (mouse) => {
+                    origin = mapToGlobal(mouse.x, mouse.y)
+                    startX = shelfWin.x
+                    startSize = Qt.size(shelfWin.width, shelfWin.height)
+                    const edge = leftGrip ? Qt.LeftEdge : Qt.RightEdge
+                    manual = (shelfWin.compositorPlacesWindow && AppController.layerShellSupported)
+                        || !shelfWin.startSystemResize(edge | Qt.BottomEdge)
+                }
+                onPositionChanged: (mouse) => {
+                    if (!manual || !pressed)
+                        return
+                    const current = mapToGlobal(mouse.x, mouse.y)
+                    shelfWin.width = Math.max(shelfWin.minimumWidth, Math.min(shelfWin.maximumWidth,
+                        startSize.width + (leftGrip ? origin.x - current.x : current.x - origin.x)))
+                    if (leftGrip && !shelfWin.compositorPlacesWindow)
+                        shelfWin.x = startX + startSize.width - shelfWin.width
+                    shelfWin.height = Math.max(shelfWin.minimumHeight, Math.min(shelfWin.maximumHeight,
+                        startSize.height + current.y - origin.y))
                 }
             }
 
