@@ -831,9 +831,12 @@ rust::Vec<int32_t> shelf_edge_sample()
     const auto *screen = QGuiApplication::primaryScreen();
     if (!screen)
         return {};
-    const QRect area = screen->availableGeometry();
+    // The trigger sits at the screen's own edge, where the pointer stops, even
+    // with the taskbar docked on that side; its height follows the work area.
+    const QRect screenArea = screen->geometry();
+    const QRect work = screen->availableGeometry();
     const QPoint cursor = QCursor::pos();
-    return {area.x(), area.y(), area.width(), area.height(), cursor.x(), cursor.y()};
+    return {screenArea.x(), work.y(), screenArea.width(), work.height(), cursor.x(), cursor.y()};
 }
 
 void keep_running_without_windows()

@@ -265,10 +265,10 @@ pub fn delete_history_item(id: &str) {
 }
 
 pub fn clear_history() {
-    if let Some(node) = core_host::node() {
-        if let Err(error) = node.clear_clipboard_history() {
-            show_message(describe(&error));
-        }
+    if let Some(node) = core_host::node()
+        && let Err(error) = node.clear_clipboard_history()
+    {
+        show_message(describe(&error));
     }
 }
 

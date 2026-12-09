@@ -246,9 +246,14 @@ Item {
 
         function test_edge_opened_shelf_respects_pin() {
             shelf.edgeZone = Qt.rect(1916, 380, 4, 200)
+            // Opened by hover, it never took focus.
+            shelf.wasActive = false
             verify(!shelf.edgeCanDismiss)
             shelf.keepOpen = false
             verify(shelf.edgeCanDismiss)
+            // Clicked into to type: the pointer leaving no longer closes it.
+            shelf.wasActive = true
+            verify(!shelf.edgeCanDismiss)
         }
 
         function test_click_outside_closes_unless_pinned_open() {

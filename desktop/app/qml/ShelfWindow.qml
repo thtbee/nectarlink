@@ -37,7 +37,10 @@ Window {
     property rect edgeZone: Qt.rect(0, 0, 0, 0)
     property bool edgeOnLeft: false
     readonly property bool edgeOpened: edgeZone.width > 0
-    readonly property bool edgeCanDismiss: edgeOpened && !keepOpen && !nativeDragActive
+    // Opened by the hover trigger, it closes when the pointer leaves it and the
+    // trigger. Once it takes focus (a click in the search box), it closes like
+    // a Shelf opened any other way, so typing doesn't depend on the pointer.
+    readonly property bool edgeCanDismiss: edgeOpened && !wasActive && !keepOpen && !nativeDragActive
         && !deviceMenu.opened && !clipMenu.opened && !clearMenu.opened && !clearSheet.opened
         && !editSheet.opened && !headerMove.active && !resizeGrip.pressed
     property bool trackingGeometry: false
@@ -422,7 +425,7 @@ Window {
     onActiveChanged: {
         if (active) {
             wasActive = true
-        } else if (wasActive && !edgeOpened && !keepOpen && !nativeDragActive && !nativeFocusGrabSupported) {
+        } else if (wasActive && !keepOpen && !nativeDragActive && !nativeFocusGrabSupported) {
             Qt.callLater(() => {
                 if (visible && !active && !keepOpen && !nativeDragActive && !nativeFocusGrabSupported)
                     dismiss()
@@ -1638,7 +1641,7 @@ Window {
                     text: qsTr("Clear history")
                     onClicked: clearMenu.openAt(clearRecent, 0, clearRecent.height, [
                         { key: "15", label: qsTr("Last 15 minutes"), enabled: shelfWin.recentClips.length > 0 },
-                        { key: "60", label: qsTr("Last 1 hour"), enabled: shelfWin.recentClips.length > 0 },
+                        { key: "60", label: qsTr("Last hour"), enabled: shelfWin.recentClips.length > 0 },
                         { key: "480", label: qsTr("Last 8 hours"), enabled: shelfWin.recentClips.length > 0 },
                         { key: "1440", label: qsTr("Last 24 hours"), enabled: shelfWin.recentClips.length > 0 },
                         { separator: true },
@@ -1912,13 +1915,14 @@ Window {
                     Txt {
                         width: parent.width
                         wrapMode: Text.WordWrap
-                        text: qsTr("Removes all saved clips from this PC, including pins. Your current clipboard and received files stay.")
+                        text: qsTr("Deletes all the clips kept on this PC, pinned ones too. What's on the clipboard now and received files stay.")
                     }
                     Row {
                         anchors.right: parent.right
                         spacing: 6
                         Button { text: qsTranslate("HomePage", "Cancel"); variant: "text"; onClicked: clearSheet.close() }
                         Button {
+                            iconPath: Icons.trash
                             text: qsTr("Clear all history")
                             onClicked: {
                                 AppController.clearClipboardHistory()

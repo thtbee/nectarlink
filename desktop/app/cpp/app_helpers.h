@@ -28,7 +28,10 @@ void apply_app_icon();
 
 // Keeps the app running with no windows open (it lives in the tray).
 void keep_running_without_windows();
+// The Shelf's screen: the work area of the screen a rectangle overlaps most
+// (the primary one when it overlaps none), in logical pixels.
 rust::Vec<int32_t> shelf_work_area(int32_t x, int32_t y, int32_t width, int32_t height);
+// The hover trigger's primary-screen edge area and the pointer, in logical pixels.
 rust::Vec<int32_t> shelf_edge_sample();
 
 // Whether LayerShellQt is compiled in, Qt is on Wayland, and its shell
