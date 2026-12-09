@@ -2,7 +2,7 @@
 //! Phone notifications as Freedesktop desktop notifications on Linux, with
 //! action buttons, inline replies, progress updates, and D-Bus signal routing.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -111,6 +111,10 @@ struct Toaster {
     active_ids: HashMap<(String, String), u32>,
     id_to_target: HashMap<u32, (String, String)>,
     reply_actions: HashMap<u32, String>,
+    /// Toast IDs on which the user clicked a button or replied, so the close
+    /// signal the notification server sends right after doesn't race a
+    /// `notify.dismiss` ahead of `notify.action` on the phone.
+    acted_ids: HashSet<u32>,
     snapshots: HashMap<(String, String), ToastSnapshot>,
     next_fallback_id: u32,
 }
@@ -123,6 +127,7 @@ impl Toaster {
             active_ids: HashMap::new(),
             id_to_target: HashMap::new(),
             reply_actions: HashMap::new(),
+            acted_ids: HashSet::new(),
             snapshots: HashMap::new(),
             next_fallback_id: 100_000,
         }
@@ -135,7 +140,9 @@ impl Toaster {
         {
             self.id_to_target.remove(&old_id);
             self.reply_actions.remove(&old_id);
+            self.acted_ids.remove(&old_id);
         }
+        self.acted_ids.remove(&id);
         self.id_to_target.insert(id, target.clone());
         if let Some((reply_action, _)) = &snapshot.reply {
             self.reply_actions.insert(id, reply_action.clone());
@@ -151,6 +158,7 @@ impl Toaster {
         if let Some(id) = self.active_ids.remove(&target) {
             self.id_to_target.remove(&id);
             self.reply_actions.remove(&id);
+            self.acted_ids.remove(&id);
             Some(id)
         } else {
             None
@@ -165,6 +173,7 @@ impl Toaster {
             if let Some(id) = self.active_ids.remove(&target) {
                 self.id_to_target.remove(&id);
                 self.reply_actions.remove(&id);
+                self.acted_ids.remove(&id);
                 ids.push(id);
             }
             self.snapshots.remove(&target);
@@ -177,6 +186,7 @@ impl Toaster {
         self.active_ids.clear();
         self.id_to_target.clear();
         self.reply_actions.clear();
+        self.acted_ids.clear();
         self.snapshots.clear();
         ids
     }
@@ -188,6 +198,7 @@ impl Toaster {
                 if action_key == "default" || action_key.is_empty() {
                     Some(ToastEvent::Opened { device, key })
                 } else {
+                    self.acted_ids.insert(id);
                     Some(ToastEvent::Action { device, key, action: action_key })
                 }
             }
@@ -195,16 +206,18 @@ impl Toaster {
                 let (device, key) = self.id_to_target.get(&id)?.clone();
                 let action =
                     self.reply_actions.get(&id).cloned().unwrap_or_else(|| "inline-reply".to_string());
+                self.acted_ids.insert(id);
                 Some(ToastEvent::Reply { device, key, action, text })
             }
             MonitorSignal::NotificationClosed { id, reason } => {
                 let (device, key) = self.id_to_target.remove(&id)?;
                 self.active_ids.remove(&(device.clone(), key.clone()));
                 self.reply_actions.remove(&id);
+                let acted = self.acted_ids.remove(&id);
                 self.snapshots.remove(&(device.clone(), key.clone()));
                 // Freedesktop NotificationClosed reasons:
                 // 1 = expired, 2 = dismissed by user, 3 = closed by CloseNotification, 4 = undefined
-                if reason == 2 { Some(ToastEvent::Dismissed { device, key }) } else { None }
+                if reason == 2 && !acted { Some(ToastEvent::Dismissed { device, key }) } else { None }
             }
         }
     }
@@ -1067,7 +1080,7 @@ mod tests {
             call: false,
         };
 
-        toaster.record_shown("phone-1".to_string(), "notif-a".to_string(), 77, snap);
+        toaster.record_shown("phone-1".to_string(), "notif-a".to_string(), 77, snap.clone());
 
         assert_eq!(
             toaster.handle_signal(MonitorSignal::ActionInvoked { id: 77, action_key: "default".to_string() }),
@@ -1075,31 +1088,39 @@ mod tests {
         );
 
         assert_eq!(
-            toaster.handle_signal(MonitorSignal::ActionInvoked { id: 77, action_key: "archive".to_string() }),
-            Some(ToastEvent::Action {
-                device: "phone-1".to_string(),
-                key: "notif-a".to_string(),
-                action: "archive".to_string(),
-            })
-        );
-
-        assert_eq!(
-            toaster
-                .handle_signal(MonitorSignal::NotificationReplied { id: 77, text: "On my way".to_string() }),
-            Some(ToastEvent::Reply {
-                device: "phone-1".to_string(),
-                key: "notif-a".to_string(),
-                action: "direct_reply".to_string(),
-                text: "On my way".to_string(),
-            })
-        );
-
-        assert_eq!(
             toaster.handle_signal(MonitorSignal::NotificationClosed { id: 77, reason: 2 }),
             Some(ToastEvent::Dismissed { device: "phone-1".to_string(), key: "notif-a".to_string() })
         );
 
+        // Clicking an action button (e.g. Mark as read) or replying suppresses the
+        // immediate NotificationClosed(reason = 2) so it doesn't race notify.dismiss
+        // ahead of notify.action on the phone.
+        toaster.record_shown("phone-1".to_string(), "notif-b".to_string(), 78, snap.clone());
+        assert_eq!(
+            toaster.handle_signal(MonitorSignal::ActionInvoked { id: 78, action_key: "archive".to_string() }),
+            Some(ToastEvent::Action {
+                device: "phone-1".to_string(),
+                key: "notif-b".to_string(),
+                action: "archive".to_string(),
+            })
+        );
+        assert_eq!(toaster.handle_signal(MonitorSignal::NotificationClosed { id: 78, reason: 2 }), None);
+
+        toaster.record_shown("phone-1".to_string(), "notif-c".to_string(), 79, snap);
+        assert_eq!(
+            toaster
+                .handle_signal(MonitorSignal::NotificationReplied { id: 79, text: "On my way".to_string() }),
+            Some(ToastEvent::Reply {
+                device: "phone-1".to_string(),
+                key: "notif-c".to_string(),
+                action: "direct_reply".to_string(),
+                text: "On my way".to_string(),
+            })
+        );
+        assert_eq!(toaster.handle_signal(MonitorSignal::NotificationClosed { id: 79, reason: 2 }), None);
+
         assert!(toaster.active_ids.is_empty());
         assert!(toaster.id_to_target.is_empty());
+        assert!(toaster.acted_ids.is_empty());
     }
 }

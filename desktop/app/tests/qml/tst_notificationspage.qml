@@ -34,7 +34,7 @@ Item {
                 when: opts.when || Date.now(),
                 iconUrl: "",
                 imageUrl: "",
-                actions: "[]",
+                actions: opts.actions || "[]",
                 replyAction: opts.replyAction || "",
                 replyLabel: opts.replyLabel || "",
                 replies: "[]",
@@ -373,6 +373,53 @@ Item {
             compare(NotificationList.replyCalls[0].action, "reply-1")
             compare(NotificationList.replyCalls[0].text, "Yes, see you soon")
             compare(firstItem.replying, false)
+        }
+
+        function test_mark_as_read_action_button_runs_action_without_opening_app() {
+            setDevices([{ deviceId: "dev-1", name: "Pixel 9", kind: "phone" }])
+            page.deviceId = "dev-1"
+            AppController.featureStates = ({
+                "dev-1:mirroring.app_windows": { state: "available" }
+            })
+            AppController.capsRevision += 1
+            setRows([
+                {
+                    deviceId: "dev-1",
+                    deviceName: "Pixel 9",
+                    key: "0|com.whatsapp|1|null|10123",
+                    app: "com.whatsapp",
+                    appName: "WhatsApp",
+                    title: "Sam",
+                    text: "Are you free?",
+                    actions: JSON.stringify([{ id: "1:read", title: "Mark as read" }]),
+                    replyAction: "0:reply",
+                    replyLabel: "Reply"
+                }
+            ])
+
+            const repeater = findChild(page, "notificationsRepeater")
+            const firstItem = repeater.itemAt(0)
+            let markReadBtn = null
+            function findButton(obj) {
+                if (!obj || markReadBtn) return
+                if (obj.text === "Mark as read" && typeof obj.clicked === "function") {
+                    markReadBtn = obj
+                    return
+                }
+                const kids = obj.children || []
+                for (let i = 0; i < kids.length; i++) findButton(kids[i])
+            }
+            findButton(firstItem)
+            verify(markReadBtn !== null, "Mark as read button rendered")
+            tryVerify(() => markReadBtn.visible && markReadBtn.width > 0 && markReadBtn.height > 0, 1000)
+            waitForRendering(markReadBtn)
+
+            mouseClick(markReadBtn)
+            compare(NotificationList.runActionCalls.length, 1)
+            compare(NotificationList.runActionCalls[0].device, "dev-1")
+            compare(NotificationList.runActionCalls[0].key, "0|com.whatsapp|1|null|10123")
+            compare(NotificationList.runActionCalls[0].action, "1:read")
+            compare(Mirror.startedApps.length, 0)
         }
     }
 }

@@ -27,7 +27,7 @@ class NotificationListener : NotificationListenerService() {
     private val core get() = (application as NectarlinkApplication).core
     private val reader by lazy { NotificationReader(this) }
     private val limiter = LiveRateLimiter { notification -> core.notificationPosted(notification) }
-    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+    private val worker = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
         Thread(r, "nectarlink-notif-reader").apply { isDaemon = true }
     }
 
@@ -165,8 +165,21 @@ class NotificationListener : NotificationListenerService() {
     internal fun active(): List<StatusBarNotification> =
         runCatching { activeNotifications?.toList().orEmpty() }.getOrDefault(emptyList())
 
+    /** Runs [task] on the worker after [delayMs], unless the listener has shut down or the app quit. */
+    internal fun scheduleAfter(delayMs: Long, task: () -> Unit) {
+        try {
+            worker.schedule(
+                { if (!Preferences.isAppQuit(this)) task() },
+                delayMs,
+                java.util.concurrent.TimeUnit.MILLISECONDS,
+            )
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+        }
+    }
+
     internal fun find(key: String): StatusBarNotification? =
         runCatching { getActiveNotifications(arrayOf(key)) }.getOrNull()?.firstOrNull()
+            ?: active().firstOrNull { it.key == key }
 
     companion object {
         /** The connected listener, if notification access is granted. */
