@@ -2857,6 +2857,12 @@ impl Node {
             away_switch: tokio::sync::Mutex::new(()),
         });
 
+        // Old partial transfers go before anything here can receive: the sweep
+        // removes a peer's folder it finds empty, and running alongside a
+        // receive it could take one that receive had just made, failing it.
+        let incoming = shared.incoming_dir();
+        let _ = tokio::task::spawn_blocking(move || transfer::clean_incoming(&incoming)).await;
+
         if shared.internet_on() {
             add_internet_lookups(&shared)?;
         }
@@ -2886,9 +2892,6 @@ impl Node {
         if let Some(adb_addr) = config.adb_server {
             crate::usb::start_adb_watcher(&shared, adb_addr);
         }
-
-        let incoming = shared.incoming_dir();
-        tokio::task::spawn_blocking(move || transfer::clean_incoming(&incoming));
 
         for peer in shared.store.list_peers()? {
             // remember_addrs keeps only LAN addresses while away mode is off.
@@ -8454,6 +8457,18 @@ mod stuck_incoming_tests {
         assert_eq!(next_state(&mut events, "t7").await, None);
         assert_eq!(next_state(&mut events, "t8").await, None);
         assert_eq!(next_state(&mut events, "t9").await, None);
+        node.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn old_partials_are_swept_before_the_node_can_receive() {
+        // The sweep removes a peer's folder it finds empty. Still running after start, it
+        // took one a test had just made, between that and the transfer's own folder.
+        let dir = tempfile::TempDir::new().unwrap();
+        let left = dir.path().join("incoming").join(SENDER.to_string());
+        std::fs::create_dir_all(&left).unwrap();
+        let node = node(&dir).await;
+        assert!(!left.exists(), "the sweep is done when the node starts");
         node.shutdown().await;
     }
 
