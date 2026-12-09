@@ -751,6 +751,14 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Elevated stays on the USB cable when Wi-Fi comes on.** With the phone plugged into the PC and
+  Elevated started over USB, turning Wi-Fi on (on the phone or the PC) could end the helper the PC
+  had started, and a phone also set up for Wireless debugging then moved there and kept starting
+  over. The PC now keeps the helper running for as long as the phone is plugged in, the phone asks
+  the PC before Wireless debugging whenever a cable is in, and a helper that keeps ending is
+  started again less and less often instead of every two seconds. Thanks to
+  [@stottelisha](https://github.com/stottelisha)
+  ([#1272](https://github.com/thtbee/nectarlink/issues/1272)).
 - **Choices in Settings sit side by side again.** In Nightly 5, choices like Theme, App size,
   Language and each app's notifications could open as a tall list, one option under another, and
   in Notifications they ran over the apps below. Settings now builds its sections in the

@@ -801,16 +801,14 @@ fn reconcile_adb_devices(
         crate::elevated_usb::stop_for_serial(shared, &serial);
     }
 
-    active.retain(|serial, token| {
-        let still_online = devices
-            .iter()
-            .any(|d| d.serial == *serial && d.is_online() && nectarlink_adb::is_serial_allowed(&d.serial));
-        if !still_online {
-            tracing::info!(serial = %shown_serial(serial), "a USB phone is gone from adb");
+    for serial in gone_usb_serials(active.keys(), devices) {
+        tracing::info!(serial = %shown_serial(&serial), "a USB phone is gone from adb");
+        if let Some(token) = active.remove(&serial) {
             token.cancel();
         }
-        still_online
-    });
+        // The cable is out (or adb lost the phone): a helper started over it went with it.
+        crate::elevated_usb::stop_for_serial(shared, &serial);
+    }
 
     for dev in devices {
         if !dev.is_online() || !nectarlink_adb::is_serial_allowed(&dev.serial) {
@@ -836,6 +834,21 @@ fn reconcile_adb_devices(
             run_serial_worker(node, adb_addr, serial, token).await;
         });
     }
+}
+
+/// The USB phones being worked on that adb no longer lists as online and allowed.
+fn gone_usb_serials<'a>(
+    active: impl Iterator<Item = &'a String>,
+    devices: &[nectarlink_adb::AdbDevice],
+) -> Vec<String> {
+    active
+        .filter(|serial| {
+            !devices.iter().any(|d| {
+                d.serial == **serial && d.is_online() && nectarlink_adb::is_serial_allowed(&d.serial)
+            })
+        })
+        .cloned()
+        .collect()
 }
 
 /// One plugged-in phone: a tunnel per profile port (see [`USB_PORT_COUNT`]).
@@ -1977,6 +1990,32 @@ mod tests {
         assert!(auto_pairs("R58M123ABC"));
         assert!(auto_pairs("192.168.1.20:37099"));
         assert!(auto_pairs("adb-R58M123ABC-xyz._adb-tls-connect._tcp"));
+    }
+
+    #[test]
+    fn a_plugged_in_phone_stays_while_wireless_debugging_shows_up_beside_it() {
+        // #1272: Wi-Fi came on and adb also listed the phone over Wireless debugging.
+        let active = ["R58M123ABC".to_owned()];
+        let devices = nectarlink_adb::parse_devices_l(
+            "List of devices attached\n\
+             R58M123ABC device product:a24 model:SM_A245F transport_id:1\n\
+             adb-R58M123ABC-xyz._adb-tls-connect._tcp device product:a24 model:SM_A245F transport_id:2\n",
+        );
+        assert!(gone_usb_serials(active.iter(), &devices).is_empty());
+        // And when the wireless one goes again.
+        let devices = nectarlink_adb::parse_devices_l("R58M123ABC device transport_id:1\n");
+        assert!(gone_usb_serials(active.iter(), &devices).is_empty());
+    }
+
+    #[test]
+    fn a_phone_unplugged_or_offline_is_gone() {
+        let active = ["R58M123ABC".to_owned(), "emulator-5554".to_owned()];
+        let unplugged = nectarlink_adb::parse_devices_l("emulator-5554 device transport_id:3\n");
+        assert_eq!(gone_usb_serials(active.iter(), &unplugged), vec!["R58M123ABC".to_owned()]);
+        let offline = nectarlink_adb::parse_devices_l("R58M123ABC offline\nemulator-5554 device\n");
+        assert_eq!(gone_usb_serials(active.iter(), &offline), vec!["R58M123ABC".to_owned()]);
+        let unauthorized = nectarlink_adb::parse_devices_l("R58M123ABC unauthorized\nemulator-5554 device\n");
+        assert_eq!(gone_usb_serials(active.iter(), &unauthorized), vec!["R58M123ABC".to_owned()]);
     }
 
     /// A connected loopback TCP pair: (the relay's end, the far end).

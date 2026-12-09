@@ -23,6 +23,15 @@ class AdbStateTest {
     }
 
     @Test
+    fun aCableToAPcNeedsUsbDebuggingAndACable() {
+        // Wireless debugging doesn't make a cable (#1272).
+        assertTrue(AdbState.usbCable(usbDebugging = true, cableIn = true))
+        assertTrue(AdbState.usbCable(usbDebugging = true, cableIn = null))
+        assertFalse(AdbState.usbCable(usbDebugging = true, cableIn = false))
+        assertFalse(AdbState.usbCable(usbDebugging = false, cableIn = true))
+    }
+
+    @Test
     fun noDebuggingMeansNoPc() {
         assertFalse(AdbState.decide(usbDebugging = false, wirelessDebugging = false, cableIn = true))
         assertFalse(AdbState.decide(usbDebugging = false, wirelessDebugging = false, cableIn = null))
