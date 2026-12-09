@@ -142,6 +142,8 @@ object SecureDesktopInputMapper {
             )
             is MirrorInputEvent.Text -> emptyList()
             is MirrorInputEvent.Key -> mapRemoteKey(input.key)?.let(::listOf).orEmpty()
+            // A controller has nothing to press on a consent prompt.
+            is MirrorInputEvent.Gamepad -> emptyList()
         }
 
     /** The code in two groups of three, easier to read and type. */
