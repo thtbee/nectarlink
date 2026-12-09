@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MPL-2.0
 //! Hooks only this crate's own tests build with (the `test-support` feature,
 //! which a release build never turns on).
 
