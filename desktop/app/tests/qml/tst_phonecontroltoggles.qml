@@ -89,6 +89,9 @@ Item {
             strip.width = 268
             root.chosen = ["dnd", "wifi", "speaker", "playOnPhone", "phoneSound"]
             tryCompare(strip, "count", 5)
+            // A press the last test left waiting on the phone ends here.
+            for (const t of tiles())
+                t.reject("")
             waitForRendering(strip)
         }
 
