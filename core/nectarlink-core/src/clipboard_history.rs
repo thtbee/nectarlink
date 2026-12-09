@@ -28,6 +28,10 @@ pub const MAX_CLIPBOARD_AGE_SECS: i64 = 7 * 86_400;
 const MAX_IMAGE_BYTES: usize = 16 * 1024 * 1024;
 const MAX_IMAGES_TOTAL: u64 = 128 * 1024 * 1024;
 
+/// How long after a clip went to one device it going to another still counts
+/// as the same copy sent to each device in turn (#1280).
+const SAME_SEND_SECS: i64 = 120;
+
 const INDEX_FILE: &str = "clipboard_history.enc";
 const IMAGES_DIR: &str = "clipboard_images";
 
@@ -52,7 +56,8 @@ pub struct ClipboardHistoryEntry {
     /// `"image/png"` or `"image/jpeg"` for [`ClipboardItemKind::Image`].
     #[serde(default)]
     pub mime: Option<String>,
-    /// Name of the paired device it was sent to or received from.
+    /// Name of the paired device it was received from, or the devices it was
+    /// sent to (`Pixel, Galaxy Tab` when one copy went to each in turn).
     #[serde(default, alias = "peer_name")]
     pub device_name: String,
     /// `true` when received from a peer; `false` when sent from this device.
@@ -361,7 +366,7 @@ impl ClipboardHistoryStore {
             s.items.iter_mut().find(|i| i.entry.kind == ClipboardItemKind::Text && i.entry.text == text)
         {
             let id = existing.entry.id.clone();
-            existing.entry.device_name = device_name.to_owned();
+            existing.entry.device_name = merged_device_name(&existing.entry, device_name, incoming, now);
             existing.entry.incoming = incoming;
             existing.entry.timestamp = now;
             sort_items(&mut s.items);
@@ -424,7 +429,7 @@ impl ClipboardHistoryStore {
             if !self.image_path(&existing_id).is_file() {
                 self.write_encrypted_image(&existing_id, bytes).ok()?;
             }
-            existing.entry.device_name = device_name.to_owned();
+            existing.entry.device_name = merged_device_name(&existing.entry, device_name, incoming, now);
             existing.entry.incoming = incoming;
             existing.entry.timestamp = now;
             sort_items(&mut s.items);
@@ -719,6 +724,32 @@ fn alloc_id(next_id: &mut u64) -> String {
     format!("clip_{id:08}")
 }
 
+/// The device name `existing` shows once it's recorded again, going to or
+/// from `device_name` at `now`. One copy sent to several devices in turn
+/// names them all, in the order it went: with only the last, a clip copied
+/// on this PC showed whichever phone happened to get it last (#1280).
+/// Anything else (a clip received, or copied here again later) names only
+/// the device it went to or came from this time.
+fn merged_device_name(
+    existing: &ClipboardHistoryEntry,
+    device_name: &str,
+    incoming: bool,
+    now: i64,
+) -> String {
+    let same_send = !incoming
+        && !existing.incoming
+        && !existing.device_name.is_empty()
+        && !device_name.is_empty()
+        && (0..=SAME_SEND_SECS).contains(&now.saturating_sub(existing.timestamp));
+    if !same_send {
+        return device_name.to_owned();
+    }
+    if existing.device_name.split(", ").any(|name| name == device_name) {
+        return existing.device_name.clone();
+    }
+    format!("{}, {device_name}", existing.device_name)
+}
+
 fn now_unix() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
@@ -746,6 +777,74 @@ mod tests {
         fn unprotect(&self, sealed: &[u8]) -> std::io::Result<Vec<u8>> {
             Ok(sealed.iter().map(|b| b ^ 0xA5).collect())
         }
+    }
+
+    fn sent(device_name: &str, timestamp: i64) -> ClipboardHistoryEntry {
+        ClipboardHistoryEntry {
+            id: "clip_00000001".into(),
+            kind: ClipboardItemKind::Text,
+            text: "hello".into(),
+            mime: None,
+            device_name: device_name.into(),
+            incoming: false,
+            timestamp,
+            pinned: false,
+        }
+    }
+
+    #[test]
+    fn one_copy_sent_to_several_devices_names_them_all() {
+        let pixel = sent("Pixel", 1_000);
+        assert_eq!(merged_device_name(&pixel, "Galaxy Tab", false, 1_001), "Pixel, Galaxy Tab");
+        let both = sent("Pixel, Galaxy Tab", 1_001);
+        assert_eq!(merged_device_name(&both, "Pixel", false, 1_002), "Pixel, Galaxy Tab", "each once");
+        assert_eq!(merged_device_name(&both, "Desk PC", false, 1_003), "Pixel, Galaxy Tab, Desk PC");
+        // A queued send that goes once the device is back, within two minutes.
+        assert_eq!(
+            merged_device_name(&pixel, "Galaxy Tab", false, 1_000 + SAME_SEND_SECS),
+            "Pixel, Galaxy Tab"
+        );
+    }
+
+    #[test]
+    fn otherwise_a_clip_names_the_device_it_went_to_or_came_from_this_time() {
+        let pixel = sent("Pixel", 1_000);
+        assert_eq!(
+            merged_device_name(&pixel, "Galaxy Tab", false, 1_001 + SAME_SEND_SECS),
+            "Galaxy Tab",
+            "copied again later"
+        );
+        assert_eq!(merged_device_name(&pixel, "Galaxy Tab", true, 1_001), "Galaxy Tab", "received");
+        let received = ClipboardHistoryEntry { incoming: true, ..sent("Pixel", 1_000) };
+        assert_eq!(
+            merged_device_name(&received, "Galaxy Tab", false, 1_001),
+            "Galaxy Tab",
+            "copied here after"
+        );
+        assert_eq!(merged_device_name(&sent("", 1_000), "Pixel", false, 1_001), "Pixel");
+        assert_eq!(merged_device_name(&pixel, "Galaxy Tab", false, 999), "Galaxy Tab", "the clock went back");
+    }
+
+    #[test]
+    fn a_copy_sent_to_two_devices_is_kept_once_naming_both() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = ClipboardHistoryStore::open(dir.path(), Arc::new(PlainKeyProtector));
+        assert!(store.record_text("copied on this PC", "Pixel", false));
+        assert!(store.record_text("copied on this PC", "Galaxy Tab", false));
+        let png = [0x89, b'P', b'N', b'G', 1, 2, 3];
+        assert!(store.record_image("image/png", &png, "Pixel", false));
+        assert!(store.record_image("image/png", &png, "Galaxy Tab", false));
+        let list = store.list(None);
+        assert_eq!(list.len(), 2);
+        assert!(
+            list.iter().all(|entry| entry.device_name == "Pixel, Galaxy Tab" && !entry.incoming),
+            "{list:?}"
+        );
+
+        // The same text coming back from a phone says where it came from.
+        assert!(store.record_text("copied on this PC", "Pixel", true));
+        let text = store.list(None).into_iter().find(|entry| entry.kind == ClipboardItemKind::Text).unwrap();
+        assert_eq!((text.device_name.as_str(), text.incoming), ("Pixel", true));
     }
 
     #[test]

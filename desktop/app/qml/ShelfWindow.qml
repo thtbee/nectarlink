@@ -168,6 +168,19 @@ Window {
         }
     }
     readonly property var historyPolicy: JSON.parse(AppController.clipboardHistoryPolicy || "{}")
+
+    // Where a clip came from, worded as Home words it (#1280): the device it
+    // came from, or the devices this PC sent it to. The bare name read as
+    // where it was copied, so a clip copied here showed a phone.
+    function clipSource(clip) {
+        if (!clip)
+            return ""
+        if (clip.incoming)
+            return clip.deviceName ? qsTranslate("HomePage", "From %1").arg(clip.deviceName)
+                                   : qsTranslate("HomePage", "From phone")
+        return clip.deviceName ? qsTranslate("HomePage", "Sent to %1").arg(clip.deviceName)
+                               : qsTranslate("HomePage", "From this PC")
+    }
     readonly property var pinnedClips: history.filter(clip => clip.pinned)
     readonly property var recentClips: history.filter(clip => !clip.pinned)
     readonly property var liveClip: history.length === 0 && shelfData.currentClip
@@ -1258,7 +1271,7 @@ Window {
                                                     textFormat: Text.PlainText
                                                     elide: Text.ElideRight
                                                     text: historyRow.clip ? [
-                                                        historyRow.clip.deviceName,
+                                                        shelfWin.clipSource(historyRow.clip),
                                                         historyRow.clip.timestamp > 0
                                                             ? new Date(historyRow.clip.timestamp * 1000).toLocaleString(Qt.locale(), Locale.ShortFormat)
                                                             : ""

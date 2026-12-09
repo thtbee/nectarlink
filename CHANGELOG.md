@@ -817,6 +817,12 @@ change things that need a step from you, and its notes say so.
   that keeps changing is read once more after the changes rather than once for each. The phone
   keeps room for everything else, whatever version the PC runs. Thanks to whoever sent the report
   ([#1283](https://github.com/thtbee/nectarlink/issues/1283)).
+- **Clipboard history names the right device when you have several.** A clip copied on one
+  device went to each of your other devices in turn and kept only the name of the last one, and
+  the Shelf showed that name on its own, so a clip copied on this PC could show a phone it never
+  came from. A clip now names every device one copy went to, and the Shelf says **From** or
+  **Sent to** before the name, as Home and the phone already do. Thanks to
+  [@jed84](https://github.com/jed84) ([#1280](https://github.com/thtbee/nectarlink/issues/1280)).
 - **Elevated stays on the USB cable when Wi-Fi comes on.** With the phone plugged into the PC and
   Elevated started over USB, turning Wi-Fi on (on the phone or the PC) could end the helper the PC
   had started, and a phone also set up for Wireless debugging then moved there and kept starting

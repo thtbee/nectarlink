@@ -123,6 +123,18 @@ Item {
             verify(shelf.canReorder)
         }
 
+        // A clip says where it came from, or where this PC sent it (#1280).
+        function test_a_clip_says_where_it_came_from() {
+            compare(shelf.clipSource(root.clip("a", "x")), "From Pixel")
+            compare(shelf.clipSource(root.clip("b", "x", { incoming: false, deviceName: "Pixel, Laptop" })),
+                    "Sent to Pixel, Laptop")
+            compare(shelf.clipSource(root.clip("c", "x", { incoming: false, deviceName: "" })), "From this PC")
+            compare(shelf.clipSource(root.clip("d", "x", { deviceName: "" })), "From phone")
+            const details = root.findAll(shelf.contentItem, item => item.visible && typeof item.text === "string"
+                                         && item.text.indexOf("From Pixel") === 0)
+            verify(details.length > 0, "the row shows it")
+        }
+
         function test_type_filters() {
             shelf.filter = "links"
             compare(rowIds(), ["#Recent", "r2"])
