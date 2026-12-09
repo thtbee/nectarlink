@@ -19501,6 +19501,46 @@ What it needs
         <source>Run actions when your phone connects, disconnects, moves away, or rings.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2354"/>
+        <source>Incognito mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2355"/>
+        <source>Pause saving new clips to history.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2368"/>
+        <source>Maximum saved clips</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2369"/>
+        <source>Oldest clips are removed first. Pinned clips are kept.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2382"/>
+        <source>Keep clipboard history for</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2383"/>
+        <source>Age limit for unpinned clips.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2387"/>
+        <source>1 hour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2391"/>
+        <source>Forever</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
@@ -20081,24 +20121,58 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1487"/>
-        <location filename="../../qml/ShelfWindow.qml" line="1715"/>
-        <source>Clear recent</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1672"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1579"/>
         <source>Clip text</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1704"/>
-        <source>Clear recent history?</source>
+        <location filename="../../qml/ShelfWindow.qml" line="524"/>
+        <source>Incognito mode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1708"/>
-        <source>Remove unpinned clips from this PC. Pinned clips and received files stay on the Shelf.</source>
+        <location filename="../../qml/ShelfWindow.qml" line="567"/>
+        <source>Incognito is on. New clips aren&apos;t saved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/ShelfWindow.qml" line="1522"/>
+        <source>Clear history</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/ShelfWindow.qml" line="1524"/>
+        <source>Last 15 minutes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/ShelfWindow.qml" line="1525"/>
+        <source>Last 1 hour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/ShelfWindow.qml" line="1526"/>
+        <source>Last 8 hours</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/ShelfWindow.qml" line="1527"/>
+        <source>Last 24 hours</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/ShelfWindow.qml" line="1529"/>
+        <source>Clear all history</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/ShelfWindow.qml" line="1757"/>
+        <source>Clear all clipboard history?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/ShelfWindow.qml" line="1761"/>
+        <source>Removes all saved clips from this PC, including pins. Your current clipboard and received files stay.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

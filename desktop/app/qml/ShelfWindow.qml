@@ -67,6 +67,7 @@ Window {
             return []
         }
     }
+    readonly property var historyPolicy: JSON.parse(AppController.clipboardHistoryPolicy || "{}")
     readonly property var pinnedClips: history.filter(clip => clip.pinned)
     readonly property var recentClips: history.filter(clip => !clip.pinned)
     readonly property var liveClip: history.length === 0 && shelfData.currentClip
@@ -336,7 +337,7 @@ Window {
 
     Shortcut {
         sequences: [StandardKey.Find]
-        enabled: !deviceMenu.opened && !clipMenu.opened && !editSheet.opened && !clearSheet.opened
+        enabled: !deviceMenu.opened && !clipMenu.opened && !editSheet.opened && !clearSheet.opened && !clearMenu.opened
         onActivated: {
             search.forceActiveFocus()
             search.selectAll()
@@ -345,7 +346,7 @@ Window {
 
     Shortcut {
         sequences: [StandardKey.Cancel]
-        enabled: !deviceMenu.opened && !clipMenu.opened && !editSheet.opened && !clearSheet.opened
+        enabled: !deviceMenu.opened && !clipMenu.opened && !editSheet.opened && !clearSheet.opened && !clearMenu.opened
         onActivated: shelfWin.dismiss()
     }
 
@@ -516,6 +517,19 @@ Window {
                         }
 
                         IconButton {
+                            objectName: "shelfIncognito"
+                            iconPath: Icons.eyeOff
+                            tonal: Boolean(shelfWin.historyPolicy.incognito)
+                            enabled: Boolean(AppController.clipboardHistoryPolicy)
+                            label: qsTr("Incognito mode")
+                            Accessible.checkable: true
+                            Accessible.checked: Boolean(shelfWin.historyPolicy.incognito)
+                            onClicked: AppController.applyClipboardHistoryPolicy(
+                                !shelfWin.historyPolicy.incognito, shelfWin.historyPolicy.items,
+                                shelfWin.historyPolicy.seconds)
+                        }
+
+                        IconButton {
                             objectName: "shelfKeepOpen"
                             iconPath: Icons.pin
                             iconFilled: shelfWin.keepOpen
@@ -533,6 +547,27 @@ Window {
                         }
                     }
                 }
+
+                Rectangle {
+                    id: incognitoNotice
+                    objectName: "shelfIncognitoNotice"
+                    visible: Boolean(shelfWin.historyPolicy.incognito)
+                    width: parent.width
+                    height: visible ? noticeText.implicitHeight + 12 : 0
+                    radius: Theme.radiusSm
+                    color: Theme.primaryContainer
+
+                    Txt {
+                        id: noticeText
+                        width: parent.width - 16
+                        anchors.centerIn: parent
+                        role: "bodySmall"
+                        wrapMode: Text.WordWrap
+                        color: Theme.primaryContainerContent
+                        text: qsTr("Incognito is on. New clips aren't saved.")
+                    }
+                }
+
 
                 Row {
                     id: pickerAndSearch
@@ -647,8 +682,8 @@ Window {
                 Flickable {
                     id: contentFlick
                     width: parent.width
-                    height: Math.max(0, parent.height - 72 - filters.height - clearRecent.height - dropBanner.height
-                        - mainColumn.spacing * (3 + (clearRecent.visible ? 1 : 0) + (dropBanner.visible ? 1 : 0)))
+                    height: Math.max(0, parent.height - 72 - filters.height - clearRecent.height - dropBanner.height - incognitoNotice.height
+                        - mainColumn.spacing * (3 + (clearRecent.visible ? 1 : 0) + (dropBanner.visible ? 1 : 0) + (incognitoNotice.visible ? 1 : 0)))
                     contentWidth: width
                     contentHeight: cardsColumn.implicitHeight
                     clip: true
@@ -1480,12 +1515,19 @@ Window {
                 Button {
                     id: clearRecent
                     anchors.right: parent.right
-                    visible: shelfWin.filter !== "files" && shelfWin.recentClips.length > 0
+                    visible: shelfWin.filter !== "files" && shelfWin.history.length > 0
                     height: visible ? implicitHeight : 0
                     variant: "text"
                     size: "sm"
-                    text: qsTr("Clear recent")
-                    onClicked: clearSheet.open()
+                    text: qsTr("Clear history")
+                    onClicked: clearMenu.openAt(clearRecent, 0, clearRecent.height, [
+                        { key: "15", label: qsTr("Last 15 minutes"), enabled: shelfWin.recentClips.length > 0 },
+                        { key: "60", label: qsTr("Last 1 hour"), enabled: shelfWin.recentClips.length > 0 },
+                        { key: "480", label: qsTr("Last 8 hours"), enabled: shelfWin.recentClips.length > 0 },
+                        { key: "1440", label: qsTr("Last 24 hours"), enabled: shelfWin.recentClips.length > 0 },
+                        { separator: true },
+                        { key: "all", label: qsTr("Clear all history"), icon: Icons.trash, danger: true }
+                    ], Theme.focusVisible(clearRecent))
                 }
 
                 // ---- Drop Zone / Undo Banner ----
@@ -1609,6 +1651,17 @@ Window {
             ContextMenu { id: deviceMenu }
 
             ContextMenu {
+                id: clearMenu
+                objectName: "shelfClearMenu"
+                onChosen: (key) => {
+                    if (key === "all")
+                        clearSheet.open()
+                    else
+                        AppController.clearClipboardHistoryRange(Number(key))
+                }
+            }
+
+            ContextMenu {
                 id: clipMenu
                 onChosen: (key) => {
                     const clip = shelfWin.selectedClip
@@ -1701,20 +1754,20 @@ Window {
                 Column {
                     width: parent.width
                     spacing: 12
-                    Txt { text: qsTr("Clear recent history?"); role: "headline" }
+                    Txt { text: qsTr("Clear all clipboard history?"); role: "headline" }
                     Txt {
                         width: parent.width
                         wrapMode: Text.WordWrap
-                        text: qsTr("Remove unpinned clips from this PC. Pinned clips and received files stay on the Shelf.")
+                        text: qsTr("Removes all saved clips from this PC, including pins. Your current clipboard and received files stay.")
                     }
                     Row {
                         anchors.right: parent.right
                         spacing: 6
                         Button { text: qsTranslate("HomePage", "Cancel"); variant: "text"; onClicked: clearSheet.close() }
                         Button {
-                            text: qsTr("Clear recent")
+                            text: qsTr("Clear all history")
                             onClicked: {
-                                AppController.clearRecentClipboardHistory()
+                                AppController.clearClipboardHistory()
                                 clearSheet.close()
                             }
                         }

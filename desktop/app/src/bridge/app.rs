@@ -144,6 +144,7 @@ pub mod qobject {
         #[qproperty(QString, pending_dial)]
         /// Encrypted local clipboard history as JSON:
         /// `[{ id, kind, text, imageDataUrl, deviceName, incoming, timestamp, pinned }]`.
+        #[qproperty(QString, clipboard_history_policy)]
         #[qproperty(QString, clipboard_history)]
         /// Latest 4 timeline entries for the Home page card, as JSON.
         #[qproperty(QString, timeline_preview)]
@@ -518,7 +519,15 @@ pub mod qobject {
         fn edit_clipboard_history_text(self: &AppController, id: &QString, text: &QString);
         /// Clears recent clipboard history while keeping pinned items.
         #[qinvokable]
-        fn clear_recent_clipboard_history(self: &AppController);
+        fn clear_clipboard_history_range(self: &AppController, minutes: i32);
+
+        #[qinvokable]
+        fn apply_clipboard_history_policy(
+            self: Pin<&mut AppController>,
+            incognito: bool,
+            items: i32,
+            seconds: i32,
+        );
         /// Deletes one item from local clipboard history.
         #[qinvokable]
         fn delete_clipboard_history(self: &AppController, id: &QString);
@@ -808,6 +817,7 @@ pub struct AppControllerRust {
     current_device: i32,
     pending_dial: QString,
     clipboard_history: QString,
+    clipboard_history_policy: QString,
     timeline_preview: QString,
     home_summary_revision: i32,
     unread_messages_badge: i32,
@@ -1372,6 +1382,7 @@ impl cxx_qt::Initialize for qobject::AppController {
         self.as_mut().set_update_checked_at(crate::updater::last_checked() as f64);
         // Nothing downloading yet (0 would show an empty bar).
         self.as_mut().set_update_progress(-1.0);
+        self.as_mut().refresh_clipboard_history_policy();
         self.as_mut().set_clipboard_history(QString::from(&crate::clipboard::history_json()));
         self.as_mut().set_timeline_preview(QString::from(&super::timeline::preview_json()));
         self.as_mut().set_command_palette_results(QString::from("[]"));
@@ -1411,6 +1422,7 @@ impl cxx_qt::Initialize for qobject::AppController {
             object.as_mut().set_update_checked_at(crate::updater::last_checked() as f64);
         });
         super::subscribe(qt.clone(), Changes::CLIPBOARD, |mut object| {
+            object.as_mut().refresh_clipboard_history_policy();
             let json = crate::clipboard::history_json();
             object.as_mut().set_clipboard_history(QString::from(&json));
             let preview_q = QString::from(&super::timeline::preview_json());
@@ -2486,8 +2498,33 @@ impl qobject::AppController {
         crate::clipboard::edit_history_text(&String::from(id), &String::from(text));
     }
 
-    pub fn clear_recent_clipboard_history(&self) {
-        crate::clipboard::clear_recent_history();
+    pub fn clear_clipboard_history_range(&self, minutes: i32) {
+        crate::clipboard::clear_history_range(minutes);
+    }
+
+    pub fn apply_clipboard_history_policy(
+        mut self: Pin<&mut Self>,
+        incognito: bool,
+        items: i32,
+        seconds: i32,
+    ) {
+        let Some(node) = core_host::node() else { return };
+        if let Err(error) =
+            node.set_clipboard_history_policy(incognito, items.max(1) as usize, i64::from(seconds))
+        {
+            show_message(describe(&error));
+        }
+        self.as_mut().refresh_clipboard_history_policy();
+    }
+
+    fn refresh_clipboard_history_policy(self: Pin<&mut Self>) {
+        let policy = core_host::node()
+            .map(|node| {
+                let (incognito, items, seconds) = node.clipboard_history_policy();
+                serde_json::json!({ "incognito": incognito, "items": items, "seconds": seconds }).to_string()
+            })
+            .unwrap_or_default();
+        self.set_clipboard_history_policy(QString::from(&policy));
     }
 
     pub fn delete_clipboard_history(&self, id: &QString) {

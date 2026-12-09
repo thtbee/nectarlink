@@ -8,11 +8,16 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Clipboard history controls on desktop.** The Shelf's incognito toggle pauses recording. Set
+  how many clips to keep and for how long in Settings ? Clipboard. The Shelf can clear a time
+  range while preserving pinned clips, or ask before clearing everything
+  ([#1240](https://github.com/thtbee/nectarlink/issues/1240)).
+
 - **The Shelf is now your clipboard history.** Pinned clips stay at the top, in the order you
   drag them into, with recent clips under them. Search and the device the Shelf sends to share the
   top row, and **All**, **Text**, **Links**, **Images** and **Files** show one kind at a time.
   Each clip has **Copy**, and a menu to pin it, send it, edit its text on this PC, move it or
-  delete it. **Clear recent** removes the unpinned clips and keeps the pinned ones. The Shelf now
+  delete it. The Shelf now
   closes when you click outside it; the pin at its top keeps it open. A send you queue keeps
   going to the device you picked for it, even if you pick another during the Undo. Thanks to
   [@UmarAlMukhtar](https://github.com/UmarAlMukhtar)

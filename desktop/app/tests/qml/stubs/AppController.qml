@@ -276,7 +276,7 @@ QtObject {
     property bool canInstallUnattended: false
     property bool canUpdate: false
     function checkRelays() {}
-    function clearClipboardHistory() {}
+    function clearClipboardHistory() { recordShelfCall("clearAll", []) }
     function clearEverything() {}
     function clearMessageCache() {}
     function clearNotificationHistory() {}
@@ -324,7 +324,11 @@ QtObject {
     function activateShelfItem(kind, action, idOrPath) {}
     function movePinnedClipboardHistory(id, beforeId) { recordShelfCall("movePinned", [id, beforeId]) }
     function editClipboardHistoryText(id, text) { recordShelfCall("editText", [id, text]) }
-    function clearRecentClipboardHistory() { recordShelfCall("clearRecent", []) }
+    property string clipboardHistoryPolicy: '{"incognito":false,"items":50,"seconds":604800}'
+    function applyClipboardHistoryPolicy(incognito, items, seconds) {
+        clipboardHistoryPolicy = JSON.stringify({ incognito: incognito, items: items, seconds: seconds })
+    }
+    function clearClipboardHistoryRange(minutes) { recordShelfCall("clearRange", [minutes]) }
     function sendClipboardHistory(device, id) { recordShelfCall("sendClipboardHistory", [device, id]) }
     function setHotspotNetwork(device, network) {}
     // Every setPhoneToggle call, as [device, id, value].

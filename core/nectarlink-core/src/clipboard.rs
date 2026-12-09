@@ -118,7 +118,9 @@ pub(crate) async fn send_image(
     session: &Session,
     mime: String,
     bytes: Vec<u8>,
+    skip_history: bool,
 ) -> Result<()> {
+    let skip_history = skip_history || shared.clipboard_history.policy().0;
     let peer = session.peer;
     let image = ClipImage { mime, size: bytes.len() as u64 };
     if image.size > clip::MAX_IMAGE_BYTES {
@@ -149,8 +151,9 @@ pub(crate) async fn send_image(
     };
     tokio::time::timeout(IMAGE_TIMEOUT, exchange).await.map_err(|_| Error::Timeout)??;
     let peer_name = shared.peer_name(&peer);
-    if let Some((clip_id, evicted)) =
-        shared.clipboard_history.record_image_with_id(&image.mime, &bytes, &peer_name, false)
+    if !skip_history
+        && let Some((clip_id, evicted)) =
+            shared.clipboard_history.record_image_with_id(&image.mime, &bytes, &peer_name, false)
     {
         shared.record_timeline_clip(peer, &peer_name, false, &image.mime, clip_id, evicted);
         shared.emit(NodeEvent::ClipboardHistoryChanged);
