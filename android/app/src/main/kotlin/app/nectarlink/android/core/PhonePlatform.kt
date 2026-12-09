@@ -16,7 +16,6 @@ import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.camera.ContinuityCameraRequests
 import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.contacts.PhoneContacts
-import app.nectarlink.android.notifications.ActionStarts
 import app.nectarlink.android.notifications.NotificationActions
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.media.PhoneMedia
@@ -591,7 +590,7 @@ internal class PhonePlatform(
             if (n.category != Notification.CATEGORY_MESSAGE) continue
             val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: continue
             if (!SmsNotificationMatch.titleMatches(title, people)) continue
-            val button = n.actions.orEmpty().firstOrNull { action ->
+            val buttonIndex = n.actions.orEmpty().indexOfFirst { action ->
                 action.actionIntent != null &&
                     !action.remoteInputs.orEmpty().any { it.allowFreeFormInput } &&
                     NotificationActions.isMarkAsRead(
@@ -599,24 +598,10 @@ internal class PhonePlatform(
                         action.title,
                     )
             }
-            Log.i(TAG, "marking ${sbn.packageName}'s conversation read ${if (button != null) "with its button" else "by dismissing it"}")
+            Log.i(TAG, "marking ${sbn.packageName}'s conversation read ${if (buttonIndex >= 0) "with its button" else "by dismissing it"}")
             done = runCatching {
-                if (button != null) {
-                    val intent = button.actionIntent
-                    intent.send(context, 0, null, null, null, null, ActionStarts.forIntent(intent))
-                    if (sbn.isClearable) {
-                        val key = sbn.key
-                        val postTime = sbn.postTime
-                        listener.scheduleAfter(NotificationActions.MARK_READ_DISMISS_DELAY_MS) {
-                            val current = listener.find(key)
-                            if (current != null && current.isClearable && current.postTime == postTime) {
-                                try {
-                                    listener.dismiss(key)
-                                } catch (_: RuntimeException) {
-                                }
-                            }
-                        }
-                    }
+                if (buttonIndex >= 0) {
+                    NotificationActions.run(context, listener, sbn.key, "$buttonIndex:read", null)
                 } else {
                     listener.dismiss(sbn.key)
                 }

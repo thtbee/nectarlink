@@ -2,12 +2,13 @@
 package app.nectarlink.android.notifications
 
 import android.app.PendingIntent
-import android.os.Build
 import android.os.Bundle
 import app.nectarlink.core.NotificationFailure
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -21,7 +22,6 @@ class NotificationActionsTest {
         semantic: Int = 0,
         freeForm: Boolean = false,
         hasIntent: Boolean = true,
-        isActivity: Boolean = false,
         onSend: (reply: String?, options: Bundle?) -> Unit = { _, _ -> },
     ) = NotificationActions.Entry(
         index = index,
@@ -29,24 +29,23 @@ class NotificationActionsTest {
         semanticAction = semantic,
         hasFreeFormInput = freeForm,
         hasIntent = hasIntent,
-        isActivity = isActivity,
         send = onSend,
     )
 
     @Test
-    fun broadcastAndServiceMarkAsReadDoNotGetActivityOptionsOnAndroid14Plus() {
-        var sentOptions: Bundle? = Bundle()
+    fun actionSendAlwaysPassesActionStartsOptions() {
+        var sentOptions: Bundle? = null
+        val sentinel = Bundle()
         val target = NotificationActions.Target(
             key = "0|com.whatsapp|1|null|1000",
             postTime = 1000L,
             clearable = true,
             actions = listOf(
-                entry(0, "Reply", freeForm = true, isActivity = false),
+                entry(0, "Reply", freeForm = true),
                 entry(
                     index = 1,
                     title = "Mark as read",
                     semantic = NotificationActions.SEMANTIC_MARK_AS_READ,
-                    isActivity = false,
                 ) { _, options -> sentOptions = options },
             ),
         )
@@ -61,41 +60,67 @@ class NotificationActionsTest {
             key = target.key,
             action = id,
             reply = null,
-            sdkInt = Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
-            lookup = { target },
-            dismiss = {},
-            scheduleAfter = { _, _ -> },
-            buildOptions = { Bundle() },
-        )
-
-        assertTrue("Broadcast/Service mark-as-read should not receive ActivityOptions", sentOptions == null)
-    }
-
-    @Test
-    fun activityActionStillReceivesActivityOptionsOnAndroid14Plus() {
-        var sentOptions: Bundle? = null
-        val sentinel = Bundle()
-        val target = NotificationActions.Target(
-            key = "0|com.whatsapp|1|null|1000",
-            postTime = 1000L,
-            clearable = true,
-            actions = listOf(
-                entry(0, "Open", isActivity = true) { _, options -> sentOptions = options },
-            ),
-        )
-
-        NotificationActions.runWith(
-            key = target.key,
-            action = "0",
-            reply = null,
-            sdkInt = Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
             lookup = { target },
             dismiss = {},
             scheduleAfter = { _, _ -> },
             buildOptions = { sentinel },
         )
 
-        assertNotNull(sentOptions)
+        assertSame("Every notification action send must receive ActionStarts.options()", sentinel, sentOptions)
+    }
+
+    @Test
+    fun readIdWithReplyTextGivesNull() {
+        var replyFired = false
+        var readFired = false
+        val actions = listOf(
+            entry(0, "Reply", freeForm = true) { _, _ -> replyFired = true },
+            entry(
+                index = 1,
+                title = "Mark as read",
+                semantic = NotificationActions.SEMANTIC_MARK_AS_READ,
+            ) { _, _ -> readFired = true },
+        )
+
+        // An older Windows PC can send Reply with "1:read" plus a half-typed draft when
+        // Mark as read is clicked after typing; never route that to the Reply action.
+        assertNull(NotificationActions.resolve(actions, "1:read", "half-typed draft"))
+
+        val target = NotificationActions.Target(
+            key = "0|com.whatsapp|1|null|1000",
+            postTime = 1500L,
+            clearable = true,
+            actions = actions,
+        )
+        try {
+            NotificationActions.runWith(
+                key = target.key,
+                action = "1:read",
+                reply = "half-typed draft",
+                lookup = { target },
+                dismiss = {},
+                scheduleAfter = { _, _ -> },
+                buildOptions = { Bundle() },
+            )
+            fail("expected NotificationFailure.NotFound")
+        } catch (_: NotificationFailure.NotFound) {
+            // Expected.
+        }
+        assertFalse("READ id with reply text must not send a reply", replyFired)
+        assertFalse("READ id with reply text must not run Mark as read", readFired)
+    }
+
+    @Test
+    fun plainIndexPointingAtNonReplyWithReplyTextGivesNull() {
+        var replyFired = false
+        val actions = listOf(
+            entry(0, "Reply", freeForm = true) { _, _ -> replyFired = true },
+            entry(1, "Mark as read", semantic = NotificationActions.SEMANTIC_MARK_AS_READ),
+        )
+
+        assertNull(NotificationActions.resolve(actions, "1", "half-typed draft"))
+        assertNotNull(NotificationActions.resolve(actions, "0", "real reply"))
+        assertFalse(replyFired)
     }
 
     @Test
@@ -127,7 +152,6 @@ class NotificationActionsTest {
             key = updated.key,
             action = id,
             reply = null,
-            sdkInt = Build.VERSION_CODES.BAKLAVA,
             lookup = { updated },
             dismiss = {},
             scheduleAfter = { _, _ -> },
@@ -164,7 +188,6 @@ class NotificationActionsTest {
             key = updated.key,
             action = id,
             reply = null,
-            sdkInt = Build.VERSION_CODES.O,
             lookup = { updated },
             dismiss = {},
             scheduleAfter = { _, _ -> },
@@ -192,7 +215,6 @@ class NotificationActionsTest {
                 key = target.key,
                 action = "0",
                 reply = null,
-                sdkInt = Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
                 lookup = { target },
                 dismiss = {},
                 scheduleAfter = { _, _ -> },
@@ -223,7 +245,6 @@ class NotificationActionsTest {
             key = "0|com.whatsapp|1|null|1000",
             action = "0:read",
             reply = null,
-            sdkInt = Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
             lookup = { current },
             dismiss = { dismissed += it },
             scheduleAfter = { delay, task ->
@@ -260,7 +281,6 @@ class NotificationActionsTest {
             key = original.key,
             action = "0:read",
             reply = null,
-            sdkInt = Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
             lookup = { current },
             dismiss = { dismissedAlreadyGone += it },
             scheduleAfter = { _, t -> task = t },
@@ -278,7 +298,6 @@ class NotificationActionsTest {
             key = original.key,
             action = "0:read",
             reply = null,
-            sdkInt = Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
             lookup = { current },
             dismiss = { dismissedNewer += it },
             scheduleAfter = { _, t -> task = t },
@@ -308,7 +327,6 @@ class NotificationActionsTest {
                 key = target.key,
                 action = "0:read",
                 reply = null,
-                sdkInt = Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
                 lookup = { target },
                 dismiss = {},
                 scheduleAfter = { _, _ -> scheduled = true },
@@ -346,7 +364,6 @@ class NotificationActionsTest {
             key = updated.key,
             action = id,
             reply = "On my way",
-            sdkInt = Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
             lookup = { updated },
             dismiss = {},
             scheduleAfter = { _, _ -> },

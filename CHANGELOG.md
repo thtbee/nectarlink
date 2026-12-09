@@ -780,12 +780,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
-- **Mark as read on a phone notification marks it read and clears it.** The phone now sends the
-  button's action without activity launch options when it isn't an activity, finds the real Mark as
-  read button even if the app reordered its buttons after an update, refuses to fire a Reply action
-  without text, and clears a clearable notification shortly after if the app left it behind. Windows
-  pop-ups no longer mix up Mark as read with a reply draft, and Linux pop-ups no longer dismiss the
-  notification before the action runs. Thanks to tusharp08 on Discord for reporting it.
+- **Mark as read on a phone notification clears it reliably.** The phone still finds the right Mark
+  as read button after an app updates or reorders its notification buttons, won't fire a Reply
+  button with no text, and clears the notification shortly after if the app leaves it up. On
+  Windows, clicking Mark as read on a notification pop-up while a reply draft is typed no longer
+  sends it as a reply; on Linux, clicking a pop-up's action button no longer dismisses the
+  notification before the action runs.
 - **Turn phone screen off works again when mirroring on Android 14 and older.** Since 0.1.6 it did
   nothing when the mirror came from Android's screen capture rather than Elevated's own display, as
   it does on some phones. Elevated turns off only the panel, so the picture keeps moving, and the

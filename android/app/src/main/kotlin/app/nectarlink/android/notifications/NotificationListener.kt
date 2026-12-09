@@ -179,7 +179,6 @@ class NotificationListener : NotificationListenerService() {
 
     internal fun find(key: String): StatusBarNotification? =
         runCatching { getActiveNotifications(arrayOf(key)) }.getOrNull()?.firstOrNull()
-            ?: active().firstOrNull { it.key == key }
 
     companion object {
         /** The connected listener, if notification access is granted. */

@@ -37,7 +37,6 @@ internal object NotificationActions {
         val semanticAction: Int,
         val hasFreeFormInput: Boolean,
         val hasIntent: Boolean,
-        val isActivity: Boolean,
         val send: (reply: String?, options: Bundle?) -> Unit,
     ) {
         val marksRead: Boolean
@@ -95,17 +94,22 @@ internal object NotificationActions {
         val parsed = parseId(action) ?: return null
         val atIndex = actions.getOrNull(parsed.index)?.takeIf { it.hasIntent }
         if (reply != null) {
-            if (atIndex != null && atIndex.hasFreeFormInput) return atIndex
-            return actions.firstOrNull { it.hasIntent && it.hasFreeFormInput }
+            return when (parsed.kind) {
+                Kind.READ -> null
+                Kind.REPLY -> atIndex?.takeIf { it.hasFreeFormInput }
+                    ?: actions.firstOrNull { it.hasIntent && it.hasFreeFormInput }
+                null -> atIndex?.takeIf { it.hasFreeFormInput }
+            }
         }
-        if (parsed.kind == Kind.REPLY) return null
-        if (parsed.kind == Kind.READ) {
-            if (atIndex != null && atIndex.marksRead) return atIndex
-            return actions.firstOrNull {
-                it.hasIntent && !it.hasFreeFormInput && it.semanticAction == SEMANTIC_MARK_AS_READ
-            } ?: actions.firstOrNull { it.hasIntent && it.marksRead }
+        return when (parsed.kind) {
+            Kind.REPLY -> null
+            Kind.READ -> atIndex?.takeIf { it.marksRead }
+                ?: actions.firstOrNull {
+                    it.hasIntent && !it.hasFreeFormInput && it.semanticAction == SEMANTIC_MARK_AS_READ
+                }
+                ?: actions.firstOrNull { it.hasIntent && it.marksRead }
+            null -> atIndex?.takeIf { !it.hasFreeFormInput }
         }
-        return atIndex?.takeIf { !it.hasFreeFormInput }
     }
 
     /**
@@ -118,7 +122,6 @@ internal object NotificationActions {
             key = key,
             action = action,
             reply = reply,
-            sdkInt = Build.VERSION.SDK_INT,
             lookup = { lookup(context, listener, it) },
             dismiss = listener::dismiss,
             scheduleAfter = listener::scheduleAfter,
@@ -130,7 +133,6 @@ internal object NotificationActions {
         key: String,
         action: String,
         reply: String?,
-        sdkInt: Int,
         lookup: (String) -> Target?,
         dismiss: (String) -> Unit,
         scheduleAfter: (Long, () -> Unit) -> Unit,
@@ -138,9 +140,8 @@ internal object NotificationActions {
     ) {
         val target = lookup(key) ?: throw NotificationFailure.NotFound()
         val chosen = resolve(target.actions, action, reply) ?: throw NotificationFailure.NotFound()
-        val options = if (ActionStarts.needsActivityOptions(sdkInt, chosen.isActivity)) buildOptions() else null
         try {
-            chosen.send(reply, options)
+            chosen.send(reply, buildOptions())
         } catch (_: PendingIntent.CanceledException) {
             throw NotificationFailure.NotFound()
         }
@@ -164,18 +165,12 @@ internal object NotificationActions {
             val intent = action.actionIntent
             val freeFormInputs = action.remoteInputs.orEmpty().filter { it.allowFreeFormInput }
             val semantic = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) action.semanticAction else 0
-            val isActivity = if (intent != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                intent.isActivity
-            } else {
-                true
-            }
             Entry(
                 index = index,
                 title = action.title,
                 semanticAction = semantic,
                 hasFreeFormInput = freeFormInputs.isNotEmpty(),
                 hasIntent = intent != null,
-                isActivity = isActivity,
                 send = { reply, options ->
                     if (intent == null) throw NotificationFailure.NotFound()
                     val fillIn = if (reply != null) {
