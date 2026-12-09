@@ -467,8 +467,8 @@ fn sender(device: DeviceId, handoff: u32) -> tokio::sync::mpsc::UnboundedSender<
                     // What one move can't carry goes next, ahead of anything
                     // else: the PC already counted it, so dropping it would
                     // leave the phone's pointer short of where the PC has it.
-                    let mut rest =
-                        pointer_flow::merge_move(&mut moved, PointerMove { dx: 0, dy: 0, ..moved });
+                    let nothing = PointerMove { dx: 0, dy: 0, ..moved };
+                    let mut rest = pointer_flow::merge_move(&mut moved, nothing);
                     while rest.is_none() {
                         match rx.try_recv() {
                             Ok(Out::Move(m))
