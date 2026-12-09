@@ -8,6 +8,16 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Use Windows admin prompts and the lock screen from your phone (opt-in).** On Windows, a new
+  off-by-default switch in **Settings › Control** (**Let my phone use admin prompts and the lock
+  screen**) lets a paired phone view and answer User Account Control prompts, Ctrl+Alt+Del and the
+  lock screen. Turning it on asks for Windows' own administrator prompt and requires NectarLink to
+  be installed in a protected folder such as Program Files; Windows' UAC settings are never
+  changed. When an admin prompt or the lock screen appears, a short-lived system helper opens an
+  end-to-end authenticated channel straight to the paired phone so no regular Windows app can spoof
+  or replay clicks, shows a banner on the phone, waits for you to tap **Allow control** before
+  accepting clicks or typing, and exits as soon as the prompt closes or you sign in. Older apps and
+  phones without the switch on keep showing the existing secure-desktop notice.
 - **Drop things onto the phone app to send them, and Send to PC from selected text.** In split
   screen or a floating window, drag text, a link, a picture or files from another app onto
   NectarLink's Home or a device's chat, and they go the way a share does: files start right away

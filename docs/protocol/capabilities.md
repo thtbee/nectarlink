@@ -104,6 +104,7 @@ capability is missing.
 | `perm.ask` | Shows its user where to allow what a paired PC asks for (`perm.ask`, [v0 §7.5](v0.md#75-asking-for-permission-permask)) | app update (0.1.7) |
 | `os.harmony` | Runs on Huawei's HarmonyOS: the Android-based versions (4 and older), or the Android app layer of HarmonyOS 5 and later. Says what the phone is, unlocks nothing | always offered there (0.1.7) |
 | `input.assist_blocked` | The phone's system won't run NectarLink's accessibility service, so Assist can't give `mirror.input`. A PC shows the phone's screen view-only and says why, and doesn't ask the phone to turn on control (#541) | offered on HarmonyOS 5 and later (0.1.7) |
+| `input.secure_desktop` | Can view and control Windows' secure desktop (UAC admin prompts and lock screen) over the end-to-end authenticated `sd.*` channel ([remote input §5](remote.md#5-windows-secure-desktop-control-sd)) | app update |
 
 ## Desktop
 
@@ -127,6 +128,7 @@ capability is missing.
 | `input.inject` | Accepts pointer, keyboard and presentation input ([remote input](remote.md)). A phone or tablet offers it with Elevated, for another phone's touchpad and keyboard (pointer, buttons, wheel, keys and text, no presentation or controller) | app update |
 | `input.gamepad` | Plugs in a game controller for a phone's Gamepad ([remote input](remote.md) §3.1) | app update |
 | `input.gestures` | Does touchpad gestures from the phone: pinch, three and four fingers ([remote input](remote.md) §3.2) | app update |
+| `input.secure_desktop` | Can bridge a short-lived Windows SYSTEM helper on `winsta0\Winlogon` for an allowed paired phone ([remote input §5](remote.md#5-windows-secure-desktop-control-sd)) | Windows protected-folder install with at least one phone enabled under **Let my phone use admin prompts and the lock screen** |
 | `recorder` | Saves and converts voice recordings from a phone ([recorder](recorder.md)) | app update |
 | `deck.actions` | Shares its Deck layout and live tile state and runs Deck actions ([deck](deck.md)) | app update |
 | `pc.audio` | Reports active audio output devices in `deck.state` and accepts `pc.audio.set` volume/mute changes ([deck](deck.md)) | app update |

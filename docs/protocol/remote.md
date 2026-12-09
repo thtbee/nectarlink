@@ -13,6 +13,7 @@ controller for a paired PC.
 | `input.inject` | desktop | Accepts pointer, keyboard, and presentation input from a paired phone |
 | `input.gamepad` | desktop | Also plugs in a game controller for a phone's `pad` input (§3.1); offered with `input.inject` |
 | `input.gestures` | desktop | Also does touchpad `gesture` input (§3.2); offered with `input.inject` on Windows and Linux |
+| `input.secure_desktop` | phone, desktop | Supports end-to-end authenticated viewing and control of Windows' secure desktop (`sd.*`, §5); offered by phones/tablets and by Windows PCs that have at least one allowed phone configured in a protected install folder |
 
 Input is governed by the `remote_input` per-device toggle on the PC, which is
 **off by default**. While `remote_input` is off for a phone:
@@ -185,3 +186,98 @@ the link drops, or when `remote_input` is turned off.
 - Per-peer token buckets bound incoming rates (240 datagrams/s with burst 60;
   60 control requests/s with burst 30).
 - Implementations **MUST NOT** log typed `text` (v0 §11).
+
+## 5. Windows secure desktop control (`sd.*`)
+
+Only used when both peers offer `input.secure_desktop` and the PC user has
+explicitly opted that phone in via an administrator prompt (default off). When
+either peer does not offer `input.secure_desktop`, or the setting is off for
+that phone, the PC does not start a secure-desktop session and keeps sending the
+existing `mirror.notice` (`pc_secure_screen` / `pc_locked`, see
+[mirroring §2](mirror.md)).
+
+### 5.1 Wire messages (control stream, one-way)
+
+All `sd.*` envelopes travel on the paired QUIC control stream as one-way
+messages (`id = null`):
+
+```
+t = "sd.key"    (PC → phone)   { host_key: bytes(32), bind_sig: bytes(64) }
+t = "sd.hello"  (PC → phone)   { session_id: bytes(16), kind: "prompt" | "lock",
+                                 width: uint32, height: uint32,
+                                 host_key: bytes(32), nonce_h: bytes(32),
+                                 eph_pk_h: bytes(32), sig_h: bytes(64) }
+t = "sd.join"   (phone → PC)   { session_id: bytes(16), phone_key: bytes(32),
+                                 nonce_p: bytes(32), eph_pk_p: bytes(32),
+                                 want_video: bool, max_size: uint32,
+                                 sig_p: bytes(64) }
+t = "sd.packet" (both ways)    { session_id: bytes(16), seq: uint64,
+                                 ciphertext: bytes }
+t = "sd.end"    (both ways)    { session_id: bytes(16), reason?: text }
+```
+
+- **`sd.key`**: announces the PC's SYSTEM Ed25519 public key `host_key` along
+  with `bind_sig = Ed25519_Sign(sk_sys, "nectarlink-sd-v1-bind\0" || 0x01 ||
+  host_key || phone_key)`. The phone verifies `bind_sig` under `host_key`
+  before pinning it. If a different `host_key` is already pinned for that PC,
+  the phone never overwrites it silently; it asks the user to confirm the new
+  key fingerprint.
+- **`sd.hello`** / **`sd.join`**: end-to-end mutually authenticated ephemeral
+  X25519 handshake straight between the SYSTEM Winlogon helper and the phone.
+  The PC's user-mode process only relays these bytes and cannot forge either
+  signature or derive the shared keys:
+  - `host_transcript = "nectarlink-sd-v1-host\0" || 0x01 || session_id ||
+    kind_tag || be32(width) || be32(height) || host_key || nonce_h || eph_pk_h`
+    (`kind_tag = 1` for `prompt`, `2` for `lock`). `sig_h` signs
+    `host_transcript` with `sk_sys`.
+  - `transcript_hash = SHA-256("nectarlink-sd-v1-full\0" || 0x01 ||
+    host_transcript || phone_key || nonce_p || eph_pk_p || u8(want_video) ||
+    be32(max_size))`. `sig_p` signs `"nectarlink-sd-v1-full\0" ||
+    transcript_hash` with the phone's paired Ed25519 identity key.
+  - Both sides compute `dh = X25519(eph_self, eph_peer)` (rejecting all-zero
+    output) and derive two 32-byte AES-256-GCM keys via `HKDF-SHA256(salt =
+    transcript_hash, ikm = dh)` with info `"nectarlink-sd-v1-h2p"` and
+    `"nectarlink-sd-v1-p2h"`.
+- **`sd.packet`**: AES-256-GCM ciphertext (16 to 300 KiB) using a 12-byte
+  nonce `dir_byte || 0x000000 || be64(seq)` (`dir_byte = 0x01` for
+  host-to-phone, `0x02` for phone-to-host) and AAD `"nectarlink-sd-v1-rec\0" ||
+  dir_byte || session_id || be64(seq)`. Sequence numbers start at `1` and must
+  strictly increase on every verified packet; decryption failures never advance
+  the replay watermark.
+
+### 5.2 Encrypted inner payloads (CBOR)
+
+Host to phone (`SdHostPayload`):
+
+```
+| { type: "frame", width: uint32, height: uint32, jpeg: bytes }  ; primary monitor JPEG (≤ 256 KiB, max side 1600 px)
+| { type: "closed", reason?: text }
+```
+
+Phone to host (`SdPhonePayload`):
+
+```
+| { type: "grant" }                                      ; user explicitly tapped Allow control on the phone
+| { type: "input", input: SdInput }                      ; rejected until a verified Grant arrives
+| { type: "video", want_video: bool, max_size: uint32 }  ; max_size in 320..=1600 when want_video is true
+| { type: "ping" }
+| { type: "close" }
+
+SdInput =
+  | { type: "move_rel", dx: float32, dy: float32 }       ; finite, [-4000, 4000]
+  | { type: "move_abs", x: float32, y: float32 }         ; normalized [0.0, 1.0] across the primary screen
+  | { type: "button",   button: Button, action: ButtonAction }
+  | { type: "scroll",   dx: float32, dy: float32 }       ; finite, [-200, 200]
+  | { type: "text",     text: text }                     ; 1..=256 UTF-8 bytes, printable only, never logged
+  | { type: "key",      key: text, mods?: [KeyMod] }     ; no "win", no Win mod, no Ctrl+Alt+Delete
+```
+
+### 5.3 Safety invariants
+
+- The SYSTEM helper rejects `input` until it receives a decrypted, authenticated
+  `grant` for the current `session_id` (and never replays a pre-grant packet).
+- The SYSTEM helper re-checks that `OpenInputDesktop` is `Winlogon` before every
+  frame capture and every `SendInput` call, releases held mouse buttons on exit,
+  and exits automatically when `Winlogon` closes, the peer sends `close` or
+  disconnects, after 15 s without handshake completion, after 120 s idle, or
+  after 300 s total.
