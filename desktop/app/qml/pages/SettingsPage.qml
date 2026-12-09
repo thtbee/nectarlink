@@ -2341,6 +2341,62 @@ Item {
                     }
                 }
 
+                Column {
+                    width: parent.width
+                    readonly property var policy: JSON.parse(AppController.clipboardHistoryPolicy || "{}")
+                    id: clipboardHistoryControls
+
+                    Txt { text: qsTr("Clipboard history"); role: "title" }
+
+                    ListRow {
+                        width: parent.width
+                        iconPath: StrokeIcons.eyeOff
+                        title: qsTr("Incognito mode")
+                        description: qsTr("Pause saving new clips to history.")
+                        Toggle {
+                            label: qsTr("Incognito mode")
+                            enabled: Boolean(AppController.clipboardHistoryPolicy)
+                            checked: Boolean(clipboardHistoryControls.policy.incognito)
+                            onToggled: (on) => AppController.applyClipboardHistoryPolicy(on,
+                                clipboardHistoryControls.policy.items, clipboardHistoryControls.policy.seconds)
+                        }
+                    }
+                    Divider { width: parent.width }
+                    ListRow {
+                        width: parent.width
+                        iconPath: StrokeIcons.clipboard
+                        title: qsTr("Maximum saved clips")
+                        description: qsTr("Oldest clips are removed first. Pinned clips are kept.")
+                        Segmented {
+                            enabled: Boolean(AppController.clipboardHistoryPolicy)
+                            options: [25, 50, 100, 250, 500].map(count => ({ value: String(count), label: String(count) }))
+                            value: String(clipboardHistoryControls.policy.items)
+                            onPicked: (count) => AppController.applyClipboardHistoryPolicy(
+                                clipboardHistoryControls.policy.incognito, Number(count), clipboardHistoryControls.policy.seconds)
+                        }
+                    }
+                    Divider { width: parent.width }
+                    ListRow {
+                        width: parent.width
+                        iconPath: StrokeIcons.clipboard
+                        title: qsTr("Keep clipboard history for")
+                        description: qsTr("Age limit for unpinned clips.")
+                        Segmented {
+                            enabled: Boolean(AppController.clipboardHistoryPolicy)
+                            options: [
+                                { value: "3600", label: qsTr("1 hour") },
+                                { value: "86400", label: qsTr("1 day") },
+                                { value: "604800", label: qsTr("1 week") },
+                                { value: "2592000", label: qsTr("30 days") },
+                                { value: "0", label: qsTr("Forever") }
+                            ]
+                            value: String(clipboardHistoryControls.policy.seconds)
+                            onPicked: (seconds) => AppController.applyClipboardHistoryPolicy(
+                                clipboardHistoryControls.policy.incognito, clipboardHistoryControls.policy.items, Number(seconds))
+                        }
+                    }
+                }
+
                 // One footer with both, like every other section (#1182).
                 RelatedLink {
                     text: qsTr("Clipboard history is in")

@@ -33,7 +33,7 @@ The `Shelf` is a lightweight edge panel on your PC with your clipboard history a
 1. Press **`Ctrl+Alt+S`** from any application (or flick a file toward the screen edge) to slide out the `Shelf`. It takes the keyboard, so you can type a search straight away (`Ctrl+F` goes back to the search box).
 2. The top row has the device the `Shelf` sends to and the search box. Under it, **All**, **Text**, **Links**, **Images** and **Files** show one kind of item at a time. Search looks at a clip's text and the device it came from.
 3. **Clips**: **Pinned** clips stay at the top, in the order you give them, and **Recent** clips follow, newest first. **Copy** puts a clip back on the clipboard. The clip's menu pins or unpins it, sends it, edits its text, moves a pinned clip up or down, or deletes it. An edit changes the clip on this PC only. In **All**, with nothing in the search box, drag a pinned clip by its handle to reorder; the order stays after a restart.
-4. **Clear recent** under the list removes the unpinned clips from this PC, after asking. Pinned clips and received files stay.
+- **Clear history** offers four time ranges that preserve pins, plus **Clear all history**, which asks before deleting every saved clip.
 5. **Files** shows the **Latest photo** and **Latest screenshot** from your phone and your **Recent received files**.
 6. **Drag out to any app**: Drag any item out of the `Shelf` directly into an email, document, browser upload box, chat window, or File Explorer folder.
 7. **Drop or Flick in to send**: Drag any file, folder, image, or text selection from your PC into the `Shelf` (or flick a file toward the `Shelf` screen edge) to send it straight to your phone, with a 3-second **Undo** option.

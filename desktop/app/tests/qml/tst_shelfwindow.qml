@@ -77,6 +77,7 @@ Item {
 
         function init() {
             AppController.shelfCalls = []
+            AppController.applyClipboardHistoryPolicy(false, 50, 604800)
             AppController.shelfItems = root.shelfJson("d1")
             AppController.clipboardHistory = JSON.stringify([
                 root.clip("p1", "first pin", { pinned: true }),
@@ -185,20 +186,34 @@ Item {
             compare(root.calls("closeShelf").length, 1)
         }
 
-        function test_clear_recent_asks_first() {
-            const button = root.buttons(shelf.contentItem, "Clear recent")
-            compare(button.length, 1)
-            button[0].clicked()
-            compare(root.calls("clearRecent").length, 0)
-            const confirm = root.buttons(shelf.contentItem, "Clear recent").filter(item => item !== button[0])
+        function test_clear_history_only_confirms_full_clear() {
+            const button = root.buttons(shelf.contentItem, "Clear history")[0]
+            verify(button)
+            button.clicked()
+            const menu = findChild(shelf, "shelfClearMenu")
+            verify(menu.opened)
+            menu.chosen("15")
+            compare(root.calls("clearRange")[0].args, [15])
+            menu.close()
+            button.clicked()
+            menu.chosen("all")
+            menu.close()
+            compare(root.calls("clearAll").length, 0)
+            const confirm = root.buttons(shelf.contentItem, "Clear all history")
             compare(confirm.length, 1)
             confirm[0].clicked()
-            compare(root.calls("clearRecent").length, 1)
+            compare(root.calls("clearAll").length, 1)
         }
 
-        function test_clear_recent_hidden_with_only_pins() {
-            AppController.clipboardHistory = JSON.stringify([root.clip("p1", "first pin", { pinned: true })])
-            compare(root.buttons(shelf.contentItem, "Clear recent").length, 0)
+        function test_incognito_toggle_indicates_when_recording_paused() {
+            const button = findChild(shelf, "shelfIncognito")
+            const notice = findChild(shelf, "shelfIncognitoNotice")
+            verify(!notice.visible)
+            button.clicked()
+            verify(notice.visible)
+            verify(JSON.parse(AppController.clipboardHistoryPolicy).incognito)
+            button.clicked()
+            verify(!notice.visible)
         }
 
         function test_click_outside_closes_unless_pinned_open() {

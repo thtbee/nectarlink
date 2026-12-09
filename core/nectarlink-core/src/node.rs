@@ -557,6 +557,17 @@ impl Shared {
         }
     }
 
+    fn notify_clipboard_pruned(&self, removed: Vec<String>) {
+        if removed.is_empty() {
+            return;
+        }
+        for id in removed {
+            let _ = self.store.delete_timeline_by_ref(&id);
+        }
+        self.emit(NodeEvent::ClipboardHistoryChanged);
+        self.emit(NodeEvent::TimelineChanged);
+    }
+
     pub(crate) fn finish_timeline_session(&self, row_id: i64, duration_secs: u64) {
         if self.store.update_timeline_duration(row_id, duration_secs.max(1)).unwrap_or(false) {
             self.emit(NodeEvent::TimelineChanged);
@@ -2687,8 +2698,13 @@ impl Node {
         }
         let _ = store.reset_interrupted_sending();
         let _ = store.expire_stale_queue_items(crate::now_unix_ms());
-        let clipboard_history =
-            crate::clipboard_history::ClipboardHistoryStore::open(&config.data_dir, protector.clone());
+        let (clipboard_history, pruned) = crate::clipboard_history::ClipboardHistoryStore::open_with_pruned(
+            &config.data_dir,
+            protector.clone(),
+        );
+        for id in pruned {
+            let _ = store.delete_timeline_by_ref(&id);
+        }
         let localsend =
             crate::localsend::LocalSendState::open(&config.data_dir, protector, config.localsend_port)?;
 
@@ -2880,6 +2896,23 @@ impl Node {
             shared.start_supervisor(peer.id);
         }
         run_queue_coordinator(Arc::downgrade(&shared), shared.cancel.child_token());
+        let history_owner = Arc::downgrade(&shared);
+        let history_cancel = shared.cancel.child_token();
+        tokio::spawn(async move {
+            loop {
+                tokio::select! {
+                    _ = history_cancel.cancelled() => break,
+                    _ = tokio::time::sleep(Duration::from_secs(60)) => {}
+                }
+                let Some(shared) = history_owner.upgrade() else { break };
+                let _ = tokio::task::spawn_blocking(move || {
+                    if let Ok(removed) = shared.clipboard_history.prune() {
+                        shared.notify_clipboard_pruned(removed);
+                    }
+                })
+                .await;
+            }
+        });
         watch_relay_scope(&shared);
         crate::proximity::start(&shared);
         tracing::info!(device = %id.short(), lan = config.lan_discovery, away = config.away_mode, "node started");
@@ -4014,6 +4047,20 @@ impl Node {
         html: Option<String>,
         rtf: Option<String>,
     ) -> Result<()> {
+        self.send_clipboard_rich_with_history(peer, text, html, rtf, false).await
+    }
+
+    /// Sends text, skipping history for copies made during incognito even if
+    /// the upload finishes after incognito ends.
+    pub async fn send_clipboard_rich_with_history(
+        &self,
+        peer: DeviceId,
+        text: String,
+        html: Option<String>,
+        rtf: Option<String>,
+        skip_history: bool,
+    ) -> Result<()> {
+        let skip_history = skip_history || self.clipboard_history_policy().0;
         if text.is_empty() {
             return Ok(());
         }
@@ -4046,8 +4093,9 @@ impl Node {
             match self.request(peer, env).await.and_then(|r| r.expect(types::OK).map_err(Into::into)) {
                 Ok(()) => {
                     let peer_name = self.shared.peer_name(&peer);
-                    if let Some((clip_id, evicted)) =
-                        self.shared.clipboard_history.record_text_with_id(&text, &peer_name, false)
+                    if !skip_history
+                        && let Some((clip_id, evicted)) =
+                            self.shared.clipboard_history.record_text_with_id(&text, &peer_name, false)
                     {
                         self.shared.record_timeline_clip(peer, &peer_name, false, "text", clip_id, evicted);
                         self.shared.emit(NodeEvent::ClipboardHistoryChanged);
@@ -4059,7 +4107,7 @@ impl Node {
             }
         }
         let id = transfer::new_id();
-        let payload = crate::QueuePayload::Clipboard { text, html, rtf };
+        let payload = crate::QueuePayload::Clipboard { text, html, rtf, skip_history };
         self.shared.store.enqueue_send_item(&id, &peer, &payload, None, crate::now_unix_ms())?;
         self.shared.emit(NodeEvent::QueueChanged);
         self.shared.queue_notify.notify_waiters();
@@ -4094,7 +4142,18 @@ impl Node {
     /// turned the clipboard off for it, and [`Error::TooLarge`] beyond
     /// [`crate::CLIP_MAX_IMAGE_BYTES`].
     pub async fn send_clipboard_image(&self, peer: DeviceId, mime: String, bytes: Vec<u8>) -> Result<()> {
-        self.send_clipboard_image_inner(peer, mime, bytes, true).await
+        self.send_clipboard_image_with_history(peer, mime, bytes, false).await
+    }
+
+    /// Sends an image, optionally skipping history even if it is queued.
+    pub async fn send_clipboard_image_with_history(
+        &self,
+        peer: DeviceId,
+        mime: String,
+        bytes: Vec<u8>,
+        skip_history: bool,
+    ) -> Result<()> {
+        self.send_clipboard_image_inner(peer, mime, bytes, true, skip_history).await
     }
 
     /// Sends an automatic clipboard image only over a live session.
@@ -4104,7 +4163,7 @@ impl Node {
         mime: String,
         bytes: Vec<u8>,
     ) -> Result<()> {
-        self.send_clipboard_image_inner(peer, mime, bytes, false).await
+        self.send_clipboard_image_inner(peer, mime, bytes, false, false).await
     }
 
     async fn send_clipboard_image_inner(
@@ -4113,7 +4172,9 @@ impl Node {
         mime: String,
         bytes: Vec<u8>,
         queue_if_offline: bool,
+        skip_history: bool,
     ) -> Result<()> {
+        let skip_history = skip_history || self.clipboard_history_policy().0;
         let Some(peer_rec) = self.shared.store.get_peer(&peer)? else {
             return Err(Error::NotPaired);
         };
@@ -4132,19 +4193,27 @@ impl Node {
         }
         if !queue_if_offline {
             let session = self.connected(&peer)?;
-            return crate::clipboard::send_image(&self.shared, &session, mime, bytes).await;
+            return crate::clipboard::send_image(&self.shared, &session, mime, bytes, skip_history).await;
         }
         let has_queue = self.shared.store.has_active_messages_for_peer(&peer).unwrap_or(false);
         // Over Bluetooth it waits in the queue for a network path (#1220).
         if !has_queue && let Some(session) = self.shared.session(&peer).filter(|s| !s.on_bluetooth()) {
-            match crate::clipboard::send_image(&self.shared, &session, mime.clone(), bytes.clone()).await {
+            match crate::clipboard::send_image(
+                &self.shared,
+                &session,
+                mime.clone(),
+                bytes.clone(),
+                skip_history,
+            )
+            .await
+            {
                 Ok(()) => return Ok(()),
                 Err(e) if !crate::actions::is_transient_send_error(&e) => return Err(e),
                 Err(_) => {}
             }
         }
         let id = transfer::new_id();
-        let payload = crate::QueuePayload::ClipboardImage { mime, width: 0, height: 0 };
+        let payload = crate::QueuePayload::ClipboardImage { mime, width: 0, height: 0, skip_history };
         self.shared.store.enqueue_send_item(&id, &peer, &payload, Some(&bytes), crate::now_unix_ms())?;
         self.shared.emit(NodeEvent::QueueChanged);
         self.shared.queue_notify.notify_waiters();
@@ -4175,11 +4244,15 @@ impl Node {
 
     /// Pins or unpins an entry in the clipboard history.
     pub fn pin_clipboard_history(&self, id: &str, pinned: bool) -> bool {
-        let changed = self.shared.clipboard_history.set_pinned(id, pinned);
-        if changed {
+        let Ok(removed) = self.shared.clipboard_history.update_pin(id, pinned) else {
+            return false;
+        };
+        if removed.is_empty() {
             self.shared.emit(NodeEvent::ClipboardHistoryChanged);
+        } else {
+            self.shared.notify_clipboard_pruned(removed);
         }
-        changed
+        true
     }
 
     /// Moves a pinned clip before another pinned clip, or to the end.
@@ -4201,14 +4274,30 @@ impl Node {
 
     /// Clears unpinned clips and their Timeline rows. Pinned clips stay.
     pub fn clear_recent_clipboard_history(&self) -> Result<()> {
-        let removed = self.shared.clipboard_history.clear_recent()?;
-        if !removed.is_empty() {
-            for id in removed {
-                let _ = self.shared.store.delete_timeline_by_ref(&id);
-            }
-            self.shared.emit(NodeEvent::ClipboardHistoryChanged);
-            self.shared.emit(NodeEvent::TimelineChanged);
-        }
+        self.clear_clipboard_history_since(None)
+    }
+
+    /// Clears clips copied at or after the given Unix timestamp, preserving pins.
+    pub fn clear_clipboard_history_since(&self, cutoff: Option<i64>) -> Result<()> {
+        let removed = self.shared.clipboard_history.clear_recent(cutoff)?;
+        self.shared.notify_clipboard_pruned(removed);
+        Ok(())
+    }
+
+    /// Returns incognito mode, maximum items and retention in seconds (0 means forever).
+    pub fn clipboard_history_policy(&self) -> (bool, usize, i64) {
+        self.shared.clipboard_history.policy()
+    }
+
+    /// Saves clipboard history controls and immediately applies the new limits.
+    pub fn set_clipboard_history_policy(
+        &self,
+        incognito: bool,
+        max_items: usize,
+        retention_secs: i64,
+    ) -> Result<()> {
+        let removed = self.shared.clipboard_history.set_policy(incognito, max_items, retention_secs)?;
+        self.shared.notify_clipboard_pruned(removed);
         Ok(())
     }
 
@@ -7182,7 +7271,7 @@ async fn deliver_queued_rpc(
     shared.emit(NodeEvent::QueueChanged);
 
     let outcome: Result<()> = match payload {
-        crate::QueuePayload::Clipboard { text, html, rtf } => {
+        crate::QueuePayload::Clipboard { text, html, rtf, skip_history } => {
             if !shared.toggle_on(&peer, crate::clipboard::TOGGLE) {
                 Err(Error::Denied)
             } else {
@@ -7195,7 +7284,7 @@ async fn deliver_queued_rpc(
                             Ok(()) => {
                                 let peer_name = shared.peer_name(&peer);
                                 // Cleared while it was on its way: don't bring it back.
-                                let recorded = if shared.store.has_queue_item(&item.id) {
+                                let recorded = if !*skip_history && shared.store.has_queue_item(&item.id) {
                                     shared.clipboard_history.record_text_with_id(text, &peer_name, false)
                                 } else {
                                     None
@@ -7216,9 +7305,9 @@ async fn deliver_queued_rpc(
                 }
             }
         }
-        crate::QueuePayload::ClipboardImage { mime, .. } => match blob {
+        crate::QueuePayload::ClipboardImage { mime, skip_history, .. } => match blob {
             Some(bytes) if !bytes.is_empty() => {
-                crate::clipboard::send_image(shared, session, mime.clone(), bytes).await
+                crate::clipboard::send_image(shared, session, mime.clone(), bytes, *skip_history).await
             }
             _ => Err(Error::Internal("Queued clipboard image payload is missing".into())),
         },

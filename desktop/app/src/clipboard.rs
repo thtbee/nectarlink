@@ -238,9 +238,16 @@ pub fn edit_history_text(id: &str, text: &str) {
     }
 }
 
-pub fn clear_recent_history() {
+pub fn clear_history_range(minutes: i32) {
     let Some(node) = core_host::node() else { return };
-    if let Err(error) = node.clear_recent_clipboard_history() {
+    if minutes <= 0 {
+        return;
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_secs() as i64);
+    let cutoff = now.saturating_sub(i64::from(minutes) * 60);
+    if let Err(error) = node.clear_clipboard_history_since(Some(cutoff)) {
         show_message(describe(&error));
     }
 }
@@ -253,7 +260,9 @@ pub fn delete_history_item(id: &str) {
 
 pub fn clear_history() {
     if let Some(node) = core_host::node() {
-        let _ = node.clear_clipboard_history();
+        if let Err(error) = node.clear_clipboard_history() {
+            show_message(describe(&error));
+        }
     }
 }
 
@@ -311,11 +320,12 @@ fn on_copy(clip: Clip) {
         });
         return;
     }
+    let skip_history = node.clipboard_history_policy().0;
     core_host::spawn(async move {
         let Some(content) = Content::from_clip(clip).await else { return };
         for device in devices {
             // Automatic: nothing to tell the user if a phone can't take it.
-            if let Err(e) = content.send(&node, device).await {
+            if let Err(e) = content.send(&node, device, skip_history).await {
                 tracing::debug!(device = %device.short(), error = %e, "clipboard not sent");
             }
         }
@@ -345,13 +355,23 @@ impl Content {
         }
     }
 
-    async fn send(&self, node: &Node, device: DeviceId) -> Result<(), Error> {
+    async fn send(&self, node: &Node, device: DeviceId, skip_history: bool) -> Result<(), Error> {
         match self {
             Content::Text { text, html, rtf } => {
-                node.send_clipboard_rich(device, text.clone(), html.clone(), rtf.clone()).await
+                node.send_clipboard_rich_with_history(
+                    device,
+                    text.clone(),
+                    html.clone(),
+                    rtf.clone(),
+                    skip_history,
+                )
+                .await
             }
             Content::Png(png) if png.len() as u64 > CLIP_MAX_IMAGE_BYTES => Err(Error::TooLarge),
-            Content::Png(png) => node.send_clipboard_image(device, "image/png".into(), png.clone()).await,
+            Content::Png(png) => {
+                node.send_clipboard_image_with_history(device, "image/png".into(), png.clone(), skip_history)
+                    .await
+            }
         }
     }
 }
@@ -398,11 +418,12 @@ pub fn send_now(device: DeviceId) {
         }
         Clip::Text { .. } | Clip::Image(_) => {}
     }
+    let skip_history = node.clipboard_history_policy().0;
     core_host::spawn(async move {
         let Some(content) = Content::from_clip(clip).await else {
             return show_message(tr!("Clipboard", "That image can't be read."));
         };
-        match content.send(&node, device).await {
+        match content.send(&node, device, skip_history).await {
             Ok(()) => {
                 if !crate::bridge::app::show_offline_queued_toast(device, None) {
                     show_message(tr!("Clipboard", "Sent to %1.", name));
