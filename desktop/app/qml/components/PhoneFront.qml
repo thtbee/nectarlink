@@ -353,7 +353,14 @@ Item {
             readonly property bool fades: root.animate && !Theme.reduceMotion
 
             visible: coverage > 0
-            layer.enabled: visible && width > 0 && height > 0
+            // The pictures aren't cached, so a change of display scale
+            // reloads them and they're Loading for a moment: the layer and
+            // the mask's stay on through that (see LayerGate).
+            LayerGate {
+                id: wallpaperGate
+                wanted: wallpaperLayer.visible && wallpaperLayer.width > 0 && wallpaperLayer.height > 0
+            }
+            layer.enabled: wallpaperGate.on
             layer.smooth: true
             layer.effect: MultiEffect {
                 maskEnabled: true
@@ -442,7 +449,7 @@ Item {
             width: wallpaperLayer.width
             height: wallpaperLayer.height
             visible: false
-            layer.enabled: wallpaperLayer.visible
+            layer.enabled: wallpaperGate.on
             layer.smooth: true
             preferredRendererType: Shape.CurveRenderer
             ShapePath {

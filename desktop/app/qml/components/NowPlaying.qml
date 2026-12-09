@@ -179,12 +179,19 @@ Card {
         opacity: Theme.dark ? 0.38 : 0.26
         Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 320 } }
 
+        // The layers follow the artwork's status, which goes back to Loading
+        // when the artwork reloads (see LayerGate).
+        LayerGate {
+            id: cardArtGate
+            wanted: card.activelyRendered && cardArtBackdrop.visible
+        }
+
         Rectangle {
             id: cardArtMask
             anchors.fill: parent
             radius: card.radius
             visible: false
-            layer.enabled: card.activelyRendered && cardArtBackdrop.visible
+            layer.enabled: cardArtGate.on
             layer.textureSize: Qt.size(192, 96)
             layer.smooth: true
         }
@@ -197,7 +204,7 @@ Card {
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             visible: false
-            layer.enabled: card.activelyRendered && cardArtBackdrop.visible
+            layer.enabled: cardArtGate.on
             layer.textureSize: Qt.size(96, 96)
             layer.smooth: true
         }

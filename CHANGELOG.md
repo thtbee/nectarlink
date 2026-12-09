@@ -760,6 +760,11 @@ change things that need a step from you, and its notes say so.
   install (pulseaudio-utils or pipewire-bin), as it does when nothing can play the phone's sound,
   and the Connection Doctor checks for them. Thanks to whoever sent the report
   ([#1263](https://github.com/thtbee/nectarlink/issues/1263)).
+- **The PC app no longer crashes when its window moves to a screen with another scale.** With
+  the phone's wallpaper or a custom picture on Home's phone, moving the window to a monitor with
+  different display scaling, or changing the scaling, could close the app. The picture reloads at
+  the new scale, and the app took away its rounded corners in the middle of that reload. Thanks to
+  whoever sent the report ([#1260](https://github.com/thtbee/nectarlink/issues/1260)).
 - **A PC on the phone's hotspot finds the phone again on Android 15 and newer.** Android now lists
   the phone's own hotspot among its networks, which hid it from NectarLink's search, so the phone
   announced itself on mobile data and a laptop on its hotspot never saw it. Thanks to

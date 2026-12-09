@@ -85,3 +85,20 @@ if ($LASTEXITCODE -ne 0) {
     if (Test-Path $results) { Get-Content $results }
     throw "QML tests failed"
 }
+
+# A window moved to a monitor with another scale (#1260): the tests in scale/
+# run again with two screens, the second at twice the scale. The platform's
+# options are split at ':', so the screens file is named from its own folder.
+$scale = Join-Path $tests 'scale'
+$scaleResults = Join-Path $imports 'scale-results.txt'
+Push-Location $scale
+try {
+    & $runner -platform offscreen:configfile=screens.json -import $imports -input $scale -o "-,txt" -o "$scaleResults,txt"
+    $scaleExit = $LASTEXITCODE
+} finally {
+    Pop-Location
+}
+if ($scaleExit -ne 0) {
+    if (Test-Path $scaleResults) { Get-Content $scaleResults }
+    throw "QML tests with two screens failed"
+}

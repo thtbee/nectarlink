@@ -16,6 +16,12 @@ Item {
 
     readonly property bool layerActive: root.visible && root.width > 0 && root.height > 0 && root.radius > 0
         && (image.status === Image.Ready || image.opacity > 0)
+    // The layers follow the image's status, which goes back to Loading when a
+    // change of display scale reloads it (see LayerGate).
+    LayerGate {
+        id: layerGate
+        wanted: root.layerActive
+    }
 
     Image {
         id: image
@@ -28,7 +34,7 @@ Item {
         // The mask runs as the image's own layer effect, so it redraws whenever the image
         // does: a new track's artwork, a switch between sources, or the card being shown
         // again. A separate MultiEffect sampling a hidden layer kept a stale, blank texture.
-        layer.enabled: root.layerActive
+        layer.enabled: layerGate.on
         layer.smooth: true
         layer.effect: MultiEffect {
             maskEnabled: true
@@ -42,7 +48,7 @@ Item {
         anchors.fill: parent
         radius: root.radius
         visible: false
-        layer.enabled: root.layerActive
+        layer.enabled: layerGate.on
         layer.smooth: true
     }
 }
