@@ -933,7 +933,7 @@
     <string name="permissions_setup_title">Permissões e configuração (faltam %1$d)</string>
     <string name="permissions_setup_subtitle">Notificações, chamadas, mensagens, fotos e acesso em segundo plano</string>
     <string name="permissions_setup_hide">Ocultar o cartão de configuração</string>
-    <string name="permissions_setup_hidden_snackbar">Cartão de configuração oculto. Configurações › Permissões continua mostrando tudo.</string>
+    <string name="permissions_setup_hidden_snackbar">Cartão de configuração oculto. Você ainda pode dar cada permissão em Configurações.</string>
     <string name="clipboard_preview_hidden">••••••••••••</string>
     <string name="clipboard_preview_reveal">Mostrar</string>
     <string name="clipboard_preview_hide">Ocultar</string>
@@ -1063,7 +1063,7 @@
     <string name="walkthrough_power_elevated_step3">3. Ative a Depuração por Wi-Fi, toque em Parear o dispositivo com um código de pareamento e digite o código de 6 dígitos na notificação.</string>
 
     <string name="walkthrough_done_title">Configuração concluída</string>
-    <string name="walkthrough_done_subtitle">O NectarLink está pronto. Abra este passo a passo de novo quando quiser em Configurações › Sobre.</string>
+    <string name="walkthrough_done_subtitle">O NectarLink está pronto. Abra este passo a passo de novo quando quiser em Configurações › Ajuda e sobre.</string>
     <string name="walkthrough_done_summary_heading">Sua configuração</string>
     <string name="walkthrough_done_paired_label">PC pareado</string>
     <string name="walkthrough_done_no_pc">Nenhum ainda · pareie quando quiser no Início</string>
@@ -1135,12 +1135,12 @@
     <!-- 1. Notifications -->
     <string name="guide_notif_title">Notificações</string>
     <string name="guide_notif_summary">Veja as notificações do celular no PC, dispense-as ou responda por lá.</string>
-    <string name="guide_notif_where">Configurações › Permissões › Notificações</string>
+    <string name="guide_notif_where">Configurações › Notificações</string>
     <string name="guide_notif_needs">Acesso a notificações e opção Notificações ativada para o PC</string>
     <string name="guide_notif_need_1">Acesso a notificações do Android ativado para o NectarLink.</string>
     <string name="guide_notif_need_2">No Android 13 ou mais recente, se o app foi instalado por fora de uma loja, ative Permitir configurações restritas em Informações do app.</string>
     <string name="guide_notif_need_3">PC pareado e conectado.</string>
-    <string name="guide_notif_phone_1">Abra Configurações › Permissões › Notificações e toque em Permitir.</string>
+    <string name="guide_notif_phone_1">Abra Configurações › Notificações e toque em Permitir.</string>
     <string name="guide_notif_phone_2">Ative o NectarLink no Acesso a notificações do Android.</string>
     <string name="guide_notif_pc_1">Veja as notificações do celular na Central de notificações do PC ou na janela do NectarLink.</string>
     <string name="guide_notif_pc_2">Digite uma resposta no cartão e clique em Enviar, ou dispense para limpar nos dois dispositivos.</string>
@@ -1152,11 +1152,11 @@
     <!-- 2. Calls -->
     <string name="guide_calls_title">Chamadas</string>
     <string name="guide_calls_summary">Veja as chamadas recebidas no PC, atenda ou recuse e ligue para qualquer número pelo computador.</string>
-    <string name="guide_calls_where">Configurações › Permissões › Chamadas, contatos e mensagens</string>
+    <string name="guide_calls_where">Configurações › Chamadas e mensagens</string>
     <string name="guide_calls_needs">Permissões de Telefone, Registro de chamadas e Contatos</string>
     <string name="guide_calls_need_1">Permissões de Telefone e Registro de chamadas concedidas no Android.</string>
     <string name="guide_calls_need_2">Permissão de Contatos concedida para mostrar nomes e fotos de quem está ligando.</string>
-    <string name="guide_calls_phone_1">Abra Configurações › Permissões › Chamadas, contatos e mensagens e toque em Permitir.</string>
+    <string name="guide_calls_phone_1">Abra Configurações › Chamadas e mensagens e toque em Permitir.</string>
     <string name="guide_calls_phone_2">Use a notificação da chamada em andamento para silenciar o microfone, ativar o viva-voz ou encerrar a ligação.</string>
     <string name="guide_calls_pc_1">Atenda, recuse ou responda com um SMS pelo aviso de chamada recebida no PC.</string>
     <string name="guide_calls_pc_2">Abra Chamadas no PC para ver o histórico ou ligar para um número.</string>
@@ -1183,21 +1183,21 @@
     <!-- 4. Messages -->
     <string name="guide_sms_title">Mensagens</string>
     <string name="guide_sms_summary">Leia conversas, veja anexos MMS e envie mensagens pelo PC.</string>
-    <string name="guide_sms_where">Configurações › Permissões › Chamadas, contatos e mensagens</string>
+    <string name="guide_sms_where">Configurações › Chamadas e mensagens</string>
     <string name="guide_sms_needs">Permissões de SMS e Contatos</string>
     <string name="guide_sms_need_1">Permissão de SMS concedida no Android.</string>
     <string name="guide_sms_need_2">Permissão de Contatos concedida para os nomes e fotos dos contatos.</string>
-    <string name="guide_sms_phone_1">Abra Configurações › Permissões › Chamadas, contatos e mensagens e permita Mensagens pelo PC e Contatos.</string>
+    <string name="guide_sms_phone_1">Abra Configurações › Chamadas e mensagens e permita Mensagens pelo PC e Contatos.</string>
     <string name="guide_sms_pc_1">Abra Mensagens no PC para ler conversas ou responder por SMS ou MMS.</string>
     <string name="guide_sms_opt_1">Permitir / Gerenciar: abre as configurações de SMS e Contatos do Android.</string>
-    <string name="guide_sms_opt_2">Cache de mensagens: apague os arquivos temporários de MMS em Configurações › Recursos e dados › Dados e armazenamento.</string>
+    <string name="guide_sms_opt_2">Cache de mensagens: apague os arquivos temporários de MMS em Configurações › Armazenamento e privacidade.</string>
     <string name="guide_sms_privacy">As mensagens são lidas da telefonia do Android quando necessário.</string>
     <string name="guide_sms_limits">O envio usa o chip e o plano da operadora do celular.</string>
 
     <!-- 5. Clipboard -->
     <string name="guide_clip_title">Área de transferência</string>
     <string name="guide_clip_summary">Compartilhe textos e imagens copiados entre o celular e o PC e veja os 50 itens copiados mais recentes no histórico da área de transferência.</string>
-    <string name="guide_clip_where">Início › Histórico da área de transferência (ou Configurações › Recursos e dados › Área de transferência)</string>
+    <string name="guide_clip_where">Início › Histórico da área de transferência (ou Configurações › Área de transferência)</string>
     <string name="guide_clip_needs">PC pareado; o Elevated é necessário para sincronizar automaticamente a área de transferência do celular com o PC em segundo plano</string>
     <string name="guide_clip_need_1">A sincronização da área de transferência do PC para o celular e o botão Enviar item copiado funcionam sem configuração adicional.</string>
     <string name="guide_clip_need_2">O Elevated adiciona a sincronização automática da área de transferência do celular para o PC.</string>
@@ -1269,12 +1269,12 @@
     <!-- 10. Storage in File Explorer -->
     <string name="guide_storage_title">Armazenamento no Explorador de Arquivos</string>
     <string name="guide_storage_summary">Explore o armazenamento compartilhado ou as pastas selecionadas deste celular no Explorador de Arquivos do Windows.</string>
-    <string name="guide_storage_where">Configurações › Permissões › Fotos e vídeos (e Configurações › Dispositivos)</string>
+    <string name="guide_storage_where">Configurações › Arquivos e fotos (e Configurações › Seus dispositivos)</string>
     <string name="guide_storage_needs">Acesso a todos os arquivos (ou às pastas selecionadas) e opção de compartilhamento do armazenamento ativada para cada PC</string>
-    <string name="guide_storage_need_1">Acesso a todos os arquivos ou pastas selecionadas em Configurações › Permissões › Fotos e vídeos.</string>
-    <string name="guide_storage_need_2">A opção Explorar o armazenamento deste celular pelo Explorador de Arquivos precisa estar ativada para o PC em Configurações › Dispositivos.</string>
-    <string name="guide_storage_phone_1">Permita o acesso a todos os arquivos ou selecione pastas em Configurações › Permissões › Fotos e vídeos.</string>
-    <string name="guide_storage_phone_2">Ative o compartilhamento do armazenamento para seu PC em Configurações › Dispositivos.</string>
+    <string name="guide_storage_need_1">Acesso a todos os arquivos ou pastas selecionadas em Configurações › Arquivos e fotos.</string>
+    <string name="guide_storage_need_2">A opção Explorar o armazenamento deste celular pelo Explorador de Arquivos precisa estar ativada para o PC em Configurações › Seus dispositivos.</string>
+    <string name="guide_storage_phone_1">Permita o acesso a todos os arquivos ou selecione pastas em Configurações › Arquivos e fotos.</string>
+    <string name="guide_storage_phone_2">Ative o compartilhamento do armazenamento para seu PC em Configurações › Seus dispositivos.</string>
     <string name="guide_storage_pc_1">Abra o armazenamento do celular pelo NectarLink ou pelo Explorador de Arquivos do Windows no PC.</string>
     <string name="guide_storage_opt_1">Acesso a todos os arquivos / Somente pastas selecionadas: compartilhe todo o armazenamento ou apenas as pastas selecionadas pelo seletor do Android.</string>
     <string name="guide_storage_privacy">O acesso ao armazenamento fica desativado para todos os PCs até que você o ative.</string>
@@ -1295,10 +1295,10 @@
     <!-- 12. Photos -->
     <string name="guide_photos_title">Fotos</string>
     <string name="guide_photos_summary">Explore no PC as fotos, capturas de tela e os vídeos do celular e salve os arquivos originais na resolução completa.</string>
-    <string name="guide_photos_where">Configurações › Permissões › Fotos e vídeos</string>
+    <string name="guide_photos_where">Configurações › Arquivos e fotos</string>
     <string name="guide_photos_needs">Permissão de fotos e vídeos</string>
     <string name="guide_photos_need_1">Permissão para acessar fotos e vídeos concedida no Android.</string>
-    <string name="guide_photos_phone_1">Abra Configurações › Permissões › Fotos e vídeos e toque em Permitir.</string>
+    <string name="guide_photos_phone_1">Abra Configurações › Arquivos e fotos e toque em Permitir.</string>
     <string name="guide_photos_pc_1">Abra Fotos no PC para ver miniaturas e copiar ou salvar os arquivos originais.</string>
     <string name="guide_photos_opt_1">Permitir todas: dá acesso à galeria inteira quando o acesso a fotos está limitado no Android 14 ou posterior.</string>
     <string name="guide_photos_privacy">As miniaturas são geradas no próprio celular, quando necessário.</string>
@@ -1307,22 +1307,22 @@
     <!-- 13. Timeline -->
     <string name="guide_timeline_title">Timeline</string>
     <string name="guide_timeline_summary">Pesquise o histórico local de arquivos, itens copiados, links, fotos, gravações e sessões compartilhados com seus PCs.</string>
-    <string name="guide_timeline_where">Início › Timeline (e Configurações › Recursos e dados › Dados e armazenamento)</string>
+    <string name="guide_timeline_where">Início › Timeline (e Configurações › Armazenamento e privacidade)</string>
     <string name="guide_timeline_needs">Nenhuma permissão extra</string>
     <string name="guide_timeline_need_1">É preciso compartilhar pelo menos um item para o cartão Timeline aparecer na tela Início.</string>
     <string name="guide_timeline_phone_1">Toque em Timeline na tela Início para buscar, filtrar por tipo ou tocar em Enviar de novo em itens anteriores.</string>
     <string name="guide_timeline_pc_1">Abra a Timeline no PC para buscar o histórico de atividades.</string>
-    <string name="guide_timeline_opt_1">Manter itens da Timeline (30 dias, 90 dias, 1 ano, Sem limite): defina o período em Configurações › Recursos e dados › Dados e armazenamento.</string>
+    <string name="guide_timeline_opt_1">Manter itens da Timeline (30 dias, 90 dias, 1 ano, Sem limite): defina o período em Configurações › Armazenamento e privacidade › Timeline.</string>
     <string name="guide_timeline_privacy">Os dados ficam somente em um banco de dados SQLite local neste dispositivo.</string>
     <string name="guide_timeline_limits">Armazena até 5.000 itens localmente.</string>
 
     <!-- 14. LocalSend -->
     <string name="guide_localsend_title">LocalSend</string>
     <string name="guide_localsend_summary">Envie e receba arquivos, sem parear, com dispositivos LocalSend próximos que estejam na mesma rede Wi-Fi.</string>
-    <string name="guide_localsend_where">Configurações › Recursos e dados › LocalSend (e Início › LocalSend por perto)</string>
-    <string name="guide_localsend_needs">LocalSend ativado em Configurações › Recursos e dados</string>
-    <string name="guide_localsend_need_1">A opção LocalSend está ativada em Configurações › Recursos e dados.</string>
-    <string name="guide_localsend_phone_1">Ative o LocalSend em Configurações › Recursos e dados e use o cartão LocalSend por perto na tela Início.</string>
+    <string name="guide_localsend_where">Configurações › Arquivos e fotos › LocalSend (e Início › LocalSend por perto)</string>
+    <string name="guide_localsend_needs">LocalSend ativado em Configurações › Arquivos e fotos</string>
+    <string name="guide_localsend_need_1">A opção LocalSend está ativada em Configurações › Arquivos e fotos.</string>
+    <string name="guide_localsend_phone_1">Ative o LocalSend em Configurações › Arquivos e fotos e use o cartão LocalSend por perto na tela Início.</string>
     <string name="guide_localsend_pc_1">Envie ou aceite arquivos de qualquer dispositivo LocalSend na mesma rede local.</string>
     <string name="guide_localsend_opt_1">Opção LocalSend: controla a descoberta de dispositivos por multicast na rede local (porta 53317).</string>
     <string name="guide_localsend_privacy">Desativado por padrão. Toda transferência recebida pede sua confirmação antes de salvar os arquivos.</string>
@@ -1331,7 +1331,7 @@
     <!-- 15. Screen mirroring -->
     <string name="guide_mirror_title">Espelhamento de tela</string>
     <string name="guide_mirror_summary">Transmita a tela e o áudio interno do celular para uma janela no PC ou veja a tela do PC no celular.</string>
-    <string name="guide_mirror_where">Configurações › Permissões › Controle pelo PC (ou Início › Controlar o PC)</string>
+    <string name="guide_mirror_where">Configurações › Potência e permissões (ou Início › Controlar o PC)</string>
     <string name="guide_mirror_needs">PC pareado e conectado; Assist ou Elevated para controlar com mouse e teclado</string>
     <string name="guide_mirror_need_1">PC pareado e conectado.</string>
     <string name="guide_mirror_need_2">Opcional: Assist (Acessibilidade) ou Elevated para usar o mouse e o teclado do PC.</string>
@@ -1345,11 +1345,11 @@
     <!-- 16. App streams -->
     <string name="guide_apps_title">Janelas de apps</string>
     <string name="guide_apps_summary">Abra apps Android, cada um na sua própria janela no PC, enquanto a tela do celular continua independente.</string>
-    <string name="guide_apps_where">Configurações › Permissões › Controle pelo PC › Elevated</string>
+    <string name="guide_apps_where">Configurações › Potência e permissões › Elevated</string>
     <string name="guide_apps_needs">Elevated (depuração por Wi-Fi)</string>
     <string name="guide_apps_need_1">Elevated configurado pela depuração por Wi-Fi.</string>
     <string name="guide_apps_need_2">PC pareado e conectado.</string>
-    <string name="guide_apps_phone_1">Configure a depuração por Wi-Fi em Configurações › Permissões › Controle pelo PC.</string>
+    <string name="guide_apps_phone_1">Configure a depuração por Wi-Fi em Configurações › Potência e permissões › Elevated.</string>
     <string name="guide_apps_pc_1">Abra Janelas de apps no PC e clique em qualquer app do celular para abri-lo em uma janela própria.</string>
     <string name="guide_apps_opt_1">Fechar tudo: fecha todas as janelas de apps em tela virtual pelo aviso da tela Início.</string>
     <string name="guide_apps_privacy">As janelas de apps são transmitidas por TLS 1.3 a partir de uma tela virtual local neste celular.</string>
@@ -1401,17 +1401,17 @@
     <string name="guide_remote_phone_1">Na tela Início, toque em Controlar o PC no cartão do PC pareado.</string>
     <string name="guide_remote_phone_2">Alterne entre Touchpad, Mouse aéreo, Apresentação, Teclado e Ditar.</string>
     <string name="guide_remote_pc_1">Aprove o controle remoto no PC quando solicitado.</string>
-    <string name="guide_remote_opt_1">Velocidade do touchpad: ajuste a sensibilidade em Configurações › Recursos e dados › Controlar o PC.</string>
+    <string name="guide_remote_opt_1">Velocidade do touchpad: ajuste a sensibilidade em Configurações › Tela e controle.</string>
     <string name="guide_remote_privacy">Os comandos são enviados ao PC pareado por conexões QUIC criptografadas.</string>
     <string name="guide_remote_limits">O mouse aéreo precisa de um giroscópio no celular.</string>
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>
     <string name="guide_assist_summary">Use o mouse e o teclado do PC para tocar, deslizar e digitar no celular pelo serviço de Acessibilidade.</string>
-    <string name="guide_assist_where">Configurações › Permissões › Controle pelo PC › Usar o mouse e o teclado do PC</string>
+    <string name="guide_assist_where">Configurações › Potência e permissões › Assist</string>
     <string name="guide_assist_needs">Serviço de acessibilidade ativado</string>
     <string name="guide_assist_need_1">Serviço de Acessibilidade do NectarLink ativado nas Configurações do Android.</string>
-    <string name="guide_assist_phone_1">Abra Configurações › Permissões › Controle pelo PC e toque em Permitir em Usar o mouse e o teclado do PC.</string>
+    <string name="guide_assist_phone_1">Abra Configurações › Potência e permissões e toque em Permitir em Assist.</string>
     <string name="guide_assist_pc_1">Clique, arraste, role e digite na janela de espelhamento do celular no PC.</string>
     <string name="guide_assist_opt_1">Parar de digitar: encerra a digitação remota pelo teclado do PC usando o aviso da tela Início.</string>
     <string name="guide_assist_privacy">Injeta gestos e texto vindos do PC pareado; não lê o conteúdo da tela nem senhas.</string>
@@ -1420,10 +1420,10 @@
     <!-- 22. Elevated -->
     <string name="guide_elevated_title">Elevated</string>
     <string name="guide_elevated_summary">Toque e teclas de verdade, Janelas de apps, sincronização da área de transferência em segundo plano e controles durante chamadas, pela depuração por Wi-Fi.</string>
-    <string name="guide_elevated_where">Configurações › Permissões › Controle pelo PC › Elevated</string>
+    <string name="guide_elevated_where">Configurações › Potência e permissões › Elevated</string>
     <string name="guide_elevated_needs">Depuração por Wi-Fi</string>
     <string name="guide_elevated_need_1">Opções do desenvolvedor e Depuração por Wi-Fi ativadas.</string>
-    <string name="guide_elevated_phone_1">Abra Configurações › Permissões › Controle pelo PC e toque em Configurar em Elevated.</string>
+    <string name="guide_elevated_phone_1">Abra Configurações › Potência e permissões e toque em Configurar em Elevated.</string>
     <string name="guide_elevated_phone_2">Em Depuração por Wi-Fi, toque em Parear o dispositivo com um código de pareamento e digite o código de 6 dígitos na notificação.</string>
     <string name="guide_elevated_pc_1">Use janelas de apps, sincronização da área de transferência em segundo plano e controle com baixa latência pelo PC.</string>
     <string name="guide_elevated_opt_1">Configurar / Desligar: pareia ou para o auxiliar local da Depuração por Wi-Fi.</string>
@@ -1470,25 +1470,25 @@
     <!-- 26. Quick actions -->
     <string name="guide_quick_title">Ações rápidas</string>
     <string name="guide_quick_summary">Faça o PC tocar, bloqueie ou suspenda o PC pela tela Início ou pelo widget, e controle o Não perturbe, a lanterna e o brilho do celular pelo PC.</string>
-    <string name="guide_quick_where">Início › cartão do PC pareado (e Configurações › Permissões › Controle pelo PC)</string>
+    <string name="guide_quick_where">Início › cartão do PC pareado (e Configurações › Tela e controle)</string>
     <string name="guide_quick_needs">Acesso ao Não perturbe e permissão de Brilho da tela para os controles do PC no celular</string>
     <string name="guide_quick_need_1">Fazer o PC tocar, Bloquear PC, Suspender e controlar a lanterna do celular não exigem permissões extras.</string>
     <string name="guide_quick_need_2">Não perturbe e o modo silencioso exigem acesso ao Não perturbe.</string>
     <string name="guide_quick_need_3">O controle de brilho do celular exige a permissão de Brilho da tela ou o Elevated.</string>
     <string name="guide_quick_phone_1">Use Fazer o PC tocar, Bloquear PC ou Suspender no cartão do PC pareado na tela Início ou adicione o widget Seu PC num relance ou Ações rápidas.</string>
     <string name="guide_quick_pc_1">Alterne o Não perturbe, o toque, a lanterna, o volume e o brilho do celular pelo NectarLink no PC.</string>
-    <string name="guide_quick_opt_1">Não perturbe / Brilho da tela: conceda as permissões em Configurações › Permissões › Controle pelo PC.</string>
+    <string name="guide_quick_opt_1">Não perturbe / Brilho da tela: conceda as permissões em Configurações › Tela e controle.</string>
     <string name="guide_quick_privacy">Os comandos são autenticados por dispositivo usando TLS 1.3.</string>
     <string name="guide_quick_limits">Bloquear e suspender o PC podem ser ligados ou desligados para cada celular em Configurações › Dispositivos no PC.</string>
 
     <!-- 27. Connect over mobile data -->
     <string name="guide_away_title">Conectar usando dados móveis</string>
     <string name="guide_away_summary">Mantenha o celular conectado ao PC por dados móveis quando estiver fora do Wi-Fi ou conecte-o por um cabo USB.</string>
-    <string name="guide_away_where">Configurações › Dispositivos › Conectar usando dados móveis</string>
+    <string name="guide_away_where">Configurações › Conexão › Conectar usando dados móveis</string>
     <string name="guide_away_needs">Bateria sem restrições e opção Conectar usando dados móveis ativada</string>
-    <string name="guide_away_need_1">Bateria sem restrições em Configurações › Permissões › Segundo plano e bateria.</string>
-    <string name="guide_away_need_2">Opção Conectar usando dados móveis ativada em Configurações › Dispositivos.</string>
-    <string name="guide_away_phone_1">Ative Conectar usando dados móveis em Configurações › Dispositivos.</string>
+    <string name="guide_away_need_1">Bateria sem restrições em Configurações › Bateria e segundo plano.</string>
+    <string name="guide_away_need_2">Opção Conectar usando dados móveis ativada em Configurações › Conexão.</string>
+    <string name="guide_away_phone_1">Ative Conectar usando dados móveis em Configurações › Conexão.</string>
     <string name="guide_away_pc_1">O cartão do PC mostra Conectado à distância ou Via USB, conforme a conexão ativa.</string>
     <string name="guide_away_opt_1">Conectar usando dados móveis: usa um retransmissor criptografado de ponta a ponta quando a rede local e o USB não estão disponíveis.</string>
     <string name="guide_away_privacy">O tráfego pelo retransmissor é criptografado de ponta a ponta com as chaves TLS 1.3 dos dispositivos pareados.</string>
@@ -1497,11 +1497,11 @@
     <!-- 28. Connection Doctor -->
     <string name="guide_doctor_title">Diagnóstico de conexão</string>
     <string name="guide_doctor_summary">Verifique as configurações de bateria em segundo plano, a ativação por dispositivo complementar e o acesso à rede local para manter o celular acessível.</string>
-    <string name="guide_doctor_where">Configurações › Permissões › Segundo plano e bateria</string>
+    <string name="guide_doctor_where">Configurações › Bateria e segundo plano</string>
     <string name="guide_doctor_needs">Bateria sem restrições</string>
     <string name="guide_doctor_need_1">Uso da bateria em segundo plano sem restrições ativado.</string>
     <string name="guide_doctor_need_2">Opcional: Ativar quando o PC estiver por perto (dispositivo complementar) associado.</string>
-    <string name="guide_doctor_phone_1">Abra Configurações › Permissões › Segundo plano e bateria e permita o uso da bateria sem restrições.</string>
+    <string name="guide_doctor_phone_1">Abra Configurações › Bateria e segundo plano e permita o uso da bateria sem restrições.</string>
     <string name="guide_doctor_phone_2">Se o fabricante do celular restringe apps em segundo plano, siga o guia de bateria da marca.</string>
     <string name="guide_doctor_pc_1">Abra Diagnóstico de conexão no PC para conferir a latência, as portas e o estado da conexão.</string>
     <string name="guide_doctor_opt_1">Ativar quando o PC estiver por perto: associa o PC para que o Android ative o NectarLink quando ele estiver ao alcance do BLE.</string>
@@ -1622,7 +1622,7 @@
     <string name="banking_search">Buscar apps</string>
     <string name="banking_shortcut">Adicionar atalho</string>
     <string name="banking_shortcut_hint">Muitos apps bancários fazem a verificação ao iniciar, antes que o NectarLink perceba que foram abertos. Se um se recusar a abrir, adicione o atalho dele e abra por ali: o NectarLink pausa primeiro e depois abre o app.</string>
-    <string name="banking_needs_background">Manter em segundo plano está desativado, então o NectarLink não percebe quando um app bancário abre, e o atalho dele abre o app sem pausar. Ative em Segundo plano e bateria.</string>
+    <string name="banking_needs_background">Manter em segundo plano está desativado, então o NectarLink não percebe quando um app bancário abre, e o atalho dele abre o app sem pausar. Ative em Bateria e segundo plano.</string>
     <string name="banking_partly_paused">Pausado agora, mas o Android manteve algumas dessas opções ativadas, então um app bancário ainda pode percebê-las.</string>
     <string name="banking_not_paused">O Android não deixou o NectarLink desativar essas opções, então os apps bancários ainda as veem. Desative as Opções do desenvolvedor e o Assist manualmente antes de abrir um deles.</string>
     <string name="banking_cant_change">Alguns apps bancários também verificam coisas que o NectarLink não consegue desativar, como root, Shizuku ou apps instalados fora da Play Store.</string>
@@ -1848,7 +1848,7 @@
     <string name="home_device_page">%1$s, %2$d de %3$d. Deslize para ver os outros.</string>
     <string name="channel_device_control">Controle por outro celular</string>
     <string name="device_control_request_title">%1$s quer controlar este dispositivo</string>
-    <string name="device_control_request_text">Permita que ele mova um ponteiro aqui e digite com o teclado dele. Você pode desativar em Configurações › Dispositivos.</string>
+    <string name="device_control_request_text">Permita que ele mova um ponteiro aqui e digite com o teclado dele. Você pode desativar em Configurações › Seus dispositivos.</string>
     <string name="device_control_toggle">Permitir que controle este dispositivo</string>
     <string name="device_control_toggle_hint">%1$s pode usar este dispositivo com o touchpad e o teclado dele. Precisa do Elevated aqui.</string>
     <string name="peer_control">Controlar</string>
@@ -2074,8 +2074,8 @@
     <string name="walkthrough_perm_storage_requires_play">O Android compartilha só as pastas que você escolher.</string>
     <string name="guide_req_storage_play">Pastas selecionadas</string>
     <string name="guide_storage_needs_play">Pastas selecionadas e o botão de armazenamento de cada PC</string>
-    <string name="guide_storage_need_1_play">Pastas escolhidas em Configurações › Permissões › Fotos e vídeos.</string>
-    <string name="guide_storage_phone_1_play">Escolha pastas em Configurações › Permissões › Fotos e vídeos.</string>
+    <string name="guide_storage_need_1_play">Pastas escolhidas em Configurações › Arquivos e fotos.</string>
+    <string name="guide_storage_phone_1_play">Escolha pastas em Configurações › Arquivos e fotos.</string>
     <string name="guide_storage_opt_1_play">Pastas selecionadas: compartilhe só as pastas que você escolher no seletor de pastas do Android.</string>
     <string name="guide_assist_limits_play">Ele só age conforme o que você faz na janela do celular no PC, nunca sozinho.</string>
     <string name="report_limited_play">Muitos relatórios vieram desta rede hoje. Envie amanhã.</string>

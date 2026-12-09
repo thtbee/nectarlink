@@ -45,6 +45,8 @@ enum class GuideHighlightTarget {
     SETTINGS_CLIPBOARD,
     SETTINGS_LOCALSEND,
     SETTINGS_DATA_STORAGE,
+    SETTINGS_SCREEN,
+    SETTINGS_CONNECTION,
 }
 
 /**
@@ -1057,7 +1059,7 @@ object FeaturesGuideCatalog {
             summaryRes = R.string.guide_quick_summary,
             keywords = listOf("quick actions", "toggles", "ring", "lock", "sleep", "dnd", "do not disturb", "flashlight", "brightness", "widget"),
             whereTextRes = R.string.guide_quick_where,
-            showMeTarget = GuideHighlightTarget.SETTINGS_CONTROL,
+            showMeTarget = GuideHighlightTarget.SETTINGS_SCREEN,
             needsSummaryRes = R.string.guide_quick_needs,
             whatYouNeedResIds = listOf(
                 R.string.guide_quick_need_1,
@@ -1104,7 +1106,7 @@ object FeaturesGuideCatalog {
             summaryRes = R.string.guide_away_summary,
             keywords = listOf("connect over mobile data", "mobile data", "lte", "5g", "relay", "usb", "tethering", "adb", "network"),
             whereTextRes = R.string.guide_away_where,
-            showMeTarget = GuideHighlightTarget.SETTINGS_DEVICES,
+            showMeTarget = GuideHighlightTarget.SETTINGS_CONNECTION,
             needsSummaryRes = R.string.guide_away_needs,
             whatYouNeedResIds = listOf(
                 R.string.guide_away_need_1,

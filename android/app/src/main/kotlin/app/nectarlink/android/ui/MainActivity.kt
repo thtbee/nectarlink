@@ -1595,5 +1595,7 @@ private fun tabFor(target: GuideHighlightTarget): Tab = when (target) {
     GuideHighlightTarget.SETTINGS_PHOTOS_STORAGE,
     GuideHighlightTarget.SETTINGS_CLIPBOARD,
     GuideHighlightTarget.SETTINGS_LOCALSEND,
-    GuideHighlightTarget.SETTINGS_DATA_STORAGE -> Tab.Settings
+    GuideHighlightTarget.SETTINGS_DATA_STORAGE,
+    GuideHighlightTarget.SETTINGS_SCREEN,
+    GuideHighlightTarget.SETTINGS_CONNECTION -> Tab.Settings
 }

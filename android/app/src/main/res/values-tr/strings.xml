@@ -932,7 +932,7 @@
     <string name="permissions_setup_title">İzinler ve kurulum (%1$d kaldı)</string>
     <string name="permissions_setup_subtitle">Bildirimler, aramalar, mesajlar, fotoğraflar ve arka plan erişimi</string>
     <string name="permissions_setup_hide">Kurulum kartını gizle</string>
-    <string name="permissions_setup_hidden_snackbar">Kurulum kartı gizlendi. Ayarlar › İzinler hâlâ her şeyi gösterir.</string>
+    <string name="permissions_setup_hidden_snackbar">Kurulum kartı gizlendi. Her izni yine Ayarlar\'dan verebilirsiniz.</string>
     <string name="clipboard_preview_hidden">••••••••••••</string>
     <string name="clipboard_preview_reveal">Göster</string>
     <string name="clipboard_preview_hide">Gizle</string>
@@ -1062,7 +1062,7 @@
     <string name="walkthrough_power_elevated_step3">3. Kablosuz hata ayıklamayı açın, Eşleme kodu ile cihazı eşle\'ye dokunun ve 6 haneli kodu bildirime girin.</string>
 
     <string name="walkthrough_done_title">Kurulum tamamlandı</string>
-    <string name="walkthrough_done_subtitle">NectarLink hazır. Bu rehberi istediğiniz zaman Ayarlar › Hakkında bölümünden yeniden açabilirsiniz.</string>
+    <string name="walkthrough_done_subtitle">NectarLink hazır. Bu rehberi istediğiniz zaman Ayarlar › Yardım ve hakkında bölümünden yeniden açabilirsiniz.</string>
     <string name="walkthrough_done_summary_heading">Kurulumunuz</string>
     <string name="walkthrough_done_paired_label">Eşleştirilmiş bilgisayar</string>
     <string name="walkthrough_done_no_pc">Henüz yok · istediğiniz zaman Ana Sayfa\'dan eşleştirin</string>
@@ -1134,12 +1134,12 @@
     <!-- 1. Notifications -->
     <string name="guide_notif_title">Bildirimler</string>
     <string name="guide_notif_summary">Telefon bildirimlerini bilgisayarınızda görün, kapatın veya doğrudan yanıtlayın.</string>
-    <string name="guide_notif_where">Ayarlar › İzinler › Bildirimler</string>
+    <string name="guide_notif_where">Ayarlar › Bildirimler</string>
     <string name="guide_notif_needs">Bildirim erişimi, bilgisayar için Bildirimler anahtarı açık</string>
     <string name="guide_notif_need_1">NectarLink için Android Bildirim erişimi etkin.</string>
     <string name="guide_notif_need_2">Android 13 ve üzerinde, uygulama dosyadan kurulduysa Uygulama bilgileri\'nde Kısıtlanmış ayarlara izin ver etkin.</string>
     <string name="guide_notif_need_3">Bilgisayar eşleştirilmiş ve çevrimiçi.</string>
-    <string name="guide_notif_phone_1">Ayarlar › İzinler › Bildirimler\'i açın ve İzin ver\'e dokunun.</string>
+    <string name="guide_notif_phone_1">Ayarlar › Bildirimler\'i açın ve İzin ver\'e dokunun.</string>
     <string name="guide_notif_phone_2">Android Bildirim erişimi bölümünde NectarLink\'i açın.</string>
     <string name="guide_notif_pc_1">Telefon bildirimlerini bilgisayarın bildirim merkezinde veya NectarLink penceresinde görüntüleyin.</string>
     <string name="guide_notif_pc_2">Kartta bir yanıt yazıp Gönder\'e basın veya her iki cihazda da temizlemek için kapatın.</string>
@@ -1151,11 +1151,11 @@
     <!-- 2. Calls -->
     <string name="guide_calls_title">Aramalar</string>
     <string name="guide_calls_summary">Gelen aramaları bilgisayarınızda görün, yanıtlayın veya reddedin ve masaüstünüzden numara arayın.</string>
-    <string name="guide_calls_where">Ayarlar › İzinler › Aramalar, kişiler ve mesajlar</string>
+    <string name="guide_calls_where">Ayarlar › Aramalar ve mesajlar</string>
     <string name="guide_calls_needs">Telefon, Arama kayıtları ve Kişiler izinleri</string>
     <string name="guide_calls_need_1">Android\'de Telefon ve Arama kayıtları izinleri verilmiş.</string>
     <string name="guide_calls_need_2">Arayan adları ve fotoğrafları için Kişiler izni verilmiş.</string>
-    <string name="guide_calls_phone_1">Ayarlar › İzinler › Aramalar, kişiler ve mesajlar\'ı açın ve İzin ver\'e dokunun.</string>
+    <string name="guide_calls_phone_1">Ayarlar › Aramalar ve mesajlar\'ı açın ve İzin ver\'e dokunun.</string>
     <string name="guide_calls_phone_2">Sessize al, Hoparlör ve Kapat kontrolleri için etkin arama bildirimini kullanın.</string>
     <string name="guide_calls_pc_1">Bilgisayarınızdaki gelen arama bildiriminden aramayı yanıtlayın, reddedin veya SMS ile yanıt verin.</string>
     <string name="guide_calls_pc_2">Arama geçmişine göz atmak veya numara aramak için bilgisayarınızda Aramalar\'ı açın.</string>
@@ -1182,21 +1182,21 @@
     <!-- 4. Messages -->
     <string name="guide_sms_title">Mesajlar</string>
     <string name="guide_sms_summary">Konuşmaları okuyun, MMS eklerini görüntüleyin ve bilgisayarınızdan mesaj gönderin.</string>
-    <string name="guide_sms_where">Ayarlar › İzinler › Aramalar, kişiler ve mesajlar</string>
+    <string name="guide_sms_where">Ayarlar › Aramalar ve mesajlar</string>
     <string name="guide_sms_needs">SMS ve Kişiler izinleri</string>
     <string name="guide_sms_need_1">Android\'de SMS izni verilmiş.</string>
     <string name="guide_sms_need_2">Kişi adları ve profil resimleri için Kişiler izni verilmiş.</string>
-    <string name="guide_sms_phone_1">Ayarlar › İzinler › Aramalar, kişiler ve mesajlar\'ı açın; Bilgisayarınızdan mesajlaşın ve Kişiler için izin verin.</string>
+    <string name="guide_sms_phone_1">Ayarlar › Aramalar ve mesajlar\'ı açın; Bilgisayarınızdan mesajlaşın ve Kişiler için izin verin.</string>
     <string name="guide_sms_pc_1">Konuşmaları okumak veya SMS ve MMS yanıtları göndermek için bilgisayarınızda Mesajlar\'ı açın.</string>
     <string name="guide_sms_opt_1">İzin ver / Yönet: SMS ve Kişiler için Android izin ayarlarını açar.</string>
-    <string name="guide_sms_opt_2">Mesaj önbelleği: Hazırlanan MMS dosyalarını Ayarlar › Özellikler ve Veriler › Veri ve depolama bölümünden temizleyin.</string>
+    <string name="guide_sms_opt_2">Mesaj önbelleği: Hazırlanan MMS dosyalarını Ayarlar › Depolama ve gizlilik bölümünden temizleyin.</string>
     <string name="guide_sms_privacy">Mesajlar gerektiğinde Android telefon hizmetinden okunur.</string>
     <string name="guide_sms_limits">Gönderim, telefonunuzun SIM kartını ve operatör tarifenizi kullanır.</string>
 
     <!-- 5. Clipboard -->
     <string name="guide_clip_title">Pano</string>
     <string name="guide_clip_summary">Kopyalanan metin ve görüntüleri telefon ile bilgisayar arasında paylaşın ve son 50 öğeye Pano geçmişi\'nden göz atın.</string>
-    <string name="guide_clip_where">Ana Sayfa › Pano geçmişi (veya Ayarlar › Özellikler ve Veriler › Pano)</string>
+    <string name="guide_clip_where">Ana Sayfa › Pano geçmişi (veya Ayarlar › Pano)</string>
     <string name="guide_clip_needs">Eşleştirilmiş bilgisayar; telefondan bilgisayara otomatik arka plan eşitlemesi için Elevated</string>
     <string name="guide_clip_need_1">Bilgisayardan telefona pano eşitleme ve Panoyu gönder kutucuğu ek kurulum olmadan çalışır.</string>
     <string name="guide_clip_need_2">Elevated, telefondan bilgisayara otomatik pano eşitlemeyi ekler.</string>
@@ -1268,12 +1268,12 @@
     <!-- 10. Storage in File Explorer -->
     <string name="guide_storage_title">Dosya Gezgini\'nde depolama</string>
     <string name="guide_storage_summary">Bu telefonun paylaşılan depolama alanına veya seçili klasörlerine Windows Dosya Gezgini\'nden göz atın.</string>
-    <string name="guide_storage_where">Ayarlar › İzinler › Fotoğraflar ve videolar (ve Ayarlar › Cihazlar)</string>
+    <string name="guide_storage_where">Ayarlar › Dosyalar ve fotoğraflar (ve Ayarlar › Cihazlarınız)</string>
     <string name="guide_storage_needs">Tüm dosyalara erişim (veya seçili klasörler) ve bilgisayar başına depolama anahtarı</string>
-    <string name="guide_storage_need_1">Ayarlar › İzinler › Fotoğraflar ve videolar bölümünde Tüm dosyalara erişim veya seçili klasörler.</string>
-    <string name="guide_storage_need_2">Ayarlar › Cihazlar bölümünde bilgisayar için Bu telefonun depolama alanına Dosya Gezgini\'nden göz at etkin.</string>
-    <string name="guide_storage_phone_1">Ayarlar › İzinler › Fotoğraflar ve videolar bölümünde Tüm dosyalara erişim izni verin veya klasör seçin.</string>
-    <string name="guide_storage_phone_2">Ayarlar › Cihazlar bölümünde bilgisayarınız için depolama anahtarını açın.</string>
+    <string name="guide_storage_need_1">Ayarlar › Dosyalar ve fotoğraflar bölümünde Tüm dosyalara erişim veya seçili klasörler.</string>
+    <string name="guide_storage_need_2">Ayarlar › Cihazlarınız bölümünde bilgisayar için Bu telefonun depolama alanına Dosya Gezgini\'nden göz at etkin.</string>
+    <string name="guide_storage_phone_1">Ayarlar › Dosyalar ve fotoğraflar bölümünde Tüm dosyalara erişim izni verin veya klasör seçin.</string>
+    <string name="guide_storage_phone_2">Ayarlar › Cihazlarınız bölümünde bilgisayarınız için depolama anahtarını açın.</string>
     <string name="guide_storage_pc_1">Telefon depolama alanınızı bilgisayarınızda NectarLink\'ten veya Windows Dosya Gezgini\'nden açın.</string>
     <string name="guide_storage_opt_1">Tüm dosyalara erişim / Yalnızca seçili klasörler: Tüm depolamayı veya yalnızca seçilen SAF klasörlerini paylaşın.</string>
     <string name="guide_storage_privacy">Depolamaya göz atma, siz açana kadar her bilgisayar için varsayılan olarak kapalıdır.</string>
@@ -1294,10 +1294,10 @@
     <!-- 12. Photos -->
     <string name="guide_photos_title">Fotoğraflar</string>
     <string name="guide_photos_summary">Telefonunuzdaki fotoğraflara, ekran görüntülerine ve videolara bilgisayarınızdan göz atın ve tam çözünürlüklü orijinalleri kaydedin.</string>
-    <string name="guide_photos_where">Ayarlar › İzinler › Fotoğraflar ve videolar</string>
+    <string name="guide_photos_where">Ayarlar › Dosyalar ve fotoğraflar</string>
     <string name="guide_photos_needs">Fotoğraflar ve videolar izni</string>
     <string name="guide_photos_need_1">Android\'de Fotoğraflar ve videolar izni verilmiş.</string>
-    <string name="guide_photos_phone_1">Ayarlar › İzinler › Fotoğraflar ve videolar\'ı açın ve İzin ver\'e dokunun.</string>
+    <string name="guide_photos_phone_1">Ayarlar › Dosyalar ve fotoğraflar\'ı açın ve İzin ver\'e dokunun.</string>
     <string name="guide_photos_pc_1">Küçük resimlere göz atmak ve orijinalleri kopyalamak veya kaydetmek için bilgisayarınızda Fotoğraflar\'ı açın.</string>
     <string name="guide_photos_opt_1">Tümüne izin ver: Android 14 ve üzerinde kısmi fotoğraf erişimi etkinken tam galeri erişimi verir.</string>
     <string name="guide_photos_privacy">Küçük resimler istendiğinde telefonunuzda yerel olarak oluşturulur.</string>
@@ -1306,22 +1306,22 @@
     <!-- 13. Timeline -->
     <string name="guide_timeline_title">Timeline</string>
     <string name="guide_timeline_summary">Bilgisayarlarınızla paylaşılan dosyaların, pano öğelerinin, bağlantıların, fotoğrafların, kayıtların ve oturumların yerel geçmişinde arama yapın.</string>
-    <string name="guide_timeline_where">Ana Sayfa › Timeline (ve Ayarlar › Özellikler ve Veriler › Veri ve depolama)</string>
+    <string name="guide_timeline_where">Ana Sayfa › Timeline (ve Ayarlar › Depolama ve gizlilik)</string>
     <string name="guide_timeline_needs">Ek izin gerekmez</string>
     <string name="guide_timeline_need_1">Timeline kartının Ana Sayfa\'da görünmesi için en az bir paylaşılan öğe.</string>
     <string name="guide_timeline_phone_1">Arama yapmak, türe göre filtrelemek veya geçmiş öğelerde Yeniden gönder\'e dokunmak için Ana Sayfa\'da Timeline\'a dokunun.</string>
     <string name="guide_timeline_pc_1">Etkinlik geçmişinde masaüstünüzden arama yapmak için bilgisayarınızda Timeline\'ı açın.</string>
-    <string name="guide_timeline_opt_1">Timeline öğelerini sakla (30 gün, 90 gün, 1 yıl, Tümü): Saklama süresini Ayarlar › Özellikler ve Veriler › Veri ve depolama bölümünden ayarlayın.</string>
+    <string name="guide_timeline_opt_1">Timeline öğelerini sakla (30 gün, 90 gün, 1 yıl, Tümü): Saklama süresini Ayarlar › Depolama ve gizlilik › Timeline bölümünden ayarlayın.</string>
     <string name="guide_timeline_privacy">Yalnızca cihazınızdaki yerel bir SQLite veritabanında saklanır.</string>
     <string name="guide_timeline_limits">Yerel olarak en fazla 5.000 kayıt tutar.</string>
 
     <!-- 14. LocalSend -->
     <string name="guide_localsend_title">LocalSend</string>
     <string name="guide_localsend_summary">Eşleştirme yapmadan, aynı Wi-Fi ağındaki yakın LocalSend cihazlarıyla dosya gönderip alın.</string>
-    <string name="guide_localsend_where">Ayarlar › Özellikler ve Veriler › LocalSend (ve Ana Sayfa › Yakındaki LocalSend cihazları)</string>
-    <string name="guide_localsend_needs">Ayarlar › Özellikler ve Veriler bölümünde LocalSend etkin</string>
-    <string name="guide_localsend_need_1">Ayarlar › Özellikler ve Veriler bölümünde LocalSend anahtarı açık.</string>
-    <string name="guide_localsend_phone_1">Ayarlar › Özellikler ve Veriler bölümünde LocalSend\'i etkinleştirin, ardından Ana Sayfa\'daki Yakındaki LocalSend cihazları kartını kullanın.</string>
+    <string name="guide_localsend_where">Ayarlar › Dosyalar ve fotoğraflar › LocalSend (ve Ana Sayfa › Yakındaki LocalSend cihazları)</string>
+    <string name="guide_localsend_needs">Ayarlar › Dosyalar ve fotoğraflar bölümünde LocalSend etkin</string>
+    <string name="guide_localsend_need_1">Ayarlar › Dosyalar ve fotoğraflar bölümünde LocalSend anahtarı açık.</string>
+    <string name="guide_localsend_phone_1">Ayarlar › Dosyalar ve fotoğraflar bölümünde LocalSend\'i etkinleştirin, ardından Ana Sayfa\'daki Yakındaki LocalSend cihazları kartını kullanın.</string>
     <string name="guide_localsend_pc_1">Aynı yerel ağdaki herhangi bir LocalSend cihazıyla dosya gönderin veya kabul edin.</string>
     <string name="guide_localsend_opt_1">LocalSend anahtarı: 53317 numaralı bağlantı noktasında yerel ağ çok noktaya yayın keşfini kontrol eder.</string>
     <string name="guide_localsend_privacy">Varsayılan olarak kapalıdır; gelen aktarımlar kaydetmeden önce her zaman sorar.</string>
@@ -1330,7 +1330,7 @@
     <!-- 15. Screen mirroring -->
     <string name="guide_mirror_title">Ekran yansıtma</string>
     <string name="guide_mirror_summary">Telefon ekranınızı ve dahili sesini bilgisayarınızdaki bir pencereye aktarın veya bilgisayar ekranınızı telefonunuzda görüntüleyin.</string>
-    <string name="guide_mirror_where">Ayarlar › İzinler › Bilgisayarınızdan kontrol (veya Ana Sayfa › Bilgisayarı kontrol et)</string>
+    <string name="guide_mirror_where">Ayarlar › Güç ve izinler (veya Ana Sayfa › Bilgisayarı kontrol et)</string>
     <string name="guide_mirror_needs">Çevrimiçi eşleştirilmiş bilgisayar; fare ve klavye kontrolü için Assist veya Elevated</string>
     <string name="guide_mirror_need_1">Çevrimiçi eşleştirilmiş bilgisayar.</string>
     <string name="guide_mirror_need_2">İsteğe bağlı: Bilgisayardan fare ve klavye girişi için Assist (Erişilebilirlik) veya Elevated.</string>
@@ -1344,11 +1344,11 @@
     <!-- 16. App streams -->
     <string name="guide_apps_title">Uygulama akışları</string>
     <string name="guide_apps_summary">Telefon ekranınız bağımsız kalırken tek tek Android uygulamalarını bilgisayarınızda kendi pencerelerinde açın.</string>
-    <string name="guide_apps_where">Ayarlar › İzinler › Bilgisayarınızdan kontrol › Elevated</string>
+    <string name="guide_apps_where">Ayarlar › Güç ve izinler › Elevated</string>
     <string name="guide_apps_needs">Elevated (Kablosuz hata ayıklama)</string>
     <string name="guide_apps_need_1">Kablosuz hata ayıklama ile kurulmuş Elevated.</string>
     <string name="guide_apps_need_2">Çevrimiçi eşleştirilmiş bilgisayar.</string>
-    <string name="guide_apps_phone_1">Ayarlar › İzinler › Bilgisayarınızdan kontrol bölümünde Kablosuz hata ayıklamayı kurun.</string>
+    <string name="guide_apps_phone_1">Ayarlar › Güç ve izinler › Elevated bölümünde Kablosuz hata ayıklamayı kurun.</string>
     <string name="guide_apps_pc_1">Bilgisayarınızda Uygulama akışları\'nı açın ve kendi penceresinde başlatmak için herhangi bir telefon uygulamasına tıklayın.</string>
     <string name="guide_apps_opt_1">Tümünü kapat: Etkin tüm sanal ekran uygulama pencerelerini Ana Sayfa\'daki şeritten kapatır.</string>
     <string name="guide_apps_privacy">Uygulama pencereleri bu telefondaki yerel bir sanal ekrandan TLS 1.3 üzerinden aktarılır.</string>
@@ -1400,17 +1400,17 @@
     <string name="guide_remote_phone_1">Ana Sayfa\'da eşleştirilmiş bilgisayar kartınızdaki Bilgisayarı kontrol et\'e dokunun.</string>
     <string name="guide_remote_phone_2">Dokunmatik yüzey, Air mouse, Sunum, Klavye ve Dikte et arasında geçiş yapın.</string>
     <string name="guide_remote_pc_1">İstendiğinde bilgisayarınızda uzaktan kontrolü onaylayın.</string>
-    <string name="guide_remote_opt_1">Dokunmatik yüzey hızı: Hassasiyeti Ayarlar › Özellikler ve Veriler › Bilgisayarınızı kontrol edin bölümünden ayarlayın.</string>
+    <string name="guide_remote_opt_1">Dokunmatik yüzey hızı: Hassasiyeti Ayarlar › Ekran ve kontrol bölümünden ayarlayın.</string>
     <string name="guide_remote_privacy">Giriş olayları şifreli QUIC akışları üzerinden eşleştirilmiş bilgisayarınıza iletilir.</string>
     <string name="guide_remote_limits">Air mouse, telefonunuzda donanım jiroskopu gerektirir.</string>
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>
     <string name="guide_assist_summary">Bilgisayarınızın fare ve klavyesinin, Erişilebilirlik hizmetini kullanarak bu telefonda dokunmasına, kaydırmasına ve yazmasına izin verin.</string>
-    <string name="guide_assist_where">Ayarlar › İzinler › Bilgisayarınızdan kontrol › Bilgisayarınızın fare ve klavyesini kullanın</string>
+    <string name="guide_assist_where">Ayarlar › Güç ve izinler › Assist</string>
     <string name="guide_assist_needs">Erişilebilirlik hizmeti etkin</string>
     <string name="guide_assist_need_1">Android Ayarları\'nda NectarLink Erişilebilirlik hizmeti etkin.</string>
-    <string name="guide_assist_phone_1">Ayarlar › İzinler › Bilgisayarınızdan kontrol\'ü açın ve Bilgisayarınızın fare ve klavyesini kullanın altında İzin ver\'e dokunun.</string>
+    <string name="guide_assist_phone_1">Ayarlar › Güç ve izinler\'i açın ve Assist altında İzin ver\'e dokunun.</string>
     <string name="guide_assist_pc_1">Bilgisayarınızdaki telefon yansıtma penceresinde tıklayın, sürükleyin, kaydırın ve yazın.</string>
     <string name="guide_assist_opt_1">Yazmayı durdur: Bilgisayardan uzaktan klavye yazmayı Ana Sayfa\'daki şeritten sonlandırır.</string>
     <string name="guide_assist_privacy">Eşleştirilmiş bilgisayarınızdan gelen hareketleri ve metni uygular; ekran içeriğini veya parolaları okumaz.</string>
@@ -1419,10 +1419,10 @@
     <!-- 22. Elevated -->
     <string name="guide_elevated_title">Elevated</string>
     <string name="guide_elevated_summary">Kablosuz hata ayıklama aracılığıyla gerçek dokunma ve tuşlar, Uygulama akışları, arka planda pano eşitleme ve arama içi kontroller.</string>
-    <string name="guide_elevated_where">Ayarlar › İzinler › Bilgisayarınızdan kontrol › Elevated</string>
+    <string name="guide_elevated_where">Ayarlar › Güç ve izinler › Elevated</string>
     <string name="guide_elevated_needs">Kablosuz hata ayıklama</string>
     <string name="guide_elevated_need_1">Geliştirici seçenekleri ve Kablosuz hata ayıklama açık.</string>
-    <string name="guide_elevated_phone_1">Ayarlar › İzinler › Bilgisayarınızdan kontrol\'ü açın ve Elevated altında Kur\'a dokunun.</string>
+    <string name="guide_elevated_phone_1">Ayarlar › Güç ve izinler\'i açın ve Elevated altında Kur\'a dokunun.</string>
     <string name="guide_elevated_phone_2">Kablosuz hata ayıklama\'da Eşleme kodu ile cihazı eşle\'ye dokunun ve 6 haneli kodu bildirime girin.</string>
     <string name="guide_elevated_pc_1">Bilgisayarınızdan Uygulama akışları\'nı, arka planda pano eşitlemeyi ve düşük gecikmeli girişi kullanın.</string>
     <string name="guide_elevated_opt_1">Kur / Kapat: Yerel Kablosuz hata ayıklama yardımcısını eşleştirir veya durdurur.</string>
@@ -1469,25 +1469,25 @@
     <!-- 26. Quick actions -->
     <string name="guide_quick_title">Hızlı eylemler</string>
     <string name="guide_quick_summary">Bilgisayarınızı Ana Sayfa\'dan veya ana ekran widget\'ından çaldırın, kilitleyin veya uyutun; telefonun Rahatsız Etmeyin, el feneri ve parlaklık ayarlarını bilgisayarınızdan kontrol edin.</string>
-    <string name="guide_quick_where">Ana Sayfa › Eşleştirilmiş bilgisayar kartı (ve Ayarlar › İzinler › Bilgisayarınızdan kontrol)</string>
+    <string name="guide_quick_where">Ana Sayfa › Eşleştirilmiş bilgisayar kartı (ve Ayarlar › Ekran ve kontrol)</string>
     <string name="guide_quick_needs">Bilgisayardan telefona geçişler için Rahatsız Etmeyin erişimi ve Ekran parlaklığı izni</string>
     <string name="guide_quick_need_1">Bilgisayarı çaldır, Bilgisayarı kilitle, Uyut ve telefon el feneri ek izin olmadan çalışır.</string>
     <string name="guide_quick_need_2">Rahatsız Etmeyin ve sessiz mod, Rahatsız Etmeyin erişimi gerektirir.</string>
     <string name="guide_quick_need_3">Telefon parlaklığı kontrolü, Ekran parlaklığı izni veya Elevated gerektirir.</string>
     <string name="guide_quick_phone_1">Ana Sayfa\'daki eşleştirilmiş bilgisayar kartınızda Bilgisayarı çaldır, Bilgisayarı kilitle ve Uyut\'u kullanın veya Bir bakışta bilgisayar ya da Hızlı işlemler widget\'ını ekleyin.</string>
     <string name="guide_quick_pc_1">Telefonun Rahatsız Etmeyin, zil, el feneri, ses düzeyi ve parlaklık ayarlarını bilgisayarınızdaki NectarLink\'ten açıp kapatın.</string>
-    <string name="guide_quick_opt_1">Rahatsız Etmeyin / Ekran parlaklığı: Ayarlar › İzinler › Bilgisayarınızdan kontrol bölümünden izin verin.</string>
+    <string name="guide_quick_opt_1">Rahatsız Etmeyin / Ekran parlaklığı: Ayarlar › Ekran ve kontrol bölümünden izin verin.</string>
     <string name="guide_quick_privacy">Komutların kimliği her cihaz için TLS 1.3 üzerinden doğrulanır.</string>
     <string name="guide_quick_limits">Bilgisayarı kilitleme ve uyutma, bilgisayardaki Ayarlar › Cihazlar bölümünden her telefon için ayrı ayrı açılıp kapatılabilir.</string>
 
     <!-- 27. Connect over mobile data -->
     <string name="guide_away_title">Mobil veri üzerinden bağlan</string>
     <string name="guide_away_summary">Wi-Fi\'dan uzaktayken bilgisayarınıza hücresel veri üzerinden bağlı kalın veya USB kablosuyla bağlanın.</string>
-    <string name="guide_away_where">Ayarlar › Cihazlar › Mobil veri üzerinden bağlan</string>
+    <string name="guide_away_where">Ayarlar › Bağlantı › Mobil veri üzerinden bağlan</string>
     <string name="guide_away_needs">Kısıtlanmamış pil, Mobil veri üzerinden bağlan etkin</string>
-    <string name="guide_away_need_1">Ayarlar › İzinler › Arka plan ve pil bölümünde Kısıtlanmamış pil.</string>
-    <string name="guide_away_need_2">Ayarlar › Cihazlar bölümünde Mobil veri üzerinden bağlan etkin.</string>
-    <string name="guide_away_phone_1">Ayarlar › Cihazlar bölümünde Mobil veri üzerinden bağlan\'ı açın.</string>
+    <string name="guide_away_need_1">Ayarlar › Pil ve arka plan bölümünde Kısıtlanmamış pil.</string>
+    <string name="guide_away_need_2">Ayarlar › Bağlantı bölümünde Mobil veri üzerinden bağlan etkin.</string>
+    <string name="guide_away_phone_1">Ayarlar › Bağlantı bölümünde Mobil veri üzerinden bağlan\'ı açın.</string>
     <string name="guide_away_pc_1">Bilgisayar kartınız, etkin bağlantıya göre Uzaktan bağlı veya USB ile bağlı gösterir.</string>
     <string name="guide_away_opt_1">Mobil veri üzerinden bağlan: Yerel ağ veya USB kullanılamadığında uçtan uca şifreli bir aktarma sunucusu kullanır.</string>
     <string name="guide_away_privacy">Aktarma sunucusu trafiği, eşleştirilmiş TLS 1.3 cihaz anahtarlarınızla uçtan uca şifrelenir.</string>
@@ -1496,11 +1496,11 @@
     <!-- 28. Connection Doctor -->
     <string name="guide_doctor_title">Bağlantı Doktoru</string>
     <string name="guide_doctor_summary">Telefonunuzun erişilebilir kalması için arka plan pil ayarlarını, Companion Device ile uyandırmayı ve yerel ağ erişimini kontrol edin.</string>
-    <string name="guide_doctor_where">Ayarlar › İzinler › Arka plan ve pil</string>
+    <string name="guide_doctor_where">Ayarlar › Pil ve arka plan</string>
     <string name="guide_doctor_needs">Kısıtlanmamış pil</string>
     <string name="guide_doctor_need_1">Kısıtlanmamış arka plan pil kullanımı etkin.</string>
     <string name="guide_doctor_need_2">İsteğe bağlı: Bilgisayar yakındayken uyandır (Companion Device) ilişkilendirilmiş.</string>
-    <string name="guide_doctor_phone_1">Ayarlar › İzinler › Arka plan ve pil\'i açın ve kısıtlanmamış pil kullanımına izin verin.</string>
+    <string name="guide_doctor_phone_1">Ayarlar › Pil ve arka plan\'ı açın ve kısıtlanmamış pil kullanımına izin verin.</string>
     <string name="guide_doctor_phone_2">Telefonunuzun üreticisi arka plan uygulamalarını kısıtlıyorsa üreticiye özel pil rehberini izleyin.</string>
     <string name="guide_doctor_pc_1">Aktarım gecikmesini, bağlantı noktalarını ve bağlantı sağlığını incelemek için bilgisayarınızda Bağlantı Doktoru\'nu açın.</string>
     <string name="guide_doctor_opt_1">Bilgisayar yakındayken uyandır: Bilgisayarınızı ilişkilendirir; böylece BLE menzilindeyken Android NectarLink\'i uyandırır.</string>
@@ -1621,7 +1621,7 @@
     <string name="banking_search">Uygulamalarda ara</string>
     <string name="banking_shortcut">Kısayol ekle</string>
     <string name="banking_shortcut_hint">Birçok bankacılık uygulaması daha başlarken, NectarLink açıldığını görmeden önce kontrol yapar. Biri açılmıyorsa kısayolunu ekleyin ve oradan açın: NectarLink önce duraklar, sonra uygulamayı açar.</string>
-    <string name="banking_needs_background">Arka planda çalıştır kapalı, bu yüzden NectarLink bir bankacılık uygulamasının açıldığını göremez ve kısayolu uygulamayı duraklatmadan açar. Arka plan ve pil bölümünden açın.</string>
+    <string name="banking_needs_background">Arka planda çalıştır kapalı, bu yüzden NectarLink bir bankacılık uygulamasının açıldığını göremez ve kısayolu uygulamayı duraklatmadan açar. Pil ve arka plan bölümünden açın.</string>
     <string name="banking_partly_paused">Şu anda duraklatıldı, ancak Android bu ayarların bazılarını açık bıraktı; bir bankacılık uygulaması bunları yine de fark edebilir.</string>
     <string name="banking_not_paused">Android, NectarLink\'in bu ayarları kapatmasına izin vermedi; bankacılık uygulamaları bunları hâlâ görüyor. Birini açmadan önce Geliştirici seçeneklerini ve Assist\'i elle kapatın.</string>
     <string name="banking_cant_change">Bazı bankacılık uygulamaları NectarLink\'in kapatamayacağı şeyleri de kontrol eder: root, Shizuku veya Play Store dışından yüklenen uygulamalar gibi.</string>
@@ -1847,7 +1847,7 @@
     <string name="home_device_page">%1$s, %2$d/%3$d. Diğerleri için kaydırın.</string>
     <string name="channel_device_control">Başka bir telefondan kontrol</string>
     <string name="device_control_request_title">%1$s bu cihazı kontrol etmek istiyor</string>
-    <string name="device_control_request_text">Burada bir işaretçi hareket ettirmesine ve klavyesiyle yazmasına izin verin. Ayarlar › Cihazlar\'dan kapatabilirsiniz.</string>
+    <string name="device_control_request_text">Burada bir işaretçi hareket ettirmesine ve klavyesiyle yazmasına izin verin. Ayarlar › Cihazlarınız\'dan kapatabilirsiniz.</string>
     <string name="device_control_toggle">Bu cihazı kontrol etmesine izin ver</string>
     <string name="device_control_toggle_hint">%1$s bu cihazı dokunmatik yüzeyi ve klavyesiyle kullanabilir. Burada Elevated gerekir.</string>
     <string name="peer_control">Kontrol et</string>
@@ -2073,8 +2073,8 @@
     <string name="walkthrough_perm_storage_requires_play">Android yalnızca seçtiğiniz klasörleri paylaşır.</string>
     <string name="guide_req_storage_play">Seçili klasörler</string>
     <string name="guide_storage_needs_play">Seçili klasörler ve bilgisayar başına depolama anahtarı</string>
-    <string name="guide_storage_need_1_play">Ayarlar › İzinler › Fotoğraflar ve videolar bölümünde seçilen klasörler.</string>
-    <string name="guide_storage_phone_1_play">Ayarlar › İzinler › Fotoğraflar ve videolar bölümünden klasör seçin.</string>
+    <string name="guide_storage_need_1_play">Ayarlar › Dosyalar ve fotoğraflar bölümünde seçilen klasörler.</string>
+    <string name="guide_storage_phone_1_play">Ayarlar › Dosyalar ve fotoğraflar bölümünden klasör seçin.</string>
     <string name="guide_storage_opt_1_play">Seçili klasörler: yalnızca Android\'in klasör seçicisiyle seçtiğiniz klasörleri paylaşın.</string>
     <string name="guide_assist_limits_play">Yalnızca bilgisayarınızdaki telefon penceresinde yaptıklarınıza göre hareket eder, asla kendiliğinden değil.</string>
     <string name="report_limited_play">Bugün bu ağdan çok fazla rapor geldi. Yarın gönder.</string>

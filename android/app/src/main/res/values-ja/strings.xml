@@ -925,7 +925,7 @@
     <string name="permissions_setup_title">権限と設定（残り %1$d）</string>
     <string name="permissions_setup_subtitle">通知、通話、テキストメッセージ、写真、およびバックグラウンドアクセス</string>
     <string name="permissions_setup_hide">設定カードを非表示</string>
-    <string name="permissions_setup_hidden_snackbar">設定カードを非表示にしました。設定 › 権限 ではすべて確認できます。</string>
+    <string name="permissions_setup_hidden_snackbar">設定カードを非表示にしました。各権限は引き続き「設定」で許可できます。</string>
     <string name="clipboard_preview_hidden">••••••••••••</string>
     <string name="clipboard_preview_reveal">表示</string>
     <string name="clipboard_preview_hide">非表示</string>
@@ -1055,7 +1055,7 @@
     <string name="walkthrough_power_elevated_step3">3. ワイヤレス デバッグをオンにし、「ペアリングコードでデバイスをペアリング」をタップして、通知に表示される6桁のコードを入力してください。</string>
 
     <string name="walkthrough_done_title">セットアップ完了</string>
-    <string name="walkthrough_done_subtitle">NectarLinkの準備が整いました。「設定」＞「バージョン情報」から、いつでもこのガイドを再表示できます。</string>
+    <string name="walkthrough_done_subtitle">NectarLinkの準備が整いました。「設定」›「ヘルプと概要」から、いつでもこのガイドを再表示できます。</string>
     <string name="walkthrough_done_summary_heading">ご利用環境</string>
     <string name="walkthrough_done_paired_label">ペアリング済みのPC</string>
     <string name="walkthrough_done_no_pc">まだなし · ホームでいつでもペアリング可能</string>
@@ -1127,12 +1127,12 @@
     <!-- 1. Notifications -->
     <string name="guide_notif_title">通知</string>
     <string name="guide_notif_summary">スマートフォンでの通知をPCで確認したり、消去したり、その場で返信したりできます。</string>
-    <string name="guide_notif_where">設定 › 権限 › 通知</string>
+    <string name="guide_notif_where">設定 › 通知</string>
     <string name="guide_notif_needs">通知へのアクセス、PCの通知切り替えオン</string>
     <string name="guide_notif_need_1">NectarLinkでAndroidの「通知へのアクセス」が有効になっていること。</string>
     <string name="guide_notif_need_2">Android 13以降でサイドロードした場合は、「アプリ情報」で「制限付き設定を許可」が有効になっていること。</string>
     <string name="guide_notif_need_3">PCがペアリング済みでオンライン状態です。</string>
-    <string name="guide_notif_phone_1">「設定」＞「権限」＞「通知」を開き、「許可」をタップします。</string>
+    <string name="guide_notif_phone_1">「設定」›「通知」を開き、「許可」をタップします。</string>
     <string name="guide_notif_phone_2">Androidの「通知へのアクセス」でNectarLinkをオンにします。</string>
     <string name="guide_notif_pc_1">スマートフォンの通知を、PCの通知センターまたはNectarLinkウィンドウで確認できます。</string>
     <string name="guide_notif_pc_2">カードに返信を入力して「送信」を押すか、「閉じる」で両方のデバイスから消去します。</string>
@@ -1144,11 +1144,11 @@
     <!-- 2. Calls -->
     <string name="guide_calls_title">通話</string>
     <string name="guide_calls_summary">PCで着信を確認し、応答や拒否を行い、デスクトップから電話番号をダイヤルできます。</string>
-    <string name="guide_calls_where">設定 › 権限 › 通話、連絡先、メッセージ</string>
+    <string name="guide_calls_where">設定 › 通話とメッセージ</string>
     <string name="guide_calls_needs">電話、通話履歴、および連絡先の権限</string>
     <string name="guide_calls_need_1">Androidで電話と通話履歴の権限が許可されています。</string>
     <string name="guide_calls_need_2">発信者名と写真を表示するための連絡先権限が付与されていること。</string>
-    <string name="guide_calls_phone_1">「設定」＞「権限」＞「通話、連絡先、メッセージ」の順に開き、「許可」をタップします。</string>
+    <string name="guide_calls_phone_1">「設定」›「通話とメッセージ」を開き、「許可」をタップします。</string>
     <string name="guide_calls_phone_2">通話中の通知を利用して、「ミュート」「スピーカー」「切断」の操作を行ってください。</string>
     <string name="guide_calls_pc_1">PCの着信バナーから、応答、拒否、またはSMSでの返信ができます。</string>
     <string name="guide_calls_pc_2">PCで「通話」を開き、通話履歴の確認や番号への発信ができます。</string>
@@ -1175,21 +1175,21 @@
     <!-- 4. Messages -->
     <string name="guide_sms_title">メッセージ</string>
     <string name="guide_sms_summary">PCから会話スレッドの閲覧、MMS添付ファイルの表示、テキストメッセージの送信が可能です。</string>
-    <string name="guide_sms_where">設定 › 権限 › 通話、連絡先、メッセージ</string>
+    <string name="guide_sms_where">設定 › 通話とメッセージ</string>
     <string name="guide_sms_needs">SMSおよび連絡先の権限</string>
     <string name="guide_sms_need_1">AndroidでSMS権限が許可されています。</string>
     <string name="guide_sms_need_2">連絡先の名前とアバターを表示するための連絡先権限が付与されていること。</string>
-    <string name="guide_sms_phone_1">「設定」＞「権限」＞「通話、連絡先、メッセージ」を開き、「PCからのテキスト」と「連絡先」を許可してください。</string>
+    <string name="guide_sms_phone_1">「設定」›「通話とメッセージ」を開き、「PCからのテキスト」と「連絡先」を許可してください。</string>
     <string name="guide_sms_pc_1">PCでメッセージを開いて、スレッドを読んだり、SMSやMMSで返信したりできます。</string>
     <string name="guide_sms_opt_1">許可 / 管理：SMSおよび連絡先のAndroid権限設定を開きます。</string>
-    <string name="guide_sms_opt_2">メッセージキャッシュ：「設定」›「機能とデータ」›「データとストレージ」で、ステージング済みのMMSファイルを消去してください。</string>
+    <string name="guide_sms_opt_2">メッセージキャッシュ：「設定」›「ストレージとプライバシー」で、ステージング済みのMMSファイルを消去してください。</string>
     <string name="guide_sms_privacy">メッセージは必要に応じてAndroid端末から読み込まれます。</string>
     <string name="guide_sms_limits">送信にはスマートフォンのSIMカードと通信プランが使用されます。</string>
 
     <!-- 5. Clipboard -->
     <string name="guide_clip_title">クリップボード</string>
     <string name="guide_clip_summary">コピーしたテキストや画像をスマートフォンとPC間で共有し、クリップボード履歴の直近50件を閲覧できます。</string>
-    <string name="guide_clip_where">ホーム › クリップボード履歴（または 設定 › 機能とデータ › クリップボード）</string>
+    <string name="guide_clip_where">ホーム › クリップボード履歴（または 設定 › クリップボード）</string>
     <string name="guide_clip_needs">ペアリング済みのPC（スマートフォン→PCのバックグラウンド同期を自動化するには Elevated が必要）</string>
     <string name="guide_clip_need_1">PCからスマートフォンへのクリップボード同期と「クリップボードを送信」タイルは、設定なしで利用できます。</string>
     <string name="guide_clip_need_2">Elevated を設定すると、スマートフォンからPCへのクリップボード同期も自動で行われます。</string>
@@ -1261,12 +1261,12 @@
     <!-- 10. Storage in File Explorer -->
     <string name="guide_storage_title">エクスプローラーのストレージ</string>
     <string name="guide_storage_summary">Windows エクスプローラーで、このスマートフォンの共有ストレージや選択したフォルダーを参照します。</string>
-    <string name="guide_storage_where">設定 › 権限 › 写真と動画（および 設定 › デバイス）</string>
+    <string name="guide_storage_where">設定 › ファイルと写真（および 設定 › あなたのデバイス）</string>
     <string name="guide_storage_needs">すべてのファイルへのアクセス（または選択したフォルダ）およびPCごとのストレージ切り替え</string>
-    <string name="guide_storage_need_1">「設定」›「権限」›「写真と動画」で、すべてのファイルへのアクセスまたは選択したフォルダが許可されていること。</string>
-    <string name="guide_storage_need_2">「設定」›「デバイス」で、このPC向けに「エクスプローラーでこのスマートフォンのストレージを参照する」がオンになっていること。</string>
-    <string name="guide_storage_phone_1">「設定」＞「権限」＞「写真と動画」で、すべてのファイルへのアクセスを許可するか、フォルダを選択してください。</string>
-    <string name="guide_storage_phone_2">「設定」＞「デバイス」でPCのストレージスイッチをオンにします。</string>
+    <string name="guide_storage_need_1">「設定」›「ファイルと写真」で、すべてのファイルへのアクセスまたは選択したフォルダが許可されていること。</string>
+    <string name="guide_storage_need_2">「設定」›「あなたのデバイス」で、このPC向けに「エクスプローラーでこのスマートフォンのストレージを参照する」がオンになっていること。</string>
+    <string name="guide_storage_phone_1">「設定」›「ファイルと写真」で、すべてのファイルへのアクセスを許可するか、フォルダを選択してください。</string>
+    <string name="guide_storage_phone_2">「設定」›「あなたのデバイス」でPCのストレージスイッチをオンにします。</string>
     <string name="guide_storage_pc_1">NectarLinkまたはPCのWindowsのエクスプローラーから、スマートフォンのストレージを開いてください。</string>
     <string name="guide_storage_opt_1">すべてのファイルへのアクセス / 選択したフォルダのみ：ストレージ全体、または指定したSAFフォルダのみを共有。</string>
     <string name="guide_storage_privacy">ストレージの閲覧機能は、有効にするまですべてのPCでデフォルトでオフになっています。</string>
@@ -1287,10 +1287,10 @@
     <!-- 12. Photos -->
     <string name="guide_photos_title">写真</string>
     <string name="guide_photos_summary">スマートフォンの写真、スクリーンショット、動画をPCで閲覧し、フル解像度のオリジナルデータを保存できます。</string>
-    <string name="guide_photos_where">設定 › 権限 › 写真と動画</string>
+    <string name="guide_photos_where">設定 › ファイルと写真</string>
     <string name="guide_photos_needs">写真と動画の権限</string>
     <string name="guide_photos_need_1">Androidで「写真と動画」の権限が許可されていること。</string>
-    <string name="guide_photos_phone_1">「設定」＞「権限」＞「写真と動画」を開き、「許可」をタップします。</string>
+    <string name="guide_photos_phone_1">「設定」›「ファイルと写真」を開き、「許可」をタップします。</string>
     <string name="guide_photos_pc_1">PCで「写真」を開き、サムネイルを閲覧したり、オリジナル画像をコピー・保存したりできます。</string>
     <string name="guide_photos_opt_1">すべて許可：Android 14以降で写真への部分的なアクセスが有効な場合、ギャラリーへのフルアクセスを許可します。</string>
     <string name="guide_photos_privacy">サムネイルは必要に応じてスマートフォン上でローカルに生成されます。</string>
@@ -1299,22 +1299,22 @@
     <!-- 13. Timeline -->
     <string name="guide_timeline_title">Timeline</string>
     <string name="guide_timeline_summary">PCと共有したファイル、クリップ、リンク、写真、録音、セッションのローカル履歴を検索します。</string>
-    <string name="guide_timeline_where">ホーム › Timeline（および設定 › 機能とデータ › データとストレージ）</string>
+    <string name="guide_timeline_where">ホーム › Timeline（および設定 › ストレージとプライバシー）</string>
     <string name="guide_timeline_needs">追加権限なし</string>
     <string name="guide_timeline_need_1">ホーム画面に Timeline カードが表示されるよう、少なくとも1つの共有アイテムがあること。</string>
     <string name="guide_timeline_phone_1">ホームの「Timeline」をタップして検索や種類による絞り込みを行うか、過去の項目で再度「送信」をタップしてください。</string>
     <string name="guide_timeline_pc_1">PCで Timeline を開き、デスクトップからアクティビティ履歴を検索してください。</string>
-    <string name="guide_timeline_opt_1">Timeline 項目の保持（30日、90日、1年、すべて）：「設定」＞「機能とデータ」＞「データとストレージ」で保持期間を設定してください。</string>
+    <string name="guide_timeline_opt_1">Timeline 項目の保持（30日、90日、1年、すべて）：「設定」›「ストレージとプライバシー」›「Timeline」で保持期間を設定してください。</string>
     <string name="guide_timeline_privacy">デバイス上のローカルSQLiteデータベースにのみ保存されます。</string>
     <string name="guide_timeline_limits">最大5,000件のエントリをローカルに保存します。</string>
 
     <!-- 14. LocalSend -->
     <string name="guide_localsend_title">LocalSend</string>
     <string name="guide_localsend_summary">同じWi-Fiネットワーク上の近くにあるLocalSendデバイスと、ペアリングなしでファイルを送受信できます。</string>
-    <string name="guide_localsend_where">設定 › 機能とデータ › LocalSend（およびホーム › 近くのLocalSend）</string>
-    <string name="guide_localsend_needs">「設定」›「機能とデータ」でLocalSendが有効</string>
-    <string name="guide_localsend_need_1">「設定」›「機能とデータ」でLocalSendスイッチがオンになっていること。</string>
-    <string name="guide_localsend_phone_1">「設定」＞「機能とデータ」でLocalSendを有効にし、ホーム画面の「近くのLocalSend」カードを使用してください。</string>
+    <string name="guide_localsend_where">設定 › ファイルと写真 › LocalSend（およびホーム › 近くのLocalSend）</string>
+    <string name="guide_localsend_needs">「設定」›「ファイルと写真」でLocalSendが有効</string>
+    <string name="guide_localsend_need_1">「設定」›「ファイルと写真」でLocalSendスイッチがオンになっていること。</string>
+    <string name="guide_localsend_phone_1">「設定」›「ファイルと写真」でLocalSendを有効にし、ホーム画面の「近くのLocalSend」カードを使用してください。</string>
     <string name="guide_localsend_pc_1">同一LAN上の任意のLocalSendデバイスとの間でファイルを送受信できます。</string>
     <string name="guide_localsend_opt_1">LocalSendスイッチ：ポート53317のLANマルチキャスト検出を制御します。</string>
     <string name="guide_localsend_privacy">デフォルトではオフ。受信転送の際は、保存前に必ず確認を求めます。</string>
@@ -1323,7 +1323,7 @@
     <!-- 15. Screen mirroring -->
     <string name="guide_mirror_title">画面ミラーリング</string>
     <string name="guide_mirror_summary">スマートフォンの画面と内蔵オーディオをPC上のウィンドウにストリーミングしたり、PCの画面をスマートフォンで表示したりできます。</string>
-    <string name="guide_mirror_where">設定 › 権限 › PCからの操作（またはホーム › PCの操作）</string>
+    <string name="guide_mirror_where">設定 › パワーと権限（またはホーム › PCの操作）</string>
     <string name="guide_mirror_needs">オンラインのペアリング済みのPC；マウスとキーボード操作用の Assist または Elevated</string>
     <string name="guide_mirror_need_1">オンラインのペアリング済みPC。</string>
     <string name="guide_mirror_need_2">オプション：PCのマウスおよびキーボード入力用の「Assist（ユーザー補助）」または「Elevated」。</string>
@@ -1337,11 +1337,11 @@
     <!-- 16. App streams -->
     <string name="guide_apps_title">アプリストリーム</string>
     <string name="guide_apps_summary">スマートフォンの画面はそのままに、個別のAndroidアプリをPC上の専用ウィンドウで開くことができます。</string>
-    <string name="guide_apps_where">設定 › 権限 › PCからの操作 › Elevated</string>
+    <string name="guide_apps_where">設定 › パワーと権限 › Elevated</string>
     <string name="guide_apps_needs">Elevated（ワイヤレス デバッグ）</string>
     <string name="guide_apps_need_1">ワイヤレス デバッグ経由で Elevated が設定されていること。</string>
     <string name="guide_apps_need_2">オンラインのペアリング済みPC。</string>
-    <string name="guide_apps_phone_1">「設定」＞「権限」＞「PCからの操作」からワイヤレス デバッグを設定してください。</string>
+    <string name="guide_apps_phone_1">「設定」›「パワーと権限」›「Elevated」からワイヤレス デバッグを設定してください。</string>
     <string name="guide_apps_pc_1">PCでアプリストリームを開き、任意のスマートフォンアプリをクリックすると、そのアプリが専用ウィンドウで起動します。</string>
     <string name="guide_apps_opt_1">すべて閉じる：ホームバナーから、アクティブな仮想ディスプレイアプリのウィンドウをすべて閉じます。</string>
     <string name="guide_apps_privacy">アプリのウィンドウは、このスマートフォン上のローカル仮想ディスプレイからTLS 1.3経由でストリーミングされます。</string>
@@ -1393,17 +1393,17 @@
     <string name="guide_remote_phone_1">ホーム画面で、ペアリング済みのPCカードにある「PCの操作」をタップします。</string>
     <string name="guide_remote_phone_2">タッチパッド、エアマウス、プレゼンテーション、キーボード、音声入力を切り替えます。</string>
     <string name="guide_remote_pc_1">指示が表示されたら、PCでのリモート操作を許可してください。</string>
-    <string name="guide_remote_opt_1">タッチパッドの速度：「設定」›「機能とデータ」›「PCを操作する」で感度を調整できます。</string>
+    <string name="guide_remote_opt_1">タッチパッドの速度：「設定」›「画面と操作」で感度を調整できます。</string>
     <string name="guide_remote_privacy">入力イベントは、暗号化されたQUICストリーム経由でペアリング済みのPCに送信されます。</string>
     <string name="guide_remote_limits">エアマウスを利用するには、スマートフォンにハードウェアジャイロセンサーが必要です。</string>
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>
     <string name="guide_assist_summary">ユーザー補助サービスを利用して、PCのマウスやキーボードでこのスマートフォンを操作（タップ、スワイプ、入力）できます。</string>
-    <string name="guide_assist_where">設定 › 権限 › PCからの操作 › PCのマウスとキーボードを使用する</string>
+    <string name="guide_assist_where">設定 › パワーと権限 › Assist</string>
     <string name="guide_assist_needs">ユーザー補助サービスが有効です</string>
     <string name="guide_assist_need_1">Androidの設定で有効になっているNectarLinkユーザー補助サービス。</string>
-    <string name="guide_assist_phone_1">「設定」›「権限」›「PCからの操作」を開き、「PCのマウスとキーボードを使用する」の下にある「許可」をタップします。</string>
+    <string name="guide_assist_phone_1">「設定」›「パワーと権限」を開き、「Assist」の下にある「許可」をタップします。</string>
     <string name="guide_assist_pc_1">PC上のスマートフォンのミラーウィンドウ内で、クリック、ドラッグ、スクロール、入力が可能です。</string>
     <string name="guide_assist_opt_1">入力を停止：ホームバナーからのリモートPCキーボード入力を終了します。</string>
     <string name="guide_assist_privacy">ペアリング済みのPCからジェスチャーやテキストを送信します。画面内容やパスワードは読み取りません。</string>
@@ -1412,10 +1412,10 @@
     <!-- 22. Elevated -->
     <string name="guide_elevated_title">Elevated</string>
     <string name="guide_elevated_summary">ワイヤレス デバッグ、Shizuku、またはroot経由で、リアルなタッチとキー入力、アプリストリーム、バックグラウンドのクリップボード同期、通話中の操作を利用できます。</string>
-    <string name="guide_elevated_where">設定 › 権限 › PCからの操作 › Elevated</string>
+    <string name="guide_elevated_where">設定 › パワーと権限 › Elevated</string>
     <string name="guide_elevated_needs">ワイヤレス デバッグ</string>
     <string name="guide_elevated_need_1">開発者向けオプションとワイヤレス デバッグがオンになっていること。</string>
-    <string name="guide_elevated_phone_1">「設定」›「権限」›「PCからの操作」を開き、「Elevated」の下にある「セットアップ」をタップします。</string>
+    <string name="guide_elevated_phone_1">「設定」›「パワーと権限」を開き、「Elevated」の下にある「セットアップ」をタップします。</string>
     <string name="guide_elevated_phone_2">ワイヤレス デバッグでは、「ペアリングコードでデバイスをペアリング」をタップし、通知に表示される6桁のコードを入力してください。</string>
     <string name="guide_elevated_pc_1">アプリのストリーム、バックグラウンドでのクリップボード同期、およびPCからの低遅延入力をご利用いただけます。</string>
     <string name="guide_elevated_opt_1">セットアップ / オフ：ローカルのワイヤレス デバッグヘルパーをペアリングまたは停止します。</string>
@@ -1462,25 +1462,25 @@
     <!-- 26. Quick actions -->
     <string name="guide_quick_title">クイックアクション</string>
     <string name="guide_quick_summary">ホーム画面やホーム画面ウィジェットから、PCの呼び出し・ロック・スリープができるほか、PCからスマートフォンのサイレント モード、ライト、明るさを制御できます。</string>
-    <string name="guide_quick_where">ホーム › ペアリング済みPCカード（および設定 › 権限 › PCからの操作）</string>
+    <string name="guide_quick_where">ホーム › ペアリング済みPCカード（および設定 › 画面と操作）</string>
     <string name="guide_quick_needs">PCからスマートフォンを操作するためのサイレント モードへのアクセス権限と画面の明るさの権限</string>
     <string name="guide_quick_need_1">PCを鳴らす、PCのロック、スリープ、およびスマートフォンのライトは、追加の権限なしで動作します。</string>
     <string name="guide_quick_need_2">サイレント モードとマナーモードには、サイレント モードへのアクセス権限が必要です。</string>
     <string name="guide_quick_need_3">スマートフォンの輝度制御には、画面の明るさに関する権限または Elevated が必要です。</string>
     <string name="guide_quick_phone_1">ホーム画面のペアリング済みPCカードで「PCを鳴らす」「PCをロック」「スリープ」を使用するか、「PCの概要」または「クイックアクション」ウィジェットを追加してください。</string>
     <string name="guide_quick_pc_1">PC上のNectarLinkから、スマートフォンのサイレント モード、着信音、ライト、音量、明るさを切り替えます。</string>
-    <string name="guide_quick_opt_1">サイレント モード / 画面の明るさ：「設定」 › 「権限」 › 「PCからの操作」で許可してください。</string>
+    <string name="guide_quick_opt_1">サイレント モード / 画面の明るさ：「設定」›「画面と操作」で許可してください。</string>
     <string name="guide_quick_privacy">コマンドはTLS 1.3を用いてデバイスごとに認証されます。</string>
     <string name="guide_quick_limits">PCのロックとスリープは、PC側のNectarLink設定 › デバイスでスマートフォンごとに切り替えられます。</string>
 
     <!-- 27. Connect over mobile data -->
     <string name="guide_away_title">モバイルデータ通信で接続</string>
     <string name="guide_away_summary">Wi-Fi環境外でもモバイルデータ通信でPCと接続したままにしたり、USBケーブルで接続したりできます。</string>
-    <string name="guide_away_where">設定 › デバイス › モバイルデータ通信で接続</string>
+    <string name="guide_away_where">設定 › 接続 › モバイルデータ通信で接続</string>
     <string name="guide_away_needs">バッテリーの制限なし、モバイルデータ通信経由の接続有効</string>
-    <string name="guide_away_need_1">「設定」›「権限」›「バックグラウンドとバッテリー」でバッテリーの制限を解除。</string>
-    <string name="guide_away_need_2">「設定」＞「デバイス」でモバイルデータ通信経由の接続が有効になっています。</string>
-    <string name="guide_away_phone_1">「設定」＞「デバイス」で「モバイルデータ通信経由で接続」をオンにします。</string>
+    <string name="guide_away_need_1">「設定」›「バッテリーとバックグラウンド」でバッテリーの制限を解除。</string>
+    <string name="guide_away_need_2">「設定」›「接続」でモバイルデータ通信経由の接続が有効になっています。</string>
+    <string name="guide_away_phone_1">「設定」›「接続」で「モバイルデータ通信で接続」をオンにします。</string>
     <string name="guide_away_pc_1">PCのカードは、アクティブな接続に応じて「外出先で接続済み」または「USB接続時」と表示されます。</string>
     <string name="guide_away_opt_1">モバイルデータ通信で接続：LANやUSBが利用できない場合に、エンドツーエンド暗号化されたリレーを使用します。</string>
     <string name="guide_away_privacy">リレートラフィックは、ペアリング済みのTLS 1.3デバイスキーを用いてエンドツーエンドで暗号化されます。</string>
@@ -1489,11 +1489,11 @@
     <!-- 28. Connection Doctor -->
     <string name="guide_doctor_title">接続診断</string>
     <string name="guide_doctor_summary">スマートフォンがいつでも連絡可能な状態を維持できるよう、バックグラウンドでのバッテリー設定、コンパニオン デバイスのウェイクアップ、およびローカルネットワークアクセスを確認してください。</string>
-    <string name="guide_doctor_where">設定 › 権限 › バックグラウンドとバッテリー</string>
+    <string name="guide_doctor_where">設定 › バッテリーとバックグラウンド</string>
     <string name="guide_doctor_needs">バッテリーの制限なし</string>
     <string name="guide_doctor_need_1">バックグラウンドでの無制限のバッテリー使用が有効になっていること。</string>
     <string name="guide_doctor_need_2">オプション：PCが近くにあるときに起動（コンパニオン デバイス）に関連付け。</string>
-    <string name="guide_doctor_phone_1">「設定」›「権限」›「バックグラウンドとバッテリー」を開き、無制限のバッテリー使用を許可してください。</string>
+    <string name="guide_doctor_phone_1">「設定」›「バッテリーとバックグラウンド」を開き、無制限のバッテリー使用を許可してください。</string>
     <string name="guide_doctor_phone_2">スマートフォンのメーカーがバックグラウンドアプリを制限している場合は、メーカーのバッテリー設定ガイドに従ってください。</string>
     <string name="guide_doctor_pc_1">PCで接続診断を開き、通信遅延、ポート、およびリンクの状態を確認してください。</string>
     <string name="guide_doctor_opt_1">PCが近くにあるときに起動：PCを関連付けることで、Android端末がBLE範囲内にあるときにNectarLinkを起動します。</string>
@@ -1613,7 +1613,7 @@
     <string name="banking_search">アプリを検索</string>
     <string name="banking_shortcut">ショートカットを追加</string>
     <string name="banking_shortcut_hint">多くの銀行アプリは起動した時点でチェックするため、NectarLinkが起動を検知するより先に終わります。開かない場合は、ショートカットを追加してそこから開いてください。NectarLinkが先に一時停止してから開きます。</string>
-    <string name="banking_needs_background">「バックグラウンドで動作する」がオフのため、NectarLinkは銀行アプリが開いたことを検知できず、ショートカットからも一時停止せずに開きます。「バックグラウンドとバッテリー」でオンにしてください。</string>
+    <string name="banking_needs_background">「バックグラウンドで動作する」がオフのため、NectarLinkは銀行アプリが開いたことを検知できず、ショートカットからも一時停止せずに開きます。「バッテリーとバックグラウンド」でオンにしてください。</string>
     <string name="banking_partly_paused">一時停止中ですが、Androidが一部の設定をオンのままにしたため、銀行アプリに検知される可能性があります。</string>
     <string name="banking_not_paused">AndroidがNectarLinkにこれらの設定をオフにすることを許可しなかったため、銀行アプリからは引き続き見えます。銀行アプリを開く前に、開発者向けオプションとAssistを手動でオフにしてください。</string>
     <string name="banking_cant_change">一部の銀行アプリは、root、Shizuku、Playストア以外からインストールされたアプリなど、NectarLinkがオフにできないものもチェックします。</string>
@@ -1838,7 +1838,7 @@
     <string name="home_device_page">%1$s（%3$d 台中 %2$d 台目）。スワイプで他の端末へ。</string>
     <string name="channel_device_control">別のスマートフォンからの操作</string>
     <string name="device_control_request_title">%1$s がこの端末を操作しようとしています</string>
-    <string name="device_control_request_text">ここでポインターを動かし、そのキーボードで入力することを許可します。設定 › デバイスでオフにできます。</string>
+    <string name="device_control_request_text">ここでポインターを動かし、そのキーボードで入力することを許可します。「設定」›「あなたのデバイス」でオフにできます。</string>
     <string name="device_control_toggle">この端末の操作を許可</string>
     <string name="device_control_toggle_hint">%1$s がタッチパッドとキーボードでこの端末を操作できます。この端末で Elevated が必要です。</string>
     <string name="peer_control">操作</string>
@@ -2064,8 +2064,8 @@
     <string name="walkthrough_perm_storage_requires_play">Androidが共有するのは、あなたが選んだフォルダだけです。</string>
     <string name="guide_req_storage_play">選択したフォルダ</string>
     <string name="guide_storage_needs_play">選択したフォルダおよびPCごとのストレージ切り替え</string>
-    <string name="guide_storage_need_1_play">「設定」›「権限」›「写真と動画」でフォルダが選択されていること。</string>
-    <string name="guide_storage_phone_1_play">「設定」›「権限」›「写真と動画」でフォルダを選択してください。</string>
+    <string name="guide_storage_need_1_play">「設定」›「ファイルと写真」でフォルダが選択されていること。</string>
+    <string name="guide_storage_phone_1_play">「設定」›「ファイルと写真」でフォルダを選択してください。</string>
     <string name="guide_storage_opt_1_play">選択したフォルダ：Androidのフォルダ選択で選んだフォルダだけを共有。</string>
     <string name="guide_assist_limits_play">PC上のスマートフォンのウィンドウでの操作にだけ反応し、自分から動くことはありません。</string>
     <string name="report_limited_play">今日はこのネットワークからのレポートが多すぎます。明日送信してください。</string>

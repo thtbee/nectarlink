@@ -834,6 +834,10 @@ change things that need a step from you, and its notes say so.
   couldn't read the folder while **Files** browsed it fine. The PC now takes the storage root off,
   for new folders and for ones already set up. Thanks to [@yibanm](https://github.com/yibanm)
   ([#1166](https://github.com/thtbee/nectarlink/issues/1166)).
+- **The phone's Guide and setup steps point to the new Settings pages.** They still named
+  Permissions, Features & Data and About, which Settings no longer has. **Show me** for Connect
+  over mobile data now opens Connection, and for quick actions it opens Screen and control, where
+  Do Not Disturb and Screen brightness are.
 - **Elevated stays on the USB cable when Wi-Fi comes on.** With the phone plugged into the PC and
   Elevated started over USB, turning Wi-Fi on (on the phone or the PC) could end the helper the PC
   had started, and a phone also set up for Wireless debugging then moved there and kept starting

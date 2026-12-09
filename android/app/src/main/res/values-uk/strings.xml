@@ -946,7 +946,7 @@
     <string name="permissions_setup_title">Дозволи й налаштування (лишилося %1$d)</string>
     <string name="permissions_setup_subtitle">Сповіщення, дзвінки, SMS, фото й робота у фоні</string>
     <string name="permissions_setup_hide">Сховати картку налаштування</string>
-    <string name="permissions_setup_hidden_snackbar">Картку налаштування сховано. У Налаштування › Дозволи досі видно все.</string>
+    <string name="permissions_setup_hidden_snackbar">Картку налаштування сховано. Кожен дозвіл і далі можна надати в Налаштуваннях.</string>
     <string name="clipboard_preview_hidden">••••••••••••</string>
     <string name="clipboard_preview_reveal">Показати</string>
     <string name="clipboard_preview_hide">Сховати</string>
@@ -1076,7 +1076,7 @@
     <string name="walkthrough_power_elevated_step3">3. Увімкніть «Бездротове налагодження», натисніть «Підключити пристрій за допомогою коду» й введіть 6-значний код у сповіщенні.</string>
 
     <string name="walkthrough_done_title">Налаштування завершено</string>
-    <string name="walkthrough_done_subtitle">NectarLink готовий. Повторно відкрити це налаштування можна будь-коли в Налаштування › Про застосунок.</string>
+    <string name="walkthrough_done_subtitle">NectarLink готовий. Повторно відкрити це налаштування можна будь-коли в Налаштування › Довідка й про застосунок.</string>
     <string name="walkthrough_done_summary_heading">Ваше налаштування</string>
     <string name="walkthrough_done_paired_label">Спарений ПК</string>
     <string name="walkthrough_done_no_pc">Поки немає · спарте будь-коли на головній</string>
@@ -1148,12 +1148,12 @@
     <!-- 1. Notifications -->
     <string name="guide_notif_title">Сповіщення</string>
     <string name="guide_notif_summary">Бачте сповіщення телефона на ПК, закривайте їх або відповідайте на місці.</string>
-    <string name="guide_notif_where">Налаштування › Дозволи › Сповіщення</string>
+    <string name="guide_notif_where">Налаштування › Сповіщення</string>
     <string name="guide_notif_needs">Доступ до сповіщень, перемикач «Сповіщення» для ПК увімкнено</string>
     <string name="guide_notif_need_1">Доступ до сповіщень Android для NectarLink увімкнено.</string>
     <string name="guide_notif_need_2">На Android 13+ у «Про застосунок» увімкнено «Дозволити обмежені налаштування», якщо застосунок встановлено з файлу.</string>
     <string name="guide_notif_need_3">ПК спарено й він у мережі.</string>
-    <string name="guide_notif_phone_1">Відкрийте Налаштування › Дозволи › Сповіщення й натисніть «Дозволити».</string>
+    <string name="guide_notif_phone_1">Відкрийте Налаштування › Сповіщення й натисніть «Дозволити».</string>
     <string name="guide_notif_phone_2">Увімкніть NectarLink у доступі до сповіщень Android.</string>
     <string name="guide_notif_pc_1">Переглядайте сповіщення телефона в центрі сповіщень ПК або у вікні NectarLink.</string>
     <string name="guide_notif_pc_2">Введіть відповідь у картці й натисніть «Надіслати» або закрийте, щоб прибрати на обох пристроях.</string>
@@ -1165,11 +1165,11 @@
     <!-- 2. Calls -->
     <string name="guide_calls_title">Дзвінки</string>
     <string name="guide_calls_summary">Бачте вхідні дзвінки на ПК, відповідайте чи відхиляйте їх і набирайте номери з комп\'ютера.</string>
-    <string name="guide_calls_where">Налаштування › Дозволи › Дзвінки, контакти й повідомлення</string>
+    <string name="guide_calls_where">Налаштування › Дзвінки й повідомлення</string>
     <string name="guide_calls_needs">Дозволи на телефон, журнал дзвінків і контакти</string>
     <string name="guide_calls_need_1">Дозволи на телефон і журнал дзвінків надано в Android.</string>
     <string name="guide_calls_need_2">Дозвіл на контакти надано для імен і фото абонентів.</string>
-    <string name="guide_calls_phone_1">Відкрийте Налаштування › Дозволи › Дзвінки, контакти й повідомлення й натисніть «Дозволити».</string>
+    <string name="guide_calls_phone_1">Відкрийте Налаштування › Дзвінки й повідомлення й натисніть «Дозволити».</string>
     <string name="guide_calls_phone_2">Використовуйте сповіщення поточного дзвінка для вимкнення мікрофона, гучномовця й завершення.</string>
     <string name="guide_calls_pc_1">Відповідайте, відхиляйте чи відповідайте SMS з банера вхідного дзвінка на ПК.</string>
     <string name="guide_calls_pc_2">Відкрийте «Дзвінки» на ПК, щоб переглядати журнал чи набрати номер.</string>
@@ -1196,21 +1196,21 @@
     <!-- 4. Messages -->
     <string name="guide_sms_title">Повідомлення</string>
     <string name="guide_sms_summary">Читайте розмови, переглядайте вкладення MMS і надсилайте SMS з ПК.</string>
-    <string name="guide_sms_where">Налаштування › Дозволи › Дзвінки, контакти й повідомлення</string>
+    <string name="guide_sms_where">Налаштування › Дзвінки й повідомлення</string>
     <string name="guide_sms_needs">Дозволи на SMS і контакти</string>
     <string name="guide_sms_need_1">Дозвіл на SMS надано в Android.</string>
     <string name="guide_sms_need_2">Дозвіл на контакти надано для імен і аватарів контактів.</string>
-    <string name="guide_sms_phone_1">Відкрийте Налаштування › Дозволи › Дзвінки, контакти й повідомлення й дозвольте «SMS з ПК» і «Контакти».</string>
+    <string name="guide_sms_phone_1">Відкрийте Налаштування › Дзвінки й повідомлення й дозвольте «SMS з ПК» і «Контакти».</string>
     <string name="guide_sms_pc_1">Відкрийте «Повідомлення» на ПК, щоб читати розмови чи відповідати SMS і MMS.</string>
     <string name="guide_sms_opt_1">Дозволити / Керувати: відкриває налаштування дозволів Android для SMS і контактів.</string>
-    <string name="guide_sms_opt_2">Кеш повідомлень: очищайте тимчасові файли MMS у Налаштування › Функції й дані › Дані й сховище.</string>
+    <string name="guide_sms_opt_2">Кеш повідомлень: очищайте тимчасові файли MMS у Налаштування › Сховище й конфіденційність.</string>
     <string name="guide_sms_privacy">Повідомлення читаються з телефонії Android на вимогу.</string>
     <string name="guide_sms_limits">Надсилання використовує SIM-картку й тарифний план телефона.</string>
 
     <!-- 5. Clipboard -->
     <string name="guide_clip_title">Буфер обміну</string>
     <string name="guide_clip_summary">Діліться скопійованим текстом і зображеннями між телефоном і ПК та переглядайте останні 50 фрагментів в історії буфера обміну.</string>
-    <string name="guide_clip_where">Головна › Історія буфера обміну (або Налаштування › Функції й дані › Буфер обміну)</string>
+    <string name="guide_clip_where">Головна › Історія буфера обміну (або Налаштування › Буфер обміну)</string>
     <string name="guide_clip_needs">Спарений ПК; Elevated для автоматичної фонової синхронізації з телефона на ПК</string>
     <string name="guide_clip_need_1">Синхронізація буфера обміну з ПК на телефон і плитка «Надіслати буфер обміну» працюють одразу.</string>
     <string name="guide_clip_need_2">Elevated додає автоматичну синхронізацію буфера обміну з телефона на ПК.</string>
@@ -1282,12 +1282,12 @@
     <!-- 10. Storage in File Explorer -->
     <string name="guide_storage_title">Сховище у Провіднику</string>
     <string name="guide_storage_summary">Переглядайте спільне сховище чи вибрані папки цього телефона у Провіднику Windows.</string>
-    <string name="guide_storage_where">Налаштування › Дозволи › Фото й відео (і Налаштування › Пристрої)</string>
+    <string name="guide_storage_where">Налаштування › Файли й фото (і Налаштування › Ваші пристрої)</string>
     <string name="guide_storage_needs">Доступ до всіх файлів (або вибраних папок) і перемикач сховища для ПК</string>
-    <string name="guide_storage_need_1">Доступ до всіх файлів або вибрані папки в Налаштування › Дозволи › Фото й відео.</string>
-    <string name="guide_storage_need_2">«Переглядати сховище цього телефона у Провіднику» увімкнено для ПК у Налаштування › Пристрої.</string>
-    <string name="guide_storage_phone_1">Надайте доступ до всіх файлів або виберіть папки в Налаштування › Дозволи › Фото й відео.</string>
-    <string name="guide_storage_phone_2">Увімкніть перемикач сховища для ПК у Налаштування › Пристрої.</string>
+    <string name="guide_storage_need_1">Доступ до всіх файлів або вибрані папки в Налаштування › Файли й фото.</string>
+    <string name="guide_storage_need_2">«Переглядати сховище цього телефона у Провіднику» увімкнено для ПК у Налаштування › Ваші пристрої.</string>
+    <string name="guide_storage_phone_1">Надайте доступ до всіх файлів або виберіть папки в Налаштування › Файли й фото.</string>
+    <string name="guide_storage_phone_2">Увімкніть перемикач сховища для ПК у Налаштування › Ваші пристрої.</string>
     <string name="guide_storage_pc_1">Відкрийте сховище телефона з NectarLink або Провідника Windows на ПК.</string>
     <string name="guide_storage_opt_1">Доступ до всіх файлів / Лише вибрані папки: діліться всім сховищем або лише вибраними папками SAF.</string>
     <string name="guide_storage_privacy">Перегляд сховища вимкнено за замовчуванням для кожного ПК, доки ви його не ввімкнете.</string>
@@ -1308,10 +1308,10 @@
     <!-- 12. Photos -->
     <string name="guide_photos_title">Фото</string>
     <string name="guide_photos_summary">Переглядайте фото, знімки екрана й відео телефона на ПК і зберігайте оригінали в повній роздільності.</string>
-    <string name="guide_photos_where">Налаштування › Дозволи › Фото й відео</string>
+    <string name="guide_photos_where">Налаштування › Файли й фото</string>
     <string name="guide_photos_needs">Дозвіл на фото й відео</string>
     <string name="guide_photos_need_1">Дозвіл на фото й відео надано в Android.</string>
-    <string name="guide_photos_phone_1">Відкрийте Налаштування › Дозволи › Фото й відео й натисніть «Дозволити».</string>
+    <string name="guide_photos_phone_1">Відкрийте Налаштування › Файли й фото й натисніть «Дозволити».</string>
     <string name="guide_photos_pc_1">Відкрийте «Фото» на ПК, щоб переглядати мініатюри й копіювати чи зберігати оригінали.</string>
     <string name="guide_photos_opt_1">Дозволити всі: надає повний доступ до галереї, коли на Android 14+ діє частковий доступ до фото.</string>
     <string name="guide_photos_privacy">Мініатюри створюються локально на телефоні на вимогу.</string>
@@ -1320,22 +1320,22 @@
     <!-- 13. Timeline -->
     <string name="guide_timeline_title">Timeline</string>
     <string name="guide_timeline_summary">Шукайте в локальній історії файлів, фрагментів, посилань, фото, записів і сеансів, якими ви обмінювалися з ПК.</string>
-    <string name="guide_timeline_where">Головна › Timeline (і Налаштування › Функції й дані › Дані й сховище)</string>
+    <string name="guide_timeline_where">Головна › Timeline (і Налаштування › Сховище й конфіденційність)</string>
     <string name="guide_timeline_needs">Без додаткових дозволів</string>
     <string name="guide_timeline_need_1">Принаймні один спільний елемент, щоб картка «Timeline» з\'явилася на головній.</string>
     <string name="guide_timeline_phone_1">Натисніть «Timeline» на головній, щоб шукати, фільтрувати за типом або натиснути «Надіслати знову» для минулих елементів.</string>
     <string name="guide_timeline_pc_1">Відкрийте «Timeline» на ПК, щоб шукати в історії активності з комп\'ютера.</string>
-    <string name="guide_timeline_opt_1">Зберігати елементи Timeline (30 дн, 90 дн, 1 рік, усе): термін задається в Налаштування › Функції й дані › Дані й сховище.</string>
+    <string name="guide_timeline_opt_1">Зберігати елементи Timeline (30 дн, 90 дн, 1 рік, усе): термін задається в Налаштування › Сховище й конфіденційність › Timeline.</string>
     <string name="guide_timeline_privacy">Зберігається лише в локальній базі даних SQLite на пристрої.</string>
     <string name="guide_timeline_limits">Локально зберігається до 5 000 записів.</string>
 
     <!-- 14. LocalSend -->
     <string name="guide_localsend_title">LocalSend</string>
     <string name="guide_localsend_summary">Надсилайте й отримуйте файли з пристроями LocalSend поблизу в тій самій мережі Wi-Fi без спарювання.</string>
-    <string name="guide_localsend_where">Налаштування › Функції й дані › LocalSend (і Головна › LocalSend поблизу)</string>
-    <string name="guide_localsend_needs">LocalSend увімкнено в Налаштування › Функції й дані</string>
-    <string name="guide_localsend_need_1">Перемикач LocalSend увімкнено в Налаштування › Функції й дані.</string>
-    <string name="guide_localsend_phone_1">Увімкніть LocalSend у Налаштування › Функції й дані, а потім користуйтеся карткою «LocalSend поблизу» на головній.</string>
+    <string name="guide_localsend_where">Налаштування › Файли й фото › LocalSend (і Головна › LocalSend поблизу)</string>
+    <string name="guide_localsend_needs">LocalSend увімкнено в Налаштування › Файли й фото</string>
+    <string name="guide_localsend_need_1">Перемикач LocalSend увімкнено в Налаштування › Файли й фото.</string>
+    <string name="guide_localsend_phone_1">Увімкніть LocalSend у Налаштування › Файли й фото, а потім користуйтеся карткою «LocalSend поблизу» на головній.</string>
     <string name="guide_localsend_pc_1">Надсилайте чи приймайте файли з будь-яким пристроєм LocalSend у тій самій локальній мережі.</string>
     <string name="guide_localsend_opt_1">Перемикач LocalSend: керує виявленням через мультикаст у локальній мережі на порту 53317.</string>
     <string name="guide_localsend_privacy">Вимкнено за замовчуванням; про вхідні передачі завжди питає перед збереженням.</string>
@@ -1344,7 +1344,7 @@
     <!-- 15. Screen mirroring -->
     <string name="guide_mirror_title">Дублювання екрана</string>
     <string name="guide_mirror_summary">Транслюйте екран і внутрішній звук телефона у вікно на ПК або дивіться екран ПК на телефоні.</string>
-    <string name="guide_mirror_where">Налаштування › Дозволи › Керування з ПК (або Головна › Керувати ПК)</string>
+    <string name="guide_mirror_where">Налаштування › Потужність і дозволи (або Головна › Керувати ПК)</string>
     <string name="guide_mirror_needs">Спарений ПК у мережі; Assist або Elevated для керування мишею й клавіатурою</string>
     <string name="guide_mirror_need_1">Спарений ПК у мережі.</string>
     <string name="guide_mirror_need_2">Необов\'язково: Assist (спеціальні можливості) або Elevated для введення мишею й клавіатурою ПК.</string>
@@ -1358,11 +1358,11 @@
     <!-- 16. App streams -->
     <string name="guide_apps_title">Окремі застосунки</string>
     <string name="guide_apps_summary">Відкривайте окремі застосунки Android у власних вікнах на ПК, поки екран телефона лишається незалежним.</string>
-    <string name="guide_apps_where">Налаштування › Дозволи › Керування з ПК › Elevated</string>
+    <string name="guide_apps_where">Налаштування › Потужність і дозволи › Elevated</string>
     <string name="guide_apps_needs">Elevated (бездротове налагодження)</string>
     <string name="guide_apps_need_1">Elevated, налаштований через бездротове налагодження.</string>
     <string name="guide_apps_need_2">Спарений ПК у мережі.</string>
-    <string name="guide_apps_phone_1">Налаштуйте бездротове налагодження в Налаштування › Дозволи › Керування з ПК.</string>
+    <string name="guide_apps_phone_1">Налаштуйте бездротове налагодження в Налаштування › Потужність і дозволи › Elevated.</string>
     <string name="guide_apps_pc_1">Відкрийте «Окремі застосунки» на ПК і клацніть будь-який застосунок телефона, щоб запустити його у власному вікні.</string>
     <string name="guide_apps_opt_1">Закрити всі: закриває всі активні вікна застосунків на віртуальних дисплеях з банера головної.</string>
     <string name="guide_apps_privacy">Вікна застосунків транслюються через TLS 1.3 з локального віртуального дисплея на цьому телефоні.</string>
@@ -1414,17 +1414,17 @@
     <string name="guide_remote_phone_1">На головній натисніть «Керувати ПК» в картці спареного ПК.</string>
     <string name="guide_remote_phone_2">Перемикайтеся між «Тачпадом», «Повітряною мишею», «Презентацією», «Клавіатурою» й «Диктуванням».</string>
     <string name="guide_remote_pc_1">Схваліть віддалене керування на ПК, коли він запитає.</string>
-    <string name="guide_remote_opt_1">Швидкість тачпада: змінюйте чутливість у Налаштування › Функції й дані › Керування ПК.</string>
+    <string name="guide_remote_opt_1">Швидкість тачпада: змінюйте чутливість у Налаштування › Екран і керування.</string>
     <string name="guide_remote_privacy">Події введення йдуть на спарений ПК зашифрованими потоками QUIC.</string>
     <string name="guide_remote_limits">Повітряна миша потребує апаратного гіроскопа в телефоні.</string>
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>
     <string name="guide_assist_summary">Дозвольте миші й клавіатурі ПК торкатися, гортати й друкувати на цьому телефоні через службу спеціальних можливостей.</string>
-    <string name="guide_assist_where">Налаштування › Дозволи › Керування з ПК › Миша й клавіатура ПК</string>
+    <string name="guide_assist_where">Налаштування › Потужність і дозволи › Assist</string>
     <string name="guide_assist_needs">Службу спеціальних можливостей увімкнено</string>
     <string name="guide_assist_need_1">Службу спеціальних можливостей NectarLink увімкнено в налаштуваннях Android.</string>
-    <string name="guide_assist_phone_1">Відкрийте Налаштування › Дозволи › Керування з ПК і натисніть «Дозволити» під «Миша й клавіатура ПК».</string>
+    <string name="guide_assist_phone_1">Відкрийте Налаштування › Потужність і дозволи і натисніть «Дозволити» під «Assist».</string>
     <string name="guide_assist_pc_1">Клацайте, перетягуйте, прокручуйте й друкуйте у вікні дублювання телефона на ПК.</string>
     <string name="guide_assist_opt_1">Припинити друк: зупиняє друк з клавіатури ПК з банера головної.</string>
     <string name="guide_assist_privacy">Передає жести й текст зі спареного ПК; не читає вміст екрана чи паролі.</string>
@@ -1433,10 +1433,10 @@
     <!-- 22. Elevated -->
     <string name="guide_elevated_title">Elevated</string>
     <string name="guide_elevated_summary">Справжні дотики й клавіші, окремі застосунки, фонова синхронізація буфера обміну й керування дзвінками через бездротове налагодження, Shizuku або root.</string>
-    <string name="guide_elevated_where">Налаштування › Дозволи › Керування з ПК › Elevated</string>
+    <string name="guide_elevated_where">Налаштування › Потужність і дозволи › Elevated</string>
     <string name="guide_elevated_needs">Бездротове налагодження</string>
     <string name="guide_elevated_need_1">Параметри розробника й бездротове налагодження ввімкнено.</string>
-    <string name="guide_elevated_phone_1">Відкрийте Налаштування › Дозволи › Керування з ПК і натисніть «Налаштувати» під Elevated.</string>
+    <string name="guide_elevated_phone_1">Відкрийте Налаштування › Потужність і дозволи і натисніть «Налаштувати» під Elevated.</string>
     <string name="guide_elevated_phone_2">У «Бездротовому налагодженні» натисніть «Підключити пристрій за допомогою коду» й введіть 6-значний код у сповіщенні.</string>
     <string name="guide_elevated_pc_1">Користуйтеся окремими застосунками, фоновою синхронізацією буфера обміну й введенням з малою затримкою з ПК.</string>
     <string name="guide_elevated_opt_1">Налаштувати / Вимкнути: спарює чи зупиняє локальний помічник бездротового налагодження.</string>
@@ -1483,25 +1483,25 @@
     <!-- 26. Quick actions -->
     <string name="guide_quick_title">Швидкі дії</string>
     <string name="guide_quick_summary">Дзвоніть на ПК, блокуйте чи присипляйте його з головної чи віджета, а з ПК керуйте «Не турбувати», ліхтариком і яскравістю телефона.</string>
-    <string name="guide_quick_where">Головна › Картка спареного ПК (і Налаштування › Дозволи › Керування з ПК)</string>
+    <string name="guide_quick_where">Головна › Картка спареного ПК (і Налаштування › Екран і керування)</string>
     <string name="guide_quick_needs">Доступ до «Не турбувати» й дозвіл на яскравість екрана для перемикачів з ПК</string>
     <string name="guide_quick_need_1">«Подзвонити на ПК», «Заблокувати ПК», «Сон» і ліхтарик телефона працюють без додаткових дозволів.</string>
     <string name="guide_quick_need_2">«Не турбувати» й беззвучний режим потребують доступу до «Не турбувати».</string>
     <string name="guide_quick_need_3">Керування яскравістю телефона потребує дозволу на яскравість екрана або Elevated.</string>
     <string name="guide_quick_phone_1">Користуйтеся «Подзвонити на ПК», «Заблокувати ПК» і «Сон» у картці спареного ПК на головній або додайте віджет «ПК одним поглядом» чи «Швидкі дії».</string>
     <string name="guide_quick_pc_1">Перемикайте «Не турбувати», режим дзвінка, ліхтарик, гучність і яскравість телефона з NectarLink на ПК.</string>
-    <string name="guide_quick_opt_1">«Не турбувати» / Яскравість екрана: надайте в Налаштування › Дозволи › Керування з ПК.</string>
+    <string name="guide_quick_opt_1">«Не турбувати» / Яскравість екрана: надайте в Налаштування › Екран і керування.</string>
     <string name="guide_quick_privacy">Команди автентифікуються для кожного пристрою через TLS 1.3.</string>
     <string name="guide_quick_limits">Блокування й сон ПК можна вмикати окремо для кожного телефона в Налаштування ПК › Пристрої.</string>
 
     <!-- 27. Connect over mobile data -->
     <string name="guide_away_title">Підключатися через мобільний інтернет</string>
     <string name="guide_away_summary">Лишайтеся на зв\'язку з ПК через мобільний інтернет поза Wi-Fi або під\'єднуйтеся USB-кабелем.</string>
-    <string name="guide_away_where">Налаштування › Пристрої › Підключатися через мобільний інтернет</string>
+    <string name="guide_away_where">Налаштування › Підключення › Підключатися через мобільний інтернет</string>
     <string name="guide_away_needs">Батарея без обмежень, «Підключатися через мобільний інтернет» увімкнено</string>
-    <string name="guide_away_need_1">Батарея без обмежень у Налаштування › Дозволи › Фон і батарея.</string>
-    <string name="guide_away_need_2">«Підключатися через мобільний інтернет» увімкнено в Налаштування › Пристрої.</string>
-    <string name="guide_away_phone_1">Увімкніть «Підключатися через мобільний інтернет» у Налаштування › Пристрої.</string>
+    <string name="guide_away_need_1">Батарея без обмежень у Налаштування › Батарея і фон.</string>
+    <string name="guide_away_need_2">«Підключатися через мобільний інтернет» увімкнено в Налаштування › Підключення.</string>
+    <string name="guide_away_phone_1">Увімкніть «Підключатися через мобільний інтернет» у Налаштування › Підключення.</string>
     <string name="guide_away_pc_1">Картка ПК показує «Підключено поза домом» або «Через USB» залежно від активного з\'єднання.</string>
     <string name="guide_away_opt_1">Підключатися через мобільний інтернет: використовує ретранслятор з наскрізним шифруванням, коли локальна мережа чи USB недоступні.</string>
     <string name="guide_away_privacy">Трафік через ретранслятор шифрується наскрізно ключами спарених пристроїв TLS 1.3.</string>
@@ -1510,11 +1510,11 @@
     <!-- 28. Connection Doctor -->
     <string name="guide_doctor_title">Діагностика з\'єднання</string>
     <string name="guide_doctor_summary">Перевірте налаштування батареї у фоні, пробудження Companion Device і доступ до локальної мережі, щоб телефон лишався доступним.</string>
-    <string name="guide_doctor_where">Налаштування › Дозволи › Фон і батарея</string>
+    <string name="guide_doctor_where">Налаштування › Батарея і фон</string>
     <string name="guide_doctor_needs">Батарея без обмежень</string>
     <string name="guide_doctor_need_1">Необмежене використання батареї у фоні ввімкнено.</string>
     <string name="guide_doctor_need_2">Необов\'язково: пов\'язано «Пробуджувати, коли ПК поруч (Companion Device)».</string>
-    <string name="guide_doctor_phone_1">Відкрийте Налаштування › Дозволи › Фон і батарея й дозвольте використання батареї без обмежень.</string>
+    <string name="guide_doctor_phone_1">Відкрийте Налаштування › Батарея і фон й дозвольте використання батареї без обмежень.</string>
     <string name="guide_doctor_phone_2">Скористайтеся інструкцією для батареї вашого виробника, якщо він обмежує фонові застосунки.</string>
     <string name="guide_doctor_pc_1">Відкрийте «Діагностику з\'єднання» на ПК, щоб перевірити затримку, порти й стан з\'єднання.</string>
     <string name="guide_doctor_opt_1">Пробуджувати, коли ПК поруч: пов\'язує ПК, щоб Android пробуджував NectarLink у зоні дії BLE.</string>
@@ -1635,7 +1635,7 @@
     <string name="banking_search">Пошук застосунків</string>
     <string name="banking_shortcut">Додати ярлик</string>
     <string name="banking_shortcut_hint">Багато банківських застосунків перевіряють це одразу під час запуску, раніше, ніж NectarLink встигає їх помітити. Якщо застосунок не відкривається, додайте ярлик і відкривайте його звідти: NectarLink спершу призупиниться, а потім відкриє його.</string>
-    <string name="banking_needs_background">«Працювати у фоні» вимкнено, тож NectarLink не бачить, коли відкривається банківський застосунок, а ярлик відкриває його без паузи. Увімкніть це в розділі «Фон і батарея».</string>
+    <string name="banking_needs_background">«Працювати у фоні» вимкнено, тож NectarLink не бачить, коли відкривається банківський застосунок, а ярлик відкриває його без паузи. Увімкніть це в розділі «Батарея і фон».</string>
     <string name="banking_partly_paused">Зараз призупинено, але Android залишив частину цих налаштувань увімкненими, тож банківський застосунок усе ще може їх помітити.</string>
     <string name="banking_not_paused">Android не дозволив NectarLink вимкнути ці налаштування, тож банківські застосунки й далі їх бачать. Перед відкриттям такого застосунку вимкніть параметри розробника та Assist вручну.</string>
     <string name="banking_cant_change">Деякі банківські застосунки перевіряють і те, що NectarLink вимкнути не може: root, Shizuku або застосунки, встановлені не з Play Маркету.</string>
@@ -1863,7 +1863,7 @@
     <string name="home_device_page">%1$s, %2$d з %3$d. Проведіть, щоб побачити інші.</string>
     <string name="channel_device_control">Керування з іншого телефона</string>
     <string name="device_control_request_title">%1$s хоче керувати цим пристроєм</string>
-    <string name="device_control_request_text">Дозвольте йому рухати тут вказівник і друкувати своєю клавіатурою. Це можна вимкнути в «Налаштування › Пристрої».</string>
+    <string name="device_control_request_text">Дозвольте йому рухати тут вказівник і друкувати своєю клавіатурою. Це можна вимкнути в «Налаштування › Ваші пристрої».</string>
     <string name="device_control_toggle">Дозволити керувати цим пристроєм</string>
     <string name="device_control_toggle_hint">%1$s зможе керувати цим пристроєм своїм тачпадом і клавіатурою. Потрібен Elevated на цьому пристрої.</string>
     <string name="peer_control">Керувати</string>
@@ -2089,8 +2089,8 @@
     <string name="walkthrough_perm_storage_requires_play">Android відкриває лише вибрані вами папки.</string>
     <string name="guide_req_storage_play">Вибрані папки</string>
     <string name="guide_storage_needs_play">Вибрані папки й перемикач сховища для кожного ПК</string>
-    <string name="guide_storage_need_1_play">Папки, вибрані в Налаштування › Дозволи › Фото й відео.</string>
-    <string name="guide_storage_phone_1_play">Виберіть папки в Налаштування › Дозволи › Фото й відео.</string>
+    <string name="guide_storage_need_1_play">Папки, вибрані в Налаштування › Файли й фото.</string>
+    <string name="guide_storage_phone_1_play">Виберіть папки в Налаштування › Файли й фото.</string>
     <string name="guide_storage_opt_1_play">Вибрані папки: відкривати лише папки, вибрані у вікні вибору папок Android.</string>
     <string name="guide_assist_limits_play">Він діє лише за вашими діями у вікні телефона на ПК, ніколи сам.</string>
     <string name="report_limited_play">Із цієї мережі сьогодні надійшло забагато звітів. Надішліть завтра.</string>

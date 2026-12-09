@@ -3,6 +3,7 @@ package app.nectarlink.android.ui.settings
 
 import app.nectarlink.android.R
 import app.nectarlink.android.notifications.PermissionAsks
+import app.nectarlink.android.ui.guide.FeaturesGuideCatalog
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -281,6 +282,20 @@ class SettingsLogicTest {
         }
         // Home's targets aren't Settings'.
         assertEquals(null, settingsLinkFor(GuideHighlightTarget.HOME_TIMELINE))
+    }
+
+    @Test
+    fun aGuidesShowMeOpensTheSectionItsTextNames() {
+        fun showMe(where: Int) = FeaturesGuideCatalog.entries.first { it.whereTextRes == where }.showMeTarget!!
+        // "Settings › Connection › Connect over mobile data"
+        val away = requireNotNull(settingsLinkFor(showMe(R.string.guide_away_where)))
+        assertEquals(SettingsLink(SettingsPage.Section(SettingsSection.CONNECTION), SettingRow.MOBILE_DATA.key), away)
+        // Do Not Disturb and Screen brightness: "Settings › Screen and control"
+        val quick = requireNotNull(settingsLinkFor(showMe(R.string.guide_quick_where)))
+        assertEquals(SettingsLink(SettingsPage.Section(SettingsSection.SCREEN), SettingRow.PERM_DND.key), quick)
+        // "Settings › Battery and background"
+        val doctor = requireNotNull(settingsLinkFor(showMe(R.string.guide_doctor_where)))
+        assertEquals(SettingsPage.Section(SettingsSection.BATTERY), doctor.page)
     }
 
     @Test

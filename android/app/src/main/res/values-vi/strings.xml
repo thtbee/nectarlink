@@ -905,7 +905,7 @@
 <string name="permissions_setup_title">Quyền &amp; thiết lập (còn %1$d)</string>
 <string name="permissions_setup_subtitle">Thông báo, cuộc gọi, tin nhắn, ảnh và truy cập nền</string>
     <string name="permissions_setup_hide">Ẩn thẻ thiết lập</string>
-    <string name="permissions_setup_hidden_snackbar">Đã ẩn thẻ thiết lập. Cài đặt › Quyền vẫn liệt kê mọi thứ.</string>
+    <string name="permissions_setup_hidden_snackbar">Đã ẩn thẻ thiết lập. Bạn vẫn có thể cấp từng quyền trong Cài đặt.</string>
 <string name="clipboard_preview_hidden">••••••••••••</string>
 <string name="clipboard_preview_reveal">Hiện</string>
 <string name="clipboard_preview_hide">Ẩn</string>
@@ -1021,7 +1021,7 @@
 <string name="walkthrough_power_elevated_step2">2. Chạm Thiết lập để mở Tùy chọn nhà phát triển.</string>
 <string name="walkthrough_power_elevated_step3">3. Bật Gỡ lỗi không dây, chạm Ghép nối thiết bị bằng mã ghép nối, rồi nhập mã 6 chữ số trong thông báo.</string>
 <string name="walkthrough_done_title">Hoàn tất thiết lập</string>
-<string name="walkthrough_done_subtitle">NectarLink đã sẵn sàng. Bạn có thể mở lại phần hướng dẫn này bất cứ lúc nào từ Cài đặt › Giới thiệu.</string>
+<string name="walkthrough_done_subtitle">NectarLink đã sẵn sàng. Bạn có thể mở lại phần hướng dẫn này bất cứ lúc nào từ Cài đặt › Trợ giúp và giới thiệu.</string>
 
 <string name="walkthrough_done_summary_heading">Thiết lập của bạn</string>
 <string name="walkthrough_done_paired_label">PC đã ghép nối</string>
@@ -1088,12 +1088,12 @@
 <!-- 1. Notifications -->
 <string name="guide_notif_title">Thông báo</string>
 <string name="guide_notif_summary">Xem thông báo của điện thoại trên PC, bỏ qua hoặc trả lời trực tiếp.</string>
-<string name="guide_notif_where">Cài đặt › Quyền › Thông báo</string>
+<string name="guide_notif_where">Cài đặt › Thông báo</string>
 <string name="guide_notif_needs">Quyền truy cập thông báo, bật Thông báo cho PC</string>
 <string name="guide_notif_need_1">Đã bật Quyền truy cập thông báo của Android cho NectarLink.</string>
 <string name="guide_notif_need_2">Trên Android 13+, đã bật Cho phép cài đặt bị hạn chế trong Thông tin ứng dụng nếu cài sideload.</string>
 <string name="guide_notif_need_3">PC đã ghép nối và đang trực tuyến.</string>
-<string name="guide_notif_phone_1">Mở Cài đặt › Quyền › Thông báo và chạm Cho phép.</string>
+<string name="guide_notif_phone_1">Mở Cài đặt › Thông báo và chạm Cho phép.</string>
 <string name="guide_notif_phone_2">Bật NectarLink trong Quyền truy cập thông báo của Android.</string>
 <string name="guide_notif_pc_1">Xem thông báo của điện thoại trong Trung tâm thông báo của PC hoặc cửa sổ NectarLink.</string>
 <string name="guide_notif_pc_2">Nhập câu trả lời trên thẻ rồi nhấn Gửi, hoặc bỏ qua để xóa trên cả hai thiết bị.</string>
@@ -1104,11 +1104,11 @@
 <!-- 2. Calls -->
 <string name="guide_calls_title">Cuộc gọi</string>
 <string name="guide_calls_summary">Xem cuộc gọi đến trên PC, trả lời hoặc từ chối và quay số từ máy tính.</string>
-<string name="guide_calls_where">Cài đặt › Quyền › Cuộc gọi, danh bạ và tin nhắn</string>
+<string name="guide_calls_where">Cài đặt › Cuộc gọi và tin nhắn</string>
 <string name="guide_calls_needs">Quyền Điện thoại, Nhật ký cuộc gọi và Danh bạ</string>
 <string name="guide_calls_need_1">Đã cấp quyền Điện thoại và Nhật ký cuộc gọi trên Android.</string>
 <string name="guide_calls_need_2">Đã cấp quyền Danh bạ để hiển thị tên và ảnh người gọi.</string>
-<string name="guide_calls_phone_1">Mở Cài đặt › Quyền › Cuộc gọi, danh bạ và tin nhắn rồi chạm Cho phép.</string>
+<string name="guide_calls_phone_1">Mở Cài đặt › Cuộc gọi và tin nhắn rồi chạm Cho phép.</string>
 <string name="guide_calls_phone_2">Dùng thông báo cuộc gọi đang hoạt động để Tắt tiếng, Loa ngoài và Gác máy.</string>
 <string name="guide_calls_pc_1">Trả lời, từ chối hoặc trả lời bằng SMS từ biểu ngữ cuộc gọi đến trên PC.</string>
 <string name="guide_calls_pc_2">Mở Cuộc gọi trên PC để xem lịch sử cuộc gọi hoặc quay số.</string>
@@ -1133,20 +1133,20 @@
 <!-- 4. Messages -->
 <string name="guide_sms_title">Tin nhắn</string>
 <string name="guide_sms_summary">Đọc chuỗi hội thoại, xem tệp đính kèm MMS và gửi tin nhắn từ PC.</string>
-<string name="guide_sms_where">Cài đặt › Quyền › Cuộc gọi, danh bạ và tin nhắn</string>
+<string name="guide_sms_where">Cài đặt › Cuộc gọi và tin nhắn</string>
 <string name="guide_sms_needs">Quyền SMS và Danh bạ</string>
 <string name="guide_sms_need_1">Đã cấp quyền SMS trên Android.</string>
 <string name="guide_sms_need_2">Đã cấp quyền Danh bạ để hiển thị tên và ảnh đại diện liên hệ.</string>
-<string name="guide_sms_phone_1">Mở Cài đặt › Quyền › Cuộc gọi, danh bạ và tin nhắn rồi cho phép Nhắn tin từ PC và Danh bạ.</string>
+<string name="guide_sms_phone_1">Mở Cài đặt › Cuộc gọi và tin nhắn rồi cho phép Nhắn tin từ PC và Danh bạ.</string>
 <string name="guide_sms_pc_1">Mở Tin nhắn trên PC để đọc chuỗi hội thoại hoặc gửi trả lời SMS và MMS.</string>
 <string name="guide_sms_opt_1">Cho phép / Quản lý: Mở cài đặt quyền Android cho SMS và Danh bạ.</string>
-<string name="guide_sms_opt_2">Bộ nhớ đệm tin nhắn: Xóa các tệp MMS đã dàn dựng trong Cài đặt › Tính năng &amp; Dữ liệu › Dữ liệu &amp; bộ nhớ.</string>
+<string name="guide_sms_opt_2">Bộ nhớ đệm tin nhắn: Xóa các tệp MMS đã dàn dựng trong Cài đặt › Bộ nhớ và quyền riêng tư.</string>
 <string name="guide_sms_privacy">Tin nhắn được đọc từ dịch vụ viễn thông Android theo yêu cầu.</string>
 <string name="guide_sms_limits">Việc gửi tin dùng thẻ SIM và gói cước nhà mạng của điện thoại bạn.</string>
 <!-- 5. Clipboard -->
 <string name="guide_clip_title">Bảng nhớ tạm</string>
 <string name="guide_clip_summary">Chia sẻ văn bản và hình ảnh đã sao chép giữa điện thoại và PC, duyệt 50 mục sao chép gần nhất trong Lịch sử bảng nhớ tạm.</string>
-<string name="guide_clip_where">Home › Lịch sử bảng nhớ tạm (hoặc Cài đặt › Tính năng &amp; Dữ liệu › Bảng nhớ tạm)</string>
+<string name="guide_clip_where">Home › Lịch sử bảng nhớ tạm (hoặc Cài đặt › Bảng nhớ tạm)</string>
 <string name="guide_clip_needs">PC đã ghép nối; Elevated để đồng bộ tự động nền từ điện thoại sang PC</string>
 <string name="guide_clip_need_1">Đồng bộ bảng nhớ tạm từ PC sang điện thoại và ô Gửi bảng nhớ tạm hoạt động ngay không cần cấu hình thêm.</string>
 <string name="guide_clip_need_2">Elevated bổ sung đồng bộ bảng nhớ tạm tự động từ điện thoại sang PC.</string>
@@ -1213,12 +1213,12 @@
 <!-- 10. Storage in File Explorer -->
 <string name="guide_storage_title">Lưu trữ trong File Explorer</string>
 <string name="guide_storage_summary">Duyệt bộ nhớ chia sẻ của điện thoại này hoặc các thư mục đã chọn trong Windows File Explorer.</string>
-<string name="guide_storage_where">Cài đặt › Quyền › Ảnh và video (và Cài đặt › Thiết bị)</string>
+<string name="guide_storage_where">Cài đặt › Tệp và ảnh (và Cài đặt › Thiết bị của bạn)</string>
 <string name="guide_storage_needs">Quyền truy cập tất cả tệp (hoặc các thư mục đã chọn) và công tắc lưu trữ theo từng PC</string>
-<string name="guide_storage_need_1">Quyền truy cập tất cả tệp hoặc các thư mục đã chọn trong Cài đặt › Quyền › Ảnh và video.</string>
-<string name="guide_storage_need_2">Duyệt bộ nhớ của điện thoại này trong File Explorer được bật cho PC trong Cài đặt › Thiết bị.</string>
-<string name="guide_storage_phone_1">Cấp quyền truy cập Tất cả tệp hoặc chọn thư mục trong Cài đặt › Quyền › Ảnh và video.</string>
-<string name="guide_storage_phone_2">Bật công tắc lưu trữ cho PC trong Cài đặt › Thiết bị.</string>
+<string name="guide_storage_need_1">Quyền truy cập tất cả tệp hoặc các thư mục đã chọn trong Cài đặt › Tệp và ảnh.</string>
+<string name="guide_storage_need_2">Duyệt bộ nhớ của điện thoại này trong File Explorer được bật cho PC trong Cài đặt › Thiết bị của bạn.</string>
+<string name="guide_storage_phone_1">Cấp quyền truy cập Tất cả tệp hoặc chọn thư mục trong Cài đặt › Tệp và ảnh.</string>
+<string name="guide_storage_phone_2">Bật công tắc lưu trữ cho PC trong Cài đặt › Thiết bị của bạn.</string>
 <string name="guide_storage_pc_1">Mở bộ nhớ điện thoại từ NectarLink hoặc Windows File Explorer trên PC.</string>
 <string name="guide_storage_opt_1">Tất cả tệp / Chỉ thư mục đã chọn: Chia sẻ toàn bộ bộ nhớ hoặc chỉ các thư mục SAF đã chọn.</string>
 <string name="guide_storage_privacy">Duyệt bộ nhớ mặc định tắt cho mọi PC cho đến khi bạn bật lên.</string>
@@ -1237,10 +1237,10 @@
 <!-- 12. Photos -->
 <string name="guide_photos_title">Ảnh</string>
 <string name="guide_photos_summary">Duyệt ảnh, ảnh chụp màn hình và video của điện thoại trên PC và lưu bản gốc đầy đủ độ phân giải.</string>
-<string name="guide_photos_where">Cài đặt › Quyền › Ảnh và video</string>
+<string name="guide_photos_where">Cài đặt › Tệp và ảnh</string>
 <string name="guide_photos_needs">Quyền Ảnh và video</string>
 <string name="guide_photos_need_1">Đã cấp quyền Ảnh và video trên Android.</string>
-<string name="guide_photos_phone_1">Mở Cài đặt › Quyền › Ảnh và video rồi chạm Cho phép.</string>
+<string name="guide_photos_phone_1">Mở Cài đặt › Tệp và ảnh rồi chạm Cho phép.</string>
 <string name="guide_photos_pc_1">Mở Ảnh trên PC để duyệt ảnh thu nhỏ và sao chép hoặc lưu bản gốc.</string>
 <string name="guide_photos_opt_1">Cho phép tất cả: Cấp quyền truy cập toàn bộ thư viện khi quyền truy cập ảnh một phần đang hoạt động trên Android 14+.</string>
 <string name="guide_photos_privacy">Ảnh thu nhỏ được tạo cục bộ trên điện thoại theo yêu cầu.</string>
@@ -1248,22 +1248,22 @@
 <!-- 13. Timeline -->
 <string name="guide_timeline_title">Timeline</string>
 <string name="guide_timeline_summary">Tìm kiếm lịch sử cục bộ về tệp, mục sao chép, liên kết, ảnh, bản ghi và phiên đã chia sẻ với các PC của bạn.</string>
-<string name="guide_timeline_where">Home › Timeline (và Cài đặt › Tính năng &amp; Dữ liệu › Dữ liệu &amp; bộ nhớ)</string>
+<string name="guide_timeline_where">Home › Timeline (và Cài đặt › Bộ nhớ và quyền riêng tư)</string>
 <string name="guide_timeline_needs">Không cần quyền bổ sung</string>
 <string name="guide_timeline_need_1">Ít nhất một mục đã chia sẻ để thẻ Timeline xuất hiện trên Home.</string>
 
 <string name="guide_timeline_phone_1">Chạm vào Timeline trên Trang chủ để tìm kiếm, lọc theo loại, hoặc chạm Gửi lần nữa trên các mục trước đó.</string>
 <string name="guide_timeline_pc_1">Mở Timeline trên PC để tìm kiếm lịch sử hoạt động từ màn hình nền.</string>
-<string name="guide_timeline_opt_1">Giữ mục Timeline (30 ngày, 90 ngày, 1 năm, Tất cả): Đặt thời gian lưu trữ trong Cài đặt › Tính năng &amp; Dữ liệu › Dữ liệu &amp; bộ nhớ.</string>
+<string name="guide_timeline_opt_1">Giữ mục Timeline (30 ngày, 90 ngày, 1 năm, Tất cả): Đặt thời gian lưu trữ trong Cài đặt › Bộ nhớ và quyền riêng tư › Timeline.</string>
 <string name="guide_timeline_privacy">Chỉ được lưu trong cơ sở dữ liệu SQLite cục bộ trên thiết bị của bạn.</string>
 <string name="guide_timeline_limits">Lưu tối đa 5.000 mục cục bộ.</string>
 <!-- 14. LocalSend -->
 <string name="guide_localsend_title">LocalSend</string>
 <string name="guide_localsend_summary">Gửi và nhận tệp với các thiết bị LocalSend lân cận trên cùng mạng Wi-Fi mà không cần ghép nối.</string>
-<string name="guide_localsend_where">Cài đặt › Tính năng &amp; Dữ liệu › LocalSend (và Trang chủ › LocalSend gần đây)</string>
-<string name="guide_localsend_needs">Đã bật LocalSend trong Cài đặt › Tính năng &amp; Dữ liệu</string>
-<string name="guide_localsend_need_1">Công tắc LocalSend đã bật trong Cài đặt › Tính năng &amp; Dữ liệu.</string>
-<string name="guide_localsend_phone_1">Bật LocalSend trong Cài đặt › Tính năng &amp; Dữ liệu, sau đó dùng thẻ LocalSend gần đây trên Trang chủ.</string>
+<string name="guide_localsend_where">Cài đặt › Tệp và ảnh › LocalSend (và Trang chủ › LocalSend gần đây)</string>
+<string name="guide_localsend_needs">Đã bật LocalSend trong Cài đặt › Tệp và ảnh</string>
+<string name="guide_localsend_need_1">Công tắc LocalSend đã bật trong Cài đặt › Tệp và ảnh.</string>
+<string name="guide_localsend_phone_1">Bật LocalSend trong Cài đặt › Tệp và ảnh, sau đó dùng thẻ LocalSend gần đây trên Trang chủ.</string>
 <string name="guide_localsend_pc_1">Gửi hoặc chấp nhận tệp với bất kỳ thiết bị LocalSend nào trên cùng mạng LAN.</string>
 <string name="guide_localsend_opt_1">Công tắc LocalSend: Điều khiển phát hiện multicast LAN trên cổng 53317.</string>
 <string name="guide_localsend_privacy">Mặc định tắt; mọi lượt truyền đến luôn yêu cầu hỏi trước khi lưu.</string>
@@ -1271,7 +1271,7 @@
 <!-- 15. Screen mirroring -->
 <string name="guide_mirror_title">Phản chiếu màn hình</string>
 <string name="guide_mirror_summary">Truyền màn hình và âm thanh nội bộ của điện thoại đến một cửa sổ trên PC, hoặc xem màn hình PC trên điện thoại.</string>
-<string name="guide_mirror_where">Cài đặt › Quyền › Điều khiển từ PC (hoặc Trang chủ › Điều khiển PC)</string>
+<string name="guide_mirror_where">Cài đặt › Mức quyền và quyền (hoặc Trang chủ › Điều khiển PC)</string>
 <string name="guide_mirror_needs">PC đã ghép nối và trực tuyến; Assist hoặc Elevated để điều khiển chuột và bàn phím</string>
 <string name="guide_mirror_need_1">PC đã ghép nối và trực tuyến.</string>
 <string name="guide_mirror_need_2">Tùy chọn: Assist (Trợ năng) hoặc Elevated để nhập liệu bằng chuột và bàn phím PC.</string>
@@ -1284,11 +1284,11 @@
 <!-- 16. App streams -->
 <string name="guide_apps_title">Luồng ứng dụng</string>
 <string name="guide_apps_summary">Mở từng ứng dụng Android trong cửa sổ riêng trên PC trong khi màn hình điện thoại vẫn hoạt động độc lập.</string>
-<string name="guide_apps_where">Cài đặt › Quyền › Điều khiển từ PC › Elevated</string>
+<string name="guide_apps_where">Cài đặt › Mức quyền và quyền › Elevated</string>
 <string name="guide_apps_needs">Elevated (Gỡ lỗi không dây)</string>
 <string name="guide_apps_need_1">Elevated, thiết lập qua Gỡ lỗi không dây.</string>
 <string name="guide_apps_need_2">PC đã ghép nối và trực tuyến.</string>
-<string name="guide_apps_phone_1">Thiết lập Gỡ lỗi không dây trong Cài đặt › Quyền › Điều khiển từ PC.</string>
+<string name="guide_apps_phone_1">Thiết lập Gỡ lỗi không dây trong Cài đặt › Mức quyền và quyền › Elevated.</string>
 <string name="guide_apps_pc_1">Mở Luồng ứng dụng trên PC và bấm vào bất kỳ ứng dụng điện thoại nào để mở nó trong cửa sổ riêng.</string>
 <string name="guide_apps_opt_1">Đóng tất cả: Đóng mọi cửa sổ ứng dụng trên màn hình ảo đang hoạt động từ banner Trang chủ.</string>
 <string name="guide_apps_privacy">Cửa sổ ứng dụng được truyền qua TLS 1.3 từ màn hình ảo cục bộ trên điện thoại này.</string>
@@ -1336,16 +1336,16 @@
 <string name="guide_remote_phone_1">Trên Trang chủ, chạm Điều khiển PC trên thẻ PC đã ghép nối.</string>
 <string name="guide_remote_phone_2">Chuyển giữa Bàn di chuột, Air mouse, Trình chiếu, Bàn phím và Đọc chính tả.</string>
 <string name="guide_remote_pc_1">Phê duyệt điều khiển từ xa trên PC khi được yêu cầu.</string>
-<string name="guide_remote_opt_1">Tốc độ bàn di chuột: Chỉnh độ nhạy trong Cài đặt › Tính năng &amp; Dữ liệu › Điều khiển PC.</string>
+<string name="guide_remote_opt_1">Tốc độ bàn di chuột: Chỉnh độ nhạy trong Cài đặt › Màn hình và điều khiển.</string>
 <string name="guide_remote_privacy">Sự kiện nhập liệu truyền qua các luồng QUIC được mã hóa đến PC đã ghép nối.</string>
 <string name="guide_remote_limits">Air mouse cần gyroscope phần cứng trên điện thoại.</string>
 <!-- 21. Assist -->
 <string name="guide_assist_title">Assist</string>
 <string name="guide_assist_summary">Cho phép chuột và bàn phím PC chạm, vuốt và gõ trên điện thoại này thông qua dịch vụ Trợ năng.</string>
-<string name="guide_assist_where">Cài đặt › Quyền › Điều khiển từ PC › Dùng chuột và bàn phím PC của bạn</string>
+<string name="guide_assist_where">Cài đặt › Mức quyền và quyền › Assist</string>
 <string name="guide_assist_needs">Đã bật dịch vụ Trợ năng</string>
 <string name="guide_assist_need_1">Đã bật dịch vụ Trợ năng NectarLink trong Cài đặt Android.</string>
-<string name="guide_assist_phone_1">Mở Cài đặt › Quyền › Điều khiển từ PC và chạm Cho phép dưới mục Dùng chuột và bàn phím PC của bạn.</string>
+<string name="guide_assist_phone_1">Mở Cài đặt › Mức quyền và quyền và chạm Cho phép dưới mục Assist.</string>
 <string name="guide_assist_pc_1">Bấm, kéo, cuộn và gõ bên trong cửa sổ phản chiếu điện thoại trên PC.</string>
 <string name="guide_assist_opt_1">Ngừng gõ: Kết thúc việc gõ từ bàn phím PC từ xa từ banner Trang chủ.</string>
 <string name="guide_assist_privacy">Gửi cử chỉ và văn bản từ PC đã ghép nối; không đọc nội dung màn hình hay mật khẩu.</string>
@@ -1353,10 +1353,10 @@
 <!-- 22. Elevated -->
 <string name="guide_elevated_title">Elevated</string>
 <string name="guide_elevated_summary">Chạm thật và phím thật, Luồng ứng dụng, đồng bộ bảng nhớ tạm nền và điều khiển trong cuộc gọi, thông qua Gỡ lỗi không dây.</string>
-<string name="guide_elevated_where">Cài đặt › Quyền › Điều khiển từ PC › Elevated</string>
+<string name="guide_elevated_where">Cài đặt › Mức quyền và quyền › Elevated</string>
 <string name="guide_elevated_needs">Gỡ lỗi không dây</string>
 <string name="guide_elevated_need_1">Tùy chọn nhà phát triển và Gỡ lỗi không dây đã bật.</string>
-<string name="guide_elevated_phone_1">Mở Cài đặt › Quyền › Điều khiển từ PC và chạm Thiết lập dưới mục Elevated.</string>
+<string name="guide_elevated_phone_1">Mở Cài đặt › Mức quyền và quyền và chạm Thiết lập dưới mục Elevated.</string>
 <string name="guide_elevated_phone_2">Trong Gỡ lỗi không dây, chạm Ghép nối thiết bị bằng mã ghép nối và nhập mã 6 chữ số trong thông báo.</string>
 <string name="guide_elevated_pc_1">Dùng Luồng ứng dụng, đồng bộ bảng nhớ tạm nền và nhập liệu độ trễ thấp từ PC.</string>
 <string name="guide_elevated_opt_1">Thiết lập / Tắt: Ghép nối hoặc dừng trình trợ giúp Gỡ lỗi không dây cục bộ.</string>
@@ -1399,24 +1399,24 @@
 <!-- 26. Quick actions -->
 <string name="guide_quick_title">Thao tác nhanh</string>
 <string name="guide_quick_summary">Đổ chuông, Khóa hoặc Ngủ PC từ Trang chủ hoặc tiện ích màn hình chính, và điều khiển DND, đèn pin và độ sáng điện thoại từ PC.</string>
-<string name="guide_quick_where">Trang chủ › Thẻ PC đã ghép nối (và Cài đặt › Quyền › Điều khiển từ PC)</string>
+<string name="guide_quick_where">Trang chủ › Thẻ PC đã ghép nối (và Cài đặt › Màn hình và điều khiển)</string>
 <string name="guide_quick_needs">Quyền truy cập Không làm phiền và quyền Độ sáng màn hình cho các nút bật/tắt PC-đến-điện thoại</string>
 <string name="guide_quick_need_1">Đổ chuông PC, Khóa PC, Ngủ PC và đèn pin điện thoại đều hoạt động không cần quyền bổ sung.</string>
 <string name="guide_quick_need_2">Không làm phiền và chế độ im lặng cần quyền truy cập Không làm phiền.</string>
 <string name="guide_quick_need_3">Điều khiển độ sáng điện thoại cần quyền Độ sáng màn hình hoặc Elevated.</string>
 <string name="guide_quick_phone_1">Dùng Đổ chuông PC, Khóa PC và Ngủ PC trên thẻ PC đã ghép nối ở Trang chủ hoặc thêm tiện ích Máy tính trong nháy mắt hoặc Thao tác nhanh.</string>
 <string name="guide_quick_pc_1">Bật/tắt DND, chuông, đèn pin, âm lượng và độ sáng điện thoại từ NectarLink trên PC.</string>
-<string name="guide_quick_opt_1">Không làm phiền / Độ sáng màn hình: Cấp trong Cài đặt › Quyền › Điều khiển từ PC.</string>
+<string name="guide_quick_opt_1">Không làm phiền / Độ sáng màn hình: Cấp trong Cài đặt › Màn hình và điều khiển.</string>
 <string name="guide_quick_privacy">Lệnh được xác thực theo từng thiết bị qua TLS 1.3.</string>
 <string name="guide_quick_limits">Việc khóa và ngủ PC có thể bật/tắt theo từng điện thoại trong Cài đặt PC › Thiết bị.</string>
 <!-- 27. Connect over mobile data -->
 <string name="guide_away_title">Kết nối qua dữ liệu di động</string>
 <string name="guide_away_summary">Luôn kết nối với PC qua dữ liệu di động khi không có Wi-Fi, hoặc kết nối qua cáp USB.</string>
-<string name="guide_away_where">Cài đặt › Thiết bị › Kết nối qua dữ liệu di động</string>
+<string name="guide_away_where">Cài đặt › Kết nối › Kết nối qua dữ liệu di động</string>
 <string name="guide_away_needs">Pin không bị hạn chế, đã bật Kết nối qua dữ liệu di động</string>
-<string name="guide_away_need_1">Pin không bị hạn chế trong Cài đặt › Quyền › Nền &amp; pin.</string>
-<string name="guide_away_need_2">Đã bật Kết nối qua dữ liệu di động trong Cài đặt › Thiết bị.</string>
-<string name="guide_away_phone_1">Bật Kết nối qua dữ liệu di động trong Cài đặt › Thiết bị.</string>
+<string name="guide_away_need_1">Pin không bị hạn chế trong Cài đặt › Pin và chạy nền.</string>
+<string name="guide_away_need_2">Đã bật Kết nối qua dữ liệu di động trong Cài đặt › Kết nối.</string>
+<string name="guide_away_phone_1">Bật Kết nối qua dữ liệu di động trong Cài đặt › Kết nối.</string>
 <string name="guide_away_pc_1">Thẻ PC hiển thị Đã kết nối khi ở xa hoặc Trên USB tùy theo liên kết đang hoạt động.</string>
 <string name="guide_away_opt_1">Kết nối qua dữ liệu di động: Dùng tiếp truyền được mã hóa đầu cuối khi LAN hoặc USB không khả dụng.</string>
 <string name="guide_away_privacy">Lưu lượng qua tiếp truyền được mã hóa đầu cuối bằng khóa TLS 1.3 của thiết bị đã ghép nối.</string>
@@ -1424,11 +1424,11 @@
 <!-- 28. Connection Doctor -->
 <string name="guide_doctor_title">Connection Doctor</string>
 <string name="guide_doctor_summary">Kiểm tra cài đặt pin nền, đánh thức Companion Device và quyền truy cập mạng cục bộ để điện thoại luôn có thể được kết nối.</string>
-<string name="guide_doctor_where">Cài đặt › Quyền › Nền &amp; pin</string>
+<string name="guide_doctor_where">Cài đặt › Pin và chạy nền</string>
 <string name="guide_doctor_needs">Pin không bị hạn chế</string>
 <string name="guide_doctor_need_1">Đã bật sử dụng pin nền không bị hạn chế.</string>
 <string name="guide_doctor_need_2">Tùy chọn: Đánh thức khi PC ở gần (Companion Device) đã được liên kết.</string>
-<string name="guide_doctor_phone_1">Mở Cài đặt › Quyền › Nền &amp; pin và cho phép sử dụng pin không bị hạn chế.</string>
+<string name="guide_doctor_phone_1">Mở Cài đặt › Pin và chạy nền và cho phép sử dụng pin không bị hạn chế.</string>
 <string name="guide_doctor_phone_2">Làm theo hướng dẫn pin của nhà sản xuất nếu hãng điện thoại của bạn hạn chế ứng dụng nền.</string>
 <string name="guide_doctor_pc_1">Mở Connection Doctor trên PC để kiểm tra độ trễ truyền, cổng và tình trạng liên kết.</string>
 <string name="guide_doctor_opt_1">Đánh thức khi PC ở gần: Liên kết PC để Android đánh thức NectarLink khi nằm trong phạm vi BLE.</string>
@@ -1547,7 +1547,7 @@
 <string name="banking_search">Tìm ứng dụng</string>
 <string name="banking_shortcut">Thêm lối tắt</string>
 <string name="banking_shortcut_hint">Nhiều ứng dụng ngân hàng kiểm tra ngay khi khởi động, trước khi NectarLink kịp thấy chúng mở. Nếu một ứng dụng không chịu mở, hãy thêm lối tắt của nó và mở từ đó: NectarLink sẽ tạm dừng trước rồi mới mở ứng dụng.</string>
-<string name="banking_needs_background">Chạy trong nền đang tắt, nên NectarLink không thấy khi ứng dụng ngân hàng mở, và lối tắt sẽ mở ứng dụng mà không tạm dừng. Hãy bật nó trong Chạy nền &amp; pin.</string>
+<string name="banking_needs_background">Chạy trong nền đang tắt, nên NectarLink không thấy khi ứng dụng ngân hàng mở, và lối tắt sẽ mở ứng dụng mà không tạm dừng. Hãy bật nó trong Pin và chạy nền.</string>
 <string name="banking_partly_paused">Đang tạm dừng, nhưng Android vẫn giữ một số cài đặt này bật, nên ứng dụng ngân hàng có thể vẫn phát hiện ra.</string>
 <string name="banking_not_paused">Android không cho NectarLink tắt các cài đặt này, nên ứng dụng ngân hàng vẫn thấy chúng. Hãy tự tắt Tùy chọn nhà phát triển và Assist trước khi mở ứng dụng.</string>
 <string name="banking_cant_change">Một số ứng dụng ngân hàng còn kiểm tra những thứ NectarLink không thể tắt, như root, Shizuku hoặc ứng dụng cài từ ngoài Cửa hàng Play.</string>
@@ -1773,7 +1773,7 @@
     <string name="home_device_page">%1$s, %2$d trên %3$d. Vuốt để xem các thiết bị khác.</string>
     <string name="channel_device_control">Điều khiển từ điện thoại khác</string>
     <string name="device_control_request_title">%1$s muốn điều khiển thiết bị này</string>
-    <string name="device_control_request_text">Cho phép thiết bị đó di chuyển con trỏ ở đây và gõ bằng bàn phím của nó. Bạn có thể tắt trong Cài đặt › Thiết bị.</string>
+    <string name="device_control_request_text">Cho phép thiết bị đó di chuyển con trỏ ở đây và gõ bằng bàn phím của nó. Bạn có thể tắt trong Cài đặt › Thiết bị của bạn.</string>
     <string name="device_control_toggle">Cho phép điều khiển thiết bị này</string>
     <string name="device_control_toggle_hint">%1$s có thể dùng bàn di chuột và bàn phím của nó trên thiết bị này. Cần Elevated ở đây.</string>
     <string name="peer_control">Điều khiển</string>
@@ -1999,8 +1999,8 @@
     <string name="walkthrough_perm_storage_requires_play">Android chỉ chia sẻ các thư mục bạn chọn.</string>
     <string name="guide_req_storage_play">Thư mục đã chọn</string>
     <string name="guide_storage_needs_play">Thư mục đã chọn và nút bật tắt bộ nhớ cho từng PC</string>
-    <string name="guide_storage_need_1_play">Các thư mục đã chọn trong Cài đặt › Quyền › Ảnh và video.</string>
-    <string name="guide_storage_phone_1_play">Chọn thư mục trong Cài đặt › Quyền › Ảnh và video.</string>
+    <string name="guide_storage_need_1_play">Các thư mục đã chọn trong Cài đặt › Tệp và ảnh.</string>
+    <string name="guide_storage_phone_1_play">Chọn thư mục trong Cài đặt › Tệp và ảnh.</string>
     <string name="guide_storage_opt_1_play">Thư mục đã chọn: chỉ chia sẻ các thư mục bạn chọn bằng trình chọn thư mục của Android.</string>
     <string name="guide_assist_limits_play">Nó chỉ làm theo thao tác của bạn trong cửa sổ điện thoại trên PC, không bao giờ tự làm.</string>
     <string name="report_limited_play">Hôm nay có quá nhiều báo cáo từ mạng này. Hãy gửi vào ngày mai.</string>

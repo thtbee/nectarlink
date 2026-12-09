@@ -228,6 +228,8 @@ internal fun settingsLinkFor(target: GuideHighlightTarget, row: String? = null, 
         GuideHighlightTarget.SETTINGS_CLIPBOARD -> section(SettingsSection.CLIPBOARD, SettingRow.CLIP_BACKGROUND)
         GuideHighlightTarget.SETTINGS_LOCALSEND -> section(SettingsSection.FILES, SettingRow.LOCALSEND)
         GuideHighlightTarget.SETTINGS_DATA_STORAGE -> section(SettingsSection.STORAGE, SettingRow.CLIPBOARD_HISTORY)
+        GuideHighlightTarget.SETTINGS_SCREEN -> section(SettingsSection.SCREEN, SettingRow.PERM_DND)
+        GuideHighlightTarget.SETTINGS_CONNECTION -> section(SettingsSection.CONNECTION, SettingRow.MOBILE_DATA)
         else -> null
     }
 }
