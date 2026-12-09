@@ -11,10 +11,15 @@ import java.util.Locale
  * sends by pressing the button next to the box instead.
  */
 internal object SendButton {
-    /** What a button the screen reader calls Send is labeled, in the app's languages. */
+    /**
+     * What a button the screen reader calls Send is labeled: in the app's
+     * languages and a few more. Apps without ids (Telegram, Messenger) are
+     * found only this way; the rest by [isSendId] too, whatever the language.
+     */
     private val LABELS = setOf(
-        "send", "send message", "senden", "enviar", "enviar mensaje", "enviar mensagem",
-        "gönder", "gửi", "发送",
+        "send", "send message", "senden", "nachricht senden", "enviar", "enviar mensaje", "enviar mensagem",
+        "gönder", "gửi", "发送", "發送", "傳送", "送信", "보내기", "전송", "kirim", "wyślij",
+        "отправить", "надіслати", "إرسال", "envoyer", "invia", "verzenden", "versturen", "שלח", "שליחה", "भेजें",
     )
 
     /** Where something is on the screen. */

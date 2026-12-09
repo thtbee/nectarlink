@@ -788,6 +788,14 @@ change things that need a step from you, and its notes say so.
   accessibility tool. Services that are off right now show too, and one you chose no longer drops
   off the list when you open it while it's off. Thanks to [@jed84](https://github.com/jed84)
   ([#1187](https://github.com/thtbee/nectarlink/issues/1187)).
+- **Enter sends messages presses Send in more apps and languages.** To press an app's Send button,
+  Assist looks for a button named Send by its id or its label. Android only tells an accessibility
+  service the ids when it asks for them, and Assist never asked, so only a few labels, mostly
+  English, ever matched, and Enter typed a new line instead. Assist now asks, so WhatsApp, Messages,
+  Signal and most chat apps are found in any language, and it knows Send in more languages for apps
+  without ids, like Telegram. It works the same in mirroring and app windows, Type on phone, and
+  with the PC's mouse over on the phone. Thanks to [@jed84](https://github.com/jed84)
+  ([#1191](https://github.com/thtbee/nectarlink/issues/1191)).
 - **Elevated stays on the USB cable when Wi-Fi comes on.** With the phone plugged into the PC and
   Elevated started over USB, turning Wi-Fi on (on the phone or the PC) could end the helper the PC
   had started, and a phone also set up for Wireless debugging then moved there and kept starting

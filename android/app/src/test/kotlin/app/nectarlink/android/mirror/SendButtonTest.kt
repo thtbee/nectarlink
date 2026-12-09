@@ -8,6 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class SendButtonTest {
     private val field = Box(0, 1800, 900, 1900)
@@ -31,6 +32,27 @@ class SendButtonTest {
         assertTrue(SendButton.isSendLabel("发送"))
         assertFalse(SendButton.isSendLabel("Send feedback"))
         assertFalse(SendButton.isSendLabel(null))
+    }
+
+    @Test
+    fun `send labels cover the languages people chat in`() {
+        listOf("Wyślij", "Отправить", "Надіслати", "送信", "보내기", "傳送", "Kirim", "إرسال", "שלח", "Invia", "Envoyer")
+            .forEach { assertTrue(it, SendButton.isSendLabel(it)) }
+    }
+
+    @Test
+    fun `chat apps' send ids are recognized`() {
+        assertTrue(SendButton.isSendId("com.google.android.apps.messaging:id/send_message_button_icon"))
+        assertTrue(SendButton.isSendId("org.thoughtcrime.securesms:id/send_button"))
+        assertTrue(SendButton.isSendId("com.instagram.android:id/row_thread_composer_button_send"))
+    }
+
+    @Test
+    fun `assist asks Android for view ids, or no send id is ever seen`() {
+        // Without flagReportViewIds every node's id is null, and only a few labels matched (#1191).
+        val config = File("src/main/res/xml/input_service.xml").readText()
+        val flags = Regex("android:accessibilityFlags=\"([^\"]*)\"").find(config)?.groupValues?.get(1).orEmpty()
+        assertTrue(flags, "flagReportViewIds" in flags.split('|'))
     }
 
     @Test
