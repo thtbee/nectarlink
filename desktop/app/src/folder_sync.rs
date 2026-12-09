@@ -215,12 +215,25 @@ type RuleBaselineMap = HashMap<String, Baseline>;
 static LAST_SYNCED: OnceLock<Mutex<RuleBaselineMap>> = OnceLock::new();
 
 /// A phone folder as typed or picked (`DCIM/Camera`, `/Download/`,
-/// `Documents\Notes`), relative to the phone's storage and tidied; `None`
-/// for an empty path or one that climbs out with `..`.
+/// `Documents\Notes`, `/storage/emulated/0/Download`), relative to the
+/// phone's storage and tidied; `None` for an empty path or one that climbs
+/// out with `..`.
 pub fn phone_folder_path(raw: &str) -> Option<String> {
     let parts: Vec<&str> =
         raw.split(['/', '\\']).map(str::trim).filter(|p| !p.is_empty() && *p != ".").collect();
+    // Typed from the storage's root, as file managers show paths
+    // (`/storage/emulated/0/Download`): folders on the phone are sent
+    // relative to it, and the phone looked for `storage/emulated/0/Download`
+    // inside it, where it isn't (#1166). The Files page's path bar does the same.
+    let parts = &parts[crate::phone_files::storage_root_len(&parts)..];
     (!parts.is_empty() && !parts.contains(&"..")).then(|| parts.join("/"))
+}
+
+/// A rule's phone folder as the phone's storage takes it: relative, without
+/// the storage root that rules saved before #1166 may still start with.
+fn phone_storage_relative(folder: &str) -> String {
+    let parts: Vec<&str> = folder.split('/').filter(|p| !p.is_empty()).collect();
+    parts[crate::phone_files::storage_root_len(&parts)..].join("/")
 }
 
 /// Where `phone_folder` could go on this PC: photos and screenshots in
@@ -740,11 +753,11 @@ fn hidden_by_windows(_meta: &std::fs::Metadata) -> bool {
 }
 
 fn join_phone_path(folder: &str, rel_path: &str) -> String {
-    let trimmed = folder.trim_matches('/');
+    let trimmed = phone_storage_relative(folder);
     if trimmed.is_empty() {
         rel_path.to_owned()
     } else if rel_path.is_empty() {
-        trimmed.to_owned()
+        trimmed
     } else {
         format!("{trimmed}/{rel_path}")
     }
@@ -1322,7 +1335,7 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
         if std::fs::create_dir_all(&pc_dir).is_err() {
             continue;
         }
-        let phone_folder = rule.phone_folder.trim_matches('/').to_owned();
+        let phone_folder = phone_storage_relative(&rule.phone_folder);
         let (phone_files, listed_all) = match list_phone_entries(node, peer, &phone_folder).await {
             Ok(listed) => listed,
             Err(nectarlink_core::Error::Denied) => {
@@ -1330,7 +1343,8 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
                 continue;
             }
             Err(err) => {
-                tracing::debug!(rule = %rule.id, %err, "can't list the phone folder");
+                // A warning: it's what the "Couldn't read the folder" message rests on (#1166).
+                tracing::warn!(rule = %rule.id, %err, "can't list the phone folder");
                 report.unreadable += 1;
                 continue;
             }
@@ -1563,9 +1577,11 @@ fn rule_covers(rule: &FolderSyncRule, device: &DeviceId, path: &str) -> bool {
     if !rule.enabled || rule.phone_id.parse::<DeviceId>().ok() != Some(*device) {
         return false;
     }
-    let folder = rule.phone_folder.trim_matches('/');
+    let folder = phone_storage_relative(&rule.phone_folder);
     let path = path.trim_matches('/');
-    folder.is_empty() || path == folder || path.strip_prefix(folder).is_some_and(|rest| rest.starts_with('/'))
+    folder.is_empty()
+        || path == folder
+        || path.strip_prefix(folder.as_str()).is_some_and(|rest| rest.starts_with('/'))
 }
 
 /// Follows the core: a change in a synced folder on the phone, or a phone
@@ -1975,6 +1991,73 @@ mod tests {
         assert_eq!(phone_folder_path(""), None);
         assert_eq!(phone_folder_path(" / "), None);
         assert_eq!(phone_folder_path("Download/../../data"), None);
+    }
+
+    /// The folder from #1166: spaces, Chinese characters, and typed from the
+    /// root of the phone's storage as Android file managers show it.
+    const ACE_FOLDER: &str = "一加 Ace 5 Pro玩机文件";
+
+    #[test]
+    fn a_folder_typed_from_the_storage_root_is_kept_relative_to_it() {
+        for typed in [
+            format!("/storage/emulated/0/{ACE_FOLDER}"),
+            format!("storage/emulated/0/{ACE_FOLDER}/"),
+            format!(" /storage/emulated/0/{ACE_FOLDER} "),
+            format!(r"\storage\emulated\0\{ACE_FOLDER}"),
+            format!("/Storage/Emulated/0/{ACE_FOLDER}"),
+            format!("/storage/self/primary/{ACE_FOLDER}"),
+            format!("/sdcard/{ACE_FOLDER}"),
+            format!("/mnt/sdcard/{ACE_FOLDER}"),
+            ACE_FOLDER.to_owned(),
+        ] {
+            assert_eq!(phone_folder_path(&typed).as_deref(), Some(ACE_FOLDER), "{typed}");
+        }
+        // Another user's storage, and the folders inside.
+        assert_eq!(
+            phone_folder_path(&format!("/storage/emulated/10/Download/{ACE_FOLDER}")).as_deref(),
+            Some(format!("Download/{ACE_FOLDER}").as_str())
+        );
+        // The root alone is the whole storage, which can't be typed, as "/" can't.
+        assert_eq!(phone_folder_path("/storage/emulated/0"), None);
+        assert_eq!(phone_folder_path("/sdcard/"), None);
+        // Still kept inside the storage.
+        assert_eq!(phone_folder_path("/storage/emulated/0/../../data"), None);
+        // Only a storage root is taken off: folders that merely share a name stay.
+        for kept in
+            ["storage/Download", "storage/emulated/Download", "storage/emulated/x/Download", "Music/sdcard"]
+        {
+            assert_eq!(phone_folder_path(kept).as_deref(), Some(kept), "{kept}");
+        }
+    }
+
+    #[test]
+    fn a_rule_saved_with_the_storage_root_reads_the_folder_inside_it() {
+        // Saved before #1166: the leading "/" went, the root stayed.
+        let saved = format!("storage/emulated/0/{ACE_FOLDER}");
+        assert_eq!(phone_storage_relative(&saved), ACE_FOLDER);
+        // What's listed and copied on the phone.
+        assert_eq!(join_phone_path(&saved, ""), ACE_FOLDER);
+        assert_eq!(join_phone_path(&saved, "截图/2026 12.png"), format!("{ACE_FOLDER}/截图/2026 12.png"));
+        // Rules saved as intended are untouched.
+        assert_eq!(join_phone_path(ACE_FOLDER, "a b.txt"), format!("{ACE_FOLDER}/a b.txt"));
+        assert_eq!(join_phone_path("/DCIM/Camera/", "x.jpg"), "DCIM/Camera/x.jpg");
+        assert_eq!(join_phone_path("/", "Download"), "Download");
+        assert_eq!(join_phone_path("", ""), "");
+
+        let phone = DeviceId([6; 32]);
+        let rule = FolderSyncRule {
+            id: "r".into(),
+            phone_id: phone.to_string(),
+            phone_folder: saved,
+            pc_folder: format!("D:\\文档\\1重要文件\\{ACE_FOLDER}"),
+            mode: MODE_PHONE_TO_PC.into(),
+            enabled: true,
+            remove_deleted: false,
+        };
+        // A change the phone reports in the folder brings the next pass forward.
+        assert!(rule_covers(&rule, &phone, ACE_FOLDER));
+        assert!(rule_covers(&rule, &phone, &format!("{ACE_FOLDER}/截图")));
+        assert!(!rule_covers(&rule, &phone, "Download"));
     }
 
     #[test]

@@ -828,6 +828,12 @@ change things that need a step from you, and its notes say so.
   rough, with coloured edges, most visibly on dark themes. From 150% Automatic now uses Smooth.
   Below it, it still uses Sharp, which keeps small characters crisp. Thanks to
   [@yibanm](https://github.com/yibanm) ([#1163](https://github.com/thtbee/nectarlink/issues/1163)).
+- **Folder sync finds a phone folder typed from the storage root.** A phone folder typed the way
+  Android file managers show it, such as `/storage/emulated/0/Download` or `/sdcard/Download`, was
+  looked for inside the phone's storage at `storage/emulated/0/Download`, so **Sync now** said it
+  couldn't read the folder while **Files** browsed it fine. The PC now takes the storage root off,
+  for new folders and for ones already set up. Thanks to [@yibanm](https://github.com/yibanm)
+  ([#1166](https://github.com/thtbee/nectarlink/issues/1166)).
 - **Elevated stays on the USB cable when Wi-Fi comes on.** With the phone plugged into the PC and
   Elevated started over USB, turning Wi-Fi on (on the phone or the PC) could end the helper the PC
   had started, and a phone also set up for Wireless debugging then moved there and kept starting
