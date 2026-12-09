@@ -40,15 +40,18 @@ The `Shelf` is a lightweight edge panel on your PC with your clipboard history a
 8. **Pick where it sends**: The name next to the search box is the device it sends to. With more than one device paired, click it, or press `Enter` or `Down` with it focused, for a list of your devices, and pick another. The `Shelf` remembers your pick on this PC, and sends there even while that device is offline: what you drop waits for it. A send waiting out its **Undo** goes to the device you picked when you sent it, even if you pick another meanwhile. Until you pick one, it sends to the device the window shows when it's connected, or else to one that is.
 9. Press **Escape**, click **Close**, or click outside the `Shelf` to hide it. To keep it open while you work in another window, for example to drag files in from File Explorer, click the pin at its top; click it again to let a click outside close it. When hidden, the `Shelf` unloads its QML surface completely so it uses zero background GPU or memory overhead.
 
-Drag the header to move the Shelf and its bottom corner to resize it. It remembers its size and
-placement across restarts and fits back onto an available screen if a monitor is removed. On
-Wayland, the compositor controls placement. Layer-shell docks the Shelf at the screen edge.
+Drag the header to move the `Shelf` and its bottom corner to resize it. It opens with the same
+size and place next time, even after a restart, and comes back onto a screen you still have if
+one is unplugged or its scaling changes. On Wayland the desktop decides where it goes, so only its
+size is kept, and with layer-shell it stays docked at the right edge.
 
-Under **Settings ? Clipboard ? Shelf**, **Close Shelf after copying** hides an unpinned Shelf
-after a saved clip is copied. On Windows, **Open Shelf at screen edge** opens it on hover at the
-left or right edge of the primary display. Pick the trigger's position, height and thickness,
-and optionally mark it with a neutral line or your theme's accent color. Move away from the trigger and the Shelf
-to close it, or pin it to keep it open. Fullscreen apps and games suspend the trigger.
+Under **Settings › Clipboard › Shelf**, **Close Shelf after copying** hides the `Shelf` after you
+copy a saved clip, unless it's pinned open. On Windows, **Open Shelf at screen edge** opens it
+when the pointer reaches the left or right edge of the main screen. Pick where on the edge the
+trigger sits, how tall and how thick it is, and whether a neutral or accent line marks it. Move
+the pointer away from the trigger and the `Shelf` to close it, or pin it to keep it open; once
+you click in it to search, it stays until you click outside it. The trigger waits while a
+full-screen app or game is in front, and costs nothing while it's off.
 
 ### 2. `Nectar Island`
 

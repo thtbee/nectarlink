@@ -59,7 +59,7 @@ You can turn these suggestions off at any time in **Settings › Clipboard › S
 
 ### Using Clipboard History
 
-Desktop and Android keep optional encrypted local **Clipboard history** for text and image clips shared between your devices. The default limit is 50 clips.
+Desktop and Android keep optional encrypted local **Clipboard history** for text and image clips shared between your devices: the 50 most recent, plus any you pin.
 
 1. Open **Clipboard history** from the Home screen (or `Timeline` / `Shelf` on PC).
 2. Search clips by text, filter by source device, click **Copy** to place any earlier clip back on your active clipboard, or click **Pin** so an important snippet is never pushed out when new clips arrive.
@@ -75,9 +75,9 @@ Desktop and Android keep optional encrypted local **Clipboard history** for text
 - **Clear copied codes** (`Settings › Clipboard`, default: **On**): Removes an automatically copied code from the clipboard after 45 seconds, but only if nothing was copied since, not even the same code again. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.
 - **Copy received files** (`Settings › Files`, default: **On**): Places newly received files onto the Windows file clipboard (`CF_HDROP`) so they are ready to paste with `Ctrl+V`.
 - **Suggest clipboard actions** (`Settings › Clipboard`, default: **On**): Shows context chips (**Open**, **Open in Maps**, **Call**, **Track**, **Email**) when matching text arrives.
-- **Incognito mode** (Shelf header or Settings ? Clipboard): Pauses history recording until you turn it off. Live clipboard sharing continues.
-- **Maximum saved clips** and **Keep clipboard history for** (Settings ? Clipboard): Set the desktop count and age limits. Pinned clips are preserved even if they exceed the count limit.
-- **Clipboard history** (`Settings › Storage and privacy`, default: **On**): Stores synced clips (50 clips and 7 days by default, with a 128 MB automatic image limit) in an encrypted local file, with a one-click **Clear** button.
+- **Incognito mode** (the Shelf's header or `Settings › Clipboard`, default: **Off**): Stops this PC saving new clips to its history, and to `Timeline`, until you turn it off, even a clip that waited in the queue and goes after you turn it off. Clipboard sync carries on, and the Shelf shows a line while it's on. It's for this PC: your phone keeps its own history of the clips it gets.
+- **Maximum saved clips** and **Keep clipboard history for** (`Settings › Clipboard`, default: **50** and **1 week**): How many recent clips the PC keeps (pinned clips don't count) and how long an unpinned clip stays, from an hour to forever. When a tighter limit would delete saved clips, the app asks first and says how many.
+- **Clipboard history** (`Settings › Storage and privacy`, default: **On**): Stores synced clips (50 recent clips for 7 days by default, and up to 128 MB of images) in an encrypted local file, with a one-click **Clear** button.
 
 ### On Android
 
@@ -92,7 +92,7 @@ Desktop and Android keep optional encrypted local **Clipboard history** for text
   - Any clipboard item marked private or sensitive by a password manager (`ExcludeClipboardContentFromMonitorProcessing` / `CloudClipboard` format flags on Windows, or `ClipDescription.EXTRA_IS_SENSITIVE` on Android 13+) is ignored by default: it isn't sent, and it's **never** saved in clipboard history. Turn on **Sync copied passwords** (off by default) to send it anyway; it then leaves the other device's clipboard after a minute and still isn't kept in history.
   - One-time verification codes (OTPs) are never written to clipboard history or `Timeline`, and an OTP auto-copied on your PC is never echoed back to your phone.
 - **At-rest encryption**: When **Clipboard history** is enabled, your saved clips (`clipboard_history.enc` with `NLCB\x01` header) and clipboard images (`clipboard_images/<id>.enc` with `NLCI\x01` header) are encrypted directly at rest using the platform `KeyProtector`: **Windows DPAPI** (`CryptProtectData`, tied to your Windows user account) on the PC and the **Android Keystore** (`AES-256-GCM`, which may be hardware-backed) on Android.
-- **Retention**: Unpinned clipboard history entries expire automatically after **7 days** by default. Desktop users can change this in **Settings ? Clipboard**. In `Timeline`, clipboard entries reference the encrypted history item by ID so clip content is never stored in plain text inside SQLite.
+- **Retention**: Unpinned clipboard history entries expire automatically after **7 days** by default; on the PC, `Settings › Clipboard` changes how long. Expired clips leave `Timeline` too. In `Timeline`, clipboard entries reference the encrypted history item by ID so clip content is never stored in plain text inside SQLite.
 
 ## Limits
 

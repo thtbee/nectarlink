@@ -8,23 +8,31 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
-- **Move and resize the Shelf.** It remembers its placement and size. Settings ? Clipboard can
-  close an unpinned Shelf after copying a clip and, on Windows, open it on hover at a configurable
-  screen edge. The hover trigger pauses for fullscreen apps
+- **Move and resize the Shelf, and open it from the screen edge.** Drag its top to move it and a
+  bottom corner to resize it. It opens there next time, and back on a screen you still have if one
+  is unplugged. **Settings › Clipboard** can close it after you copy a clip, unless it's pinned
+  open, and on Windows open it when the pointer reaches the left or right edge of the main screen,
+  with an optional line marking the spot. That waits while a full-screen app or game is in front.
+  Thanks to [@aihehye](https://github.com/aihehye)
+  ([#1276](https://github.com/thtbee/nectarlink/pull/1276)), and to
+  [@jed84](https://github.com/jed84) for asking
   ([#1239](https://github.com/thtbee/nectarlink/issues/1239)).
-
-- **Clipboard history controls on desktop.** The Shelf's incognito toggle pauses recording. Set
-  how many clips to keep and for how long in Settings ? Clipboard. The Shelf can clear a time
-  range while preserving pinned clips, or ask before clearing everything
+- **Incognito and limits for clipboard history on the PC.** Incognito, on the Shelf or in
+  **Settings › Clipboard**, stops this PC saving new clips while clipboard sync carries on, and
+  the Shelf says when it's on. Settings sets how many clips to keep (pins don't count) and for how
+  long, and asks first when a tighter limit would delete some. **Clear history** on the Shelf
+  clears the last 15 minutes, hour, 8 hours or day and keeps your pins, or everything after
+  asking. Thanks to [@aihehye](https://github.com/aihehye)
+  ([#1276](https://github.com/thtbee/nectarlink/pull/1276)), and to
+  [@jed84](https://github.com/jed84) for asking
   ([#1240](https://github.com/thtbee/nectarlink/issues/1240)).
-
 - **The Shelf is now your clipboard history.** Pinned clips stay at the top, in the order you
   drag them into, with recent clips under them. Search and the device the Shelf sends to share the
   top row, and **All**, **Text**, **Links**, **Images** and **Files** show one kind at a time.
   Each clip has **Copy**, and a menu to pin it, send it, edit its text on this PC, move it or
-  delete it. The Shelf now
-  closes when you click outside it; the pin at its top keeps it open. A send you queue keeps
-  going to the device you picked for it, even if you pick another during the Undo. Thanks to
+  delete it. The Shelf now closes when you click outside it; the pin at its top keeps it open. A
+  send you queue keeps going to the device you picked for it, even if you pick another during the
+  Undo. Thanks to
   [@UmarAlMukhtar](https://github.com/UmarAlMukhtar)
   ([#1254](https://github.com/thtbee/nectarlink/pull/1254)), and to
   [@jed84](https://github.com/jed84) for asking
