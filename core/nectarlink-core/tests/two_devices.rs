@@ -9428,8 +9428,32 @@ async fn start_usb_device_in(
     usb_port: Option<u16>,
     offers: &[&str],
 ) -> TestDevice {
+    start_usb_node(dir, name, kind, usb_port, offers, false).await
+}
+
+/// [`start_usb_device_in`], with each connection kept on the path it opened on
+/// (the `test-support` hook): a test of the USB or Bluetooth link stays on it,
+/// not on the direct path two nodes on one machine also have.
+async fn start_pinned_usb_device_in(
+    dir: TempDir,
+    name: &'static str,
+    kind: DeviceKind,
+    offers: &[&str],
+) -> TestDevice {
+    start_usb_node(dir, name, kind, None, offers, true).await
+}
+
+async fn start_usb_node(
+    dir: TempDir,
+    name: &'static str,
+    kind: DeviceKind,
+    usb_port: Option<u16>,
+    offers: &[&str],
+    pin_first_path: bool,
+) -> TestDevice {
     init_logging();
     let mut config = NodeConfig::new(dir.path(), info(name, kind), "0.0.1-test");
+    config.pin_first_path = pin_first_path;
     config.lan_discovery = false;
     config.away_mode = false;
     config.usb_port = usb_port;
@@ -12598,8 +12622,10 @@ async fn quick_settings_work_over_bluetooth_and_a_network_change_keeps_the_link(
         let db = rusqlite::Connection::open(dir.path().join("nectarlink.db")).unwrap();
         db.execute("UPDATE peers SET last_addrs = ''", []).unwrap();
     }
-    let mut pc = start_usb_device_in(pc_dir, "Desktop BT", DeviceKind::Desktop, None, &[TOGGLES_SHOW]).await;
-    let phone = start_usb_device_in(phone_dir, "Pixel BT", DeviceKind::Phone, None, &phone_offers).await;
+    // Kept on the link: two nodes on one machine also reach each other
+    // directly, and QUIC would move the session there within seconds.
+    let mut pc = start_pinned_usb_device_in(pc_dir, "Desktop BT", DeviceKind::Desktop, &[TOGGLES_SHOW]).await;
+    let phone = start_pinned_usb_device_in(phone_dir, "Pixel BT", DeviceKind::Phone, &phone_offers).await;
     phone.node.toggles_changed(toggles).await.unwrap();
 
     let port = phone.node.start_bluetooth_listener().expect("the Bluetooth listener is up");
@@ -12613,16 +12639,7 @@ async fn quick_settings_work_over_bluetooth_and_a_network_change_keeps_the_link(
         _ => None,
     })
     .await;
-    if path != ConnectionPath::Bluetooth {
-        // Two nodes on one machine also reach each other directly, and QUIC
-        // may move there: then nothing here runs over the link.
-        eprintln!(
-            "the session moved to a direct path between the two test nodes; nothing on Bluetooth to check"
-        );
-        pc.node.shutdown().await;
-        phone.node.shutdown().await;
-        return;
-    }
+    assert_eq!(path, ConnectionPath::Bluetooth, "the session runs over the Bluetooth link");
 
     with_timeout(
         "flashlight on over Bluetooth",
@@ -12640,34 +12657,35 @@ async fn quick_settings_work_over_bluetooth_and_a_network_change_keeps_the_link(
         "the phone switched its flashlight on"
     );
 
-    // QUIC can move the session to the direct path between the two test nodes
-    // at any time, and usually has by now. Then the network change below
-    // probes that path, not the link, and an answer late under load closes it.
-    // The link state is refreshed only with the round trip, so ask the session.
-    let now_on = with_timeout("the path in use", pc.node.link_test(phone_id, false)).await.map(|t| t.path);
-    if !matches!(now_on, Ok(ConnectionPath::Bluetooth)) {
-        eprintln!("the session moved off the Bluetooth link ({now_on:?}); nothing on Bluetooth to check");
-        pc.node.shutdown().await;
-        phone.node.shutdown().await;
-        return;
-    }
+    // Still on the link, so the network change below meets a Bluetooth session
+    // (#1220's case). The link state is refreshed only with the round trip, so
+    // ask the session.
+    let before = with_timeout("the path in use", pc.node.link_test(phone_id, false)).await.map(|t| t.path);
+    assert!(
+        matches!(before, Ok(ConnectionPath::Bluetooth)),
+        "still on the link before the network change: {before:?}"
+    );
 
     // Each way takes longer now than the 2 s ping after a network change waited.
     link.set_delay(Duration::from_millis(1200));
-    pc.node.network_changed().await;
-    phone.node.network_changed().await;
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(6);
-    loop {
-        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
-        match tokio::time::timeout(remaining, pc.events.recv()).await {
-            Err(_) => break,
-            Ok(Ok(NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } }))
-                if device == phone_id =>
-            {
-                panic!("a network change closed the Bluetooth link")
+    // One side at a time, the phone first, as a phone with no network runs the
+    // check by itself (#1220): two probes at once would each hear the other's
+    // ping in time and keep the link up even without the exemption.
+    for (side, node) in [("phone", &phone.node), ("PC", &pc.node)] {
+        node.network_changed().await;
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(4);
+        loop {
+            let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+            match tokio::time::timeout(remaining, pc.events.recv()).await {
+                Err(_) => break,
+                Ok(Ok(NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } }))
+                    if device == phone_id =>
+                {
+                    panic!("a network change on the {side} closed the Bluetooth link")
+                }
+                Ok(Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_))) => {}
+                Ok(Err(e)) => panic!("event stream ended: {e}"),
             }
-            Ok(Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_))) => {}
-            Ok(Err(e)) => panic!("event stream ended: {e}"),
         }
     }
     with_timeout(
@@ -12685,6 +12703,11 @@ async fn quick_settings_work_over_bluetooth_and_a_network_change_keeps_the_link(
     );
     link.set_delay(Duration::ZERO);
     with_timeout("ring over Bluetooth", pc.node.ring(phone_id, true)).await.expect("still connected");
+    let after = with_timeout("the path in use", pc.node.link_test(phone_id, false)).await.map(|t| t.path);
+    assert!(
+        matches!(after, Ok(ConnectionPath::Bluetooth)),
+        "on the link through the network change: {after:?}"
+    );
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;
