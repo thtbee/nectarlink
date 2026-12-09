@@ -329,7 +329,7 @@
     <string name="action_restart_pc">Reiniciar</string>
     <string name="action_screen_off_pc">Apagar pantalla</string>
     <string name="restart_pc_title">¿Reiniciar %1$s?</string>
-    <string name="restart_pc_text">Windows cerrará las aplicaciones abiertas y se reiniciará. Una aplicación con cambios sin guardar puede impedirlo.</string>
+    <string name="restart_pc_text">Las aplicaciones abiertas se cerrarán y el PC se reiniciará. Una aplicación con cambios sin guardar puede impedirlo.</string>
     <string name="pc_restart_requested">Se solicitó el reinicio de %1$s.</string>
     <string name="pc_screen_off_done">La pantalla de %1$s está apagada.</string>
     <string name="shutdown_pc_title">¿Apagar %1$s?</string>

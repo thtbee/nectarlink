@@ -16,7 +16,7 @@
     <string name="peer_kind_tablet">Tablet</string>
     <string name="phone_sound_on_pc_off">%1$s tidak memutar suara ponsel ini. Di PC, aktifkan Screen mirroring untuk ponsel ini di Pengaturan › Perangkat.</string>
     <string name="restart_pc_title">Mulai ulang %1$s?</string>
-    <string name="restart_pc_text">Windows akan menutup aplikasi yang terbuka dan memulai ulang. Aplikasi dengan pekerjaan yang belum disimpan masih dapat menghentikannya.</string>
+    <string name="restart_pc_text">Aplikasi yang terbuka ditutup dan PC dimulai ulang. Aplikasi dengan pekerjaan yang belum disimpan masih dapat menghentikannya.</string>
     <string name="shutdown_pc_title">Matikan %1$s?</string>
     <string name="shutdown_pc_text">Aplikasi yang terbuka akan ditutup. Aplikasi dengan pekerjaan yang belum disimpan masih dapat menghentikannya.</string>
     <string name="wake_waking">Membangunkan %1$s…</string>

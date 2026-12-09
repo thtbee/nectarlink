@@ -326,7 +326,7 @@
     <string name="action_restart_pc">Reiniciar</string>
     <string name="action_screen_off_pc">Desligar tela</string>
     <string name="restart_pc_title">Reiniciar %1$s?</string>
-    <string name="restart_pc_text">O Windows fechará os aplicativos abertos e será reiniciado. Um aplicativo com alterações não salvas ainda pode impedir a reinicialização.</string>
+    <string name="restart_pc_text">Os aplicativos abertos serão fechados e o PC será reiniciado. Um aplicativo com alterações não salvas ainda pode impedir a reinicialização.</string>
     <string name="pc_restart_requested">Reinicialização solicitada para %1$s.</string>
     <string name="pc_screen_off_done">A tela de %1$s foi desligada.</string>
     <string name="shutdown_pc_title">Desligar %1$s?</string>

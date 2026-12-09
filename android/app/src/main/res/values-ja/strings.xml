@@ -325,7 +325,7 @@
     <string name="action_restart_pc">再起動</string>
     <string name="action_screen_off_pc">画面オフ</string>
     <string name="restart_pc_title">%1$s を再起動しますか？</string>
-    <string name="restart_pc_text">Windows は開いているアプリを閉じて再起動します。未保存のデータがある場合は中止されることがあります。</string>
+    <string name="restart_pc_text">開いているアプリを閉じて PC を再起動します。未保存のデータがある場合は中止されることがあります。</string>
     <string name="pc_restart_requested">%1$s に再起動を要求しました。</string>
     <string name="pc_screen_off_done">%1$s の画面をオフにしました。</string>
     <string name="shutdown_pc_title">%1$s をシャットダウンしますか？</string>

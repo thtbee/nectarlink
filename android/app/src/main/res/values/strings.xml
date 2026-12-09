@@ -332,9 +332,9 @@
     <string name="action_restart_pc">Restart</string>
     <string name="action_screen_off_pc">Screen off</string>
     <string name="restart_pc_title">Restart %1$s?</string>
-    <string name="restart_pc_text">Windows will close open apps and restart. An app with unsaved work can still stop it.</string>
+    <string name="restart_pc_text">Open apps close and the PC restarts. One with unsaved work can still stop it.</string>
     <string name="pc_restart_requested">Restart requested for %1$s.</string>
-    <string name="pc_screen_off_done">%1$s's screen is off.</string>
+    <string name="pc_screen_off_done">%1$s\'s screen is off.</string>
     <string name="shutdown_pc_title">Shut down %1$s?</string>
     <string name="shutdown_pc_text">Open apps close. One with unsaved work can still stop it.</string>
     <string name="action_wake_pc">Wake</string>

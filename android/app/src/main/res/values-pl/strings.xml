@@ -328,7 +328,7 @@
     <string name="action_restart_pc">Uruchom ponownie</string>
     <string name="action_screen_off_pc">Wyłącz ekran</string>
     <string name="restart_pc_title">Uruchomić ponownie %1$s?</string>
-    <string name="restart_pc_text">Windows zamknie otwarte aplikacje i uruchomi się ponownie. Aplikacja z niezapisanymi zmianami może to zablokować.</string>
+    <string name="restart_pc_text">Otwarte aplikacje zostaną zamknięte, a komputer uruchomi się ponownie. Aplikacja z niezapisanymi zmianami może to zablokować.</string>
     <string name="pc_restart_requested">Wysłano żądanie ponownego uruchomienia %1$s.</string>
     <string name="pc_screen_off_done">Ekran %1$s jest wyłączony.</string>
     <string name="shutdown_pc_title">Wyłączyć %1$s?</string>

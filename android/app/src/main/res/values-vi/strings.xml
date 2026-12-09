@@ -323,7 +323,7 @@
 <string name="action_restart_pc">Khởi động lại</string>
 <string name="action_screen_off_pc">Tắt màn hình</string>
 <string name="restart_pc_title">Khởi động lại %1$s?</string>
-<string name="restart_pc_text">Windows sẽ đóng các ứng dụng đang mở và khởi động lại. Ứng dụng có dữ liệu chưa lưu vẫn có thể ngăn việc khởi động lại.</string>
+<string name="restart_pc_text">Các ứng dụng đang mở sẽ đóng và PC sẽ khởi động lại. Ứng dụng có dữ liệu chưa lưu vẫn có thể ngăn việc khởi động lại.</string>
 <string name="pc_restart_requested">Đã yêu cầu khởi động lại %1$s.</string>
 <string name="pc_screen_off_done">Đã tắt màn hình %1$s.</string>
 <string name="shutdown_pc_title">Tắt %1$s?</string>

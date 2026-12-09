@@ -328,7 +328,7 @@
     <string name="action_restart_pc">Перезавантажити</string>
     <string name="action_screen_off_pc">Вимкнути екран</string>
     <string name="restart_pc_title">Перезавантажити %1$s?</string>
-    <string name="restart_pc_text">Windows закриє відкриті застосунки й перезавантажиться. Застосунок з незбереженою роботою може це зупинити.</string>
+    <string name="restart_pc_text">Відкриті застосунки закриються, і ПК перезавантажиться. Застосунок з незбереженою роботою може це зупинити.</string>
     <string name="pc_restart_requested">Запит на перезавантаження %1$s надіслано.</string>
     <string name="pc_screen_off_done">Екран %1$s вимкнено.</string>
     <string name="shutdown_pc_title">Вимкнути %1$s?</string>

@@ -326,7 +326,7 @@
     <string name="action_restart_pc">Yeniden başlat</string>
     <string name="action_screen_off_pc">Ekranı kapat</string>
     <string name="restart_pc_title">%1$s yeniden başlatılsın mı?</string>
-    <string name="restart_pc_text">Windows açık uygulamaları kapatıp yeniden başlayacak. Kaydedilmemiş değişiklikleri olan bir uygulama yeniden başlatmayı durdurabilir.</string>
+    <string name="restart_pc_text">Açık uygulamalar kapanır ve bilgisayar yeniden başlar. Kaydedilmemiş değişiklikleri olan bir uygulama yeniden başlatmayı durdurabilir.</string>
     <string name="pc_restart_requested">%1$s için yeniden başlatma istendi.</string>
     <string name="pc_screen_off_done">%1$s ekranı kapatıldı.</string>
     <string name="shutdown_pc_title">%1$s kapatılsın mı?</string>

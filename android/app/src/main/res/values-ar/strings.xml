@@ -324,7 +324,7 @@
     <string name="action_restart_pc">إعادة التشغيل</string>
     <string name="action_screen_off_pc">إطفاء الشاشة</string>
     <string name="restart_pc_title">إعادة تشغيل %1$s؟</string>
-    <string name="restart_pc_text">سيغلق Windows التطبيقات المفتوحة ويعيد التشغيل. ولا يزال بإمكان تطبيق فيه عمل غير محفوظ منع ذلك.</string>
+    <string name="restart_pc_text">تُغلق التطبيقات المفتوحة ويُعاد تشغيل الكمبيوتر. ولا يزال بإمكان تطبيق فيه عمل غير محفوظ منع ذلك.</string>
     <string name="pc_restart_requested">تم طلب إعادة تشغيل %1$s.</string>
     <string name="pc_screen_off_done">شاشة %1$s مطفأة.</string>
     <string name="shutdown_pc_title">إيقاف تشغيل %1$s؟</string>

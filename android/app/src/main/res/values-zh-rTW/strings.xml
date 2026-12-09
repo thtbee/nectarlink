@@ -318,7 +318,7 @@
     <string name="action_restart_pc">重新啟動</string>
     <string name="action_screen_off_pc">關閉螢幕</string>
     <string name="restart_pc_title">重新啟動 %1$s？</string>
-    <string name="restart_pc_text">Windows 將關閉開啟的應用程式並重新啟動。有未儲存內容的應用程式仍可能阻止重新啟動。</string>
+    <string name="restart_pc_text">將關閉開啟的應用程式並重新啟動電腦。有未儲存內容的應用程式仍可能阻止重新啟動。</string>
     <string name="pc_restart_requested">已請求重新啟動 %1$s。</string>
     <string name="pc_screen_off_done">%1$s 的螢幕已關閉。</string>
     <string name="shutdown_pc_title">要關閉 %1$s 嗎？</string>

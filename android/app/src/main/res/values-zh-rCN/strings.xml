@@ -318,7 +318,7 @@
     <string name="action_restart_pc">重启</string>
     <string name="action_screen_off_pc">关闭屏幕</string>
     <string name="restart_pc_title">重启 %1$s？</string>
-    <string name="restart_pc_text">Windows 将关闭打开的应用并重启。有未保存内容的应用仍可能阻止重启。</string>
+    <string name="restart_pc_text">将关闭打开的应用并重启电脑。有未保存内容的应用仍可能阻止重启。</string>
     <string name="pc_restart_requested">已请求重启 %1$s。</string>
     <string name="pc_screen_off_done">%1$s 的屏幕已关闭。</string>
     <string name="shutdown_pc_title">要关闭 %1$s 吗？</string>

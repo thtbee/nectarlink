@@ -320,7 +320,7 @@
     <string name="action_restart_pc">Перезагрузить</string>
     <string name="action_screen_off_pc">Выключить экран</string>
     <string name="restart_pc_title">Перезагрузить %1$s?</string>
-    <string name="restart_pc_text">Windows закроет открытые приложения и перезагрузится. Приложение с несохранёнными данными может остановить перезагрузку.</string>
+    <string name="restart_pc_text">Открытые приложения закроются, и ПК перезагрузится. Приложение с несохранёнными данными может остановить перезагрузку.</string>
     <string name="pc_restart_requested">Запрошена перезагрузка %1$s.</string>
     <string name="pc_screen_off_done">Экран %1$s выключен.</string>
     <string name="shutdown_pc_title">Выключить %1$s?</string>

@@ -326,7 +326,7 @@
     <string name="action_restart_pc">Neu starten</string>
     <string name="action_screen_off_pc">Bildschirm aus</string>
     <string name="restart_pc_title">%1$s neu starten?</string>
-    <string name="restart_pc_text">Windows schließt geöffnete Apps und startet neu. Eine App mit ungespeicherter Arbeit kann den Neustart verhindern.</string>
+    <string name="restart_pc_text">Geöffnete Apps werden geschlossen und der PC startet neu. Eine App mit ungespeicherter Arbeit kann den Neustart verhindern.</string>
     <string name="pc_restart_requested">Neustart für %1$s angefordert.</string>
     <string name="pc_screen_off_done">Der Bildschirm von %1$s ist aus.</string>
     <string name="shutdown_pc_title">%1$s herunterfahren?</string>

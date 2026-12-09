@@ -803,9 +803,9 @@ fun HomeScreen(
                 },
                 onDismiss = { editState.chooseCardId = null },
                 blockOf = if (chooseId == HomeCardIds.SYSTEM_POWER) {
-                    { itemId -> systemPowerItemBlock(activeDevice, itemId) }
+                    { itemId: String -> systemPowerItemBlock(activeDevice, itemId) }
                 } else {
-                    { null }
+                    { _: String -> null }
                 },
             )
         } else {
