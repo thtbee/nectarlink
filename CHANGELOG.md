@@ -786,6 +786,12 @@ change things that need a step from you, and its notes say so.
   pinned, like the Shelf's clears, and doesn't show when only pinned clips are left. **Clear all
   history** on the Shelf still removes everything, after asking. Thanks to
   [@jed84](https://github.com/jed84) ([#1303](https://github.com/thtbee/nectarlink/issues/1303)).
+- **Mark as read on a phone notification clears it reliably.** The phone still finds the right Mark
+  as read button after an app updates or reorders its notification buttons, won't fire a Reply
+  button with no text, and clears the notification shortly after if the app leaves it up. On
+  Windows, clicking Mark as read on a notification pop-up while a reply draft is typed no longer
+  sends it as a reply; on Linux, clicking a pop-up's action button no longer dismisses the
+  notification before the action runs.
 - **Turn phone screen off works again when mirroring on Android 14 and older.** Since 0.1.6 it did
   nothing when the mirror came from Android's screen capture rather than Elevated's own display, as
   it does on some phones. Elevated turns off only the panel, so the picture keeps moving, and the

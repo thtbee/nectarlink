@@ -198,15 +198,17 @@ internal class NotificationReader(private val context: Context) {
 
     private fun android.os.Bundle.text(key: String): String? = getCharSequence(key)?.toString()?.trim()?.ifEmpty { null }
 
-    /** Buttons, with their index as ID; reply actions take free text. */
+    /** Buttons, with their index (and kind when read/reply) as ID; reply actions take free text. */
     private fun actions(n: Notification): List<MirroredAction> =
         n.actions.orEmpty().mapIndexedNotNull { index, action ->
             val title = action.title?.toString()?.trim()
             if (title.isNullOrEmpty() || action.actionIntent == null) return@mapIndexedNotNull null
+            val reply = action.remoteInputs.orEmpty().any { it.allowFreeFormInput }
+            val semantic = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) action.semanticAction else 0
             MirroredAction(
-                id = index.toString(),
+                id = NotificationActions.actionId(index, semantic, title, reply),
                 title = title,
-                reply = action.remoteInputs.orEmpty().any { it.allowFreeFormInput },
+                reply = reply,
             )
         }
 

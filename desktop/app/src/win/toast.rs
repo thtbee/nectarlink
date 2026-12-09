@@ -313,21 +313,9 @@ fn show_now(notifier: &ToastNotifier, toast: Toast, handler: &'static Handler) -
             return Ok(());
         };
         let arguments = args.Arguments()?.to_string_lossy();
-        let event = match arguments.strip_prefix("a:") {
-            None => ToastEvent::Opened { device: device.clone(), key: key.clone() },
-            Some(action) => match reply_text(&args) {
-                Some(text) => ToastEvent::Reply {
-                    device: device.clone(),
-                    key: key.clone(),
-                    action: action.into(),
-                    text,
-                },
-                None => {
-                    ToastEvent::Action { device: device.clone(), key: key.clone(), action: action.into() }
-                }
-            },
-        };
-        handler(event);
+        if let Some(event) = parse_activation(device.clone(), key.clone(), &arguments, reply_text(&args)) {
+            handler(event);
+        }
         Ok(())
     }))?;
     let (device, key) = (toast.device.clone(), toast.key.clone());
@@ -359,6 +347,23 @@ fn progress_data(progress: &Progress) -> windows::core::Result<NotificationData>
 const PROGRESS_VALUE: &str = "progressValue";
 const PROGRESS_STATUS: &str = "progressStatus";
 const PROGRESS_LABEL: &str = "progressLabel";
+
+/// Turns a toast click's `arguments` and any typed reply text into a [`ToastEvent`].
+/// Reply Send buttons carry `r:{action}`; other action buttons carry `a:{id}`.
+fn parse_activation(
+    device: String,
+    key: String,
+    arguments: &str,
+    reply: Option<String>,
+) -> Option<ToastEvent> {
+    if let Some(action) = arguments.strip_prefix("r:") {
+        reply.map(|text| ToastEvent::Reply { device, key, action: action.into(), text })
+    } else if let Some(action) = arguments.strip_prefix("a:") {
+        Some(ToastEvent::Action { device, key, action: action.into() })
+    } else {
+        Some(ToastEvent::Opened { device, key })
+    }
+}
 
 /// The text typed in the reply field, if any.
 fn reply_text(args: &ToastActivatedEventArgs) -> Option<String> {
@@ -449,7 +454,7 @@ fn toast_xml(toast: &Toast, sound: bool) -> String {
                 escape(placeholder)
             ));
             xml.push_str(&format!(
-                r#"<action content="{}" arguments="a:{}" hint-inputId="{REPLY_INPUT}"/>"#,
+                r#"<action content="{}" arguments="r:{}" hint-inputId="{REPLY_INPUT}"/>"#,
                 escape(&crate::i18n::tr!("Notifications", "Send")),
                 escape(action)
             ));
@@ -508,7 +513,7 @@ mod tests {
         assert!(xml.contains("Lunch &quot;today&quot;?</text>"), "control characters are dropped: {xml}");
         assert!(xml.contains(r#"src="file:///C:/data/cache/icons/com.chat.png""#));
         assert!(xml.contains(r#"<image src="file:///C:/data/cache/images/1.jpg"/>"#), "{xml}");
-        assert!(xml.contains(r#"arguments="a:r" hint-inputId="reply""#));
+        assert!(xml.contains(r#"arguments="r:r" hint-inputId="reply""#));
         assert_eq!(xml.matches("<action ").count(), 5, "five buttons at most");
         assert!(xml.ends_with(r#"<audio silent="true"/></toast>"#));
         // Windows parses it.
@@ -577,5 +582,27 @@ mod tests {
         assert_ne!(tag("a"), tag("b"));
         assert_eq!(tag("0|com.chat|1|null|10123").len(), 16);
         assert_eq!(group("abcdefgh12345678xyz"), "abcdefgh12345678");
+    }
+
+    #[test]
+    fn mark_as_read_click_ignores_reply_draft_and_empty_send_is_ignored() {
+        assert_eq!(
+            parse_activation("dev".into(), "k".into(), "a:1:read", Some("half-typed reply".into())),
+            Some(ToastEvent::Action { device: "dev".into(), key: "k".into(), action: "1:read".into() })
+        );
+        assert_eq!(
+            parse_activation("dev".into(), "k".into(), "r:0:reply", Some("On my way".into())),
+            Some(ToastEvent::Reply {
+                device: "dev".into(),
+                key: "k".into(),
+                action: "0:reply".into(),
+                text: "On my way".into(),
+            })
+        );
+        assert_eq!(parse_activation("dev".into(), "k".into(), "r:0:reply", None), None);
+        assert_eq!(
+            parse_activation("dev".into(), "k".into(), "open", Some("draft".into())),
+            Some(ToastEvent::Opened { device: "dev".into(), key: "k".into() })
+        );
     }
 }

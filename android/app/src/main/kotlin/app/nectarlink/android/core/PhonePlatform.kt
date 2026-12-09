@@ -7,12 +7,8 @@ import app.nectarlink.android.unlock.UnlockPrompts
 import app.nectarlink.core.LinuxUnlockAttempt
 import app.nectarlink.core.UnlockRefusal
 import android.app.Notification
-import android.app.PendingIntent
-import android.app.RemoteInput
 import android.content.Context
-import android.content.Intent
 import android.os.Build
-import android.os.Bundle
 import android.util.Log
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
@@ -20,6 +16,7 @@ import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.camera.ContinuityCameraRequests
 import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.contacts.PhoneContacts
+import app.nectarlink.android.notifications.NotificationActions
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.media.PhoneMedia
 import app.nectarlink.android.photos.RecentPhotos
@@ -593,18 +590,18 @@ internal class PhonePlatform(
             if (n.category != Notification.CATEGORY_MESSAGE) continue
             val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: continue
             if (!SmsNotificationMatch.titleMatches(title, people)) continue
-            val button = n.actions.orEmpty().firstOrNull { action ->
+            val buttonIndex = n.actions.orEmpty().indexOfFirst { action ->
                 action.actionIntent != null &&
-                    SmsNotificationMatch.marksRead(
+                    !action.remoteInputs.orEmpty().any { it.allowFreeFormInput } &&
+                    NotificationActions.isMarkAsRead(
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) action.semanticAction else 0,
                         action.title,
-                        MARK_AS_READ,
                     )
             }
-            Log.i(TAG, "marking ${sbn.packageName}'s conversation read ${if (button != null) "with its button" else "by dismissing it"}")
+            Log.i(TAG, "marking ${sbn.packageName}'s conversation read ${if (buttonIndex >= 0) "with its button" else "by dismissing it"}")
             done = runCatching {
-                if (button != null) {
-                    button.actionIntent.send(context, 0, Intent(), null, null, null, app.nectarlink.android.notifications.ActionStarts.options())
+                if (buttonIndex >= 0) {
+                    NotificationActions.run(context, listener, sbn.key, "$buttonIndex:read", null)
                 } else {
                     listener.dismiss(sbn.key)
                 }
@@ -642,28 +639,7 @@ internal class PhonePlatform(
 
     override fun runNotificationAction(key: String, action: String, reply: String?) {
         val listener = NotificationListener.instance ?: throw NotificationFailure.Unsupported()
-        val sbn = listener.find(key) ?: throw NotificationFailure.NotFound()
-        val target = action.toIntOrNull()?.let { sbn.notification.actions?.getOrNull(it) }
-            ?: throw NotificationFailure.NotFound()
-        val intent = target.actionIntent ?: throw NotificationFailure.NotFound()
-
-        // A reply goes to the app the way the notification shade sends it:
-        // the text as the result of the action's free-form input.
-        val fillIn = Intent()
-        if (reply != null) {
-            val inputs = target.remoteInputs.orEmpty().filter { it.allowFreeFormInput }
-            if (inputs.isEmpty()) throw NotificationFailure.NotFound()
-            val results = Bundle().apply { inputs.forEach { putCharSequence(it.resultKey, reply) } }
-            RemoteInput.addResultsToIntent(inputs.toTypedArray(), fillIn, results)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                RemoteInput.setResultsSource(fillIn, RemoteInput.SOURCE_FREE_FORM_INPUT)
-            }
-        }
-        try {
-            intent.send(context, 0, fillIn, null, null, null, app.nectarlink.android.notifications.ActionStarts.options())
-        } catch (e: PendingIntent.CanceledException) {
-            throw NotificationFailure.NotFound()
-        }
+        NotificationActions.run(context, listener, key, action, reply)
     }
 
     companion object {
@@ -674,9 +650,6 @@ internal class PhonePlatform(
 
         /** Quarter seconds the Play build waits for the user's answer to Android's uninstall dialog: 18 s, under the PC's 20. */
         private const val UNINSTALL_WAITS = 72
-
-        /** Android's own kind for a "Mark as read" button (API 28). */
-        private const val MARK_AS_READ = 2
 
         /** The phone's own screen's mirroring session. */
         private const val SCREEN = 0u
