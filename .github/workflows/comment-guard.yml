@@ -22,6 +22,12 @@ permissions:
 jobs:
   guard:
     name: Comment guard
+    # The project's own comments never need checking: skip the owner and
+    # maintainers, so the guard only runs for people outside the project
+    # (and the reports app, which posts reporters' words).
+    if: >-
+      !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
+        github.event.comment.author_association || github.event.issue.author_association || 'NONE')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
