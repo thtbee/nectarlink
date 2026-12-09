@@ -208,7 +208,7 @@
     <string name="clip_image_unsupported">Update NectarLink on %1$s to send it images.</string>
     <string name="clip_nothing_shared">There’s no text to send.</string>
     <string name="clipboard_history_title">Clipboard history</string>
-    <string name="clipboard_history_subtitle">Your last 50 clips with your PCs, kept encrypted on this phone.</string>
+    <string name="clipboard_history_subtitle">Your last 50 clips with your PCs, plus any you pin, kept encrypted on this phone.</string>
     <string name="clipboard_history_just_now">just now</string>
     <string name="clipboard_history_empty">Nothing yet. Clips shared with your PCs appear here.</string>
     <string name="clipboard_history_search">Search clipboard history</string>

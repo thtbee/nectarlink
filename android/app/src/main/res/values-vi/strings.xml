@@ -199,7 +199,7 @@
 <string name="clip_image_unsupported">Cập nhật NectarLink trên %1$s để gửi hình ảnh.</string>
 <string name="clip_nothing_shared">Không có văn bản nào để gửi.</string>
 <string name="clipboard_history_title">Lịch sử bảng nhớ tạm</string>
-<string name="clipboard_history_subtitle">50 mục sao chép gần nhất với các PC của bạn, được giữ ở dạng mã hóa trên điện thoại này.</string>
+<string name="clipboard_history_subtitle">50 mục sao chép gần nhất với các PC của bạn, cùng các mục bạn ghim, được giữ ở dạng mã hóa trên điện thoại này.</string>
 <string name="clipboard_history_just_now">vừa xong</string>
 <string name="clipboard_history_empty">Chưa có gì. Các mục sao chép với PC của bạn sẽ xuất hiện ở đây.</string>
 <string name="clipboard_history_search">Tìm trong lịch sử bảng nhớ tạm</string>

@@ -201,7 +201,7 @@
     <string name="clip_image_unsupported">画像を送信するには、%1$s で NectarLink を更新してください。</string>
     <string name="clip_nothing_shared">送信するテキストはありません。</string>
     <string name="clipboard_history_title">クリップボード履歴</string>
-    <string name="clipboard_history_subtitle">PCとの直近50件のクリップ。このスマートフォン上で暗号化して保存されています。</string>
+    <string name="clipboard_history_subtitle">PCとの直近50件のクリップと、ピン留めしたクリップ。このスマートフォン上で暗号化して保存されています。</string>
     <string name="clipboard_history_just_now">たった今</string>
     <string name="clipboard_history_empty">まだありません。PCと共有したクリップがここに表示されます。</string>
     <string name="clipboard_history_search">クリップボード履歴を検索</string>

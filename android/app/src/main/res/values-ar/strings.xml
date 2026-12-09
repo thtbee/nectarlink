@@ -202,7 +202,7 @@
     <string name="clip_image_unsupported">حدّث NectarLink على %1$s لإرسال الصور إليه.</string>
     <string name="clip_nothing_shared">لا يوجد نص لإرساله.</string>
     <string name="clipboard_history_title">سجل الحافظة</string>
-    <string name="clipboard_history_subtitle">آخر 50 عنصرًا تبادلتها مع أجهزة الكمبيوتر، محفوظة بشكل مشفّر على هذا الهاتف.</string>
+    <string name="clipboard_history_subtitle">آخر 50 عنصرًا تبادلتها مع أجهزة الكمبيوتر، إضافة إلى ما تثبّته، محفوظة بشكل مشفّر على هذا الهاتف.</string>
     <string name="clipboard_history_just_now">الآن</string>
     <string name="clipboard_history_empty">لا شيء بعد. تظهر هنا العناصر التي تمت مشاركتها مع أجهزة الكمبيوتر.</string>
     <string name="clipboard_history_search">البحث في سجل الحافظة</string>

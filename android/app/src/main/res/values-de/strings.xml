@@ -202,7 +202,7 @@
     <string name="clip_image_unsupported">Aktualisiere NectarLink auf %1$s, um Bilder dorthin zu senden.</string>
     <string name="clip_nothing_shared">Es gibt keinen Text zum Senden.</string>
     <string name="clipboard_history_title">Zwischenablageverlauf</string>
-    <string name="clipboard_history_subtitle">Deine letzten 50 Einträge mit deinen PCs, verschlüsselt auf diesem Gerät gespeichert.</string>
+    <string name="clipboard_history_subtitle">Deine letzten 50 Einträge mit deinen PCs und alles, was du anheftest, verschlüsselt auf diesem Gerät gespeichert.</string>
     <string name="clipboard_history_just_now">gerade eben</string>
     <string name="clipboard_history_empty">Noch nichts vorhanden. Mit deinen PCs geteilte Einträge erscheinen hier.</string>
     <string name="clipboard_history_search">Zwischenablageverlauf durchsuchen</string>

@@ -205,7 +205,7 @@
     <string name="clip_image_unsupported">Actualiza NectarLink en %1$s para enviarle imágenes.</string>
     <string name="clip_nothing_shared">No hay texto para enviar.</string>
     <string name="clipboard_history_title">Historial del portapapeles</string>
-    <string name="clipboard_history_subtitle">Tus últimos 50 elementos del portapapeles compartidos con tus PC, guardados cifrados en este teléfono.</string>
+    <string name="clipboard_history_subtitle">Tus últimos 50 elementos del portapapeles compartidos con tus PC, más los que fijes, guardados cifrados en este teléfono.</string>
     <string name="clipboard_history_just_now">ahora mismo</string>
     <string name="clipboard_history_empty">Nada todavía. Los elementos del portapapeles compartidos con tus PC aparecen aquí.</string>
     <string name="clipboard_history_search">Buscar en el historial del portapapeles</string>

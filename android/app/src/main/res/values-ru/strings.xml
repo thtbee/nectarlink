@@ -198,7 +198,7 @@
     <string name="clip_image_unsupported">Обновите NectarLink на %1$s, чтобы отправлять туда изображения.</string>
     <string name="clip_nothing_shared">Нет текста для отправки.</string>
     <string name="clipboard_history_title">История буфера обмена</string>
-    <string name="clipboard_history_subtitle">Последние 50 фрагментов, которыми вы обменивались с ПК, хранятся на этом телефоне в зашифрованном виде.</string>
+    <string name="clipboard_history_subtitle">Последние 50 фрагментов, которыми вы обменивались с ПК, и закреплённые хранятся на этом телефоне в зашифрованном виде.</string>
     <string name="clipboard_history_just_now">только что</string>
     <string name="clipboard_history_empty">Пока пусто. Здесь появятся фрагменты, которыми вы обменивались с ПК.</string>
     <string name="clipboard_history_search">Поиск в истории буфера обмена</string>
