@@ -150,6 +150,8 @@ impl LocalState {
             caps.push(crate::beacon::ROTATING.to_owned());
             // Judges nearness by it, in either form (`crate::proximity`).
             caps.extend(PHONE_PROXIMITY.iter().map(|c| (*c).to_owned()));
+            // Speaks `sd.*` for Windows secure-desktop control when the PC opts in.
+            caps.push(crate::secure_desktop::INPUT_SECURE_DESKTOP.to_owned());
         } else {
             caps.push(nectarlink_protocol::messages::continuity_camera::RECEIVE.to_owned());
             caps.push(crate::proximity::CAP.to_owned());
@@ -170,7 +172,9 @@ impl LocalState {
         BASE_CAPABILITIES.contains(&cap)
             || (cap == nectarlink_protocol::messages::continuity_camera::RECEIVE
                 && !matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
-            || ((cap == crate::beacon::ROTATING || PHONE_PROXIMITY.contains(&cap))
+            || ((cap == crate::beacon::ROTATING
+                || cap == crate::secure_desktop::INPUT_SECURE_DESKTOP
+                || PHONE_PROXIMITY.contains(&cap))
                 && matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
             || (cap == crate::proximity::CAP
                 && !matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
@@ -332,6 +336,8 @@ pub(crate) struct Shared {
     pub(crate) link_tests: Mutex<std::collections::HashSet<DeviceId>>,
     /// Per-peer rate limiters and prompt state for remote input.
     pub(crate) remote: Mutex<crate::remote::RemoteState>,
+    /// Phone-side active Windows secure-desktop sessions and video preferences.
+    pub(crate) secure_desktop: crate::secure_desktop::State,
     /// This PC's unlock requests to phones and its record of failures (ADR 0009).
     pub(crate) unlock_requests: Mutex<crate::unlock::Requests>,
     /// Phone side: each PC's declined or unanswered unlock prompts, so a PC can't
@@ -1753,6 +1759,20 @@ impl Shared {
         Ok(())
     }
 
+    /// This device's Ed25519 signing key, used for authenticating end-to-end
+    /// sub-protocols such as Windows secure-desktop control.
+    pub(crate) fn secret(&self) -> &iroh::SecretKey {
+        &self.secret
+    }
+
+    /// Whether this local device is a phone or tablet (as opposed to a PC).
+    pub(crate) fn is_mobile(&self) -> bool {
+        matches!(
+            self.local.read().unwrap_or_else(|e| e.into_inner()).device.kind,
+            DeviceKind::Phone | DeviceKind::Tablet
+        )
+    }
+
     /// This PC's beacon secret, made the first time it's needed.
     pub(crate) fn beacon_key(&self) -> Result<[u8; 32]> {
         let mut cached = lock(&self.beacon_key);
@@ -1853,6 +1873,7 @@ impl Shared {
         lock(&self.matrices).remove(peer);
         lock(&self.peer_allows).remove(peer);
         lock(&self.remote).remove_peer(peer);
+        self.secure_desktop.on_peer_forgotten(self, peer);
         lock(&self.storage).remove_peer(peer);
         self.toggles.remove_peer(peer);
         self.deck.remove_peer(peer);
@@ -2078,6 +2099,7 @@ impl Shared {
                 self.set_link(ended.peer, LinkState::Offline { last_seen: Some(crate::now_unix()) });
             }
             drop(sessions);
+            self.secure_desktop.on_peer_disconnected(self, &ended.peer);
             self.stop_showing_all(&ended.peer);
             self.stop_webcam(&ended.peer);
             self.stop_mic(&ended.peer);
@@ -2791,6 +2813,7 @@ impl Node {
             call_audio_tests: Mutex::new(HashMap::new()),
             link_tests: Mutex::new(std::collections::HashSet::new()),
             remote: Mutex::new(Default::default()),
+            secure_desktop: crate::secure_desktop::State::default(),
             unlock_requests: Mutex::new(crate::unlock::Requests::new()),
             unlock_prompts: Mutex::new(HashMap::new()),
             linux_unlock_activity: crate::linux_unlock::Activity::default(),
@@ -3635,6 +3658,9 @@ impl Node {
         }
         if toggle == crate::storage::REMOTE_FILES_TOGGLE && !enabled {
             self.shared.storage.lock().unwrap_or_else(|e| e.into_inner()).remove_remote_peer(&peer);
+        }
+        if toggle == crate::remote::TOGGLE && !enabled {
+            self.shared.platform.secure_desktop_peer_disconnected(&peer);
         }
         if (toggle == crate::mirror::TOGGLE || toggle == crate::mirror::PC_MIRROR_TOGGLE) && !enabled {
             if toggle == crate::mirror::PC_MIRROR_TOGGLE {
@@ -5462,6 +5488,64 @@ impl Node {
     pub async fn remote_input(&self, peer: DeviceId, input: crate::RemoteInput) -> Result<()> {
         let session = self.connected(&peer)?;
         crate::remote::input(&self.shared, &session, input).await
+    }
+
+    /// Phone side: updates whether this phone wants live JPEG frames while a
+    /// Windows secure desktop is active on `pc`.
+    pub async fn set_secure_desktop_video(
+        &self,
+        pc: DeviceId,
+        want_video: bool,
+        max_size: u32,
+    ) -> Result<()> {
+        crate::secure_desktop::set_video_wanted(&self.shared, pc, want_video, max_size).await
+    }
+
+    /// Phone side: arms an active secure-desktop session after the user
+    /// explicitly tapped "Allow control", sending an encrypted `Grant`.
+    pub async fn arm_secure_desktop(&self, pc: DeviceId, session_id: [u8; 16]) -> Result<()> {
+        crate::secure_desktop::arm(&self.shared, pc, session_id).await
+    }
+
+    /// Phone side: sends one encrypted pointer or keyboard action on an armed
+    /// secure-desktop session.
+    pub async fn send_secure_desktop_input(
+        &self,
+        pc: DeviceId,
+        session_id: [u8; 16],
+        input: crate::SdInput,
+    ) -> Result<()> {
+        crate::secure_desktop::send_input(&self.shared, pc, session_id, input).await
+    }
+
+    /// Phone side: stops the active secure-desktop session with `pc`.
+    pub async fn stop_secure_desktop(&self, pc: DeviceId, session_id: [u8; 16]) -> Result<()> {
+        crate::secure_desktop::stop(&self.shared, pc, session_id).await
+    }
+
+    /// Phone side: confirms and pins a changed Windows SYSTEM secure-desktop key for `pc`.
+    pub fn accept_secure_desktop_key(&self, pc: DeviceId, host_key: [u8; 32]) -> Result<()> {
+        crate::secure_desktop::accept_host_key(&self.shared, pc, host_key)
+    }
+
+    /// PC side: sends the Windows SYSTEM secure-desktop public key (`sd.key`) to `peer`.
+    pub async fn send_secure_desktop_key(&self, peer: DeviceId, key: crate::SdHostKey) -> Result<()> {
+        crate::secure_desktop::send_host_key(&self.shared, peer, key).await
+    }
+
+    /// PC side: relays an `sd.hello` from the Windows SYSTEM helper to `peer`.
+    pub async fn send_secure_desktop_hello(&self, peer: DeviceId, hello: crate::SdHostHello) -> Result<()> {
+        crate::secure_desktop::send_host_hello(&self.shared, peer, hello).await
+    }
+
+    /// PC side: relays an encrypted `sd.packet` from the Windows SYSTEM helper to `peer`.
+    pub async fn send_secure_desktop_packet(&self, peer: DeviceId, packet: crate::SdPacket) -> Result<()> {
+        crate::secure_desktop::send_packet(&self.shared, peer, packet).await
+    }
+
+    /// PC side: relays an `sd.end` from the Windows SYSTEM helper to `peer`.
+    pub async fn send_secure_desktop_end(&self, peer: DeviceId, end: crate::SdEnd) -> Result<()> {
+        crate::secure_desktop::send_end(&self.shared, peer, end).await
     }
 
     /// Sends relative pointer motion `(dx, dy)` in a QUIC datagram (never on

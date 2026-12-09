@@ -337,7 +337,10 @@ async fn send_offered_datagram(session: &Arc<Session>, event: &RemoteInput) -> R
 pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> Result<bool> {
     let reply = match env.t.as_str() {
         types::REMOTE_CHECK => match check_allowed_with(shared, &session.peer, true) {
-            Ok(()) => Envelope::empty(types::OK),
+            Ok(()) => {
+                shared.platform.remote_checked(&session.peer);
+                Envelope::empty(types::OK)
+            }
             Err((code, msg)) => Envelope::error(code, msg),
         },
         types::REMOTE_INPUT => match check_allowed(shared, &session.peer) {

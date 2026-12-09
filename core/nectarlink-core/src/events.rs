@@ -388,4 +388,35 @@ pub enum NodeEvent {
         peer_name: String,
         dropped_count: u32,
     },
+    /// Phone side: a paired Windows PC's secure desktop (`winsta0\Winlogon`)
+    /// started an authenticated session. Begins unarmed until the user taps
+    /// "Allow control".
+    SecureDesktopActive {
+        device: DeviceId,
+        session_id: [u8; 16],
+        kind: crate::SecureDesktopKind,
+        width: u32,
+        height: u32,
+    },
+    /// Phone side: one authenticated JPEG snapshot of the active secure desktop.
+    SecureDesktopFrame {
+        device: DeviceId,
+        session_id: [u8; 16],
+        width: u32,
+        height: u32,
+        jpeg: Vec<u8>,
+    },
+    /// Phone side: the active secure-desktop session ended.
+    SecureDesktopEnded {
+        device: DeviceId,
+        session_id: [u8; 16],
+        reason: String,
+    },
+    /// Phone side: a paired PC advertised a different SYSTEM secure-desktop key
+    /// than the one pinned for it. Requires explicit user confirmation before
+    /// the phone will trust the new key.
+    SecureDesktopKeyChanged {
+        device: DeviceId,
+        host_key: [u8; 32],
+    },
 }

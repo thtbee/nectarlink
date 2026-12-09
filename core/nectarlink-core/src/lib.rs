@@ -48,6 +48,7 @@ pub mod relays;
 pub mod remote;
 mod resync;
 mod ring;
+pub mod secure_desktop;
 mod session;
 mod sms;
 pub mod storage;
@@ -211,6 +212,10 @@ pub use remote::{
     PadState, RemoteInput, SlideAction, TouchGesture, remote_keys,
 };
 pub use resync::Resync;
+pub use secure_desktop::{
+    INPUT_SECURE_DESKTOP, SdEnd, SdHostHello, SdHostKey, SdHostPayload, SdInput, SdPacket, SdPhoneHello,
+    SdPhonePayload, SecureDesktopError, SecureDesktopKind,
+};
 pub use session::is_lan_ip;
 pub use storage::{
     FolderStorage, MAX_LISTED as MAX_STORAGE_LISTED, StorageError, StorageReadFile, TOGGLE as STORAGE_TOGGLE,

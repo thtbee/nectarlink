@@ -638,3 +638,18 @@ fn an_exception_in_the_app_maps_to_a_safe_failure() {
     assert_eq!(MediaFailure::from(unexpected()), MediaFailure::Failed { reason: "boom".into() });
     assert_eq!(StorageFailure::from(unexpected()), StorageFailure::Failed { reason: "boom".into() });
 }
+
+#[test]
+fn secure_desktop_types_convert_and_redact_text() {
+    assert_round_trips::<_, core::SecureDesktopKind>([SecureDesktopKind::Prompt, SecureDesktopKind::Lock]);
+    let secret = SecureDesktopInputEvent::Text { text: "p4ssw0rd".into() };
+    assert!(!format!("{secret:?}").contains("p4ssw0rd"));
+    assert_eq!(secret.try_into_core().unwrap(), core::SdInput::Text { text: "p4ssw0rd".into() });
+    assert!(
+        SecureDesktopInputEvent::Key { key: "l".into(), mods: vec!["win".into()] }.try_into_core().is_err()
+    );
+    assert_eq!(
+        SecureDesktopInputEvent::Key { key: "y".into(), mods: vec!["alt".into()] }.try_into_core().unwrap(),
+        core::SdInput::Key { key: "y".into(), mods: vec![core::KeyMod::Alt] }
+    );
+}
