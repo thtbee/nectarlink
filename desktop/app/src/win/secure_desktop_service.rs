@@ -208,10 +208,12 @@ const ENROLL_CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 /// How long one code stays on the screen waiting for the phone.
 const ENROLL_CODE_TIMEOUT: Duration = Duration::from_secs(120);
 /// Fresh codes per approval after a mismatch; each takes one guess.
-const ENROLL_MAX_CODES: usize = 3;
+const ENROLL_MAX_CODES: usize = proto::ENROLL_MAX_CODES as usize;
 const ENROLL_DONE_TIMEOUT: Duration = Duration::from_secs(30);
 /// What the user-mode side waits for the whole setup step.
-const ENROLL_TOTAL_TIMEOUT: Duration = Duration::from_secs(300);
+/// Longer than connecting plus every code's wait and confirmation, so the
+/// setup step always finishes (and puts the user's desktop back) first.
+const ENROLL_TOTAL_TIMEOUT: Duration = Duration::from_secs(480);
 
 /// Exit codes of the elevated steps, read by [`enroll_device`] and [`disable_device`].
 pub mod exit {
@@ -1252,7 +1254,10 @@ pub fn enroll_device(device: DeviceId, node: Node, rt: tokio::runtime::Handle) -
                 return toggle_result(Some(code));
             }
             if Instant::now() >= deadline {
-                return toggle_result(proc.wait(Duration::from_secs(5)));
+                // Close our end first: the setup step sees it, drops its screen
+                // (the user's desktop comes back) and exits.
+                drop(link);
+                return toggle_result(proc.wait(Duration::from_secs(10)));
             }
             while let Ok(env) = from_phone.try_recv() {
                 let _ = link.send(&env);
@@ -1433,7 +1438,7 @@ fn load_or_new_host_key() -> Result<HostKeyAndNewSeed, (i32, String)> {
         let mut seed: [u8; 32] =
             existing.try_into().map_err(|_| fail(exit::KEY_FAILURE, "corrupt host seed"))?;
         let host = HostKeyPair::from_seed(&seed);
-        seed.fill(0);
+        nectarlink_core::secure_desktop::wipe_bytes(&mut seed);
         return Ok((host, None));
     }
     let seed = generate_host_seed().map_err(|e| fail(exit::KEY_FAILURE, e.to_string()))?;
@@ -1486,6 +1491,16 @@ fn run_enroll_inner(device_str: &str, pipe_name_arg: &str) -> StepResult {
     let (behavior, approval_mode) = uac_policy();
     if !own_token_is_admin_approval_full() || !consent_policy_allows(behavior, approval_mode) {
         return Err(fail(exit::NEEDS_ADMIN_ACCOUNT, "this account doesn't get consent prompts"));
+    }
+    // The helper refuses a tree whose parent key non-admins can change; don't
+    // show a code for an allowlist it would never read.
+    if RegKey::open(HKEY_LOCAL_MACHINE, PARENT_KEY, KEY_READ.0).is_some()
+        && verify_policy_key(PARENT_KEY).is_none()
+    {
+        return Err(fail(
+            exit::KEY_FAILURE,
+            "HKLM\\Software\\Nectarlink can be changed by non-administrators",
+        ));
     }
     // The allowlist is this account's: the elevated account, which must be the
     // one signed in (the desktop app connecting below runs as it).
@@ -1552,7 +1567,7 @@ fn run_enroll_inner(device_str: &str, pipe_name_arg: &str) -> StepResult {
         let secret = RegKey::create_or_harden(HKEY_LOCAL_MACHINE, SECRET_KEY, SECRET_SDDL)
             .map_err(|e| fail(exit::KEY_FAILURE, e))?;
         let written = secret.set_binary(VALUE_HOST_SEED, &seed);
-        seed.fill(0);
+        nectarlink_core::secure_desktop::wipe_bytes(&mut seed);
         written.map_err(|e| fail(exit::KEY_FAILURE, e))?;
     }
     root.set_binary(VALUE_HOST_PUBKEY, &host.public_bytes()).map_err(|e| fail(exit::KEY_FAILURE, e))?;
@@ -1564,6 +1579,10 @@ fn run_enroll_inner(device_str: &str, pipe_name_arg: &str) -> StepResult {
     let allowed = RegKey::create_or_harden(HKEY_LOCAL_MACHINE, &format!(r"{user_path}\Allowed"), POLICY_SDDL)
         .map_err(|e| fail(exit::KEY_FAILURE, e))?;
     allowed.set_binary(&device.to_string(), device.as_bytes()).map_err(|e| fail(exit::KEY_FAILURE, e))?;
+    // What the broker and helper will read must pass their checks.
+    if verify_policy_tree(&sid).is_none() || verify_secret_key().is_none() {
+        return Err(fail(exit::KEY_FAILURE, "the written policy doesn't pass the helper's checks"));
+    }
     register_scheduled_task(&exe).map_err(|e| fail(exit::TASK_FAILURE, e))?;
     Ok(())
 }
@@ -2511,7 +2530,7 @@ fn run_helper_inner() -> Result<(), &'static str> {
         secret.get_binary(VALUE_HOST_SEED, 32).and_then(|v| v.try_into().ok()).ok_or("seed")?;
     drop(secret);
     let host_key = HostKeyPair::from_seed(&seed);
-    seed.fill(0);
+    nectarlink_core::secure_desktop::wipe_bytes(&mut seed);
 
     // Attach to Winlogon before anything (COM, WIC) makes a hidden window here.
     let attach_deadline = Instant::now() + Duration::from_secs(2);
@@ -2595,6 +2614,13 @@ fn run_helper_inner() -> Result<(), &'static str> {
             _ => {}
         }
     };
+    // The lock or Ctrl+Alt+Del screen may have come up during the handshake
+    // (same Winlogon desktop, consent.exe still alive underneath): check
+    // before the first frame.
+    if !prompt.still_qualifies(desktop.0, session_id) {
+        end_with(session.session_id(), proto::REASON_DESKTOP_CLOSED);
+        return Ok(());
+    }
 
     DESKTOP_SWITCHED.store(false, Ordering::Release);
     let _hook = EventHook::desktop_switch();
@@ -2645,10 +2671,12 @@ fn run_helper_inner() -> Result<(), &'static str> {
                 Ok(PhoneAction::Granted | PhoneAction::Ping) => last_phone = Instant::now(),
                 Ok(PhoneAction::Input(input)) => {
                     last_phone = Instant::now();
-                    let batch = inputs_for(&input, &mut held);
+                    // Checked before the batch is built, so held-button state
+                    // only changes for input that's really sent.
                     if !fully_ours(&prompt) {
                         break 'session proto::REASON_DESKTOP_CLOSED;
                     }
+                    let batch = inputs_for(&input, &mut held);
                     if send_inputs(&batch).is_err() {
                         break 'session proto::REASON_DESKTOP_CLOSED;
                     }
@@ -2665,7 +2693,16 @@ fn run_helper_inner() -> Result<(), &'static str> {
         // leave a gap the phone ends the session on.
         if last_capture.is_none_or(|t| now.duration_since(t) >= CAPTURE_INTERVAL) && link.has_room() {
             last_capture = Some(now);
-            if let Some(bitmap) = capture_primary_screen(session.max_size()) {
+            // Never a frame of the lock or Ctrl+Alt+Del screen: the same prompt
+            // on an unlocked session before the capture and after it.
+            if !prompt.still_qualifies(desktop.0, session_id) {
+                break proto::REASON_DESKTOP_CLOSED;
+            }
+            let bitmap = capture_primary_screen(session.max_size());
+            if bitmap.is_some() && !prompt.still_qualifies(desktop.0, session_id) {
+                break proto::REASON_DESKTOP_CLOSED;
+            }
+            if let Some(bitmap) = bitmap {
                 let hash = *blake3::hash(&bitmap.bgra).as_bytes();
                 let keyframe_due = last_frame_sent.is_none_or(|t| {
                     now.duration_since(t) >= Duration::from_millis(proto::KEYFRAME_INTERVAL_MS)
@@ -3133,6 +3170,15 @@ mod tests {
         let (_, share) = EnrollPhone::start(&phone, &start, &code).unwrap();
         let real = Envelope::new(types::SD_ENROLL_PHONE, &share).unwrap();
         assert!(take_share(&mut waiting, &real, &device).is_some());
+    }
+
+    #[test]
+    fn the_outer_wait_covers_every_code() {
+        // Three codes, each with its wait for the phone and its confirmation,
+        // plus connecting: the desktop app mustn't give up first.
+        let needed =
+            ENROLL_CONNECT_TIMEOUT + (ENROLL_CODE_TIMEOUT + ENROLL_DONE_TIMEOUT) * ENROLL_MAX_CODES as u32;
+        assert!(ENROLL_TOTAL_TIMEOUT > needed, "{ENROLL_TOTAL_TIMEOUT:?} <= {needed:?}");
     }
 
     #[test]

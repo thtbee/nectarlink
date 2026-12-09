@@ -45,6 +45,7 @@ use ring::{
     rand::{SecureRandom, SystemRandom},
 };
 use sha2::{Digest, Sha256, Sha512};
+use zeroize::Zeroize;
 
 use crate::{Error, NodeEvent, Result, node::Shared, session::Session};
 
@@ -182,8 +183,8 @@ fn derive_session_keys(
         .map_err(|_| SecureDesktopError::Crypto)?;
     let h2p = UnboundKey::new(&AES_256_GCM, &h2p_bytes).map(LessSafeKey::new);
     let p2h = UnboundKey::new(&AES_256_GCM, &p2h_bytes).map(LessSafeKey::new);
-    h2p_bytes.fill(0);
-    p2h_bytes.fill(0);
+    h2p_bytes.zeroize();
+    p2h_bytes.zeroize();
     Ok((h2p.map_err(|_| SecureDesktopError::Crypto)?, p2h.map_err(|_| SecureDesktopError::Crypto)?))
 }
 
@@ -711,7 +712,7 @@ fn enroll_keys(
     i.update(k.compress().as_bytes());
     let mut isk_bytes: [u8; 32] = i.finalize().into();
     let isk = hmac::Key::new(hmac::HMAC_SHA256, &isk_bytes);
-    isk_bytes.fill(0);
+    isk_bytes.zeroize();
     EnrollKeys { transcript, isk }
 }
 
@@ -727,8 +728,13 @@ fn check_tag(key: &hmac::Key, domain: &[u8], transcript: &[u8; 32], tag: &[u8; 3
 }
 
 fn wipe(code: &mut String) {
-    let mut bytes = std::mem::take(code).into_bytes();
-    bytes.fill(0);
+    code.zeroize();
+}
+
+/// Overwrites `bytes` with zeros in a way the compiler won't drop as a dead
+/// store (seeds, codes).
+pub fn wipe_bytes(bytes: &mut [u8]) {
+    bytes.zeroize();
 }
 
 /// The PC's elevated setup step with the code it shows on its private
@@ -890,6 +896,12 @@ impl fmt::Debug for EnrollPhone {
     }
 }
 
+impl Drop for EnrollPhone {
+    fn drop(&mut self) {
+        self.secret.zeroize();
+    }
+}
+
 impl EnrollPhone {
     /// The phone's share for `start`, made with the code the user typed
     /// (`sd.enroll.phone`). The typed code isn't kept.
@@ -974,12 +986,53 @@ enum EnrollPhase {
     Asked,
     /// The phone sent its share and waits for the PC.
     Sent(EnrollPhone),
+    /// The PC said the code didn't match; waiting for its fresh code.
+    AwaitingRetry,
 }
 
 #[derive(Debug)]
 struct Enrolling {
     start: SdEnrollStart,
     phase: EnrollPhase,
+    /// Starts this ask has had (the first and fresh codes after mismatches).
+    starts: u32,
+}
+
+/// What a `sd.enroll.start` does to the phone's current ask.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum StartDecision {
+    /// No ask yet: a new one.
+    Fresh,
+    /// A fresh code for this ask (start number `starts`).
+    Retry { starts: u32 },
+    /// Not accepted: it ends the ask and counts toward the back-off.
+    Refuse,
+}
+
+/// A new start is only welcome as the PC's fresh code after the phone said
+/// a code didn't match, and at most [`proto::ENROLL_MAX_CODES`] per ask. A PC
+/// replacing a code nobody refused would keep the dialog up for ever.
+fn start_decision(existing: Option<&Enrolling>) -> StartDecision {
+    match existing {
+        None => StartDecision::Fresh,
+        Some(e) if matches!(e.phase, EnrollPhase::AwaitingRetry) && e.starts < proto::ENROLL_MAX_CODES => {
+            StartDecision::Retry { starts: e.starts + 1 }
+        }
+        Some(_) => StartDecision::Refuse,
+    }
+}
+
+impl EnrollPhase {
+    /// Whether the user's typing may be sent now.
+    fn accepts_code(&self) -> bool {
+        matches!(self, EnrollPhase::Asked)
+    }
+
+    /// The phase after the PC said the code didn't match: that code is spent,
+    /// so nothing is sent until the PC's fresh start.
+    fn after_mismatch() -> Self {
+        EnrollPhase::AwaitingRetry
+    }
 }
 
 #[derive(Debug, Default)]
@@ -1364,21 +1417,39 @@ async fn on_enroll_start(
         send_enroll_end(session, start.session, proto::REASON_NOT_ALLOWED).await;
         return Ok(());
     }
-    let retry = {
+    let (retry, refused) = {
         let mut inner = lock(&shared.secure_desktop);
         let cooling = inner.cooldowns.get(&peer).and_then(|c| c.until).is_some_and(|until| now < until);
         if cooling {
-            None
+            (None, None)
         } else {
-            // A new start for a PC already enrolling is its fresh code after a
-            // mismatch: same dialog, new code.
-            let retry = inner.enrolls.contains_key(&peer);
-            inner.enrolls.insert(peer, Enrolling { start, phase: EnrollPhase::Asked });
-            Some(retry)
+            match start_decision(inner.enrolls.get(&peer)) {
+                StartDecision::Fresh => {
+                    inner.enrolls.insert(peer, Enrolling { start, phase: EnrollPhase::Asked, starts: 1 });
+                    (Some(false), None)
+                }
+                // Same dialog, new code.
+                StartDecision::Retry { starts } => {
+                    inner.enrolls.insert(peer, Enrolling { start, phase: EnrollPhase::Asked, starts });
+                    (Some(true), None)
+                }
+                StartDecision::Refuse => {
+                    note_enroll_failure(&mut inner, peer, now);
+                    (None, inner.enrolls.remove(&peer))
+                }
+            }
         }
     };
     let Some(retry) = retry else {
         send_enroll_end(session, start.session, proto::REASON_BUSY).await;
+        if let Some(ended) = refused {
+            send_enroll_end(session, ended.start.session, proto::REASON_BUSY).await;
+            shared.emit(NodeEvent::SecureDesktopEnrollEnded {
+                device: peer,
+                enrolled: false,
+                reason: proto::REASON_BUSY.into(),
+            });
+        }
         return Ok(());
     };
     let replaces_pin =
@@ -1425,7 +1496,7 @@ pub(crate) async fn submit_code(shared: &Arc<Shared>, pc: DeviceId, typed: &str)
     let reply = {
         let mut inner = lock(&shared.secure_desktop);
         let enrolling = inner.enrolls.get_mut(&pc).ok_or(Error::NotFound)?;
-        if !matches!(enrolling.phase, EnrollPhase::Asked) {
+        if !enrolling.phase.accepts_code() {
             return Err(Error::NotFound);
         }
         let (enroll, reply) =
@@ -1446,9 +1517,9 @@ async fn on_enroll_host(
         let mut inner = lock(&shared.secure_desktop);
         match inner.enrolls.get_mut(&peer) {
             Some(e) if e.start.session == host.session && matches!(e.phase, EnrollPhase::Sent(_)) => {
-                match std::mem::replace(&mut e.phase, EnrollPhase::Asked) {
+                match std::mem::replace(&mut e.phase, EnrollPhase::after_mismatch()) {
                     EnrollPhase::Sent(enroll) => Some(enroll),
-                    EnrollPhase::Asked => None,
+                    EnrollPhase::Asked | EnrollPhase::AwaitingRetry => None,
                 }
             }
             _ => None,
@@ -2033,6 +2104,34 @@ mod tests {
         assert_eq!(normalize_code("12345"), None);
         assert_eq!(normalize_code("12345a"), None);
         assert_eq!(normalize_code("1234567"), None);
+    }
+
+    fn enrolling(phase: EnrollPhase, starts: u32) -> Enrolling {
+        Enrolling { start: SdEnrollStart { session: [1; 16], host_key: [2; 32] }, phase, starts }
+    }
+
+    #[test]
+    fn a_pc_gets_a_fresh_code_only_after_a_mismatch_and_at_most_three() {
+        assert_eq!(start_decision(None), StartDecision::Fresh);
+        // After a mismatch: the PC's next code.
+        assert_eq!(
+            start_decision(Some(&enrolling(EnrollPhase::AwaitingRetry, 1))),
+            StartDecision::Retry { starts: 2 }
+        );
+        // A start that replaces a code nobody refused: a PC keeping the dialog up.
+        assert_eq!(start_decision(Some(&enrolling(EnrollPhase::Asked, 1))), StartDecision::Refuse);
+        // More codes than one approval allows.
+        assert_eq!(
+            start_decision(Some(&enrolling(EnrollPhase::AwaitingRetry, proto::ENROLL_MAX_CODES))),
+            StartDecision::Refuse
+        );
+    }
+
+    #[test]
+    fn after_a_mismatch_the_spent_code_takes_no_typing() {
+        let phase = EnrollPhase::after_mismatch();
+        assert!(!phase.accepts_code(), "waits for the PC's new start");
+        assert!(EnrollPhase::Asked.accepts_code());
     }
 
     #[test]

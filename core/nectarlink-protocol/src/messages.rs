@@ -6626,6 +6626,9 @@ pub mod secure_desktop {
     pub const MAX_REASON_BYTES: usize = 64;
     /// Digits in the enrollment code the phone shows and the user types on the PC.
     pub const ENROLL_CODE_DIGITS: usize = 6;
+    /// Codes one enrollment may show (each takes one guess): a fresh one after
+    /// each mismatch, so a typo doesn't cost another Windows prompt.
+    pub const ENROLL_MAX_CODES: u32 = 3;
 
     /// The host sends an authenticated record (a frame or a tick) at least this often.
     pub const TICK_INTERVAL_MS: u64 = 500;

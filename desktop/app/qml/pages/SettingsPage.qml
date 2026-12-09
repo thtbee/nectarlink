@@ -3397,17 +3397,32 @@ Item {
                 ListRow {
                     id: secureDesktopOrphansRow
                     objectName: "secureDesktopOrphansRow"
+                    // Also follows the device list: a phone that unpairs itself shows up here at once.
                     readonly property int count: Qt.platform.os === "windows" && AppController.togglesRevision >= 0
+                                                 && DeviceList.revision >= 0 && DeviceList.count >= 0
                                                  ? AppController.secureDesktopOrphans() : 0
+                    property bool removeFailed: false
                     visible: count > 0
                     width: parent.width
                     iconPath: StrokeIcons.shield
                     title: qsTr("Unpaired phones can still answer admin prompts")
-                    description: qsTr("Remove their access to admin prompts on this PC. Windows asks for permission.")
+                    description: removeFailed
+                        ? qsTr("Nothing was removed. Windows asks for permission each time.")
+                        : qsTr("Remove their access to admin prompts on this PC. Windows asks for permission.")
                     Button {
                         variant: "text"
                         text: qsTr("Remove")
-                        onClicked: AppController.removeSecureDesktopOrphans()
+                        onClicked: {
+                            secureDesktopOrphansRow.removeFailed = false
+                            AppController.removeSecureDesktopOrphans()
+                        }
+                    }
+                    Connections {
+                        target: AppController
+                        function onSecureDesktopResult(device, result) {
+                            if (device === "orphans")
+                                secureDesktopOrphansRow.removeFailed = result !== "ok"
+                        }
                     }
                 }
 

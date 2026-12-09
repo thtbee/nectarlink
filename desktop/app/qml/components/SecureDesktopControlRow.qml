@@ -70,7 +70,7 @@ Column {
             objectName: "secureDesktopToggle"
             label: qsTranslate("SettingsPage", "Let my phone answer admin prompts")
             // Windows' prompt and typing the code (up to three) can take a few minutes.
-            confirmTimeout: 320000
+            confirmTimeout: 500000
             checked: row.allowed
             // Turning it off always works, even after remote control went off.
             enabled: (!row.needsProtectedFolder && row.remoteOn) || checked

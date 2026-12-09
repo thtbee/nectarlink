@@ -17,9 +17,10 @@
 
 use std::sync::{
     Mutex,
-    atomic::{AtomicIsize, Ordering},
+    atomic::{AtomicBool, AtomicIsize, Ordering},
     mpsc::{self, Receiver, Sender},
 };
+use std::time::Duration;
 
 use windows::{
     Win32::{
@@ -312,6 +313,11 @@ struct Shown {
 /// The open screen's window, its desktop's name, what it shows, and where
 /// its events go.
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
+/// Set when the setup step closes the screen, so a screen still starting up
+/// never switches to its desktop after the step has given up on it.
+static CLOSING: AtomicBool = AtomicBool::new(false);
+/// How long `open` waits for the screen's window to exist.
+const START_WAIT: Duration = Duration::from_secs(10);
 static SHOWN: Mutex<Shown> = Mutex::new(Shown { code: String::new(), retry: false });
 static EVENTS: Mutex<Option<Sender<ScreenEvent>>> = Mutex::new(None);
 static TEXTS: Mutex<Option<(&'static Strings, bool)>> = Mutex::new(None);
@@ -335,7 +341,10 @@ pub struct CodeScreen {
 impl CodeScreen {
     /// Opens the screen on a private desktop of its own and switches to it,
     /// showing `code`. Events (Cancel, an interruption) arrive on the receiver.
+    /// Returns once the window exists (or couldn't be made), so dropping the
+    /// screen right after can always close it.
     pub fn open(code: &str) -> (Self, Receiver<ScreenEvent>) {
+        CLOSING.store(false, Ordering::Release);
         let (tx, rx) = mpsc::channel();
         *EVENTS.lock().unwrap_or_else(|e| e.into_inner()) = Some(tx);
         {
@@ -346,10 +355,11 @@ impl CodeScreen {
         // SAFETY: plain Win32 query with no arguments.
         let language = language_for(unsafe { GetUserDefaultUILanguage() });
         *TEXTS.lock().unwrap_or_else(|e| e.into_inner()) = Some((strings_for(language), is_rtl(language)));
+        let (ready_tx, ready_rx) = mpsc::channel::<()>();
         let thread = std::thread::Builder::new()
             .name("sd-code-screen".into())
-            .spawn(|| {
-                if !run_screen() {
+            .spawn(move || {
+                if !run_screen(ready_tx) {
                     report(ScreenEvent::Interrupted);
                 }
             })
@@ -357,6 +367,8 @@ impl CodeScreen {
         if thread.is_none() {
             report(ScreenEvent::Interrupted);
         }
+        // The window exists, or the thread gave up (the sender is gone).
+        let _ = ready_rx.recv_timeout(START_WAIT);
         (Self { thread }, rx)
     }
 
@@ -365,7 +377,7 @@ impl CodeScreen {
         {
             let mut shown = SHOWN.lock().unwrap_or_else(|e| e.into_inner());
             let mut old = std::mem::take(&mut shown.code).into_bytes();
-            old.fill(0);
+            nectarlink_core::secure_desktop::wipe_bytes(&mut old);
             shown.code = grouped(code);
             shown.retry = true;
         }
@@ -375,13 +387,14 @@ impl CodeScreen {
 
 impl Drop for CodeScreen {
     fn drop(&mut self) {
+        CLOSING.store(true, Ordering::Release);
         post(WM_CLOSE);
         if let Some(thread) = self.thread.take() {
             let _ = thread.join();
         }
         let mut shown = SHOWN.lock().unwrap_or_else(|e| e.into_inner());
         let mut old = std::mem::take(&mut shown.code).into_bytes();
-        old.fill(0);
+        nectarlink_core::secure_desktop::wipe_bytes(&mut old);
         EVENTS.lock().unwrap_or_else(|e| e.into_inner()).take();
     }
 }
@@ -497,7 +510,7 @@ struct Fonts {
 static FONTS: Mutex<Option<(isize, isize, isize)>> = Mutex::new(None);
 
 /// Runs the screen until it closes. `false` if it couldn't be shown.
-fn run_screen() -> bool {
+fn run_screen(ready: Sender<()>) -> bool {
     let Some(private) = PrivateDesktop::create() else { return false };
     *DESKTOP_NAME.lock().unwrap_or_else(|e| e.into_inner()) = private.name.clone();
     // SAFETY: this thread has no windows or hooks yet, so it can move to the new desktop.
@@ -585,12 +598,22 @@ fn run_screen() -> bool {
         .unwrap_or_default();
         SendMessageW(cancel, WM_SETFONT, Some(WPARAM(fonts.body.0 as usize)), Some(LPARAM(1)));
 
+        // From here a WM_CLOSE posted by `CodeScreen::drop` reaches the loop below.
+        let _ = ready.send(());
+        // Closed while starting up: never take the screen.
+        if CLOSING.load(Ordering::Acquire) {
+            let _ = DestroyWindow(hwnd);
+            WINDOW.store(0, Ordering::Release);
+            return true;
+        }
         // Switch only once everything is in place, so the user never sees a blank desktop.
         if SwitchDesktop(private.desktop) == 0 {
             let _ = DestroyWindow(hwnd);
             WINDOW.store(0, Ordering::Release);
             return false;
         }
+        // Twice on purpose: ShellExecute started this process hidden, and the
+        // process's first ShowWindow takes that state instead of SW_SHOW.
         let _ = ShowWindow(hwnd, SW_SHOW);
         let _ = ShowWindow(hwnd, SW_SHOW);
         let _ = SetWindowPos(hwnd, None, 0, 0, sw, sh, Default::default());
