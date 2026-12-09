@@ -483,12 +483,73 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val locked: Boolean,
     )
 
+    /**
+     * Authenticated Windows secure-desktop session (`winsta0\Winlogon`) with [pcId].
+     * Always begins unarmed (`armed = false`) until the user taps "Allow control".
+     */
+    data class SecureDesktopState(
+        val pcId: String,
+        val sessionId: ByteArray,
+        val sessionKey: String,
+        val kind: app.nectarlink.core.SecureDesktopKind,
+        val width: Int,
+        val height: Int,
+        val armed: Boolean = false,
+        val frameJpeg: ByteArray? = null,
+        val frameWidth: Int = 0,
+        val frameHeight: Int = 0,
+        val frameSeq: Long = 0L,
+    ) {
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other !is SecureDesktopState) return false
+            return pcId == other.pcId &&
+                sessionKey == other.sessionKey &&
+                kind == other.kind &&
+                width == other.width &&
+                height == other.height &&
+                armed == other.armed &&
+                frameWidth == other.frameWidth &&
+                frameHeight == other.frameHeight &&
+                frameSeq == other.frameSeq
+        }
+
+        override fun hashCode(): Int {
+            var h = pcId.hashCode()
+            h = 31 * h + sessionKey.hashCode()
+            h = 31 * h + kind.hashCode()
+            h = 31 * h + width
+            h = 31 * h + height
+            h = 31 * h + armed.hashCode()
+            h = 31 * h + frameSeq.hashCode()
+            return h
+        }
+    }
+
+    /** A paired PC sent a different Windows SYSTEM secure-desktop key than the pinned one. */
+    data class SecureDesktopKeyChangeState(
+        val pcId: String,
+        val hostKey: ByteArray,
+    ) {
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other !is SecureDesktopKeyChangeState) return false
+            return pcId == other.pcId && hostKey.contentEquals(other.hostKey)
+        }
+
+        override fun hashCode(): Int = 31 * pcId.hashCode() + hostKey.contentHashCode()
+    }
+
     private val _pcMirrorConfig = MutableStateFlow<PcMirrorConfigState?>(null)
     val pcMirrorConfig: StateFlow<PcMirrorConfigState?> = _pcMirrorConfig.asStateFlow()
     private val _pcMirrorCaptureFailed = MutableStateFlow<String?>(null)
     val pcMirrorCaptureFailed: StateFlow<String?> = _pcMirrorCaptureFailed.asStateFlow()
     private val _pcMirrorSecureScreen = MutableStateFlow<PcMirrorSecureScreenState?>(null)
     val pcMirrorSecureScreen: StateFlow<PcMirrorSecureScreenState?> = _pcMirrorSecureScreen.asStateFlow()
+    private val _secureDesktop = MutableStateFlow<SecureDesktopState?>(null)
+    val secureDesktop: StateFlow<SecureDesktopState?> = _secureDesktop.asStateFlow()
+    private val _secureDesktopKeyChange = MutableStateFlow<SecureDesktopKeyChangeState?>(null)
+    val secureDesktopKeyChange: StateFlow<SecureDesktopKeyChangeState?> = _secureDesktopKeyChange.asStateFlow()
 
     @Volatile private var lastPcMirrorKeyframe: PcMirrorPacket? = null
     private val pcMirrorConfigCount = java.util.concurrent.atomic.AtomicLong(0)
@@ -1175,6 +1236,44 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     _pcMirrorSecureScreen.value = null
                 }
             }
+            is Event.SecureDesktopActive -> {
+                if (_pcMirrorSecureScreen.value?.pcId == event.id) {
+                    _pcMirrorSecureScreen.value = null
+                }
+                val sessionKey = event.sessionId.joinToString("") { "%02x".format(it) }
+                _secureDesktop.value = SecureDesktopState(
+                    pcId = event.id,
+                    sessionId = event.sessionId.copyOf(),
+                    sessionKey = sessionKey,
+                    kind = event.kind,
+                    width = event.width.toInt(),
+                    height = event.height.toInt(),
+                    armed = false,
+                )
+            }
+            is Event.SecureDesktopFrame -> {
+                val cur = _secureDesktop.value
+                if (cur != null && cur.pcId == event.id && cur.sessionId.contentEquals(event.sessionId)) {
+                    _secureDesktop.value = cur.copy(
+                        frameJpeg = event.jpeg,
+                        frameWidth = event.width.toInt(),
+                        frameHeight = event.height.toInt(),
+                        frameSeq = cur.frameSeq + 1L,
+                    )
+                }
+            }
+            is Event.SecureDesktopEnded -> {
+                val cur = _secureDesktop.value
+                if (cur != null && cur.pcId == event.id && cur.sessionId.contentEquals(event.sessionId)) {
+                    _secureDesktop.value = null
+                }
+            }
+            is Event.SecureDesktopKeyChanged -> {
+                _secureDesktopKeyChange.value = SecureDesktopKeyChangeState(
+                    pcId = event.id,
+                    hostKey = event.hostKey.copyOf(),
+                )
+            }
             // A PC that's gone isn't playing for this phone anymore; it
             // sends what plays when it's back.
             is Event.LinkChanged -> {
@@ -1203,6 +1302,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     }
                     if (_pcMirrorSecureScreen.value?.pcId == event.id) {
                         _pcMirrorSecureScreen.value = null
+                    }
+                    if (_secureDesktop.value?.pcId == event.id) {
+                        _secureDesktop.value = null
                     }
                 }
                 // Only a link that came up, or moved to another path, starts the work of a
@@ -1256,6 +1358,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 app.nectarlink.android.ui.remote.PcControlModePrefs.forget(context, event.id)
                 app.nectarlink.android.ui.remote.ScreenControlsPrefs.forget(context, event.id)
                 _chatUnsupported.update { it - event.id }
+                if (_secureDesktop.value?.pcId == event.id) {
+                    _secureDesktop.value = null
+                }
+                if (_secureDesktopKeyChange.value?.pcId == event.id) {
+                    _secureDesktopKeyChange.value = null
+                }
                 // Paired again later, it asks again until chosen again.
                 PcAutoStart.set(context, event.id, false)
                 scope.launch(Dispatchers.Default) {
@@ -3569,7 +3677,20 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     Triple(t, x, y)
                 }
                 if (targetId != null && (totalDx != 0f || totalDy != 0f)) {
-                    runCatching { node.remoteMove(targetId, totalDx, totalDy) }
+                    val sd = _secureDesktop.value?.takeIf { it.pcId == targetId }
+                    if (sd != null) {
+                        if (sd.armed) {
+                            runCatching {
+                                node.sendSecureDesktopInput(
+                                    targetId,
+                                    sd.sessionId,
+                                    app.nectarlink.core.SecureDesktopInputEvent.MoveRel(totalDx, totalDy),
+                                )
+                            }
+                        }
+                    } else {
+                        runCatching { node.remoteMove(targetId, totalDx, totalDy) }
+                    }
                 }
             }
         }
@@ -3577,24 +3698,77 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** Scrolls on a PC (`dy` > 0 scrolls down, `dx` > 0 scrolls right, in wheel notches). */
     fun remoteScroll(id: String, dx: Float, dy: Float, fast: Boolean = true) {
-        enqueueRemoteOp { runCatching { it.remoteScroll(id, dx, dy, fast) } }
+        enqueueRemoteOp { node ->
+            val sd = _secureDesktop.value?.takeIf { it.pcId == id }
+            if (sd != null) {
+                if (sd.armed) {
+                    runCatching {
+                        node.sendSecureDesktopInput(
+                            id,
+                            sd.sessionId,
+                            app.nectarlink.core.SecureDesktopInputEvent.Scroll(dx, dy),
+                        )
+                    }
+                }
+            } else {
+                runCatching { node.remoteScroll(id, dx, dy, fast) }
+            }
+        }
     }
 
     /** Presses, releases or clicks a mouse button (`"left"`, `"right"` or `"middle"`). */
     fun remoteButton(id: String, button: String, action: String, onStatus: ((RemoteAccess) -> Unit)? = null) =
-        remoteCommand(onStatus) { it.remoteButton(id, button, action) }
+        remoteCommand(onStatus) { node ->
+            val sd = _secureDesktop.value?.takeIf { it.pcId == id }
+            if (sd != null) {
+                if (sd.armed) {
+                    node.sendSecureDesktopInput(
+                        id,
+                        sd.sessionId,
+                        app.nectarlink.core.SecureDesktopInputEvent.Button(button, action),
+                    )
+                }
+            } else {
+                node.remoteButton(id, button, action)
+            }
+        }
 
     /** Types Unicode text on a PC, splitting long strings into 256-byte chunks. */
     fun remoteText(id: String, text: String, onStatus: ((RemoteAccess) -> Unit)? = null) =
         remoteCommand(onStatus) { node ->
-            for (chunk in app.nectarlink.android.ui.remote.UtteranceJoiner.chunkUtf8(text)) {
-                node.remoteText(id, chunk)
+            val sd = _secureDesktop.value?.takeIf { it.pcId == id }
+            if (sd != null) {
+                if (sd.armed) {
+                    for (chunk in app.nectarlink.android.ui.remote.UtteranceJoiner.chunkUtf8(text)) {
+                        node.sendSecureDesktopInput(
+                            id,
+                            sd.sessionId,
+                            app.nectarlink.core.SecureDesktopInputEvent.Text(chunk),
+                        )
+                    }
+                }
+            } else {
+                for (chunk in app.nectarlink.android.ui.remote.UtteranceJoiner.chunkUtf8(text)) {
+                    node.remoteText(id, chunk)
+                }
             }
         }
 
     /** Presses a named key or shortcut with optional modifiers on a PC. */
     fun remoteKey(id: String, key: String, mods: List<String> = emptyList(), onStatus: ((RemoteAccess) -> Unit)? = null) =
-        remoteCommand(onStatus) { it.remoteKey(id, key, mods) }
+        remoteCommand(onStatus) { node ->
+            val sd = _secureDesktop.value?.takeIf { it.pcId == id }
+            if (sd != null) {
+                if (sd.armed) {
+                    val mapped = app.nectarlink.android.ui.remote.SecureDesktopInputMapper.mapRemoteKey(key, mods)
+                    if (mapped != null) {
+                        node.sendSecureDesktopInput(id, sd.sessionId, mapped)
+                    }
+                }
+            } else {
+                node.remoteKey(id, key, mods)
+            }
+        }
 
     /** Sends a touchpad gesture (`"task_view"`, `"switcher_next"`...) to a PC that offers `input.gestures`. */
     fun remoteGesture(id: String, gesture: String, onStatus: ((RemoteAccess) -> Unit)? = null) =
@@ -3762,8 +3936,78 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     /** Sends a normalized touch, scroll, key, or text event to a paired PC during reverse mirroring. */
     fun sendPcMirrorInput(id: String, input: app.nectarlink.core.MirrorInputEvent) {
         enqueueRemoteOp { node ->
-            runCatching { node.sendPcMirrorInput(id, input) }
-                .onFailure { android.util.Log.w("Nectarlink", "screen input not sent", it) }
+            val sd = _secureDesktop.value?.takeIf { it.pcId == id }
+            if (sd != null) {
+                if (sd.armed) {
+                    val events = app.nectarlink.android.ui.remote.SecureDesktopInputMapper.mapMirrorInput(input)
+                    for (ev in events) {
+                        runCatching { node.sendSecureDesktopInput(id, sd.sessionId, ev) }
+                            .onFailure { android.util.Log.w("Nectarlink", "secure desktop input not sent", it) }
+                    }
+                }
+            } else {
+                runCatching { node.sendPcMirrorInput(id, input) }
+                    .onFailure { android.util.Log.w("Nectarlink", "screen input not sent", it) }
+            }
+        }
+    }
+
+    /** Tells the core whether live authenticated secure-desktop frames are wanted for [pcId]. */
+    fun setSecureDesktopVideo(pcId: String, wantVideo: Boolean, maxSize: Int) {
+        enqueueRemoteOp { node ->
+            runCatching {
+                node.setSecureDesktopVideo(
+                    pcId,
+                    wantVideo,
+                    if (wantVideo) maxSize.coerceIn(320, 1600).toUInt() else 0u,
+                )
+            }
+        }
+    }
+
+    /** Arms an active secure-desktop session after the user explicitly taps "Allow control". */
+    fun armSecureDesktop(pcId: String, sessionId: ByteArray) {
+        val copy = sessionId.copyOf()
+        enqueueRemoteOp { node ->
+            runCatching { node.armSecureDesktop(pcId, copy) }
+                .onSuccess {
+                    val cur = _secureDesktop.value
+                    if (cur != null && cur.pcId == pcId && cur.sessionId.contentEquals(copy)) {
+                        _secureDesktop.value = cur.copy(armed = true)
+                    }
+                }
+                .onFailure { android.util.Log.w("Nectarlink", "secure desktop arm failed", it) }
+        }
+    }
+
+    /** Stops an active secure-desktop session on [pcId]. */
+    fun stopSecureDesktop(pcId: String, sessionId: ByteArray) {
+        val copy = sessionId.copyOf()
+        val cur = _secureDesktop.value
+        if (cur != null && cur.pcId == pcId && cur.sessionId.contentEquals(copy)) {
+            _secureDesktop.value = null
+        }
+        enqueueRemoteOp { node ->
+            runCatching { node.stopSecureDesktop(pcId, copy) }
+        }
+    }
+
+    /** Trusts and pins a changed Windows SYSTEM secure-desktop key after user confirmation. */
+    fun acceptSecureDesktopKey(pcId: String, hostKey: ByteArray) {
+        val copy = hostKey.copyOf()
+        if (_secureDesktopKeyChange.value?.pcId == pcId) {
+            _secureDesktopKeyChange.value = null
+        }
+        enqueueRemoteOp { node ->
+            runCatching { node.acceptSecureDesktopKey(pcId, copy) }
+                .onFailure { android.util.Log.w("Nectarlink", "accept secure desktop key failed", it) }
+        }
+    }
+
+    /** Dismisses a pending Windows SYSTEM secure-desktop key change warning without trusting it. */
+    fun dismissSecureDesktopKeyChange(pcId: String) {
+        if (_secureDesktopKeyChange.value?.pcId == pcId) {
+            _secureDesktopKeyChange.value = null
         }
     }
 

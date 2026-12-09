@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.database.ContentObserver
+import android.graphics.BitmapFactory
 import android.graphics.SurfaceTexture
 import android.media.MediaCodec
 import android.media.MediaFormat
@@ -31,6 +32,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -122,6 +124,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
@@ -133,6 +136,7 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -790,6 +794,7 @@ internal fun PcMirrorView(
     val mirrorConfig by core.pcMirrorConfig.collectAsStateWithLifecycle()
     val failedPc by core.pcMirrorCaptureFailed.collectAsStateWithLifecycle()
     val secureScreenState by core.pcMirrorSecureScreen.collectAsStateWithLifecycle()
+    val secureDesktopState by core.secureDesktop.collectAsStateWithLifecycle()
     val captureFailed = failedPc == pcId
     val chooseAfterFailure = onChooseSource
     val activeConfig = mirrorConfig?.takeIf { it.pcId == pcId }
@@ -800,7 +805,28 @@ internal fun PcMirrorView(
     val soundOffered = PcViewerSound.offered(watching = watch != null || window != null, pcSends = pcSendsSound)
     var soundOn by remember { mutableStateOf(PcViewerSound.isOn(context)) }
     val withSound = PcViewerSound.asks(soundOn, watching = watch != null || window != null, pcSends = pcSendsSound)
-    val secureScreen = secureScreenState?.takeIf { it.pcId == pcId && controlsEnabled }
+    val activeSecureDesktop = secureDesktopState?.takeIf { it.pcId == pcId && controlsEnabled }
+    val secureScreen = secureScreenState?.takeIf { it.pcId == pcId && controlsEnabled && activeSecureDesktop == null }
+    var secureDesktopBitmap by remember(activeSecureDesktop?.sessionKey) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(activeSecureDesktop?.sessionKey, activeSecureDesktop?.frameSeq) {
+        val jpeg = activeSecureDesktop?.frameJpeg
+        if (jpeg == null) {
+            secureDesktopBitmap = null
+        } else {
+            val decoded = withContext(Dispatchers.Default) {
+                runCatching { BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)?.asImageBitmap() }.getOrNull()
+            }
+            if (decoded != null) secureDesktopBitmap = decoded
+        }
+    }
+    DisposableEffect(core, pcId, controlsEnabled, resolution) {
+        if (controlsEnabled) {
+            core.setSecureDesktopVideo(pcId, true, resolution.coerceIn(320, 1600))
+        }
+        onDispose {
+            core.setSecureDesktopVideo(pcId, false, 0)
+        }
+    }
     val inlineWindow = window != null && !isFullScreen
     var showKeyboardBar by rememberSaveable { mutableStateOf(false) }
     // Full screen only: Touch (direct taps) or Mouse (pointer ring dragged like a touchpad).
@@ -907,15 +933,17 @@ internal fun PcMirrorView(
 
     // The picture shows another screen's card until its first frame: a click
     // now would land on the screen it switched away from.
+    val hasVisualFrame = hasRenderedFrame || secureDesktopBitmap != null
+    val secureDesktopUnarmed = activeSecureDesktop != null && !activeSecureDesktop.armed
     fun leftClick() {
-        if (!controlsEnabled || !hasRenderedFrame || captureFailed || swipe.awaitingFrame || secureScreen != null) return
+        if (!controlsEnabled || !hasVisualFrame || captureFailed || swipe.awaitingFrame || secureScreen != null || secureDesktopUnarmed) return
         val p = pointerPos
         core.sendPcMirrorInput(pcId, MirrorInputEvent.Touch(TouchPhase.DOWN, p.x, p.y))
         core.sendPcMirrorInput(pcId, MirrorInputEvent.Touch(TouchPhase.UP, p.x, p.y))
     }
 
     fun rightClick(status: ((Core.RemoteAccess) -> Unit)? = null) {
-        if (!controlsEnabled || !hasRenderedFrame || captureFailed || swipe.awaitingFrame || secureScreen != null) return
+        if (!controlsEnabled || !hasVisualFrame || captureFailed || swipe.awaitingFrame || secureScreen != null || secureDesktopUnarmed) return
         if (mouseActive) {
             val p = pointerPos
             core.sendPcMirrorInput(pcId, MirrorInputEvent.Touch(TouchPhase.MOVE, p.x, p.y))
@@ -923,8 +951,8 @@ internal fun PcMirrorView(
         core.remoteButton(pcId, "right", "click", status)
     }
 
-    LaunchedEffect(secureScreen != null) {
-        if (secureScreen != null) {
+    LaunchedEffect(secureScreen != null, activeSecureDesktop?.sessionKey, activeSecureDesktop?.armed) {
+        if (secureScreen != null || (activeSecureDesktop != null && !activeSecureDesktop.armed)) {
             pressRef.press?.release()
             mouseHolding = false
         }
@@ -1467,8 +1495,14 @@ internal fun PcMirrorView(
             shownAspect.snapTo(streamAspect)
         }
     }
-    // The picture's shape: the card's while a new screen is on its way.
-    val aspect = if (swipe.awaitingFrame) screenAspect(swipe.anchor) ?: streamAspect else shownAspect.value
+    // The picture's shape: the card's while a new screen is on its way, or the
+    // authenticated Winlogon screen's shape while Windows' secure desktop is active.
+    val aspect = when {
+        activeSecureDesktop != null && activeSecureDesktop.width > 0 && activeSecureDesktop.height > 0 ->
+            activeSecureDesktop.width.toFloat() / activeSecureDesktop.height.toFloat()
+        swipe.awaitingFrame -> screenAspect(swipe.anchor) ?: streamAspect
+        else -> shownAspect.value
+    }
     val currentAspect by rememberUpdatedState(aspect)
 
     // Full viewer size (before IME padding) sets stable rail widths; viewportSize is the video box.
@@ -1594,9 +1628,9 @@ internal fun PcMirrorView(
     val shownScreen = if (showScreens) swipe.anchor.coerceIn(0, displays.size - 1) else screenIndex
     val screenLabel = stringResource(R.string.pc_mirror_screen, shownScreen + 1)
     val screenA11yLabel = stringResource(R.string.pc_mirror_screen_desc, shownScreen + 1, displays.size)
-    val canUseVideo = canView && hasRenderedFrame && !captureFailed
+    val canUseVideo = canView && hasVisualFrame && !captureFailed
     val currentCanZoom by rememberUpdatedState(canUseVideo)
-    val canSendInput = controlsEnabled && canUseVideo && !swipe.awaitingFrame && secureScreen == null
+    val canSendInput = controlsEnabled && canUseVideo && !swipe.awaitingFrame && secureScreen == null && !secureDesktopUnarmed
     val currentCanSendInput by rememberUpdatedState(canSendInput)
 
     val qualityButton = ViewerButton(qualityShortLabel, qualityA11yLabel, onClick = onStreamQuality)
@@ -2090,7 +2124,7 @@ internal fun PcMirrorView(
                         )
                         // Zoomed, inside the picture's own frame: the bars beside it stay put.
                         .graphicsLayer {
-                            alpha = if (hasRenderedFrame && !captureFailed) 1f else 0f
+                            alpha = if (hasRenderedFrame && !captureFailed && activeSecureDesktop == null) 1f else 0f
                             transformOrigin = TransformOrigin(0f, 0f)
                             scaleX = zoom.scale
                             scaleY = zoom.scale
@@ -2171,8 +2205,45 @@ internal fun PcMirrorView(
                     }
                 }
 
+                // Authenticated Windows secure-desktop frames (`winsta0\Winlogon`)
+                // rendered inside the exact same fitted & zoomable viewport.
+                if (activeSecureDesktop != null) {
+                    Box(
+                        modifier = Modifier
+                            .swipePage(
+                                swipe,
+                                neighbourPage = false,
+                                aspect = { aspect },
+                                baseCorner = pageCorner,
+                            )
+                            .background(Color.Black)
+                            .graphicsLayer {
+                                transformOrigin = TransformOrigin(0f, 0f)
+                                scaleX = zoom.scale
+                                scaleY = zoom.scale
+                                translationX = zoom.x * size.width
+                                translationY = zoom.y * size.height
+                            },
+                    ) {
+                        val sdBmp = secureDesktopBitmap
+                        if (sdBmp != null) {
+                            Image(
+                                bitmap = sdBmp,
+                                contentDescription = stringResource(R.string.pc_secure_desktop_frame_desc, pcName),
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            CircularProgressIndicator(
+                                modifier = Modifier.align(Alignment.Center).size(28.dp),
+                                strokeWidth = 2.5.dp,
+                            )
+                        }
+                    }
+                }
+
                 // A switch keeps its own card up instead.
-                if ((!hasRenderedFrame && !swipe.awaitingFrame) || captureFailed || secureScreen != null) {
+                if (activeSecureDesktop == null && ((!hasRenderedFrame && !swipe.awaitingFrame) || captureFailed || secureScreen != null)) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -2230,7 +2301,7 @@ internal fun PcMirrorView(
                 }
 
                         // Mouse mode pointer ring: marks where the next click lands, independent of stream lag.
-                        if (mouseActive && hasRenderedFrame && !swipe.awaitingFrame && !swipe.dragging) {
+                        if (mouseActive && hasVisualFrame && !secureDesktopUnarmed && !swipe.awaitingFrame && !swipe.dragging) {
                             Canvas(modifier = Modifier.fillMaxSize()) {
                                 val vp = PcMirrorMath.computeVideoViewport(size.width, size.height, aspect)
                                 val (cx, cy) = MouseModeMath.pointerInContainer(pointerPos, vp, zoom)
@@ -2260,6 +2331,18 @@ internal fun PcMirrorView(
 
                         // Which screen shows, at the top of the picture.
                         val pillTopExtra = if (showOverlayControls && overlayVisible) 58.dp else 10.dp
+                        if (activeSecureDesktop != null) {
+                            SecureDesktopBanner(
+                                state = activeSecureDesktop,
+                                pcName = pcName,
+                                onAllow = { core.armSecureDesktop(pcId, activeSecureDesktop.sessionId) },
+                                onStop = { core.stopSecureDesktop(pcId, activeSecureDesktop.sessionId) },
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .widthIn(max = 460.dp)
+                                    .padding(top = pillTopExtra, start = 12.dp, end = 12.dp),
+                            )
+                        }
                         ScreenPill(
                             visible = swipe.pill && showScreens,
                             screens = displays.mapIndexed { i, screen ->
