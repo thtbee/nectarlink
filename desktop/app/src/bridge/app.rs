@@ -555,6 +555,9 @@ pub mod qobject {
         /// Clears all items from local clipboard history.
         #[qinvokable]
         fn clear_clipboard_history(self: &AppController);
+        /// Clears local clipboard history but keeps pinned clips (#1303).
+        #[qinvokable]
+        fn clear_unpinned_clipboard_history(self: &AppController);
         /// Runs the suggested action for the most recently received clipboard item.
         #[qinvokable]
         fn run_clip_suggestion(self: &AppController);
@@ -2561,6 +2564,10 @@ impl qobject::AppController {
 
     pub fn clear_clipboard_history(&self) {
         crate::clipboard::clear_history();
+    }
+
+    pub fn clear_unpinned_clipboard_history(&self) {
+        crate::clipboard::clear_unpinned_history();
     }
 
     pub fn run_clip_suggestion(&self) {

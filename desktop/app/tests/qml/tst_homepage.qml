@@ -284,5 +284,36 @@ Item {
                 Preferences.hiveInviteDismissed = true
             }
         }
+
+        // #1303: the clipboard history sheet's Clear history keeps pinned clips,
+        // as the Shelf's clears do. With only a pinned clip there's nothing to clear.
+        function test_clear_history_keeps_pinned_clips() {
+            addPhone()
+            const page = make()
+            const sheet = findChild(page, "homeClipboardSheet")
+            const clear = findChild(page, "homeClearClipboard")
+            verify(sheet !== null && clear !== null)
+            const pinned = { id: "c1", kind: "text", text: "keep me", pinned: true, timestamp: 1, incoming: false }
+            const recent = { id: "c2", kind: "text", text: "old", pinned: false, timestamp: 2, incoming: false }
+            AppController.shelfCalls = []
+            try {
+                AppController.clipboardHistory = JSON.stringify([pinned])
+                sheet.open()
+                tryVerify(() => sheet.opened, 2000, "the sheet opens")
+                verify(!clear.visible, "only a pinned clip: nothing to clear")
+                sheet.close()
+                tryVerify(() => !sheet.opened, 2000, "the sheet closes")
+
+                AppController.clipboardHistory = JSON.stringify([pinned, recent])
+                sheet.open()
+                tryVerify(() => sheet.opened && clear.visible, 2000, "an unpinned clip can be cleared")
+                clear.clicked()
+                const names = AppController.shelfCalls.map(call => call.name)
+                compare(names, ["clearUnpinned"], "clears what isn't pinned, never the pins")
+            } finally {
+                AppController.clipboardHistory = "[]"
+                AppController.shelfCalls = []
+            }
+        }
     }
 }

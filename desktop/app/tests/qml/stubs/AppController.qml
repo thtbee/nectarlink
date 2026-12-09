@@ -278,6 +278,7 @@ QtObject {
     property bool canUpdate: false
     function checkRelays() {}
     function clearClipboardHistory() { recordShelfCall("clearAll", []) }
+    function clearUnpinnedClipboardHistory() { recordShelfCall("clearUnpinned", []) }
     function clearEverything() {}
     function clearMessageCache() {}
     function clearNotificationHistory() {}

@@ -296,6 +296,16 @@ pub fn clear_history() {
     }
 }
 
+/// Clears clipboard history but keeps pinned clips: what Home's Clear history
+/// does, as the Shelf's clears do; only Clear all history removes pins (#1303).
+pub fn clear_unpinned_history() {
+    if let Some(node) = core_host::node()
+        && let Err(error) = node.clear_recent_clipboard_history()
+    {
+        show_message(describe(&error));
+    }
+}
+
 /// Starts watching the Windows clipboard.
 pub fn start() {
     // Windows reads a copy only when it will be sent (#688).

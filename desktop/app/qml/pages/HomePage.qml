@@ -2943,6 +2943,7 @@ Item {
 
     Sheet {
         id: clipboardSheet
+        objectName: "homeClipboardSheet"
         cardWidth: 560
         readonly property var items: {
             if (!clipboardSheet.opened)
@@ -2962,13 +2963,16 @@ Item {
                 Txt { id: clipboardTitle; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Clipboard history"); role: "headline" }
                 Button {
                     id: clearClipboard
+                    objectName: "homeClearClipboard"
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: clipboardSheet.items.length > 0
+                    // Pinned clips stay, as on the Shelf (#1303): with only those,
+                    // there's nothing to clear.
+                    visible: clipboardSheet.items.some(clip => !clip.pinned)
                     variant: "text"
                     size: "sm"
                     text: qsTr("Clear history")
-                    onClicked: AppController.clearClipboardHistory()
+                    onClicked: AppController.clearUnpinnedClipboardHistory()
                 }
             }
             Txt {

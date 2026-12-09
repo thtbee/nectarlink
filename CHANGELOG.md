@@ -780,6 +780,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Clear history on Home keeps your pinned clips.** In the clipboard history on Home, **Clear
+  history** deleted pinned clips too, without asking, and the Shelf then showed what was still on
+  the clipboard, so a pinned clip seemed to lose its pin but stay. It now clears only what isn't
+  pinned, like the Shelf's clears, and doesn't show when only pinned clips are left. **Clear all
+  history** on the Shelf still removes everything, after asking. Thanks to
+  [@jed84](https://github.com/jed84) ([#1303](https://github.com/thtbee/nectarlink/issues/1303)).
 - **Turn phone screen off works again when mirroring on Android 14 and older.** Since 0.1.6 it did
   nothing when the mirror came from Android's screen capture rather than Elevated's own display, as
   it does on some phones. Elevated turns off only the panel, so the picture keeps moving, and the
