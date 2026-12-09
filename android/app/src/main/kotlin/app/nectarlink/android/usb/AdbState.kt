@@ -33,7 +33,21 @@ internal object AdbState {
      * phone fails to report ever stops a real PC.
      */
     internal fun decide(usbDebugging: Boolean, wirelessDebugging: Boolean, cableIn: Boolean?): Boolean =
-        wirelessDebugging || (usbDebugging && cableIn != false)
+        wirelessDebugging || usbCable(usbDebugging, cableIn)
+
+    /**
+     * Whether a PC could be reaching this phone over a USB cable: USB debugging on
+     * with a cable in. Elevated asks such a PC before Wireless debugging (#1272).
+     */
+    fun usbCableToPc(context: Context): Boolean {
+        val usbDebugging = runCatching {
+            Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1
+        }.getOrDefault(false)
+        return usbCable(usbDebugging, cableIn(context))
+    }
+
+    /** USB debugging with a cable in; an unknown cable counts as in, as in [decide]. */
+    internal fun usbCable(usbDebugging: Boolean, cableIn: Boolean?): Boolean = usbDebugging && cableIn != false
 
     /** Whether a USB cable to a computer is in, from the last USB state Android sent; null when it never said. */
     private fun cableIn(context: Context): Boolean? = runCatching {

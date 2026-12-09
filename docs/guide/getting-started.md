@@ -215,3 +215,5 @@ You can set up `Elevated` directly on your phone in about two minutes on Android
 This needs `adb` running on the PC, as in [Method 3](#method-3-plug-in-a-usb-cable-auto-pair).
 
 If you connect your phone to your PC with a USB cable and have **USB debugging** enabled in Developer options, NectarLink on your PC can start the `Elevated` helper on your phone over `adb` automatically without needing the Wi-Fi pairing code step.
+
+While the cable is in, the phone keeps to it: it asks the PC before Wireless debugging, even when it's also set up for Wireless debugging, and Wi-Fi coming on or going off doesn't move `Elevated` off the cable. The helper runs until you unplug the phone, turn `Elevated` off or quit NectarLink on the PC.
