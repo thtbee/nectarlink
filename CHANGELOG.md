@@ -809,6 +809,14 @@ change things that need a step from you, and its notes say so.
   then on and uses another one or the PC's processor, and says so in the log. It's tried again
   after two weeks or a driver update. Thanks to whoever sent the report
   ([#1282](https://github.com/thtbee/nectarlink/issues/1282)).
+- **The phone's folders in File Explorer no longer crowd out everything else.** When File
+  Explorer or another app went through the phone's folders on the PC, or files kept changing on
+  the phone, the PC asked for one folder after another without waiting. The phone worked on up to
+  32 of them at once and turned away everything past that, an app window's list of apps, the call
+  log and photos too. The PC now reads at most four of a phone's folders at a time, and a folder
+  that keeps changing is read once more after the changes rather than once for each. The phone
+  keeps room for everything else, whatever version the PC runs. Thanks to whoever sent the report
+  ([#1283](https://github.com/thtbee/nectarlink/issues/1283)).
 - **Elevated stays on the USB cable when Wi-Fi comes on.** With the phone plugged into the PC and
   Elevated started over USB, turning Wi-Fi on (on the phone or the PC) could end the helper the PC
   had started, and a phone also set up for Wireless debugging then moved there and kept starting

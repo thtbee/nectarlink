@@ -187,6 +187,91 @@ mod imp {
     #[cfg(windows)]
     static CLEARED: Mutex<Option<HashMap<DeviceId, String>>> = Mutex::new(None);
 
+    /// Folders read from each phone at once. Explorer, an indexer walking the
+    /// phone's folders or a burst of changes waits its turn here, rather than
+    /// filling the phone's request slots so it turns away an app window, its
+    /// app list or the call log (#1283).
+    #[cfg(windows)]
+    const LISTINGS_PER_PHONE: usize = 4;
+    #[cfg(windows)]
+    static LISTINGS: Mutex<Option<HashMap<DeviceId, Arc<tokio::sync::Semaphore>>>> = Mutex::new(None);
+    /// The folders being read again because the phone said they changed.
+    #[cfg(windows)]
+    static REREADS: Mutex<Option<Rereads>> = Mutex::new(None);
+
+    /// Reads a folder of `device`'s, at most [`LISTINGS_PER_PHONE`] at once.
+    #[cfg(windows)]
+    async fn list_folder(
+        node: &nectarlink_core::Node,
+        device: DeviceId,
+        rel_path: &str,
+    ) -> Result<Vec<StorageEntry>, nectarlink_core::Error> {
+        let limit = lock(&LISTINGS)
+            .get_or_insert_with(HashMap::new)
+            .entry(device)
+            .or_insert_with(|| Arc::new(tokio::sync::Semaphore::new(LISTINGS_PER_PHONE)))
+            .clone();
+        // Never closed, so there's always a permit to wait for.
+        let _permit = limit.acquire_owned().await;
+        node.storage_list(device, rel_path).await
+    }
+
+    /// Folders being read again after the phone said they changed, each with
+    /// whether another change came while it was read. A burst of changes to
+    /// one folder reads it now and once more after, not once per change (#1283).
+    #[derive(Debug, Default)]
+    #[cfg_attr(not(windows), allow(dead_code))]
+    struct Rereads(std::collections::HashMap<(DeviceId, String), bool>);
+
+    #[cfg_attr(not(windows), allow(dead_code))]
+    impl Rereads {
+        /// Whether to read `folder` now: false when it's being read, which
+        /// then reads it once more.
+        fn begin(&mut self, device: DeviceId, folder: &str) -> bool {
+            match self.0.get_mut(&(device, folder.to_owned())) {
+                Some(again) => {
+                    *again = true;
+                    false
+                }
+                None => {
+                    self.0.insert((device, folder.to_owned()), false);
+                    true
+                }
+            }
+        }
+
+        /// A read of `folder` finished: whether to read it once more.
+        fn finish(&mut self, device: DeviceId, folder: &str) -> bool {
+            let key = (device, folder.to_owned());
+            match self.0.get_mut(&key) {
+                Some(again) if *again => {
+                    *again = false;
+                    true
+                }
+                _ => {
+                    self.0.remove(&key);
+                    false
+                }
+            }
+        }
+    }
+
+    /// Reads `folder` again after the phone said it changed, once for a
+    /// burst of changes ([`Rereads`]).
+    #[cfg(windows)]
+    async fn reread_changed(root: Arc<ActiveRoot>, folder: String) {
+        let device = root.device;
+        if !lock(&REREADS).get_or_insert_with(Rereads::default).begin(device, &folder) {
+            return;
+        }
+        loop {
+            refresh_folder(root.clone(), &folder).await;
+            if !lock(&REREADS).get_or_insert_with(Rereads::default).finish(device, &folder) {
+                break;
+            }
+        }
+    }
+
     #[cfg(windows)]
     fn intern_device_id(device: DeviceId) -> *const c_void {
         let mut guard = lock(&INTERNED_DEVICES);
@@ -335,12 +420,8 @@ mod imp {
                 sync();
             }
             NodeEvent::StorageChanged { device, path } => {
-                let device = *device;
-                let path = path.clone();
-                if let Some(root) = get_active_root(&device) {
-                    core_host::spawn(async move {
-                        refresh_folder(root, &path).await;
-                    });
+                if let Some(root) = get_active_root(device) {
+                    core_host::spawn(reread_changed(root, path.clone()));
                 }
             }
             _ => {}
@@ -923,7 +1004,7 @@ mod imp {
                     );
                     return;
                 };
-                match node.storage_list(root.device, &rel_path).await {
+                match list_folder(&node, root.device, &rel_path).await {
                     Ok(entries) => {
                         lock(&root.populated_dirs).insert(rel_path.clone());
                         transfer_placeholders(connection_key, transfer_key, request_key, &rel_path, &entries);
@@ -1940,7 +2021,7 @@ mod imp {
             return;
         }
         let Some(node) = core_host::node() else { return };
-        let Ok(entries) = node.storage_list(root.device, rel_folder).await else { return };
+        let Ok(entries) = list_folder(&node, root.device, rel_folder).await else { return };
         if is_removing(&root, rel_folder) {
             return;
         }
@@ -2319,6 +2400,26 @@ mod imp {
             for name in ["aux.c", "AUX", "a:b.txt", "trailing.", "space ", "C:x", "what?", "com1.log"] {
                 assert!(!windows_can_store(name), "{name}");
             }
+        }
+
+        #[test]
+        fn a_burst_of_changes_reads_a_folder_now_and_once_more() {
+            let phone = DeviceId([1; 32]);
+            let other = DeviceId([2; 32]);
+            let mut rereads = Rereads::default();
+            assert!(rereads.begin(phone, "DCIM"), "the first change reads it");
+            for _ in 0..50 {
+                assert!(!rereads.begin(phone, "DCIM"), "the rest wait for that read");
+            }
+            assert!(rereads.begin(phone, "Download"), "another folder is its own");
+            assert!(rereads.begin(other, "DCIM"), "and another phone's");
+            assert!(rereads.finish(phone, "DCIM"), "once more for what came meanwhile");
+            assert!(!rereads.finish(phone, "DCIM"), "and that's all");
+            assert!(rereads.begin(phone, "DCIM"), "a later change reads it again");
+            assert!(!rereads.finish(phone, "DCIM"));
+            assert!(!rereads.finish(phone, "Download"));
+            assert!(!rereads.finish(other, "DCIM"));
+            assert!(rereads.0.is_empty(), "nothing left behind");
         }
 
         #[test]

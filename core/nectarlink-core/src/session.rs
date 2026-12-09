@@ -876,8 +876,7 @@ fn direct_ip_addr(addr: &iroh::TransportAddr) -> Option<std::net::SocketAddr> {
 }
 
 async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &Weak<Shared>) {
-    let background = Arc::new(tokio::sync::Semaphore::new(MAX_BACKGROUND_RPCS));
-    let unlock_cleanup = Arc::new(tokio::sync::Semaphore::new(1));
+    let slots = Slots::new();
     let mut recv = tokio::io::BufReader::with_capacity(16 * 1024, recv);
     let mut frame = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
     loop {
@@ -932,13 +931,9 @@ async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &Weak<Shared>)
             // Waiting for a slot would hold up heartbeats behind slow
             // requests, so past the limit a request is turned away instead.
             // An opt-out must reach the phone even when unrelated background requests are full.
-            let permits =
-                if env.t == types::LINUX_UNLOCK_FORGET && matches!(env.body(), Ok(LinuxUnlockForget::All)) {
-                    &unlock_cleanup
-                } else {
-                    &background
-                };
-            let Ok(permit) = permits.clone().try_acquire_owned() else {
+            let forget_all =
+                env.t == types::LINUX_UNLOCK_FORGET && matches!(env.body(), Ok(LinuxUnlockForget::All));
+            let Some(permit) = slots.take(&env.t, forget_all) else {
                 tracing::warn!(peer = %session.peer.short(), t = %env.t, "too many requests at once");
                 if env.id.is_some() {
                     let reply = Envelope::error(ErrorCode::Busy, "too many requests at once");
@@ -1196,6 +1191,53 @@ async fn handle(
 
 /// Background requests one peer may have running at a time.
 const MAX_BACKGROUND_RPCS: usize = 32;
+
+/// Of those, how many may be the phone's folders (`storage.*`): Explorer or
+/// an indexer walking them, or a burst of changes read again, mustn't take
+/// every slot and turn away an app window, its app list or the call log (#1283).
+const MAX_STORAGE_RPCS: usize = 8;
+
+/// Requests about the phone's folders, which share [`MAX_STORAGE_RPCS`].
+fn is_storage_rpc(t: &str) -> bool {
+    matches!(t, types::STORAGE_LIST | types::STORAGE_MKDIR | types::STORAGE_RENAME | types::STORAGE_DELETE)
+}
+
+/// The slots one peer's background requests run in.
+struct Slots {
+    background: Arc<tokio::sync::Semaphore>,
+    storage: Arc<tokio::sync::Semaphore>,
+    /// For the Linux unlock opt-out alone, so it gets through a full house.
+    unlock_cleanup: Arc<tokio::sync::Semaphore>,
+}
+
+/// What a background request holds while it runs.
+struct SlotPermit {
+    _background: tokio::sync::OwnedSemaphorePermit,
+    _storage: Option<tokio::sync::OwnedSemaphorePermit>,
+}
+
+impl Slots {
+    fn new() -> Self {
+        Slots {
+            background: Arc::new(tokio::sync::Semaphore::new(MAX_BACKGROUND_RPCS)),
+            storage: Arc::new(tokio::sync::Semaphore::new(MAX_STORAGE_RPCS)),
+            unlock_cleanup: Arc::new(tokio::sync::Semaphore::new(1)),
+        }
+    }
+
+    /// A slot for a request of type `t` (`forget_all`: the unlock opt-out),
+    /// or None when its share is full.
+    fn take(&self, t: &str, forget_all: bool) -> Option<SlotPermit> {
+        if forget_all {
+            let permit = self.unlock_cleanup.clone().try_acquire_owned().ok()?;
+            return Some(SlotPermit { _background: permit, _storage: None });
+        }
+        let storage =
+            if is_storage_rpc(t) { Some(self.storage.clone().try_acquire_owned().ok()?) } else { None };
+        let background = self.background.clone().try_acquire_owned().ok()?;
+        Some(SlotPermit { _background: background, _storage: storage })
+    }
+}
 
 /// Concurrent incoming data streams allowed from one peer at a time.
 const MAX_INCOMING_STREAMS: usize = 32;
@@ -1508,6 +1550,33 @@ mod tests {
             assert!(is_background_rpc(t) || asks_when_unsure(t), "{t}");
         }
         assert!(!asks_when_unsure(types::PING));
+    }
+
+    /// A flood of folder listings takes its share of the slots, and an app
+    /// window still starts beside it (#1283).
+    #[test]
+    fn folder_requests_cant_take_every_background_slot() {
+        use super::{MAX_BACKGROUND_RPCS, MAX_STORAGE_RPCS, Slots, is_storage_rpc};
+        use nectarlink_protocol::messages::types;
+        let slots = Slots::new();
+        let listings: Vec<_> =
+            (0..MAX_STORAGE_RPCS).map(|_| slots.take(types::STORAGE_LIST, false).unwrap()).collect();
+        assert!(slots.take(types::STORAGE_LIST, false).is_none(), "the folders' share is full");
+        assert!(slots.take(types::STORAGE_DELETE, false).is_none(), "every storage request shares it");
+        let others: Vec<_> = (MAX_STORAGE_RPCS..MAX_BACKGROUND_RPCS)
+            .map(|_| slots.take(types::MIRROR_START, false).expect("an app window starts"))
+            .collect();
+        assert!(slots.take(types::MIRROR_APPS, false).is_none(), "the overall limit still holds");
+        assert!(slots.take(types::LINUX_UNLOCK_FORGET, true).is_some(), "the opt-out has its own");
+        drop(listings);
+        assert!(slots.take(types::STORAGE_LIST, false).is_some(), "a slot back once one ends");
+        drop(others);
+        for t in [types::STORAGE_LIST, types::STORAGE_MKDIR, types::STORAGE_RENAME, types::STORAGE_DELETE] {
+            assert!(is_storage_rpc(t), "{t}");
+        }
+        for t in [types::MIRROR_START, types::MIRROR_APPS, types::CALL_LOG, types::PHOTOS_LIST] {
+            assert!(!is_storage_rpc(t), "{t}");
+        }
     }
 
     #[test]

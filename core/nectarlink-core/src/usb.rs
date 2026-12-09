@@ -66,6 +66,10 @@ const MAGIC: &[u8; 4] = b"NLQU";
 const MAX_HELLO_BYTES: usize = 4096;
 pub(crate) const HELLO_TIMEOUT: Duration = Duration::from_secs(3);
 const ADB_RETRY_DELAY: Duration = Duration::from_secs(2);
+/// The longest wait between looks for an adb server while none answers.
+/// Starting one pokes the watch at once, so this only bounds how soon one
+/// another app starts is found (#1283).
+const ADB_RETRY_MAX_DELAY: Duration = Duration::from_secs(16);
 /// How often, at most, the adb server is started while adb can't be reached.
 const ADB_START_EVERY: Duration = Duration::from_secs(60);
 /// How often, at most, a profile port nothing answered on is tried again.
@@ -694,6 +698,9 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
     tokio::spawn(async move {
         let mut active: HashMap<String, CancellationToken> = HashMap::new();
         let mut started_adb: Option<Instant> = None;
+        // Half the first wait, so the first look without a server waits ADB_RETRY_DELAY.
+        let mut retry = ADB_RETRY_DELAY / 2;
+        let mut said_no_server = false;
         loop {
             if cancel.is_cancelled() {
                 break;
@@ -712,7 +719,12 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
                 });
             }
             let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-            tracing::debug!("watching adb for USB phones");
+            if !said_no_server {
+                tracing::debug!("watching adb for USB phones");
+            }
+            // adb sends its list as soon as a watch starts: one that never
+            // came means no adb server answered.
+            let mut watched = false;
             let track_cancel = cancel.child_token();
             let track_cancel_task = track_cancel.clone();
             tokio::spawn(async move {
@@ -731,7 +743,14 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
                     }
                     maybe_devices = rx.recv() => {
                         match maybe_devices {
-                            Some(devices) => reconcile_adb_devices(&node, adb_addr, &devices, &mut active),
+                            Some(devices) => {
+                                if said_no_server {
+                                    tracing::debug!("an adb server answers; watching it for USB phones");
+                                    said_no_server = false;
+                                }
+                                watched = true;
+                                reconcile_adb_devices(&node, adb_addr, &devices, &mut active);
+                            }
                             None => break,
                         }
                     }
@@ -740,8 +759,16 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
             track_cancel.cancel();
             clear_wireless_adb(&node);
             drop(node);
-            tracing::debug!("lost the adb watch; starting it again");
-            if !wait_retry_or_poke(&cancel, &poke, ADB_RETRY_DELAY).await {
+            // Without a server, Windows takes about 2 s to refuse each look:
+            // looking every 2 s after that filled the log with this pair (#1283).
+            if watched {
+                tracing::debug!("lost the adb watch; starting it again");
+            } else if !said_no_server {
+                tracing::debug!("no adb server answers; looking again now and then");
+                said_no_server = true;
+            }
+            retry = next_adb_retry(retry, watched);
+            if !wait_retry_or_poke(&cancel, &poke, retry).await {
                 break;
             }
         }
@@ -749,6 +776,13 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
             token.cancel();
         }
     });
+}
+
+/// How long to wait before watching adb again, after waiting `previous`:
+/// soon after a watch that worked and ended, and longer each time while no
+/// adb server answers at all.
+fn next_adb_retry(previous: Duration, watched: bool) -> Duration {
+    if watched { ADB_RETRY_DELAY } else { (previous * 2).clamp(ADB_RETRY_DELAY, ADB_RETRY_MAX_DELAY) }
 }
 
 fn clear_wireless_adb(shared: &Shared) {
@@ -1408,6 +1442,23 @@ impl SilenceWatch {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn without_an_adb_server_the_watch_looks_less_and_less_often() {
+        let mut wait = ADB_RETRY_DELAY / 2;
+        let waits: Vec<u64> = (0..6)
+            .map(|_| {
+                wait = next_adb_retry(wait, false);
+                wait.as_secs()
+            })
+            .collect();
+        assert_eq!(waits, [2, 4, 8, 16, 16, 16]);
+        assert_eq!(
+            next_adb_retry(ADB_RETRY_MAX_DELAY, true),
+            ADB_RETRY_DELAY,
+            "soon again after a watch that worked"
+        );
+    }
 
     #[tokio::test]
     async fn the_watchdog_sleeps_while_everything_is_answered_and_wakes_for_new_frames() {
