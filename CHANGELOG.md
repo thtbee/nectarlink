@@ -780,6 +780,14 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Pause for banking apps offers more apps' accessibility services.** **Choose services** only
+  listed services that said outright they weren't an accessibility tool and gave only visual
+  feedback, which hardly any app says, so dictation, motion sickness and call recording services
+  were missing. It now lists every service of an app you installed unless it speaks, plays sounds,
+  drives a braille display, explores the screen by touch, reads the phone's keys or says it's an
+  accessibility tool. Services that are off right now show too, and one you chose no longer drops
+  off the list when you open it while it's off. Thanks to [@jed84](https://github.com/jed84)
+  ([#1187](https://github.com/thtbee/nectarlink/issues/1187)).
 - **Elevated stays on the USB cable when Wi-Fi comes on.** With the phone plugged into the PC and
   Elevated started over USB, turning Wi-Fi on (on the phone or the PC) could end the helper the PC
   had started, and a phone also set up for Wireless debugging then moved there and kept starting

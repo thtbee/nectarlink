@@ -1644,7 +1644,7 @@
     <string name="banking_other_accessibility_title">Wstrzymuj inne usługi ułatwień dostępu</string>
     <string name="banking_other_accessibility_text">Opcjonalnie wybierz usługi aplikacji, które mają być wstrzymywane, gdy otwarta jest wybrana aplikacja bankowa. Wybieraj tylko usługi, które możesz bezpiecznie wyłączyć. Czytniki ekranu i inne usługi wspomagające pozostają włączone. Wymaga uruchomionego trybu Elevated i włączonej opcji Działaj w tle.</string>
     <string name="banking_other_accessibility_choose">Wybierz usługi</string>
-    <string name="banking_other_accessibility_empty">Nie ma włączonych usług ułatwień dostępu, które można wstrzymać.</string>
+    <string name="banking_other_accessibility_empty">Na tym telefonie nie ma usług ułatwień dostępu, które można wstrzymać.</string>
     <string name="banking_other_accessibility_none">Nic nie wybrano, więc usługi innych aplikacji pozostają włączone.</string>
     <string name="banking_other_accessibility_chosen">Wyłączane, gdy otwarta jest aplikacja bankowa, i włączane ponownie po wyjściu z niej:</string>
     <string name="banking_paused_shortcut">Jeśli %1$s nadal się nie otwiera, dodaj jej skrót w NectarLink w sekcji Wstrzymuj na czas korzystania z aplikacji bankowych i otwieraj ją z niego.</string>

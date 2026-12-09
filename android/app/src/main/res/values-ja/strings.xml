@@ -1620,7 +1620,7 @@
     <string name="banking_other_accessibility_title">ほかのユーザー補助サービスを一時停止</string>
     <string name="banking_other_accessibility_text">任意の設定です。選択した銀行アプリを開いている間に一時停止するサービスを選びます。安全に停止できるサービスだけを選んでください。スクリーンリーダーなどの支援サービスは引き続き動作します。Elevated が動作中で、「バックグラウンドで動作する」がオンになっている必要があります。</string>
     <string name="banking_other_accessibility_choose">サービスを選択</string>
-    <string name="banking_other_accessibility_empty">対象となる有効なユーザー補助サービスがありません。</string>
+    <string name="banking_other_accessibility_empty">このスマートフォンには一時停止できるユーザー補助サービスがありません。</string>
     <string name="banking_other_accessibility_none">未選択のため、ほかのアプリのサービスはオンのままです。</string>
     <string name="banking_other_accessibility_chosen">銀行アプリを開いている間はオフになり、閉じるとオンに戻ります：</string>
     <string name="banking_paused_shortcut">それでも%1$sが開かない場合は、NectarLinkの「銀行アプリ用の一時停止」でショートカットを追加し、そこから開いてください。</string>

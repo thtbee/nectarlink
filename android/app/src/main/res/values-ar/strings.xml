@@ -1487,7 +1487,7 @@
     <string name="banking_other_accessibility_title">إيقاف خدمات تسهيل الاستخدام الأخرى مؤقتًا</string>
     <string name="banking_other_accessibility_text">اختياري. اختر خدمات التطبيقات التي تريد إيقافها مؤقتًا عند فتح تطبيق مصرفي محدد. اختر فقط الخدمات التي يمكنك إيقافها بأمان. تظل قارئات الشاشة وخدمات المساعدة الأخرى قيد التشغيل. يتطلب تشغيل Elevated وتفعيل التشغيل في الخلفية.</string>
     <string name="banking_other_accessibility_choose">اختيار الخدمات</string>
-    <string name="banking_other_accessibility_empty">لا توجد خدمات تسهيل استخدام مؤهلة قيد التشغيل.</string>
+    <string name="banking_other_accessibility_empty">لا توجد على هذا الهاتف خدمات تسهيل استخدام يمكن إيقافها مؤقتًا.</string>
     <string name="banking_other_accessibility_none">لم يتم اختيار أي خدمة، لذا تظل خدمات التطبيقات الأخرى قيد التشغيل.</string>
     <string name="banking_other_accessibility_chosen">تتوقف أثناء فتح تطبيق مصرفي، وتعود للعمل عند الخروج منه:</string>
     <string name="banking_paused_shortcut">إذا ظل %1$s لا يفتح، فأضف اختصاره في NectarLink ضمن الإيقاف المؤقت للتطبيقات المصرفية وافتحه من هناك.</string>

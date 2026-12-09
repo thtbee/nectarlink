@@ -1628,7 +1628,7 @@
     <string name="banking_other_accessibility_title">Diğer erişilebilirlik hizmetlerini duraklat</string>
     <string name="banking_other_accessibility_text">İsteğe bağlı. Seçili bir bankacılık uygulaması açıkken hangi uygulama hizmetlerinin duraklatılacağını seçin. Yalnızca güvenle kapatabileceğiniz hizmetleri seçin. Ekran okuyucular ve diğer yardımcı hizmetler açık kalır. Elevated çalışıyor ve Arka planda çalıştır seçeneği açık olmalıdır.</string>
     <string name="banking_other_accessibility_choose">Hizmetleri seç</string>
-    <string name="banking_other_accessibility_empty">Duraklatılabilecek etkin bir erişilebilirlik hizmeti yok.</string>
+    <string name="banking_other_accessibility_empty">Bu telefonda duraklatılabilecek bir erişilebilirlik hizmeti yok.</string>
     <string name="banking_other_accessibility_none">Hiçbiri seçilmedi, bu yüzden diğer uygulamaların hizmetleri açık kalır.</string>
     <string name="banking_other_accessibility_chosen">Bir bankacılık uygulaması açıkken kapatılır, uygulamadan çıkınca yeniden açılır:</string>
     <string name="banking_paused_shortcut">%1$s hâlâ açılmıyorsa NectarLink\'te Bankacılık uygulamaları için duraklat bölümünden kısayolunu ekleyin ve oradan açın.</string>

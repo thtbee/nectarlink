@@ -256,7 +256,8 @@ private fun OtherAccessibilityAccess(paused: Boolean) {
     if (!picking) return
 
     val choices by produceState<List<BankingServiceChoice>?>(initialValue = null, key1 = context) {
-        value = withContext(Dispatchers.IO) { BankingServiceChoices.eligible(context) }
+        // Installed ones too, so a service that's off right now can be chosen and isn't dropped (#1187).
+        value = withContext(Dispatchers.IO) { BankingServiceChoices.pickable(context) }
     }
     var selected by remember { mutableStateOf(saved) }
     AlertDialog(
