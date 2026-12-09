@@ -751,8 +751,14 @@ change things that need a step from you, and its notes say so.
   in Notifications they ran over the apps below. Settings now builds its sections in the
   background, and a choice built that way measured itself before its options were there. It
   measures again as they arrive, so it stays in one line when it fits. When it really doesn't,
-  in a narrow window or with big text, it wraps onto a second line inside its row. Thanks to the
-  NectarLink community on Discord for reporting it.
+  in a narrow window or with big text, it wraps onto a second line inside its row. The same
+  choices showed no highlight on the saved option, its label kept the highlight's color, and
+  picking one could take two clicks. One click picks it now, and the highlight sits on it.
+  Thanks to the NectarLink community on Discord for reporting it.
+- **A setting found by search is outlined where it is.** Picking a result in a section you hadn't
+  opened yet could draw the outline a row too high, or out of sight, because the rows above it
+  were still settling. The outline now follows its row until it fades, and the row stays in view.
+  Thanks to the NectarLink community on Discord for reporting it.
 - **Keep phone screen off turns the screen off, not just darker.** On Android 14 and newer,
   Elevated could turn the phone's screen off only the first time it was asked. Mirroring asks
   twice as it starts, so the second time it turned the brightness down instead, and on Android 16

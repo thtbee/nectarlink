@@ -377,19 +377,47 @@ Item {
             const row = page.pendingRow
             page.pendingRow = null
             if (!row || !row.visible) return
-            const pos = row.mapToItem(column, 0, 0)
-            const max = Math.max(0, contentFlickable.contentHeight - contentFlickable.height)
-            contentFlickable.contentY = Math.max(0, Math.min(max, pos.y + column.y - 24))
+            page.scrollToFound(row)
             if (row.objectName === "quitFooter") {
                 row.flash()
                 return
             }
-            rowFlash.x = pos.x - 6
-            rowFlash.y = pos.y - 4
-            rowFlash.width = row.width + 12
-            rowFlash.height = row.height + 8
+            page.flashRow = row
+            page.placeFlash()
             rowFlashAnim.restart()
         }
+    }
+
+    // The row the flash is on. A section built in the background can still
+    // be settling when the flash starts (rows above growing as their controls
+    // arrive), so the flash follows its row each frame until it fades, and
+    // the view keeps the row in place until it's scrolled by hand. Placed
+    // once, it sat a row too high (Nightly 5).
+    property Item flashRow: null
+    property real flashScrollY: -1
+
+    function scrollToFound(row) {
+        const pos = row.mapToItem(column, 0, 0)
+        const max = Math.max(0, contentFlickable.contentHeight - contentFlickable.height)
+        contentFlickable.contentY = Math.max(0, Math.min(max, pos.y + column.y - 24))
+        flashScrollY = contentFlickable.contentY
+    }
+
+    function placeFlash() {
+        const row = flashRow
+        if (!row || !row.visible) {
+            flashRow = null
+            rowFlashAnim.stop()
+            rowFlash.opacity = 0
+            return
+        }
+        if (!contentFlickable.moving && Math.abs(contentFlickable.contentY - flashScrollY) < 0.5)
+            scrollToFound(row)
+        const pos = row.mapToItem(column, 0, 0)
+        rowFlash.x = pos.x - 6
+        rowFlash.y = pos.y - 4
+        rowFlash.width = row.width + 12
+        rowFlash.height = row.height + 8
     }
 
     // Folding a section whose header is above the view snaps back to it (#813).
@@ -756,6 +784,7 @@ Item {
         // A found row flashes once (#522).
         Rectangle {
             id: rowFlash
+            objectName: "rowFlash"
             parent: column
             z: 10
             radius: Theme.radiusMd
@@ -768,6 +797,11 @@ Item {
                 NumberAnimation { target: rowFlash; property: "opacity"; to: 1; duration: Theme.reduceMotion ? 0 : 120 }
                 PauseAnimation { duration: 900 }
                 NumberAnimation { target: rowFlash; property: "opacity"; to: 0; duration: Theme.reduceMotion ? 0 : 400 }
+                onFinished: page.flashRow = null
+            }
+            FrameAnimation {
+                running: rowFlashAnim.running && page.flashRow !== null
+                onTriggered: page.placeFlash()
             }
         }
 

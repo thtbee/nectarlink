@@ -106,6 +106,7 @@ Item {
             Preferences.chatNotesToDelete = 0
             Preferences.theme = "bloom"
             Preferences.colorMode = "light"
+            Preferences.recordingsFolder = ""
             Preferences.textSize = 100
             NotificationList.apps = "[]"
             NotificationList.reset()
@@ -424,6 +425,83 @@ Item {
                    "the app's rule has its pill")
             clickOption(firefox, "hidden")
             compare(NotificationList.appRule("org.mozilla.fenix"), "hidden", "one click hides the app")
+        }
+
+        // The search's landing flash sits on its row: drawn around it, in
+        // column coordinates, and showing.
+        function flashOnRow(page, row) {
+            const flash = findChild(page, "rowFlash")
+            if (!flash || flash.opacity <= 0 || !row.visible)
+                return false
+            const pos = row.mapToItem(flash.parent, 0, 0)
+            return Math.abs(flash.x - (pos.x - 6)) < 1 && Math.abs(flash.y - (pos.y - 4)) < 1
+                && Math.abs(flash.width - (row.width + 12)) < 1 && Math.abs(flash.height - (row.height + 8)) < 1
+        }
+
+        function rowInView(page, row) {
+            const flick = findChild(page, "settingsContent")
+            const p = row.mapToItem(flick, 0, 0)
+            return p.y >= -1 && p.y + Math.min(row.height, 48) <= flick.height + 1
+        }
+
+        function openFound(page, section, title) {
+            page.searchQuery = title
+            const hit = page.searchResults.find((r) => r.section === section && r.title === title)
+            verify(hit !== undefined && hit.item !== null, title + " is found in " + section)
+            page.openResult(hit)
+            tryVerify(() => flashOnRow(page, hit.item), 3000, title + ": the flash lands on its row")
+            verify(rowInView(page, hit.item), title + ": scrolled into view")
+            return hit.item
+        }
+
+        function test_a_found_row_is_flashed_on_the_row_data() {
+            return [
+                { tag: "sections not built yet", wait: false, show: "" },
+                { tag: "sections built in the background", wait: true, show: "" },
+                { tag: "its section on screen", wait: true, show: "files" }
+            ]
+        }
+
+        // Nightly 5: picking a result in a section that hadn't been shown
+        // drew the flash a row too high, or out of sight: it was placed once,
+        // before the rows above had settled.
+        function test_a_found_row_is_flashed_on_the_row(data) {
+            addPhone()
+            Preferences.recordingsFolder = "C:/Users/me/Documents/NectarLink Recordings"
+            const page = make()
+            if (data.wait)
+                waitForSections(page)
+            if (data.show.length > 0) {
+                page.showSection(data.show)
+                waitForPolish(root.Window.window)
+            }
+            const found = [
+                ["files", "Sync on Wi-Fi only"],
+                ["files", "Synced folders"],
+                ["photos", "Photo backup"],
+                ["files", "Voice recordings"]
+            ]
+            for (let i = 0; i < found.length; i++) {
+                const row = openFound(page, found[i][0], found[i][1])
+                // And it stays on it while it shows.
+                wait(250)
+                if (findChild(page, "rowFlash").opacity > 0)
+                    verify(flashOnRow(page, row), found[i][1] + ": still on its row")
+            }
+        }
+
+        function test_the_flash_follows_its_row_when_rows_above_grow() {
+            addPhone()
+            Preferences.recordingsFolder = "C:/Users/me/Documents/NectarLink Recordings"
+            const page = make()
+            const row = openFound(page, "files", "Sync on Wi-Fi only")
+            const flash = findChild(page, "rowFlash")
+            const before = row.mapToItem(flash.parent, 0, 0).y
+            // The Voice recordings row above it wraps onto more lines.
+            Preferences.recordingsFolder = "C:/Users/me/Documents/" + "A Folder With A Long Name ".repeat(14)
+            tryVerify(() => row.mapToItem(flash.parent, 0, 0).y > before + 10, 2000, "the rows above grew")
+            tryVerify(() => flashOnRow(page, row), 2000, "the flash follows its row")
+            verify(rowInView(page, row), "and the row stays in view")
         }
 
         function test_opening_builds_only_the_section_on_screen() {
