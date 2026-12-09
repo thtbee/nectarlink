@@ -256,6 +256,7 @@ Item {
             } else {
                 verify(s.width <= s.widthLimit + 0.5, what + ": wraps inside its room")
                 verify(lines.length > 1, what + ": wraps when it doesn't fit")
+                checkWrapsOnlyWhenFull(s, opts, what)
             }
             const host = hostOf(s)
             verify(host !== null, what + ": sits in a row")
@@ -264,6 +265,22 @@ Item {
                    what + ": inside its row's width (" + p.x + " + " + s.width + " in " + host.width + ")")
             verify(p.y >= -0.5 && p.y + s.height <= host.height + 0.5,
                    what + ": inside its row's height (" + p.y + " + " + s.height + " in " + host.height + ")")
+        }
+
+        // Wrapped, not stacked: the options use all the room they have, and
+        // an option starts a new line only when it wouldn't fit on the last.
+        function checkWrapsOnlyWhenFull(s, opts, what) {
+            const flow = opts[0].parent
+            fuzzyCompare(flow.width, Math.min(s.unwrappedWidth - 6, s.maxInnerWidth), 0.5,
+                         what + ": the options use all their room (" + flow.width + " of " + s.maxInnerWidth + ")")
+            for (let i = 1; i < opts.length; i++) {
+                if (Math.round(opts[i].y) === Math.round(opts[i - 1].y))
+                    continue
+                const right = opts[i - 1].x + opts[i - 1].width
+                verify(right + flow.spacing + opts[i].width > flow.width + 0.5,
+                       what + ": " + opts[i].modelData.label + " (" + opts[i].width + ") went to a new line with "
+                       + (flow.width - right - flow.spacing) + " px left on the last")
+            }
         }
 
         function test_a_section_built_while_hidden_lays_its_choices_out_data() {
@@ -428,7 +445,7 @@ Item {
             section.width = 240
             waitForPolish(root.Window.window)
             checkLaidOut(theme, "narrowed")
-            verify(theme.height < theme.singleHeight * 4, "wrapped, not stacked one per line")
+            verify(theme.height > theme.singleHeight, "wrapped onto more lines")
             section.width = 720
             waitForPolish(root.Window.window)
             compare(theme.height, theme.singleHeight, "back in a line when there's room again")
