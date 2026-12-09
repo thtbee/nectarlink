@@ -321,9 +321,11 @@
 <string name="phone_sound_on_pc_off">%1$s không phát âm thanh của điện thoại này. Trên PC, hãy bật Phản chiếu màn hình cho điện thoại này trong Cài đặt › Thiết bị.</string>
 <string name="action_shutdown_pc">Tắt máy</string>
 <string name="action_restart_pc">Khởi động lại</string>
+<string name="action_screen_off_pc">Tắt màn hình</string>
 <string name="restart_pc_title">Khởi động lại %1$s?</string>
 <string name="restart_pc_text">Windows sẽ đóng các ứng dụng đang mở và khởi động lại. Ứng dụng có dữ liệu chưa lưu vẫn có thể ngăn việc khởi động lại.</string>
 <string name="pc_restart_requested">Đã yêu cầu khởi động lại %1$s.</string>
+<string name="pc_screen_off_done">Đã tắt màn hình %1$s.</string>
 <string name="shutdown_pc_title">Tắt %1$s?</string>
 <string name="shutdown_pc_text">Các ứng dụng đang mở sẽ đóng. Ứng dụng có dữ liệu chưa lưu vẫn có thể chặn việc này.</string>
 <string name="action_wake_pc">Đánh thức</string>
@@ -1941,6 +1943,9 @@
     <string name="home_moved_to_position">Đã chuyển tới vị trí %1$d</string>
     <string name="home_resized_to">Đã đổi kích cỡ thành %1$s</string>
     <string name="home_item_radios">Wi-Fi và Bluetooth</string>
+    <string name="home_item_not_on_pc">Không có trên PC này</string>
+    <string name="home_item_needs_pc_setup">Cần thiết lập trên PC</string>
+    <string name="home_item_turned_off">Đã tắt cho PC này</string>
     <string name="home_card_view_all">Xem tất cả</string>
     <string name="home_device_status_online">Đã kết nối</string>
     <string name="home_device_status_offline">Ngoại tuyến</string>

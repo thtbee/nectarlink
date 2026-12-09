@@ -330,9 +330,11 @@
     <string name="phone_sound_on_pc_off">%1$s doesn\'t play this phone\'s sound. On the PC, turn on Screen mirroring for this phone in Settings › Devices.</string>
     <string name="action_shutdown_pc">Shut down</string>
     <string name="action_restart_pc">Restart</string>
+    <string name="action_screen_off_pc">Screen off</string>
     <string name="restart_pc_title">Restart %1$s?</string>
     <string name="restart_pc_text">Windows will close open apps and restart. An app with unsaved work can still stop it.</string>
     <string name="pc_restart_requested">Restart requested for %1$s.</string>
+    <string name="pc_screen_off_done">%1$s's screen is off.</string>
     <string name="shutdown_pc_title">Shut down %1$s?</string>
     <string name="shutdown_pc_text">Open apps close. One with unsaved work can still stop it.</string>
     <string name="action_wake_pc">Wake</string>
@@ -2018,6 +2020,9 @@
     <string name="home_moved_to_position">Moved to position %1$d</string>
     <string name="home_resized_to">Size changed to %1$s</string>
     <string name="home_item_radios">Wi-Fi and Bluetooth</string>
+    <string name="home_item_not_on_pc">Not on this PC</string>
+    <string name="home_item_needs_pc_setup">Needs setup on the PC</string>
+    <string name="home_item_turned_off">Turned off for this PC</string>
     <string name="home_card_view_all">View all</string>
     <string name="home_device_status_online">Connected</string>
     <string name="home_device_status_offline">Offline</string>

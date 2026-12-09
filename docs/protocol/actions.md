@@ -15,6 +15,7 @@ either device opens a web link on the other.
 | `pc.power.hibernate` | PC | Can also hibernate now (`pc.power` with `hibernate`) |
 | `pc.power.shutdown` | PC | Can be shut down (`pc.power` with `shutdown`) |
 | `pc.power.restart` | PC | Can be restarted (`pc.power` with `restart`) |
+| `pc.power.screen-off` | PC | Can turn its screens off and leave the rest running (`pc.power` with `screen_off`) |
 | `pc.wake` | PC | Shares its network adapter MAC and subnet broadcast addresses (`pc.wake_info`) so a paired phone can wake it |
 | `link.open` | both | Opens web links a paired device sends |
 | `task.notify` | both | Sends or shows watched PC task notifications (`task.notify`) |
@@ -33,7 +34,7 @@ requests answered with `ok` or `error`; `pc.wake_info` and `pc.beacon_key`
 are one-way events (no `id`, no reply).
 
 ```
-t = "pc.power"           id = n   b = { action: "lock" | "sleep" | "hibernate" | "shutdown" | "restart" }
+t = "pc.power"           id = n   b = { action: "lock" | "sleep" | "hibernate" | "shutdown" | "restart" | "screen_off" }
 t = "link.open"          id = n   b = { url: text, title?: text }
 t = "task.notify"        id = n   b = { id: text, title: text, active: bool, elapsed_ms: uint, exit_code?: int }
 t = "wake.relay"         id = n   b = { mac: bytes(6), broadcast?: text }
@@ -55,8 +56,17 @@ leaves before its network goes down.
 `shutdown` goes only to a PC offering `pc.power.shutdown`. It shuts down the
 normal way: an app with unsaved work can still stop it, and nothing is forced.
 
-`restart` goes only to a Windows PC offering `pc.power.restart` and uses
-the same confirmation and normal app-closing behavior as shutting down.
+`restart` goes only to a PC offering `pc.power.restart` (Windows and Linux)
+and uses the same confirmation and normal app-closing behavior as shutting
+down.
+
+`screen_off` goes only to a PC offering `pc.power.screen-off`. It turns the
+PC's screens off and nothing else: apps keep running, the session stays
+unlocked, and the mouse or keyboard turns the screens back on. Like `lock`,
+the PC answers once it has done it, or `INTERNAL` when it couldn't. A PC
+offers it only where turning the screen off doesn't also sleep the PC:
+Windows without Modern Standby, macOS (`pmset displaysleepnow`), and Linux
+sessions it knows how to blank (X11, GNOME, KDE Plasma on Wayland, niri).
 
 `hibernate` goes only to a PC offering `pc.power.hibernate`, which it does
 only while hibernation works there: Windows can have it turned off

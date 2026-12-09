@@ -1432,7 +1432,8 @@ impl MediaWatch {
 
 /// Body of `pc.power`: `lock`, `sleep`, `hibernate` (only to a PC that
 /// offers [`pc_power::HIBERNATE`]) or `shutdown` (only to one offering
-/// [`pc_power::SHUTDOWN`]) or `restart` (only to one offering [`pc_power::RESTART`]).
+/// [`pc_power::SHUTDOWN`]) or `restart` (only to one offering [`pc_power::RESTART`])
+/// or `screen_off` (only to one offering [`pc_power::SCREEN_OFF`]).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PcPower {
     pub action: String,
@@ -1446,6 +1447,9 @@ pub mod pc_power {
     pub const SHUTDOWN: &str = "pc.power.shutdown";
     /// Offered by PCs a phone may restart.
     pub const RESTART: &str = "pc.power.restart";
+    /// Offered by PCs that can turn their screens off and leave everything
+    /// else running; the mouse or keyboard turns them back on.
+    pub const SCREEN_OFF: &str = "pc.power.screen-off";
 }
 
 /// The longest link sent, in bytes.

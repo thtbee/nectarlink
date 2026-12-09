@@ -311,12 +311,21 @@ fn modern_standby() -> bool {
     read && caps.AoAc && !caps.SystemS3
 }
 
-/// Turns the screen off, which on a Modern Standby PC starts standby.
-fn screen_off() -> Result<(), String> {
+/// Turns the screens off (`SC_MONITORPOWER`); the mouse or keyboard turns
+/// them back on. On a Modern Standby PC this starts standby, which is why
+/// [`sleep`] uses it there and phones are offered it only elsewhere
+/// ([`can_screen_off`]).
+pub fn screen_off() -> Result<(), String> {
     // 2 is "off". Posted, not sent: a broadcast send waits on every window.
     // SAFETY: a plain message post.
     unsafe { PostMessageW(Some(HWND_BROADCAST), WM_SYSCOMMAND, WPARAM(SC_MONITORPOWER as usize), LPARAM(2)) }
         .map_err(|e| e.to_string())
+}
+
+/// Whether turning the screens off leaves the rest of the PC running: not on
+/// a Modern Standby PC, where it starts standby.
+pub fn can_screen_off() -> bool {
+    !modern_standby()
 }
 
 /// Hibernates the PC (#355).

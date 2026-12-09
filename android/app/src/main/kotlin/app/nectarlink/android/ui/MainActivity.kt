@@ -1183,6 +1183,7 @@ private fun App(
                                         onHibernate = core::pcHibernate,
                                         onShutdown = core::pcShutdown,
                                         onRestart = core::pcRestart,
+                                        onScreenOff = core::pcScreenOff,
                                         onPhoneSoundOnPc = core::askPcForPhoneSound,
                                         onWake = core::wake,
                                         onSetReconnect = core::setReconnect,

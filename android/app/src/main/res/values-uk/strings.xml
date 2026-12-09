@@ -326,9 +326,11 @@
     <string name="phone_sound_on_pc_off">%1$s не відтворює звук цього телефона. На ПК увімкніть «Дублювання екрана» для цього телефона в Налаштування › Пристрої.</string>
     <string name="action_shutdown_pc">Вимкнути</string>
     <string name="action_restart_pc">Перезавантажити</string>
+    <string name="action_screen_off_pc">Вимкнути екран</string>
     <string name="restart_pc_title">Перезавантажити %1$s?</string>
     <string name="restart_pc_text">Windows закриє відкриті застосунки й перезавантажиться. Застосунок з незбереженою роботою може це зупинити.</string>
     <string name="pc_restart_requested">Запит на перезавантаження %1$s надіслано.</string>
+    <string name="pc_screen_off_done">Екран %1$s вимкнено.</string>
     <string name="shutdown_pc_title">Вимкнути %1$s?</string>
     <string name="shutdown_pc_text">Відкриті застосунки закриються. Застосунок з незбереженою роботою може це зупинити.</string>
     <string name="action_wake_pc">Пробудити</string>
@@ -2031,6 +2033,9 @@
     <string name="home_moved_to_position">Переміщено на позицію %1$d</string>
     <string name="home_resized_to">Розмір змінено: %1$s</string>
     <string name="home_item_radios">Wi-Fi і Bluetooth</string>
+    <string name="home_item_not_on_pc">Недоступно на цьому ПК</string>
+    <string name="home_item_needs_pc_setup">Потрібно налаштувати на ПК</string>
+    <string name="home_item_turned_off">Вимкнено для цього ПК</string>
     <string name="home_card_view_all">Показати все</string>
     <string name="home_device_status_online">Підключено</string>
     <string name="home_device_status_offline">Офлайн</string>

@@ -627,6 +627,7 @@
     <string name="pc_unlock_not_ready">%1$s tidak dapat dibuka kuncinya dari sini saat ini. Mulai ulang NectarLink di PC, lalu coba lagi.</string>
     <string name="pc_unlock_busy">%1$s sedang dibuka kuncinya. Coba lagi dalam beberapa detik.</string>
     <string name="pc_restart_requested">Permintaan mulai ulang dikirim untuk %1$s.</string>
+    <string name="pc_screen_off_done">Layar %1$s mati.</string>
     <string name="pc_locked">%1$s terkunci.</string>
     <string name="pc_sleeping">%1$s akan tidur.</string>
     <string name="pc_hibernating">%1$s sedang hibernasi.</string>
@@ -1611,6 +1612,7 @@
     <string name="action_phone_sound_back">Putar suara di ponsel lagi</string>
     <string name="action_shutdown_pc">Matikan</string>
     <string name="action_restart_pc">Mulai ulang</string>
+    <string name="action_screen_off_pc">Matikan layar</string>
     <string name="action_wake_pc">Bangunkan</string>
     <string name="action_disconnect">Putuskan koneksi</string>
     <string name="action_stop_reconnecting">Berhenti menyambung ulang</string>
@@ -1922,6 +1924,9 @@
     <string name="home_moved_to_position">Dipindah ke posisi %1$d</string>
     <string name="home_resized_to">Ukuran diubah ke %1$s</string>
     <string name="home_item_radios">Wi-Fi dan Bluetooth</string>
+    <string name="home_item_not_on_pc">Tidak ada di PC ini</string>
+    <string name="home_item_needs_pc_setup">Perlu diatur di PC</string>
+    <string name="home_item_turned_off">Dimatikan untuk PC ini</string>
     <string name="home_card_view_all">Lihat semua</string>
     <string name="home_device_status_online">Tersambung</string>
     <string name="home_device_status_offline">Offline</string>

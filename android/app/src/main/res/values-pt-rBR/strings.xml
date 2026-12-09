@@ -324,9 +324,11 @@
     <string name="phone_sound_on_pc_off">%1$s não toca o som deste celular. No PC, ative Espelhamento de tela para este celular em Configurações › Dispositivos.</string>
     <string name="action_shutdown_pc">Desligar</string>
     <string name="action_restart_pc">Reiniciar</string>
+    <string name="action_screen_off_pc">Desligar tela</string>
     <string name="restart_pc_title">Reiniciar %1$s?</string>
     <string name="restart_pc_text">O Windows fechará os aplicativos abertos e será reiniciado. Um aplicativo com alterações não salvas ainda pode impedir a reinicialização.</string>
     <string name="pc_restart_requested">Reinicialização solicitada para %1$s.</string>
+    <string name="pc_screen_off_done">A tela de %1$s foi desligada.</string>
     <string name="shutdown_pc_title">Desligar %1$s?</string>
     <string name="shutdown_pc_text">Os apps abertos são fechados. Um app com trabalho não salvo ainda pode impedir.</string>
     <string name="action_wake_pc">Acordar</string>
@@ -2016,6 +2018,9 @@
     <string name="home_moved_to_position">Movido para a posição %1$d</string>
     <string name="home_resized_to">Tamanho alterado para %1$s</string>
     <string name="home_item_radios">Wi-Fi e Bluetooth</string>
+    <string name="home_item_not_on_pc">Indisponível neste PC</string>
+    <string name="home_item_needs_pc_setup">Precisa ser configurado no PC</string>
+    <string name="home_item_turned_off">Desativado para este PC</string>
     <string name="home_card_view_all">Ver tudo</string>
     <string name="home_device_status_online">Conectado</string>
     <string name="home_device_status_offline">Offline</string>

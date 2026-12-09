@@ -323,9 +323,11 @@
     <string name="phone_sound_on_pc_off">%1$s はこのスマートフォンの音声を再生しません。PCの「設定」›「デバイス」で、このスマートフォンの「画面ミラーリング」をオンにしてください。</string>
     <string name="action_shutdown_pc">シャットダウン</string>
     <string name="action_restart_pc">再起動</string>
+    <string name="action_screen_off_pc">画面オフ</string>
     <string name="restart_pc_title">%1$s を再起動しますか？</string>
     <string name="restart_pc_text">Windows は開いているアプリを閉じて再起動します。未保存のデータがある場合は中止されることがあります。</string>
     <string name="pc_restart_requested">%1$s に再起動を要求しました。</string>
+    <string name="pc_screen_off_done">%1$s の画面をオフにしました。</string>
     <string name="shutdown_pc_title">%1$s をシャットダウンしますか？</string>
     <string name="shutdown_pc_text">開いているアプリが閉じます。未保存のデータがある場合は中止されることがあります。</string>
     <string name="action_wake_pc">起動</string>
@@ -2006,6 +2008,9 @@
     <string name="home_moved_to_position">%1$d 番目に移動しました</string>
     <string name="home_resized_to">サイズを %1$s に変更しました</string>
     <string name="home_item_radios">Wi-Fi と Bluetooth</string>
+    <string name="home_item_not_on_pc">この PC では使えません</string>
+    <string name="home_item_needs_pc_setup">PC での設定が必要です</string>
+    <string name="home_item_turned_off">この PC ではオフになっています</string>
     <string name="home_card_view_all">すべて表示</string>
     <string name="home_device_status_online">接続済み</string>
     <string name="home_device_status_offline">オフライン</string>

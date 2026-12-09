@@ -192,6 +192,7 @@ fun HomeScreen(
     onHibernate: (pcId: String) -> Unit,
     onShutdown: (pcId: String) -> Unit = {},
     onRestart: (pcId: String) -> Unit,
+    onScreenOff: (pcId: String) -> Unit = {},
     onPhoneSoundOnPc: (pcId: String) -> Unit = {},
     onWake: (pcId: String) -> Unit,
     onSetReconnect: (pcId: String, on: Boolean) -> Unit,
@@ -688,6 +689,7 @@ fun HomeScreen(
                     onHibernate = onHibernate,
                     onShutdown = onShutdown,
                     onRestart = onRestart,
+                    onScreenOff = onScreenOff,
                     onRefreshLocalSend = onRefreshLocalSend,
                     onOpenClipboardHistory = { showClipboardHistory = true },
                     onOpenTimeline = { showTimeline = true },
@@ -800,6 +802,11 @@ fun HomeScreen(
                     editState.commitEdit(next, persistLayout)
                 },
                 onDismiss = { editState.chooseCardId = null },
+                blockOf = if (chooseId == HomeCardIds.SYSTEM_POWER) {
+                    { itemId -> systemPowerItemBlock(activeDevice, itemId) }
+                } else {
+                    { null }
+                },
             )
         } else {
             editState.chooseCardId = null

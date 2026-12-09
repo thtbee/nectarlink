@@ -3162,6 +3162,8 @@ async fn phones_lock_pcs_and_links_open_on_either_side() {
     assert!(matches!(refused, Err(Error::Unsupported)), "{refused:?}");
     let refused = phone.node.pc_power(pc_id, PowerAction::Restart).await;
     assert!(matches!(refused, Err(Error::Unsupported)), "{refused:?}");
+    let refused = phone.node.pc_power(pc_id, PowerAction::ScreenOff).await;
+    assert!(matches!(refused, Err(Error::Unsupported)), "{refused:?}");
     pc.node
         .update_power(
             PowerLevel::Basic,
@@ -3170,10 +3172,13 @@ async fn phones_lock_pcs_and_links_open_on_either_side() {
                 nectarlink_core::PC_HIBERNATE.into(),
                 nectarlink_core::PC_SHUTDOWN.into(),
                 nectarlink_core::PC_RESTART.into(),
+                nectarlink_core::PC_SCREEN_OFF.into(),
             ],
         )
         .await;
-    for action in [PowerAction::Hibernate, PowerAction::Shutdown, PowerAction::Restart] {
+    for action in
+        [PowerAction::Hibernate, PowerAction::Shutdown, PowerAction::Restart, PowerAction::ScreenOff]
+    {
         let deadline = tokio::time::Instant::now() + WAIT;
         loop {
             match phone.node.pc_power(pc_id, action).await {
@@ -3189,7 +3194,7 @@ async fn phones_lock_pcs_and_links_open_on_either_side() {
     tokio::time::sleep(Duration::from_millis(800)).await;
     let mut done: Vec<_> = pc.platform.power.lock().unwrap().iter().map(|a| a.as_str()).collect();
     done.sort_unstable();
-    assert_eq!(done, ["hibernate", "lock", "restart", "shutdown", "sleep"]);
+    assert_eq!(done, ["hibernate", "lock", "restart", "screen_off", "shutdown", "sleep"]);
 
     // A phone doesn't lock or sleep on request.
     let phone_power = pc.node.pc_power(phone_id, PowerAction::Lock).await;

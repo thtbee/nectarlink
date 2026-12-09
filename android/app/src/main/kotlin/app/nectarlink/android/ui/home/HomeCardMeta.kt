@@ -82,6 +82,7 @@ internal fun homeCardItemLabelRes(cardId: String, itemId: String): Int = when (c
         HomeCardItemIds.HIBERNATE -> R.string.action_hibernate_pc
         HomeCardItemIds.SHUTDOWN -> R.string.action_shutdown_pc
         HomeCardItemIds.RESTART -> R.string.action_restart_pc
+        HomeCardItemIds.SCREEN_OFF -> R.string.action_screen_off_pc
         else -> R.string.action_lock_pc
     }
     HomeCardIds.PEER -> when (itemId) {

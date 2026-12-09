@@ -317,6 +317,9 @@ pub enum PowerAction {
     Shutdown,
     /// Restarts the PC and lets apps with unsaved work stop it.
     Restart,
+    /// Turns the PC's screens off and nothing else; the mouse or keyboard
+    /// turns them back on.
+    ScreenOff,
 }
 
 impl PowerAction {
@@ -327,6 +330,7 @@ impl PowerAction {
             PowerAction::Hibernate => "hibernate",
             PowerAction::Shutdown => "shutdown",
             PowerAction::Restart => "restart",
+            PowerAction::ScreenOff => "screen_off",
         }
     }
 
@@ -337,6 +341,7 @@ impl PowerAction {
             "hibernate" => Some(PowerAction::Hibernate),
             "shutdown" => Some(PowerAction::Shutdown),
             "restart" => Some(PowerAction::Restart),
+            "screen_off" => Some(PowerAction::ScreenOff),
             _ => None,
         }
     }
@@ -377,6 +382,7 @@ pub(crate) async fn pc_power(shared: &Arc<Shared>, session: &Session, action: Po
         PowerAction::Hibernate => Some(nectarlink_protocol::messages::pc_power::HIBERNATE),
         PowerAction::Shutdown => Some(nectarlink_protocol::messages::pc_power::SHUTDOWN),
         PowerAction::Restart => Some(crate::PC_RESTART),
+        PowerAction::ScreenOff => Some(crate::PC_SCREEN_OFF),
         PowerAction::Lock | PowerAction::Sleep => None,
     };
     if let Some(capability) = needs
@@ -600,19 +606,32 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     Some(PowerAction::Restart) if !shared.we_offer(crate::PC_RESTART) => {
                         Envelope::error(ErrorCode::Unsupported, "this device doesn't restart on request")
                     }
-                    // Locking leaves the connection up, so the answer says
-                    // whether it worked: a phone used to show "locked" for a
-                    // lock Windows didn't do (#1160).
-                    Some(PowerAction::Lock) => {
+                    Some(PowerAction::ScreenOff) if !shared.we_offer(crate::PC_SCREEN_OFF) => {
+                        Envelope::error(
+                            ErrorCode::Unsupported,
+                            "this device doesn't turn its screen off on request",
+                        )
+                    }
+                    // Locking and turning the screen off leave the connection
+                    // up, so the answer says whether it worked: a phone used
+                    // to show "locked" for a lock Windows didn't do (#1160).
+                    Some(action @ (PowerAction::Lock | PowerAction::ScreenOff)) => {
                         let platform = shared.platform.clone();
-                        match tokio::task::spawn_blocking(move || platform.power(PowerAction::Lock))
+                        match tokio::task::spawn_blocking(move || platform.power(action))
                             .await
                             .unwrap_or_else(|e| Err(e.to_string()))
                         {
                             Ok(()) => Envelope::empty(types::OK),
                             Err(reason) => {
-                                tracing::warn!(reason, "couldn't lock");
-                                Envelope::error(ErrorCode::Internal, "the PC couldn't lock")
+                                tracing::warn!(reason, action = action.as_str(), "power action failed");
+                                Envelope::error(
+                                    ErrorCode::Internal,
+                                    if action == PowerAction::Lock {
+                                        "the PC couldn't lock"
+                                    } else {
+                                        "the PC couldn't turn its screen off"
+                                    },
+                                )
                             }
                         }
                     }
@@ -753,10 +772,12 @@ mod tests {
             PowerAction::Hibernate,
             PowerAction::Shutdown,
             PowerAction::Restart,
+            PowerAction::ScreenOff,
         ] {
             assert_eq!(PowerAction::parse(action.as_str()), Some(action));
         }
         assert_eq!(PowerAction::parse("reboot"), None);
+        assert_eq!(PowerAction::parse("monitor_off"), None);
     }
 
     #[test]

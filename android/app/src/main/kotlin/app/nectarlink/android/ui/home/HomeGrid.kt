@@ -85,6 +85,7 @@ internal fun LazyListScope.homeCardsList(
     onHibernate: (String) -> Unit,
     onShutdown: (String) -> Unit,
     onRestart: (String) -> Unit,
+    onScreenOff: (String) -> Unit,
     onRefreshLocalSend: () -> Unit,
     onOpenClipboardHistory: () -> Unit,
     onOpenTimeline: () -> Unit,
@@ -302,6 +303,7 @@ internal fun LazyListScope.homeCardsList(
                     onHibernate = onHibernate,
                     onShutdown = onShutdown,
                     onRestart = onRestart,
+                    onScreenOff = onScreenOff,
                 )
                 HomeCardIds.LOCAL_SEND -> LocalSendCardBody(
                     peers = state.localsendPeers,

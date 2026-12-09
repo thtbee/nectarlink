@@ -3425,6 +3425,22 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
+    /** Turns a PC's screens off and leaves the rest running; says how it went. */
+    fun pcScreenOff(id: String) {
+        scope.launch {
+            startJob?.join()
+            val node = node ?: return@launch
+            val name = _state.value.nameOf(id).orEmpty()
+            val message = try {
+                node.pcScreenOff(id)
+                context.getString(R.string.pc_screen_off_done, name)
+            } catch (e: NectarlinkException) {
+                if (e is NectarlinkException.Denied) context.getString(R.string.pc_actions_off, name) else describe(e)
+            }
+            _messages.tryEmit(message)
+        }
+    }
+
     /** Hibernates a PC that can (#355); says how it went. */
     fun pcHibernate(id: String) {
         scope.launch {

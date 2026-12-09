@@ -326,9 +326,11 @@
     <string name="phone_sound_on_pc_off">%1$s nie odtwarza dźwięku z tego telefonu. Na komputerze włącz lustro ekranu dla tego telefonu w Ustawienia › Urządzenia.</string>
     <string name="action_shutdown_pc">Wyłącz</string>
     <string name="action_restart_pc">Uruchom ponownie</string>
+    <string name="action_screen_off_pc">Wyłącz ekran</string>
     <string name="restart_pc_title">Uruchomić ponownie %1$s?</string>
     <string name="restart_pc_text">Windows zamknie otwarte aplikacje i uruchomi się ponownie. Aplikacja z niezapisanymi zmianami może to zablokować.</string>
     <string name="pc_restart_requested">Wysłano żądanie ponownego uruchomienia %1$s.</string>
+    <string name="pc_screen_off_done">Ekran %1$s jest wyłączony.</string>
     <string name="shutdown_pc_title">Wyłączyć %1$s?</string>
     <string name="shutdown_pc_text">Otwarte aplikacje zostaną zamknięte. Aplikacja z niezapisanymi zmianami może jednak zablokować wyłączenie.</string>
     <string name="action_wake_pc">Wybudź</string>
@@ -2030,6 +2032,9 @@
     <string name="home_moved_to_position">Przeniesiono na pozycję %1$d</string>
     <string name="home_resized_to">Zmieniono rozmiar na %1$s</string>
     <string name="home_item_radios">Wi-Fi i Bluetooth</string>
+    <string name="home_item_not_on_pc">Niedostępne na tym komputerze</string>
+    <string name="home_item_needs_pc_setup">Wymaga konfiguracji na komputerze</string>
+    <string name="home_item_turned_off">Wyłączone dla tego komputera</string>
     <string name="home_card_view_all">Zobacz wszystko</string>
     <string name="home_device_status_online">Połączono</string>
     <string name="home_device_status_offline">Offline</string>

@@ -316,9 +316,11 @@
     <string name="phone_sound_on_pc_off">%1$s 不播放此手機的聲音。請在電腦的設定 › 裝置中為此手機開啟螢幕鏡射。</string>
     <string name="action_shutdown_pc">關機</string>
     <string name="action_restart_pc">重新啟動</string>
+    <string name="action_screen_off_pc">關閉螢幕</string>
     <string name="restart_pc_title">重新啟動 %1$s？</string>
     <string name="restart_pc_text">Windows 將關閉開啟的應用程式並重新啟動。有未儲存內容的應用程式仍可能阻止重新啟動。</string>
     <string name="pc_restart_requested">已請求重新啟動 %1$s。</string>
+    <string name="pc_screen_off_done">%1$s 的螢幕已關閉。</string>
     <string name="shutdown_pc_title">要關閉 %1$s 嗎？</string>
     <string name="shutdown_pc_text">開啟的應用程式會關閉。有未儲存內容的應用程式仍可阻止關機。</string>
     <string name="action_wake_pc">喚醒</string>
@@ -1874,6 +1876,9 @@
     <string name="home_moved_to_position">已移至第 %1$d 位</string>
     <string name="home_resized_to">大小已改為%1$s</string>
     <string name="home_item_radios">Wi-Fi 與藍牙</string>
+    <string name="home_item_not_on_pc">此電腦不支援</string>
+    <string name="home_item_needs_pc_setup">需要在電腦上設定</string>
+    <string name="home_item_turned_off">已對此電腦關閉</string>
     <string name="home_card_view_all">查看全部</string>
     <string name="home_device_status_online">已連線</string>
     <string name="home_device_status_offline">離線</string>

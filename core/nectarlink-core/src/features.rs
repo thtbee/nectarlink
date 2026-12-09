@@ -839,6 +839,12 @@ pub const FEATURES: &[FeatureDef] = &[
         partial: None,
     },
     FeatureDef {
+        id: "device.pc_screen_off",
+        group: FeatureGroup::Device,
+        requires: &[desktop(crate::PC_SCREEN_OFF, UPDATE), DeviceToggle("pc_actions")],
+        partial: None,
+    },
+    FeatureDef {
         id: "device.links_to_pc",
         group: FeatureGroup::Device,
         requires: &[desktop("link.open", UPDATE)],
@@ -2252,5 +2258,42 @@ mod tests {
             m.state("mirroring.control"),
             Some(FeatureState::Unsupported { reason: UnsupportedReason::HarmonyOs })
         );
+    }
+
+    #[test]
+    fn restart_and_screen_off_work_only_with_a_pc_that_offers_them() {
+        let phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, BASIC_PHONE);
+        let older = facts(DeviceKind::Desktop, "linux", "6.12", PowerLevel::NotApplicable, &["pc.power"]);
+        let m = matrix_with(&phone, &older, &HashMap::new());
+        assert_eq!(m.state("device.pc_actions"), Some(FeatureState::Available));
+        for id in ["device.pc_restart", "device.pc_screen_off"] {
+            assert_eq!(
+                m.state(id),
+                Some(locked(UpgradeAction::UpdateApp(Role::Desktop), Effort::Minutes(2))),
+                "{id}"
+            );
+        }
+
+        let offers = facts(
+            DeviceKind::Desktop,
+            "linux",
+            "6.12",
+            PowerLevel::NotApplicable,
+            &["pc.power", crate::PC_RESTART, crate::PC_SCREEN_OFF],
+        );
+        let m = matrix_with(&phone, &offers, &HashMap::new());
+        assert_eq!(m.state("device.pc_restart"), Some(FeatureState::Available));
+        assert_eq!(m.state("device.pc_screen_off"), Some(FeatureState::Available));
+
+        // PC actions turned off for this phone turn both off too.
+        let off = HashMap::from([("pc_actions".to_owned(), false)]);
+        let m = matrix_with(&phone, &offers, &off);
+        for id in ["device.pc_restart", "device.pc_screen_off"] {
+            assert_eq!(
+                m.state(id),
+                Some(locked(UpgradeAction::EnableDeviceToggle("pc_actions"), Effort::Instant)),
+                "{id}"
+            );
+        }
     }
 }

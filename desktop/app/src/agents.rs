@@ -454,6 +454,7 @@ impl ActionHost for DesktopHost {
             PowerAction::Hibernate => crate::platform::shell::hibernate(),
             PowerAction::Shutdown => crate::platform::shell::shutdown(),
             PowerAction::Restart => Err("PC restart is unavailable to agents".into()),
+            PowerAction::ScreenOff => crate::platform::shell::screen_off(),
         }
     }
 

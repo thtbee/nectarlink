@@ -318,9 +318,11 @@
     <string name="phone_sound_on_pc_off">%1$s не воспроизводит звук этого телефона. На ПК включите «Экран телефона» для этого телефона в разделе Настройки › Устройства.</string>
     <string name="action_shutdown_pc">Выключить</string>
     <string name="action_restart_pc">Перезагрузить</string>
+    <string name="action_screen_off_pc">Выключить экран</string>
     <string name="restart_pc_title">Перезагрузить %1$s?</string>
     <string name="restart_pc_text">Windows закроет открытые приложения и перезагрузится. Приложение с несохранёнными данными может остановить перезагрузку.</string>
     <string name="pc_restart_requested">Запрошена перезагрузка %1$s.</string>
+    <string name="pc_screen_off_done">Экран %1$s выключен.</string>
     <string name="shutdown_pc_title">Выключить %1$s?</string>
     <string name="shutdown_pc_text">Открытые приложения закроются. Приложение с несохранёнными данными ещё может это остановить.</string>
     <string name="action_wake_pc">Разбудить</string>
@@ -1888,6 +1890,9 @@
     <string name="home_moved_to_position">Перемещено на позицию %1$d</string>
     <string name="home_resized_to">Размер изменён: %1$s</string>
     <string name="home_item_radios">Wi-Fi и Bluetooth</string>
+    <string name="home_item_not_on_pc">Недоступно на этом ПК</string>
+    <string name="home_item_needs_pc_setup">Нужно настроить на ПК</string>
+    <string name="home_item_turned_off">Выключено для этого ПК</string>
     <string name="home_card_view_all">Все</string>
     <string name="home_device_status_online">Подключено</string>
     <string name="home_device_status_offline">Не в сети</string>

@@ -658,8 +658,9 @@ internal fun SoundCardBody(
 
 /**
  * System & power card (split from PcCard's System section):
- * Wi-Fi/Bluetooth radios, Record, Ring PC, Unlock, Lock, Sleep, Hibernate, Shutdown, Restart.
- * Supports S (icon row), M (full layout), and Choose item filtering/order (e.g. hide Shutdown/Hibernate).
+ * Wi-Fi/Bluetooth radios, Record, Ring PC, Unlock, Lock, Sleep, Hibernate, Shutdown, Restart,
+ * Screen off. Supports S (icon row), M (full layout), and Choose item filtering/order: it shows
+ * the ticked items this PC can do ([systemPowerShown]), in the chosen order.
  */
 @Composable
 internal fun SystemPowerCardBody(
@@ -675,10 +676,12 @@ internal fun SystemPowerCardBody(
     onHibernate: (String) -> Unit,
     onShutdown: (String) -> Unit,
     onRestart: (String) -> Unit,
+    onScreenOff: (String) -> Unit,
 ) {
     val active = items.ifEmpty {
         HomeLayoutRules.specFor(HomeDeviceKind.PC, HomeCardIds.SYSTEM_POWER)?.defaultItems.orEmpty()
     }
+    val shown = systemPowerShown(device, active)
     var confirmPowerAction by remember { mutableStateOf<Int?>(null) }
 
     val recordLabel = stringResource(R.string.action_record_pc)
@@ -689,111 +692,103 @@ internal fun SystemPowerCardBody(
     val hibernateLabel = stringResource(R.string.action_hibernate_pc)
     val shutdownLabel = stringResource(R.string.action_shutdown_pc)
     val restartLabel = stringResource(R.string.action_restart_pc)
+    val screenOffLabel = stringResource(R.string.action_screen_off_pc)
 
-    val showRadios = HomeCardItemIds.RADIOS in active && device.online
-    val tiles = active.mapNotNull { id ->
-        when (id) {
-            HomeCardItemIds.RECORD -> CardActionTile(
-                id = id,
-                label = recordLabel,
-                icon = NectarIcons.Mic,
-                enabled = device.online,
-                onClick = { onRecord(device.id) },
-            )
-            HomeCardItemIds.RING -> CardActionTile(
-                id = id,
-                label = ringLabel,
-                icon = NectarIcons.forRing(ringing),
-                enabled = device.online,
-                onClick = { onRing(device.id, !ringing) },
-            )
-            HomeCardItemIds.UNLOCK -> if (device.has("device.unlock_from_phone") && device.unlockEnabled) {
-                CardActionTile(
-                    id = id,
-                    label = unlockLabel,
-                    icon = NectarIcons.LockOpen,
-                    enabled = device.online,
-                    outlined = true,
-                    onClick = { onUnlock(device.id) },
-                )
-            } else {
-                null
-            }
-            HomeCardItemIds.LOCK -> if (device.has("device.pc_actions")) {
-                CardActionTile(
-                    id = id,
-                    label = lockLabel,
-                    icon = NectarIcons.Lock,
-                    enabled = device.online,
-                    outlined = true,
-                    onClick = { onPower(device.id, false) },
-                )
-            } else {
-                null
-            }
-            HomeCardItemIds.SLEEP -> if (device.has("device.pc_actions")) {
-                CardActionTile(
-                    id = id,
-                    label = sleepLabel,
-                    icon = NectarIcons.DarkMode,
-                    enabled = device.online,
-                    outlined = true,
-                    onClick = { onPower(device.id, true) },
-                )
-            } else {
-                null
-            }
-            HomeCardItemIds.HIBERNATE -> if (device.has("device.pc_actions") && device.has("device.pc_hibernate")) {
-                CardActionTile(
-                    id = id,
-                    label = hibernateLabel,
-                    icon = NectarIcons.DarkMode,
-                    enabled = device.online,
-                    outlined = true,
-                    onClick = { onHibernate(device.id) },
-                )
-            } else {
-                null
-            }
-            HomeCardItemIds.SHUTDOWN -> if (device.has("device.pc_actions") && device.has("device.pc_shutdown")) {
-                CardActionTile(
-                    id = id,
-                    label = shutdownLabel,
-                    icon = NectarIcons.Power,
-                    enabled = device.online,
-                    outlined = true,
-                    onClick = { confirmPowerAction = R.string.action_shutdown_pc },
-                )
-            } else {
-                null
-            }
-            HomeCardItemIds.RESTART -> if (device.has("device.pc_actions") && device.has("device.pc_restart")) {
-                CardActionTile(
-                    id = id,
-                    label = restartLabel,
-                    icon = NectarIcons.Restart,
-                    enabled = device.online,
-                    outlined = true,
-                    onClick = { confirmPowerAction = R.string.action_restart_pc },
-                )
-            } else {
-                null
-            }
-            else -> null
-        }
+    fun tile(id: String): CardActionTile? = when (id) {
+        HomeCardItemIds.RECORD -> CardActionTile(
+            id = id,
+            label = recordLabel,
+            icon = NectarIcons.Mic,
+            enabled = device.online,
+            onClick = { onRecord(device.id) },
+        )
+        HomeCardItemIds.RING -> CardActionTile(
+            id = id,
+            label = ringLabel,
+            icon = NectarIcons.forRing(ringing),
+            enabled = device.online,
+            onClick = { onRing(device.id, !ringing) },
+        )
+        HomeCardItemIds.UNLOCK -> CardActionTile(
+            id = id,
+            label = unlockLabel,
+            icon = NectarIcons.LockOpen,
+            enabled = device.online,
+            outlined = true,
+            onClick = { onUnlock(device.id) },
+        )
+        HomeCardItemIds.LOCK -> CardActionTile(
+            id = id,
+            label = lockLabel,
+            icon = NectarIcons.Lock,
+            enabled = device.online,
+            outlined = true,
+            onClick = { onPower(device.id, false) },
+        )
+        HomeCardItemIds.SLEEP -> CardActionTile(
+            id = id,
+            label = sleepLabel,
+            icon = NectarIcons.DarkMode,
+            enabled = device.online,
+            outlined = true,
+            onClick = { onPower(device.id, true) },
+        )
+        HomeCardItemIds.HIBERNATE -> CardActionTile(
+            id = id,
+            label = hibernateLabel,
+            icon = NectarIcons.DarkMode,
+            enabled = device.online,
+            outlined = true,
+            onClick = { onHibernate(device.id) },
+        )
+        HomeCardItemIds.SHUTDOWN -> CardActionTile(
+            id = id,
+            label = shutdownLabel,
+            icon = NectarIcons.Power,
+            enabled = device.online,
+            outlined = true,
+            onClick = { confirmPowerAction = R.string.action_shutdown_pc },
+        )
+        HomeCardItemIds.RESTART -> CardActionTile(
+            id = id,
+            label = restartLabel,
+            icon = NectarIcons.Restart,
+            enabled = device.online,
+            outlined = true,
+            onClick = { confirmPowerAction = R.string.action_restart_pc },
+        )
+        HomeCardItemIds.SCREEN_OFF -> CardActionTile(
+            id = id,
+            label = screenOffLabel,
+            icon = NectarIcons.Desktop,
+            enabled = device.online,
+            outlined = true,
+            onClick = { onScreenOff(device.id) },
+        )
+        else -> null
     }
 
+    // The radios are switches rather than tiles: they sit where they are in the order, with
+    // the tiles before and after them.
+    val radiosAt = shown.indexOf(HomeCardItemIds.RADIOS)
+    val tilesBefore = (if (radiosAt < 0) shown else shown.take(radiosAt)).mapNotNull(::tile)
+    val tilesAfter = (if (radiosAt < 0) emptyList() else shown.drop(radiosAt + 1)).mapNotNull(::tile)
+
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (showRadios && size == CardSize.M) {
+        if (tilesBefore.isNotEmpty()) {
+            ActionTilesLayout(tiles = tilesBefore, size = size)
+        }
+        if (radiosAt >= 0 && size == CardSize.M) {
             PcRadioSwitches(
                 pcName = device.name,
                 state = device.deckState,
                 onSet = { wifi, bluetooth -> onSetPcRadio(device.id, wifi, bluetooth) },
             )
         }
-        if (tiles.isNotEmpty()) {
-            ActionTilesLayout(tiles = tiles, size = size)
-        } else if (!device.online) {
+        if (tilesAfter.isNotEmpty()) {
+            ActionTilesLayout(tiles = tilesAfter, size = size)
+        }
+        if (tilesBefore.isEmpty() && tilesAfter.isEmpty() && !device.online) {
             Text(
                 text = stringResource(R.string.home_when_connected),
                 style = MaterialTheme.typography.bodyMedium,

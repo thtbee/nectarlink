@@ -34,7 +34,8 @@ pub fn open_here(url: &str) -> Result<(), String> {
     shell::open_url(url)
 }
 
-/// Locks this PC, puts it to sleep, hibernates it or shuts it down (a phone asked).
+/// Locks this PC, puts it to sleep, hibernates, restarts or shuts it down, or
+/// turns its screens off (a phone asked).
 pub fn power(action: PowerAction) -> Result<(), String> {
     tracing::info!(action = action.as_str(), "a phone asked");
     match action {
@@ -42,10 +43,8 @@ pub fn power(action: PowerAction) -> Result<(), String> {
         PowerAction::Sleep => shell::sleep(),
         PowerAction::Hibernate => shell::hibernate(),
         PowerAction::Shutdown => shell::shutdown(),
-        #[cfg(windows)]
         PowerAction::Restart => shell::restart(),
-        #[cfg(not(windows))]
-        PowerAction::Restart => Err("PC restart is unavailable on this system".into()),
+        PowerAction::ScreenOff => shell::screen_off(),
     }
 }
 

@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,6 +37,7 @@ import app.nectarlink.android.ui.theme.glassModalScrimColor
 /**
  * Sheet for "Choose what it shows": lets the user toggle and reorder items inside
  * Control, Send, System & power, or Peer cards. At least one item always stays on.
+ * Items the device can't do ([blockOf]) are listed last, greyed out with the reason.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,12 +47,12 @@ internal fun HomeChooseSheet(
     activeItems: List<String>,
     onUpdateItems: (List<String>) -> Unit,
     onDismiss: () -> Unit,
+    blockOf: (String) -> ItemBlock? = { null },
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val enabledOrder = activeItems.filter { it in spec.defaultItems }.ifEmpty { spec.defaultItems }
-    val enabledSet = enabledOrder.toSet()
-    val disabledItems = spec.defaultItems.filter { it !in enabledSet }
-    val allOrdered = enabledOrder + disabledItems
+    val order = tickedOrder(spec, activeItems)
+    val rows = chooseRows(spec, activeItems, blockOf)
+    val shown = rows.filter { it.checked }.map { it.itemId }.toSet()
     val cardTitle = stringResource(homeCardTitleRes(cardId))
 
     ModalBottomSheet(
@@ -89,13 +90,9 @@ internal fun HomeChooseSheet(
                     .heightIn(max = 460.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                itemsIndexed(allOrdered, key = { _, itemId -> itemId }) { _, itemId ->
-                    val checked = itemId in enabledSet
-                    val enabledIdx = enabledOrder.indexOf(itemId)
-                    val isLastEnabled = checked && enabledOrder.size <= 1
-                    val canUp = checked && enabledIdx > 0
-                    val canDown = checked && enabledIdx >= 0 && enabledIdx < enabledOrder.lastIndex
-
+                items(rows, key = { it.itemId }) { row ->
+                    val itemId = row.itemId
+                    val blocked = row.block != null
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -108,42 +105,43 @@ internal fun HomeChooseSheet(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Checkbox(
-                                checked = checked,
-                                enabled = !isLastEnabled,
+                                checked = row.checked,
+                                enabled = !blocked && !row.lastOne,
                                 onCheckedChange = { nowChecked ->
-                                    val next = if (nowChecked) {
-                                        enabledOrder + itemId
-                                    } else {
-                                        enabledOrder.filter { it != itemId }
-                                    }
+                                    val next = if (nowChecked) order + itemId else order.filter { it != itemId }
                                     if (next.isNotEmpty()) onUpdateItems(next)
                                 },
                             )
-                            Text(
-                                text = stringResource(homeCardItemLabelRes(cardId, itemId)),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = if (checked) {
-                                    MaterialTheme.colorScheme.onSurface
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                            Column(
                                 modifier = Modifier
                                     .weight(1f)
                                     .padding(horizontal = 4.dp),
-                            )
-                            if (checked) {
-                                IconButton(
-                                    onClick = {
-                                        if (canUp) {
-                                            val mutable = enabledOrder.toMutableList()
-                                            mutable.removeAt(enabledIdx)
-                                            mutable.add(enabledIdx - 1, itemId)
-                                            onUpdateItems(mutable)
-                                        }
+                            ) {
+                                Text(
+                                    text = stringResource(homeCardItemLabelRes(cardId, itemId)),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = if (row.checked) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
                                     },
-                                    enabled = canUp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                row.block?.let { block ->
+                                    Text(
+                                        text = stringResource(block.reason),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            if (row.checked) {
+                                IconButton(
+                                    onClick = { if (row.canUp) onUpdateItems(moveAmongShown(order, itemId, up = true, shown)) },
+                                    enabled = row.canUp,
                                     modifier = Modifier.size(34.dp),
                                 ) {
                                     Icon(
@@ -153,15 +151,8 @@ internal fun HomeChooseSheet(
                                     )
                                 }
                                 IconButton(
-                                    onClick = {
-                                        if (canDown) {
-                                            val mutable = enabledOrder.toMutableList()
-                                            mutable.removeAt(enabledIdx)
-                                            mutable.add(enabledIdx + 1, itemId)
-                                            onUpdateItems(mutable)
-                                        }
-                                    },
-                                    enabled = canDown,
+                                    onClick = { if (row.canDown) onUpdateItems(moveAmongShown(order, itemId, up = false, shown)) },
+                                    enabled = row.canDown,
                                     modifier = Modifier.size(34.dp),
                                 ) {
                                     Icon(

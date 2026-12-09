@@ -222,6 +222,10 @@ pub fn compute_capabilities(
         nectarlink_core::MIC_LISTEN.into(),
         nectarlink_core::RECORDER.into(),
     ];
+    // Screens off, the rest left running: only where that doesn't also sleep the PC.
+    if crate::platform::shell::can_screen_off() {
+        caps.push(nectarlink_core::PC_SCREEN_OFF.into());
+    }
     #[cfg(target_os = "macos")]
     {
         caps.push(nectarlink_core::PC_AUDIO.into());
@@ -247,13 +251,14 @@ pub fn compute_capabilities(
         // Another PC's mouse, over the edge of its screen (D432).
         caps.push(nectarlink_core::MIRROR_POINTER.into());
         caps.push(nectarlink_core::PC_SHUTDOWN.into());
+        // Restarts the way it shuts down: `shutdown /r`, or `systemctl reboot`.
+        caps.push(nectarlink_core::PC_RESTART.into());
         // Only while hibernation is on: Windows can turn it off (#355).
         if crate::platform::shell::can_hibernate() {
             caps.push(nectarlink_core::PC_HIBERNATE.into());
         }
         #[cfg(windows)]
         {
-            caps.push(nectarlink_core::PC_RESTART.into());
             caps.push(nectarlink_core::WEBCAM_VIRTUAL.into());
             if crate::webcam::supports_hevc() {
                 caps.push(nectarlink_core::WEBCAM_HEVC.into());
@@ -1156,6 +1161,14 @@ mod tests {
             "macOS must not advertise media.stream"
         );
         assert!(caps.contains(&nectarlink_core::MIC_LISTEN.into()), "macOS must advertise mic.listen");
+        assert!(
+            caps.contains(&nectarlink_core::PC_SCREEN_OFF.into()),
+            "macOS must advertise pc.power.screen-off (pmset displaysleepnow)"
+        );
+        assert!(
+            !caps.contains(&nectarlink_core::PC_RESTART.into()),
+            "macOS must not advertise pc.power.restart"
+        );
         assert!(!caps.contains(&nectarlink_core::PC_WAKE.into()), "macOS must not advertise pc.wake");
 
         // Ensure supported features on macOS are advertised

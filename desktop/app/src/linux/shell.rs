@@ -339,6 +339,135 @@ pub fn hibernate() -> Result<(), String> {
     spawn_detached("systemctl", &["hibernate"])
 }
 
+/// How this session turns its screens off and leaves the rest running. Each
+/// way turns them back on with the mouse or keyboard; sessions whose own
+/// command leaves the screens off until told otherwise (sway, Hyprland) get
+/// none, so a phone never leaves a PC dark.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ScreenOff {
+    /// niri: `niri msg action power-off-monitors`.
+    Niri,
+    /// An X11 session: `xset dpms force off`.
+    Xset,
+    /// KDE Plasma on Wayland: `kscreen-doctor --dpms off`.
+    KscreenDoctor,
+    /// GNOME on Wayland: Mutter's `PowerSaveMode` set to off.
+    Mutter,
+}
+
+/// What a session says about itself, for [`pick_screen_off`].
+struct Session<'a> {
+    /// `NIRI_SOCKET` is set.
+    niri: bool,
+    /// `WAYLAND_DISPLAY` is set.
+    wayland: bool,
+    /// `DISPLAY` is set.
+    x11: bool,
+    /// `XDG_CURRENT_DESKTOP`, lowercased.
+    desktop: &'a str,
+}
+
+/// The way to turn this session's screens off, if there is one: `on_path`
+/// says whether a program is installed, `mutter` whether GNOME's display
+/// service is on the session bus.
+fn pick_screen_off(
+    session: &Session<'_>,
+    on_path: impl Fn(&str) -> bool,
+    mutter: impl FnOnce() -> bool,
+) -> Option<ScreenOff> {
+    if session.niri && on_path("niri") {
+        Some(ScreenOff::Niri)
+    } else if !session.wayland && session.x11 && on_path("xset") {
+        Some(ScreenOff::Xset)
+    } else if session.wayland && session.desktop.contains("kde") && on_path("kscreen-doctor") {
+        Some(ScreenOff::KscreenDoctor)
+    } else if session.wayland && session.desktop.contains("gnome") && mutter() {
+        Some(ScreenOff::Mutter)
+    } else {
+        None
+    }
+}
+
+/// Whether `program` is an executable file in a `PATH` directory.
+fn on_path(program: &str) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    std::env::var_os("PATH").is_some_and(|path| {
+        std::env::split_paths(&path).any(|dir| {
+            fs::metadata(dir.join(program))
+                .is_ok_and(|m| m.is_file() && (m.permissions().mode() & 0o111) != 0)
+        })
+    })
+}
+
+const MUTTER_DISPLAY_CONFIG: &str = "org.gnome.Mutter.DisplayConfig";
+
+/// This session's way to turn its screens off, looked up once: the session
+/// doesn't change while the app runs.
+fn screen_off_way() -> Option<ScreenOff> {
+    static WAY: std::sync::OnceLock<Option<ScreenOff>> = std::sync::OnceLock::new();
+    *WAY.get_or_init(|| {
+        let set = |name: &str| std::env::var_os(name).is_some_and(|v| !v.is_empty());
+        let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default().to_ascii_lowercase();
+        let session = Session {
+            niri: set("NIRI_SOCKET"),
+            wayland: set("WAYLAND_DISPLAY"),
+            x11: set("DISPLAY"),
+            desktop: &desktop,
+        };
+        let mutter = || {
+            super::non_tokio(|| {
+                zbus::blocking::Connection::session()
+                    .is_ok_and(|conn| super::dbus_name_has_owner(&conn, MUTTER_DISPLAY_CONFIG))
+            })
+        };
+        let way = pick_screen_off(&session, on_path, mutter);
+        tracing::debug!(?way, "how this session turns its screens off");
+        way
+    })
+}
+
+/// Whether this session can turn its screens off on a phone's request.
+pub fn can_screen_off() -> bool {
+    screen_off_way().is_some()
+}
+
+/// Turns the screens off and leaves the rest running; the mouse or keyboard
+/// turns them back on.
+pub fn screen_off() -> Result<(), String> {
+    let run = |program: &str, args: &[&str]| match super::run_cmd_timeout(
+        program,
+        args,
+        std::time::Duration::from_secs(5),
+    ) {
+        Some(out) if out.status.success() => Ok(()),
+        Some(out) => Err(format!(
+            "{program} exited with {}: {}",
+            out.status,
+            String::from_utf8_lossy(&out.stderr).trim()
+        )),
+        None => Err(format!("{program} didn't run or didn't finish")),
+    };
+    match screen_off_way() {
+        Some(ScreenOff::Niri) => run("niri", &["msg", "action", "power-off-monitors"]),
+        Some(ScreenOff::Xset) => run("xset", &["dpms", "force", "off"]),
+        Some(ScreenOff::KscreenDoctor) => run("kscreen-doctor", &["--dpms", "off"]),
+        Some(ScreenOff::Mutter) => super::non_tokio(|| {
+            let conn = zbus::blocking::Connection::session().map_err(|e| e.to_string())?;
+            // 3 is "off" (0 on, 1 standby, 2 suspend).
+            conn.call_method(
+                Some(MUTTER_DISPLAY_CONFIG),
+                "/org/gnome/Mutter/DisplayConfig",
+                Some("org.freedesktop.DBus.Properties"),
+                "Set",
+                &(MUTTER_DISPLAY_CONFIG, "PowerSaveMode", zbus::zvariant::Value::from(3i32)),
+            )
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+        }),
+        None => Err("this session can't turn its screens off".into()),
+    }
+}
+
 /// Whether logind says the system can hibernate (swap big enough, allowed).
 pub fn can_hibernate() -> bool {
     super::non_tokio(|| {
@@ -818,6 +947,31 @@ fn recycle_file_in(trash_dir: &Path, path: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn screens_go_off_only_where_the_session_turns_them_back_on() {
+        let session = |niri, wayland, x11, desktop| Session { niri, wayland, x11, desktop };
+        let all = |_: &str| true;
+        let none = |_: &str| false;
+        let pick =
+            |s: &Session<'_>, has: &dyn Fn(&str) -> bool, mutter: bool| pick_screen_off(s, has, || mutter);
+        // niri, X11, Plasma and GNOME on Wayland each have a way.
+        assert_eq!(pick(&session(true, true, true, "niri"), &all, false), Some(ScreenOff::Niri));
+        assert_eq!(pick(&session(false, false, true, "xfce"), &all, false), Some(ScreenOff::Xset));
+        assert_eq!(pick(&session(false, false, true, "kde"), &all, false), Some(ScreenOff::Xset));
+        assert_eq!(pick(&session(false, true, true, "kde"), &all, false), Some(ScreenOff::KscreenDoctor));
+        assert_eq!(pick(&session(false, true, true, "ubuntu:gnome"), &all, true), Some(ScreenOff::Mutter));
+        // Without the program, or Mutter, there's none.
+        assert_eq!(pick(&session(true, true, true, "niri"), &none, false), None);
+        assert_eq!(pick(&session(false, false, true, "xfce"), &none, false), None);
+        assert_eq!(pick(&session(false, true, true, "kde"), &none, false), None);
+        assert_eq!(pick(&session(false, true, true, "gnome"), &all, false), None);
+        // sway and Hyprland would leave the screens off until told otherwise.
+        assert_eq!(pick(&session(false, true, true, "sway"), &all, true), None);
+        assert_eq!(pick(&session(false, true, true, "hyprland"), &all, true), None);
+        // No display at all (a service or SSH session).
+        assert_eq!(pick(&session(false, false, false, ""), &all, true), None);
+    }
 
     #[test]
     fn refuses_non_web_urls() {

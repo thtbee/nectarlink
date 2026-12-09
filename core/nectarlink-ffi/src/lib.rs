@@ -5466,6 +5466,14 @@ impl NectarlinkNode {
         self.run(async move { Ok(node.pc_power(id, core::PowerAction::Restart).await?) }).await
     }
 
+    /// Turns a paired PC's screens off and nothing else (only one that offers
+    /// `pc.power.screen-off`).
+    pub async fn pc_screen_off(&self, id: String) -> Result<()> {
+        let id = parse_id(&id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.pc_power(id, core::PowerAction::ScreenOff).await?) }).await
+    }
+
     /// Hibernates a paired PC (only one that offers `pc.power.hibernate`).
     pub async fn pc_hibernate(&self, id: String) -> Result<()> {
         let id = parse_id(&id)?;

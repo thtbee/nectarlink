@@ -327,9 +327,11 @@
     <string name="phone_sound_on_pc_off">%1$s no reproduce el sonido de este teléfono. En el PC, activa Duplicación de pantalla para este teléfono en Ajustes › Dispositivos.</string>
     <string name="action_shutdown_pc">Apagar</string>
     <string name="action_restart_pc">Reiniciar</string>
+    <string name="action_screen_off_pc">Apagar pantalla</string>
     <string name="restart_pc_title">¿Reiniciar %1$s?</string>
     <string name="restart_pc_text">Windows cerrará las aplicaciones abiertas y se reiniciará. Una aplicación con cambios sin guardar puede impedirlo.</string>
     <string name="pc_restart_requested">Se solicitó el reinicio de %1$s.</string>
+    <string name="pc_screen_off_done">La pantalla de %1$s está apagada.</string>
     <string name="shutdown_pc_title">¿Apagar %1$s?</string>
     <string name="shutdown_pc_text">Las aplicaciones abiertas se cierran. Si alguna tiene trabajo sin guardar, aún puede impedirlo.</string>
     <string name="action_wake_pc">Activar</string>
@@ -2026,6 +2028,9 @@
     <string name="home_moved_to_position">Movida a la posición %1$d</string>
     <string name="home_resized_to">Tamaño cambiado a %1$s</string>
     <string name="home_item_radios">Wi-Fi y Bluetooth</string>
+    <string name="home_item_not_on_pc">No disponible en este PC</string>
+    <string name="home_item_needs_pc_setup">Hay que configurarlo en el PC</string>
+    <string name="home_item_turned_off">Desactivado para este PC</string>
     <string name="home_card_view_all">Ver todo</string>
     <string name="home_device_status_online">Conectado</string>
     <string name="home_device_status_offline">Sin conexión</string>

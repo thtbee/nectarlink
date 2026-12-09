@@ -324,9 +324,11 @@
     <string name="phone_sound_on_pc_off">%1$s spielt den Ton dieses Smartphones nicht ab. Schalte am PC unter Einstellungen › Geräte die Bildschirmspiegelung für dieses Smartphone ein.</string>
     <string name="action_shutdown_pc">Herunterfahren</string>
     <string name="action_restart_pc">Neu starten</string>
+    <string name="action_screen_off_pc">Bildschirm aus</string>
     <string name="restart_pc_title">%1$s neu starten?</string>
     <string name="restart_pc_text">Windows schließt geöffnete Apps und startet neu. Eine App mit ungespeicherter Arbeit kann den Neustart verhindern.</string>
     <string name="pc_restart_requested">Neustart für %1$s angefordert.</string>
+    <string name="pc_screen_off_done">Der Bildschirm von %1$s ist aus.</string>
     <string name="shutdown_pc_title">%1$s herunterfahren?</string>
     <string name="shutdown_pc_text">Geöffnete Apps werden geschlossen. Eine App mit ungespeicherter Arbeit kann es noch aufhalten.</string>
     <string name="action_wake_pc">Aufwecken</string>
@@ -2016,6 +2018,9 @@
     <string name="home_moved_to_position">Auf Position %1$d verschoben</string>
     <string name="home_resized_to">Größe geändert auf %1$s</string>
     <string name="home_item_radios">WLAN und Bluetooth</string>
+    <string name="home_item_not_on_pc">Nicht auf diesem PC</string>
+    <string name="home_item_needs_pc_setup">Muss am PC eingerichtet werden</string>
+    <string name="home_item_turned_off">Für diesen PC ausgeschaltet</string>
     <string name="home_card_view_all">Alle anzeigen</string>
     <string name="home_device_status_online">Verbunden</string>
     <string name="home_device_status_offline">Offline</string>

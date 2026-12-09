@@ -3,6 +3,11 @@
 //! NetworkManager's `WirelessEnabled` (what `nmcli radio wifi` switches), and
 //! Bluetooth through BlueZ's adapter `Powered`. Either is left out when the
 //! PC has no such device or the service isn't running.
+//!
+//! Some laptops take the Bluetooth adapter away while rfkill blocks it (the
+//! desktop's own Bluetooth switch does that), so BlueZ has none to show.
+//! Bluetooth then reads as off rather than missing, and turning it on
+//! unblocks it first, so a phone can bring it back.
 
 use std::{collections::HashMap, sync::Mutex};
 
@@ -126,9 +131,94 @@ fn read_on(conn: &zbus::blocking::Connection) -> Result<(Option<bool>, Option<bo
     let wifi = if has_wifi_device() { get_bool(conn, NM, NM_PATH, NM, "WirelessEnabled")? } else { None };
     let bluetooth = match adapter(conn)? {
         Some(path) => get_bool(conn, BLUEZ, path.as_str(), ADAPTER, "Powered")?,
-        None => None,
+        None => blocked_bluetooth(&rfkill_switches()),
     };
     Ok((wifi, bluetooth))
+}
+
+const RFKILL_SYSFS: &str = "/sys/class/rfkill";
+const RFKILL_DEVICE: &str = "/dev/rfkill";
+/// `RFKILL_TYPE_BLUETOOTH` and `RFKILL_OP_CHANGE_ALL` (linux/rfkill.h).
+const RFKILL_TYPE_BLUETOOTH: u8 = 2;
+const RFKILL_OP_CHANGE_ALL: u8 = 3;
+/// How long an unblocked adapter has to show up in BlueZ.
+const ADAPTER_BACK_WITHIN: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// One rfkill switch: whether it's a Bluetooth one, and whether software
+/// or a hardware switch blocks it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Switch {
+    bluetooth: bool,
+    soft: bool,
+    hard: bool,
+}
+
+/// Bluetooth when BlueZ has no adapter: off while an rfkill switch blocks
+/// it, unknown otherwise (no Bluetooth here, or BlueZ isn't running).
+fn blocked_bluetooth(switches: &[Switch]) -> Option<bool> {
+    switches.iter().any(|s| s.bluetooth && (s.soft || s.hard)).then_some(false)
+}
+
+/// Whether turning Bluetooth on needs it unblocked first, or can't happen
+/// because only a hardware switch can unblock it.
+fn unblock_needed(switches: &[Switch]) -> Result<bool, String> {
+    let bluetooth = || switches.iter().filter(|s| s.bluetooth);
+    if bluetooth().next().is_some() && bluetooth().all(|s| s.hard) {
+        return Err("Bluetooth is switched off on the PC itself".into());
+    }
+    Ok(bluetooth().any(|s| s.soft))
+}
+
+/// The rfkill switches, from sysfs.
+fn rfkill_switches() -> Vec<Switch> {
+    let Ok(dir) = std::fs::read_dir(RFKILL_SYSFS) else { return Vec::new() };
+    let read = |path: std::path::PathBuf| std::fs::read_to_string(path).unwrap_or_default();
+    dir.flatten()
+        .map(|entry| {
+            let path = entry.path();
+            Switch {
+                bluetooth: read(path.join("type")).trim() == "bluetooth",
+                soft: read(path.join("soft")).trim() == "1",
+                hard: read(path.join("hard")).trim() == "1",
+            }
+        })
+        .collect()
+}
+
+/// The `rfkill_event` that unblocks every Bluetooth switch: index, type,
+/// operation, soft and hard block (the 8-byte first version, which every
+/// kernel takes).
+fn unblock_event() -> [u8; 8] {
+    let mut event = [0u8; 8];
+    event[4] = RFKILL_TYPE_BLUETOOTH;
+    event[5] = RFKILL_OP_CHANGE_ALL;
+    event
+}
+
+/// Unblocks Bluetooth through `/dev/rfkill`, which logind lets the signed-in
+/// user write (as the desktop's own Bluetooth switch does).
+fn unblock_bluetooth() -> Result<(), String> {
+    use std::io::Write;
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(RFKILL_DEVICE)
+        .and_then(|mut device| device.write_all(&unblock_event()))
+        .map_err(|e| format!("couldn't unblock Bluetooth: {e}"))
+}
+
+/// BlueZ's adapter, waiting for it to come back after an unblock.
+fn adapter_within(
+    conn: &zbus::blocking::Connection,
+    wait: std::time::Duration,
+) -> Result<Option<OwnedObjectPath>, String> {
+    let until = std::time::Instant::now() + wait;
+    loop {
+        let found = adapter(conn).map_err(|e| e.to_string())?;
+        if found.is_some() || std::time::Instant::now() >= until {
+            return Ok(found);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
 }
 
 /// Whether this PC has a radio NectarLink can report.
@@ -146,8 +236,17 @@ pub fn set(wifi: Option<bool>, bluetooth: Option<bool>) -> Result<(), String> {
             set_bool(&conn, NM, NM_PATH, NM, "WirelessEnabled", on)?;
         }
         if let Some(on) = bluetooth {
-            let path = adapter(&conn).map_err(|e| e.to_string())?.ok_or("no Bluetooth adapter")?;
-            set_bool(&conn, BLUEZ, path.as_str(), ADAPTER, "Powered", on)?;
+            let unblocked = on && unblock_needed(&rfkill_switches())?;
+            if unblocked {
+                unblock_bluetooth()?;
+            }
+            let wait = if unblocked { ADAPTER_BACK_WITHIN } else { std::time::Duration::ZERO };
+            match adapter_within(&conn, wait)? {
+                Some(path) => set_bool(&conn, BLUEZ, path.as_str(), ADAPTER, "Powered", on)?,
+                // Off already: blocked, with the adapter gone with it.
+                None if !on && blocked_bluetooth(&rfkill_switches()).is_some() => {}
+                None => return Err("no Bluetooth adapter".into()),
+            }
         }
         Ok(())
     })
@@ -166,5 +265,38 @@ mod tests {
         assert!(matches!(answer::<()>(Err(zbus::Error::InterfaceNotFound)), Ok(None)));
         assert!(matches!(answer::<()>(Err(zbus::Error::Failure("no such property".into()))), Ok(None)));
         assert!(matches!(answer(Ok(true)), Ok(Some(true))));
+    }
+
+    const WIFI: Switch = Switch { bluetooth: false, soft: true, hard: false };
+    const BT_ON: Switch = Switch { bluetooth: true, soft: false, hard: false };
+    const BT_SOFT: Switch = Switch { bluetooth: true, soft: true, hard: false };
+    const BT_HARD: Switch = Switch { bluetooth: true, soft: false, hard: true };
+
+    #[test]
+    fn bluetooth_blocked_with_its_adapter_gone_reads_as_off() {
+        // No Bluetooth, or BlueZ not running: left out.
+        assert_eq!(blocked_bluetooth(&[]), None);
+        assert_eq!(blocked_bluetooth(&[WIFI]), None);
+        assert_eq!(blocked_bluetooth(&[BT_ON]), None);
+        // Blocked, so a phone can turn it back on.
+        assert_eq!(blocked_bluetooth(&[WIFI, BT_SOFT]), Some(false));
+        assert_eq!(blocked_bluetooth(&[BT_ON, BT_HARD]), Some(false));
+    }
+
+    #[test]
+    fn turning_bluetooth_on_unblocks_it_unless_only_the_hardware_can() {
+        assert_eq!(unblock_needed(&[]), Ok(false));
+        assert_eq!(unblock_needed(&[WIFI]), Ok(false));
+        assert_eq!(unblock_needed(&[BT_ON]), Ok(false));
+        assert_eq!(unblock_needed(&[BT_SOFT]), Ok(true));
+        // A laptop's platform switch and the adapter's own: one soft block is enough to lift.
+        assert_eq!(unblock_needed(&[BT_SOFT, BT_HARD]), Ok(true));
+        assert!(unblock_needed(&[BT_HARD]).is_err());
+    }
+
+    #[test]
+    fn the_unblock_event_is_the_kernels_first_layout() {
+        // idx 0 (ignored for CHANGE_ALL), type Bluetooth, op CHANGE_ALL, soft 0, hard 0.
+        assert_eq!(unblock_event(), [0, 0, 0, 0, 2, 3, 0, 0]);
     }
 }

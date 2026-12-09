@@ -72,6 +72,20 @@ pub fn sleep() -> Result<(), String> {
     std::process::Command::new("pmset").arg("sleepnow").spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
+/// Turns the displays off and leaves the Mac running (`pmset displaysleepnow`).
+pub fn screen_off() -> Result<(), String> {
+    let status = std::process::Command::new("pmset")
+        .arg("displaysleepnow")
+        .status()
+        .map_err(|e| format!("pmset: {e}"))?;
+    if status.success() { Ok(()) } else { Err(format!("pmset exited with {status}")) }
+}
+
+/// Every supported macOS has `pmset displaysleepnow`.
+pub fn can_screen_off() -> bool {
+    true
+}
+
 /// Macs aren't shut down on request; they don't offer `pc.power.shutdown`.
 pub fn shutdown() -> Result<(), String> {
     Err("not on macOS".into())

@@ -327,9 +327,11 @@
     <string name="phone_sound_on_pc_off">%1$s에서 이 휴대폰의 소리를 재생하지 않습니다. PC의 설정 › 기기에서 이 휴대폰의 화면 미러링을 켜세요.</string>
     <string name="action_shutdown_pc">시스템 종료</string>
     <string name="action_restart_pc">다시 시작</string>
+    <string name="action_screen_off_pc">화면 끄기</string>
     <string name="restart_pc_title">%1$s을(를) 다시 시작할까요?</string>
     <string name="restart_pc_text">Windows가 열려 있는 앱을 닫고 다시 시작합니다. 저장하지 않은 작업이 있는 앱이 다시 시작을 막을 수 있습니다.</string>
     <string name="pc_restart_requested">%1$s에 다시 시작을 요청했습니다.</string>
+    <string name="pc_screen_off_done">%1$s의 화면을 껐습니다.</string>
     <string name="shutdown_pc_title">%1$s의 전원을 끌까요?</string>
     <string name="shutdown_pc_text">열려 있는 앱이 닫힙니다. 저장하지 않은 작업이 있는 앱이 종료를 막을 수 있습니다.</string>
     <string name="action_wake_pc">깨우기</string>
@@ -2006,6 +2008,9 @@
     <string name="home_moved_to_position">%1$d번째 위치로 이동됨</string>
     <string name="home_resized_to">크기가 %1$s(으)로 변경됨</string>
     <string name="home_item_radios">Wi-Fi 및 Bluetooth</string>
+    <string name="home_item_not_on_pc">이 PC에서는 사용할 수 없음</string>
+    <string name="home_item_needs_pc_setup">PC에서 설정해야 함</string>
+    <string name="home_item_turned_off">이 PC에 대해 꺼져 있음</string>
     <string name="home_card_view_all">모두 보기</string>
     <string name="home_device_status_online">연결됨</string>
     <string name="home_device_status_offline">오프라인</string>

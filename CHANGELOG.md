@@ -287,6 +287,11 @@ change things that need a step from you, and its notes say so.
   a Home you already arranged. While you customize, each one shows faded with what it's for, so
   you can place it. At Small, the queue and the transfers show three and say how many more.
   Thanks to Del on Discord for asking.
+- **Turn the PC's screen off from the phone.** **Screen off** on the phone's **System & power**
+  card turns the PC's screens off and leaves everything running; the mouse or keyboard turns them
+  back on. It's off until you pick it in **Choose what it shows**. On Windows (not on PCs that
+  sleep the Modern Standby way, where it would sleep the PC), on a Mac, and on Linux with X11,
+  GNOME, KDE Plasma or niri. Thanks to Salme Bale on Discord for asking.
 - **Mac notifications with buttons.** Notifications on a Mac come through macOS's own
   notification center now: a call rings with **Answer** and **Decline**, messages have **Reply**
   and the phone app's buttons, progress updates in place, and what the phone clears goes from the
@@ -759,6 +764,13 @@ change things that need a step from you, and its notes say so.
   opened yet could draw the outline a row too high, or out of sight, because the rows above it
   were still settling. The outline now follows its row until it fades, and the row stays in view.
   Thanks to the NectarLink community on Discord for reporting it.
+- **System & power shows what you ticked.** In **Choose what it shows**, an item the PC can't do
+  was still ticked and then simply missing from the card. Now it's greyed out with the reason:
+  **Not on this PC**, **Needs setup on the PC** (like hibernation turned off), or **Turned off for
+  this PC**. The card shows the ticked items the PC can do, in your order, Wi-Fi and Bluetooth
+  included. A Linux PC now offers **Restart**, and when its Bluetooth is turned off, the phone
+  shows it off and can turn it back on, where before it disappeared. Thanks to Salme Bale on
+  Discord.
 - **Keep phone screen off turns the screen off, not just darker.** On Android 14 and newer,
   Elevated could turn the phone's screen off only the first time it was asked. Mirroring asks
   twice as it starts, so the second time it turned the brightness down instead, and on Android 16

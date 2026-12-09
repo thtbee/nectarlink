@@ -53,6 +53,7 @@ object HomeCardItemIds {
     const val HIBERNATE = "hibernate"
     const val SHUTDOWN = "shutdown"
     const val RESTART = "restart"
+    const val SCREEN_OFF = "screenOff"
 
     // Peer card (paired Android phone/tablet)
     const val PEER_RING = "ring"
@@ -100,7 +101,13 @@ data class CardSpec(
     val defaultAutoHide: Boolean = false,
     val supportsAutoHide: Boolean = false,
     val defaultItems: List<String> = emptyList(),
-)
+    /** Items "Choose what it shows" lists unticked: off until the user picks them. */
+    val optionalItems: List<String> = emptyList(),
+) {
+    /** Every item the card can show: the default ones in their order, then the optional ones. */
+    val choosableItems: List<String>
+        get() = defaultItems + optionalItems
+}
 
 /** One card's persisted layout settings. */
 @Immutable
@@ -260,6 +267,7 @@ object HomeLayoutRules {
                 HomeCardItemIds.SHUTDOWN,
                 HomeCardItemIds.RESTART,
             ),
+            optionalItems = listOf(HomeCardItemIds.SCREEN_OFF),
         ),
         CardSpec(
             id = HomeCardIds.LOCAL_SEND,
@@ -507,7 +515,7 @@ object HomeLayoutRules {
             val sanitizedItems = if (spec.defaultItems.isEmpty()) {
                 null
             } else {
-                val allowed = spec.defaultItems.toSet()
+                val allowed = spec.choosableItems.toSet()
                 val kept = entry.items.orEmpty().filter { it in allowed }.distinct()
                 kept.ifEmpty { spec.defaultItems }
             }
@@ -788,7 +796,7 @@ object HomeLayoutRules {
     fun setItems(layout: HomeLayout, cardId: String, items: List<String>, kind: HomeDeviceKind = HomeDeviceKind.PC): HomeLayout {
         val spec = specFor(kind, cardId) ?: return layout
         if (spec.defaultItems.isEmpty()) return layout
-        val allowed = spec.defaultItems.toSet()
+        val allowed = spec.choosableItems.toSet()
         val filtered = items.filter { it in allowed }.distinct()
         if (filtered.isEmpty()) return layout
         return layout.copy(cards = layout.cards.map { if (it.id == cardId) it.copy(items = filtered) else it })

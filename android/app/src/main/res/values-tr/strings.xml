@@ -324,9 +324,11 @@
     <string name="phone_sound_on_pc_off">%1$s bu telefonun sesini çalmıyor. Bilgisayarda Ayarlar › Cihazlar bölümünden bu telefon için Ekran yansıtmayı açın.</string>
     <string name="action_shutdown_pc">Kapat</string>
     <string name="action_restart_pc">Yeniden başlat</string>
+    <string name="action_screen_off_pc">Ekranı kapat</string>
     <string name="restart_pc_title">%1$s yeniden başlatılsın mı?</string>
     <string name="restart_pc_text">Windows açık uygulamaları kapatıp yeniden başlayacak. Kaydedilmemiş değişiklikleri olan bir uygulama yeniden başlatmayı durdurabilir.</string>
     <string name="pc_restart_requested">%1$s için yeniden başlatma istendi.</string>
+    <string name="pc_screen_off_done">%1$s ekranı kapatıldı.</string>
     <string name="shutdown_pc_title">%1$s kapatılsın mı?</string>
     <string name="shutdown_pc_text">Açık uygulamalar kapanır. Kaydedilmemiş işi olan bir uygulama yine de durdurabilir.</string>
     <string name="action_wake_pc">Uyandır</string>
@@ -2015,6 +2017,9 @@
     <string name="home_moved_to_position">%1$d. sıraya taşındı</string>
     <string name="home_resized_to">Boyut %1$s yapıldı</string>
     <string name="home_item_radios">Wi-Fi ve Bluetooth</string>
+    <string name="home_item_not_on_pc">Bu bilgisayarda yok</string>
+    <string name="home_item_needs_pc_setup">Bilgisayarda kurulum gerekiyor</string>
+    <string name="home_item_turned_off">Bu bilgisayar için kapalı</string>
     <string name="home_card_view_all">Tümünü gör</string>
     <string name="home_device_status_online">Bağlı</string>
     <string name="home_device_status_offline">Çevrimdışı</string>
