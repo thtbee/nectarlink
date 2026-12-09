@@ -23,7 +23,7 @@
 use std::path::PathBuf;
 use std::sync::{
     Mutex,
-    atomic::{AtomicBool, AtomicI32, AtomicU8, Ordering},
+    atomic::{AtomicBool, AtomicI32, AtomicU8, AtomicU32, Ordering},
     mpsc,
 };
 
@@ -31,7 +31,7 @@ use nectarlink_core::{DeviceId, MirrorInput, PointerEdge, PointerMove, PointerSc
 use windows::Win32::{
     Foundation::{LPARAM, LRESULT, POINT, RECT, WPARAM},
     Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint},
-    System::Threading::GetCurrentThreadId,
+    System::{SystemInformation::GetTickCount, Threading::GetCurrentThreadId},
     UI::{
         HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetThreadDpiAwarenessContext},
         Input::KeyboardAndMouse::{
@@ -102,6 +102,10 @@ static PARK_Y: AtomicI32 = AtomicI32::new(0);
 /// Where it left the PC's screen, to come back there.
 static EDGE_X: AtomicI32 = AtomicI32::new(0);
 static EDGE_Y: AtomicI32 = AtomicI32::new(0);
+/// When the mouse last came back from the phone (`GetTickCount`), while moves
+/// Windows worked out from the held cursor may still reach the hook; 0 once
+/// a move from where it came back went through.
+static CAME_BACK_AT: AtomicU32 = AtomicU32::new(0);
 /// Wheel turned on the phone but not yet a whole notch (a touchpad's small steps).
 static WHEEL_REST: AtomicI32 = AtomicI32::new(0);
 static EVENTS: Mutex<Option<mpsc::Sender<Event>>> = Mutex::new(None);
@@ -246,6 +250,9 @@ fn buttons_held() -> bool {
 
 fn hook_thread(ready: mpsc::SyncSender<Option<u32>>) {
     HELD_BUTTONS.store(buttons_down(), Ordering::Relaxed);
+    // SAFETY: the hooks compare the cursor's position with theirs, which is
+    // in physical pixels.
+    let _ = unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
     // SAFETY: plain thread-wide low-level hooks with procedures that live
     // for the whole program; removed before the thread ends.
     let hooks = unsafe {
@@ -316,6 +323,11 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
                 // Swallowed: the cursor stays put and nothing on the PC sees it.
                 return LRESULT(1);
             }
+            if msg == WM_MOUSEMOVE && from_held_cursor(info.pt.x, info.pt.y) {
+                // It would put the cursor back in the middle of the screen,
+                // over where the mouse just came back.
+                return LRESULT(1);
+            }
             if msg == WM_MOUSEMOVE {
                 // Leave gestures promoted from pen or touch on the PC.
                 let from_pen_or_touch = info.dwExtraInfo & 0xffff_ff00 == 0xff51_5700;
@@ -330,6 +342,29 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
         // SAFETY: passing the event on if the hook body panicked.
         unsafe { CallNextHookEx(None, code, wparam, lparam) }
     })
+}
+
+/// Whether a move to (`x`, `y`), just after the mouse came back from the
+/// phone, was worked out from where the cursor was held over there
+/// (`pointer_flow::held_move`). The first move that wasn't ends the watch.
+fn from_held_cursor(x: i32, y: i32) -> bool {
+    let came_back = CAME_BACK_AT.load(Ordering::Acquire);
+    if came_back == 0 {
+        return false;
+    }
+    // SAFETY: GetTickCount has no preconditions.
+    if unsafe { GetTickCount() }.wrapping_sub(came_back) > pointer_flow::RETURN_GUARD_MS {
+        CAME_BACK_AT.store(0, Ordering::Release);
+        return false;
+    }
+    let park = (PARK_X.load(Ordering::Relaxed), PARK_Y.load(Ordering::Relaxed));
+    // In a low-level hook, the cursor is still where it was before this move.
+    let Some(now) = cursor() else { return false };
+    if pointer_flow::held_move((x, y), now, park) {
+        return true;
+    }
+    CAME_BACK_AT.store(0, Ordering::Release);
+    false
 }
 
 fn track_buttons(msg: u32, data: u32) {
@@ -429,21 +464,27 @@ fn sender(device: DeviceId, handoff: u32) -> tokio::sync::mpsc::UnboundedSender<
             };
             let result = match next {
                 Out::Move(mut moved) => {
-                    while let Ok(more) = rx.try_recv() {
-                        match more {
-                            Out::Move(m)
+                    // What one move can't carry goes next, ahead of anything
+                    // else: the PC already counted it, so dropping it would
+                    // leave the phone's pointer short of where the PC has it.
+                    let mut rest =
+                        pointer_flow::merge_move(&mut moved, PointerMove { dx: 0, dy: 0, ..moved });
+                    while rest.is_none() {
+                        match rx.try_recv() {
+                            Ok(Out::Move(m))
                                 if m.buttons == moved.buttons && m.wheel == 0 && moved.wheel == 0 =>
                             {
-                                moved.dx = (moved.dx + m.dx)
-                                    .clamp(-PointerMove::MAX_COUNTS, PointerMove::MAX_COUNTS);
-                                moved.dy = (moved.dy + m.dy)
-                                    .clamp(-PointerMove::MAX_COUNTS, PointerMove::MAX_COUNTS);
+                                rest = pointer_flow::merge_move(&mut moved, m);
                             }
-                            other => {
+                            Ok(other) => {
                                 held = Some(other);
                                 break;
                             }
+                            Err(_) => break,
                         }
+                    }
+                    if let Some(rest) = rest {
+                        held = Some(Out::Move(rest));
                     }
                     node.pointer_move(device, moved).await
                 }
@@ -877,7 +918,6 @@ impl Flow {
     /// `fraction` of the way down (or where it was held), for the reason `why`
     /// (logged).
     fn come_back(&mut self, fraction: Option<f32>, why: &'static str) {
-        let was_on_phone = ON_PHONE.swap(false, Ordering::AcqRel);
         if let State::OnPhone { out, buttons, .. } = &self.state {
             // Nothing stays held on the phone.
             if *buttons != 0 {
@@ -885,7 +925,7 @@ impl Flow {
             }
             let _ = out.send(Out::Leave);
         }
-        if was_on_phone {
+        if ON_PHONE.load(Ordering::Acquire) {
             let (x, y) = (EDGE_X.load(Ordering::Relaxed), EDGE_Y.load(Ordering::Relaxed));
             let y = match fraction {
                 Some(f) => {
@@ -894,8 +934,19 @@ impl Flow {
                 }
                 None => y,
             };
+            // The cursor goes to the edge while the hooks still swallow the
+            // mouse, and only then do they let it through: a move they then
+            // see either started from the edge, or was worked out from the
+            // held cursor before it moved, and that one they drop rather
+            // than let it land the cursor back in the middle of the screen.
             // SAFETY: SetCursorPos has no preconditions.
             let _ = unsafe { SetCursorPos(x, y) };
+            // SAFETY: GetTickCount has no preconditions.
+            let now = unsafe { GetTickCount() };
+            CAME_BACK_AT.store(now.max(1), Ordering::Release);
+        }
+        let was_on_phone = ON_PHONE.swap(false, Ordering::AcqRel);
+        if was_on_phone {
             crate::input_share::leave_remote();
             tracing::info!(why, handoff = self.handoff, "the PC's mouse is back");
         }
