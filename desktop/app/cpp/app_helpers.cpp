@@ -22,6 +22,7 @@
 #include <QtCore/QVersionNumber>
 #include <QtCore/QMetaObject>
 #include <QtCore/QtEnvironmentVariables>
+#include <QtGui/QCursor>
 #include <QtGui/QDrag>
 #include <QtGui/QFontDatabase>
 #include <QtGui/QGuiApplication>
@@ -32,6 +33,7 @@
 #include <QtGui/QPixmap>
 #include <QtGui/QPixmapCache>
 #include <QtGui/QPlatformSurfaceEvent>
+#include <QtGui/QScreen>
 #include <QtGui/QSessionManager>
 #include <QtGui/QWindow>
 #include <QtQml/QQmlApplicationEngine>
@@ -50,8 +52,6 @@
 #include <QtCore/QBuffer>
 #include <QtGui/QAction>
 #include <QtGui/QClipboard>
-#include <QtGui/QCursor>
-#include <QtGui/QScreen>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QMenu>
 #include <QtWidgets/QSystemTrayIcon>
@@ -805,6 +805,35 @@ void stay_out_of_session_restore()
         manager.setRestartHint(QSessionManager::RestartNever);
     });
 #endif
+}
+
+rust::Vec<int32_t> shelf_work_area(int32_t x, int32_t y, int32_t width, int32_t height)
+{
+    const QRect window(x, y, width, height);
+    const QScreen *chosen = QGuiApplication::primaryScreen();
+    qint64 largestOverlap = 0;
+    if (window.isValid()) {
+        for (const QScreen *screen : QGuiApplication::screens()) {
+            const QRect overlap = window.intersected(screen->geometry());
+            const qint64 pixels = qint64(overlap.width()) * overlap.height();
+            if (pixels > largestOverlap) {
+                chosen = screen;
+                largestOverlap = pixels;
+            }
+        }
+    }
+    const QRect area = chosen ? chosen->availableGeometry() : QRect();
+    return {area.x(), area.y(), area.width(), area.height()};
+}
+
+rust::Vec<int32_t> shelf_edge_sample()
+{
+    const auto *screen = QGuiApplication::primaryScreen();
+    if (!screen)
+        return {};
+    const QRect area = screen->availableGeometry();
+    const QPoint cursor = QCursor::pos();
+    return {area.x(), area.y(), area.width(), area.height(), cursor.x(), cursor.y()};
 }
 
 void keep_running_without_windows()

@@ -291,6 +291,15 @@ pub mod qobject {
         /// Recomputes the Shelf items while the Shelf is open.
         #[qinvokable]
         fn refresh_shelf(self: Pin<&mut AppController>);
+
+        #[qinvokable]
+        fn open_shelf_from_edge(self: Pin<&mut AppController>);
+
+        #[qinvokable]
+        fn shelf_work_area(self: &AppController, x: i32, y: i32, width: i32, height: i32) -> QString;
+
+        #[qinvokable]
+        fn shelf_edge_sample(self: &AppController) -> QString;
         /// Styles the Shelf window as an overlay: a layer-shell surface on Linux, a
         /// floating panel on macOS.
         #[qinvokable]
@@ -507,7 +516,7 @@ pub mod qobject {
         fn send_clipboard_history(self: &AppController, device: &QString, id: &QString);
         /// Copies an item from local clipboard history back to the PC clipboard.
         #[qinvokable]
-        fn copy_clipboard_history(self: &AppController, id: &QString);
+        fn copy_clipboard_history(self: &AppController, id: &QString) -> bool;
         /// Pins or unpins an item in local clipboard history.
         #[qinvokable]
         fn pin_clipboard_history(self: &AppController, id: &QString, pinned: bool);
@@ -2478,8 +2487,8 @@ impl qobject::AppController {
         }
     }
 
-    pub fn copy_clipboard_history(&self, id: &QString) {
-        crate::clipboard::copy_history_item(&String::from(id));
+    pub fn copy_clipboard_history(&self, id: &QString) -> bool {
+        crate::clipboard::copy_history_item(&String::from(id))
     }
 
     pub fn pin_clipboard_history(&self, id: &QString, pinned: bool) {
@@ -3463,19 +3472,44 @@ impl qobject::AppController {
     }
 
     /// Toggles the slide-out Shelf panel at the screen edge.
-    pub fn toggle_shelf(mut self: Pin<&mut Self>) {
+    pub fn toggle_shelf(self: Pin<&mut Self>) {
         if self.shelf_open {
             self.close_shelf();
-        } else if !self.rust().shelf_closed_at.is_some_and(|at| at.elapsed() < SHELF_REOPEN_GUARD) {
-            SHELF_OPEN.store(true, Ordering::Relaxed);
-            let idx = self.current_device;
-            let json = compute_shelf_items_json(idx);
-            self.as_mut().set_shelf_items(QString::from(&json));
-            // Over a full-screen game or video, taking focus can minimise it.
-            let no_activate = platform::tray::is_fullscreen_app_active();
-            self.as_mut().set_shelf_no_activate(no_activate);
-            self.as_mut().set_shelf_open(true);
+        } else {
+            self.open_shelf(platform::tray::is_fullscreen_app_active());
         }
+    }
+
+    pub fn open_shelf_from_edge(self: Pin<&mut Self>) {
+        #[cfg(windows)]
+        if !self.shelf_open && !platform::edge_drop::shelf_edge_guarded() {
+            self.open_shelf(true);
+        }
+    }
+
+    fn open_shelf(mut self: Pin<&mut Self>, no_activate: bool) {
+        if self.rust().shelf_closed_at.is_some_and(|at| at.elapsed() < SHELF_REOPEN_GUARD) {
+            return;
+        }
+        SHELF_OPEN.store(true, Ordering::Relaxed);
+        let json = compute_shelf_items_json(self.current_device);
+        self.as_mut().set_shelf_items(QString::from(&json));
+        self.as_mut().set_shelf_no_activate(no_activate);
+        self.as_mut().set_shelf_open(true);
+    }
+
+    pub fn shelf_work_area(&self, x: i32, y: i32, width: i32, height: i32) -> QString {
+        let area = super::native::ffi::shelf_work_area(x, y, width, height);
+        QString::from(&serde_json::to_string(&area).unwrap_or_default())
+    }
+
+    pub fn shelf_edge_sample(&self) -> QString {
+        #[cfg(windows)]
+        if !platform::edge_drop::shelf_edge_guarded() {
+            let sample = super::native::ffi::shelf_edge_sample();
+            return QString::from(&serde_json::to_string(&sample).unwrap_or_default());
+        }
+        QString::default()
     }
 
     pub fn close_shelf(mut self: Pin<&mut Self>) {

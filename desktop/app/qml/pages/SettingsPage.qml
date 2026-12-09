@@ -2397,6 +2397,105 @@ Item {
                     }
                 }
 
+                Column {
+                    id: shelfControls
+                    width: parent.width
+                    readonly property var controls: JSON.parse(Preferences.shelfControls || "{}")
+
+                    function setOption(key, value) {
+                        const next = Object.assign({}, controls)
+                        next[key] = value
+                        Preferences.saveShelfControls(JSON.stringify(next))
+                    }
+
+                    Txt { text: qsTr("Shelf"); role: "title" }
+
+                    ListRow {
+                        width: parent.width
+                        iconPath: StrokeIcons.clipboard
+                        title: qsTr("Close Shelf after copying")
+                        description: qsTr("A pinned Shelf stays open.")
+                        Toggle {
+                            label: qsTr("Close Shelf after copying")
+                            checked: Boolean(shelfControls.controls.closeOnCopy)
+                            onToggled: (on) => shelfControls.setOption("closeOnCopy", on)
+                        }
+                    }
+                    Divider { width: parent.width; visible: Qt.platform.os === "windows" }
+                    ListRow {
+                        width: parent.width
+                        visible: Qt.platform.os === "windows"
+                        iconPath: StrokeIcons.desktop
+                        title: qsTr("Open Shelf at screen edge")
+                        description: qsTr("Hover at the edge of your primary display. Paused while a fullscreen app is active.")
+                        Toggle {
+                            label: qsTr("Open Shelf at screen edge")
+                            checked: Boolean(shelfControls.controls.edgeEnabled)
+                            onToggled: (on) => shelfControls.setOption("edgeEnabled", on)
+                        }
+                    }
+                    Column {
+                        width: parent.width
+                        visible: Qt.platform.os === "windows" && Boolean(shelfControls.controls.edgeEnabled)
+                        ListRow {
+                            width: parent.width
+                            title: qsTr("Screen edge")
+                            Segmented {
+                                options: [
+                                    { value: "left", label: qsTr("Left") },
+                                    { value: "right", label: qsTr("Right") }
+                                ]
+                                value: shelfControls.controls.edgeLeft ? "left" : "right"
+                                onPicked: (side) => shelfControls.setOption("edgeLeft", side === "left")
+                            }
+                        }
+                        ListRow {
+                            width: parent.width
+                            title: qsTr("Trigger position")
+                            Segmented {
+                                options: [
+                                    { value: "0", label: qsTr("Top") },
+                                    { value: "50", label: qsTr("Center") },
+                                    { value: "100", label: qsTr("Bottom") }
+                                ]
+                                value: String(shelfControls.controls.edgeOffset)
+                                onPicked: (offset) => shelfControls.setOption("edgeOffset", Number(offset))
+                            }
+                        }
+                        ListRow {
+                            width: parent.width
+                            title: qsTr("Trigger height")
+                            Segmented {
+                                options: [15, 25, 50].map(n => ({ value: String(n), label: qsTr("%1%").arg(n) }))
+                                value: String(shelfControls.controls.edgeHeight)
+                                onPicked: (height) => shelfControls.setOption("edgeHeight", Number(height))
+                            }
+                        }
+                        ListRow {
+                            width: parent.width
+                            title: qsTr("Trigger thickness")
+                            Segmented {
+                                options: [2, 4, 8].map(n => ({ value: String(n), label: qsTr("%1 px").arg(n) }))
+                                value: String(shelfControls.controls.edgeThickness)
+                                onPicked: (thickness) => shelfControls.setOption("edgeThickness", Number(thickness))
+                            }
+                        }
+                        ListRow {
+                            width: parent.width
+                            title: qsTr("Edge indicator")
+                            Segmented {
+                                options: [
+                                    { value: "off", label: qsTr("Off") },
+                                    { value: "neutral", label: qsTr("Neutral") },
+                                    { value: "accent", label: qsTr("Accent") }
+                                ]
+                                value: shelfControls.controls.edgeIndicator || "off"
+                                onPicked: (indicator) => shelfControls.setOption("edgeIndicator", indicator)
+                            }
+                        }
+                    }
+                }
+
                 // One footer with both, like every other section (#1182).
                 RelatedLink {
                     text: qsTr("Clipboard history is in")

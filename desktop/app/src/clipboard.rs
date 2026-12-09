@@ -210,11 +210,17 @@ fn make_thumbs(node: Node, ids: Vec<String>) {
     }
 }
 
-pub fn copy_history_item(id: &str) {
-    let Some(node) = core_host::node() else { return };
+pub fn copy_history_item(id: &str) -> bool {
+    let Some(node) = core_host::node() else { return false };
     match node.copy_clipboard_history(id) {
-        Ok(()) => show_message(tr!("Clipboard", "Copied to clipboard")),
-        Err(e) => show_message(describe(&e)),
+        Ok(()) => {
+            show_message(tr!("Clipboard", "Copied to clipboard"));
+            true
+        }
+        Err(e) => {
+            show_message(describe(&e));
+            false
+        }
     }
 }
 

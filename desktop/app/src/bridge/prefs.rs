@@ -235,6 +235,8 @@ pub mod qobject {
         #[qproperty(QString, command_palette_hotkey)]
         /// Global hotkey for the Shelf panel (e.g. `"Ctrl+Alt+S"`).
         #[qproperty(QString, shelf_hotkey)]
+        #[qproperty(QString, shelf_controls)]
+        #[qproperty(QString, shelf_geometry)]
         /// The global hotkey that types the newest one-time code is on (Windows).
         #[qproperty(bool, type_otp_hotkey_on, cxx_name = "typeOtpHotkeyOn")]
         /// Its keys (e.g. `"Ctrl+Alt+O"`).
@@ -403,6 +405,10 @@ pub mod qobject {
             height: i32,
             maximized: bool,
         );
+        #[qinvokable]
+        fn save_shelf_controls(self: Pin<&mut Preferences>, controls: &QString);
+        #[qinvokable]
+        fn save_shelf_geometry(self: Pin<&mut Preferences>, x: i32, y: i32, width: i32, height: i32);
         /// How many chat notes keeping them `days` days would delete now, to
         /// ask first (`-1` when that can't be read).
         #[qinvokable]
@@ -795,6 +801,8 @@ pub struct PreferencesRust {
     continuity_scan_hotkey: QString,
     command_palette_hotkey: QString,
     shelf_hotkey: QString,
+    shelf_controls: QString,
+    shelf_geometry: QString,
     type_otp_hotkey_on: bool,
     type_otp_hotkey: QString,
     agent_access_enabled: bool,
@@ -1011,6 +1019,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_continuity_scan_hotkey(QString::from(&settings.continuity_scan_hotkey));
         self.as_mut().set_command_palette_hotkey(QString::from(&settings.command_palette_hotkey));
         self.as_mut().set_shelf_hotkey(QString::from(&settings.shelf_hotkey));
+        self.as_mut().set_shelf_controls(QString::from(
+            &serde_json::to_string(&settings.shelf_controls).unwrap_or_default(),
+        ));
+        self.as_mut().set_shelf_geometry(QString::from(
+            &serde_json::to_string(&settings.shelf_geometry).unwrap_or_default(),
+        ));
         self.as_mut().set_type_otp_hotkey_on(settings.type_otp_hotkey_on);
         self.as_mut().set_type_otp_hotkey(QString::from(&settings.type_otp_hotkey));
         crate::otp::set_type_shortcut(settings.type_otp_hotkey_on, &settings.type_otp_hotkey);
@@ -1927,6 +1941,26 @@ impl qobject::Preferences {
         let _ = settings.save(&core_host::host().data_dir);
     }
 
+    pub fn save_shelf_controls(mut self: Pin<&mut Self>, controls: &QString) {
+        let Ok(mut controls) =
+            serde_json::from_str::<crate::settings::ShelfControls>(&String::from(controls))
+        else {
+            return;
+        };
+        controls.normalize();
+        self.as_mut()
+            .set_shelf_controls(QString::from(&serde_json::to_string(&controls).unwrap_or_default()));
+        self.save();
+    }
+
+    pub fn save_shelf_geometry(mut self: Pin<&mut Self>, x: i32, y: i32, width: i32, height: i32) {
+        let geometry = QString::from(&serde_json::to_string(&[x, y, width, height]).unwrap_or_default());
+        if *self.shelf_geometry() != geometry {
+            self.as_mut().set_shelf_geometry(geometry);
+            self.save();
+        }
+    }
+
     pub fn chat_notes_older_than(&self, days: i32) -> i32 {
         let Some(node) = core_host::node() else { return -1 };
         match node.chat_notes_older_than(days.max(0) as u32) {
@@ -2622,6 +2656,8 @@ impl qobject::Preferences {
             home_layouts: crate::settings::home_layouts_all(),
             rail_devices: crate::settings::rail_devices(),
             shelf_device: crate::settings::shelf_device(),
+            shelf_controls: serde_json::from_str(&String::from(&p.shelf_controls)).unwrap_or_default(),
+            shelf_geometry: serde_json::from_str(&String::from(&p.shelf_geometry)).unwrap_or_default(),
             start_with_windows: p.start_choice,
             recordings_folder: p.custom_recordings_folder.clone(),
             recordings_format: RecordingFormat::from_str_lossy(&String::from(&p.recordings_format)),

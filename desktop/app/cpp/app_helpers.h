@@ -28,6 +28,8 @@ void apply_app_icon();
 
 // Keeps the app running with no windows open (it lives in the tray).
 void keep_running_without_windows();
+rust::Vec<int32_t> shelf_work_area(int32_t x, int32_t y, int32_t width, int32_t height);
+rust::Vec<int32_t> shelf_edge_sample();
 
 // Whether LayerShellQt is compiled in, Qt is on Wayland, and its shell
 // integration plugin is available to load (Linux).

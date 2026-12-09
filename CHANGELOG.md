@@ -8,6 +8,11 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Move and resize the Shelf.** It remembers its placement and size. Settings ? Clipboard can
+  close an unpinned Shelf after copying a clip and, on Windows, open it on hover at a configurable
+  screen edge. The hover trigger pauses for fullscreen apps
+  ([#1239](https://github.com/thtbee/nectarlink/issues/1239)).
+
 - **Clipboard history controls on desktop.** The Shelf's incognito toggle pauses recording. Set
   how many clips to keep and for how long in Settings ? Clipboard. The Shelf can clear a time
   range while preserving pinned clips, or ask before clearing everything

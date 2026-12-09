@@ -78,6 +78,9 @@ Item {
         function init() {
             AppController.shelfCalls = []
             AppController.applyClipboardHistoryPolicy(false, 50, 604800)
+            AppController.shelfCopySucceeds = true
+            Preferences.shelfControls = "{}"
+            Preferences.shelfGeometry = "null"
             AppController.shelfItems = root.shelfJson("d1")
             AppController.clipboardHistory = JSON.stringify([
                 root.clip("p1", "first pin", { pinned: true }),
@@ -214,6 +217,38 @@ Item {
             verify(JSON.parse(AppController.clipboardHistoryPolicy).incognito)
             button.clicked()
             verify(!notice.visible)
+        }
+
+        function test_geometry_is_clamped_to_current_work_area() {
+            compare(shelf.clampGeometry([9000, -9000, 1000, 120], [100, 50, 700, 550]),
+                    [100, 50, 700, 420])
+            if (shelf.compositorPlacesWindow)
+                return
+            Preferences.shelfGeometry = "[200,100,540,700]"
+            shelf.restoreGeometry()
+            compare([shelf.x, shelf.y, shelf.width, shelf.height], [200, 100, 540, 700])
+        }
+
+        function test_close_after_copy_requires_success_and_unpinned_shelf() {
+            Preferences.shelfControls = '{"closeOnCopy":true}'
+            shelf.copyHistoryClip("r1")
+            compare(root.calls("closeShelf").length, 0)
+
+            shelf.keepOpen = false
+            AppController.shelfCopySucceeds = false
+            shelf.copyHistoryClip("r1")
+            compare(root.calls("closeShelf").length, 0)
+
+            AppController.shelfCopySucceeds = true
+            shelf.copyHistoryClip("r1")
+            compare(root.calls("closeShelf").length, 1)
+        }
+
+        function test_edge_opened_shelf_respects_pin() {
+            shelf.edgeZone = Qt.rect(1916, 380, 4, 200)
+            verify(!shelf.edgeCanDismiss)
+            shelf.keepOpen = false
+            verify(shelf.edgeCanDismiss)
         }
 
         function test_click_outside_closes_unless_pinned_open() {

@@ -445,6 +445,12 @@ QtObject {
     function setNickname(deviceId, nickname) {}
     property bool sharePcStorage: false
     property string shelfHotkey: ""
+    property string shelfControls: "{}"
+    property string shelfGeometry: "null"
+    function saveShelfControls(controls) { shelfControls = controls }
+    function saveShelfGeometry(x, y, width, height) {
+        shelfGeometry = JSON.stringify([x, y, width, height])
+    }
     property bool startWithWindows: false
     function stopRingSoundPreview() {}
     property bool suggestClipboardActions: false

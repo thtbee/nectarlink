@@ -1463,6 +1463,43 @@ pub fn set_window_geometry(
     );
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct ShelfControls {
+    pub close_on_copy: bool,
+    pub edge_enabled: bool,
+    pub edge_left: bool,
+    pub edge_offset: u8,
+    pub edge_height: u8,
+    pub edge_thickness: u8,
+    pub edge_indicator: String,
+}
+
+impl Default for ShelfControls {
+    fn default() -> Self {
+        Self {
+            close_on_copy: false,
+            edge_enabled: false,
+            edge_left: false,
+            edge_offset: 50,
+            edge_height: 25,
+            edge_thickness: 4,
+            edge_indicator: "off".into(),
+        }
+    }
+}
+
+impl ShelfControls {
+    pub fn normalize(&mut self) {
+        self.edge_offset = self.edge_offset.min(100);
+        self.edge_height = self.edge_height.clamp(10, 75);
+        self.edge_thickness = self.edge_thickness.clamp(2, 12);
+        if !matches!(self.edge_indicator.as_str(), "accent" | "neutral") {
+            self.edge_indicator = "off".into();
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
@@ -1762,6 +1799,10 @@ pub struct Settings {
     /// the window shows.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub shelf_device: Option<String>,
+    pub shelf_controls: ShelfControls,
+    /// Last Shelf rectangle in Qt logical screen coordinates: x, y, width, height.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shelf_geometry: Option<[i32; 4]>,
     /// Start when the user signs in. Unset until the user chooses: then an
     /// installed copy starts with Windows and a build run from its folder
     /// doesn't.
@@ -2169,6 +2210,8 @@ impl Default for Settings {
             home_layouts: crate::home_layout::HomeLayouts::default(),
             rail_devices: Vec::new(),
             shelf_device: None,
+            shelf_controls: ShelfControls::default(),
+            shelf_geometry: None,
             start_with_windows: None,
             recordings_folder: None,
             recordings_format: RecordingFormat::default(),
@@ -2319,6 +2362,7 @@ impl Settings {
         self.walkthrough_step = self.walkthrough_step.min(6);
         self.rail_devices = normalize_rail_devices(std::mem::take(&mut self.rail_devices));
         self.shelf_device = normalize_shelf_device(self.shelf_device.take());
+        self.shelf_controls.normalize();
         self.window_screen = self.window_screen.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
         self.window_width = self.window_width.clamp(MIN_WINDOW_WIDTH, MAX_WINDOW_WIDTH);
         self.window_height = self.window_height.clamp(MIN_WINDOW_HEIGHT, MAX_WINDOW_HEIGHT);
@@ -2813,6 +2857,8 @@ mod tests {
             },
             rail_devices: vec!["def".to_owned(), "abc".to_owned()],
             shelf_device: Some("ybndrfg8".to_owned()),
+            shelf_controls: ShelfControls { close_on_copy: true, ..ShelfControls::default() },
+            shelf_geometry: Some([20, 100, 440, 600]),
             start_with_windows: Some(true),
             recordings_folder: Some(PathBuf::from(r"C:\Recordings")),
             recordings_format: RecordingFormat::Flac,
