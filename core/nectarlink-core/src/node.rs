@@ -1524,17 +1524,13 @@ impl Shared {
                 lock(&self.usb_inbound).remove(&peer);
                 lock(&self.usb_manual_pair).remove(&peer);
                 let mut serials = lock(&self.usb_serials);
-                if serials.get(&peer).is_some_and(|(_, _, port)| *port == bridge_port)
-                    && let Some((removed_serial, _, _)) = serials.remove(&peer)
-                {
-                    // The cable is out: a helper started over it has stopped with it.
-                    let mut helpers = lock(&self.usb_helpers);
-                    if helpers.get(&peer).is_some_and(|(s, _)| *s == removed_serial)
-                        && let Some((_, helper)) = helpers.remove(&peer)
-                    {
-                        helper.abort();
-                    }
+                if serials.get(&peer).is_some_and(|(_, _, port)| *port == bridge_port) {
+                    serials.remove(&peer);
                 }
+                // An Elevated helper started over this phone's adb keeps running: the
+                // tunnel also ends while the cable stays in (Wi-Fi came or went, a stalled
+                // tunnel was recycled), and ending the helper then moved the phone off the
+                // cable (#1272). It stops when adb loses the phone (`usb::reconcile_adb_devices`).
                 true
             } else {
                 false

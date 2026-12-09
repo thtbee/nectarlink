@@ -42,6 +42,8 @@ const QML: &[&str] = &[
     "qml/components/CaptionButtons.qml",
     "qml/components/Card.qml",
     "qml/components/Chip.qml",
+    "qml/components/ClipboardExcludedAppsRow.qml",
+    "qml/components/ClipboardExcludedAppsSheet.qml",
     "qml/components/ContextMenu.qml",
     "qml/components/CodeDigits.qml",
     "qml/components/CommandPalette.qml",

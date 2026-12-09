@@ -296,6 +296,7 @@ object NectarIcons {
         NectarIconSpec(Back, "ic_back", "arrow_back", opsz = 24, autoMirrored = true),
         NectarIconSpec(QrScanner, "ic_qr", "qr_code_scanner", opsz = 24),
         NectarIconSpec(Refresh, "ic_refresh", "refresh", opsz = 24),
+        // The app's own rounder megaphone, as on the PC, not Material's campaign (#1273).
         NectarIconSpec(WhatsNew, "ic_whats_new", "campaign", opsz = 24, autoMirrored = true),
         NectarIconSpec(Gamepad, "ic_gamepad", "sports_esports", opsz = 24),
         NectarIconSpec(MoreVertical, "ic_more_vertical", "more_vert", opsz = 24, weight = 300),

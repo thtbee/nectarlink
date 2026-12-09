@@ -47,6 +47,8 @@ pub enum Clip {
     #[allow(dead_code)]
     Image(Image),
     Private,
+    #[allow(dead_code)]
+    Excluded,
     Empty,
 }
 

@@ -32,6 +32,30 @@ use crate::{
 pub const TOAST_GROUP: &str = "clipboard";
 pub const ACTION_CLIP_SUGGESTION: &str = "clip_action";
 
+/// An app entry shown in Settings' clipboard exclusion editor (#1279).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExcludedAppEntry {
+    /// Executable file name (e.g. `"KeePassXC.exe"`), used for matching and storage.
+    pub exe: String,
+    /// Display name shown in the UI (e.g. `"KeePassXC"` or `"Google Chrome"`).
+    pub name: String,
+    /// `data:image/png;base64,...` icon if cheaply available, or empty.
+    pub icon: String,
+}
+
+/// Fallback display name when no executable metadata is available: strips a
+/// trailing `.exe` (case-insensitive) from `exe`.
+pub fn display_name_from_exe(exe: &str) -> String {
+    let trimmed = exe.trim();
+    let bytes = trimmed.as_bytes();
+    if bytes.len() > 4 && bytes[bytes.len() - 4..].eq_ignore_ascii_case(b".exe") {
+        trimmed[..bytes.len() - 4].to_owned()
+    } else {
+        trimmed.to_owned()
+    }
+}
+
 /// The "Send what you copy to your phone" preference.
 static AUTO_SEND: AtomicBool = AtomicBool::new(true);
 
@@ -312,6 +336,9 @@ fn on_copy(clip: Clip) {
     if devices.is_empty() {
         return;
     }
+    if matches!(clip, Clip::Excluded) {
+        return;
+    }
     if matches!(clip, Clip::Private) {
         let Some(text) = crate::settings::sync_passwords().then(clipboard::read_private_text).flatten()
         else {
@@ -357,7 +384,7 @@ impl Content {
                 }
                 Err(_) => None,
             },
-            Clip::Private | Clip::Empty => None,
+            Clip::Private | Clip::Excluded | Clip::Empty => None,
         }
     }
 
@@ -393,6 +420,12 @@ pub fn send_now(device: DeviceId) {
     let clip = clipboard::read();
     let image = matches!(clip, Clip::Image(_));
     match clip {
+        Clip::Excluded => {
+            return show_message(tr!(
+                "Clipboard",
+                "What you copied came from an excluded app, so it wasn't sent."
+            ));
+        }
         Clip::Private => {
             let Some(text) = crate::settings::sync_passwords().then(clipboard::read_private_text).flatten()
             else {
@@ -603,5 +636,14 @@ mod tests {
     #[test]
     fn history_is_an_empty_list_without_a_node() {
         assert_eq!(history_json(), "[]");
+    }
+
+    #[test]
+    fn display_name_strips_exe_and_handles_unicode() {
+        assert_eq!(display_name_from_exe("KeePassXC.exe"), "KeePassXC");
+        assert_eq!(display_name_from_exe("NOTEPAD.EXE"), "NOTEPAD");
+        assert_eq!(display_name_from_exe(".exe"), ".exe");
+        assert_eq!(display_name_from_exe("アプリ.exe"), "アプリ");
+        assert_eq!(display_name_from_exe("アプリa"), "アプリa");
     }
 }

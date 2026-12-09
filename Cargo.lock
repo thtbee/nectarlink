@@ -2684,6 +2684,7 @@ dependencies = [
  "dirs",
  "rmcp",
  "serde_json",
+ "tempfile",
  "tokio",
 ]
 
@@ -2728,6 +2729,7 @@ name = "nectarlink-vcam"
 version = "0.1.6"
 dependencies = [
  "ab_glyph",
+ "cc",
  "embed-resource",
  "libc",
  "sha2",

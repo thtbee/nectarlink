@@ -76,6 +76,11 @@ change things that need a step from you, and its notes say so.
   [@jed84](https://github.com/jed84) for asking
   ([#1235](https://github.com/thtbee/nectarlink/pull/1235),
   [#1195](https://github.com/thtbee/nectarlink/issues/1195)).
+- **Keep chosen apps out of clipboard history on Windows.** **Settings › Clipboard › Apps kept
+  out of clipboard history** takes any app you pick from the ones running, or its `.exe`. What you
+  copy in those apps isn't saved to clipboard history or sent to your other devices. Password
+  managers work as before. Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#1279](https://github.com/thtbee/nectarlink/issues/1279)).
 - **Drop things onto the phone app to send them, and Send to PC from selected text.** In split
   screen or a floating window, drag text, a link, a picture or files from another app onto
   NectarLink's Home or a device's chat, and they go the way a share does: files start right away
@@ -255,6 +260,12 @@ change things that need a step from you, and its notes say so.
   originals and then send them to the phone's trash (Android 11 or later, with All files
   access). Right-click a photo, or press `Shift+F10`, for the same actions. Thanks to
   [@w-rakeeb](https://github.com/w-rakeeb) ([#860](https://github.com/thtbee/nectarlink/pull/860)).
+- **Phone as webcam on Windows 10.** Windows 10 has no virtual cameras, so the add-on now sets
+  up **NectarLink Webcam** as a DirectShow camera there, with the same **Set up** and **Remove**
+  in **Settings › Camera**. It offers 720p or 1080p and shows in 64-bit apps that find cameras
+  through DirectShow; Windows 11 keeps the Media Foundation camera. Thanks to
+  [@coolmorimer](https://github.com/coolmorimer)
+  ([#816](https://github.com/thtbee/nectarlink/pull/816)).
 - **Set the PC's volume from the phone's sound banner.** While the phone's sound plays on the PC,
   the banner on Home has a **Volume** slider next to **Stop**, so an app that takes the volume
   buttons no longer leaves you without a control. It sets the same level as the PC's **Phone
@@ -769,6 +780,33 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Elevated stays on the USB cable when Wi-Fi comes on.** With the phone plugged into the PC and
+  Elevated started over USB, turning Wi-Fi on (on the phone or the PC) could end the helper the PC
+  had started, and a phone also set up for Wireless debugging then moved there and kept starting
+  over. The PC now keeps the helper running for as long as the phone is plugged in, the phone asks
+  the PC before Wireless debugging whenever a cable is in, and a helper that keeps ending is
+  started again less and less often instead of every two seconds. Thanks to
+  [@stottelisha](https://github.com/stottelisha)
+  ([#1272](https://github.com/thtbee/nectarlink/issues/1272)).
+- **AI agents reach NectarLink when its usual port is taken.** Agent access only ever tried
+  port 53321, which another app can hold and which Hyper-V, WSL or Docker can reserve on Windows.
+  When it couldn't have it, agent access stayed off without a word, and `nectarlink-agent` said
+  NectarLink wasn't running. It now takes another free port when 53321 is taken, and agents find
+  it by themselves. When something does go wrong, `nectarlink-agent` says which it is:
+  NectarLink isn't running, agent access is off, or agent access couldn't start, with the reason.
+  Thanks to [@bhabani-rath](https://github.com/bhabani-rath)
+  ([#1277](https://github.com/thtbee/nectarlink/issues/1277)).
+- **The phone picture on Home lines its status icons up with the camera.** The signal and Wi-Fi
+  icons followed the box Android reports around the camera rather than the camera drawn from its
+  real shape, and never went above a fixed line, so with a camera close to the top of the screen
+  they sat below it. They now sit on the camera's centre line, a little smaller when the camera is
+  very close to the top. Thanks to whoever sent the report
+  ([#1273](https://github.com/thtbee/nectarlink/issues/1273)).
+- **What's new on the phone's Home has its round megaphone back.** The new icon set in the 0.1.7
+  nightlies gave it Material's megaphone, with sound lines that didn't match the icons beside it.
+  It's the app's own rounder megaphone again, the one the PC shows, at the same weight as its
+  neighbours. Thanks to whoever sent the report
+  ([#1273](https://github.com/thtbee/nectarlink/issues/1273)).
 - **Choices in Settings sit side by side again.** In Nightly 5, choices like Theme, App size,
   Language and each app's notifications could open as a tall list, one option under another, and
   in Notifications they ran over the apps below. Settings now builds its sections in the

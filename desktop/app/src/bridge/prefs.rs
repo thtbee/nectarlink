@@ -263,6 +263,10 @@ pub mod qobject {
         #[qproperty(QString, screen_edge_drop_side)]
         #[qproperty(bool, sync_wifi_only)]
         #[qproperty(bool, sync_passwords)]
+        /// Whether this OS reports which app copied to the clipboard (#1279).
+        #[qproperty(bool, clipboard_excluded_apps_supported, cxx_name = "clipboardExcludedAppsSupported")]
+        /// Apps kept out of clipboard history and sync (#1279), as JSON `[{ exe, name, icon }]`.
+        #[qproperty(QString, clipboard_excluded_apps, cxx_name = "clipboardExcludedApps")]
         #[qproperty(bool, keep_popups_paused, cxx_name = "keepPopupsPaused")]
         /// Use phones' USB debugging for USB features (#439); applies on restart.
         #[qproperty(bool, usb_debugging)]
@@ -525,6 +529,20 @@ pub mod qobject {
         /// Removes an automation rule by ID.
         #[qinvokable]
         fn remove_automation_rule(self: Pin<&mut Preferences>, rule_id: &QString);
+        /// Apps currently running with visible windows on this PC, as JSON
+        /// `[{ exe, name, icon }]` (#1279); empty on OSes without owner info.
+        #[qinvokable]
+        #[cxx_name = "runningClipboardApps"]
+        fn running_clipboard_apps(self: Pin<&mut Preferences>) -> QString;
+        /// Adds an app (executable name, path, or `file:` URL) to the
+        /// clipboard exclusion list (#1279).
+        #[qinvokable]
+        #[cxx_name = "addClipboardExcludedApp"]
+        fn add_clipboard_excluded_app(self: Pin<&mut Preferences>, app: &QString);
+        /// Removes an app from the clipboard exclusion list by executable name.
+        #[qinvokable]
+        #[cxx_name = "removeClipboardExcludedApp"]
+        fn remove_clipboard_excluded_app(self: Pin<&mut Preferences>, exe: &QString);
         /// Enables or disables an automation rule by ID.
         #[qinvokable]
         fn set_automation_rule_enabled(self: Pin<&mut Preferences>, rule_id: &QString, enabled: bool);
@@ -817,6 +835,8 @@ pub struct PreferencesRust {
     screen_edge_drop_side: QString,
     sync_wifi_only: bool,
     sync_passwords: bool,
+    clipboard_excluded_apps_supported: bool,
+    clipboard_excluded_apps: QString,
     keep_popups_paused: bool,
     usb_debugging: bool,
     bluetooth_link: bool,
@@ -1041,6 +1061,11 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_screen_edge_drop_side(QString::from(&settings.screen_edge_drop_side));
         self.as_mut().set_sync_wifi_only(settings.sync_wifi_only);
         self.as_mut().set_sync_passwords(settings.sync_passwords);
+        self.as_mut().set_clipboard_excluded_apps_supported(cfg!(windows));
+        self.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(
+            &settings.clipboard_excluded_apps,
+            false,
+        ));
         self.as_mut().set_keep_popups_paused(settings.keep_popups_paused);
         self.as_mut().set_usb_debugging(settings.usb_debugging);
         self.as_mut().set_bluetooth_link(settings.bluetooth_link);
@@ -2531,6 +2556,51 @@ impl qobject::Preferences {
         self.save();
     }
 
+    pub fn running_clipboard_apps(self: Pin<&mut Self>) -> QString {
+        #[cfg(windows)]
+        {
+            let mut this = self;
+            let running = crate::platform::clipboard::running_windowed_apps();
+            let excluded = crate::settings::clipboard_excluded_apps();
+            this.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(&excluded, true));
+            QString::from(&serde_json::to_string(&running).unwrap_or_else(|_| "[]".into()))
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = self;
+            QString::from("[]")
+        }
+    }
+
+    pub fn add_clipboard_excluded_app(mut self: Pin<&mut Self>, app: &QString) {
+        let candidate = if let Some(path) = folder_from_url(app) {
+            #[cfg(windows)]
+            crate::platform::clipboard::remember_app_path(&path);
+            path.to_string_lossy().into_owned()
+        } else {
+            String::from(app)
+        };
+        let current = crate::settings::clipboard_excluded_apps();
+        let next = crate::settings::with_clipboard_excluded_app(current.clone(), &candidate);
+        if next == current {
+            return;
+        }
+        crate::settings::set_clipboard_excluded_apps(next.clone());
+        self.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(&next, true));
+        self.save();
+    }
+
+    pub fn remove_clipboard_excluded_app(mut self: Pin<&mut Self>, exe: &QString) {
+        let current = crate::settings::clipboard_excluded_apps();
+        let next = crate::settings::without_clipboard_excluded_app(current.clone(), &String::from(exe));
+        if next == current {
+            return;
+        }
+        crate::settings::set_clipboard_excluded_apps(next.clone());
+        self.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(&next, true));
+        self.save();
+    }
+
     fn current_settings(&self) -> Settings {
         let p = self.rust();
         let (win_screen, win_x, win_y, win_w, win_h, win_max) = crate::settings::window_geometry();
@@ -2695,6 +2765,7 @@ impl qobject::Preferences {
             },
             sync_wifi_only: p.sync_wifi_only,
             sync_passwords: p.sync_passwords,
+            clipboard_excluded_apps: crate::settings::clipboard_excluded_apps(),
             keep_popups_paused: p.keep_popups_paused,
             popups_paused: p.keep_popups_paused && crate::notifications::paused(),
             usb_debugging: p.usb_debugging,
@@ -2764,6 +2835,24 @@ impl qobject::Preferences {
 /// The pinned sidebar devices as QML reads them: a JSON list of IDs.
 fn rail_devices_json(devices: &[String]) -> QString {
     QString::from(&serde_json::to_string(devices).unwrap_or_else(|_| "[]".into()))
+}
+
+/// The excluded clipboard apps as QML reads them: `[{ exe, name, icon }]`.
+fn clipboard_excluded_apps_json(apps: &[String], lookup_icons: bool) -> QString {
+    #[cfg(windows)]
+    let entries = crate::platform::clipboard::describe_excluded_apps(apps, lookup_icons);
+    #[cfg(not(windows))]
+    let entries: Vec<crate::clipboard::ExcludedAppEntry> = {
+        let _ = lookup_icons;
+        apps.iter()
+            .map(|exe| crate::clipboard::ExcludedAppEntry {
+                exe: exe.clone(),
+                name: crate::clipboard::display_name_from_exe(exe),
+                icon: String::new(),
+            })
+            .collect()
+    };
+    QString::from(&serde_json::to_string(&entries).unwrap_or_else(|_| "[]".into()))
 }
 
 /// The pinned sidebar devices that are still paired, so a place counted in

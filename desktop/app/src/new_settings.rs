@@ -22,6 +22,8 @@ pub const NEW: &[(&str, &str)] = &[
     ("toolbar-layout", "screen"),
     ("toolbar-beside", "screen"),
     ("mark-read-on-phone", "messages"),
+    #[cfg(windows)]
+    ("clipboard-excluded-apps", "clipboard"),
     ("media-time", "sound"),
     ("tray-media", "general"),
     ("media-tray", "general"),

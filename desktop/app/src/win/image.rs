@@ -13,7 +13,7 @@ use windows::{
             WICDecodeMetadataCacheOnDemand,
         },
         System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, STATFLAG_NONAME, STREAM_SEEK_SET},
-        UI::Shell::SHCreateMemStream,
+        UI::{Shell::SHCreateMemStream, WindowsAndMessaging::HICON},
     },
     core::{Error, HRESULT, Result},
 };
@@ -100,6 +100,48 @@ pub fn encode_png(bitmap: &Bitmap) -> Result<Vec<u8>> {
             let frame = frame.ok_or_else(|| invalid("no frame"))?;
             frame.Initialize(None)?;
             frame.WriteSource(&source, std::ptr::null())?;
+            frame.Commit()?;
+            encoder.Commit()?;
+
+            let mut stat = Default::default();
+            stream.Stat(&mut stat, STATFLAG_NONAME)?;
+            let mut png = vec![0u8; usize::try_from(stat.cbSize).map_err(|_| invalid("too large"))?];
+            stream.Seek(0, STREAM_SEEK_SET, None)?;
+            let mut read = 0;
+            stream
+                .Read(png.as_mut_ptr().cast(), u32::try_from(png.len()).unwrap_or(u32::MAX), Some(&mut read))
+                .ok()?;
+            png.truncate(read as usize);
+            Ok(png)
+        }
+    })
+}
+
+/// Encodes a Windows `HICON` as a PNG file with alpha preserved.
+pub fn encode_hicon_png(hicon: HICON) -> Result<Vec<u8>> {
+    with_com(|| {
+        // SAFETY: WIC calls on a live HICON and COM interfaces; the memory
+        // stream is read back within its reported byte size.
+        unsafe {
+            let factory = factory()?;
+            let source = factory.CreateBitmapFromHICON(hicon)?;
+            let converter = factory.CreateFormatConverter()?;
+            converter.Initialize(
+                &source,
+                &GUID_WICPixelFormat32bppBGRA,
+                WICBitmapDitherTypeNone,
+                None,
+                0.0,
+                WICBitmapPaletteTypeCustom,
+            )?;
+            let stream = SHCreateMemStream(None).ok_or_else(|| invalid("no memory stream"))?;
+            let encoder = factory.CreateEncoder(&GUID_ContainerFormatPng, std::ptr::null())?;
+            encoder.Initialize(&stream, WICBitmapEncoderNoCache)?;
+            let mut frame = None;
+            encoder.CreateNewFrame(&mut frame, std::ptr::null_mut())?;
+            let frame = frame.ok_or_else(|| invalid("no frame"))?;
+            frame.Initialize(None)?;
+            frame.WriteSource(&converter, std::ptr::null())?;
             frame.Commit()?;
             encoder.Commit()?;
 

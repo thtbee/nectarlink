@@ -189,6 +189,11 @@ pub fn run(args: &[&str]) -> Result<()> {
     }
     write_fonts(&mut text, &root)?;
     write_icons(&mut text, &root)?;
+    if os == Os::Windows {
+        // The virtual camera DLL's Windows 10 filter is built on these (#816).
+        let directshow = include_str!("../../../third_party/directshow-baseclasses/LICENSE");
+        writeln!(text, "\nMicrosoft DirectShow Base Classes\n\n{}", directshow.trim_end())?;
+    }
     write_crates(&mut text, &crates)?;
     let out = PathBuf::from(out);
     if let Some(dir) = out.parent() {

@@ -2369,6 +2369,10 @@ Item {
                                 onToggled: (on) => Preferences.syncPasswords = on
                             }
                         }
+                        ClipboardExcludedAppsRow {
+                            width: parent.width
+                            onOpenEditor: clipboardExcludedAppsSheet.load().show()
+                        }
                     }
                 }
 
@@ -6492,6 +6496,11 @@ Item {
     }
 
     TrayActionSheet { id: trayActionSheet }
+
+    OnDemand {
+        id: clipboardExcludedAppsSheet
+        ClipboardExcludedAppsSheet {}
+    }
 
     OnDemand {
         id: hotspotSheet

@@ -8,7 +8,6 @@
 //! agent access on in Settings.
 
 use std::{
-    net::SocketAddr,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, OnceLock},
     time::Duration,
@@ -137,11 +136,16 @@ pub fn set_switches_now(settings: &Settings) {
 }
 
 pub fn stop() {
-    if let Some(a) = agents() {
-        *lock(&a.server) = None;
-        close_all(a);
-    }
-    let _ = std::fs::remove_file(agents_dir(&core_host::host().data_dir).join("server.json"));
+    let file = agents_dir(&core_host::host().data_dir).join("server.json");
+    let Some(a) = agents() else {
+        let _ = std::fs::remove_file(&file);
+        return;
+    };
+    let mut server = lock(&a.server);
+    *server = None;
+    let _ = std::fs::remove_file(&file);
+    drop(server);
+    close_all(a);
 }
 
 fn apply(settings: &Settings) {
@@ -150,51 +154,93 @@ fn apply(settings: &Settings) {
         enabled: settings.agent_access_enabled,
         read_only: settings.agent_read_only,
     });
-    if !settings.agent_access_enabled {
-        stop();
-        return;
-    }
-    if lock(&a.server).is_some() {
-        return;
-    }
-    let gateway = a.gateway.clone();
     let dir = agents_dir(&core_host::host().data_dir);
-    core_host::spawn(async move {
-        match serve(DEFAULT_PORT, gateway).await {
-            Ok((addr, server)) => {
-                if let Some(a) = agents() {
-                    *lock(&a.server) = Some(server);
-                }
-                if let Err(e) = write_server_file(&dir, addr.port()) {
-                    tracing::warn!(error = %e, "can't write agents/server.json");
-                }
-                tracing::info!(%addr, "agent access listening");
-            }
-            Err(e) => tracing::warn!(error = %e, "can't start agent access"),
+    // Held while binding and writing `server.json`, so two quick changes
+    // can't start two servers or leave the file saying the wrong one.
+    let mut server = lock(&a.server);
+    if !settings.agent_access_enabled {
+        *server = None;
+        write_server_file(&dir, &Gate::Off);
+        drop(server);
+        close_all(a);
+        return;
+    }
+    if server.is_some() {
+        return;
+    }
+    match bind(DEFAULT_PORT).and_then(|listener| serve(listener, a.gateway.clone())) {
+        Ok(started) => {
+            write_server_file(&dir, &Gate::Listening(started.port));
+            tracing::info!(port = started.port, "agent access listening");
+            *server = Some(started);
         }
-    });
+        Err(e) => {
+            tracing::warn!(error = %e, "can't start agent access");
+            write_server_file(&dir, &Gate::Failed(e.to_string()));
+        }
+    }
 }
 
-fn write_server_file(dir: &Path, port: u16) -> std::io::Result<()> {
+/// What `server.json` tells `nectarlink-agent` while the app runs (it goes
+/// when the app quits), so the agent can say which of "not running", "access
+/// off" and "couldn't start" it is (#1277).
+#[derive(Debug)]
+enum Gate {
+    Listening(u16),
+    Off,
+    Failed(String),
+}
+
+impl Gate {
+    fn to_json(&self, pid: u32) -> Value {
+        match self {
+            Gate::Listening(port) => json!({ "port": port, "pid": pid }),
+            Gate::Off => json!({ "access": "off", "pid": pid }),
+            Gate::Failed(error) => json!({ "error": error, "pid": pid }),
+        }
+    }
+}
+
+fn write_server_file(dir: &Path, gate: &Gate) {
     use std::io::Write;
-    let mut f = crate::settings::create_private_file(&dir.join("server.json"))?;
-    f.write_all(json!({ "port": port, "pid": std::process::id() }).to_string().as_bytes())
+    let written = crate::settings::create_private_file(&dir.join("server.json"))
+        .and_then(|mut f| f.write_all(gate.to_json(std::process::id()).to_string().as_bytes()));
+    if let Err(e) = written {
+        tracing::warn!(error = %e, "can't write agents/server.json");
+    }
 }
 
 // ---- The loopback server ----
 
-async fn serve(port: u16, gateway: Arc<Gateway>) -> std::io::Result<(SocketAddr, Server)> {
-    let listener = TcpListener::bind(("127.0.0.1", port)).await?;
-    let addr = listener.local_addr()?;
+/// The listener for agents: on `port` when it's free, else on any free port.
+/// Windows can keep blocks of ports for Hyper-V, WSL and Docker (`netsh int
+/// ipv4 show excludedportrange protocol=tcp`), and another app may hold it;
+/// agents read the port from `server.json` either way (#1277).
+fn bind(port: u16) -> std::io::Result<std::net::TcpListener> {
+    std::net::TcpListener::bind(("127.0.0.1", port)).or_else(|e| {
+        tracing::warn!(port, error = %e, "the agent access port is taken; using another");
+        std::net::TcpListener::bind(("127.0.0.1", 0))
+    })
+}
+
+fn serve(listener: std::net::TcpListener, gateway: Arc<Gateway>) -> std::io::Result<Server> {
+    listener.set_nonblocking(true)?;
+    let port = listener.local_addr()?.port();
     let (stop_tx, mut stop_rx) = oneshot::channel::<()>();
-    tokio::spawn(async move {
+    core_host::spawn(async move {
+        let listener = match TcpListener::from_std(listener) {
+            Ok(l) => l,
+            Err(e) => {
+                tracing::warn!(error = %e, "can't start agent access");
+                return;
+            }
+        };
         loop {
             tokio::select! {
                 _ = &mut stop_rx => break,
                 accepted = listener.accept() => {
                     let Ok((mut stream, _)) = accepted else { continue };
                     let gateway = gateway.clone();
-                    let port = addr.port();
                     tokio::spawn(async move {
                         let Ok(Ok(Some(req))) = tokio::time::timeout(READ_TIMEOUT, read_http_request(&mut stream)).await else {
                             return;
@@ -209,7 +255,7 @@ async fn serve(port: u16, gateway: Arc<Gateway>) -> std::io::Result<(SocketAddr,
             }
         }
     });
-    Ok((addr, Server { port: addr.port(), _stop: stop_tx }))
+    Ok(Server { port, _stop: stop_tx })
 }
 
 async fn handle(gateway: &Gateway, port: u16, req: HttpRequest) -> (u16, &'static str, Value) {
@@ -730,7 +776,36 @@ mod tests {
 
     use crate::state::{AppRule, AppState};
 
-    use super::{agent_may_run, tile_details, visible_notifications};
+    use super::{Gate, agent_may_run, bind, tile_details, visible_notifications};
+
+    /// #1277: Windows can hold 53321 for Hyper-V, WSL or Docker, or another
+    /// app can; agent access then takes any free port instead of none.
+    #[test]
+    fn agent_access_takes_another_port_when_its_own_is_taken() {
+        let holder = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let taken = holder.local_addr().unwrap().port();
+        let listener = bind(taken).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        assert_ne!(port, taken);
+        assert!(listener.local_addr().unwrap().ip().is_loopback());
+        assert!(std::net::TcpStream::connect(("127.0.0.1", port)).is_ok());
+        drop(listener);
+        // A free port is used as asked.
+        drop(holder);
+        assert_eq!(bind(taken).unwrap().local_addr().unwrap().port(), taken);
+    }
+
+    /// The shapes `nectarlink-agent` reads (core/nectarlink-mcp/src/client.rs,
+    /// `gateway_port`).
+    #[test]
+    fn server_file_says_which_state_agent_access_is_in() {
+        assert_eq!(Gate::Listening(61873).to_json(7), serde_json::json!({ "port": 61873, "pid": 7 }));
+        assert_eq!(Gate::Off.to_json(7), serde_json::json!({ "access": "off", "pid": 7 }));
+        assert_eq!(
+            Gate::Failed("access denied".into()).to_json(7),
+            serde_json::json!({ "error": "access denied", "pid": 7 })
+        );
+    }
 
     #[test]
     fn agents_cant_restart_the_pc_through_a_deck_tile() {

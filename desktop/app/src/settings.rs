@@ -731,6 +731,10 @@ static MIRROR_QUALITY: std::sync::Mutex<String> = std::sync::Mutex::new(String::
 static MIRROR_FPS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(60);
 static PC_SCREEN_QUALITY: std::sync::Mutex<(i32, i32)> = std::sync::Mutex::new((0, 0));
 static SYNC_PASSWORDS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Most apps kept out of clipboard history (#1279).
+pub const MAX_CLIPBOARD_EXCLUDED_APPS: usize = 64;
+static CLIPBOARD_EXCLUDED_APPS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+static CLIPBOARD_EXCLUDED_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static KEEP_POPUPS_PAUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static NOTIFICATION_BADGE_ALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// Held while settings are written, and while they're read for a change.
@@ -807,6 +811,113 @@ pub fn sync_passwords() -> bool {
 
 pub fn set_sync_passwords(on: bool) {
     SYNC_PASSWORDS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The executable file name from a full path or bare file name, trimmed.
+pub fn executable_name(path_or_name: &str) -> Option<&str> {
+    let trimmed = path_or_name.trim().trim_end_matches(['\\', '/']);
+    if trimmed.is_empty() {
+        return None;
+    }
+    let name = trimmed.rsplit(['\\', '/']).next().unwrap_or(trimmed).trim();
+    if name.is_empty()
+        || name == "."
+        || name == ".."
+        || name.len() > 260
+        || name.chars().any(char::is_control)
+    {
+        return None;
+    }
+    Some(name)
+}
+
+/// Normalizes a single excluded-app entry (path or executable file name) to
+/// its executable file name.
+pub fn normalize_clipboard_excluded_app(raw: &str) -> Option<String> {
+    executable_name(raw).map(str::to_owned)
+}
+
+/// Tidies the user's excluded-app list: file names only, deduplicated
+/// case-insensitively in order, capped at [`MAX_CLIPBOARD_EXCLUDED_APPS`].
+pub fn normalize_clipboard_excluded_apps(apps: Vec<String>) -> Vec<String> {
+    let mut kept: Vec<String> = Vec::with_capacity(apps.len().min(MAX_CLIPBOARD_EXCLUDED_APPS));
+    for app in apps {
+        if kept.len() >= MAX_CLIPBOARD_EXCLUDED_APPS {
+            break;
+        }
+        let Some(name) = normalize_clipboard_excluded_app(&app) else {
+            continue;
+        };
+        if !kept.iter().any(|existing| existing.eq_ignore_ascii_case(&name)) {
+            kept.push(name);
+        }
+    }
+    kept
+}
+
+/// Whether `owner_path` (from `QueryFullProcessImageNameW`, or `None` when
+/// Windows reports no clipboard owner) matches any app in `excluded`, by
+/// executable file name, case-insensitively.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn is_excluded_owner(owner_path: Option<&str>, excluded: &[String]) -> bool {
+    if excluded.is_empty() {
+        return false;
+    }
+    let Some(owner_name) = owner_path.and_then(executable_name) else {
+        return false;
+    };
+    excluded
+        .iter()
+        .filter_map(|entry| executable_name(entry))
+        .any(|entry| entry.eq_ignore_ascii_case(owner_name))
+}
+
+/// Apps kept out of clipboard history and clipboard sync (#1279), by
+/// executable file name.
+pub fn clipboard_excluded_apps() -> Vec<String> {
+    CLIPBOARD_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// Replaces the live excluded-app list and bumps its generation counter when
+/// it changes.
+pub fn set_clipboard_excluded_apps(apps: Vec<String>) {
+    let clean = normalize_clipboard_excluded_apps(apps);
+    let mut guard = CLIPBOARD_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner());
+    if *guard != clean {
+        *guard = clean;
+        CLIPBOARD_EXCLUDED_GEN.fetch_add(1, std::sync::atomic::Ordering::Release);
+    }
+}
+
+/// Increments whenever [`set_clipboard_excluded_apps`] changes the list, so
+/// cached clipboard peeks re-check the owner.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn clipboard_excluded_generation() -> u64 {
+    CLIPBOARD_EXCLUDED_GEN.load(std::sync::atomic::Ordering::Acquire)
+}
+
+/// Cheap check so clipboard reads skip Win32 owner lookups when the list is empty.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn has_clipboard_excluded_apps() -> bool {
+    !CLIPBOARD_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
+}
+
+/// Adds `app` (a file name or full path) to `apps` if valid and not already
+/// present (case-insensitive), keeping the cap.
+pub fn with_clipboard_excluded_app(mut apps: Vec<String>, app: &str) -> Vec<String> {
+    if let Some(name) = normalize_clipboard_excluded_app(app) {
+        apps.push(name);
+    }
+    normalize_clipboard_excluded_apps(apps)
+}
+
+/// Removes `app` from `apps` (case-insensitive match on executable file name).
+pub fn without_clipboard_excluded_app(mut apps: Vec<String>, app: &str) -> Vec<String> {
+    let Some(target) = executable_name(app) else {
+        return apps;
+    };
+    apps.retain(|existing| executable_name(existing).is_none_or(|name| !name.eq_ignore_ascii_case(target)));
+    apps
 }
 
 /// Whether pausing pop-ups lasts until it's resumed, even across restarts (#442).
@@ -1899,6 +2010,10 @@ pub struct Settings {
     /// What password managers mark private also goes to phones.
     #[serde(default, alias = "sync_passwords")]
     pub sync_passwords: bool,
+    /// Apps kept out of clipboard history and clipboard sync (#1279), by
+    /// executable file name (case-insensitive, Windows).
+    #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "clipboard_excluded_apps")]
+    pub clipboard_excluded_apps: Vec<String>,
     /// Pausing pop-ups lasts across restarts until it's resumed (#442).
     #[serde(default, alias = "keep_popups_paused")]
     pub keep_popups_paused: bool,
@@ -2243,6 +2358,7 @@ impl Default for Settings {
             screen_edge_drop_side: default_edge_drop_side(),
             sync_wifi_only: false,
             sync_passwords: false,
+            clipboard_excluded_apps: Vec::new(),
             keep_popups_paused: false,
             popups_paused: false,
             usb_debugging: true,
@@ -2361,6 +2477,8 @@ impl Settings {
         self.screen_edge_drop_side = normalize_edge_drop_side(&self.screen_edge_drop_side);
         self.walkthrough_step = self.walkthrough_step.min(6);
         self.rail_devices = normalize_rail_devices(std::mem::take(&mut self.rail_devices));
+        self.clipboard_excluded_apps =
+            normalize_clipboard_excluded_apps(std::mem::take(&mut self.clipboard_excluded_apps));
         self.shelf_device = normalize_shelf_device(self.shelf_device.take());
         self.shelf_controls.normalize();
         self.window_screen = self.window_screen.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
@@ -2409,6 +2527,7 @@ impl Settings {
         set_screen_edge_drop(self.screen_edge_drop, &self.screen_edge_drop_side);
         set_sync_wifi_only(self.sync_wifi_only);
         set_sync_passwords(self.sync_passwords);
+        set_clipboard_excluded_apps(self.clipboard_excluded_apps.clone());
         set_keep_popups_paused(self.keep_popups_paused);
         set_usb_debugging(self.usb_debugging);
         crate::platform::bluetooth_link::set_enabled(self.bluetooth_link);
@@ -2890,6 +3009,7 @@ mod tests {
             screen_edge_drop_side: "left".into(),
             sync_wifi_only: true,
             sync_passwords: true,
+            clipboard_excluded_apps: vec!["KeePassXC.exe".into(), "Bitwarden.exe".into()],
             keep_popups_paused: true,
             popups_paused: true,
             usb_debugging: false,
@@ -4103,5 +4223,77 @@ mod tests {
         assert_eq!(normalize_island_edge("top"), "top");
         assert_eq!(normalize_island_edge("left"), "top");
         assert_eq!(normalize_island_edge(""), "top");
+    }
+
+    #[test]
+    fn clipboard_excluded_apps_match_case_path_null_and_empty() {
+        let excluded = vec!["KeePassXC.exe".to_owned(), r"C:\Tools\Bitwarden.exe".to_owned()];
+
+        // Empty list never excludes.
+        assert!(!is_excluded_owner(Some(r"C:\Program Files\KeePassXC\KeePassXC.exe"), &[]));
+
+        // Null / empty owner is never excluded.
+        assert!(!is_excluded_owner(None, &excluded));
+        assert!(!is_excluded_owner(Some(""), &excluded));
+        assert!(!is_excluded_owner(Some("   "), &excluded));
+
+        // Case-insensitive match, full path vs bare executable name.
+        assert!(is_excluded_owner(Some(r"C:\Program Files\KeePassXC\keepassxc.exe"), &excluded));
+        assert!(is_excluded_owner(Some("KEEPASSXC.EXE"), &excluded));
+        assert!(is_excluded_owner(Some("C:/Program Files/KeePassXC/KeePassXC.exe"), &excluded));
+
+        // Path in list matched against a different directory with the same exe name.
+        assert!(is_excluded_owner(Some(r"D:\Portable\bitwarden.EXE"), &excluded));
+
+        // Non-matching apps and folder-name traps must not match.
+        assert!(!is_excluded_owner(Some(r"C:\Windows\System32\notepad.exe"), &excluded));
+        assert!(!is_excluded_owner(Some(r"C:\KeePassXC.exe\other.exe"), &excluded));
+        assert!(!is_excluded_owner(Some(r"C:\Tools\my_keepassxc.exe"), &excluded));
+    }
+
+    #[test]
+    fn clipboard_excluded_apps_default_empty_sanitize_and_round_trip() {
+        let dir = tempfile::tempdir().unwrap();
+        let def = Settings::default();
+        assert!(def.clipboard_excluded_apps.is_empty());
+        assert!(
+            !serde_json::to_string(&def).unwrap().contains("clipboardExcludedApps"),
+            "an empty list isn't written"
+        );
+
+        // Older settings file without the field migrates safely to an empty list.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert!(Settings::load(dir.path()).clipboard_excluded_apps.is_empty());
+
+        // Paths, blanks, duplicates (different case) and snake_case alias sanitize cleanly.
+        fs::write(
+            dir.path().join(FILE_NAME),
+            r#"{ "clipboard_excluded_apps": ["C:\\Program Files\\KeePassXC\\KeePassXC.exe", "keepassxc.exe", "", "  ", ".", "..", "notepad.exe"] }"#,
+        )
+        .unwrap();
+        let loaded = Settings::load(dir.path());
+        assert_eq!(loaded.clipboard_excluded_apps, ["KeePassXC.exe", "notepad.exe"]);
+
+        // Cap is respected.
+        let many: Vec<String> =
+            (0..MAX_CLIPBOARD_EXCLUDED_APPS + 10).map(|i| format!("app{i}.exe")).collect();
+        assert_eq!(normalize_clipboard_excluded_apps(many).len(), MAX_CLIPBOARD_EXCLUDED_APPS);
+
+        // Add / remove helpers deduplicate and match case-insensitively.
+        let list = with_clipboard_excluded_app(Vec::new(), r"C:\Apps\Vault.exe");
+        assert_eq!(list, ["Vault.exe"]);
+        let list = with_clipboard_excluded_app(list, "vault.exe");
+        assert_eq!(list, ["Vault.exe"]);
+        let list = without_clipboard_excluded_app(list, "VAULT.EXE");
+        assert!(list.is_empty());
+
+        // Round-trip through save/load.
+        let saved = Settings {
+            clipboard_excluded_apps: vec!["KeePassXC.exe".into(), "1Password.exe".into()],
+            ..Settings::default()
+        };
+        saved.save(dir.path()).unwrap();
+        let reloaded = Settings::load(dir.path());
+        assert_eq!(reloaded.clipboard_excluded_apps, ["KeePassXC.exe", "1Password.exe"]);
     }
 }

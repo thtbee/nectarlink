@@ -23,6 +23,7 @@ import app.nectarlink.android.banking.BankingPause
 import app.nectarlink.android.calls.CallCompanion
 import app.nectarlink.android.core.ReconnectPolicy
 import app.nectarlink.android.notifications.NotificationListener
+import app.nectarlink.android.usb.AdbState
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.TouchPhase
 import app.nectarlink.services.ServiceStatus
@@ -398,7 +399,30 @@ object Elevated {
     // is on Wi-Fi, and starts right away when wireless debugging turns on.
 
     private var retryJob: Job? = null
-    @Volatile private var retryAttempt = 0
+    /** How soon to try again, also after a helper that ended soon after it started (#1272). */
+    private val restarts by lazy { HelperRestarts(RETRY_MS) }
+    /** A start over USB waiting out [HelperRestarts.holdOffLeft], see [startOverUsb]. */
+    private var usbStartJob: Job? = null
+    /** Whether the running helper was started by a PC over USB. */
+    @Volatile private var usbHelper = false
+    /** When a helper a PC started over USB ended with the cable still in ([ElevatedPaths.inUsbGrace]). */
+    @Volatile private var usbEndedAt: Long? = null
+
+    private fun now() = android.os.SystemClock.uptimeMillis()
+
+    /** A cable to a PC with USB debugging on ([AdbState.usbCableToPc]). */
+    private fun usbCable(): Boolean = AdbState.usbCableToPc(context)
+
+    /**
+     * The running helper ended by itself: it counts toward waiting
+     * longer before the next start when it ran only briefly, and one a PC started
+     * over a cable still in holds Wireless debugging back for a while.
+     */
+    private fun helperEnded() {
+        restarts.down(now())
+        if (usbHelper && usbCable()) usbEndedAt = now()
+        usbHelper = false
+    }
 
     /**
      * Stopped on purpose (the connection service was turned off): retries and
@@ -424,12 +448,21 @@ object Elevated {
         )
     }
 
-    /** The network changed: try now, and keep trying from a short delay. */
+    /**
+     * The network changed: try now, and keep trying from a short delay. A helper
+     * that runs keeps running however it was started: Wi-Fi coming or going
+     * while it runs over USB changes nothing (#1272).
+     */
     fun onNetworkChanged() {
         // A network Elevated knows may be tried once more after each join.
         if (::context.isInitialized) wirelessGuard.networkChanged()
-        if (held) return
-        retryAttempt = 0
+        val holdingOff = restarts.holdsOff(now())
+        if (!ElevatedPaths.startsOnNetworkChange(helperRunning, held, holdingOff)) {
+            // A helper that kept ending is waited out: a retry starts it then.
+            if (holdingOff && retryJob == null) scheduleRetry()
+            return
+        }
+        restarts.networkChanged()
         scope.launch { start() }
     }
 
@@ -478,17 +511,20 @@ object Elevated {
         }.onFailure { Log.i(TAG, "can't watch wireless debugging", it) }
     }
 
-    /** Tries again later, while it can still work: set up, not running, on Wi-Fi (or through system service, root or Shizuku). */
+    /**
+     * Tries again later, while it can still work: set up, not running, on Wi-Fi (or through
+     * system service, root, Shizuku, or a cable to a PC). Each try waits longer, and so does
+     * each helper in a row that ended soon after it started ([HelperRestarts]).
+     */
     private fun scheduleRetry() {
         if (held || !consented() || !hasAnyBackendSetUp() || running || (!hasSystemService() && BankingPause.isPaused(context))) return
         val withoutWifi = hasSystemService() || usesRoot() ||
-            (usesShizuku() && (ShizukuElevated.allowed() || keptHelper() != null))
+            (usesShizuku() && (ShizukuElevated.allowed() || keptHelper() != null)) || usbCable()
         if (!withoutWifi && !onWifi()) return
         // Off, and not Elevated's to turn on here: retrying can't work. It starts
         // when the user turns it on, the network changes, or they tap Try again.
         if (!withoutWifi && paired() && !wirelessDebuggingOn() && !mayTurnOnWirelessDebugging()) return
-        val wait = RETRY_MS[retryAttempt.coerceAtMost(RETRY_MS.lastIndex)]
-        retryAttempt++
+        val wait = restarts.nextWait()
         retryJob?.cancel()
         retryJob = scope.launch {
             delay(wait)
@@ -498,10 +534,11 @@ object Elevated {
         }
     }
 
+    /** No retry waiting. A helper that ended early is still waited out next time ([HelperRestarts]). */
     private fun cancelRetry() {
         retryJob?.cancel()
         retryJob = null
-        retryAttempt = 0
+        restarts.retriesDone()
     }
 
     /** Whether a global setting is 1; false when it can't be read. */
@@ -739,56 +776,75 @@ object Elevated {
             // Started another way now: a helper Shizuku kept from before goes.
             if (!usesShizuku()) dropKeptHelperLocked()
             _state.value = State.Starting
-            if (usesRoot() && tryStartWithRootLocked()) {
-                return@withLock true
-            }
-            if (usesShizuku() && tryStartWithShizukuLocked()) {
-                return@withLock true
+            // A cable to a PC comes before Wireless debugging, and for a while after a
+            // helper the PC started ended, Wireless debugging isn't tried at all (#1272).
+            val paths = ElevatedPaths.order(
+                root = usesRoot(),
+                shizuku = usesShizuku(),
+                paired = paired(),
+                usbCable = usbCable(),
+                usbGrace = ElevatedPaths.inUsbGrace(usbEndedAt, now()),
+            )
+            for (path in paths) {
+                val outcome = when (path) {
+                    ElevatedPaths.Path.Root -> tryStartWithRootLocked().takeIf { it }
+                    ElevatedPaths.Path.Shizuku -> tryStartWithShizukuLocked().takeIf { it }
+                    ElevatedPaths.Path.Usb -> startOverUsbLocked().takeIf { it }
+                    ElevatedPaths.Path.WirelessDebugging -> startOverWirelessDebuggingLocked()
+                }
+                if (outcome != null) return@withLock outcome
             }
             if (!paired()) {
-                // No wireless debugging set up: a PC this phone is plugged into can start it.
-                if (startOverUsbLocked()) return@withLock true
                 // Through Shizuku, the state says why it didn't start, or that it waits for Shizuku.
                 if (!usesShizuku()) _state.value = State.NotSetUp
-                return@withLock false
-            }
-            turnOnWirelessDebugging()
-            // A connection from before is stale once the helper stopped
-            // (wireless debugging went off with the old network): start fresh.
-            discardConnection()
-            val adb = connection()
-            val connected = try {
-                if (LoopbackAdb.preferred()) connectOverLoopback(adb) else connectFoundOrLoopback(adb)
-            } catch (e: AdbPairingRequiredException) {
-                // adbd forgot us (the user revoked the authorizations).
-                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(PAIRED, false) }
-                _state.value = State.Failed(Reason.NotPaired)
-                return@withLock false
-            } catch (e: Exception) {
-                Log.i(TAG, "wireless debugging isn't reachable", e)
-                false
-            }
-            if (!connected) {
-                discardConnection()
-                if (startOverUsbLocked()) return@withLock true
+            } else {
                 _state.value = State.Waiting
-                return@withLock false
             }
-            runCatching { launch(adb) }.onFailure {
-                Log.w(TAG, "the input helper didn't start", it)
-                stopLocked()
-                discardConnection()
-                _state.value = State.Failed(Reason.Other)
-            }.isSuccess.also { launched ->
-                // Android allows Wireless debugging here: Elevated may turn it on here again.
-                if (launched) wirelessGuard.worked(wifiNetwork())
-            }
+            false
         }
         when {
             started -> cancelRetry()
             _state.value.let { it == State.Waiting || it == State.Failed(Reason.Other) } -> scheduleRetry()
         }
         started
+    }
+
+    /**
+     * Starts through this phone's own Wireless debugging, turning it on when Elevated
+     * may. Returns true once the helper runs; false when nothing else should be tried
+     * (adbd forgot the pairing, or the helper didn't start), with the state saying
+     * why; null when Wireless debugging isn't reachable.
+     */
+    private suspend fun startOverWirelessDebuggingLocked(): Boolean? {
+        turnOnWirelessDebugging()
+        // A connection from before is stale once the helper stopped
+        // (wireless debugging went off with the old network): start fresh.
+        discardConnection()
+        val adb = connection()
+        val connected = try {
+            if (LoopbackAdb.preferred()) connectOverLoopback(adb) else connectFoundOrLoopback(adb)
+        } catch (e: AdbPairingRequiredException) {
+            // adbd forgot us (the user revoked the authorizations).
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(PAIRED, false) }
+            _state.value = State.Failed(Reason.NotPaired)
+            return false
+        } catch (e: Exception) {
+            Log.i(TAG, "wireless debugging isn't reachable", e)
+            false
+        }
+        if (!connected) {
+            discardConnection()
+            return null
+        }
+        return runCatching { launch(adb) }.onFailure {
+            Log.w(TAG, "the input helper didn't start", it)
+            stopLocked()
+            discardConnection()
+            _state.value = State.Failed(Reason.Other)
+        }.isSuccess.also { launched ->
+            // Android allows Wireless debugging here: Elevated may turn it on here again.
+            if (launched) wirelessGuard.worked(wifiNetwork())
+        }
     }
 
     /**
@@ -1109,6 +1165,8 @@ object Elevated {
      */
     suspend fun tryAgain(): Boolean {
         if (::context.isInitialized) wirelessGuard.userAsked(wifiNetwork())
+        restarts.reset()
+        usbEndedAt = null
         return start()
     }
 
@@ -1175,6 +1233,7 @@ object Elevated {
                 input = null
                 helper = null
                 runCatching { socket?.close() }
+                helperEnded()
                 if (_state.value == State.Running) _state.value = idleState()
                 notifyChange()
                 scheduleRetry()
@@ -1182,8 +1241,12 @@ object Elevated {
         }.start()
     }
 
-    private fun connectSocketLocked(port: Int, token: String) {
+    /** Connects to the helper listening on [port]; [overUsb] when a PC started it over USB. */
+    private fun connectSocketLocked(port: Int, token: String, overUsb: Boolean = false) {
         val local = HelperProof.open(port, token, "H", PROOF_MS)
+        usbHelper = overUsb
+        usbEndedAt = null
+        restarts.up(now())
         helper = port to token
         _helperGeneration.incrementAndGet()
         socket = local
@@ -1240,6 +1303,7 @@ object Elevated {
                 helper = null
                 shizukuActive = false
                 runCatching { local.close() }
+                helperEnded()
                 if (_state.value == State.Running) _state.value = idleState()
                 notifyChange()
                 scheduleRetry()
@@ -1287,13 +1351,25 @@ object Elevated {
     /**
      * Starts through a PC this phone is plugged into with USB debugging allowed
      * (`docs/protocol/elevated-usb.md`), when Elevated isn't running. Called when
-     * a PC connects, so plugging in is enough.
+     * a PC connects, so plugging in is enough. After a helper that ended soon after
+     * it started, it waits as long as a retry would ([HelperRestarts.holdOffLeft]),
+     * so a link that keeps coming back doesn't start one each time (#1272).
      */
     suspend fun startOverUsb(): Boolean = withContext(Dispatchers.IO) {
         if (romServiceHasAllCapabilities() || held || input != null || BankingPause.isPaused(context)) {
             return@withContext running
         }
         if (!consented()) return@withContext false
+        val wait = restarts.holdOffLeft(now())
+        if (wait > 0) {
+            usbStartJob?.cancel()
+            usbStartJob = scope.launch {
+                delay(wait)
+                usbStartJob = null
+                startOverUsb()
+            }
+            return@withContext false
+        }
         lock.withLock { input != null || startOverUsbLocked() }
     }
 
@@ -1313,7 +1389,8 @@ object Elevated {
     /**
      * Asks the PC this phone is plugged into to run the grants and start the
      * helper over USB, then connects to it. The helper runs until the cable
-     * comes out (its socket then closes, see [connectSocketLocked]).
+     * comes out (its socket then closes, see [connectSocketLocked]); Wi-Fi coming
+     * or going doesn't end it.
      */
     private suspend fun startOverUsbLocked(): Boolean {
         if (!consented()) return false
@@ -1321,7 +1398,7 @@ object Elevated {
         val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
         val port = app.core.elevatedUsbStart(context.applicationInfo.sourceDir, token, grants()) ?: return false
         return runCatching {
-            connectSocketLocked(port, token)
+            connectSocketLocked(port, token, overUsb = true)
             Log.i(TAG, "started over USB")
             cancelRetry()
             true
@@ -1335,6 +1412,10 @@ object Elevated {
     suspend fun stop() = withContext(Dispatchers.IO) {
         setHeld(true)
         cancelRetry()
+        usbStartJob?.cancel()
+        usbStartJob = null
+        restarts.reset()
+        usbEndedAt = null
         lock.withLock { stopLocked() }
     }
 
@@ -1403,6 +1484,9 @@ object Elevated {
         runCatching { adb?.disconnect() }
         shell = null
         rootProcess = null
+        // Stopped here, not ended by itself: no wait for the next start.
+        restarts.stopped()
+        usbHelper = false
         _state.value = idleState()
         notifyChange()
     }
