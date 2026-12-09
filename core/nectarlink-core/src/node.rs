@@ -1937,6 +1937,8 @@ impl Shared {
             return None;
         }
         let is_usb = self.is_usb_connection(&conn);
+        // Read before the sessions lock, which the proximity side doesn't nest in.
+        let held_while_away = self.holds_while_away(&peer);
         let mut sessions = lock(&self.sessions);
         if let Some(existing) = sessions.get(&peer).filter(|s| s.is_alive()) {
             let tie_break = existing.dialer != dialer && existing.dialer < dialer;
@@ -1995,6 +1997,10 @@ impl Shared {
                 shared.on_session_end(&ended);
             }
         });
+        // Held before it's in the map, where a notification posted now would find
+        // it: replacing a held session must not let one out (prime_proximity below
+        // is too late for that).
+        session.hold_for_proximity(held_while_away);
         sessions.insert(peer, session.clone());
         drop(sessions);
         lock(&self.dial_failures).remove(&peer);

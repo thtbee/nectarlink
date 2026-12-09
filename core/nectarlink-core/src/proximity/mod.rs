@@ -635,9 +635,14 @@ impl Shared {
         if !self.is_phone() || !self.is_desktop(&session.peer) {
             return;
         }
-        let settings = self.proximity_settings(&session.peer);
-        session.hold_for_proximity(settings.notify);
+        session.hold_for_proximity(self.holds_while_away(&session.peer));
         self.proximity.poke(session.peer);
+    }
+
+    /// Phone side: whether a new session with `pc` starts with its
+    /// notifications held, because they're held while away from it.
+    pub(crate) fn holds_while_away(&self, pc: &DeviceId) -> bool {
+        self.is_phone() && self.is_desktop(pc) && self.proximity_settings(pc).notify
     }
 
     /// The way `peer` is connected changed.
