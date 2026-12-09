@@ -1794,8 +1794,10 @@ change things that need a step from you, and its notes say so.
 - **The phone no longer crashes on Home when a PC lists the same player twice.** A Windows PC on
   0.1.6 sends every window of one player, such as two browser windows playing, under one name,
   and Now playing on Home couldn't tell them apart. Tapping **Load more** twice in the timeline
-  could do the same ([#907](https://github.com/thtbee/nectarlink/issues/907),
-  [#918](https://github.com/thtbee/nectarlink/issues/918)).
+  could do the same. Thanks to whoever sent the reports
+  ([#907](https://github.com/thtbee/nectarlink/issues/907),
+  [#918](https://github.com/thtbee/nectarlink/issues/918),
+  [#1262](https://github.com/thtbee/nectarlink/issues/1262)).
 - **The phone picture on the PC's Home stays the same size for wide screens, so the name stays
   readable.** An unfolded foldable or a landscape tablet drew a picture so wide that it squeezed
   the name and details beside it. Thanks to [@jed84](https://github.com/jed84)

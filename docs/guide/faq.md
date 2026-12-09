@@ -54,6 +54,10 @@ If you already use [Shizuku](https://shizuku.rikka.app/), you can pick **Shizuku
 
 Android 13 and newer block sideloaded APKs (apps installed outside an app store) from turning on Notification Listener or Accessibility services until you confirm in **App info**. Open **Android Settings › Apps › NectarLink**, tap the three-dot menu in the top-right corner, tap **Allow restricted settings**, verify with your fingerprint or PIN, and then return to NectarLink to turn the switch on.
 
+### How do I hide the small NectarLink button that floats on my phone's screen?
+
+That button is Android's accessibility shortcut, not something NectarLink asks for. Since Android 12, Android may add it for any accessibility service you turn on, and Assist doesn't need it. To hide it, open **NectarLink: control from your PC** in Android's **Accessibility** settings (on a Samsung phone, under **Installed apps**) and turn off **NectarLink: control from your PC shortcut**. Leave **Use NectarLink: control from your PC** on, and Assist keeps working. On Android 14 and newer, you can also drag the button to **Remove** at the bottom of the screen.
+
 ### Do I have to re-pair Wireless Debugging (`Elevated`) every time I reboot my phone?
 
 No. You only enter the 6-digit Wireless Debugging pairing code once during initial setup. After that, whenever your phone reboots or reconnects to Wi-Fi, NectarLink automatically turns Wireless Debugging back on and starts the `Elevated` helper in the background by itself.
