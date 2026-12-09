@@ -58,6 +58,11 @@ change things that need a step from you, and its notes say so.
   [@jed84](https://github.com/jed84) for asking
   ([#1235](https://github.com/thtbee/nectarlink/pull/1235),
   [#1195](https://github.com/thtbee/nectarlink/issues/1195)).
+- **Keep chosen apps out of clipboard history on Windows.** **Settings › Clipboard › Apps kept
+  out of clipboard history** takes any app you pick from the ones running, or its `.exe`. What you
+  copy in those apps isn't saved to clipboard history or sent to your other devices. Password
+  managers work as before. Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#1279](https://github.com/thtbee/nectarlink/issues/1279)).
 - **Drop things onto the phone app to send them, and Send to PC from selected text.** In split
   screen or a floating window, drag text, a link, a picture or files from another app onto
   NectarLink's Home or a device's chat, and they go the way a share does: files start right away

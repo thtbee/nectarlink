@@ -139,6 +139,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Clipboard", "The clipboard is turned off for %1."), // desktop/app/src/clipboard.rs
     QT_TRANSLATE_NOOP("Clipboard", "There's no text, image, or file on the clipboard."), // desktop/app/src/clipboard.rs
     QT_TRANSLATE_NOOP("Clipboard", "Update NectarLink on %1 to send it images."), // desktop/app/src/clipboard.rs
+    QT_TRANSLATE_NOOP("Clipboard", "What you copied came from an excluded app, so it wasn't sent."), // desktop/app/src/clipboard.rs
     QT_TRANSLATE_NOOP("Clipboard", "What you copied is marked private by its app, so it wasn't sent."), // desktop/app/src/clipboard.rs
     QT_TRANSLATE_NOOP("CommandPalette", "%1 (offline)"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "%1 · Clone"), // desktop/app/src/command_palette.rs

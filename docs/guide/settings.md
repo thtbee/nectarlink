@@ -176,6 +176,7 @@ Per paired device:
 | **Copy one-time codes** | **Off** | Automatically copies 4-to-8-digit verification codes detected in incoming phone notifications and SMS messages onto your PC clipboard. |
 | **Clear copied codes** *(with Copy one-time codes on)* | **On** | Takes a code that was copied automatically off the clipboard again after 45 seconds. Only that copy goes: if anything was copied meanwhile, even the same code again, the clipboard is left alone. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays. |
 | **Sync copied passwords** *(Windows and Linux)* | **Off** | Also sends what password managers mark private. It leaves the phone's clipboard after a minute where Android allows it and is never kept in history. |
+| **Apps kept out of clipboard history** *(Windows)* | Empty list | Lets you pick apps whose copies are never saved to clipboard history or sent to your other devices. Add from currently running windowed apps or browse for a `.exe` file; matches by executable file name (case-insensitive). Existing password-manager handling is unchanged. |
 
 ---
 

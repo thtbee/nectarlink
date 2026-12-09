@@ -94,6 +94,8 @@ Item {
             DeviceList.revision += 1
             Preferences.settingsLayout = "sidebar"
             Preferences.newSettings = "[]"
+            Preferences.clipboardExcludedAppsSupported = true
+            Preferences.clipboardExcludedApps = "[]"
             AppController.featureStates = ({})
             AppController.capsRevision += 1
         }
@@ -272,7 +274,8 @@ Item {
                 ["screen", "frame-rate", "Frame rate"],
                 // By its object name.
                 ["files", "receivedFolderRow", "Save received files in"],
-                ["general", "on-close", "When closing the window"]
+                ["general", "on-close", "When closing the window"],
+                ["clipboard", "clipboard-excluded-apps", "Apps kept out of clipboard history"]
             ]
             for (let i = 0; i < cases.length; i++) {
                 const row = page.findRow(cases[i][0], cases[i][1])
@@ -564,8 +567,8 @@ Item {
             addPhone()
             const page = make()
             const parts = onDemandParts(page)
-            // 13 sheets, 4 folder pickers and the ring sound's file picker.
-            compare(parts.length, 18)
+            // 14 sheets, 4 folder pickers and the ring sound's file picker.
+            compare(parts.length, 19)
             for (let i = 0; i < parts.length; i++)
                 compare(parts[i].item, null, "nothing built when Settings opens")
             for (let i = 0; i < parts.length; i++) {

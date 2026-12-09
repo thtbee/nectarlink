@@ -94,9 +94,15 @@ impl Image {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Clip {
-    Text { text: String, html: Option<String>, rtf: Option<String> },
+    Text {
+        text: String,
+        html: Option<String>,
+        rtf: Option<String>,
+    },
     Image(Image),
     Private,
+    #[allow(dead_code)]
+    Excluded,
     Empty,
 }
 
@@ -120,7 +126,7 @@ pub(crate) fn fingerprint(clip: &Clip) -> Option<Fingerprint> {
                 None
             }
         }
-        Clip::Private | Clip::Empty => None,
+        Clip::Private | Clip::Excluded | Clip::Empty => None,
     }
 }
 
@@ -289,7 +295,7 @@ pub(crate) fn report_if_changed<F>(mut clip: Clip, callback: F) -> bool
 where
     F: FnOnce(Clip),
 {
-    if matches!(clip, Clip::Private | Clip::Empty) {
+    if matches!(clip, Clip::Private | Clip::Excluded | Clip::Empty) {
         return false;
     }
     if let Clip::Text { ref text, ref mut html, ref mut rtf } = clip
