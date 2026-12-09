@@ -3972,6 +3972,8 @@ mod imp {
         #[cfg(windows)]
         let mut told_locked: Option<bool> = None;
         #[cfg(windows)]
+        let mut sd_relay_tried = false;
+        #[cfg(windows)]
         let mut desktop_looked: Option<Instant> = None;
         #[cfg(windows)]
         let mut dxgi_lost_at: Option<Instant> = None;
@@ -4065,10 +4067,16 @@ mod imp {
                             dxgi_capture = None;
                             dxgi_wait_started = None;
                             gpu_nv12 = None;
+                            sd_relay_tried = platform::secure_desktop_service::relay::start_if_allowed(
+                                peer,
+                                node.clone(),
+                                runtime.handle().clone(),
+                            );
                         }
                         Some(platform::secure_desktop::Change::Gone) => {
                             tracing::info!(peer = %peer.short(), "the desktop is back; sharing it again");
                             told_locked = None;
+                            sd_relay_tried = false;
                             tell_viewer(nectarlink_core::MIRROR_NOTICE_PC_DESKTOP_BACK);
                             dxgi_capture = None;
                             dxgi_retry_after = None;
@@ -4079,16 +4087,25 @@ mod imp {
                         None => {}
                     }
                     if secure_desktop.shown() {
-                        // Asked at each look: Windows can mark the session
-                        // locked a moment after the lock screen shows.
-                        let locked = platform::unlock::this_session_locked();
-                        if told_locked != Some(locked) {
-                            told_locked = Some(locked);
-                            tell_viewer(if locked {
-                                nectarlink_core::MIRROR_NOTICE_PC_LOCKED
-                            } else {
-                                nectarlink_core::MIRROR_NOTICE_PC_SECURE_SCREEN
-                            });
+                        // While the authenticated SYSTEM helper relay is active for this
+                        // peer, the phone renders the live authenticated Winlogon frames
+                        // instead of the paused-screen notice. Fall back to the #1110
+                        // notice if the setting is off, the phone is older, or the relay
+                        // stopped while Winlogon is still showing.
+                        let relay_running =
+                            sd_relay_tried && platform::secure_desktop_service::relay::is_active_for(&peer);
+                        if !relay_running {
+                            // Asked at each look: Windows can mark the session
+                            // locked a moment after the lock screen shows.
+                            let locked = platform::unlock::this_session_locked();
+                            if told_locked != Some(locked) {
+                                told_locked = Some(locked);
+                                tell_viewer(if locked {
+                                    nectarlink_core::MIRROR_NOTICE_PC_LOCKED
+                                } else {
+                                    nectarlink_core::MIRROR_NOTICE_PC_SECURE_SCREEN
+                                });
+                            }
                         }
                     }
                 }

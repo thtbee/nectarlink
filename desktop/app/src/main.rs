@@ -423,6 +423,25 @@ impl Platform for DesktopPlatform {
     fn storage_delete(&self, path: &str, confirmed: bool) -> Result<(), StorageError> {
         pc_storage::storage_delete(path, confirmed)
     }
+    fn remote_checked(&self, peer: &nectarlink_core::DeviceId) {
+        remote::on_checked(peer);
+    }
+    #[cfg(windows)]
+    fn secure_desktop_join(&self, peer: &nectarlink_core::DeviceId, join: nectarlink_core::SdPhoneHello) {
+        platform::secure_desktop_service::relay::on_join(peer, join);
+    }
+    #[cfg(windows)]
+    fn secure_desktop_packet(&self, peer: &nectarlink_core::DeviceId, packet: nectarlink_core::SdPacket) {
+        platform::secure_desktop_service::relay::on_packet(peer, packet);
+    }
+    #[cfg(windows)]
+    fn secure_desktop_end(&self, peer: &nectarlink_core::DeviceId, end: nectarlink_core::SdEnd) {
+        platform::secure_desktop_service::relay::on_end(peer, end);
+    }
+    #[cfg(windows)]
+    fn secure_desktop_peer_disconnected(&self, peer: &nectarlink_core::DeviceId) {
+        platform::secure_desktop_service::relay::on_peer_disconnected(peer);
+    }
 }
 
 /// Command-line options (also used by shortcuts and autostart).
@@ -458,6 +477,17 @@ struct Options {
     register_unlock: bool,
     #[cfg(windows)]
     unregister_unlock: bool,
+    /// Secure-desktop control (Windows): SYSTEM broker, Winlogon helper, and elevated setup.
+    #[cfg(windows)]
+    secure_desktop_broker: bool,
+    #[cfg(windows)]
+    secure_desktop_helper: bool,
+    #[cfg(windows)]
+    secure_desktop_enable: Option<(String, String)>,
+    #[cfg(windows)]
+    secure_desktop_disable: Option<(String, String)>,
+    #[cfg(windows)]
+    secure_desktop_repair_task: bool,
     /// Start the optional Linux phone unlock relay in a disposable test profile.
     #[cfg(target_os = "linux")]
     linux_phone_unlock: bool,
@@ -617,6 +647,35 @@ fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(iter: I) -> Op
             Some(platform::unlock::UNREGISTER_ARG) => {
                 in_share = false;
                 options.unregister_unlock = true;
+            }
+            #[cfg(windows)]
+            Some(platform::secure_desktop_service::BROKER_ARG) => {
+                in_share = false;
+                options.secure_desktop_broker = true;
+            }
+            #[cfg(windows)]
+            Some(platform::secure_desktop_service::HELPER_ARG) => {
+                in_share = false;
+                options.secure_desktop_helper = true;
+            }
+            #[cfg(windows)]
+            Some(platform::secure_desktop_service::ENABLE_ARG) => {
+                in_share = false;
+                let sid = args.next().and_then(|a| a.into_string().ok()).unwrap_or_default();
+                let dev = args.next().and_then(|a| a.into_string().ok()).unwrap_or_default();
+                options.secure_desktop_enable = Some((sid, dev));
+            }
+            #[cfg(windows)]
+            Some(platform::secure_desktop_service::DISABLE_ARG) => {
+                in_share = false;
+                let sid = args.next().and_then(|a| a.into_string().ok()).unwrap_or_default();
+                let dev = args.next().and_then(|a| a.into_string().ok()).unwrap_or_default();
+                options.secure_desktop_disable = Some((sid, dev));
+            }
+            #[cfg(windows)]
+            Some(platform::secure_desktop_service::REPAIR_TASK_ARG) => {
+                in_share = false;
+                options.secure_desktop_repair_task = true;
             }
             Some("--register-package") => {
                 in_share = false;
@@ -929,6 +988,26 @@ fn main() -> ExitCode {
                 ExitCode::from(e.failure.exit_code())
             }
         };
+    }
+    #[cfg(windows)]
+    if options.secure_desktop_broker {
+        return ExitCode::from(platform::secure_desktop_service::run_broker() as u8);
+    }
+    #[cfg(windows)]
+    if options.secure_desktop_helper {
+        return ExitCode::from(platform::secure_desktop_service::run_helper() as u8);
+    }
+    #[cfg(windows)]
+    if let Some((sid, dev)) = &options.secure_desktop_enable {
+        return ExitCode::from(platform::secure_desktop_service::run_enable(sid, dev) as u8);
+    }
+    #[cfg(windows)]
+    if let Some((sid, dev)) = &options.secure_desktop_disable {
+        return ExitCode::from(platform::secure_desktop_service::run_disable(sid, dev) as u8);
+    }
+    #[cfg(windows)]
+    if options.secure_desktop_repair_task {
+        return ExitCode::from(platform::secure_desktop_service::run_repair_task() as u8);
     }
     if options.unregister_vcam {
         return match platform::vcam::unregister_hklm() {

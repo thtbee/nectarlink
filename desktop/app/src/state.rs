@@ -732,6 +732,10 @@ impl AppState {
             | NodeEvent::PhoneWalked { .. }
             // Only a phone gets it.
             | NodeEvent::ProximityAsked { .. }
+            | NodeEvent::SecureDesktopActive { .. }
+            | NodeEvent::SecureDesktopFrame { .. }
+            | NodeEvent::SecureDesktopEnded { .. }
+            | NodeEvent::SecureDesktopKeyChanged { .. }
             // crate::phone_picture keeps it.
             | NodeEvent::Wallpaper { .. } => Changes::NONE,
             NodeEvent::CameraCaptureReceived { .. } => Changes::TIMELINE,

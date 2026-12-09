@@ -452,6 +452,7 @@ Section "Install"
   ${If} $AdminOnly != 1
     ; Updates ask for permission in this folder (see the top of this file).
     nsExec::Exec 'schtasks /Delete /TN "Nectarlink Update" /F'
+    nsExec::Exec 'schtasks /Delete /TN "Nectarlink Secure Desktop" /F'
     Goto updates_done
   ${EndIf}
   InitPluginsDir
@@ -487,6 +488,9 @@ Section "Install"
   ; administrators can change. Without it the task installs nothing and
   ; updates ask for an administrator.
   nsExec::Exec '"$INSTDIR\${EXE}" --set-up-update-choices'
+  ; Secure-desktop control (opt-in): keep the scheduled task pointed at the
+  ; installed binary after an upgrade or move; do nothing if never enabled.
+  nsExec::Exec '"$INSTDIR\${EXE}" --secure-desktop-repair-task'
   updates_done:
 
   !insertmacro Progress "step shortcuts"
@@ -574,6 +578,7 @@ Section "Uninstall"
   ; (Nectarlink) and the ones Windows made from its prompt.
   nsExec::Exec 'netsh advfirewall firewall delete rule name=all dir=in program="$INSTDIR\${EXE}"'
   nsExec::Exec 'schtasks /Delete /TN "Nectarlink Update" /F'
+  nsExec::Exec 'schtasks /Delete /TN "Nectarlink Secure Desktop" /F'
   ; Users can write here, so only our own files go, and the folders only
   ; when empty: a recursive delete as administrator could follow a junction.
   ; A link in place of either folder is removed rather than followed.

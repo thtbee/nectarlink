@@ -246,6 +246,15 @@ QtObject {
     function askPeer(device, what) { asks = asks.concat([device + "|" + what]) }
     function openPhoneStorage(device) {}
     function unlockNeedsProgramFiles() { return false }
+    property var secureDesktopEnabledFor: ({})
+    property bool secureDesktopNeedsProtectedFolderForTest: false
+    property var secureDesktopCalls: []
+    function secureDesktopEnabled(device) { return Boolean(secureDesktopEnabledFor[device]) }
+    function secureDesktopNeedsProtectedFolder() { return secureDesktopNeedsProtectedFolderForTest }
+    function setSecureDesktopEnabled(device, on) {
+        secureDesktopCalls = secureDesktopCalls.concat([{ device: device, on: on }])
+    }
+    signal secureDesktopResult(string device, string result)
     // Why a device can't unlock this PC, by device ID ("" when it can).
     property var unlockUnavailableFor: ({})
     property var unlockSetUpFor: ({})

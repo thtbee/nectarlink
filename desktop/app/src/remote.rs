@@ -28,11 +28,20 @@ fn hide_laser() {
 
 pub fn handle_input(peer: &DeviceId, input: RemoteInput) {
     // Nothing from here reaches Windows' secure desktop (a UAC prompt, the
-    // lock screen, #1110): input waits, and carries on once it's gone.
+    // lock screen, #1110): if this phone opted in to secure-desktop control,
+    // wake the SYSTEM helper so it runs the authenticated Winlogon session;
+    // otherwise input waits and carries on once the normal desktop is back.
     #[cfg(windows)]
     if !matches!(input, RemoteInput::Laser { on: false, .. } | RemoteInput::Pad { .. } | RemoteInput::PadOff)
         && !platform::input::desktop_ready()
     {
+        if let Some(node) = core_host::node() {
+            let _ = platform::secure_desktop_service::relay::start_if_allowed(
+                *peer,
+                node,
+                core_host::host().runtime.handle().clone(),
+            );
+        }
         return;
     }
     let _ = crate::input_share::enter_remote(*peer);
@@ -79,9 +88,28 @@ pub fn handle_input(peer: &DeviceId, input: RemoteInput) {
     }
 }
 
+/// Called when an allowed phone opens or checks remote control (`remote.check`).
+/// On Windows, wakes the authenticated secure-desktop helper if Winlogon is up.
+pub fn on_checked(peer: &DeviceId) {
+    #[cfg(windows)]
+    if !platform::input::desktop_ready()
+        && let Some(node) = core_host::node()
+    {
+        let _ = platform::secure_desktop_service::relay::start_if_allowed(
+            *peer,
+            node,
+            core_host::host().runtime.handle().clone(),
+        );
+    }
+    #[cfg(not(windows))]
+    let _ = peer;
+}
+
 /// Clears any active laser pointer and releases held mouse buttons (e.g. when
 /// `remote_input` is turned off).
 pub fn stop_all() {
+    #[cfg(windows)]
+    platform::secure_desktop_service::relay::stop_all();
     let _ = crate::input_share::leave_remote();
     platform::input::release_held_buttons();
     platform::input::close_switcher();
