@@ -426,11 +426,10 @@ class MirrorService : Service() {
             elevatedScreen = elevatedSocket != null,
             sound = sound != null,
         )
-        // Only the helper's own display keeps drawing with the panel off; a
-        // screen-capture mirror would freeze on its last frame (#520), so the
-        // panel stays on and the phone is only kept awake.
-        val panelOff = screenOff && elevatedSocket != null
-        StreamPower.set(this, StreamPower.SCREEN, active, stayAwake || screenOff, panelOff, needsPanelOn = capturingScreen)
+        val sdk = Build.VERSION.SDK_INT
+        val panelOff = panelOff(screenOff, helperDisplay = elevatedSocket != null, capturing = capturingScreen, sdk = sdk)
+        val needsPanelOn = capturingScreen && captureNeedsPanelOn(sdk)
+        StreamPower.set(this, StreamPower.SCREEN, active, stayAwake || screenOff, panelOff, needsPanelOn = needsPanelOn)
     }
 
     private fun syncPhoneQuiet() {
@@ -822,6 +821,21 @@ class MirrorService : Service() {
          */
         internal fun streaming(screen: Boolean, elevatedScreen: Boolean, sound: Boolean): Boolean =
             screen || elevatedScreen || sound
+
+        /**
+         * Whether a screen-capture mirror needs the phone's panel left on. Elevated turns the
+         * screen off by the panel's power mode alone, which leaves the display drawing, so a
+         * capture keeps moving behind a dark panel (#1298). Only from Android 15 can it fall
+         * back to turning the whole display off, which froze a capture on its last frame (#520).
+         */
+        internal fun captureNeedsPanelOn(sdk: Int): Boolean = sdk >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+
+        /**
+         * Whether the mirror turns the phone's panel off with Turn phone screen off: always for
+         * the helper's own display, and for a screen capture where that leaves it drawing.
+         */
+        internal fun panelOff(screenOff: Boolean, helperDisplay: Boolean, capturing: Boolean, sdk: Int): Boolean =
+            screenOff && (helperDisplay || (capturing && !captureNeedsPanelOn(sdk)))
 
         /**
          * Whether the phone's media volume should be turned to 0 while its sound plays on the PC (#94, #732).

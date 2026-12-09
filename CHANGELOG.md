@@ -780,6 +780,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Turn phone screen off works again when mirroring on Android 14 and older.** Since 0.1.6 it did
+  nothing when the mirror came from Android's screen capture rather than Elevated's own display, as
+  it does on some phones. Elevated turns off only the panel, so the picture keeps moving, and the
+  screen goes dark again as it did in 0.1.5. Thanks to [@gamikcs](https://github.com/gamikcs)
+  ([#1298](https://github.com/thtbee/nectarlink/issues/1298)).
 - **Pause for banking apps offers more apps' accessibility services.** **Choose services** only
   listed services that said outright they weren't an accessibility tool and gave only visual
   feedback, which hardly any app says, so dictation, motion sickness and call recording services
