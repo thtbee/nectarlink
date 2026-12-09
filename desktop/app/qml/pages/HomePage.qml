@@ -1582,9 +1582,10 @@ Item {
                             reason: mediaHandoff.reason(modelData)
                             detail: mediaHandoff.detail(modelData)
                             // Turning Wi-Fi off asks first: it lights only once confirmed.
-                            optimistic: modelData !== "wifi" || !active
+                            optimistic: modelData !== "wifi" || !shownActive
                             onLockedClicked: phoneControls.hoveredLockedFeature = (phoneControls.hoveredLockedFeature === feature ? ({}) : feature)
-                            onClicked: phoneControls.runToggle(modelData, shownActive)
+                            // What it showed before the press, as runToggle expects.
+                            onClicked: (wasActive) => phoneControls.runToggle(modelData, wasActive)
                             // The phone said no: the toast says why, the toggle goes back.
                             Connections {
                                 target: AppController

@@ -114,7 +114,11 @@ QtObject {
         mediaFlyoutHover = false
         mediaFlyoutNoActivate = false
     }
-    function phoneToggles(deviceId) { return "" }
+    // A phone's quick settings by device ID, as Rust's JSON gives them.
+    property var phoneToggleStates: ({})
+    function phoneToggles(deviceId) {
+        return phoneToggleStates[deviceId] !== undefined ? JSON.stringify(phoneToggleStates[deviceId]) : ""
+    }
     property bool edgeDropOpen: false
     property bool edgeDropHovering: false
     property bool edgeDropSent: false
@@ -323,7 +327,9 @@ QtObject {
     function clearRecentClipboardHistory() { recordShelfCall("clearRecent", []) }
     function sendClipboardHistory(device, id) { recordShelfCall("sendClipboardHistory", [device, id]) }
     function setHotspotNetwork(device, network) {}
-    function setPhoneToggle(device, id, value) {}
+    // Every setPhoneToggle call, as [device, id, value].
+    property var phoneToggleCalls: []
+    function setPhoneToggle(device, id, value) { phoneToggleCalls = phoneToggleCalls.concat([[device, id, value]]) }
     function setProximityCalibrating(deviceId) {}
     function setReconnect(device, on) {}
     property string timelinePreview: "[]"

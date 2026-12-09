@@ -20,6 +20,8 @@ Item {
     property var dndFeature: ({ state: "available" })
     property bool dndOn: false
     property int dndClicks: 0
+    // What each press asked the phone for, as Home's runToggle sends it.
+    property var dndAsked: []
     property int lockedClicks: 0
 
     MediaHandoffToggles {
@@ -50,11 +52,14 @@ Item {
             reason: handoff.reason(modelData)
             detail: handoff.detail(modelData)
             onLockedClicked: root.lockedClicks++
-            onClicked: {
-                if (handoff.owns(modelData))
-                    handoff.set(modelData, !active)
-                else
+            // As Home does: act on what it showed before the press.
+            onClicked: (wasActive) => {
+                if (handoff.owns(modelData)) {
+                    handoff.set(modelData, !wasActive)
+                } else {
                     root.dndClicks++
+                    root.dndAsked = root.dndAsked.concat([!wasActive])
+                }
             }
         }
     }
@@ -79,6 +84,7 @@ Item {
             root.dndFeature = ({ state: "available" })
             root.dndOn = false
             root.dndClicks = 0
+            root.dndAsked = []
             root.lockedClicks = 0
             strip.width = 268
             root.chosen = ["dnd", "wifi", "speaker", "playOnPhone", "phoneSound"]
@@ -87,6 +93,7 @@ Item {
         }
 
         function cleanup() {
+            Preferences.theme = "bloom"
             Preferences.streamPcAudioToPhone = false
             MediaList.playOnPhoneState = "off"
             MediaList.canPlayOnPhone = false
@@ -270,6 +277,84 @@ Item {
             verify(toggle("phoneSound").activeFocus, "Play on phone is skipped while dimmed")
             keyClick(Qt.Key_Backtab, Qt.ShiftModifier)
             verify(toggle("speaker").activeFocus)
+        }
+
+        // Nightly 5: every toggle needed two clicks, and lit up the wrong
+        // way between them. One click asks the phone once, for the change.
+        function test_one_click_asks_once_for_the_change() {
+            const t = toggle("dnd")
+            mouseClick(t)
+            compare(root.dndAsked, [true], "one click asks to turn it on")
+            verify(t.shownActive, "and shows it on at once")
+            compare(t.Accessible.checked, true)
+            // The phone's status from before it took the change: ignored.
+            root.dndOn = false
+            verify(t.shownActive, "an older state doesn't flip it back")
+            root.dndOn = true
+            tryCompare(t, "pending", false)
+            tryCompare(t, "_holding", false, 3000)
+            verify(t.shownActive)
+
+            mouseClick(t)
+            compare(root.dndAsked, [true, false], "the next click asks to turn it off")
+            verify(!t.shownActive)
+            root.dndOn = false
+            tryCompare(t, "_holding", false, 3000)
+            verify(!t.shownActive)
+            compare(t.failure, "", "no \"Couldn't change this\"")
+        }
+
+        function test_keyboard_and_screen_reader_ask_once_too() {
+            const t = toggle("dnd")
+            t.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Space)
+            compare(root.dndAsked, [true])
+            root.dndOn = true
+            tryCompare(t, "_holding", false, 3000)
+            t.Accessible.pressAction()
+            compare(root.dndAsked, [true, false])
+        }
+
+        // A PC toggle flips once per click too, and stays as its source says.
+        function test_speaker_one_click_each_way() {
+            const t = toggle("speaker")
+            mouseClick(t)
+            compare(Preferences.streamPcAudioToPhone, true)
+            verify(t.shownActive)
+            tryCompare(t, "_holding", false, 3000)
+            verify(t.shownActive, "still on once the hold ends")
+            mouseClick(t)
+            compare(Preferences.streamPcAudioToPhone, false)
+            verify(!t.shownActive)
+            tryCompare(t, "_holding", false, 3000)
+            verify(!t.shownActive)
+        }
+
+        // The on colour is the look's: the accent, or Graphite's ink.
+        function test_on_colour_matches_the_look_data() {
+            return [
+                { tag: "bloom", theme: "bloom" },
+                { tag: "graphite", theme: "graphite" },
+                { tag: "hive", theme: "hive" },
+                { tag: "glass", theme: "glass" },
+                { tag: "fluent", theme: "fluent" }
+            ]
+        }
+
+        function test_on_colour_matches_the_look(data) {
+            Preferences.theme = data.theme
+            const t = toggle("dnd")
+            const onFill = Theme.graphite ? Theme.surfaceContent : Theme.primary
+            const onContent = Theme.graphite ? Theme.surface : Theme.primaryContent
+            verify(!Qt.colorEqual(t.fillColor, onFill), "off isn't lit")
+            mouseClick(t)
+            compare(root.dndAsked, [true])
+            verify(Qt.colorEqual(t.fillColor, onFill), "lit in the look's on colour: " + t.fillColor + " vs " + onFill)
+            verify(Qt.colorEqual(t.contentColor, onContent))
+            root.dndOn = true
+            tryCompare(t, "_holding", false, 3000)
+            verify(Qt.colorEqual(t.fillColor, onFill), "and stays lit once the phone answers")
+            tryVerify(() => Qt.colorEqual(t._fill, onFill), 1000, "the fade lands on it")
         }
 
         // The phone's own toggles keep their lock.

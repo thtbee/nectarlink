@@ -89,6 +89,9 @@ Item {
         }
 
         function cleanup() {
+            AppController.phoneToggleStates = ({})
+            AppController.phoneToggleCalls = []
+            AppController.phoneTogglesRevision += 1
             DeviceList.clear()
             DeviceList.revision += 1
             Preferences.resetHomeStub()
@@ -162,6 +165,80 @@ Item {
             tryVerify(() => !all["call"].visible)
             TransferList.clear()
             TransferList.active = 0
+        }
+
+        // Phone controls' toggles in the page, found by icon.
+        function phoneToggle(item, icon) {
+            if (!item)
+                return null
+            if (typeof item.shownActive === "boolean" && item.iconPath === icon && item.visible)
+                return item
+            const kids = item.children
+            for (let i = 0; i < kids.length; i++) {
+                const found = phoneToggle(kids[i], icon)
+                if (found)
+                    return found
+            }
+            return null
+        }
+
+        function phoneSays(state) {
+            AppController.phoneToggleStates = ({ "phone-1": state })
+            AppController.phoneTogglesRevision += 1
+        }
+
+        // Nightly 5: every Phone controls toggle needed two presses, and lit
+        // up the wrong way in between. One press asks the phone once.
+        function test_phone_controls_one_press_one_change() {
+            addPhone()
+            const can = { state: "available" }
+            AppController.featureStates = ({ "toggles.dnd": can, "toggles.flashlight": can, "toggles.wifi": can })
+            AppController.capsRevision += 1
+            AppController.phoneToggleCalls = []
+            phoneSays({ dnd: false, flashlight: false, wifi: false, bluetooth: false })
+            const layout = JSON.parse(JSON.stringify(Preferences.homeCatalogData.default))
+            layout.cards.push({ id: "phoneControls", lane: 1, size: "m", items: ["dnd", "torch", "wifi"], x: 7, w: 5 })
+            Preferences.homePut("phone-1", layout)
+            Preferences.homeChanged()
+            const page = make()
+            tryCompare(page, "currentDeviceId", "phone-1")
+            const card = frames(page, {})["phoneControls"]
+            tryVerify(() => card.visible, 2000, "the card shows")
+            tryVerify(() => phoneToggle(card, Icons.moon) !== null, 2000, "with its toggles")
+
+            const dnd = phoneToggle(card, Icons.moon)
+            verify(!dnd.shownActive)
+            dnd.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Space)
+            compare(AppController.phoneToggleCalls, [["phone-1", "dnd", "true"]], "one press turns it on")
+            verify(dnd.shownActive)
+            phoneSays({ dnd: true, flashlight: false, wifi: false, bluetooth: false })
+            tryCompare(dnd, "_holding", false, 3000)
+            verify(dnd.shownActive)
+            keyClick(Qt.Key_Space)
+            compare(AppController.phoneToggleCalls.length, 2)
+            compare(AppController.phoneToggleCalls[1], ["phone-1", "dnd", "false"], "the next turns it off")
+            verify(!dnd.shownActive)
+
+            const torch = phoneToggle(card, Icons.flashlight)
+            torch.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Space)
+            compare(AppController.phoneToggleCalls[2], ["phone-1", "flashlight", "true"])
+
+            // Wi-Fi off turns on at once; on, it asks before turning off.
+            const wifi = phoneToggle(card, Icons.wifi)
+            wifi.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Space)
+            compare(AppController.phoneToggleCalls[3], ["phone-1", "wifi", "true"])
+            verify(!card.confirmWifiOff, "turning it on doesn't ask")
+            verify(wifi.shownActive)
+            phoneSays({ dnd: false, flashlight: true, wifi: true, bluetooth: false })
+            tryCompare(wifi, "_holding", false, 3000)
+            keyClick(Qt.Key_Space)
+            compare(AppController.phoneToggleCalls.length, 4, "turning it off asks first")
+            verify(card.confirmWifiOff)
+            verify(wifi.shownActive, "and it stays lit until confirmed")
+            card.confirmWifiOff = false
         }
 
         function test_the_phone_card_shows_its_name() {

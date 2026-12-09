@@ -13,9 +13,10 @@ import app.nectarlink
 // Like the switch, it lights up the moment it's pressed and holds that
 // while the phone answers, ignoring an older state that arrives in between,
 // so it never flickers; `reject(reason)` or no answer within
-// `confirmTimeout` fades it back. Handle `clicked` with `shownActive`, what
-// the person sees. A press that only asks first (Wi-Fi off) sets
-// `optimistic: false`.
+// `confirmTimeout` fades it back. `clicked(wasActive)` says what it showed
+// before the press: by then `shownActive` already shows the change, so act
+// on `wasActive`, never on `shownActive`. A press that only asks first
+// (Wi-Fi off) sets `optimistic: false`.
 FocusScope {
     id: qbtn
     property string iconPath
@@ -40,21 +41,22 @@ FocusScope {
     // What it shows: the change it's waiting on, or `active`.
     readonly property bool shownActive: _holding ? _held : active
     readonly property bool pending: _holding && active !== _held
-    signal clicked
+    signal clicked(bool wasActive)
     signal lockedClicked
 
     function press() {
         if (available) {
+            const was = shownActive
             if (optimistic) {
                 failure = ""
-                _held = !shownActive
+                _held = !was
                 _holding = true
                 // A phone's status sent before it took the change can still
                 // arrive for a moment after it answered: hold through it.
                 floorTimer.restart()
                 holdTimer.restart()
             }
-            clicked()
+            clicked(was)
         } else if (locked) {
             lockedClicked()
         }
