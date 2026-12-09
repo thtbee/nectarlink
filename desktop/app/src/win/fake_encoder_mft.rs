@@ -201,6 +201,15 @@ pub struct FakeEncoder {
     attributes: IMFAttributes,
 }
 
+// SAFETY: windows 0.100+ no longer marks COM interfaces `Send` or `Sync`.
+// `queue` (`MFCreateEventQueue`) and `attributes` (`MFCreateAttributes`) are
+// free-threaded Media Foundation objects, safe to call from several threads at
+// once. The media types, samples and textures in `state` are only reached
+// through its `Mutex`, one thread at a time. `QueueRef` above rests on the same
+// fact about the event queue.
+unsafe impl Send for FakeEncoder {}
+unsafe impl Sync for FakeEncoder {}
+
 impl std::fmt::Debug for FakeEncoder {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("FakeEncoder").field("config", &self.config).finish_non_exhaustive()

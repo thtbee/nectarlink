@@ -146,7 +146,7 @@ fn paired_phones() -> windows::core::Result<Vec<(u64, String)>> {
             .and_then(|c| c.MajorClass())
             .is_ok_and(|c| c == BluetoothMajorClass::Phone);
         if is_phone {
-            phones.push((device.BluetoothAddress()?, device.Name()?.to_string()));
+            phones.push((device.BluetoothAddress()?, device.Name()?.to_string_lossy()));
         }
     }
     Ok(phones)

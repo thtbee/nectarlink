@@ -978,8 +978,8 @@ pub fn convert_audio(src: &Path, dest: &Path, format: RecordingFormat) -> window
         match format {
             RecordingFormat::M4a => {
                 fs::copy(src, dest).map_err(|e| {
-                    windows::core::Error::from_hresult(windows::core::HRESULT::from_win32(
-                        e.raw_os_error().unwrap_or(1) as u32,
+                    windows::core::Error::from(windows::core::WIN32_ERROR(
+                        e.raw_os_error().unwrap_or(1) as u32
                     ))
                 })?;
                 Ok(())

@@ -224,7 +224,7 @@ fn run(on_change: &OnChange) -> windows::core::Result<()> {
         let live: Vec<(GlobalSystemMediaTransportControlsSession, String)> = sessions
             .into_iter()
             .filter_map(|session| {
-                let aumid = session.SourceAppUserModelId().ok()?.to_string();
+                let aumid = session.SourceAppUserModelId().ok()?.to_string_lossy();
                 (!is_own_id(&aumid)).then_some((session, aumid))
             })
             .collect();
@@ -503,12 +503,13 @@ fn player(
     let properties = session.TryGetMediaPropertiesAsync()?.join()?;
     // A phone's media this PC shows in the flyout, under whatever ID Windows
     // gives it: sending it on would play a phone's music back to it (#653).
-    let raw = |s: windows::core::Result<HSTRING>| s.map(|s| s.to_string()).unwrap_or_default();
+    let raw = |s: windows::core::Result<HSTRING>| s.map(|s| s.to_string_lossy()).unwrap_or_default();
     if super::smtc::is_published(&raw(properties.Title()), &raw(properties.Artist())) {
         return Ok(None);
     }
-    let text =
-        |s: windows::core::Result<HSTRING>| s.ok().map(|s| s.to_string()).filter(|s| !s.trim().is_empty());
+    let text = |s: windows::core::Result<HSTRING>| {
+        s.ok().map(|s| s.to_string_lossy()).filter(|s| !s.trim().is_empty())
+    };
     let mut title = text(properties.Title());
     let artist = text(properties.Artist()).filter(|a| !is_opaque_id(a));
     let album = text(properties.AlbumTitle()).filter(|a| !is_opaque_id(a));
@@ -543,12 +544,12 @@ fn player(
 
     let timeline = session.GetTimelineProperties()?;
     let ms = |ticks: i64| u64::try_from(ticks / 10_000).unwrap_or(0);
-    let duration = ms(timeline.EndTime()?.Duration - timeline.StartTime()?.Duration);
+    let duration = ms(timeline.EndTime()?.duration - timeline.StartTime()?.duration);
     let (duration, position) = if duration > 0 {
-        let mut position = ms(timeline.Position()?.Duration);
+        let mut position = ms(timeline.Position()?.duration);
         // The position is as of the last update; it has moved on since.
         if playing {
-            let updated = timeline.LastUpdatedTime()?.UniversalTime;
+            let updated = timeline.LastUpdatedTime()?.universal_time;
             let updated_ms = updated / 10_000 - WINDOWS_TO_UNIX_SECS * 1000;
             let now_ms = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
             position = position.saturating_add(u64::try_from(now_ms - updated_ms).unwrap_or(0));
@@ -840,7 +841,7 @@ fn app_name(id: &str) -> String {
         let display = AppInfo::GetFromAppUserModelId(&HSTRING::from(id))
             .and_then(|info| info.DisplayInfo()?.DisplayName());
         if let Ok(name) = display {
-            let name = name.to_string();
+            let name = name.to_string_lossy();
             if !name.trim().is_empty() && !is_opaque_id(&name) {
                 return name;
             }
@@ -1177,7 +1178,7 @@ pub fn playing_now() -> Option<Vec<String>> {
     let playing = sessions
         .into_iter()
         .filter_map(|session| {
-            let aumid = session.SourceAppUserModelId().ok()?.to_string();
+            let aumid = session.SourceAppUserModelId().ok()?.to_string_lossy();
             if is_own_id(&aumid) {
                 return None;
             }
@@ -1249,7 +1250,7 @@ fn pause_playing(remember: bool, discard_previous: bool) {
     let now = Instant::now();
     for session in sessions {
         let Ok(id_h) = session.SourceAppUserModelId() else { continue };
-        let raw_aumid = id_h.to_string();
+        let raw_aumid = id_h.to_string_lossy();
         if is_own_id(&raw_aumid) {
             continue;
         }
@@ -1280,7 +1281,7 @@ pub fn resume_after_call_now() {
     let Ok(sessions) = manager.GetSessions() else { return };
     for session in sessions {
         let Ok(id_h) = session.SourceAppUserModelId() else { continue };
-        let raw_aumid = id_h.to_string();
+        let raw_aumid = id_h.to_string_lossy();
         let id = with_sessions(|tracked| tracked.id_for(&session).map(str::to_owned)).unwrap_or(raw_aumid);
         if !ids.contains(&id) {
             continue;

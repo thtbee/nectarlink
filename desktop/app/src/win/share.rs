@@ -88,7 +88,7 @@ fn storage_items(paths: &[PathBuf]) -> windows::core::Result<IIterable<IStorageI
         let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(path.as_os_str()))?.join()?;
         items.push(Some(file.cast::<IStorageItem>()?));
     }
-    Ok(IIterable::from(items))
+    IIterable::from_marshaled(items)
 }
 
 /// A title is required, or the sheet shows an error instead of the apps.

@@ -264,7 +264,7 @@ pub fn take_activated_share(data_dir: &Path) -> Option<SharedPayload> {
         {
             for item in items {
                 if let Ok(path) = item.Path() {
-                    let s = path.to_string();
+                    let s = path.to_string_lossy();
                     if !s.is_empty() {
                         payload.files.push(PathBuf::from(s));
                     }
@@ -279,7 +279,7 @@ pub fn take_activated_share(data_dir: &Path) -> Option<SharedPayload> {
             && let Ok(uri) = op.join()
             && let Ok(raw) = uri.RawUri()
         {
-            let s = raw.to_string();
+            let s = raw.to_string_lossy();
             if !s.is_empty() {
                 payload.url = Some(s);
             }
@@ -292,7 +292,7 @@ pub fn take_activated_share(data_dir: &Path) -> Option<SharedPayload> {
             && let Ok(uri) = op.join()
             && let Ok(raw) = uri.RawUri()
         {
-            let s = raw.to_string();
+            let s = raw.to_string_lossy();
             if !s.is_empty() {
                 payload.url = Some(s);
             }
@@ -303,7 +303,7 @@ pub fn take_activated_share(data_dir: &Path) -> Option<SharedPayload> {
             && let Ok(op) = data.GetTextAsync()
             && let Ok(text) = op.join()
         {
-            let s = text.to_string();
+            let s = text.to_string_lossy();
             let trimmed = s.trim();
             if !trimmed.is_empty() {
                 if payload.url.is_none() && is_share_url(trimmed) {

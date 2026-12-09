@@ -378,7 +378,7 @@ impl Automation {
             .or_else(|| self.find(&root, UIA_AutomationIdPropertyId, VARIANT::from("urlbar-input")))?;
         // SAFETY: a COM call on a live element.
         let value = unsafe { bar.GetCurrentPropertyValue(UIA_ValueValuePropertyId) }.ok()?;
-        let text = BSTR::try_from(&value).ok()?.to_string();
+        let text = BSTR::try_from(&value).ok()?.display().to_string();
         with_scheme(&text)
     }
 

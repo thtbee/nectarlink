@@ -101,7 +101,7 @@ pub fn firewall(exe: &Path) -> windows::core::Result<Firewall> {
                 let applies = rule.Enabled().is_ok_and(|e| e.as_bool())
                     && rule.Direction().is_ok_and(|d| d == NET_FW_RULE_DIR_IN)
                     && rule.Profiles().is_ok_and(|p| p & profiles != 0)
-                    && rule.ApplicationName().is_ok_and(|a| a.to_string().to_lowercase() == exe);
+                    && rule.ApplicationName().is_ok_and(|a| a.display().to_string().to_lowercase() == exe);
                 if !applies {
                     continue;
                 }
@@ -139,7 +139,7 @@ pub fn networks() -> windows::core::Result<Vec<Network>> {
                 let Some(network) = item[0].take() else { break };
                 let category = network.GetCategory()?;
                 networks.push(Network {
-                    name: network.GetName().map(|n| n.to_string()).unwrap_or_default(),
+                    name: network.GetName().map(|n| n.display().to_string()).unwrap_or_default(),
                     trusted: category == NLM_NETWORK_CATEGORY_PRIVATE
                         || category == NLM_NETWORK_CATEGORY_DOMAIN_AUTHENTICATED,
                 });

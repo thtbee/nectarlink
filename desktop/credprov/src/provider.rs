@@ -38,7 +38,7 @@ use windows::{
             ICredentialProviderSetUserArray_Impl, ICredentialProviderUserArray, SHStrDupW,
         },
     },
-    core::{AgileReference, BOOL, GUID, HSTRING, PCWSTR, PWSTR, Ref, implement},
+    core::{AgileReference, BOOL, ComObject, GUID, HSTRING, PCWSTR, PWSTR, Ref, implement},
 };
 
 use crate::{
@@ -149,7 +149,7 @@ impl Drop for PhoneWatch {
 
 #[implement(ICredentialProvider, ICredentialProviderSetUserArray)]
 pub struct Provider {
-    credentials: Mutex<Vec<ICredentialProviderCredential>>,
+    credentials: Mutex<Vec<ComObject<Credential>>>,
     /// The scenario LogonUI set (`0` before it did, or for one it isn't for).
     scenario: Arc<AtomicI32>,
     auto_unlock: Arc<AtomicBool>,
@@ -342,7 +342,7 @@ impl ICredentialProvider_Impl for Provider_Impl {
                 .lock()
                 .map_err(|_| E_UNEXPECTED)?
                 .get(index as usize)
-                .cloned()
+                .map(|c| c.to_interface())
                 .ok_or(E_INVALIDARG.into())
         })
     }
@@ -375,10 +375,12 @@ impl ICredentialProviderSetUserArray_Impl for Provider_Impl {
                         note!("user array: user {i} isn't the one signed in");
                         continue;
                     }
-                    let credential: ICredentialProviderCredential2 =
-                        Credential::new(sid, qualified, self.scenario.clone(), self.auto_unlock.clone())
-                            .into();
-                    credentials.push(credential.into());
+                    credentials.push(ComObject::new(Credential::new(
+                        sid,
+                        qualified,
+                        self.scenario.clone(),
+                        self.auto_unlock.clone(),
+                    )));
                 }
             }
             *self.credentials.lock().map_err(|_| E_UNEXPECTED)? = credentials;
@@ -396,7 +398,11 @@ pub struct Credential {
     scenario: Arc<AtomicI32>,
     auto_unlock: Arc<AtomicBool>,
     status: Mutex<String>,
-    _events: Mutex<Option<ICredentialProviderCredentialEvents>>,
+    /// LogonUI's callback, held between `Advise` and `UnAdvise` as the
+    /// interface asks. It lives in LogonUI's apartment while `Credential` must
+    /// be `Send + Sync`, so it is kept as an agile reference, the same way
+    /// `Provider::Advise` shares its callback with the phone watch thread.
+    _events: Mutex<Option<AgileReference<ICredentialProviderCredentialEvents>>>,
     _guard: ObjectGuard,
 }
 
@@ -512,7 +518,8 @@ fn set_status(text: *mut PWSTR, icon: *mut CREDENTIAL_PROVIDER_STATUS_ICON, mess
 impl ICredentialProviderCredential_Impl for Credential_Impl {
     fn Advise(&self, pcpce: Ref<'_, ICredentialProviderCredentialEvents>) -> windows::core::Result<()> {
         guarded(|| {
-            *self._events.lock().map_err(|_| E_UNEXPECTED)? = pcpce.ok().ok().cloned();
+            *self._events.lock().map_err(|_| E_UNEXPECTED)? =
+                pcpce.ok().ok().and_then(|e| AgileReference::new(e).ok());
             Ok(())
         })
     }
@@ -703,7 +710,7 @@ mod tests {
             let _ = DeleteObject(HGDIOBJ(bitmap.0));
         }
         assert_eq!((info.bmWidth, info.bmHeight, info.bmBitsPixel), (128, 128, 32));
-        let provider = Provider::new();
-        assert_eq!(Provider_Impl::GetFieldDescriptorCount(&provider.into_outer()).unwrap(), FIELD_COUNT);
+        let provider = ComObject::new(Provider::new());
+        assert_eq!(Provider_Impl::GetFieldDescriptorCount(&provider).unwrap(), FIELD_COUNT);
     }
 }

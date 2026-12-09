@@ -312,7 +312,7 @@ fn show_now(notifier: &ToastNotifier, toast: Toast, handler: &'static Handler) -
         let Some(args) = args.as_ref().and_then(|a| a.cast::<ToastActivatedEventArgs>().ok()) else {
             return Ok(());
         };
-        let arguments = args.Arguments()?.to_string();
+        let arguments = args.Arguments()?.to_string_lossy();
         let event = match arguments.strip_prefix("a:") {
             None => ToastEvent::Opened { device: device.clone(), key: key.clone() },
             Some(action) => match reply_text(&args) {
@@ -363,7 +363,7 @@ const PROGRESS_LABEL: &str = "progressLabel";
 /// The text typed in the reply field, if any.
 fn reply_text(args: &ToastActivatedEventArgs) -> Option<String> {
     let value = args.UserInput().ok()?.Lookup(&HSTRING::from(REPLY_INPUT)).ok()?;
-    let text = value.cast::<IPropertyValue>().ok()?.GetString().ok()?.to_string();
+    let text = value.cast::<IPropertyValue>().ok()?.GetString().ok()?.to_string_lossy();
     let text = text.trim();
     (!text.is_empty()).then(|| text.to_owned())
 }

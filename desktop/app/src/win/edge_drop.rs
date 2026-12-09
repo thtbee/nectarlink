@@ -8,11 +8,9 @@
 #![allow(unsafe_code)]
 
 use std::{
-    cell::Cell,
     ffi::OsString,
     os::windows::ffi::OsStringExt,
     path::{Path, PathBuf},
-    rc::Rc,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, AtomicI32, AtomicIsize, AtomicU8, AtomicU32, Ordering},
@@ -247,11 +245,11 @@ fn worker_main(ready: std::sync::mpsc::SyncSender<Option<u32>>, cancelled: Arc<A
         return;
     }
 
-    let strip = Rc::new(Cell::new(None));
+    let strip = Arc::new(Mutex::new(None));
     let target: IDropTarget = EdgeDropTarget {
-        hwnd,
-        strip: Rc::clone(&strip),
-        entered: Cell::new(None),
+        hwnd: hwnd.0 as isize,
+        strip: Arc::clone(&strip),
+        entered: Mutex::new(None),
         cancelled: Arc::clone(&cancelled),
     }
     .into();
@@ -353,7 +351,7 @@ unsafe extern "system" fn trigger_wnd_proc(hwnd: HWND, msg: u32, wparam: WPARAM,
     unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
 }
 
-fn pump_drag_messages(hwnd: HWND, strip: &Cell<Option<Strip>>, cancelled: &AtomicBool) {
+fn pump_drag_messages(hwnd: HWND, strip: &Mutex<Option<Strip>>, cancelled: &AtomicBool) {
     // SAFETY: the out-of-context callback runs on this STA's message pump.
     let hook = unsafe {
         SetWinEventHook(
@@ -385,7 +383,7 @@ fn pump_drag_messages(hwnd: HWND, strip: &Cell<Option<Strip>>, cancelled: &Atomi
                 } else {
                     if IN_DROP_SESSION.load(Ordering::Acquire)
                         && (!ENABLED_IN_SETTINGS.load(Ordering::Relaxed)
-                            || !strip.get().is_some_and(|s| s.mode == Mode::Standalone(current_side())))
+                            || !lock(strip).is_some_and(|s| s.mode == Mode::Standalone(current_side())))
                     {
                         leave_pill();
                         // The HWND still covers the pill. Reset even if we pick the same rect.
@@ -664,11 +662,11 @@ fn foreground_is_fullscreen(monitor: RECT) -> bool {
     }
 }
 
-fn update_strip(hwnd: HWND, strip: &Cell<Option<Strip>>, next: Option<Strip>) {
-    if strip.get() == next {
+fn update_strip(hwnd: HWND, strip: &Mutex<Option<Strip>>, next: Option<Strip>) {
+    if *lock(strip) == next {
         return;
     }
-    strip.set(None);
+    *lock(strip) = None;
     set_strip_alpha(hwnd, IDLE_ALPHA);
     if let Some(next) = next {
         let r = next.rect;
@@ -686,7 +684,7 @@ fn update_strip(hwnd: HWND, strip: &Cell<Option<Strip>>, next: Option<Strip>) {
         }
         .is_ok()
         {
-            strip.set(Some(next));
+            *lock(strip) = Some(next);
             set_transparent(hwnd, false);
             // SAFETY: hwnd is the strip window on this thread.
             let _ = unsafe { ShowWindow(hwnd, SW_SHOWNOACTIVATE) };
@@ -894,18 +892,25 @@ fn shift_held(grfkeystate: MODIFIERKEYS_FLAGS) -> bool {
     (unsafe { GetAsyncKeyState(i32::from(VK_SHIFT.0)) }) < 0
 }
 
+/// OLE calls this only on the worker's STA thread, but windows 0.100+ requires
+/// every COM implementation to be `Send + Sync`, so the strip state sits behind
+/// uncontended `Mutex`es and the window is kept as its raw handle value.
 #[windows::core::implement(IDropTarget)]
 struct EdgeDropTarget {
-    hwnd: HWND,
-    strip: Rc<Cell<Option<Strip>>>,
-    entered: Cell<Option<Strip>>,
+    hwnd: isize,
+    strip: Arc<Mutex<Option<Strip>>>,
+    entered: Mutex<Option<Strip>>,
     cancelled: Arc<AtomicBool>,
 }
 
 impl EdgeDropTarget {
+    fn hwnd(&self) -> HWND {
+        HWND(self.hwnd as *mut _)
+    }
+
     fn entered_at(&self, point: &POINTL) -> Option<Strip> {
-        let strip = self.entered.get()?;
-        if self.cancelled.load(Ordering::Acquire) || self.strip.get() != Some(strip) {
+        let strip = (*lock(&self.entered))?;
+        if self.cancelled.load(Ordering::Acquire) || *lock(&self.strip) != Some(strip) {
             return None;
         }
         let active = match strip.mode {
@@ -940,7 +945,7 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
         pt: &POINTL,
         pdweffect: *mut DROPEFFECT,
     ) -> windows::core::Result<()> {
-        self.entered.set(None);
+        *lock(&self.entered) = None;
         // SAFETY: OLE supplies a writable output pointer.
         let Some(effect) = (unsafe { pdweffect.as_mut() }) else {
             return Err(DRAGDROP_E_INVALIDHWND.into());
@@ -948,7 +953,7 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
         if !offer_copy(effect) || self.cancelled.load(Ordering::Acquire) {
             return Ok(());
         }
-        let Some(strip) = self.strip.get().filter(|strip| strip_contains(*strip, pt)) else {
+        let Some(strip) = (*lock(&self.strip)).filter(|strip| strip_contains(*strip, pt)) else {
             return Ok(());
         };
         let enabled = match strip.mode {
@@ -961,14 +966,14 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
         {
             return Ok(());
         }
-        if self.strip.get() != Some(strip) || self.cancelled.load(Ordering::Acquire) {
+        if *lock(&self.strip) != Some(strip) || self.cancelled.load(Ordering::Acquire) {
             return Ok(());
         }
-        self.entered.set(Some(strip));
+        *lock(&self.entered) = Some(strip);
         *effect = DROPEFFECT_COPY;
         match strip.mode {
-            Mode::Standalone(side) => enter_pill(self.hwnd, strip, side, pt.y, keys),
-            Mode::Phone(..) => set_strip_alpha(self.hwnd, HOVER_ALPHA),
+            Mode::Standalone(side) => enter_pill(self.hwnd(), strip, side, pt.y, keys),
+            Mode::Phone(..) => set_strip_alpha(self.hwnd(), HOVER_ALPHA),
         }
         Ok(())
     }
@@ -993,13 +998,13 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
     }
 
     fn DragLeave(&self) -> windows::core::Result<()> {
-        if let Some(strip) = self.entered.take() {
+        if let Some(strip) = lock(&self.entered).take() {
             match strip.mode {
-                Mode::Standalone(_) if self.strip.get() == Some(strip) => {
+                Mode::Standalone(_) if *lock(&self.strip) == Some(strip) => {
                     leave_pill();
-                    update_strip(self.hwnd, &self.strip, None);
+                    update_strip(self.hwnd(), &self.strip, None);
                 }
-                Mode::Phone(..) => set_strip_alpha(self.hwnd, IDLE_ALPHA),
+                Mode::Phone(..) => set_strip_alpha(self.hwnd(), IDLE_ALPHA),
                 _ => {}
             }
         }
@@ -1014,9 +1019,9 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
         pdweffect: *mut DROPEFFECT,
     ) -> windows::core::Result<()> {
         let strip = self.entered_at(pt);
-        self.entered.set(None);
+        *lock(&self.entered) = None;
         let had_pill = IN_DROP_SESSION.swap(false, Ordering::AcqRel);
-        update_strip(self.hwnd, &self.strip, None);
+        update_strip(self.hwnd(), &self.strip, None);
         // SAFETY: OLE supplies a writable output pointer.
         let accepted = if let Some(effect) = unsafe { pdweffect.as_mut() }
             && offer_copy(effect)

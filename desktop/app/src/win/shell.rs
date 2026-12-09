@@ -295,7 +295,7 @@ pub fn sleep() -> Result<(), String> {
         return screen_off();
     }
     // SAFETY: plain arguments.
-    if unsafe { SetSuspendState(false, false, false) } {
+    if unsafe { SetSuspendState(0, 0, 0) } != 0 {
         Ok(())
     } else {
         tracing::warn!("SetSuspendState failed; turning the screen off instead");
@@ -308,7 +308,7 @@ fn modern_standby() -> bool {
     let mut caps = SYSTEM_POWER_CAPABILITIES::default();
     // SAFETY: GetPwrCapabilities fills the struct it's given.
     let read = unsafe { GetPwrCapabilities(&mut caps) };
-    read && caps.AoAc && !caps.SystemS3
+    read != 0 && caps.AoAc != 0 && caps.SystemS3 == 0
 }
 
 /// Turns the screens off (`SC_MONITORPOWER`); the mouse or keyboard turns
@@ -331,7 +331,7 @@ pub fn can_screen_off() -> bool {
 /// Hibernates the PC (#355).
 pub fn hibernate() -> Result<(), String> {
     // SAFETY: plain arguments.
-    if unsafe { SetSuspendState(true, false, false) } { Ok(()) } else { Err("SetSuspendState failed".into()) }
+    if unsafe { SetSuspendState(1, 0, 0) } != 0 { Ok(()) } else { Err("SetSuspendState failed".into()) }
 }
 
 /// Shuts the PC down the way Start's Shut down does (D372). Not forced: an
@@ -364,7 +364,7 @@ pub fn can_hibernate() -> bool {
     let mut caps = SYSTEM_POWER_CAPABILITIES::default();
     // SAFETY: GetPwrCapabilities fills the struct it's given.
     let read = unsafe { GetPwrCapabilities(&mut caps) };
-    read && caps.SystemS4 && caps.HiberFilePresent
+    read != 0 && caps.SystemS4 != 0 && caps.HiberFilePresent != 0
 }
 
 /// Launches a `.exe` or `.lnk` file on the PC via `ShellExecuteW` with no

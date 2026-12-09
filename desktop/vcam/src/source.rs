@@ -588,7 +588,7 @@ impl IKsControl_Impl for VcamMediaSource_Impl {
             if !bytesreturned.is_null() {
                 unsafe { *bytesreturned = 0 };
             }
-            Err(HRESULT::from_win32(ERROR_SET_NOT_FOUND.0).into())
+            Err(ERROR_SET_NOT_FOUND.into())
         })
     }
 
@@ -604,7 +604,7 @@ impl IKsControl_Impl for VcamMediaSource_Impl {
             if !bytesreturned.is_null() {
                 unsafe { *bytesreturned = 0 };
             }
-            Err(HRESULT::from_win32(ERROR_SET_NOT_FOUND.0).into())
+            Err(ERROR_SET_NOT_FOUND.into())
         })
     }
 
@@ -620,7 +620,7 @@ impl IKsControl_Impl for VcamMediaSource_Impl {
             if !bytesreturned.is_null() {
                 unsafe { *bytesreturned = 0 };
             }
-            Err(HRESULT::from_win32(ERROR_SET_NOT_FOUND.0).into())
+            Err(ERROR_SET_NOT_FOUND.into())
         })
     }
 }
@@ -748,6 +748,20 @@ struct StreamInner {
     nv12_scratch: Vec<u8>,
     idle_cache: Option<IdlePlaceholderCache>,
 }
+
+// SAFETY: windows 0.100+ no longer marks COM interfaces `Send`, so this states
+// what holds for these ones. The event queue (`MFCreateEventQueue`), attribute
+// store (`MFCreateAttributes`), stream descriptor, sample allocators and DXGI
+// device manager are free-threaded Media Foundation objects that may be called
+// from any thread. `gpu_reader`'s D3D11 device is either our own, created
+// without `D3D11_CREATE_DEVICE_SINGLETHREADED` and with multithread protection
+// on, or Frame Server's from the DXGI device manager, which Media Foundation
+// requires to be multithread-protected; its textures are only touched by
+// whoever holds the lock. Only `Send` is
+// claimed: every access goes through `VcamMediaStream::inner`'s `Mutex`, so no
+// two threads use these objects at once, which is all `Mutex<StreamInner>: Sync`
+// needs.
+unsafe impl Send for StreamInner {}
 
 #[implement(IMFMediaStream2, IMFMediaStream, IMFMediaEventGenerator)]
 pub struct VcamMediaStream {
@@ -1355,6 +1369,14 @@ pub struct VcamMediaSourceActivate {
     attrs: IMFAttributes,
     source: Mutex<Option<IMFMediaSourceEx>>,
 }
+
+// SAFETY: windows 0.100+ no longer marks COM interfaces `Send` or `Sync`.
+// `attrs` comes from `MFCreateAttributes`, whose store is documented
+// thread-safe, so shared calls from Frame Server's worker threads are sound.
+// `source` only ever holds our own `VcamMediaSource`, a `#[implement]` object,
+// which windows-rs makes agile; it is read and replaced only under its `Mutex`.
+unsafe impl Send for VcamMediaSourceActivate {}
+unsafe impl Sync for VcamMediaSourceActivate {}
 
 impl std::fmt::Debug for VcamMediaSourceActivate {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

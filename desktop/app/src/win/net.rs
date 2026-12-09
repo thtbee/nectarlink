@@ -41,7 +41,7 @@ pub fn watch(callback: impl Fn() + Send + Sync + 'static) {
     let mut handle = HANDLE::default();
     // SAFETY: the callback is a 'static function; the handle is stored and
     // released in `stop`.
-    let status = unsafe { NotifyIpInterfaceChange(AF_UNSPEC, Some(on_change), None, false, &mut handle) };
+    let status = unsafe { NotifyIpInterfaceChange(AF_UNSPEC, Some(on_change), None, 0, &mut handle) };
     if status == NO_ERROR {
         *HANDLE_.lock().unwrap_or_else(|e| e.into_inner()) = Some(handle.0 as isize);
     } else {

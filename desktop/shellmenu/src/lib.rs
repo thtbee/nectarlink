@@ -46,7 +46,7 @@ mod com {
                 SHStrDupW, SIGDN_FILESYSPATH,
             },
         },
-        core::{BOOL, GUID, HRESULT, HSTRING, IUnknown, Interface, PCWSTR, PWSTR, Ref, implement},
+        core::{BOOL, ComObject, GUID, HRESULT, HSTRING, IUnknown, Interface, PCWSTR, PWSTR, Ref, implement},
     };
 
     use crate::menu::{self, Phone};
@@ -260,7 +260,7 @@ mod com {
             }
             let commands = phones
                 .into_iter()
-                .map(|phone| PhoneCommand { phone, _guard: ObjectGuard::new() }.into())
+                .map(|phone| ComObject::new(PhoneCommand { phone, _guard: ObjectGuard::new() }))
                 .collect();
             Ok(Commands { commands, next: AtomicUsize::new(0), _guard: ObjectGuard::new() }.into())
         }
@@ -314,7 +314,7 @@ mod com {
     /// The list of phones, as Explorer reads it.
     #[implement(IEnumExplorerCommand)]
     struct Commands {
-        commands: Vec<IExplorerCommand>,
+        commands: Vec<ComObject<PhoneCommand>>,
         next: AtomicUsize,
         _guard: ObjectGuard,
     }
@@ -328,7 +328,7 @@ mod com {
             let given = &self.commands[start..(start + wanted as usize).min(self.commands.len())];
             for (i, command) in given.iter().enumerate() {
                 // SAFETY: Explorer passes room for `wanted` commands.
-                unsafe { out.add(i).write(Some(command.clone())) };
+                unsafe { out.add(i).write(Some(command.to_interface())) };
             }
             self.next.store(start + given.len(), Ordering::Relaxed);
             if !fetched.is_null() {
