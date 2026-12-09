@@ -142,6 +142,10 @@ class CoreStateEventsTest {
         Event.PcMirrorEnded(PC),
         Event.PcMirrorCaptureFailed(PC),
         Event.PcMirrorSecureScreen(PC, true, false),
+        Event.SecureDesktopActive(PC, ByteArray(16), app.nectarlink.core.SecureDesktopKind.PROMPT, 1920u, 1080u),
+        Event.SecureDesktopFrame(PC, ByteArray(16), 1280u, 720u, ByteArray(4)),
+        Event.SecureDesktopEnded(PC, ByteArray(16), "desktop_closed"),
+        Event.SecureDesktopKeyChanged(PC, ByteArray(32)),
         Event.ProximityAsked(PC),
         // Test calls of a PC's audio: Core plays and ends them; the state is left alone.
         Event.CallAudioTestUplink(PC, ByteArray(4)),
@@ -183,7 +187,7 @@ class CoreStateEventsTest {
         val covered = (quiet + shown).map { it.javaClass.simpleName }
         assertEquals("each kind once", covered.size, covered.toSet().size)
         assertEquals(kinds, covered.toSet())
-        assertEquals(57, kinds.size)
+        assertEquals(61, kinds.size)
     }
 
     @Test

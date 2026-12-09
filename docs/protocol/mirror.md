@@ -140,7 +140,12 @@ means 0, so PCs and phones that predate sessions work as before.
   sharing its screen, `pc_secure_screen` when Windows switches to its secure
   desktop (such as a UAC prompt or Ctrl+Alt+Del), `pc_locked` when the lock
   screen holds the secure desktop, and `pc_desktop_back` once the user's own
-  desktop returns. Viewers ignore unknown codes and send no reply.
+  desktop returns. When both peers offer `input.secure_desktop` and the phone is
+  opted in on the PC, the PC runs an end-to-end authenticated `sd.*` session
+  ([remote input §5](remote.md#5-windows-secure-desktop-control-sd)) instead of
+  showing `pc_secure_screen` or `pc_locked`, falling back to those notices if
+  the helper cannot start or closes while the secure desktop is still up.
+  Viewers ignore unknown codes and send no reply.
 - `mirror.displays` (phone → PC): up to 16 screens available to this phone,
   default first. Only to a PC offering `mirror.displays` that shares its
   screen with this phone. The phone names one in `mirror.start`'s `display`

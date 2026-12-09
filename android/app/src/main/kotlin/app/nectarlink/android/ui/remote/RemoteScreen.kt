@@ -245,6 +245,19 @@ fun RemoteScreen(
     }
 
     val onStatus: (Core.RemoteAccess) -> Unit = { next -> access = next }
+    val secureDesktopState by core.secureDesktop.collectAsStateWithLifecycle()
+    val secureDesktopKeyChangeState by core.secureDesktopKeyChange.collectAsStateWithLifecycle()
+    val activeSecureDesktop = secureDesktopState?.takeIf { it.pcId == device.id }
+    val pendingKeyChange = secureDesktopKeyChangeState?.takeIf { it.pcId == device.id }
+
+    if (pendingKeyChange != null) {
+        SecureDesktopKeyChangedDialog(
+            pcName = device.name,
+            hostKey = pendingKeyChange.hostKey,
+            onConfirm = { core.acceptSecureDesktopKey(device.id, pendingKeyChange.hostKey) },
+            onDismiss = { core.dismissSecureDesktopKeyChange(device.id) },
+        )
+    }
 
     Column(
         modifier = modifier
@@ -388,6 +401,16 @@ fun RemoteScreen(
                     ),
                 )
             }
+        }
+
+        if (activeSecureDesktop != null && mode != RemoteMode.Screen) {
+            SecureDesktopBanner(
+                state = activeSecureDesktop,
+                pcName = device.name,
+                onAllow = { core.armSecureDesktop(device.id, activeSecureDesktop.sessionId) },
+                onStop = { core.stopSecureDesktop(device.id, activeSecureDesktop.sessionId) },
+                modifier = if (isFullScreen) Modifier.padding(horizontal = 16.dp, vertical = 8.dp) else Modifier,
+            )
         }
 
         val reducedMotion = LocalReducedMotion.current

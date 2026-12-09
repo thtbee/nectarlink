@@ -547,6 +547,11 @@ fn beacon_key_key(peer: &DeviceId) -> String {
     format!("beacon_key:{peer}")
 }
 
+/// Phone side: the pinned Windows SYSTEM secure-desktop key (`pk_sys`) for a PC.
+fn sd_host_key_key(peer: &DeviceId) -> String {
+    format!("sd_host_key:{peer}")
+}
+
 /// PC side: this PC's own beacon secret.
 const OWN_BEACON_KEY: &str = "beacon_key";
 
@@ -1235,6 +1240,21 @@ impl Store {
         self.set_meta_secret(&beacon_key_key(peer), key)
     }
 
+    /// Phone side: the pinned Windows SYSTEM secure-desktop public key (`pk_sys`)
+    /// for `peer`, if any.
+    pub fn peer_secure_desktop_host_key(&self, peer: &DeviceId) -> Result<Option<[u8; 32]>> {
+        self.meta_secret(&sd_host_key_key(peer))
+    }
+
+    /// Phone side: pins the Windows SYSTEM secure-desktop public key (`pk_sys`)
+    /// for a paired `peer`.
+    pub fn set_peer_secure_desktop_host_key(&self, peer: &DeviceId, key: &[u8; 32]) -> Result<()> {
+        if !self.is_paired(peer)? {
+            return Ok(());
+        }
+        self.set_meta_secret(&sd_host_key_key(peer), key)
+    }
+
     /// A 32-byte secret kept in `meta`, sealed like queued content.
     fn meta_secret(&self, key: &str) -> Result<Option<[u8; 32]>> {
         let stored: Option<String> = self
@@ -1489,6 +1509,7 @@ impl Store {
             let _ = c.execute("DELETE FROM chat_threads WHERE peer = ?1", [&peer_str]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)]);
+            let _ = c.execute("DELETE FROM meta WHERE key = ?1", [sd_host_key_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)]);
             let removed = c.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;
             // Its toggles went with it.
@@ -1516,6 +1537,7 @@ impl Store {
             tx.execute("DELETE FROM chat_threads WHERE peer = ?1", [&peer_str])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)])?;
+            tx.execute("DELETE FROM meta WHERE key = ?1", [sd_host_key_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)])?;
             let existed = tx.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;
             tx.commit()?;

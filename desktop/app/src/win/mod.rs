@@ -42,6 +42,7 @@ pub mod radios;
 pub mod resources;
 pub mod screen_capture;
 pub mod secure_desktop;
+pub mod secure_desktop_service;
 pub mod send_menu;
 pub mod share;
 pub mod share_target;

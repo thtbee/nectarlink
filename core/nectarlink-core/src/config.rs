@@ -930,6 +930,34 @@ pub trait Platform: Send + Sync + 'static {
 
     /// The peer cancelled an in-flight Continuity Camera capture (`camera.capture.cancel`).
     fn camera_capture_cancelled(&self, _peer: &nectarlink_protocol::DeviceId, _request_id: &str) {}
+
+    /// PC side: a paired phone with `remote_input` on opened or checked remote
+    /// control (`remote.check`). Used on Windows to wake the secure-desktop
+    /// helper if `winsta0\Winlogon` is already up.
+    fn remote_checked(&self, _peer: &nectarlink_protocol::DeviceId) {}
+
+    /// PC side: a paired phone joined the active secure-desktop session (`sd.join`).
+    fn secure_desktop_join(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+        _join: crate::secure_desktop::SdPhoneHello,
+    ) {
+    }
+
+    /// PC side: a paired phone sent an encrypted secure-desktop record (`sd.packet`).
+    fn secure_desktop_packet(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+        _packet: crate::secure_desktop::SdPacket,
+    ) {
+    }
+
+    /// PC side: a paired phone ended the active secure-desktop session (`sd.end`).
+    fn secure_desktop_end(&self, _peer: &nectarlink_protocol::DeviceId, _end: crate::secure_desktop::SdEnd) {}
+
+    /// PC side: `peer` disconnected or was unpaired while a secure-desktop relay
+    /// might be running for it.
+    fn secure_desktop_peer_disconnected(&self, _peer: &nectarlink_protocol::DeviceId) {}
 }
 
 /// A platform that does nothing; useful for tests and headless tools.

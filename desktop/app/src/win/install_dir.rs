@@ -48,6 +48,11 @@ const TRUSTED: [&str; 3] =
 /// themselves that right.
 const TAKES_OVER: u32 = 0x0001_0000 | 0x0004_0000 | 0x0008_0000 | 0x0000_0040 | 0x1000_0000;
 
+/// Any write, append, delete, or permission-change right on a binary or its
+/// immediate install folder.
+const WRITES_OR_TAKES_OVER: u32 =
+    TAKES_OVER | 0x0000_0002 | 0x0000_0004 | 0x0000_0010 | 0x0000_0100 | 0x4000_0000;
+
 const ACCESS_ALLOWED_ACE_TYPE: u8 = 0;
 const ACCESS_DENIED_ACE_TYPE: u8 = 1;
 const INHERIT_ONLY_ACE: u8 = 0x08;
@@ -155,6 +160,35 @@ pub(crate) fn admin_only(owner: &str, aces: &[Ace]) -> bool {
             ACCESS_ALLOWED_ACE_TYPE => TRUSTED.contains(&ace.sid.as_str()) || ace.mask & TAKES_OVER == 0,
             _ => false,
         })
+}
+
+/// Like [`admin_only`], also rejecting any non-admin write or append right
+/// (used on the executable itself and its immediate install folder).
+pub(crate) fn strictly_admin_only(owner: &str, aces: &[Ace]) -> bool {
+    TRUSTED.contains(&owner)
+        && aces.iter().all(|ace| match ace.kind {
+            ACCESS_DENIED_ACE_TYPE => true,
+            _ if ace.flags & INHERIT_ONLY_ACE != 0 => true,
+            ACCESS_ALLOWED_ACE_TYPE => {
+                TRUSTED.contains(&ace.sid.as_str()) || ace.mask & WRITES_OR_TAKES_OVER == 0
+            }
+            _ => false,
+        })
+}
+
+/// Whether `exe` sits in a protected admin-only install folder: neither the
+/// executable nor its install folder can be written or replaced by standard
+/// users, and no ancestor folder up to the drive root can be renamed or
+/// swapped by a standard user.
+pub(crate) fn exe_is_admin_only(exe: &Path) -> bool {
+    let Some(dir) = exe.parent() else { return false };
+    if drive_letter(exe).is_none() {
+        return false;
+    }
+    std::fs::symlink_metadata(exe).is_ok_and(|m| m.is_file())
+        && security(exe).is_some_and(|(owner, aces)| strictly_admin_only(&owner, &aces))
+        && security(dir).is_some_and(|(owner, aces)| strictly_admin_only(&owner, &aces))
+        && path_is_admin_only(dir)
 }
 
 /// Whether `path` itself (without following it) is a junction or symbolic link.

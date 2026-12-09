@@ -8,8 +8,9 @@
 use windows::{
     Win32::{
         Graphics::Imaging::{
-            CLSID_WICImagingFactory, GUID_ContainerFormatPng, GUID_WICPixelFormat32bppBGRA,
-            IWICImagingFactory, WICBitmapDitherTypeNone, WICBitmapEncoderNoCache, WICBitmapPaletteTypeCustom,
+            CLSID_WICImagingFactory, GUID_ContainerFormatJpeg, GUID_ContainerFormatPng,
+            GUID_WICPixelFormat24bppBGR, GUID_WICPixelFormat32bppBGRA, IWICImagingFactory,
+            WICBitmapDitherTypeNone, WICBitmapEncoderNoCache, WICBitmapPaletteTypeCustom,
             WICDecodeMetadataCacheOnDemand,
         },
         System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, STATFLAG_NONAME, STREAM_SEEK_SET},
@@ -159,6 +160,61 @@ pub fn encode_hicon_png(hicon: HICON) -> Result<Vec<u8>> {
     })
 }
 
+/// Encodes pixels as a JPEG file (used for authenticated secure-desktop snapshots).
+pub fn encode_jpeg(bitmap: &Bitmap) -> Result<Vec<u8>> {
+    with_com(|| {
+        // SAFETY: WIC calls on live objects; pixels are copied into an owned
+        // WIC bitmap, converted to 24bpp BGR for JPEG, and read back from the
+        // memory stream within its reported size.
+        unsafe {
+            let factory = factory()?;
+            let source = factory.CreateBitmapFromMemory(
+                bitmap.width,
+                bitmap.height,
+                &GUID_WICPixelFormat32bppBGRA,
+                bitmap.width * 4,
+                &bitmap.bgra,
+            )?;
+            let stream = SHCreateMemStream(None).ok_or_else(|| invalid("no memory stream"))?;
+            let encoder = factory.CreateEncoder(&GUID_ContainerFormatJpeg, std::ptr::null())?;
+            encoder.Initialize(&stream, WICBitmapEncoderNoCache)?;
+            let mut frame = None;
+            encoder.CreateNewFrame(&mut frame, std::ptr::null_mut())?;
+            let frame = frame.ok_or_else(|| invalid("no frame"))?;
+            frame.Initialize(None)?;
+            let mut pixel_format = GUID_WICPixelFormat24bppBGR;
+            frame.SetPixelFormat(&mut pixel_format)?;
+            let converter = factory.CreateFormatConverter()?;
+            converter.Initialize(
+                &source,
+                &pixel_format,
+                WICBitmapDitherTypeNone,
+                None,
+                0.0,
+                WICBitmapPaletteTypeCustom,
+            )?;
+            frame.WriteSource(&converter, std::ptr::null())?;
+            frame.Commit()?;
+            encoder.Commit()?;
+
+            let mut stat = Default::default();
+            stream.Stat(&mut stat, STATFLAG_NONAME)?;
+            let mut jpeg = vec![0u8; usize::try_from(stat.cbSize).map_err(|_| invalid("too large"))?];
+            stream.Seek(0, STREAM_SEEK_SET, None)?;
+            let mut read = 0;
+            stream
+                .Read(
+                    jpeg.as_mut_ptr().cast(),
+                    u32::try_from(jpeg.len()).unwrap_or(u32::MAX),
+                    Some(&mut read),
+                )
+                .ok()?;
+            jpeg.truncate(read as usize);
+            Ok(jpeg)
+        }
+    })
+}
+
 /// Scaled down (never up) so neither side is longer than `max`, averaging
 /// the pixels each new one covers.
 pub fn scale_to(bitmap: &Bitmap, max: u32) -> Bitmap {
@@ -281,6 +337,15 @@ mod tests {
         let png = encode_png(&bitmap).unwrap();
         assert_eq!(&png[1..4], b"PNG");
         assert_eq!(decode(&png).unwrap(), bitmap);
+    }
+
+    #[test]
+    fn jpeg_encodes_and_decodes_dimensions() {
+        let bitmap = checker(16, 12);
+        let jpeg = encode_jpeg(&bitmap).unwrap();
+        assert!(jpeg.starts_with(&[0xFF, 0xD8]));
+        let decoded = decode(&jpeg).unwrap();
+        assert_eq!((decoded.width, decoded.height), (16, 12));
     }
 
     #[test]

@@ -544,6 +544,10 @@ data class CoreState(
         is Event.PcMirrorEnded,
         is Event.PcMirrorCaptureFailed,
         is Event.PcMirrorSecureScreen,
+        is Event.SecureDesktopActive,
+        is Event.SecureDesktopFrame,
+        is Event.SecureDesktopEnded,
+        is Event.SecureDesktopKeyChanged,
         -> this
     }
 
@@ -638,6 +642,10 @@ internal fun Event.affectsCoreState(): Boolean = when (this) {
     is Event.PcMirrorEnded,
     is Event.PcMirrorCaptureFailed,
     is Event.PcMirrorSecureScreen,
+    is Event.SecureDesktopActive,
+    is Event.SecureDesktopFrame,
+    is Event.SecureDesktopEnded,
+    is Event.SecureDesktopKeyChanged,
     is Event.ProximityAsked,
     -> false
     else -> true

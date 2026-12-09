@@ -492,6 +492,21 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "unlockNeedsProgramFiles"]
         fn unlock_needs_program_files(self: &AppController) -> bool;
+        /// Whether `device` is allowed to view and control Windows admin
+        /// prompts and the lock screen for the signed-in account. Windows only.
+        #[qinvokable]
+        #[cxx_name = "secureDesktopEnabled"]
+        fn secure_desktop_enabled(self: &AppController, device: &QString) -> bool;
+        /// Whether this copy of NectarLink is outside an administrator-only
+        /// folder and therefore cannot enable secure-desktop control. Windows only.
+        #[qinvokable]
+        #[cxx_name = "secureDesktopNeedsProtectedFolder"]
+        fn secure_desktop_needs_protected_folder(self: &AppController) -> bool;
+        /// Prompts Windows for administrator approval and enables or disables
+        /// secure-desktop control for `device`. Emits `secureDesktopResult`.
+        #[qinvokable]
+        #[cxx_name = "setSecureDesktopEnabled"]
+        fn set_secure_desktop_enabled(self: Pin<&mut AppController>, device: &QString, on: bool);
         /// Why `device` can't unlock this PC, for the line Settings shows in
         /// place of the Unlock row: "" when it can, "phone" when the phone
         /// offers no key behind a strong biometric, "linux_setup" when this
@@ -717,6 +732,11 @@ pub mod qobject {
         #[qsignal]
         #[cxx_name = "unlockResult"]
         fn unlock_result(self: Pin<&mut AppController>, device: QString, result: QString);
+        /// Outcome of `setSecureDesktopEnabled`: `ok`, `declined`,
+        /// `needs_protected_folder`, or `failed`.
+        #[qsignal]
+        #[cxx_name = "secureDesktopResult"]
+        fn secure_desktop_result(self: Pin<&mut AppController>, device: QString, result: QString);
         /// The phone didn't take a change to one of its quick settings.
         #[qsignal]
         #[cxx_name = "phoneToggleFailed"]
@@ -2914,6 +2934,74 @@ impl qobject::AppController {
         #[cfg(not(windows))]
         let needs = false;
         needs
+    }
+
+    pub fn secure_desktop_enabled(&self, device: &QString) -> bool {
+        #[cfg(windows)]
+        {
+            super::parse_device(device)
+                .is_some_and(|id| crate::platform::secure_desktop_service::is_device_allowed(&id))
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = device;
+            false
+        }
+    }
+
+    pub fn secure_desktop_needs_protected_folder(&self) -> bool {
+        #[cfg(windows)]
+        {
+            !crate::platform::secure_desktop_service::installed_in_protected_folder()
+        }
+        #[cfg(not(windows))]
+        {
+            false
+        }
+    }
+
+    pub fn set_secure_desktop_enabled(self: Pin<&mut Self>, device: &QString, on: bool) {
+        #[cfg(windows)]
+        if let Some(id) = super::parse_device(device) {
+            let qt = self.qt_thread();
+            let device = device.clone();
+            std::thread::spawn(move || {
+                use crate::platform::secure_desktop_service::{self, ToggleError};
+                let result = match secure_desktop_service::set_device_enabled_elevated(id, on) {
+                    Ok(()) => {
+                        core_host::refresh_capabilities();
+                        if on {
+                            if let Some(host_key) = secure_desktop_service::host_key_for_device(&id)
+                                && let Some(node) = core_host::node()
+                            {
+                                core_host::spawn(async move {
+                                    if node.peer_offers(id, nectarlink_core::INPUT_SECURE_DESKTOP) {
+                                        let _ = node.send_secure_desktop_key(id, host_key).await;
+                                    }
+                                });
+                            }
+                        } else {
+                            secure_desktop_service::relay::on_peer_disconnected(&id);
+                        }
+                        "ok"
+                    }
+                    Err(ToggleError::NotProtectedFolder) => "needs_protected_folder",
+                    Err(ToggleError::Declined) => "declined",
+                    Err(ToggleError::Failed(msg)) => {
+                        tracing::warn!(error = %msg, "secure-desktop toggle failed");
+                        "failed"
+                    }
+                };
+                let _ = qt.queue(move |mut object| {
+                    let revision = object.toggles_revision.wrapping_add(1);
+                    object.as_mut().set_toggles_revision(revision);
+                    object.secure_desktop_result(device, QString::from(result));
+                });
+            });
+            return;
+        }
+        let _ = on;
+        self.secure_desktop_result(device.clone(), QString::from("failed"));
     }
 
     pub fn unlock_unavailable(&self, device: &QString) -> QString {

@@ -291,6 +291,8 @@ pub fn compute_capabilities(
     let mut pc_mirror_enabled = crate::pc_mirror::is_active();
     #[cfg(any(windows, target_os = "linux"))]
     let mut remote_input_enabled = false;
+    #[cfg(windows)]
+    let mut secure_desktop_enabled = false;
     #[cfg(any(windows, target_os = "linux"))]
     if let Some(node) = node
         && let Ok(devices) = node.paired_devices()
@@ -303,6 +305,10 @@ pub fn compute_capabilities(
                     }
                     if on && name == "remote_input" {
                         remote_input_enabled = true;
+                        #[cfg(windows)]
+                        if crate::platform::secure_desktop_service::is_device_allowed(&d.id) {
+                            secure_desktop_enabled = true;
+                        }
                     }
                 }
             }
@@ -340,6 +346,10 @@ pub fn compute_capabilities(
         // The phone's stylus as a pen tablet, while it views this PC's screen.
         if crate::pen_player::is_available() {
             caps.push(nectarlink_core::MIRROR_PEN.into());
+        }
+        #[cfg(windows)]
+        if secure_desktop_enabled {
+            caps.push(nectarlink_core::INPUT_SECURE_DESKTOP.into());
         }
     }
     if crate::platform::vcam::is_registered() {
@@ -699,6 +709,19 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
     }
     if matches!(event, nectarlink_core::NodeEvent::LinkChanged { link: LinkState::Online { .. }, .. }) {
         notify_online_waiters();
+    }
+    #[cfg(windows)]
+    if let nectarlink_core::NodeEvent::LinkChanged { device, link: LinkState::Online { .. } } = event {
+        let peer = *device;
+        if let Some(host_key) = crate::platform::secure_desktop_service::host_key_for_device(&peer)
+            && let Some(node) = node()
+        {
+            spawn(async move {
+                if node.peer_offers(peer, nectarlink_core::INPUT_SECURE_DESKTOP) {
+                    let _ = node.send_secure_desktop_key(peer, host_key).await;
+                }
+            });
+        }
     }
     if matches!(
         event,

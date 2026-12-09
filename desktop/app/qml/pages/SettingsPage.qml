@@ -6103,6 +6103,12 @@ Item {
             readonly property bool isPc: parent ? parent.role === "pc" : false
             visible: Qt.platform.os === "windows"
             width: parent ? parent.width : 0
+            SecureDesktopControlRow {
+                objectName: "secureDesktopControlRow"
+                deviceId: deviceCard.deviceId
+                isPc: deviceCard.isPc
+                width: parent.width
+            }
             Divider { width: parent.width }
             // The phone beside the PC: the mouse goes over the edge of the screen to it (#107).
             // Another PC too: its mouse and keyboard, over that edge (D432).
