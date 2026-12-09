@@ -738,7 +738,7 @@ mod imp {
         if candidates.is_empty() {
             return Err(windows::core::Error::from(E_FAIL));
         }
-        try_video_encoders(candidates, configure)
+        try_video_encoders(candidates, codec, surface, configure)
     }
 
     /// [`usable_candidates`] as the failure memory has it now.
@@ -952,22 +952,66 @@ mod imp {
         }
     }
 
+    /// While it lives, the hardware encoder it was made for is noted as in
+    /// use, so a crash inside it is known at the next start (#1282).
+    #[cfg(windows)]
+    struct InUseNote(u64);
+
+    #[cfg(windows)]
+    impl Drop for InUseNote {
+        fn drop(&mut self) {
+            encoder_memory::with(|memory| memory.end_use(self.0));
+        }
+    }
+
+    /// Notes the hardware encoder `info` stands for as in use, before it's
+    /// loaded. None for software encoders.
+    #[cfg(windows)]
+    fn note_in_use(info: &CandidateInfo, codec: &str, surface: Surface) -> Option<InUseNote> {
+        let key = encoder_key(info, codec, surface, adapter_identity)?;
+        let dll = encoder_dll(&info.clsid);
+        encoder_memory::with(|memory| memory.begin_use(&key, dll)).map(InUseNote)
+    }
+
+    /// The file name of the DLL the encoder with `clsid` is registered in.
+    #[cfg(windows)]
+    fn encoder_dll(clsid: &windows::core::GUID) -> Option<String> {
+        let path = platform::reg_string(
+            windows::Win32::System::Registry::HKEY_CLASSES_ROOT,
+            &format!(r"CLSID\{{{clsid:?}}}\InprocServer32"),
+            "",
+        )?;
+        dll_file_name(&path)
+    }
+
+    /// `amdh264enc64.dll` from a registered DLL's path, however it's written.
+    #[cfg(windows)]
+    fn dll_file_name(path: &str) -> Option<String> {
+        let name = path.trim().trim_matches('"').rsplit(['\\', '/']).next()?.trim();
+        (!name.is_empty()).then(|| name.to_owned())
+    }
+
     /// Tries `candidates` in order until one configures, and keeps the rest
-    /// for if it fails.
+    /// for if it fails. Each hardware one is noted as in use for `codec` and
+    /// `surface` from before it's loaded until it's shut down.
     #[cfg(windows)]
     fn try_video_encoders(
         candidates: Vec<Candidate>,
+        codec: &str,
+        surface: Surface,
         mut configure: impl FnMut(IMFTransform) -> windows::core::Result<ScreenEncoder>,
     ) -> windows::core::Result<ScreenEncoder> {
         let mut last_error = windows::core::Error::from(E_INVALIDARG);
         let mut candidates = candidates.into_iter();
         while let Some(candidate) = candidates.next() {
+            let in_use = note_in_use(&candidate.info, codec, surface);
             let result = candidate.activate().and_then(&mut configure);
             match result {
                 Ok(mut encoder) => {
                     encoder.activation = candidate.activation();
                     encoder.info = candidate.info;
                     encoder.alternatives = candidates.collect();
+                    encoder.in_use = in_use;
                     return Ok(encoder);
                 }
                 Err(error) => {
@@ -1123,8 +1167,10 @@ mod imp {
         output_sample: Option<IMFSample>,
         seq_header: Vec<u8>,
         alternatives: Vec<Candidate>,
-        /// Last: see above.
+        /// See above.
         d3d_manager: Option<(ID3D11Device, IMFDXGIDeviceManager)>,
+        /// Last: the encoder is in use until all of it is released (#1282).
+        in_use: Option<InUseNote>,
     }
 
     #[cfg(windows)]
@@ -1347,6 +1393,7 @@ mod imp {
                     alternatives: Vec::new(),
                     activation: None,
                     info: CandidateInfo::default(),
+                    in_use: None,
                 })
             }
         }
@@ -1369,7 +1416,8 @@ mod imp {
             let candidates = usable_now(std::mem::take(&mut failed.alternatives), codec, failed.surface());
             let d3d_manager = failed.d3d_manager.clone();
             drop(failed);
-            match try_video_encoders(candidates, |transform| {
+            let surface = if d3d_manager.is_some() { Surface::Gpu } else { Surface::Cpu };
+            match try_video_encoders(candidates, codec, surface, |transform| {
                 Self::from_transform(codec, transform, width, height, fps, bitrate, d3d_manager.clone())
             }) {
                 Ok(encoder) => {
@@ -4871,7 +4919,7 @@ mod imp {
             let second = video_encoder_activations(MFVideoFormat_H264, None).unwrap().remove(0);
             let third = video_encoder_activations(MFVideoFormat_H264, None).unwrap().remove(0);
             let mut attempts = 0;
-            let encoder = try_video_encoders(vec![first, second, third], |transform| {
+            let encoder = try_video_encoders(vec![first, second, third], "h264", Surface::Cpu, |transform| {
                 attempts += 1;
                 if attempts == 1 {
                     return Err(windows::core::Error::from(E_INVALIDARG));
@@ -4937,7 +4985,7 @@ mod imp {
         fn encoders_are_shut_down_before_the_next_one_starts() {
             let log = Arc::default();
             let candidates = fake_candidates(&log, &["first", "second"]);
-            let encoder = try_video_encoders(candidates, |transform| {
+            let encoder = try_video_encoders(candidates, "h264", Surface::Cpu, |transform| {
                 ScreenEncoder::from_transform("h264", transform, 320, 240, 30, 2_000_000, None)
             })
             .unwrap();
@@ -4968,6 +5016,22 @@ mod imp {
                     adapter,
                 },
             }
+        }
+
+        /// What a crash in an encoder is matched against: its DLL's file name (#1282).
+        #[cfg(windows)]
+        #[test]
+        fn the_encoder_dll_is_named_by_its_file() {
+            let amd =
+                r"C:\Windows\System32\DriverStore\FileRepository\u0398765.inf_amd64_1\B1\amdh264enc64.dll";
+            assert_eq!(dll_file_name(amd).as_deref(), Some("amdh264enc64.dll"));
+            assert_eq!(
+                dll_file_name(r#""C:\Windows\System32\mfh264enc.dll""#).as_deref(),
+                Some("mfh264enc.dll")
+            );
+            assert_eq!(dll_file_name("amdh264enc64.dll").as_deref(), Some("amdh264enc64.dll"));
+            assert_eq!(dll_file_name(r"C:\Windows\"), None);
+            assert_eq!(dll_file_name("  "), None);
         }
 
         #[cfg(windows)]
@@ -5694,7 +5758,7 @@ mod imp {
                 adapter: Some(0x903_0002),
             };
             fakes[1].info.clsid = windows::core::GUID::from_u128(0x0005_c1e9_0302);
-            let encoder = try_video_encoders(fakes, |transform| {
+            let encoder = try_video_encoders(fakes, "h265", Surface::Cpu, |transform| {
                 ScreenEncoder::from_transform("h265", transform, 320, 240, 30, 2_000_000, None)
             })
             .unwrap();

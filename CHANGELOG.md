@@ -802,6 +802,13 @@ change things that need a step from you, and its notes say so.
   `` ` ``, `-`, `=`, `[`, `]`, `\`, `;`, `'`, `,`, `.` and `/`, on Windows and on Linux. Thanks to
   [@jed84](https://github.com/jed84)
   ([#1281](https://github.com/thtbee/nectarlink/issues/1281)).
+- **Sharing the PC's screen steps around a video encoder that crashed the app.** When the
+  graphics chip's own H.264 or H.265 encoder crashed NectarLink while it showed the PC's screen on
+  a phone (one of AMD's did), the next share used the same encoder and could crash again. The PC
+  now notes the encoder while it's in use, and when the last run crashed inside it, skips it from
+  then on and uses another one or the PC's processor, and says so in the log. It's tried again
+  after two weeks or a driver update. Thanks to whoever sent the report
+  ([#1282](https://github.com/thtbee/nectarlink/issues/1282)).
 - **Elevated stays on the USB cable when Wi-Fi comes on.** With the phone plugged into the PC and
   Elevated started over USB, turning Wi-Fi on (on the phone or the PC) could end the helper the PC
   had started, and a phone also set up for Wireless debugging then moved there and kept starting

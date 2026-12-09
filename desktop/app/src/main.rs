@@ -776,6 +776,11 @@ fn note_previous_run(diag_dir: &Path) {
     // Before this run can write its own; it goes even after a clean run.
     let note = crash_events::take_note(diag_dir);
     crash_events::install(diag_dir);
+    // The hardware video encoders the last run had in use, if it ended with one (#1282).
+    #[cfg(windows)]
+    let data_dir = diag_dir.parent().map(Path::to_path_buf);
+    #[cfg(windows)]
+    let encoders = data_dir.as_deref().map(platform::encoder_memory::take_in_use).unwrap_or_default();
     let Some(previous) = crash::begin_run(diag_dir, version) else { return };
     if previous.clean {
         return;
@@ -790,6 +795,17 @@ fn note_previous_run(diag_dir: &Path) {
         .spawn(move || match crash_events::native_crash_since(previous.started, &previous.version, note) {
             Some(record) => {
                 tracing::warn!(sig = %record.sig, kind = %record.kind, version = %previous.version, "the last run crashed");
+                // A crash in a vendor's video encoder: screen sharing steps around it from now on.
+                #[cfg(windows)]
+                if let Some(data_dir) = &data_dir {
+                    platform::encoder_memory::blame_crash(
+                        data_dir,
+                        &encoders,
+                        &record.location,
+                        record.frames.as_deref(),
+                        platform::encoder_memory::exception_code(&record.message),
+                    );
+                }
                 crash::record(&record);
                 health::count(Feature::Crash, Code::Ok);
             }
