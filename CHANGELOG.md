@@ -770,6 +770,14 @@ change things that need a step from you, and its notes say so.
   started again less and less often instead of every two seconds. Thanks to
   [@stottelisha](https://github.com/stottelisha)
   ([#1272](https://github.com/thtbee/nectarlink/issues/1272)).
+- **AI agents reach NectarLink when its usual port is taken.** Agent access only ever tried
+  port 53321, which another app can hold and which Hyper-V, WSL or Docker can reserve on Windows.
+  When it couldn't have it, agent access stayed off without a word, and `nectarlink-agent` said
+  NectarLink wasn't running. It now takes another free port when 53321 is taken, and agents find
+  it by themselves. When something does go wrong, `nectarlink-agent` says which it is:
+  NectarLink isn't running, agent access is off, or agent access couldn't start, with the reason.
+  Thanks to [@bhabani-rath](https://github.com/bhabani-rath)
+  ([#1277](https://github.com/thtbee/nectarlink/issues/1277)).
 - **Choices in Settings sit side by side again.** In Nightly 5, choices like Theme, App size,
   Language and each app's notifications could open as a tall list, one option under another, and
   in Notifications they ran over the apps below. Settings now builds its sections in the
