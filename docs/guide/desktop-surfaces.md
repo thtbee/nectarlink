@@ -33,12 +33,25 @@ The `Shelf` is a lightweight edge panel on your PC with your clipboard history a
 1. Press **`Ctrl+Alt+S`** from any application (or flick a file toward the screen edge) to slide out the `Shelf`. It takes the keyboard, so you can type a search straight away (`Ctrl+F` goes back to the search box).
 2. The top row has the device the `Shelf` sends to and the search box. Under it, **All**, **Text**, **Links**, **Images** and **Files** show one kind of item at a time. Search looks at a clip's text and the device it came from.
 3. **Clips**: **Pinned** clips stay at the top, in the order you give them, and **Recent** clips follow, newest first. **Copy** puts a clip back on the clipboard. The clip's menu pins or unpins it, sends it, edits its text, moves a pinned clip up or down, or deletes it. An edit changes the clip on this PC only. In **All**, with nothing in the search box, drag a pinned clip by its handle to reorder; the order stays after a restart.
-4. **Clear recent** under the list removes the unpinned clips from this PC, after asking. Pinned clips and received files stay.
+4. **Clear history** offers four time ranges that preserve pins, plus **Clear all history**, which asks before deleting every saved clip.
 5. **Files** shows the **Latest photo** and **Latest screenshot** from your phone and your **Recent received files**.
 6. **Drag out to any app**: Drag any item out of the `Shelf` directly into an email, document, browser upload box, chat window, or File Explorer folder.
 7. **Drop or Flick in to send**: Drag any file, folder, image, or text selection from your PC into the `Shelf` (or flick a file toward the `Shelf` screen edge) to send it straight to your phone, with a 3-second **Undo** option.
 8. **Pick where it sends**: The name next to the search box is the device it sends to. With more than one device paired, click it, or press `Enter` or `Down` with it focused, for a list of your devices, and pick another. The `Shelf` remembers your pick on this PC, and sends there even while that device is offline: what you drop waits for it. A send waiting out its **Undo** goes to the device you picked when you sent it, even if you pick another meanwhile. Until you pick one, it sends to the device the window shows when it's connected, or else to one that is.
 9. Press **Escape**, click **Close**, or click outside the `Shelf` to hide it. To keep it open while you work in another window, for example to drag files in from File Explorer, click the pin at its top; click it again to let a click outside close it. When hidden, the `Shelf` unloads its QML surface completely so it uses zero background GPU or memory overhead.
+
+Drag the header to move the `Shelf` and its bottom corner to resize it. It opens with the same
+size and place next time, even after a restart, and comes back onto a screen you still have if
+one is unplugged or its scaling changes. On Wayland the desktop decides where it goes, so only its
+size is kept, and with layer-shell it stays docked at the right edge.
+
+Under **Settings › Clipboard › Shelf**, **Close Shelf after copying** hides the `Shelf` after you
+copy a saved clip, unless it's pinned open. On Windows, **Open Shelf at screen edge** opens it
+when the pointer reaches the left or right edge of the main screen. Pick where on the edge the
+trigger sits, how tall and how thick it is, and whether a neutral or accent line marks it. Move
+the pointer away from the trigger and the `Shelf` to close it, or pin it to keep it open; once
+you click in it to search, it stays until you click outside it. The trigger waits while a
+full-screen app or game is in front, and costs nothing while it's off.
 
 ### 2. `Nectar Island`
 

@@ -1525,7 +1525,7 @@
     <string name="clip_image_unsupported">Perbarui NectarLink di %1$s untuk mengirim gambar ke sana.</string>
     <string name="clip_nothing_shared">Tidak ada teks untuk dikirim.</string>
     <string name="clipboard_history_title">Riwayat clipboard</string>
-    <string name="clipboard_history_subtitle">50 klip terakhir dengan PC Anda, disimpan terenkripsi di ponsel ini.</string>
+    <string name="clipboard_history_subtitle">50 klip terakhir dengan PC Anda, ditambah yang Anda sematkan, disimpan terenkripsi di ponsel ini.</string>
     <string name="clipboard_history_just_now">baru saja</string>
     <string name="clipboard_history_empty">Belum ada. Klip yang dibagikan dengan PC Anda muncul di sini.</string>
     <string name="clipboard_history_search">Cari riwayat clipboard</string>

@@ -196,7 +196,7 @@
     <string name="clip_image_unsupported">请更新 %1$s 上的NectarLink以发送图片。</string>
     <string name="clip_nothing_shared">没有可发送的文本。</string>
     <string name="clipboard_history_title">剪贴板历史记录</string>
-    <string name="clipboard_history_subtitle">与电脑共享的最近50条剪贴内容，加密保存在本手机上。</string>
+    <string name="clipboard_history_subtitle">与电脑共享的最近50条剪贴内容及你固定的内容，加密保存在本手机上。</string>
     <string name="clipboard_history_just_now">刚刚</string>
     <string name="clipboard_history_empty">暂无内容。与电脑共享的剪贴内容会显示在这里。</string>
     <string name="clipboard_history_search">搜索剪贴板历史记录</string>

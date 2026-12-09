@@ -42,6 +42,7 @@ QtObject {
     signal mediaFlyoutHoverLeft()
     property var workAreaForTest: null
     function workArea() { return workAreaForTest }
+    function shelfWorkArea(x, y, width, height) { return "[0,0,1920,1080]" }
     // What's around Nectar Island (#949), set by the tests.
     property bool islandAwareForTest: false
     property int islandCoverForTest: 0
@@ -276,14 +277,18 @@ QtObject {
     property bool canInstallUnattended: false
     property bool canUpdate: false
     function checkRelays() {}
-    function clearClipboardHistory() {}
+    function clearClipboardHistory() { recordShelfCall("clearAll", []) }
     function clearEverything() {}
     function clearMessageCache() {}
     function clearNotificationHistory() {}
     function clearPhotoThumbnails() {}
     function clearReceivedFileHistory() {}
     property string clipboardHistory: "[]"
-    function copyClipboardHistory(id) {}
+    property bool shelfCopySucceeds: true
+    function copyClipboardHistory(id) {
+        recordShelfCall("copyClip", [id])
+        return shelfCopySucceeds
+    }
     property int currentDevice: 0
     property string dataRetentionSummary: "{}"
     function deleteClipboardHistory(id) {}
@@ -324,7 +329,18 @@ QtObject {
     function activateShelfItem(kind, action, idOrPath) {}
     function movePinnedClipboardHistory(id, beforeId) { recordShelfCall("movePinned", [id, beforeId]) }
     function editClipboardHistoryText(id, text) { recordShelfCall("editText", [id, text]) }
-    function clearRecentClipboardHistory() { recordShelfCall("clearRecent", []) }
+    property string clipboardHistoryPolicy: '{"incognito":false,"items":50,"seconds":604800}'
+    function applyClipboardHistoryPolicy(incognito, items, seconds) {
+        clipboardHistoryPolicy = JSON.stringify({ incognito: incognito, items: items, seconds: seconds })
+    }
+    function clearClipboardHistoryRange(minutes) { recordShelfCall("clearRange", [minutes]) }
+    // What clipboardHistoryPolicyRemoves answers, and the limits it was last asked about.
+    property int clipsToDelete: 0
+    property var clipLimitsAsked: null
+    function clipboardHistoryPolicyRemoves(items, seconds) {
+        clipLimitsAsked = [items, seconds]
+        return clipsToDelete
+    }
     function sendClipboardHistory(device, id) { recordShelfCall("sendClipboardHistory", [device, id]) }
     function setHotspotNetwork(device, network) {}
     // Every setPhoneToggle call, as [device, id, value].

@@ -204,7 +204,7 @@
     <string name="clip_image_unsupported">Оновіть NectarLink на %1$s, щоб надсилати туди зображення.</string>
     <string name="clip_nothing_shared">Немає тексту для надсилання.</string>
     <string name="clipboard_history_title">Історія буфера обміну</string>
-    <string name="clipboard_history_subtitle">Останні 50 фрагментів з вашими ПК, зашифровані на цьому телефоні.</string>
+    <string name="clipboard_history_subtitle">Останні 50 фрагментів з вашими ПК і закріплені, зашифровані на цьому телефоні.</string>
     <string name="clipboard_history_just_now">щойно</string>
     <string name="clipboard_history_empty">Поки нічого. Тут з\'являються фрагменти, якими ви обмінювалися з ПК.</string>
     <string name="clipboard_history_search">Пошук в історії буфера обміну</string>

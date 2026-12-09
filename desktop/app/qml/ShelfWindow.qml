@@ -33,24 +33,124 @@ Window {
         && !keepOpen && !nativeDragActive && !nativeFocusGrabSupported
     onWatchOutsideChanged: outsideWatchSync.restart()
 
-    readonly property int availW: Screen.desktopAvailableWidth > 0 ? Screen.desktopAvailableWidth : 1920
-    readonly property int availH: Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight : 1080
+    readonly property bool compositorPlacesWindow: Qt.platform.pluginName.startsWith("wayland")
+    property rect edgeZone: Qt.rect(0, 0, 0, 0)
+    property bool edgeOnLeft: false
+    readonly property bool edgeOpened: edgeZone.width > 0
+    // Opened by the hover trigger, it closes when the pointer leaves it and the
+    // trigger. Once it takes focus (a click in the search box), it closes like
+    // a Shelf opened any other way, so typing doesn't depend on the pointer.
+    readonly property bool edgeCanDismiss: edgeOpened && !wasActive && !keepOpen && !nativeDragActive
+        && !deviceMenu.opened && !clipMenu.opened && !clearMenu.opened && !clearSheet.opened
+        && !editSheet.opened && !headerMove.active && !resizeGrip.pressed
+    property bool trackingGeometry: false
+    property bool geometryDirty: false
+    readonly property var controls: JSON.parse(Preferences.shelfControls || "{}")
 
-    // The work area (the screen minus the taskbar, wherever the taskbar is). Qt only knows
-    // its size, so Windows reports the position; refreshed when the work area changes.
-    property var workArea: AppController.workArea()
-    readonly property int workAreaKey: Screen.desktopAvailableWidth * 100000 + Screen.desktopAvailableHeight
-    onWorkAreaKeyChanged: workArea = AppController.workArea()
-    readonly property real dpr: Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1
-    readonly property real areaX: workArea && workArea.width ? workArea.x / dpr : Screen.virtualX
-    readonly property real areaY: workArea && workArea.height ? workArea.y / dpr : Screen.virtualY
-    readonly property real areaW: workArea && workArea.width ? workArea.width / dpr : availW
-    readonly property real areaH: workArea && workArea.height ? workArea.height / dpr : availH
+    readonly property int preferredMinWidth: 300
+    readonly property int preferredMinHeight: 420
+    minimumWidth: preferredMinWidth
+    minimumHeight: preferredMinHeight
+    maximumWidth: 900
+    maximumHeight: 1200
+    width: 440
+    height: 620
 
-    width: Math.max(300, Math.min(440, areaW - 24))
-    height: Math.min(620, Math.max(420, availH - 48))
-    x: areaX + areaW - width - 12
-    y: areaY + Math.round((areaH - height) / 2)
+    function clampGeometry(rect, area) {
+        const w = Math.min(area[2], Math.max(Math.min(preferredMinWidth, area[2]), Math.min(maximumWidth, rect[2])))
+        const h = Math.min(area[3], Math.max(Math.min(preferredMinHeight, area[3]), Math.min(maximumHeight, rect[3])))
+        return [Math.max(area[0], Math.min(rect[0], area[0] + area[2] - w)),
+            Math.max(area[1], Math.min(rect[1], area[1] + area[3] - h)), w, h]
+    }
+
+    function restoreGeometry() {
+        const remembered = JSON.parse(Preferences.shelfGeometry || "null")
+        const candidate = remembered || [0, 0, 0, 0]
+        const area = JSON.parse(edgeOpened
+            ? AppController.shelfWorkArea(0, 0, 0, 0)
+            : AppController.shelfWorkArea(...candidate))
+        if (area[2] <= 0 || area[3] <= 0)
+            return
+        const w = remembered ? remembered[2] : width
+        const h = remembered ? remembered[3] : height
+        let rect = remembered || [area[0] + area[2] - w - 12, area[1] + Math.round((area[3] - h) / 2), w, h]
+        if (edgeOpened)
+            rect = [edgeOnLeft ? edgeZone.x : edgeZone.x + edgeZone.width - Math.min(w, area[2]),
+                edgeZone.y + Math.round((edgeZone.height - h) / 2), w, h]
+        place(clampGeometry(rect, area))
+    }
+
+    function place(rect) {
+        minimumWidth = Math.min(preferredMinWidth, rect[2])
+        minimumHeight = Math.min(preferredMinHeight, rect[3])
+        width = rect[2]
+        height = rect[3]
+        if (!compositorPlacesWindow) {
+            x = rect[0]
+            y = rect[1]
+        }
+    }
+
+    function scheduleGeometrySave() {
+        if (trackingGeometry && !closing) {
+            geometryDirty = true
+            geometryTimer.restart()
+        }
+    }
+
+    function saveGeometry() {
+        if (!geometryDirty)
+            return
+        geometryTimer.stop()
+        trackingGeometry = false
+        const area = JSON.parse(AppController.shelfWorkArea(x, y, width, height))
+        if (!compositorPlacesWindow && area[2] > 0 && area[3] > 0)
+            place(clampGeometry([x, y, width, height], area))
+        Preferences.saveShelfGeometry(compositorPlacesWindow ? 0 : x,
+            compositorPlacesWindow ? 0 : y, width, height)
+        geometryDirty = false
+        trackingGeometry = true
+        syncOutsideWatch()
+    }
+
+    function fitCurrentWorkArea() {
+        if (!trackingGeometry || compositorPlacesWindow || closing)
+            return
+        const area = JSON.parse(AppController.shelfWorkArea(x, y, width, height))
+        if (area[2] <= 0 || area[3] <= 0)
+            return
+        const rect = clampGeometry([x, y, width, height], area)
+        if (rect[0] !== x || rect[1] !== y || rect[2] !== width || rect[3] !== height)
+            place(rect)
+    }
+
+    onXChanged: scheduleGeometrySave()
+    onYChanged: scheduleGeometrySave()
+    onWidthChanged: scheduleGeometrySave()
+    onHeightChanged: scheduleGeometrySave()
+
+    readonly property size desktopWorkSize: Qt.size(Screen.desktopAvailableWidth, Screen.desktopAvailableHeight)
+    onDesktopWorkSizeChanged: Qt.callLater(fitCurrentWorkArea)
+    Connections {
+        target: Qt.application
+        function onScreensChanged() { Qt.callLater(shelfWin.fitCurrentWorkArea) }
+    }
+
+    Timer {
+        id: geometryTimer
+        interval: 400
+        onTriggered: {
+            if (headerMove.active || resizeGrip.pressed)
+                restart()
+            else
+                shelfWin.saveGeometry()
+        }
+    }
+
+    function copyHistoryClip(id) {
+        if (AppController.copyClipboardHistory(id) && controls.closeOnCopy && !keepOpen)
+            dismiss()
+    }
 
     property bool keepOpen: false
     property bool wasActive: false
@@ -67,6 +167,7 @@ Window {
             return []
         }
     }
+    readonly property var historyPolicy: JSON.parse(AppController.clipboardHistoryPolicy || "{}")
     readonly property var pinnedClips: history.filter(clip => clip.pinned)
     readonly property var recentClips: history.filter(clip => !clip.pinned)
     readonly property var liveClip: history.length === 0 && shelfData.currentClip
@@ -135,6 +236,7 @@ Window {
         if (closing)
             return
         closing = true
+        saveGeometry()
         commitPendingSend()
         AppController.closeShelf()
     }
@@ -296,9 +398,11 @@ Window {
     }
 
     Component.onCompleted: {
+        restoreGeometry()
         noActivate = AppController.shelfNoActivate
         AppController.styleShelfWindow()
         visible = true
+        Qt.callLater(() => { trackingGeometry = true })
         if (!noActivate)
             activateLater.start()
         if (!Theme.reduceMotion) {
@@ -329,6 +433,8 @@ Window {
         }
     }
 
+    Component.onDestruction: saveGeometry()
+
     onClosing: (event) => {
         event.accepted = false
         dismiss()
@@ -336,7 +442,7 @@ Window {
 
     Shortcut {
         sequences: [StandardKey.Find]
-        enabled: !deviceMenu.opened && !clipMenu.opened && !editSheet.opened && !clearSheet.opened
+        enabled: !deviceMenu.opened && !clipMenu.opened && !editSheet.opened && !clearSheet.opened && !clearMenu.opened
         onActivated: {
             search.forceActiveFocus()
             search.selectAll()
@@ -345,7 +451,7 @@ Window {
 
     Shortcut {
         sequences: [StandardKey.Cancel]
-        enabled: !deviceMenu.opened && !clipMenu.opened && !editSheet.opened && !clearSheet.opened
+        enabled: !deviceMenu.opened && !clipMenu.opened && !editSheet.opened && !clearSheet.opened && !clearMenu.opened
         onActivated: shelfWin.dismiss()
     }
 
@@ -467,12 +573,26 @@ Window {
                     width: parent.width
                     height: 36
 
-                    // Wayland ignores where we ask to put the window, so let it be dragged
-                    // unless wlr-layer-shell anchors it to the screen edge.
                     DragHandler {
+                        id: headerMove
                         target: null
-                        enabled: Qt.platform.pluginName === "wayland" && !AppController.layerShellSupported
-                        onActiveChanged: if (active) shelfWin.startSystemMove()
+                        enabled: !shelfWin.compositorPlacesWindow || !AppController.layerShellSupported
+                        property bool manual: false
+                        property point origin
+                        onActiveChanged: {
+                            if (active) {
+                                origin = Qt.point(shelfWin.x, shelfWin.y)
+                                manual = !shelfWin.startSystemMove() && !shelfWin.compositorPlacesWindow
+                            } else {
+                                manual = false
+                            }
+                        }
+                        onActiveTranslationChanged: {
+                            if (manual) {
+                                shelfWin.x = Math.round(origin.x + activeTranslation.x)
+                                shelfWin.y = Math.round(origin.y + activeTranslation.y)
+                            }
+                        }
                     }
 
                     Row {
@@ -516,6 +636,19 @@ Window {
                         }
 
                         IconButton {
+                            objectName: "shelfIncognito"
+                            iconPath: Icons.eyeOff
+                            tonal: Boolean(shelfWin.historyPolicy.incognito)
+                            enabled: Boolean(AppController.clipboardHistoryPolicy)
+                            label: qsTr("Incognito mode")
+                            Accessible.checkable: true
+                            Accessible.checked: Boolean(shelfWin.historyPolicy.incognito)
+                            onClicked: AppController.applyClipboardHistoryPolicy(
+                                !shelfWin.historyPolicy.incognito, shelfWin.historyPolicy.items,
+                                shelfWin.historyPolicy.seconds)
+                        }
+
+                        IconButton {
                             objectName: "shelfKeepOpen"
                             iconPath: Icons.pin
                             iconFilled: shelfWin.keepOpen
@@ -533,6 +666,27 @@ Window {
                         }
                     }
                 }
+
+                Rectangle {
+                    id: incognitoNotice
+                    objectName: "shelfIncognitoNotice"
+                    visible: Boolean(shelfWin.historyPolicy.incognito)
+                    width: parent.width
+                    height: visible ? noticeText.implicitHeight + 12 : 0
+                    radius: Theme.radiusSm
+                    color: Theme.primaryContainer
+
+                    Txt {
+                        id: noticeText
+                        width: parent.width - 16
+                        anchors.centerIn: parent
+                        role: "bodySmall"
+                        wrapMode: Text.WordWrap
+                        color: Theme.primaryContainerContent
+                        text: qsTr("Incognito is on. New clips aren't saved.")
+                    }
+                }
+
 
                 Row {
                     id: pickerAndSearch
@@ -647,8 +801,8 @@ Window {
                 Flickable {
                     id: contentFlick
                     width: parent.width
-                    height: Math.max(0, parent.height - 72 - filters.height - clearRecent.height - dropBanner.height
-                        - mainColumn.spacing * (3 + (clearRecent.visible ? 1 : 0) + (dropBanner.visible ? 1 : 0)))
+                    height: Math.max(0, parent.height - 72 - filters.height - clearRecent.height - dropBanner.height - incognitoNotice.height
+                        - mainColumn.spacing * (3 + (clearRecent.visible ? 1 : 0) + (dropBanner.visible ? 1 : 0) + (incognitoNotice.visible ? 1 : 0)))
                     contentWidth: width
                     contentHeight: cardsColumn.implicitHeight
                     clip: true
@@ -1138,7 +1292,7 @@ Window {
                                                     if (!historyRow.clip)
                                                         return
                                                     if (historyRow.clip.id)
-                                                        AppController.copyClipboardHistory(historyRow.clip.id)
+                                                        shelfWin.copyHistoryClip(historyRow.clip.id)
                                                     else
                                                         AppController.activateShelfItem("clip", "copy", "")
                                                 }
@@ -1480,12 +1634,19 @@ Window {
                 Button {
                     id: clearRecent
                     anchors.right: parent.right
-                    visible: shelfWin.filter !== "files" && shelfWin.recentClips.length > 0
+                    visible: shelfWin.filter !== "files" && shelfWin.history.length > 0
                     height: visible ? implicitHeight : 0
                     variant: "text"
                     size: "sm"
-                    text: qsTr("Clear recent")
-                    onClicked: clearSheet.open()
+                    text: qsTr("Clear history")
+                    onClicked: clearMenu.openAt(clearRecent, 0, clearRecent.height, [
+                        { key: "15", label: qsTr("Last 15 minutes"), enabled: shelfWin.recentClips.length > 0 },
+                        { key: "60", label: qsTr("Last hour"), enabled: shelfWin.recentClips.length > 0 },
+                        { key: "480", label: qsTr("Last 8 hours"), enabled: shelfWin.recentClips.length > 0 },
+                        { key: "1440", label: qsTr("Last 24 hours"), enabled: shelfWin.recentClips.length > 0 },
+                        { separator: true },
+                        { key: "all", label: qsTr("Clear all history"), icon: Icons.trash, danger: true }
+                    ], Theme.focusVisible(clearRecent))
                 }
 
                 // ---- Drop Zone / Undo Banner ----
@@ -1606,7 +1767,56 @@ Window {
                 }
             }
 
+            MouseArea {
+                id: resizeGrip
+                width: 14
+                height: 14
+                LayoutMirroring.enabled: false
+                anchors.bottom: parent.bottom
+                cursorShape: leftGrip ? Qt.SizeBDiagCursor : Qt.SizeFDiagCursor
+                property point origin
+                property size startSize
+                property int startX
+                property bool manual: false
+                // The layer-shell Shelf is anchored to the right, so grow it
+                // inward from its left corner on that compositor.
+                readonly property bool leftGrip: (shelfWin.compositorPlacesWindow && AppController.layerShellSupported)
+                    || Qt.application.layoutDirection === Qt.RightToLeft
+                anchors.left: leftGrip ? parent.left : undefined
+                anchors.right: leftGrip ? undefined : parent.right
+                onPressed: (mouse) => {
+                    origin = mapToGlobal(mouse.x, mouse.y)
+                    startX = shelfWin.x
+                    startSize = Qt.size(shelfWin.width, shelfWin.height)
+                    const edge = leftGrip ? Qt.LeftEdge : Qt.RightEdge
+                    manual = (shelfWin.compositorPlacesWindow && AppController.layerShellSupported)
+                        || !shelfWin.startSystemResize(edge | Qt.BottomEdge)
+                }
+                onPositionChanged: (mouse) => {
+                    if (!manual || !pressed)
+                        return
+                    const current = mapToGlobal(mouse.x, mouse.y)
+                    shelfWin.width = Math.max(shelfWin.minimumWidth, Math.min(shelfWin.maximumWidth,
+                        startSize.width + (leftGrip ? origin.x - current.x : current.x - origin.x)))
+                    if (leftGrip && !shelfWin.compositorPlacesWindow)
+                        shelfWin.x = startX + startSize.width - shelfWin.width
+                    shelfWin.height = Math.max(shelfWin.minimumHeight, Math.min(shelfWin.maximumHeight,
+                        startSize.height + current.y - origin.y))
+                }
+            }
+
             ContextMenu { id: deviceMenu }
+
+            ContextMenu {
+                id: clearMenu
+                objectName: "shelfClearMenu"
+                onChosen: (key) => {
+                    if (key === "all")
+                        clearSheet.open()
+                    else
+                        AppController.clearClipboardHistoryRange(Number(key))
+                }
+            }
 
             ContextMenu {
                 id: clipMenu
@@ -1701,20 +1911,21 @@ Window {
                 Column {
                     width: parent.width
                     spacing: 12
-                    Txt { text: qsTr("Clear recent history?"); role: "headline" }
+                    Txt { text: qsTr("Clear all clipboard history?"); role: "headline" }
                     Txt {
                         width: parent.width
                         wrapMode: Text.WordWrap
-                        text: qsTr("Remove unpinned clips from this PC. Pinned clips and received files stay on the Shelf.")
+                        text: qsTr("Deletes all the clips kept on this PC, pinned ones too. What's on the clipboard now and received files stay.")
                     }
                     Row {
                         anchors.right: parent.right
                         spacing: 6
                         Button { text: qsTranslate("HomePage", "Cancel"); variant: "text"; onClicked: clearSheet.close() }
                         Button {
-                            text: qsTr("Clear recent")
+                            iconPath: Icons.trash
+                            text: qsTr("Clear all history")
                             onClicked: {
-                                AppController.clearRecentClipboardHistory()
+                                AppController.clearClipboardHistory()
                                 clearSheet.close()
                             }
                         }

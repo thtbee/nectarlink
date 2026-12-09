@@ -626,6 +626,37 @@ Item {
         clearOneSheet.load().ask(title, detail, apply, qsTr("Delete"))
     }
 
+    readonly property var clipboardPolicy: {
+        try {
+            return JSON.parse(AppController.clipboardHistoryPolicy || "{}")
+        } catch (e) {
+            return ({})
+        }
+    }
+
+    // Clipboard history's count and age limits. A tighter one deletes saved
+    // clips at once, so it asks first, saying how many; Cancel keeps the
+    // limits as they were. Nothing to delete: no question.
+    function pickClipboardLimits(items, seconds) {
+        if (items === clipboardPolicy.items && seconds === clipboardPolicy.seconds)
+            return
+        const doomed = AppController.clipboardHistoryPolicyRemoves(items, seconds)
+        const apply = () => {
+            AppController.applyClipboardHistoryPolicy(Boolean(page.clipboardPolicy.incognito), items, seconds)
+            AppController.refreshDataRetention()
+        }
+        if (doomed === 0) {
+            apply()
+            return
+        }
+        const title = doomed === 1 ? qsTr("Delete 1 clip?")
+            : doomed > 1 ? qsTr("Delete %1 clips?").arg(doomed)
+            : qsTr("Delete older clips?")
+        clearOneSheet.load().ask(title,
+            qsTr("Saved clips on this PC that the new limit leaves out are deleted now. Pinned clips stay."),
+            apply, qsTr("Delete"))
+    }
+
     function formatRetentionBytes(bytes) {
         const b = Number(bytes || 0)
         const locale = Qt.locale()
@@ -2341,6 +2372,172 @@ Item {
                         ClipboardExcludedAppsRow {
                             width: parent.width
                             onOpenEditor: clipboardExcludedAppsSheet.load().show()
+                        }
+                    }
+                }
+
+                // Clipboard history's limits and incognito (#1240).
+                Card {
+                    id: clipboardHistoryControls
+                    width: parent.width
+                    // Nothing is saved with history off, so its limits wait for it.
+                    readonly property bool historyOn: Preferences.clipboardHistory
+                        && Boolean(AppController.clipboardHistoryPolicy)
+                    Column {
+                        width: parent.width
+                        Txt { text: qsTr("Clipboard history"); role: "label"; muted: true; bottomPadding: 4 }
+                        ListRow {
+                            width: parent.width
+                            opacity: clipboardHistoryControls.historyOn ? 1.0 : 0.5
+                            iconPath: StrokeIcons.eyeOff
+                            title: qsTr("Incognito mode")
+                            description: qsTr("Pause saving new clips to history on this PC. Clips still sync.")
+                            Toggle {
+                                objectName: "clipboardIncognito"
+                                label: qsTr("Incognito mode")
+                                enabled: clipboardHistoryControls.historyOn
+                                checked: Boolean(page.clipboardPolicy.incognito)
+                                onToggled: (on) => AppController.applyClipboardHistoryPolicy(on,
+                                    page.clipboardPolicy.items, page.clipboardPolicy.seconds)
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            opacity: clipboardHistoryControls.historyOn ? 1.0 : 0.5
+                            iconPath: StrokeIcons.clipboard
+                            title: qsTr("Maximum saved clips")
+                            description: qsTr("The oldest clips go first. Pinned clips don't count.")
+                            Segmented {
+                                objectName: "clipboardMaxItems"
+                                enabled: clipboardHistoryControls.historyOn
+                                options: [25, 50, 100, 250, 500].map(count => ({ value: String(count), label: String(count) }))
+                                value: String(page.clipboardPolicy.items)
+                                onPicked: (count) => page.pickClipboardLimits(Number(count), page.clipboardPolicy.seconds)
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            opacity: clipboardHistoryControls.historyOn ? 1.0 : 0.5
+                            iconPath: StrokeIcons.clipboard
+                            title: qsTr("Keep clipboard history for")
+                            description: qsTr("How long unpinned clips stay.")
+                            Segmented {
+                                objectName: "clipboardRetention"
+                                enabled: clipboardHistoryControls.historyOn
+                                options: [
+                                    { value: "3600", label: qsTr("1 hour") },
+                                    { value: "86400", label: qsTr("1 day") },
+                                    { value: "604800", label: qsTr("1 week") },
+                                    { value: "2592000", label: qsTr("30 days") },
+                                    { value: "0", label: qsTr("Forever") }
+                                ]
+                                value: String(page.clipboardPolicy.seconds)
+                                onPicked: (seconds) => page.pickClipboardLimits(page.clipboardPolicy.items, Number(seconds))
+                            }
+                        }
+                    }
+                }
+
+                // How the Shelf opens and closes (#1239).
+                Card {
+                    id: shelfControls
+                    width: parent.width
+                    readonly property var controls: JSON.parse(Preferences.shelfControls || "{}")
+
+                    function setOption(key, value) {
+                        const next = Object.assign({}, controls)
+                        next[key] = value
+                        Preferences.saveShelfControls(JSON.stringify(next))
+                    }
+
+                    Column {
+                        width: parent.width
+                        Txt { text: qsTr("Shelf"); role: "label"; muted: true; bottomPadding: 4 }
+                        ListRow {
+                            width: parent.width
+                            iconPath: StrokeIcons.clipboard
+                            title: qsTr("Close Shelf after copying")
+                            description: qsTr("A pinned Shelf stays open.")
+                            Toggle {
+                                label: qsTr("Close Shelf after copying")
+                                checked: Boolean(shelfControls.controls.closeOnCopy)
+                                onToggled: (on) => shelfControls.setOption("closeOnCopy", on)
+                            }
+                        }
+                        Divider { width: parent.width; visible: Qt.platform.os === "windows" }
+                        ListRow {
+                            width: parent.width
+                            visible: Qt.platform.os === "windows"
+                            iconPath: StrokeIcons.desktop
+                            title: qsTr("Open Shelf at screen edge")
+                            description: qsTr("Opens when the pointer reaches the edge of the main screen. It waits while a full-screen app or game is in front.")
+                            Toggle {
+                                label: qsTr("Open Shelf at screen edge")
+                                checked: Boolean(shelfControls.controls.edgeEnabled)
+                                onToggled: (on) => shelfControls.setOption("edgeEnabled", on)
+                            }
+                        }
+                        Column {
+                            width: parent.width
+                            visible: Qt.platform.os === "windows" && Boolean(shelfControls.controls.edgeEnabled)
+                            ListRow {
+                                width: parent.width
+                                title: qsTr("Screen edge")
+                                Segmented {
+                                    options: [
+                                        { value: "left", label: qsTr("Left") },
+                                        { value: "right", label: qsTr("Right") }
+                                    ]
+                                    value: shelfControls.controls.edgeLeft ? "left" : "right"
+                                    onPicked: (side) => shelfControls.setOption("edgeLeft", side === "left")
+                                }
+                            }
+                            ListRow {
+                                width: parent.width
+                                title: qsTr("Trigger position")
+                                Segmented {
+                                    options: [
+                                        { value: "0", label: qsTr("Top") },
+                                        { value: "50", label: qsTr("Center") },
+                                        { value: "100", label: qsTr("Bottom") }
+                                    ]
+                                    value: String(shelfControls.controls.edgeOffset)
+                                    onPicked: (offset) => shelfControls.setOption("edgeOffset", Number(offset))
+                                }
+                            }
+                            ListRow {
+                                width: parent.width
+                                title: qsTr("Trigger height")
+                                Segmented {
+                                    options: [15, 25, 50].map(n => ({ value: String(n), label: qsTr("%1%").arg(n) }))
+                                    value: String(shelfControls.controls.edgeHeight)
+                                    onPicked: (height) => shelfControls.setOption("edgeHeight", Number(height))
+                                }
+                            }
+                            ListRow {
+                                width: parent.width
+                                title: qsTr("Trigger thickness")
+                                Segmented {
+                                    options: [2, 4, 8].map(n => ({ value: String(n), label: qsTr("%1 px").arg(n) }))
+                                    value: String(shelfControls.controls.edgeThickness)
+                                    onPicked: (thickness) => shelfControls.setOption("edgeThickness", Number(thickness))
+                                }
+                            }
+                            ListRow {
+                                width: parent.width
+                                title: qsTr("Edge indicator")
+                                Segmented {
+                                    options: [
+                                        { value: "off", label: qsTr("Off") },
+                                        { value: "neutral", label: qsTr("Neutral") },
+                                        { value: "accent", label: qsTr("Accent") }
+                                    ]
+                                    value: shelfControls.controls.edgeIndicator || "off"
+                                    onPicked: (indicator) => shelfControls.setOption("edgeIndicator", indicator)
+                                }
+                            }
                         }
                     }
                 }
@@ -5019,7 +5216,15 @@ Item {
                                 description: {
                                     const count = Number(page.retentionSummary.clipboardItems || 0)
                                     const size = page.formatRetentionBytes(page.retentionSummary.clipboardBytes)
-                                    return qsTr("%1 clips · %2 · kept 7 days").arg(count).arg(size)
+                                    const seconds = Number(page.clipboardPolicy.seconds)
+                                    if (seconds === 0)
+                                        return qsTr("%1 clips · %2 · kept until deleted").arg(count).arg(size)
+                                    const kept = seconds === 3600 ? qsTr("kept 1 hour")
+                                        : seconds === 86400 ? qsTr("kept 1 day")
+                                        : seconds === 2592000 ? qsTr("kept 30 days")
+                                        : seconds > 0 && seconds !== 604800 ? qsTr("kept %1 days").arg(Math.max(1, Math.round(seconds / 86400)))
+                                        : qsTr("kept 7 days")
+                                    return qsTr("%1 clips · %2 · %3").arg(count).arg(size).arg(kept)
                                 }
                                 Row {
                                     spacing: 8

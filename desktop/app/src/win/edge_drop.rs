@@ -27,7 +27,7 @@ use windows::{
         },
         Graphics::Gdi::{
             EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITOR_DEFAULTTONEAREST, MONITORINFO,
-            MonitorFromPoint,
+            MonitorFromPoint, MonitorFromWindow,
         },
         System::{
             Com::{DVASPECT_CONTENT, FORMATETC, IDataObject, STGMEDIUM, TYMED_HGLOBAL},
@@ -622,6 +622,21 @@ fn covers_monitor(window: RECT, monitor: RECT) -> bool {
 fn counts_as_fullscreen(window: RECT, monitor: RECT, maximized: bool, style: u32) -> bool {
     let framed = (style & WS_CAPTION.0) == WS_CAPTION.0 || (style & WS_THICKFRAME.0) != 0;
     covers_monitor(window, monitor) && !(maximized && framed)
+}
+
+/// The Shelf's hover trigger must stay out of games and fullscreen apps,
+/// including borderless fullscreen on a monitor other than the trigger.
+pub(crate) fn shelf_edge_guarded() -> bool {
+    if super::tray::is_fullscreen_app_active() {
+        return true;
+    }
+    // SAFETY: these window-manager queries accept the current foreground handle.
+    let monitor = unsafe { MonitorFromWindow(GetForegroundWindow(), MONITOR_DEFAULTTONEAREST) };
+    let mut info = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+    // SAFETY: the info buffer is writable and sized for GetMonitorInfoW.
+    !monitor.is_invalid()
+        && unsafe { GetMonitorInfoW(monitor, &mut info) }.as_bool()
+        && foreground_is_fullscreen(info.rcMonitor)
 }
 
 fn foreground_is_fullscreen(monitor: RECT) -> bool {

@@ -202,7 +202,7 @@
     <string name="clip_image_unsupported">Görüntü göndermek için %1$s cihazındaki NectarLink\'i güncelleyin.</string>
     <string name="clip_nothing_shared">Gönderilecek metin yok.</string>
     <string name="clipboard_history_title">Pano geçmişi</string>
-    <string name="clipboard_history_subtitle">Bilgisayarlarınızla paylaşılan son 50 öğe, bu telefonda şifreli olarak saklanır.</string>
+    <string name="clipboard_history_subtitle">Bilgisayarlarınızla paylaşılan son 50 öğe ve sabitledikleriniz, bu telefonda şifreli olarak saklanır.</string>
     <string name="clipboard_history_just_now">az önce</string>
     <string name="clipboard_history_empty">Henüz bir şey yok. Bilgisayarlarınızla paylaşılan öğeler burada görünür.</string>
     <string name="clipboard_history_search">Pano geçmişinde ara</string>

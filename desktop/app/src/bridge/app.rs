@@ -142,6 +142,9 @@ pub mod qobject {
         /// Phone number to pre-fill in the Calls page dialer when opened from a
         /// clipboard context chip ("" when none).
         #[qproperty(QString, pending_dial)]
+        /// Clipboard history limits as JSON: `{ incognito, items, seconds }`
+        /// (`seconds` 0 keeps clips until they're deleted); empty before the core is up.
+        #[qproperty(QString, clipboard_history_policy)]
         /// Encrypted local clipboard history as JSON:
         /// `[{ id, kind, text, imageDataUrl, deviceName, incoming, timestamp, pinned }]`.
         #[qproperty(QString, clipboard_history)]
@@ -290,6 +293,20 @@ pub mod qobject {
         /// Recomputes the Shelf items while the Shelf is open.
         #[qinvokable]
         fn refresh_shelf(self: Pin<&mut AppController>);
+        /// Opens the Shelf from the hover trigger, without taking focus; does
+        /// nothing over a full-screen app or game (Windows).
+        #[qinvokable]
+        fn open_shelf_from_edge(self: Pin<&mut AppController>);
+        /// The work area of the screen the rectangle overlaps most, as JSON
+        /// `[x, y, width, height]` in Qt's logical pixels (the primary screen's
+        /// when it overlaps none).
+        #[qinvokable]
+        fn shelf_work_area(self: &AppController, x: i32, y: i32, width: i32, height: i32) -> QString;
+        /// The primary screen's edge area and the pointer, as JSON
+        /// `[x, y, width, height, pointerX, pointerY]`; empty off Windows and
+        /// while a full-screen app or game is in front.
+        #[qinvokable]
+        fn shelf_edge_sample(self: &AppController) -> QString;
         /// Styles the Shelf window as an overlay: a layer-shell surface on Linux, a
         /// floating panel on macOS.
         #[qinvokable]
@@ -506,7 +523,7 @@ pub mod qobject {
         fn send_clipboard_history(self: &AppController, device: &QString, id: &QString);
         /// Copies an item from local clipboard history back to the PC clipboard.
         #[qinvokable]
-        fn copy_clipboard_history(self: &AppController, id: &QString);
+        fn copy_clipboard_history(self: &AppController, id: &QString) -> bool;
         /// Pins or unpins an item in local clipboard history.
         #[qinvokable]
         fn pin_clipboard_history(self: &AppController, id: &QString, pinned: bool);
@@ -518,7 +535,20 @@ pub mod qobject {
         fn edit_clipboard_history_text(self: &AppController, id: &QString, text: &QString);
         /// Clears recent clipboard history while keeping pinned items.
         #[qinvokable]
-        fn clear_recent_clipboard_history(self: &AppController);
+        fn clear_clipboard_history_range(self: &AppController, minutes: i32);
+
+        /// Saves incognito and the history limits, deleting what they leave out.
+        #[qinvokable]
+        fn apply_clipboard_history_policy(
+            self: Pin<&mut AppController>,
+            incognito: bool,
+            items: i32,
+            seconds: i32,
+        );
+        /// How many saved clips those limits would delete now (`-1` before the
+        /// core is up), so Settings can ask first.
+        #[qinvokable]
+        fn clipboard_history_policy_removes(self: &AppController, items: i32, seconds: i32) -> i32;
         /// Deletes one item from local clipboard history.
         #[qinvokable]
         fn delete_clipboard_history(self: &AppController, id: &QString);
@@ -808,6 +838,7 @@ pub struct AppControllerRust {
     current_device: i32,
     pending_dial: QString,
     clipboard_history: QString,
+    clipboard_history_policy: QString,
     timeline_preview: QString,
     home_summary_revision: i32,
     unread_messages_badge: i32,
@@ -1372,6 +1403,7 @@ impl cxx_qt::Initialize for qobject::AppController {
         self.as_mut().set_update_checked_at(crate::updater::last_checked() as f64);
         // Nothing downloading yet (0 would show an empty bar).
         self.as_mut().set_update_progress(-1.0);
+        self.as_mut().refresh_clipboard_history_policy();
         self.as_mut().set_clipboard_history(QString::from(&crate::clipboard::history_json()));
         self.as_mut().set_timeline_preview(QString::from(&super::timeline::preview_json()));
         self.as_mut().set_command_palette_results(QString::from("[]"));
@@ -1411,6 +1443,7 @@ impl cxx_qt::Initialize for qobject::AppController {
             object.as_mut().set_update_checked_at(crate::updater::last_checked() as f64);
         });
         super::subscribe(qt.clone(), Changes::CLIPBOARD, |mut object| {
+            object.as_mut().refresh_clipboard_history_policy();
             let json = crate::clipboard::history_json();
             object.as_mut().set_clipboard_history(QString::from(&json));
             let preview_q = QString::from(&super::timeline::preview_json());
@@ -2466,8 +2499,8 @@ impl qobject::AppController {
         }
     }
 
-    pub fn copy_clipboard_history(&self, id: &QString) {
-        crate::clipboard::copy_history_item(&String::from(id));
+    pub fn copy_clipboard_history(&self, id: &QString) -> bool {
+        crate::clipboard::copy_history_item(&String::from(id))
     }
 
     pub fn pin_clipboard_history(&self, id: &QString, pinned: bool) {
@@ -2486,8 +2519,40 @@ impl qobject::AppController {
         crate::clipboard::edit_history_text(&String::from(id), &String::from(text));
     }
 
-    pub fn clear_recent_clipboard_history(&self) {
-        crate::clipboard::clear_recent_history();
+    pub fn clear_clipboard_history_range(&self, minutes: i32) {
+        crate::clipboard::clear_history_range(minutes);
+    }
+
+    pub fn apply_clipboard_history_policy(
+        mut self: Pin<&mut Self>,
+        incognito: bool,
+        items: i32,
+        seconds: i32,
+    ) {
+        let Some(node) = core_host::node() else { return };
+        if let Err(error) =
+            node.set_clipboard_history_policy(incognito, items.max(1) as usize, i64::from(seconds.max(0)))
+        {
+            show_message(describe(&error));
+        }
+        self.as_mut().refresh_clipboard_history_policy();
+    }
+
+    pub fn clipboard_history_policy_removes(&self, items: i32, seconds: i32) -> i32 {
+        let Some(node) = core_host::node() else { return -1 };
+        let removed =
+            node.clipboard_history_removed_by_policy(items.max(1) as usize, i64::from(seconds.max(0)));
+        i32::try_from(removed).unwrap_or(i32::MAX)
+    }
+
+    fn refresh_clipboard_history_policy(self: Pin<&mut Self>) {
+        let policy = core_host::node()
+            .map(|node| {
+                let (incognito, items, seconds) = node.clipboard_history_policy();
+                serde_json::json!({ "incognito": incognito, "items": items, "seconds": seconds }).to_string()
+            })
+            .unwrap_or_default();
+        self.set_clipboard_history_policy(QString::from(&policy));
     }
 
     pub fn delete_clipboard_history(&self, id: &QString) {
@@ -3426,19 +3491,44 @@ impl qobject::AppController {
     }
 
     /// Toggles the slide-out Shelf panel at the screen edge.
-    pub fn toggle_shelf(mut self: Pin<&mut Self>) {
+    pub fn toggle_shelf(self: Pin<&mut Self>) {
         if self.shelf_open {
             self.close_shelf();
-        } else if !self.rust().shelf_closed_at.is_some_and(|at| at.elapsed() < SHELF_REOPEN_GUARD) {
-            SHELF_OPEN.store(true, Ordering::Relaxed);
-            let idx = self.current_device;
-            let json = compute_shelf_items_json(idx);
-            self.as_mut().set_shelf_items(QString::from(&json));
-            // Over a full-screen game or video, taking focus can minimise it.
-            let no_activate = platform::tray::is_fullscreen_app_active();
-            self.as_mut().set_shelf_no_activate(no_activate);
-            self.as_mut().set_shelf_open(true);
+        } else {
+            self.open_shelf(platform::tray::is_fullscreen_app_active());
         }
+    }
+
+    pub fn open_shelf_from_edge(self: Pin<&mut Self>) {
+        #[cfg(windows)]
+        if !self.shelf_open && !platform::edge_drop::shelf_edge_guarded() {
+            self.open_shelf(true);
+        }
+    }
+
+    fn open_shelf(mut self: Pin<&mut Self>, no_activate: bool) {
+        if self.rust().shelf_closed_at.is_some_and(|at| at.elapsed() < SHELF_REOPEN_GUARD) {
+            return;
+        }
+        SHELF_OPEN.store(true, Ordering::Relaxed);
+        let json = compute_shelf_items_json(self.current_device);
+        self.as_mut().set_shelf_items(QString::from(&json));
+        self.as_mut().set_shelf_no_activate(no_activate);
+        self.as_mut().set_shelf_open(true);
+    }
+
+    pub fn shelf_work_area(&self, x: i32, y: i32, width: i32, height: i32) -> QString {
+        let area = super::native::ffi::shelf_work_area(x, y, width, height);
+        QString::from(&serde_json::to_string(&area).unwrap_or_default())
+    }
+
+    pub fn shelf_edge_sample(&self) -> QString {
+        #[cfg(windows)]
+        if !platform::edge_drop::shelf_edge_guarded() {
+            let sample = super::native::ffi::shelf_edge_sample();
+            return QString::from(&serde_json::to_string(&sample).unwrap_or_default());
+        }
+        QString::default()
     }
 
     pub fn close_shelf(mut self: Pin<&mut Self>) {

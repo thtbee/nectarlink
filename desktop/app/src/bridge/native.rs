@@ -51,6 +51,11 @@ pub mod ffi {
         fn add_app_icon_image(size: i32, rgba: &[u8]);
         fn apply_app_icon();
         fn keep_running_without_windows();
+        /// Qt logical work area for the given Shelf rectangle (primary if it is empty).
+        fn shelf_work_area(x: i32, y: i32, width: i32, height: i32) -> Vec<i32>;
+        /// Primary work area and current pointer in the same logical coordinates.
+        #[cfg(windows)]
+        fn shelf_edge_sample() -> Vec<i32>;
         /// Whether LayerShellQt is compiled in, Qt is on Wayland, and its shell
         /// integration plugin is available to load (Linux).
         #[allow(dead_code)]

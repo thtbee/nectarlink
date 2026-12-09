@@ -204,7 +204,7 @@
     <string name="clip_image_unsupported">Zaktualizuj NectarLink na urządzeniu %1$s, aby wysyłać do niego obrazy.</string>
     <string name="clip_nothing_shared">Brak tekstu do wysłania.</string>
     <string name="clipboard_history_title">Historia schowka</string>
-    <string name="clipboard_history_subtitle">Ostatnie 50 elementów schowka wymienionych z komputerami, przechowywanych w postaci zaszyfrowanej na tym telefonie.</string>
+    <string name="clipboard_history_subtitle">Ostatnie 50 elementów schowka wymienionych z komputerami oraz przypięte, przechowywane w postaci zaszyfrowanej na tym telefonie.</string>
     <string name="clipboard_history_just_now">przed chwilą</string>
     <string name="clipboard_history_empty">Jeszcze nic tu nie ma. Tutaj pojawią się elementy schowka udostępnione między telefonem a komputerami.</string>
     <string name="clipboard_history_search">Przeszukaj historię schowka</string>

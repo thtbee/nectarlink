@@ -202,7 +202,7 @@
     <string name="clip_image_unsupported">Atualize o NectarLink em %1$s para enviar imagens.</string>
     <string name="clip_nothing_shared">Não há texto para enviar.</string>
     <string name="clipboard_history_title">Histórico da área de transferência</string>
-    <string name="clipboard_history_subtitle">Os últimos 50 itens trocados com seus PCs, guardados com criptografia neste celular.</string>
+    <string name="clipboard_history_subtitle">Os últimos 50 itens trocados com seus PCs, mais os que você fixar, guardados com criptografia neste celular.</string>
     <string name="clipboard_history_just_now">agora mesmo</string>
     <string name="clipboard_history_empty">Nada por aqui ainda. O que for compartilhado com seus PCs aparece aqui.</string>
     <string name="clipboard_history_search">Buscar no histórico da área de transferência</string>
