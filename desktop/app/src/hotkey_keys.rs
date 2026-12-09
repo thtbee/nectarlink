@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The punctuation keys a global shortcut can use (#1281), shared by the
+//! Windows and Linux shortcut parsers.
+//!
+//! A shortcut names a punctuation key by the character it types on a US
+//! keyboard without Shift: `` Ctrl+` ``, `Ctrl+Alt+/`, `Ctrl+;`. Settings
+//! records them that way whatever was held, so `Ctrl+Shift+~` is saved as
+//! `` Ctrl+Shift+` ``. Each key has its Windows virtual-key code (`VK_OEM_*`,
+//! the US meaning; Windows looks the character up on the PC's own layout
+//! first, see `win::tray`) and its X11 keysym, which is the character's own
+//! code for all of them.
+
+/// One punctuation key: the character it types on a US keyboard, the one it
+/// types with Shift, its `VK_OEM_*` code, and its X11 keysym name.
+struct Punctuation {
+    key: char,
+    shifted: char,
+    vk: u32,
+    keysym_name: &'static str,
+}
+
+const PUNCTUATION: [Punctuation; 11] = [
+    Punctuation { key: '`', shifted: '~', vk: 0xC0, keysym_name: "grave" },
+    Punctuation { key: '-', shifted: '_', vk: 0xBD, keysym_name: "minus" },
+    Punctuation { key: '=', shifted: '+', vk: 0xBB, keysym_name: "equal" },
+    Punctuation { key: '[', shifted: '{', vk: 0xDB, keysym_name: "bracketleft" },
+    Punctuation { key: ']', shifted: '}', vk: 0xDD, keysym_name: "bracketright" },
+    Punctuation { key: '\\', shifted: '|', vk: 0xDC, keysym_name: "backslash" },
+    Punctuation { key: ';', shifted: ':', vk: 0xBA, keysym_name: "semicolon" },
+    Punctuation { key: '\'', shifted: '"', vk: 0xDE, keysym_name: "apostrophe" },
+    Punctuation { key: ',', shifted: '<', vk: 0xBC, keysym_name: "comma" },
+    Punctuation { key: '.', shifted: '>', vk: 0xBE, keysym_name: "period" },
+    Punctuation { key: '/', shifted: '?', vk: 0xBF, keysym_name: "slash" },
+];
+
+/// Words a hand-written shortcut may use for a punctuation key, besides the
+/// character itself and its keysym name.
+const ALIASES: [(&str, char); 6] =
+    [("backtick", '`'), ("backquote", '`'), ("tilde", '`'), ("plus", '='), ("quote", '\''), ("dot", '.')];
+
+fn by_name(name: &str) -> Option<&'static Punctuation> {
+    let mut chars = name.chars();
+    if let (Some(ch), None) = (chars.next(), chars.next()) {
+        return PUNCTUATION.iter().find(|p| p.key == ch || p.shifted == ch);
+    }
+    let lower = name.to_ascii_lowercase();
+    let ch = ALIASES.iter().find(|(alias, _)| *alias == lower).map(|&(_, ch)| ch);
+    PUNCTUATION.iter().find(|p| Some(p.key) == ch || p.keysym_name == lower)
+}
+
+/// The `VK_OEM_*` code of the punctuation key `name` names (`` "`" ``,
+/// `"~"`, `"grave"`, `"backtick"`), or `None` when it names none.
+pub fn vk(name: &str) -> Option<u32> {
+    by_name(name).map(|p| p.vk)
+}
+
+/// The character the punctuation key `vk` types on a US keyboard, or `None`
+/// when `vk` isn't one of them.
+pub fn us_char(vk: u32) -> Option<char> {
+    PUNCTUATION.iter().find(|p| p.vk == vk).map(|p| p.key)
+}
+
+/// The X11 keysym name of the punctuation key `vk` (`"grave"`), for the
+/// desktop portal's shortcut triggers, or `None` when `vk` isn't one of them.
+pub fn keysym_name(vk: u32) -> Option<&'static str> {
+    PUNCTUATION.iter().find(|p| p.vk == vk).map(|p| p.keysym_name)
+}
+
+/// The X11 keysym of the punctuation key `vk`: the code of the character it
+/// types on a US keyboard (`XK_grave` is 0x60).
+pub fn keysym(vk: u32) -> Option<u32> {
+    us_char(vk).map(u32::from)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_punctuation_key_is_named_by_its_character_shifted_or_not() {
+        assert_eq!(vk("`"), Some(0xC0), "VK_OEM_3, the backtick (#1281)");
+        assert_eq!(vk("~"), Some(0xC0), "with Shift it's the same key");
+        assert_eq!(vk("-"), Some(0xBD));
+        assert_eq!(vk("="), Some(0xBB));
+        assert_eq!(vk("+"), Some(0xBB));
+        assert_eq!(vk("["), Some(0xDB));
+        assert_eq!(vk("}"), Some(0xDD));
+        assert_eq!(vk("\\"), Some(0xDC));
+        assert_eq!(vk("|"), Some(0xDC));
+        assert_eq!(vk(";"), Some(0xBA));
+        assert_eq!(vk("'"), Some(0xDE));
+        assert_eq!(vk("\""), Some(0xDE));
+        assert_eq!(vk(","), Some(0xBC));
+        assert_eq!(vk("."), Some(0xBE));
+        assert_eq!(vk("/"), Some(0xBF));
+        assert_eq!(vk("?"), Some(0xBF));
+    }
+
+    #[test]
+    fn keysym_names_and_aliases_name_the_same_keys() {
+        assert_eq!(vk("grave"), Some(0xC0));
+        assert_eq!(vk("Backtick"), Some(0xC0));
+        assert_eq!(vk("PLUS"), Some(0xBB));
+        assert_eq!(vk("bracketleft"), Some(0xDB));
+        assert_eq!(vk("semicolon"), Some(0xBA));
+        assert_eq!(vk("quote"), Some(0xDE));
+        assert_eq!(vk("slash"), Some(0xBF));
+    }
+
+    #[test]
+    fn letters_digits_and_other_names_are_not_punctuation() {
+        for name in ["a", "Z", "1", "F1", "space", "", "``", "ö", "€", "!", "@", "#", "grav"] {
+            assert_eq!(vk(name), None, "{name:?}");
+        }
+    }
+
+    #[test]
+    fn each_key_round_trips_through_its_code() {
+        for p in &PUNCTUATION {
+            assert_eq!(vk(&p.key.to_string()), Some(p.vk));
+            assert_eq!(us_char(p.vk), Some(p.key));
+            assert_eq!(keysym(p.vk), Some(u32::from(p.key)));
+            assert_eq!(vk(keysym_name(p.vk).expect("named")), Some(p.vk));
+        }
+        assert_eq!(us_char(0x41), None, "a letter isn't punctuation");
+        assert_eq!(keysym_name(0x20), None);
+    }
+
+    #[test]
+    fn the_codes_are_distinct() {
+        for (i, a) in PUNCTUATION.iter().enumerate() {
+            for b in &PUNCTUATION[i + 1..] {
+                assert_ne!(a.vk, b.vk);
+                assert_ne!(a.key, b.key);
+            }
+        }
+    }
+}

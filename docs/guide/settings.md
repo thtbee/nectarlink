@@ -348,7 +348,7 @@ Language, startup, the tray and Nectar Island.
 
 ### 17. Shortcuts and rules
 
-Hotkeys and automations.
+Hotkeys and automations. A shortcut is Ctrl, Alt, Shift or Win with one key: a letter, a digit, F1 to F12, Space, or a punctuation key such as `` ` ``, `-`, `=`, `[`, `]`, `\`, `;`, `'`, `,`, `.` or `/`. A punctuation key shows as what it types on a US keyboard, and NectarLink finds the key that types it on your keyboard layout.
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |

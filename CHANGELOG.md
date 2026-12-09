@@ -796,6 +796,12 @@ change things that need a step from you, and its notes say so.
   without ids, like Telegram. It works the same in mirroring and app windows, Type on phone, and
   with the PC's mouse over on the phone. Thanks to [@jed84](https://github.com/jed84)
   ([#1191](https://github.com/thtbee/nectarlink/issues/1191)).
+- **Shortcuts can use punctuation keys.** Settings ignored a punctuation key when you pressed it for
+  a shortcut, and the PC couldn't have taken it anyway, so `` Ctrl+` `` couldn't open the Shelf. The
+  Shelf, Command palette, Take photo, Scan document and Type latest code shortcuts now take
+  `` ` ``, `-`, `=`, `[`, `]`, `\`, `;`, `'`, `,`, `.` and `/`, on Windows and on Linux. Thanks to
+  [@jed84](https://github.com/jed84)
+  ([#1281](https://github.com/thtbee/nectarlink/issues/1281)).
 - **Elevated stays on the USB cable when Wi-Fi comes on.** With the phone plugged into the PC and
   Elevated started over USB, turning Wi-Fi on (on the phone or the PC) could end the helper the PC
   had started, and a phone also set up for Wireless debugging then moved there and kept starting

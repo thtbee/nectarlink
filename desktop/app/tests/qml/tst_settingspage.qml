@@ -159,6 +159,30 @@ Item {
             compare(page.currentSection, "devices")
         }
 
+        // The shortcut boxes record punctuation keys as the PC's parser reads
+        // them (#1281): by the US key without Shift.
+        function test_shortcut_boxes_record_punctuation_keys() {
+            const page = make()
+            const press = (key, modifiers) => page.formatKeyCombo({ key: key, modifiers: modifiers })
+            compare(press(Qt.Key_QuoteLeft, Qt.ControlModifier), "Ctrl+`")
+            compare(press(Qt.Key_AsciiTilde, Qt.ControlModifier | Qt.ShiftModifier), "Ctrl+Shift+`")
+            compare(press(Qt.Key_Slash, Qt.ControlModifier | Qt.AltModifier), "Ctrl+Alt+/")
+            compare(press(Qt.Key_Question, Qt.ControlModifier | Qt.ShiftModifier), "Ctrl+Shift+/")
+            compare(press(Qt.Key_Plus, Qt.ControlModifier | Qt.ShiftModifier), "Ctrl+Shift+=")
+            compare(press(Qt.Key_Bar, Qt.AltModifier | Qt.ShiftModifier), "Alt+Shift+\\")
+            compare(press(Qt.Key_BracketLeft, Qt.ControlModifier), "Ctrl+[")
+            compare(press(Qt.Key_Semicolon, Qt.ControlModifier), "Ctrl+;")
+            compare(press(Qt.Key_Apostrophe, Qt.ControlModifier), "Ctrl+'")
+            compare(press(Qt.Key_Comma, Qt.ControlModifier), "Ctrl+,")
+            compare(press(Qt.Key_Period, Qt.ControlModifier), "Ctrl+.")
+            compare(press(Qt.Key_Minus, Qt.ControlModifier), "Ctrl+-")
+            // As before: letters and keys it can't use, and a key needs a modifier.
+            compare(press(Qt.Key_S, Qt.ControlModifier | Qt.AltModifier), "Ctrl+Alt+S")
+            compare(press(Qt.Key_QuoteLeft, Qt.NoModifier), "")
+            compare(press(Qt.Key_At, Qt.ControlModifier), "")
+            compare(press(Qt.Key_Odiaeresis, Qt.ControlModifier), "")
+        }
+
         function test_every_section_is_built_with_its_title() {
             const page = make()
             compare(page.categories.map((c) => c.id), sectionIds)

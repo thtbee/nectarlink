@@ -39,7 +39,7 @@ use windows::{
             Input::KeyboardAndMouse::{
                 GetAsyncKeyState, GetDoubleClickTime, HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_MOUSE,
                 MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, MOUSEEVENTF_MOVE, MOUSEINPUT,
-                RegisterHotKey, SendInput, UnregisterHotKey, VK_MBUTTON,
+                RegisterHotKey, SendInput, UnregisterHotKey, VK_MBUTTON, VkKeyScanW,
             },
             Shell::{
                 NIF_ICON, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NIM_SETVERSION,
@@ -650,8 +650,10 @@ pub fn set_wheel_enabled(on: bool) {
     }
 }
 
-/// Parses a hotkey string such as `"Ctrl+Alt+C"`, `"Ctrl+Alt+Space"` or `"Ctrl+Shift+F9"` into
-/// `(HOT_KEY_MODIFIERS bits including MOD_NOREPEAT, virtual_key_code)`.
+/// Parses a hotkey string such as `"Ctrl+Alt+C"`, `"Ctrl+Alt+Space"`, `"Ctrl+Shift+F9"` or
+/// ``"Ctrl+`"`` into `(HOT_KEY_MODIFIERS bits including MOD_NOREPEAT, virtual_key_code)`.
+/// Punctuation keys come back as their US `VK_OEM_*` code ([`crate::hotkey_keys`]);
+/// [`layout_vk`] finds the key on the PC's own layout when registering.
 pub fn parse_hotkey(spec: &str) -> Option<(u32, u32)> {
     let trimmed = spec.trim();
     if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("none") {
@@ -680,7 +682,9 @@ pub fn parse_hotkey(spec: &str) -> Option<(u32, u32)> {
                 if key_vk.is_some() {
                     return None;
                 }
-                let vk = if part.len() == 1 {
+                let vk = if let Some(vk) = crate::hotkey_keys::vk(part) {
+                    vk
+                } else if part.len() == 1 {
                     let b = part.as_bytes()[0];
                     if b.is_ascii_alphabetic() {
                         u32::from(b.to_ascii_uppercase())
@@ -707,6 +711,30 @@ pub fn parse_hotkey(spec: &str) -> Option<(u32, u32)> {
         return None;
     }
     Some((mods | MOD_NOREPEAT.0, vk))
+}
+
+/// The key that types the same punctuation as the US key `vk` on the keyboard layout
+/// in use, so ``Ctrl+` `` is the backtick key on a UK keyboard too (VK_OEM_8 there,
+/// VK_OEM_3 in the US). Letters, digits and the rest stay as they are, as does a
+/// punctuation key the layout has no plain key for (#1281).
+fn layout_vk(vk: u32) -> u32 {
+    let Some(ch) = crate::hotkey_keys::us_char(vk) else { return vk };
+    // SAFETY: a plain query about the calling thread's keyboard layout; `ch` is ASCII.
+    let found = unsafe { VkKeyScanW(ch as u16) };
+    vk_from_scan(vk, found)
+}
+
+/// [`layout_vk`]'s choice from what `VkKeyScanW` said for the character: its key when
+/// typed with no modifier, otherwise the US key.
+fn vk_from_scan(us_vk: u32, found: i16) -> u32 {
+    if found == -1 {
+        return us_vk;
+    }
+    let [vk, shift_state] = (found as u16).to_le_bytes();
+    if shift_state != 0 || vk == 0 {
+        return us_vk;
+    }
+    u32::from(vk)
 }
 
 /// Updates the Continuity Camera, Command Palette, and Shelf global hotkeys (`photo_spec`, `scan_spec`, `palette_spec`, and `shelf_spec`).
@@ -753,27 +781,30 @@ unsafe fn apply_hotkeys_on_window(hwnd: HWND) {
         let _ = UnregisterHotKey(Some(hwnd), HOTKEY_SHELF_ID);
         let _ = UnregisterHotKey(Some(hwnd), HOTKEY_OTP_ID);
         if let Some((mods, vk)) = parse_hotkey(&photo_spec)
-            && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_PHOTO_ID, HOT_KEY_MODIFIERS(mods), vk)
+            && let Err(e) =
+                RegisterHotKey(Some(hwnd), HOTKEY_PHOTO_ID, HOT_KEY_MODIFIERS(mods), layout_vk(vk))
         {
             tracing::debug!(hotkey = %photo_spec, error = %e, "could not register Take Photo hotkey");
         }
         if let Some((mods, vk)) = parse_hotkey(&scan_spec)
-            && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_SCAN_ID, HOT_KEY_MODIFIERS(mods), vk)
+            && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_SCAN_ID, HOT_KEY_MODIFIERS(mods), layout_vk(vk))
         {
             tracing::debug!(hotkey = %scan_spec, error = %e, "could not register Scan Document hotkey");
         }
         if let Some((mods, vk)) = parse_hotkey(&palette_spec)
-            && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_PALETTE_ID, HOT_KEY_MODIFIERS(mods), vk)
+            && let Err(e) =
+                RegisterHotKey(Some(hwnd), HOTKEY_PALETTE_ID, HOT_KEY_MODIFIERS(mods), layout_vk(vk))
         {
             tracing::debug!(hotkey = %palette_spec, error = %e, "could not register Command Palette hotkey");
         }
         if let Some((mods, vk)) = parse_hotkey(&shelf_spec)
-            && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_SHELF_ID, HOT_KEY_MODIFIERS(mods), vk)
+            && let Err(e) =
+                RegisterHotKey(Some(hwnd), HOTKEY_SHELF_ID, HOT_KEY_MODIFIERS(mods), layout_vk(vk))
         {
             tracing::debug!(hotkey = %shelf_spec, error = %e, "could not register Shelf hotkey");
         }
         if let Some((mods, vk)) = parse_hotkey(&otp_spec)
-            && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_OTP_ID, HOT_KEY_MODIFIERS(mods), vk)
+            && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_OTP_ID, HOT_KEY_MODIFIERS(mods), layout_vk(vk))
         {
             tracing::debug!(hotkey = %otp_spec, error = %e, "could not register the type-code hotkey");
         }
@@ -1638,5 +1669,33 @@ mod tests {
         assert!(parse_hotkey("C").is_none());
         assert!(parse_hotkey("Ctrl+Alt").is_none());
         assert!(parse_hotkey("Ctrl+Alt+C+D").is_none());
+    }
+
+    #[test]
+    fn punctuation_keys_can_be_shortcuts() {
+        // Left Ctrl+` for the Shelf (#1281), and the other punctuation keys.
+        assert_eq!(parse_hotkey("Ctrl+`"), Some((MOD_CONTROL.0 | MOD_NOREPEAT.0, 0xC0)));
+        assert_eq!(parse_hotkey("Ctrl+Shift+`"), Some((MOD_CONTROL.0 | MOD_SHIFT.0 | MOD_NOREPEAT.0, 0xC0)));
+        assert_eq!(parse_hotkey("Ctrl+Alt+/"), Some((MOD_CONTROL.0 | MOD_ALT.0 | MOD_NOREPEAT.0, 0xBF)));
+        assert_eq!(parse_hotkey("Win+;"), Some((MOD_WIN.0 | MOD_NOREPEAT.0, 0xBA)));
+        assert_eq!(parse_hotkey("Ctrl+["), Some((MOD_CONTROL.0 | MOD_NOREPEAT.0, 0xDB)));
+        assert_eq!(parse_hotkey("Ctrl+\\"), Some((MOD_CONTROL.0 | MOD_NOREPEAT.0, 0xDC)));
+        assert_eq!(parse_hotkey("Ctrl+grave"), Some((MOD_CONTROL.0 | MOD_NOREPEAT.0, 0xC0)));
+        assert!(parse_hotkey("`").is_none(), "still needs a modifier");
+        assert!(parse_hotkey("Ctrl+`+C").is_none(), "one key only");
+        assert!(parse_hotkey("Ctrl++").is_none(), "+ splits the keys");
+        assert!(parse_hotkey("Ctrl+@").is_none());
+    }
+
+    #[test]
+    fn a_punctuation_key_follows_the_keyboard_layout_when_it_can() {
+        // The UK layout types ` with VK_OEM_8 and no modifier.
+        assert_eq!(vk_from_scan(0xC0, 0x00DF), 0xDF);
+        // The US layout: the same key.
+        assert_eq!(vk_from_scan(0xC0, 0x00C0), 0xC0);
+        // Not on this layout, or only with Shift or AltGr: the US key.
+        assert_eq!(vk_from_scan(0xC0, -1), 0xC0);
+        assert_eq!(vk_from_scan(0xBF, 0x0137), 0xBF, "Shift+7 types / on a German keyboard");
+        assert_eq!(vk_from_scan(0xDB, 0x0638), 0xDB, "AltGr+8");
     }
 }

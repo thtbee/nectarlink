@@ -698,8 +698,9 @@ pub fn apply_no_activate_style_by_title(title: &str) {
     }
 }
 
-/// Parses a hotkey string such as `"Ctrl+Alt+C"`, `"Ctrl+Alt+Space"` or `"Ctrl+Shift+F9"` into
-/// `(HOT_KEY_MODIFIERS bits including MOD_NOREPEAT, virtual_key_code)`.
+/// Parses a hotkey string such as `"Ctrl+Alt+C"`, `"Ctrl+Alt+Space"`, `"Ctrl+Shift+F9"` or
+/// ``"Ctrl+`"`` into `(HOT_KEY_MODIFIERS bits including MOD_NOREPEAT, virtual_key_code)`.
+/// Punctuation keys come back as their US `VK_OEM_*` code ([`crate::hotkey_keys`]).
 pub fn parse_hotkey(spec: &str) -> Option<(u32, u32)> {
     let trimmed = spec.trim();
     if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("none") {
@@ -723,6 +724,11 @@ pub fn parse_hotkey(spec: &str) -> Option<(u32, u32)> {
                 if key_vk.is_some() {
                     return None;
                 }
+                // `, -, =, [, ], \, ;, ', comma, period and / (#1281).
+                if let Some(vk) = crate::hotkey_keys::vk(part) {
+                    key_vk = Some(vk);
+                    continue;
+                }
                 let vk = match lower.as_str() {
                     "space" | "spacebar" => 0x20,
                     "tab" => 0x09,
@@ -738,10 +744,6 @@ pub fn parse_hotkey(spec: &str) -> Option<(u32, u32)> {
                     "up" => 0x26,
                     "right" => 0x27,
                     "down" => 0x28,
-                    "plus" | "=" => 0xBB,
-                    "minus" | "-" => 0xBD,
-                    "comma" | "," => 0xBC,
-                    "period" | "." => 0xBE,
                     _ if part.len() == 1 => {
                         let b = part.as_bytes()[0];
                         if b.is_ascii_alphabetic() {
@@ -831,14 +833,11 @@ pub(crate) fn vk_to_x11_keysym(vk: u32) -> Option<libc::c_ulong> {
         0x26 => 0xFF52,                               // XK_Up
         0x27 => 0xFF53,                               // XK_Right
         0x28 => 0xFF54,                               // XK_Down
-        0xBB => 0x003D,                               // XK_equal ('+'/'=' key)
-        0xBD => 0x002D,                               // XK_minus
-        0xBC => 0x002C,                               // XK_comma
-        0xBE => 0x002E,                               // XK_period
         0x30..=0x39 => u64::from(vk),                 // XK_0..=XK_9
         0x41..=0x5A => u64::from(vk + 32),            // XK_a..=XK_z
         0x70..=0x7B => 0xFFBE + u64::from(vk - 0x70), // XK_F1..=XK_F12
-        _ => return None,
+        // XK_grave, XK_minus, XK_equal, XK_bracketleft and the rest (#1281).
+        _ => u64::from(crate::hotkey_keys::keysym(vk)?),
     };
     Some(keysym as libc::c_ulong)
 }
@@ -1082,14 +1081,11 @@ pub(crate) fn hotkey_to_portal_trigger(spec: &str) -> Option<String> {
         0x26 => "Up".into(),
         0x27 => "Right".into(),
         0x28 => "Down".into(),
-        0xBB => "equal".into(),
-        0xBD => "minus".into(),
-        0xBC => "comma".into(),
-        0xBE => "period".into(),
         0x30..=0x39 => char::from(vk as u8).to_string(),
         0x41..=0x5A => char::from((vk as u8).to_ascii_lowercase()).to_string(),
         0x70..=0x7B => format!("F{}", vk - 0x70 + 1),
-        _ => return None,
+        // "grave", "equal", "bracketleft" and the rest (#1281).
+        _ => crate::hotkey_keys::keysym_name(vk)?.into(),
     };
     parts.push(key_name);
     Some(parts.join("+"))
@@ -1856,6 +1852,34 @@ mod tests {
         assert!(parse_hotkey("Ctrl+Alt+C+D").is_none());
         assert!(parse_hotkey("Ctrl+F13").is_none());
         assert!(parse_hotkey("Ctrl+UnknownKey").is_none());
+        assert!(parse_hotkey("`").is_none(), "punctuation needs a modifier too");
+        assert!(parse_hotkey("Ctrl+`+C").is_none());
+    }
+
+    #[test]
+    fn punctuation_keys_become_x11_keysyms_and_portal_triggers() {
+        // Left Ctrl+` for the Shelf (#1281).
+        assert_eq!(parse_hotkey("Ctrl+`"), Some((MOD_CONTROL | MOD_NOREPEAT, 0xC0)));
+        assert_eq!(vk_to_x11_keysym(0xC0), Some(0x60), "XK_grave");
+        assert_eq!(hotkey_to_portal_trigger("Ctrl+`").as_deref(), Some("CTRL+grave"));
+        assert_eq!(hotkey_to_portal_trigger("Ctrl+Shift+/").as_deref(), Some("CTRL+SHIFT+slash"));
+        assert_eq!(hotkey_to_portal_trigger("Super+[").as_deref(), Some("LOGO+bracketleft"));
+        assert_eq!(hotkey_to_portal_trigger("Ctrl+Plus").as_deref(), Some("CTRL+equal"));
+        for (name, keysym) in [
+            ("-", 0x2D),
+            ("=", 0x3D),
+            ("[", 0x5B),
+            ("]", 0x5D),
+            ("\\", 0x5C),
+            (";", 0x3B),
+            ("'", 0x27),
+            (",", 0x2C),
+            (".", 0x2E),
+            ("/", 0x2F),
+        ] {
+            let (_, vk) = parse_hotkey(&format!("Ctrl+{name}")).expect(name);
+            assert_eq!(vk_to_x11_keysym(vk), Some(keysym), "{name}");
+        }
     }
 
     #[test]

@@ -36,6 +36,9 @@ mod folder_sync;
 mod fonts;
 mod gamepad;
 mod home_layout;
+// Shared by the Windows and Linux shortcut parsers; the Mac has no global shortcuts yet.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+mod hotkey_keys;
 mod hotspot;
 mod i18n;
 mod icons;
