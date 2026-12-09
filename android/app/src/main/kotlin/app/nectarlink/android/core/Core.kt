@@ -536,6 +536,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val retry: Boolean,
         /** The code was sent and the phone waits for the PC. */
         val checking: Boolean = false,
+        /** Counts the PC's codes, so each new one opens an empty field. */
+        val attempt: Int = 0,
     )
 
     /** How the last enrollment with [pcId] ended. */
@@ -1297,9 +1299,15 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 if (_secureDesktopEnrollResult.value?.pcId == event.id) {
                     _secureDesktopEnrollResult.value = null
                 }
-                val ask = SecureDesktopEnrollState(event.id, event.replacesPin, event.retry)
                 _secureDesktopEnroll.update { list ->
-                    if (list.any { it.pcId == event.id }) list.map { if (it.pcId == event.id) ask else it } else list + ask
+                    val before = list.firstOrNull { it.pcId == event.id }
+                    val ask = SecureDesktopEnrollState(
+                        event.id,
+                        event.replacesPin,
+                        event.retry,
+                        attempt = (before?.attempt ?: 0) + 1,
+                    )
+                    if (before != null) list.map { if (it.pcId == event.id) ask else it } else list + ask
                 }
             }
             is Event.SecureDesktopEnrollEnded -> {

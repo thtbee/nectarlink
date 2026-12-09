@@ -282,9 +282,10 @@ fun SecureDesktopEnrollHost(core: Core, pcName: (String) -> String) {
     val asked = asks.firstOrNull()
     if (asked != null) {
         val name = pcName(asked.pcId)
-        var code by remember(asked.pcId, asked.retry) { mutableStateOf("") }
+        // Keyed on each start: a new code from the PC opens an empty field.
+        var code by remember(asked.pcId, asked.attempt) { mutableStateOf("") }
         val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-        LaunchedEffect(asked.pcId, asked.retry, asked.checking) {
+        LaunchedEffect(asked.pcId, asked.attempt, asked.checking) {
             if (!asked.checking) runCatching { focus.requestFocus() }
         }
         AlertDialog(

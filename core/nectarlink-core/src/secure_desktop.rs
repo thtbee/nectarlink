@@ -1058,15 +1058,42 @@ async fn send_enroll_end(session: &Arc<Session>, id: [u8; 16], reason: &str) {
     }
 }
 
-/// One task per live session that sends its records in order.
-fn spawn_sender(shared: &Arc<Shared>, peer: DeviceId) -> tokio::sync::mpsc::UnboundedSender<Envelope> {
+/// One task per live session that sends its records in order. If a send
+/// fails, the session ends: nothing sent after it could arrive in order.
+fn spawn_sender(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    session_id: [u8; 16],
+) -> tokio::sync::mpsc::UnboundedSender<Envelope> {
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<Envelope>();
     let shared = Arc::clone(shared);
     tokio::spawn(async move {
+        let mut failed = false;
         while let Some(env) = rx.recv().await {
-            let Some(session) = shared.session(&peer) else { break };
-            if session.send(env).await.is_err() {
+            let sent = match shared.session(&peer) {
+                Some(session) => session.send(env).await.is_ok(),
+                None => false,
+            };
+            if !sent {
+                failed = true;
                 break;
+            }
+        }
+        if failed {
+            let removed = {
+                let mut inner = lock(&shared.secure_desktop);
+                if inner.sessions.get(&peer).is_some_and(|s| s.session.session_id() == session_id) {
+                    inner.sessions.remove(&peer)
+                } else {
+                    None
+                }
+            };
+            if removed.is_some() {
+                shared.emit(NodeEvent::SecureDesktopEnded {
+                    device: peer,
+                    session_id,
+                    reason: proto::REASON_DISCONNECTED.into(),
+                });
             }
         }
     });
@@ -1215,7 +1242,8 @@ fn on_phone_packet(shared: &Arc<Shared>, peer: DeviceId, pkt: &SdPacket) {
                 Ok(payload) => {
                     let (w, h) = pending.session.dimensions();
                     confirmed_now = Some((pending.session.session_id(), w, h));
-                    let live = Live { session: pending.session, out: spawn_sender(shared, peer) };
+                    let sid = pending.session.session_id();
+                    let live = Live { session: pending.session, out: spawn_sender(shared, peer, sid) };
                     let previous = inner.sessions.insert(peer, live);
                     (payload, previous)
                 }
@@ -1363,6 +1391,8 @@ async fn on_enroll_start(
         let removed = {
             let mut inner = lock(&shared.secure_desktop);
             if inner.enrolls.get(&peer).is_some_and(|e| e.start.session == id) {
+                // A PC that keeps leaving the dialog up waits longer each time.
+                note_enroll_failure(&mut inner, peer, Instant::now());
                 inner.enrolls.remove(&peer)
             } else {
                 None

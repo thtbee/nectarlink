@@ -39,7 +39,8 @@ use nectarlink_core::{
     ButtonAction, DeviceId, INPUT_SECURE_DESKTOP, MouseButton, Node, SdEnd, SdEnrollDone, SdEnrollEnd,
     SdEnrollPhone, SdHostPayload, SdInput, SdPacket, SdPhoneHello, SecureDesktopError,
     secure_desktop::{
-        EnrollHost, HostKeyPair, HostPending, HostSession, PhoneAction, generate_host_seed, proto,
+        EnrollHost, EnrollWithShare, HostKeyPair, HostPending, HostSession, PhoneAction, generate_host_seed,
+        proto,
     },
 };
 use nectarlink_protocol::{Envelope, MAX_FRAME_LEN, messages::types};
@@ -317,16 +318,21 @@ pub enum PromptKind {
 }
 
 /// Classifies the secure desktop from `(pid, image path)` pairs.
-pub fn classify_prompt(owners: &[(u32, PathBuf)], system32: &Path) -> PromptKind {
+/// An owner whose image couldn't be read (`None`) makes it `Other`: the
+/// rule is exactly one consent.exe and nothing unknown beside it.
+pub fn classify_prompt(owners: &[(u32, Option<PathBuf>)], system32: &Path) -> PromptKind {
     let is = |path: &Path, name: &str| {
         path.parent().is_some_and(|dir| dir.as_os_str().eq_ignore_ascii_case(system32.as_os_str()))
             && path.file_name().is_some_and(|f| f.eq_ignore_ascii_case(name))
     };
-    if owners.iter().any(|(_, path)| is(path, "LogonUI.exe")) {
+    if owners.iter().any(|(_, path)| path.as_deref().is_none_or(|path| is(path, "LogonUI.exe"))) {
         return PromptKind::Other;
     }
-    let mut consent: Vec<u32> =
-        owners.iter().filter(|(_, path)| is(path, "consent.exe")).map(|(pid, _)| *pid).collect();
+    let mut consent: Vec<u32> = owners
+        .iter()
+        .filter(|(_, path)| path.as_deref().is_some_and(|path| is(path, "consent.exe")))
+        .map(|(pid, _)| *pid)
+        .collect();
     consent.sort_unstable();
     consent.dedup();
     match consent.as_slice() {
@@ -1264,6 +1270,9 @@ pub fn enroll_device(device: DeviceId, node: Node, rt: tokio::runtime::Handle) -
         }
     })();
     relay::end_enroll(device);
+    if result.is_ok() {
+        relay::forget_not_allowed(&device);
+    }
     result
 }
 
@@ -1431,6 +1440,27 @@ fn load_or_new_host_key() -> Result<HostKeyAndNewSeed, (i32, String)> {
     Ok((HostKeyPair::from_seed(&seed), Some(seed)))
 }
 
+/// Offers one `sd.enroll.phone` to the waiting enrollment. `Some` once it
+/// takes a share; otherwise the enrollment stays waiting for the next one.
+fn take_share(
+    waiting: &mut Option<EnrollHost>,
+    env: &Envelope,
+    device: &DeviceId,
+) -> Option<EnrollWithShare> {
+    // Parse before taking the enrollment out, so a body that doesn't parse
+    // leaves it waiting instead of dropping it (and with it, the code).
+    let Ok(msg) = env.body::<SdEnrollPhone>() else { return None };
+    let enroll = waiting.take()?;
+    match enroll.accept_share(&msg, device.as_bytes()) {
+        Ok(taken) => Some(taken),
+        Err((back, reason)) => {
+            tracing::debug!(%reason, "ignoring an enrollment share");
+            *waiting = Some(back);
+            None
+        }
+    }
+}
+
 /// What ended one code's turn.
 enum CodeTurn {
     /// The phone confirmed: this key may be enrolled.
@@ -1478,8 +1508,10 @@ fn run_enroll_inner(device_str: &str, pipe_name_arg: &str) -> StepResult {
 
     let mut screen: Option<(CodeScreen, Receiver<ScreenEvent>)> = None;
     let mut enrolled = None;
+    let mut last_session = None;
     for _ in 0..ENROLL_MAX_CODES {
         let (enroll, start) = EnrollHost::begin(&host).map_err(|e| fail(exit::KEY_FAILURE, e.to_string()))?;
+        last_session = Some(start.session);
         match &screen {
             None => screen = Some(CodeScreen::open(enroll.code())),
             Some((open, _)) => open.show_new_code(enroll.code()),
@@ -1495,7 +1527,20 @@ fn run_enroll_inner(device_str: &str, pipe_name_arg: &str) -> StepResult {
     }
     // Back to the user's desktop before anything else.
     drop(screen);
-    let Some(phone_key) = enrolled else { return Err(fail(exit::CODE_MISMATCH, "codes didn't match")) };
+    let Some(phone_key) = enrolled else {
+        // The phone waits for a next code after each mismatch: tell it there's
+        // none, so it shows that the code didn't match instead of waiting.
+        if let Some(session) = last_session
+            && let Ok(env) = Envelope::new(
+                types::SD_ENROLL_END,
+                &SdEnrollEnd { session, reason: proto::REASON_CODE_MISMATCH.into() },
+            )
+        {
+            let _ = link.send(&env);
+            link.flush(Duration::from_secs(1));
+        }
+        return Err(fail(exit::CODE_MISMATCH, "codes didn't match"));
+    };
     if phone_key != *device.as_bytes() {
         return Err(fail(exit::PHONE_UNAVAILABLE, "a different phone answered"));
     }
@@ -1581,13 +1626,8 @@ fn one_code(
         }
         match link.incoming.recv_timeout(Duration::from_millis(50)) {
             Ok(env) if env.t == types::SD_ENROLL_PHONE => {
-                let (Ok(msg), Some(enroll)) = (env.body::<SdEnrollPhone>(), waiting.take()) else { continue };
-                match enroll.accept_share(&msg, device.as_bytes()) {
-                    Ok(taken) => break taken,
-                    Err((back, reason)) => {
-                        tracing::debug!(%reason, "ignoring an enrollment share");
-                        waiting = Some(back);
-                    }
+                if let Some(taken) = take_share(&mut waiting, &env, device) {
+                    break taken;
                 }
             }
             Ok(env) if env.t == types::SD_ENROLL_END => {
@@ -1943,25 +1983,43 @@ unsafe extern "system" fn collect_window(hwnd: isize, out: isize) -> i32 {
     1
 }
 
-fn process_image(pid: u32) -> Option<(OwnedHandle, PathBuf)> {
+/// What the helper learned about a window's owner.
+enum Owner {
+    /// Its image, and a handle that keeps its ID from being reused.
+    Known(OwnedHandle, PathBuf),
+    /// It exited between the window list and the look.
+    Gone,
+    /// It runs but couldn't be opened or read.
+    Unknown,
+}
+
+fn process_image(pid: u32) -> Owner {
+    // `E_INVALIDARG`: no process has that ID any more.
+    const GONE: i32 = 0x8007_0057_u32 as i32;
     // SAFETY: a query-and-wait handle to `pid`, owned by OwnedHandle.
-    let process = OwnedHandle(
-        unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE, false, pid) }.ok()?,
-    );
+    let process =
+        match unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE, false, pid) } {
+            Ok(handle) => OwnedHandle(handle),
+            Err(e) if e.code().0 == GONE => return Owner::Gone,
+            Err(_) => return Owner::Unknown,
+        };
     let mut buf = [0u16; 1024];
     let mut len = buf.len() as u32;
     // SAFETY: `buf` holds `len` UTF-16 units.
-    unsafe { QueryFullProcessImageNameW(process.0, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len) }
-        .ok()?;
-    Some((process, PathBuf::from(String::from_utf16_lossy(&buf[..len as usize]))))
+    if unsafe { QueryFullProcessImageNameW(process.0, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len) }
+        .is_err()
+    {
+        return Owner::Unknown;
+    }
+    Owner::Known(process, PathBuf::from(String::from_utf16_lossy(&buf[..len as usize])))
 }
 
 /// The processes owning visible windows on `desktop`, with their images.
-fn desktop_window_owners(desktop: isize) -> Vec<(u32, PathBuf, OwnedHandle)> {
+fn desktop_window_owners(desktop: isize) -> Vec<(u32, Option<PathBuf>, Option<OwnedHandle>)> {
     let mut windows: Vec<isize> = Vec::new();
     // SAFETY: the callback only pushes into `windows`, alive across the call.
     unsafe { EnumDesktopWindows(desktop, collect_window, std::ptr::from_mut(&mut windows) as isize) };
-    let mut owners: Vec<(u32, PathBuf, OwnedHandle)> = Vec::new();
+    let mut owners: Vec<(u32, Option<PathBuf>, Option<OwnedHandle>)> = Vec::new();
     for hwnd in windows {
         let hwnd = HWND(hwnd as *mut _);
         // SAFETY: plain window queries; a window that went away just answers 0.
@@ -1974,16 +2032,20 @@ fn desktop_window_owners(desktop: isize) -> Vec<(u32, PathBuf, OwnedHandle)> {
         if !visible || pid == 0 || owners.iter().any(|(p, _, _)| *p == pid) {
             continue;
         }
-        if let Some((handle, image)) = process_image(pid) {
-            owners.push((pid, image, handle));
+        match process_image(pid) {
+            Owner::Known(handle, image) => owners.push((pid, Some(image), Some(handle))),
+            // Fails closed: an owner it can't name makes the desktop `Other`.
+            Owner::Unknown => owners.push((pid, None, None)),
+            Owner::Gone => {}
         }
     }
     owners
 }
 
-fn classify_desktop(owners: &[(u32, PathBuf, OwnedHandle)]) -> PromptKind {
+fn classify_desktop(owners: &[(u32, Option<PathBuf>, Option<OwnedHandle>)]) -> PromptKind {
     let Some(system32) = system32() else { return PromptKind::Other };
-    let named: Vec<(u32, PathBuf)> = owners.iter().map(|(pid, path, _)| (*pid, path.clone())).collect();
+    let named: Vec<(u32, Option<PathBuf>)> =
+        owners.iter().map(|(pid, path, _)| (*pid, path.clone())).collect();
     classify_prompt(&named, &system32)
 }
 
@@ -1999,9 +2061,10 @@ impl ConsentPrompt {
     fn find(desktop: isize) -> Option<Self> {
         let owners = desktop_window_owners(desktop);
         match classify_desktop(&owners) {
-            PromptKind::Consent(pid) => {
-                owners.into_iter().find(|(p, _, _)| *p == pid).map(|(pid, _, process)| Self { process, pid })
-            }
+            PromptKind::Consent(pid) => owners
+                .into_iter()
+                .find(|(p, _, _)| *p == pid)
+                .and_then(|(pid, _, process)| Some(Self { process: process?, pid })),
             PromptKind::Other => None,
         }
     }
@@ -2679,8 +2742,8 @@ pub mod relay {
     /// One enrollment per phone, each with its own channel to its setup step.
     static ENROLLING: Mutex<Option<HashMap<DeviceId, mpsc::Sender<Envelope>>>> = Mutex::new(None);
     static BACKOFF: Mutex<Backoff> = Mutex::new(Backoff { next_start: None, failures: 0 });
-    /// A phone found not enrolled here, and when: asked again only after a while.
-    static NOT_ALLOWED: Mutex<Option<(DeviceId, Instant)>> = Mutex::new(None);
+    /// Phones found not enrolled here, and when: asked again only after a while.
+    static NOT_ALLOWED: Mutex<Option<HashMap<DeviceId, Instant>>> = Mutex::new(None);
 
     fn lock<T>(m: &'static Mutex<T>) -> std::sync::MutexGuard<'static, T> {
         m.lock().unwrap_or_else(|e| e.into_inner())
@@ -2706,7 +2769,11 @@ pub mod relay {
             return false;
         }
         // Called for every input while the secure desktop is up: remember a no.
-        if lock(&NOT_ALLOWED).is_some_and(|(p, at)| p == peer && now.duration_since(at) < NOT_ALLOWED_CACHE) {
+        if lock(&NOT_ALLOWED)
+            .as_ref()
+            .and_then(|m| m.get(&peer))
+            .is_some_and(|at| now.duration_since(*at) < NOT_ALLOWED_CACHE)
+        {
             return false;
         }
         // A locked session is never a consent prompt: keep today's notice at once.
@@ -2717,7 +2784,10 @@ pub mod relay {
             .device_toggles(peer)
             .is_ok_and(|toggles| toggles.iter().any(|(name, on)| *name == "remote_input" && *on));
         if !remote_on || !node.peer_offers(peer, INPUT_SECURE_DESKTOP) || !is_device_allowed(&peer) {
-            *lock(&NOT_ALLOWED) = Some((peer, now));
+            let mut cache = lock(&NOT_ALLOWED);
+            let map = cache.get_or_insert_with(HashMap::new);
+            map.retain(|_, at| now.duration_since(*at) < NOT_ALLOWED_CACHE);
+            map.insert(peer, now);
             return false;
         }
         let (rx, stop) = {
@@ -2802,9 +2872,13 @@ pub mod relay {
         {
             active.stop.store(true, Ordering::Release);
         }
-        let mut cached = lock(&NOT_ALLOWED);
-        if cached.is_some_and(|(p, _)| p == *peer) {
-            *cached = None;
+        forget_not_allowed(peer);
+    }
+
+    /// Drops a remembered "not enrolled" for `peer` (it was just enrolled, or it's gone).
+    pub(super) fn forget_not_allowed(peer: &DeviceId) {
+        if let Some(map) = lock(&NOT_ALLOWED).as_mut() {
+            map.remove(peer);
         }
     }
 
@@ -2988,25 +3062,33 @@ mod tests {
     #[test]
     fn only_a_single_consent_exe_counts_as_a_consent_prompt() {
         let sys = Path::new(r"C:\Windows\System32");
-        let consent = |pid| (pid, PathBuf::from(r"C:\Windows\System32\consent.exe"));
+        let at = |path: &str| Some(PathBuf::from(path));
+        let consent = |pid| (pid, at(r"C:\Windows\System32\consent.exe"));
         assert_eq!(classify_prompt(&[consent(40)], sys), PromptKind::Consent(40));
         assert_eq!(
-            classify_prompt(&[consent(40), (40, PathBuf::from(r"c:\windows\system32\CONSENT.EXE"))], sys),
+            classify_prompt(&[consent(40), (40, at(r"c:\windows\system32\CONSENT.EXE"))], sys),
             PromptKind::Consent(40)
         );
         // Lock screen or Ctrl+Alt+Del screen.
+        assert_eq!(classify_prompt(&[(7, at(r"C:\Windows\System32\LogonUI.exe"))], sys), PromptKind::Other);
         assert_eq!(
-            classify_prompt(&[(7, PathBuf::from(r"C:\Windows\System32\LogonUI.exe"))], sys),
-            PromptKind::Other
-        );
-        assert_eq!(
-            classify_prompt(&[consent(40), (7, PathBuf::from(r"C:\Windows\System32\LogonUI.exe"))], sys),
+            classify_prompt(&[consent(40), (7, at(r"C:\Windows\System32\LogonUI.exe"))], sys),
             PromptKind::Other
         );
         // Two prompts at once, none, or a look-alike outside System32.
         assert_eq!(classify_prompt(&[consent(40), consent(41)], sys), PromptKind::Other);
         assert_eq!(classify_prompt(&[], sys), PromptKind::Other);
-        assert_eq!(classify_prompt(&[(9, PathBuf::from(r"C:\Users\x\consent.exe"))], sys), PromptKind::Other);
+        assert_eq!(classify_prompt(&[(9, at(r"C:\Users\x\consent.exe"))], sys), PromptKind::Other);
+    }
+
+    #[test]
+    fn an_owner_that_cant_be_identified_fails_closed() {
+        let sys = Path::new(r"C:\Windows\System32");
+        let consent = (40, Some(PathBuf::from(r"C:\Windows\System32\consent.exe")));
+        // Some visible window's owner couldn't be opened or read: not "only consent.exe".
+        assert_eq!(classify_prompt(&[consent.clone(), (7, None)], sys), PromptKind::Other);
+        assert_eq!(classify_prompt(&[(7, None)], sys), PromptKind::Other);
+        assert_eq!(classify_prompt(&[consent], sys), PromptKind::Consent(40));
     }
 
     #[test]
@@ -3030,6 +3112,27 @@ mod tests {
         assert_eq!(parse_disable_target(""), None);
         assert_eq!(parse_disable_target(&format!("{a},nope")), None);
         assert_eq!(parse_disable_target("ALL"), None);
+    }
+
+    #[test]
+    fn a_malformed_share_doesnt_throw_the_code_away() {
+        use nectarlink_core::secure_desktop::EnrollPhone;
+        let host = HostKeyPair::from_seed(&[5; 32]);
+        let phone = iroh::SecretKey::from_bytes(&[6; 32]);
+        let device = DeviceId(*phone.public().as_bytes());
+        let (enroll, start) = EnrollHost::begin(&host).unwrap();
+        let code = enroll.code().to_owned();
+        let mut waiting = Some(enroll);
+        // The relay sends garbage with the share's type first...
+        let garbage =
+            Envelope::new(types::SD_ENROLL_PHONE, &SdEnd { session_id: [0; 16], reason: "x".into() })
+                .unwrap();
+        assert!(take_share(&mut waiting, &garbage, &device).is_none());
+        assert!(waiting.is_some(), "the code is still waiting for the real share");
+        // ...and the real phone's share still enrolls.
+        let (_, share) = EnrollPhone::start(&phone, &start, &code).unwrap();
+        let real = Envelope::new(types::SD_ENROLL_PHONE, &share).unwrap();
+        assert!(take_share(&mut waiting, &real, &device).is_some());
     }
 
     #[test]
