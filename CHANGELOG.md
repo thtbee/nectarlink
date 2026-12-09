@@ -237,6 +237,12 @@ change things that need a step from you, and its notes say so.
   originals and then send them to the phone's trash (Android 11 or later, with All files
   access). Right-click a photo, or press `Shift+F10`, for the same actions. Thanks to
   [@w-rakeeb](https://github.com/w-rakeeb) ([#860](https://github.com/thtbee/nectarlink/pull/860)).
+- **Phone as webcam on Windows 10.** Windows 10 has no virtual cameras, so the add-on now sets
+  up **NectarLink Webcam** as a DirectShow camera there, with the same **Set up** and **Remove**
+  in **Settings › Camera**. It offers 720p or 1080p and shows in 64-bit apps that find cameras
+  through DirectShow; Windows 11 keeps the Media Foundation camera. Thanks to
+  [@coolmorimer](https://github.com/coolmorimer)
+  ([#816](https://github.com/thtbee/nectarlink/pull/816)).
 - **Set the PC's volume from the phone's sound banner.** While the phone's sound plays on the PC,
   the banner on Home has a **Volume** slider next to **Stop**, so an app that takes the volume
   buttons no longer leaves you without a control. It sets the same level as the PC's **Phone

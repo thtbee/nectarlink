@@ -87,7 +87,7 @@ fn replace_camera(s: &mut State, handle: Option<VirtualCameraHandle>) {
 /// The channel of the running Windows virtual camera, if any.
 #[cfg(windows)]
 fn camera_channel() -> Option<CameraChannel> {
-    state(|s| s.vcam_handle.as_ref().map(|handle| handle.channel().clone()))
+    state(|s| s.vcam_handle.as_ref().and_then(|handle| handle.channel().cloned()))
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -472,6 +472,7 @@ pub fn setup_addon() {
                 replace_camera(s, handle);
             }
         });
+        core_host::refresh_capabilities();
         core_host::host().hub.changed(Changes::WEBCAM);
         // `addon.vcam` is in the capabilities only while it's registered: tell the phones.
         core_host::refresh_capabilities();
@@ -498,6 +499,7 @@ pub fn remove_addon() {
             s.addon_busy = false;
             s.addon_registered = registered;
         });
+        core_host::refresh_capabilities();
         core_host::host().hub.changed(Changes::WEBCAM);
         core_host::refresh_capabilities();
     });
@@ -535,7 +537,8 @@ fn join_camera_mapping(s: &mut State) {
     let joined = s
         .vcam_handle
         .as_ref()
-        .and_then(|handle| SharedFrameMapping::open_existing(&handle.channel().frame_name()).ok());
+        .and_then(|handle| handle.channel())
+        .and_then(|channel| SharedFrameMapping::open_existing(&channel.frame_name()).ok());
     #[cfg(not(windows))]
     let joined = SharedFrameMapping::open_or_create(DEFAULT_MAPPING_NAME).ok();
     if let Some(mapping) = joined {
