@@ -746,6 +746,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Choices in Settings sit side by side again.** In Nightly 5, choices like Theme, App size,
+  Language and each app's notifications could open as a tall list, one option under another, and
+  in Notifications they ran over the apps below. Settings now builds its sections in the
+  background, and a choice built that way measured itself before its options were there. It
+  measures again as they arrive, so it stays in one line when it fits. When it really doesn't,
+  in a narrow window or with big text, it wraps onto a second line inside its row. Thanks to the
+  NectarLink community on Discord for reporting it.
 - **Keep phone screen off turns the screen off, not just darker.** On Android 14 and newer,
   Elevated could turn the phone's screen off only the first time it was asked. Mirroring asks
   twice as it starts, so the second time it turned the brightness down instead, and on Android 16

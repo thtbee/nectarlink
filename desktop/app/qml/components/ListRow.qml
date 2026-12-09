@@ -37,6 +37,18 @@ Item {
     readonly property bool stackTrailing: stackBelow || (trailingSlot.childrenRect.width > row.width * 0.52 && row.width > 0)
     /** How wide the trailing control can be: under the title when stacked, beside it otherwise. */
     readonly property real trailingRoom: stackTrailing ? Math.max(0, texts.width) : width * 0.52
+    // The room under the title, stacked or not: a trailing Segmented with no
+    // maxWidth wraps to it rather than run off the row. It doesn't follow the
+    // stacking, so the two can't keep turning each other over.
+    readonly property real fullRoom: Math.max(0, width - (icon.visible ? iconSize + iconGap : 0))
+
+    function fitTrailing() {
+        const kids = trailingSlot.children
+        for (let i = 0; i < kids.length; i++) {
+            if (kids[i].fitWidth !== undefined)
+                kids[i].fitWidth = Qt.binding(() => row.fullRoom)
+        }
+    }
 
     implicitHeight: stackTrailing
         ? texts.implicitHeight + trailingSlot.childrenRect.height + 34
@@ -119,5 +131,6 @@ Item {
         y: row.stackTrailing ? (texts.y + texts.implicitHeight + 10) : Math.round((row.height - height) / 2)
         width: childrenRect.width
         height: childrenRect.height
+        onChildrenChanged: row.fitTrailing()
     }
 }

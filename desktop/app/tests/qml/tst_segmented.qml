@@ -5,12 +5,16 @@ import app.nectarlink
 
 // A Segmented follows its value and its options as they change, as the
 // webcam's resolution choice does when the phone's camera can't do 4K.
+// Built in the background with its Settings section, it still lays its
+// options out in a line when they fit, and wraps inside its row when they
+// don't (Nightly 5 stacked them in a tall column that ran over the rows below).
 Item {
     id: root
-    width: 400
-    height: 260
+    width: 760
+    height: 900
 
     property bool uhd: true
+    property bool loggedLate: false
     property int size: 125
 
     Segmented {
@@ -44,6 +48,135 @@ Item {
         value: "sim1"
     }
 
+    // A section shaped like Appearance and Notifications, its words from the
+    // Spanish, German and Russian catalogues.
+    Component {
+        id: lazySectionComponent
+        SettingsSection {
+            id: section
+            property var words: ({})
+            // Choices whose options weren't built yet when the choice was:
+            // the background build, where itemAt() was still empty.
+            property int builtLate: 0
+            y: 300
+            width: 720
+            SettingsBody {
+                Card {
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.palette
+                            lightIcon: true
+                            title: section.words.theme
+                            Segmented {
+                                Component.onCompleted: if (builtCount < options.length) section.builtLate += 1
+                                options: [
+                                    { value: "hive", label: "Hive" },
+                                    { value: "bloom", label: "Bloom" },
+                                    { value: "glass", label: "Glass" },
+                                    { value: "graphite", label: "Graphite" },
+                                    { value: "fluent", label: "Fluent" }
+                                ]
+                                value: "bloom"
+                            }
+                        }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.moon
+                            lightIcon: true
+                            title: section.words.mode
+                            Segmented {
+                                Component.onCompleted: if (builtCount < options.length) section.builtLate += 1
+                                options: [
+                                    { value: "system", label: section.words.system },
+                                    { value: "light", label: section.words.light },
+                                    { value: "dark", label: section.words.dark }
+                                ]
+                                value: "dark"
+                            }
+                        }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.palette
+                            lightIcon: true
+                            title: section.words.appSize
+                            Segmented {
+                                Component.onCompleted: if (builtCount < options.length) section.builtLate += 1
+                                options: [
+                                    { value: 100, label: "100%" },
+                                    { value: 110, label: "110%" },
+                                    { value: 125, label: "125%" },
+                                    { value: 150, label: "150%" }
+                                ]
+                                value: "100"
+                            }
+                        }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.resize
+                            lightIcon: true
+                            title: section.words.textSize
+                            description: section.words.textSizeHint
+                            Segmented {
+                                Component.onCompleted: if (builtCount < options.length) section.builtLate += 1
+                                options: [
+                                    { value: 100, label: section.words.normal },
+                                    { value: 112, label: section.words.large },
+                                    { value: 125, label: section.words.larger }
+                                ]
+                                value: "100"
+                            }
+                        }
+                        ListRow {
+                            width: parent.width
+                            iconPath: StrokeIcons.bell
+                            title: "WhatsApp"
+                            Segmented {
+                                Component.onCompleted: if (builtCount < options.length) section.builtLate += 1
+                                options: [
+                                    { value: "show", label: section.words.show },
+                                    { value: "quiet", label: section.words.quiet },
+                                    { value: "hidden", label: section.words.hide }
+                                ]
+                                value: "show"
+                            }
+                        }
+                        NotificationAppRow {
+                            width: parent.width
+                            app: "org.mozilla.fenix"
+                            name: "Firefox Nightly"
+                            rule: "quiet"
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    readonly property var spanish: ({
+        theme: "Tema", mode: "Modo", appSize: "Tamaño de la app", textSize: "Tamaño del texto",
+        textSizeHint: "Agranda el texto sin cambiar el resto.",
+        system: "Sistema", light: "Claro", dark: "Oscuro",
+        normal: "Predeterminado", large: "Grande", larger: "Más grande",
+        show: "Mostrar", quiet: "Sin ventanas emergentes", hide: "Ocultar"
+    })
+    readonly property var german: ({
+        theme: "Design", mode: "Modus", appSize: "App-Größe", textSize: "Textgröße",
+        textSizeHint: "Vergrößert den Text, ohne den Rest zu ändern.",
+        system: "System", light: "Hell", dark: "Dunkel",
+        normal: "Standard", large: "Groß", larger: "Größer",
+        show: "Anzeigen", quiet: "Keine Pop-ups", hide: "Ausblenden"
+    })
+    readonly property var russian: ({
+        theme: "Тема", mode: "Режим", appSize: "Размер приложения", textSize: "Размер текста",
+        textSizeHint: "Увеличивает текст, не меняя остальное.",
+        system: "Система", light: "Светлый", dark: "Тёмный",
+        normal: "По умолчанию", large: "Большая", larger: "Ещё крупнее",
+        show: "Показывать", quiet: "Без всплывающих", hide: "Скрыть"
+    })
+
     SignalSpy {
         id: picked
         target: choice
@@ -59,6 +192,143 @@ Item {
     TestCase {
         name: "Segmented"
         when: windowShown
+
+        function cleanup() {
+            Preferences.theme = "bloom"
+            Preferences.textSize = 100
+        }
+
+        function segmentedsIn(item, into) {
+            if (!item)
+                return into
+            if (item.unwrappedWidth !== undefined && item.builtCount !== undefined)
+                into.push(item)
+            for (let i = 0; i < item.children.length; i++)
+                segmentedsIn(item.children[i], into)
+            return into
+        }
+
+        function optionsOf(s) {
+            verify(s.selectedItem !== null, "the selected option is known once built")
+            const flow = s.selectedItem.parent
+            const opts = []
+            for (let i = 0; i < flow.children.length; i++) {
+                if (flow.children[i].naturalWidth !== undefined)
+                    opts.push(flow.children[i])
+            }
+            return opts
+        }
+
+        // The ListRow or app row a choice sits in.
+        function hostOf(s) {
+            for (let p = s.parent; p; p = p.parent) {
+                if (p.fullRoom !== undefined || (p.app !== undefined && p.rule !== undefined))
+                    return p
+            }
+            return null
+        }
+
+        // In a line when it fits its room; otherwise wrapped inside it. Either
+        // way inside its row, which is tall enough to hold it.
+        function checkLaidOut(s, what) {
+            const opts = optionsOf(s)
+            compare(opts.length, s.options.length, what + ": every option built")
+            let natural = 6 + 2 * Math.max(0, opts.length - 1)
+            for (let i = 0; i < opts.length; i++)
+                natural += opts[i].naturalWidth
+            fuzzyCompare(s.unwrappedWidth, natural, 0.5, what + ": measured with every option there")
+            const lines = []
+            for (let i = 0; i < opts.length; i++) {
+                const y = Math.round(opts[i].y)
+                if (lines.indexOf(y) < 0)
+                    lines.push(y)
+            }
+            if (s.widthLimit <= 0 || natural <= s.widthLimit) {
+                compare(lines.length, 1, what + ": one line when it fits")
+                compare(s.height, s.singleHeight, what + ": one line tall")
+            } else {
+                verify(s.width <= s.widthLimit + 0.5, what + ": wraps inside its room")
+                verify(lines.length > 1, what + ": wraps when it doesn't fit")
+            }
+            const host = hostOf(s)
+            verify(host !== null, what + ": sits in a row")
+            const p = s.mapToItem(host, 0, 0)
+            verify(p.x >= -0.5 && p.x + s.width <= host.width + 0.5,
+                   what + ": inside its row's width (" + p.x + " + " + s.width + " in " + host.width + ")")
+            verify(p.y >= -0.5 && p.y + s.height <= host.height + 0.5,
+                   what + ": inside its row's height (" + p.y + " + " + s.height + " in " + host.height + ")")
+        }
+
+        function test_a_section_built_while_hidden_lays_its_choices_out_data() {
+            const rows = []
+            const langs = [["es", root.spanish], ["de", root.german], ["ru", root.russian]]
+            const looks = ["hive", "bloom", "glass", "graphite", "fluent"]
+            for (let l = 0; l < langs.length; l++) {
+                for (let k = 0; k < looks.length; k++) {
+                    for (const size of [100, 200]) {
+                        for (const width of [720, 360]) {
+                            rows.push({
+                                tag: langs[l][0] + " " + looks[k] + " " + size + "% " + width + "px",
+                                words: langs[l][1], look: looks[k], textSize: size, width: width,
+                                showEarly: (k + l) % 2 === 1
+                            })
+                        }
+                    }
+                }
+            }
+            return rows
+        }
+
+        function test_a_section_built_while_hidden_lays_its_choices_out(data) {
+            Preferences.theme = data.look
+            Preferences.textSize = data.textSize
+            const section = createTemporaryObject(lazySectionComponent, root,
+                                                  { words: data.words, width: data.width })
+            verify(section !== null)
+            verify(!section.loaded)
+            // In the background while hidden, as Settings builds the sections
+            // off screen; some are shown part way through that build.
+            section.prefetch = true
+            if (data.showEarly)
+                section.shown = true
+            tryVerify(() => section.loaded, 5000, "the section builds")
+            const all = segmentedsIn(section.bodyItem, [])
+            compare(all.length, 6)
+            if (!root.loggedLate) {
+                root.loggedLate = true
+                console.info("background build: " + section.builtLate + " of 5 choices had none of their options yet when built")
+            }
+            for (let i = 0; i < all.length; i++)
+                tryVerify(() => all[i].builtCount === all[i].options.length, 5000, "every option is built")
+            section.shown = true
+            waitForRendering(section)
+            waitForPolish(root.Window.window)
+            for (let i = 0; i < all.length; i++)
+                checkLaidOut(all[i], data.tag + " #" + i)
+        }
+
+        function test_a_choice_built_hidden_relays_out_when_its_row_narrows() {
+            Preferences.textSize = 100
+            const section = createTemporaryObject(lazySectionComponent, root,
+                                                  { words: root.spanish, width: 720 })
+            section.prefetch = true
+            tryVerify(() => section.loaded, 5000)
+            const all = segmentedsIn(section.bodyItem, [])
+            for (let i = 0; i < all.length; i++)
+                tryVerify(() => all[i].builtCount === all[i].options.length, 5000)
+            section.shown = true
+            waitForRendering(section)
+            const theme = all[0]
+            compare(theme.height, theme.singleHeight, "in a line at full width")
+            // Narrower than the five options: two lines or so, never one each.
+            section.width = 240
+            waitForPolish(root.Window.window)
+            checkLaidOut(theme, "narrowed")
+            verify(theme.height < theme.singleHeight * 4, "wrapped, not stacked one per line")
+            section.width = 720
+            waitForPolish(root.Window.window)
+            compare(theme.height, theme.singleHeight, "back in a line when there's room again")
+        }
 
         function init() {
             root.uhd = true

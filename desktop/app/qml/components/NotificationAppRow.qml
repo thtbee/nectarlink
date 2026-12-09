@@ -17,7 +17,8 @@ Item {
     signal ruleChosen(string rule)
     signal menuRequested(real x, real y, bool byKeyboard)
 
-    height: 54
+    // Taller when its choice wraps onto two lines in a narrow window.
+    height: Math.max(54, choice.height + 12)
     activeFocusOnTab: true
     Accessible.role: Accessible.ListItem
     Accessible.name: name
@@ -84,6 +85,8 @@ Item {
         objectName: "appRule"
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
+        // Leaves the app's name about 70 px; past that the choice wraps.
+        maxWidth: row.width > 0 ? Math.max(120, row.width - 130) : 0
         options: [
             { value: "show", label: qsTr("Show") },
             { value: "quiet", label: qsTr("No pop-ups") },

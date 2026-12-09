@@ -104,6 +104,43 @@ Item {
             Preferences.settingsLayout = "sidebar"
             Preferences.chatRetentionDays = 0
             Preferences.chatNotesToDelete = 0
+            Preferences.theme = "bloom"
+            Preferences.textSize = 100
+            NotificationList.apps = "[]"
+        }
+
+        function segmentedsIn(item, into) {
+            if (!item)
+                return into
+            if (item.unwrappedWidth !== undefined && item.builtCount !== undefined)
+                into.push(item)
+            for (let i = 0; i < item.children.length; i++)
+                segmentedsIn(item.children[i], into)
+            return into
+        }
+
+        // A choice's option items, in its Flow.
+        function optionsOf(s) {
+            const opts = []
+            for (let i = 0; i < s.children.length; i++) {
+                const flow = s.children[i]
+                if (flow.flow === undefined)
+                    continue
+                for (let j = 0; j < flow.children.length; j++) {
+                    if (flow.children[j].naturalWidth !== undefined)
+                        opts.push(flow.children[j])
+                }
+            }
+            return opts
+        }
+
+        // The ListRow or app row a choice sits in, if it's in one.
+        function rowOfChoice(s) {
+            for (let p = s.parent; p; p = p.parent) {
+                if (p.fullRoom !== undefined || (p.app !== undefined && p.rule !== undefined))
+                    return p
+            }
+            return null
         }
 
         function test_loads_without_script_errors() {
@@ -241,6 +278,61 @@ Item {
             }
             compare(page.findRow("general", "no-such-row"), null)
             compare(page.findRow("help", "island"), null, "a row is looked for in its own section")
+        }
+
+        function test_every_choice_lays_out_in_a_line_when_it_fits_data() {
+            return [{ tag: "100%", textSize: 100 }, { tag: "200%", textSize: 200 }]
+        }
+
+        // Nightly 5: sections built in the background stacked their choices
+        // one per line, in tall rows that ran over the rows below.
+        function test_every_choice_lays_out_in_a_line_when_it_fits(data) {
+            NotificationList.apps = JSON.stringify([
+                { app: "org.mozilla.fenix", name: "Firefox Nightly", icon: "", rule: "show" },
+                { app: "com.whatsapp", name: "WhatsApp", icon: "", rule: "quiet" }
+            ])
+            Preferences.textSize = data.textSize
+            addPhone()
+            const page = make()
+            waitForSections(page)
+            const looks = ["hive", "bloom", "glass", "graphite", "fluent"]
+            let checked = 0
+            for (let k = 0; k < looks.length; k++) {
+                Preferences.theme = looks[k]
+                for (let i = 0; i < sectionIds.length; i++) {
+                    const id = sectionIds[i]
+                    page.showSection(id)
+                    waitForPolish(root.Window.window)
+                    const all = segmentedsIn(page.sectionItem(id), [])
+                    for (let j = 0; j < all.length; j++) {
+                        const s = all[j]
+                        if (!s.visible)
+                            continue
+                        const what = looks[k] + " " + data.tag + " " + id + " " + JSON.stringify(s.options.map((o) => o.label))
+                        compare(s.builtCount, s.options.length, what + ": every option built")
+                        const opts = optionsOf(s)
+                        compare(opts.length, s.options.length, what + ": every option placed")
+                        let natural = 6 + 2 * Math.max(0, opts.length - 1)
+                        for (let o = 0; o < opts.length; o++)
+                            natural += opts[o].naturalWidth
+                        fuzzyCompare(s.unwrappedWidth, natural, 0.5, what + ": measured with every option there")
+                        if (s.widthLimit <= 0 || s.unwrappedWidth <= s.widthLimit)
+                            compare(s.height, s.singleHeight, what + ": one line when it fits")
+                        else
+                            verify(s.width <= s.widthLimit + 0.5, what + ": wraps inside its room")
+                        const row = rowOfChoice(s)
+                        if (row) {
+                            const p = s.mapToItem(row, 0, 0)
+                            verify(p.x >= -0.5 && p.x + s.width <= row.width + 0.5,
+                                   what + ": inside its row's width (" + p.x + " + " + s.width + " in " + row.width + ")")
+                            verify(p.y >= -0.5 && p.y + s.height <= row.height + 0.5,
+                                   what + ": inside its row's height (" + p.y + " + " + s.height + " in " + row.height + ")")
+                        }
+                        checked++
+                    }
+                }
+            }
+            verify(checked > 6 * looks.length, "the choices across Settings were checked (" + checked + ")")
         }
 
         function test_opening_builds_only_the_section_on_screen() {

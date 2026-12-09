@@ -11,6 +11,18 @@ Rectangle {
     // When > 0, options wrap onto more lines instead of growing wider than this,
     // and any option wider than a line elides its label.
     property real maxWidth: 0
+    // The same limit when the owner sets none: a ListRow gives its trailing
+    // Segmented the row's width, so a choice too long for the row wraps there
+    // instead of running off it. maxWidth wins when it's narrower.
+    property real fitWidth: 0
+    readonly property real widthLimit: maxWidth > 0 && fitWidth > 0 ? Math.min(maxWidth, fitWidth)
+        : Math.max(maxWidth, fitWidth, 0)
+    // The options built so far. In a Settings section built in the background
+    // the options come one by one after the Repeater counts them, and itemAt()
+    // tells no binding when they do: the widths below read this so they're
+    // worked out again as each one arrives, not once with none there, which
+    // left a Flow a few pixels wide and stacked every option.
+    property int builtCount: 0
     signal picked(string value)
 
     readonly property int selectedIndex: {
@@ -21,15 +33,15 @@ Rectangle {
         }
         return -1
     }
-    readonly property Item selectedItem: (selectedIndex >= 0 && selectedIndex < segRepeater.count)
+    readonly property Item selectedItem: (builtCount >= 0 && selectedIndex >= 0 && selectedIndex < segRepeater.count)
         ? segRepeater.itemAt(selectedIndex) : null
 
     readonly property int singleHeight: Theme.fluent ? 32 : 36
     readonly property int itemHeight: singleHeight - 6
-    readonly property real maxInnerWidth: maxWidth > 0 ? Math.max(0, maxWidth - 6) : 0
+    readonly property real maxInnerWidth: widthLimit > 0 ? Math.max(0, widthLimit - 6) : 0
     readonly property real unwrappedWidth: {
         let total = 0
-        const n = segRepeater.count
+        const n = builtCount >= 0 ? segRepeater.count : 0
         for (let i = 0; i < n; i++) {
             const item = segRepeater.itemAt(i)
             if (item)
@@ -105,20 +117,22 @@ Rectangle {
         id: row
         x: Math.max(3, Math.round((parent.width - implicitWidth) / 2))
         y: Math.max(3, Math.round((parent.height - implicitHeight) / 2))
-        width: segmented.maxWidth > 0
+        width: segmented.widthLimit > 0
             ? Math.min(Math.max(0, segmented.unwrappedWidth - 6), segmented.maxInnerWidth)
             : Math.max(0, segmented.unwrappedWidth - 6)
         spacing: 2
         Repeater {
             id: segRepeater
             model: segmented.options
+            onItemAdded: segmented.builtCount += 1
+            onItemRemoved: segmented.builtCount -= 1
             delegate: FocusScope {
                 id: option
                 required property var modelData
                 required property int index
                 readonly property bool selected: String(modelData.value) === segmented.value
                 readonly property real naturalWidth: Math.ceil(label.implicitWidth) + 26
-                width: segmented.maxWidth > 0
+                width: segmented.widthLimit > 0
                     ? Math.min(naturalWidth, segmented.maxInnerWidth)
                     : naturalWidth
                 height: segmented.itemHeight
