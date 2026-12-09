@@ -81,9 +81,12 @@ import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.theme.HIVE_AMOLED_HERO
 import app.nectarlink.android.ui.theme.LocalGlassTheme
+import app.nectarlink.android.ui.theme.LocalHiveAmoled
 import app.nectarlink.android.ui.theme.LocalHomeCardColors
 import app.nectarlink.android.ui.theme.LocalReducedMotion
+import app.nectarlink.android.ui.theme.hiveAmoledEdge
 import app.nectarlink.android.ui.theme.liquidGlassCard
 
 /**
@@ -134,13 +137,17 @@ internal fun HomeCardFrame(
     val view = LocalView.current
     val scheme = MaterialTheme.colorScheme
     val customHero = if (heroSurface) LocalHomeCardColors.current else null
+    val hiveAmoled = LocalHiveAmoled.current
 
     val baseColor = when {
         heroSurface && customHero != null ->
             customHero.background.copy(alpha = if (customHero.exact) 1f else scheme.primaryContainer.alpha)
+        heroSurface && hiveAmoled -> HIVE_AMOLED_HERO
         heroSurface -> scheme.primaryContainer
         else -> scheme.surfaceContainer
     }
+    // Hive AMOLED: a honey hairline on black, a little stronger on the big honey card.
+    val hiveEdge = hiveAmoledEdge(if (heroSurface) 0.24f else 0.16f)
     val inkColor = when {
         heroSurface && customHero != null -> customHero.ink
         heroSurface -> scheme.onPrimaryContainer
@@ -214,7 +221,7 @@ internal fun HomeCardFrame(
             cornerRadius = 28.dp,
             isGlass = isGlass,
             baseColor = baseColor,
-            outlineColor = if (isGlass) scheme.outlineVariant else Color.Transparent,
+            outlineColor = if (isGlass) scheme.outlineVariant else hiveEdge,
         )
         .then(
             if (editing) {

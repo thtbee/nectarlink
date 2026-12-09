@@ -23,6 +23,10 @@ QtObject {
                                  || (Preferences.colorMode === "system" && AppController.systemDark)
     readonly property bool amoled: dark && Preferences.amoled && !fluent && !hive
         && (graphite || Preferences.seed === "black")
+    // Hive dark with Pure black on: its own warm black ramp (tokens.json
+    // "combBlack") rather than the cool one above, with hairlines in place
+    // of glow.
+    readonly property bool hiveAmoled: hive && dark && Preferences.amoled
     readonly property bool reduceMotion: AppController.reduceMotion
     // Whether the window asks Windows 11 for its backdrop. Glass is
     // translucent by design and always has its Acrylic, AMOLED included;
@@ -42,9 +46,11 @@ QtObject {
     // Windows draws without a graphics driver (the main window says so):
     // every animated frame then costs CPU, so the comb keeps still.
     property bool softwareRendering: false
+    // Lighter on pure black, where the same lines read louder.
     readonly property color combLine: Qt.rgba(primary.r, primary.g, primary.b,
-                                              dark ? comb.lineAlphaDark : comb.lineAlphaLight)
-    readonly property color combGlow: dark ? Qt.rgba(1.0, 0.62, 0.18, comb.glowAlphaDark)
+                                              hiveAmoled ? comb.lineAlphaAmoled
+                                                         : (dark ? comb.lineAlphaDark : comb.lineAlphaLight))
+    readonly property color combGlow: dark ? Qt.rgba(1.0, 0.62, 0.18, hiveAmoled ? comb.glowAlphaAmoled : comb.glowAlphaDark)
                                            : Qt.rgba(1.0, 0.72, 0.37, comb.glowAlphaLight)
     // One clock for every comb in the app (seconds), so two combs never draw
     // twice as often. The main window runs it while it's in front.
@@ -124,7 +130,7 @@ QtObject {
           ? activePhoneSeed
           : (seed === "wallpaper" ? wallpaperSeed : bloomSeeds[seed])
     readonly property var palette: hive
-        ? Tokens.data.themes.hive.variants[dark ? "comb" : "wax"]
+        ? Tokens.data.themes.hive.variants[dark ? (hiveAmoled ? "combBlack" : "comb") : "wax"]
         : (graphite
             ? Tokens.data.themes.graphite.variants[dark ? "slate" : "paper"]
             : (fluent
@@ -184,8 +190,9 @@ QtObject {
         ? (dark ? Qt.rgba(1, 1, 1, 0.051) : Qt.rgba(1, 1, 1, 0.70))
         : hive
         ? (function() {
-            const c = Qt.tint(surfaceContainer, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, dark ? 0.12 : 0.18))
-            return Qt.rgba(c.r, c.g, c.b, dark ? 0.90 : 0.92)
+            const c = Qt.tint(surfaceContainer, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b,
+                                                        hiveAmoled ? 0.10 : (dark ? 0.12 : 0.18)))
+            return Qt.rgba(c.r, c.g, c.b, hiveAmoled ? 0.94 : (dark ? 0.90 : 0.92))
         })()
         : graphite ? "transparent"
         : (glass
@@ -211,7 +218,7 @@ QtObject {
     readonly property color cardBorder: fluent
         ? (dark ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(0, 0, 0, 0.059))
         : hive
-        ? Qt.rgba(primary.r, primary.g, primary.b, dark ? 0.14 : 0.16)
+        ? Qt.rgba(primary.r, primary.g, primary.b, hiveAmoled ? 0.20 : (dark ? 0.14 : 0.16))
         : graphite ? outlineVariant
         : (glass
             ? (dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.58))
@@ -219,7 +226,8 @@ QtObject {
     readonly property color tileColor: fluent
         ? (dark ? Qt.rgba(1, 1, 1, 0.061) : Qt.rgba(1, 1, 1, 0.70))
         : hive
-        ? Qt.tint(surfaceContainerHigh, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, dark ? 0.14 : 0.20))
+        ? Qt.tint(surfaceContainerHigh, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b,
+                                                hiveAmoled ? 0.12 : (dark ? 0.14 : 0.20)))
         : graphite ? "transparent"
         : (glass
             ? Qt.tint(
@@ -234,7 +242,8 @@ QtObject {
                 )))
     readonly property color heroColor: fluent ? cardColor
         : hive
-        ? Qt.tint(surface, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, dark ? 0.55 : 0.62))
+        ? Qt.tint(surface, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b,
+                                   hiveAmoled ? 0.42 : (dark ? 0.55 : 0.62)))
         : graphite ? "transparent"
         : Qt.tint(
             ambientBlurActive
@@ -242,6 +251,9 @@ QtObject {
                 : (amoled ? "#090A0E" : surface),
             Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, glass ? (dark ? 0.26 : 0.32) : (amoled ? 0.32 : 0.68))
         )
+    // The hero's edge where it draws one (HomeCardFrame): Hive AMOLED's deep
+    // honey card gets a honey hairline instead of glowing.
+    readonly property color heroBorder: hiveAmoled ? Qt.rgba(primary.r, primary.g, primary.b, 0.22) : outlineVariant
     readonly property color heroContent: graphite || fluent ? surfaceContent : primaryContainerContent
     // Hive's rail is the comb itself; Fluent's sits straight on Mica.
     readonly property color railColor: graphite || hive || fluent ? "transparent"
@@ -275,10 +287,12 @@ QtObject {
     // The page layer over Mica, with its stroke.
     readonly property color layerFill: dark ? Qt.rgba(0.227, 0.227, 0.227, 0.30) : Qt.rgba(1, 1, 1, 0.50)
     readonly property color layerStroke: dark ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(0, 0, 0, 0.059)
-    // Hive: the honey halo around a primary control on hover.
-    readonly property color glow: Qt.rgba(primary.r, primary.g, primary.b, dark ? 0.30 : 0.22)
+    // Hive: the honey halo around a primary control on hover. None on pure
+    // black (focus rings still show).
+    readonly property color glow: hiveAmoled ? "transparent" : Qt.rgba(primary.r, primary.g, primary.b, dark ? 0.30 : 0.22)
     readonly property color buttonShadow: graphite ? palette.buttonShadow : "transparent"
-    readonly property color scrim: Qt.rgba(0, 0, 0, dark ? 0.5 : 0.32)
+    // Black over black needs more to dim what's behind.
+    readonly property color scrim: Qt.rgba(0, 0, 0, hiveAmoled ? 0.72 : (dark ? 0.5 : 0.32))
 
     // ---- Shape ----
     readonly property var shape: graphite ? Tokens.data.themes.graphite.shape

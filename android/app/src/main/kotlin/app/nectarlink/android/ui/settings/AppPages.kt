@@ -51,6 +51,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.ui.AppLanguage
 import app.nectarlink.android.ui.Link
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.theme.LocalHiveAmoled
 import app.nectarlink.android.ui.theme.Tokens
 import app.nectarlink.android.ui.theme.customHomeCardColors
 import app.nectarlink.android.ui.theme.glassModalContainerColor
@@ -135,9 +136,9 @@ internal fun AppearancePage(env: SettingsEnv) {
                 onCheckedChange = { on -> env.onAppearance { it.copy(seed = if (on) "artwork" else Tokens.DEFAULT_SEED) } },
             )
         }
-        // Pure black where the look can be black: Graphite's slate, or the Black colour.
+        // Pure black where the look can be black: Graphite's slate, Hive's comb, or the Black colour.
         val blackSwatch = bloomLike && !wallpaper && appearance.seed == "black"
-        if ((appearance.theme == "graphite" || blackSwatch) && appearance.mode != "light") {
+        if ((appearance.theme == "graphite" || appearance.theme == "hive" || blackSwatch) && appearance.mode != "light") {
             SwitchRow(
                 key = SettingRow.AMOLED.key,
                 title = stringResource(R.string.settings_amoled),
@@ -180,10 +181,16 @@ internal fun AppearancePage(env: SettingsEnv) {
 /** The four looks as small previews, two by two: each tile is one radio button. */
 @Composable
 private fun ThemeTiles(selected: String, onSelect: (String) -> Unit) {
+    // Hive with Pure black on previews its warm blacks.
+    val hiveBlack = LocalHiveAmoled.current
     val tiles = listOf(
         Triple("bloom", stringResource(R.string.theme_bloom), listOf(0xFFFFF8F3, 0xFFF5ECE4, 0xFF8A5100)),
         Triple("graphite", stringResource(R.string.theme_graphite), listOf(0xFFF5F2EB, 0xFFE8E3D7, 0xFF1A1918)),
-        Triple("hive", stringResource(R.string.theme_hive), listOf(0xFF121214, 0xFF1A1A1D, 0xFFFFB95F)),
+        Triple(
+            "hive",
+            stringResource(R.string.theme_hive),
+            if (hiveBlack) listOf(0xFF000000, 0xFF0D0C0B, 0xFFFFB95F) else listOf(0xFF121214, 0xFF1A1A1D, 0xFFFFB95F),
+        ),
         // Glass is a name, the same in every language.
         Triple("glass", "Glass", listOf(0xFFDCE6F2, 0xFFC6D4E6, 0xFF3D5A80)),
     )
@@ -195,7 +202,9 @@ private fun ThemeTiles(selected: String, onSelect: (String) -> Unit) {
         tiles.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { (value, name, colors) ->
-                    ThemeTile(name, colors.map { Color(it) }, value == selected, Modifier.weight(1f)) { onSelect(value) }
+                    ThemeTile(name, colors.map { Color(it) }, value == selected, Modifier.weight(1f), edge = hiveBlack && value == "hive") {
+                        onSelect(value)
+                    }
                 }
             }
         }
@@ -203,7 +212,14 @@ private fun ThemeTiles(selected: String, onSelect: (String) -> Unit) {
 }
 
 @Composable
-private fun ThemeTile(name: String, colors: List<Color>, selected: Boolean, modifier: Modifier, onSelect: () -> Unit) {
+private fun ThemeTile(
+    name: String,
+    colors: List<Color>,
+    selected: Boolean,
+    modifier: Modifier,
+    edge: Boolean = false,
+    onSelect: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
     val radius = (cardRadius() - 6.dp).coerceAtLeast(3.dp)
     val shape = RoundedCornerShape(radius)
@@ -222,6 +238,8 @@ private fun ThemeTile(name: String, colors: List<Color>, selected: Boolean, modi
                 .height(44.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .drawBehind { drawRect(colors[0]) }
+                // A black preview on a black page needs its edge.
+                .then(if (edge) Modifier.border(1.dp, scheme.outlineVariant, RoundedCornerShape(8.dp)) else Modifier)
                 .padding(7.dp),
         ) {
             Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).drawBehind { drawRect(colors[1]) })

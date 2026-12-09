@@ -83,6 +83,7 @@ import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.Tokens
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.glassModalScrimColor
+import app.nectarlink.android.ui.theme.hiveAmoledEdge
 import app.nectarlink.android.ui.theme.liquidGlassCard
 import app.nectarlink.android.ui.theme.nectarSwitchColors
 import kotlinx.coroutines.delay
@@ -226,7 +227,9 @@ internal fun SettingsCardColumn(content: @Composable SettingsCardScope.() -> Uni
     val graphite = LocalGraphiteTheme.current
     val scheme = MaterialTheme.colorScheme
     val radius = cardRadius()
-    val line = scheme.outlineVariant.copy(alpha = if (glass) 1f else 0.6f)
+    // Hive AMOLED: full-strength hairlines, which vanish on black at 60%, and a honey edge.
+    val hiveEdge = hiveAmoledEdge()
+    val line = scheme.outlineVariant.copy(alpha = if (glass || hiveEdge.alpha > 0f) 1f else 0.6f)
     val lines = remember { CardLines() }
     Layout(
         content = { SettingsCardScope.content() },
@@ -236,7 +239,7 @@ internal fun SettingsCardColumn(content: @Composable SettingsCardScope.() -> Uni
                 cornerRadius = radius,
                 isGlass = glass,
                 baseColor = if (graphite) Color.Transparent else scheme.surfaceContainer,
-                outlineColor = if (glass || graphite) scheme.outlineVariant else Color.Transparent,
+                outlineColor = if (glass || graphite) scheme.outlineVariant else hiveEdge,
             )
             .clip(RoundedCornerShape(radius))
             .drawWithContent {
@@ -951,10 +954,16 @@ internal fun StatusSurface(modifier: Modifier = Modifier, content: @Composable (
     val graphite = LocalGraphiteTheme.current
     val glass = LocalGlassTheme.current
     val scheme = MaterialTheme.colorScheme
+    val hiveEdge = hiveAmoledEdge()
     Surface(
         shape = RoundedCornerShape(cardRadius()),
         color = if (graphite) Color.Transparent else scheme.surfaceContainer,
-        border = if (graphite) BorderStroke(1.dp, scheme.outline) else if (glass) BorderStroke(1.dp, scheme.outlineVariant) else null,
+        border = when {
+            graphite -> BorderStroke(1.dp, scheme.outline)
+            glass -> BorderStroke(1.dp, scheme.outlineVariant)
+            hiveEdge.alpha > 0f -> BorderStroke(1.dp, hiveEdge)
+            else -> null
+        },
         modifier = modifier.fillMaxWidth(),
     ) { content() }
 }

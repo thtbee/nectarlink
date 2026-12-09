@@ -1417,8 +1417,9 @@ NativeWindow {
             topLeftRadius: main.rtl ? 0 : main.railCorner
             topRightRadius: main.rtl ? main.railCorner : 0
             // Fluent: the WinUI layer behind this already draws layerFill + hairline over the backdrop.
-            // Hive: lets the comb show faintly through, under opaque cards.
-            color: Theme.fluent
+            // Hive: lets the comb show faintly through, under opaque cards;
+            // with Pure black, nothing between the cards but black and comb.
+            color: Theme.fluent || Theme.hiveAmoled
                 ? "transparent"
                 : (Theme.hive
                     ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.50 : 0.58)

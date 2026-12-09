@@ -3,9 +3,10 @@ import QtQuick
 import QtTest
 import app.nectarlink
 
-// AMOLED stays scoped to the themes that offer it (never leaking into Fluent or
-// Hive), Glass keeps translucent surfaces even when AMOLED deepens its tint,
-// and each theme asks for the Windows backdrop it should have.
+// AMOLED stays scoped to the themes that offer it (never leaking into Fluent,
+// and Hive gets its own warm blacks rather than the cool ones), Glass keeps
+// translucent surfaces even when AMOLED deepens its tint, and each theme asks
+// for the Windows backdrop it should have.
 Item {
     id: root
     width: 200
@@ -127,7 +128,83 @@ Item {
             verify(Theme.layerFill.a < 1.0, "Fluent page layer stays translucent over the backdrop")
 
             Preferences.theme = "hive"
-            verify(!Theme.amoled, "Hive must not inherit AMOLED from Black seed")
+            verify(!Theme.amoled, "Hive must not take the cool AMOLED ramp")
+        }
+
+        // Hive dark with Pure black: its own warm ramp from tokens.json, quieter
+        // comb, hairlines instead of glow, a deeper scrim.
+        function test_hive_dark_amoled_uses_the_warm_ramp() {
+            Preferences.theme = "hive"
+            Preferences.colorMode = "dark"
+            Preferences.amoled = true
+            verify(Theme.hiveAmoled)
+            verify(!Theme.amoled, "not the generic cool override")
+            compare(Theme.surface, Qt.color("#000000"))
+            compare(Theme.surfaceContainerLow, Qt.color("#070605"))
+            compare(Theme.surfaceContainer, Qt.color("#0D0C0B"))
+            compare(Theme.surfaceContainerHigh, Qt.color("#151412"))
+            compare(Theme.surfaceContainerHighest, Qt.color("#1E1C19"))
+            compare(Theme.outlineVariant, Qt.color("#2E2A25"))
+            compare(Theme.secondaryContainer, Qt.color("#221E1A"))
+            // Honey and ink stay Hive's.
+            compare(Theme.primary, Qt.color("#FFB95F"))
+            compare(Theme.surfaceContent, Qt.color("#EDE6DD"))
+
+            fuzzyCompare(Theme.combLine.a, 0.16, 0.005)
+            fuzzyCompare(Theme.combGlow.a, 0.45, 0.005)
+            fuzzyCompare(Theme.cardBorder.a, 0.20, 0.005)
+            fuzzyCompare(Theme.cardColor.a, 0.94, 0.005)
+            fuzzyCompare(Theme.scrim.a, 0.72, 0.005)
+            compare(Theme.glow.a, 0, "no honey halo on black")
+            // The deep honey card, #261806, with a 22% honey hairline.
+            fuzzyCompare(Theme.heroColor.r * 255, 0x26, 1)
+            fuzzyCompare(Theme.heroColor.g * 255, 0x18, 1)
+            fuzzyCompare(Theme.heroColor.b * 255, 0x06, 1)
+            fuzzyCompare(Theme.heroBorder.a, 0.22, 0.005)
+            // Every surface keeps a hair of warmth: red above blue.
+            for (const c of [Theme.surfaceContainerLow, Theme.surfaceContainer,
+                             Theme.surfaceContainerHigh, Theme.surfaceContainerHighest])
+                verify(c.r > c.b, "warm, not cool: " + c)
+        }
+
+        // Pure black changes nothing for Hive light (Wax) or with the switch off.
+        function test_hive_dark_and_wax_are_unchanged() {
+            Preferences.theme = "hive"
+            Preferences.colorMode = "dark"
+            Preferences.amoled = false
+            verify(!Theme.hiveAmoled)
+            compare(Theme.surface, Qt.color("#121214"))
+            compare(Theme.surfaceContainer, Qt.color("#1A1A1D"))
+            compare(Theme.outlineVariant, Qt.color("#34312D"))
+            fuzzyCompare(Theme.combLine.a, 0.27, 0.005)
+            fuzzyCompare(Theme.combGlow.a, 0.70, 0.005)
+            fuzzyCompare(Theme.cardBorder.a, 0.14, 0.005)
+            fuzzyCompare(Theme.scrim.a, 0.5, 0.005)
+            fuzzyCompare(Theme.glow.a, 0.30, 0.005)
+            compare(Theme.heroBorder, Theme.outlineVariant)
+
+            Preferences.colorMode = "light"
+            Preferences.amoled = true
+            verify(!Theme.hiveAmoled, "Pure black is for dark only")
+            compare(Theme.surface, Qt.color("#FFF8F3"))
+            fuzzyCompare(Theme.combLine.a, 0.11, 0.005)
+            fuzzyCompare(Theme.glow.a, 0.22, 0.005)
+        }
+
+        // The other themes' Pure black keeps its cool ramp.
+        function test_other_themes_keep_the_cool_amoled_ramp() {
+            Preferences.colorMode = "dark"
+            Preferences.seed = "black"
+            Preferences.amoled = true
+            for (const look of ["graphite", "bloom", "glass"]) {
+                Preferences.theme = look
+                verify(!Theme.hiveAmoled, look)
+                compare(Theme.surfaceContainer, Qt.color("#0A0B0E"), look)
+                compare(Theme.surfaceContainerHigh, Qt.color("#121318"), look)
+                compare(Theme.outlineVariant, Qt.color("#22242C"), look)
+                fuzzyCompare(Theme.scrim.a, 0.5, 0.005, look)
+                compare(Theme.heroBorder, Theme.outlineVariant, look)
+            }
         }
 
         function test_amoled_applies_to_graphite_bloom_and_glass() {

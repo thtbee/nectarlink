@@ -788,6 +788,21 @@ Item {
             compare(Preferences.chatNotesAskedDays, -1)
         }
 
+        // Hive Dark offers Pure black on its own (Hive has no Mica); Wax doesn't.
+        function test_hive_dark_shows_the_pure_black_switch() {
+            Preferences.theme = "hive"
+            Preferences.colorMode = "dark"
+            const page = make()
+            page.showSection("appearance")
+            const pureBlack = () => rowsOf(page, "appearance").find((r) => r.title === "Pure black (AMOLED)")
+            tryVerify(() => pureBlack() !== undefined && pureBlack().item.visible, 3000,
+                      "Pure black shows for Hive Dark")
+            verify(!rowsOf(page, "appearance").some((r) => r.title === "Mica backdrop" && r.item.visible),
+                   "without the Mica row")
+            Preferences.colorMode = "light"
+            tryVerify(() => !pureBlack().item.visible, 3000, "and not for Wax")
+        }
+
         function test_links_open_their_section_and_row() {
             const page = make()
             page.openTarget("settings:general:island")

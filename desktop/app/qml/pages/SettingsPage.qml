@@ -4027,15 +4027,19 @@ Item {
                             }
                         }
 
-                        // Side-by-side when Graphite Dark shows Pure Black + Mica backdrop
+                        // Hive: Pure black sits under Animated comb.
+                        Divider { width: parent.width; visible: Theme.hive && appearanceBottomPair.showGraphiteAmoled }
+
+                        // Side-by-side when Graphite Dark shows Pure Black + Mica backdrop.
+                        // Hive Dark shows Pure black alone (it has no Mica).
                         Item {
                             id: appearanceBottomPair
-                            readonly property bool showGraphiteAmoled: Theme.graphite && Theme.dark
+                            readonly property bool showGraphiteAmoled: (Theme.graphite || Theme.hive) && Theme.dark
                             // Fluent picks its backdrop in the row above, and Glass
                             // always has its own, so the switch would say nothing true.
                             readonly property bool showMica: Qt.platform.os === "windows" && Theme.micaSwitchShown
                                 && !!Window.window && Window.window.systemBackdropSupported === true
-                            visible: !Theme.hive && (showMica || showGraphiteAmoled)
+                            visible: showMica || showGraphiteAmoled
                             width: parent.width
                             readonly property bool splitCols: showGraphiteAmoled && showMica && width >= 460
                             readonly property real colWidth: splitCols ? Math.floor((width - 37) / 2) : width

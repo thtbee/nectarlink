@@ -266,16 +266,19 @@ Item {
             : (Theme.graphite || monochrome)
             ? (Theme.dark ? "#1B1D21" : "#282B30")
             : Qt.darker(seedColor, Theme.dark ? 2.8 : 2.3)
-        readonly property color frameStroke: (Theme.graphite || monochrome)
+        // Hive on pure black: a honey edge instead of the glow behind it.
+        readonly property color frameStroke: Theme.hiveAmoled
+            ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.30)
+            : (Theme.graphite || monochrome)
             ? Theme.outline
             : Qt.rgba(Theme.heroContent.r, Theme.heroContent.g, Theme.heroContent.b, 0.42)
         readonly property color screenTop: Theme.hive
-            ? (Theme.dark ? "#3A2709" : "#FFE2BC")
+            ? (Theme.hiveAmoled ? "#2A1C06" : (Theme.dark ? "#3A2709" : "#FFE2BC"))
             : (Theme.graphite || monochrome)
             ? (Theme.dark ? "#262930" : "#E4E7EC")
             : (Theme.dark ? Qt.darker(seedColor, 1.85) : Qt.lighter(seedColor, 1.35))
         readonly property color screenBottom: Theme.hive
-            ? (Theme.dark ? "#141210" : "#F1C27F")
+            ? (Theme.hiveAmoled ? "#000000" : (Theme.dark ? "#141210" : "#F1C27F"))
             : (Theme.graphite || monochrome)
             ? (Theme.dark ? "#17191D" : "#CFD4DC")
             : (Theme.dark ? Qt.darker(seedColor, 2.55) : Qt.darker(seedColor, 1.25))
@@ -318,7 +321,7 @@ Item {
             height: parent.height + 18
             radius: Math.max(phoneArt.rTl, phoneArt.rTr) + 9
             color: Theme.graphite ? Theme.primary : phoneArt.seedColor
-            opacity: root.online ? (Theme.dark ? 0.24 : 0.18) : 0.0
+            opacity: root.online && !Theme.hiveAmoled ? (Theme.dark ? 0.24 : 0.18) : 0.0
             visible: opacity > 0
             Behavior on opacity {
                 enabled: root.animate

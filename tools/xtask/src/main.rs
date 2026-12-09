@@ -345,6 +345,9 @@ fn render_kotlin(tokens: &Value) -> Result<String> {
     out.push(String::new());
     out.push(format!("    val hiveComb = {}", kotlin_palette(&hive["comb"], 4)?));
     out.push(String::new());
+    out.push("    /** Hive dark with Pure black (AMOLED) on: warm blacks under the same honey. */".into());
+    out.push(format!("    val hiveCombBlack = {}", kotlin_palette(&hive["combBlack"], 4)?));
+    out.push(String::new());
     for (name, mode) in [("Wax", "wax"), ("Comb", "comb")] {
         for key in ["warning", "error"] {
             let hex = hive
@@ -365,6 +368,8 @@ fn render_kotlin(tokens: &Value) -> Result<String> {
     out.push(format!("    const val COMB_LINE_ALPHA_LIGHT = {}f", number("lineAlphaLight")?));
     out.push(format!("    const val COMB_GLOW_ALPHA_DARK = {}f", number("glowAlphaDark")?));
     out.push(format!("    const val COMB_GLOW_ALPHA_LIGHT = {}f", number("glowAlphaLight")?));
+    out.push(format!("    const val COMB_LINE_ALPHA_AMOLED = {}f", number("lineAlphaAmoled")?));
+    out.push(format!("    const val COMB_GLOW_ALPHA_AMOLED = {}f", number("glowAlphaAmoled")?));
     out.push(format!("    const val COMB_BREATH_SECONDS = {}f", number("breathSeconds")?));
     out.push(format!("    const val COMB_PULSE_SECONDS = {}f", number("pulseSeconds")?));
     out.push(format!("    const val COMB_FRAME_MS = {}L", number("frameMs")? as i64));

@@ -8,6 +8,9 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Pure black for Hive.** In Dark mode, Hive now offers **Pure black (AMOLED)** in
+  **Settings › Appearance** on both apps, with its own warm blacks under the honey. Cards get a
+  thin honey edge, the comb is quieter and nothing glows. Hive Dark and Wax look as before.
 - **Move and resize the Shelf, and open it from the screen edge.** Drag its top to move it and a
   bottom corner to resize it. It opens there next time, and back on a screen you still have if one
   is unplugged. **Settings › Clipboard** can close it after you copy a clip, unless it's pinned

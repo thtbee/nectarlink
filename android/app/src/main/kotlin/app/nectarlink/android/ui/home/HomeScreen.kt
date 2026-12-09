@@ -129,12 +129,15 @@ import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.ui.Disclosures
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
 import app.nectarlink.android.ui.launchDisclosed
+import app.nectarlink.android.ui.theme.HIVE_AMOLED_HERO
+import app.nectarlink.android.ui.theme.LocalHiveAmoled
 import app.nectarlink.android.ui.theme.LocalHomeCardColors
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.bentoWell
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.glassModalScrimColor
+import app.nectarlink.android.ui.theme.hiveAmoledEdge
 import app.nectarlink.android.ui.theme.liquidGlassCard
 import app.nectarlink.android.update.AppUpdater
 import app.nectarlink.android.update.UpdateCard
@@ -1039,8 +1042,8 @@ internal fun NoPairedPcCard(
             .liquidGlassCard(
                 cornerRadius = 28.dp,
                 isGlass = isGlass,
-                baseColor = MaterialTheme.colorScheme.primaryContainer,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
+                baseColor = if (LocalHiveAmoled.current) HIVE_AMOLED_HERO else MaterialTheme.colorScheme.primaryContainer,
+                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else hiveAmoledEdge(0.24f),
             )
             .padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1281,7 +1284,7 @@ internal fun PermissionsSetupCard(
                 cornerRadius = 28.dp,
                 isGlass = isGlass,
                 baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
+                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else hiveAmoledEdge(),
             )
             // Same insets as Home's cards, so titles and right edges line up.
             .padding(horizontal = 18.dp, vertical = 14.dp),
@@ -2076,7 +2079,7 @@ internal fun SendQueueCard(
                 cornerRadius = 28.dp,
                 isGlass = isGlass,
                 baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
+                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else hiveAmoledEdge(),
             )
             .padding(20.dp),
     ) {
@@ -2377,7 +2380,7 @@ internal fun TransfersCard(
                 cornerRadius = 28.dp,
                 isGlass = isGlass,
                 baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
+                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else hiveAmoledEdge(),
             )
             // Same insets and title as Home's cards, so the edges line up.
             .padding(horizontal = 18.dp, vertical = 14.dp),

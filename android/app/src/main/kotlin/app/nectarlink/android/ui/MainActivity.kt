@@ -99,6 +99,7 @@ import app.nectarlink.android.ui.settings.awayLinkFor
 import app.nectarlink.android.ui.settings.settingsLinkFor
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.theme.GlassBackdrop
+import app.nectarlink.android.ui.theme.LocalHiveAmoled
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.NectarlinkTheme
 import app.nectarlink.android.ui.theme.glassBackdropSource
@@ -1448,7 +1449,8 @@ private fun FloatingBottomPillDock(
         // Solid: the list scrolls under it, and text showed through.
         scheme.surfaceContainerHigh
     }
-    val rimColor = if (isGlass) scheme.outlineVariant else scheme.outlineVariant.copy(alpha = 0.45f)
+    // Hive AMOLED: the rim at full strength, or the dock melts into the black.
+    val rimColor = if (isGlass || LocalHiveAmoled.current) scheme.outlineVariant else scheme.outlineVariant.copy(alpha = 0.45f)
     Box(
         modifier = Modifier
             .fillMaxWidth()
