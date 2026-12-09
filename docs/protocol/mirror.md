@@ -285,6 +285,12 @@ t = "pointer.leave"          b = {}
   PC counts where the pointer is from the moves (`dx`, `dy` in counts, at
   most 4096 each) and asks `pointer.where` only when it seems to be back at
   that edge.
+- The receiver answers `pointer.enter` once its pointer is on that edge, `y`
+  of the way down (`y` × (`height` − 1) pixels), and checked there where it
+  can say: the PC counts from that point, so a pointer left anywhere else is
+  off from the first move. A PC splits a longer move than 4096 counts rather
+  than dropping the rest, and the PC's cursor comes back at the same height
+  on its own edge.
 - `buttons` is the buttons held (1 left, 2 right, 4 middle); `wheel` is whole
   notches, positive forward.
 - A phone takes it while `mirroring` is on for that PC. A PC takes another

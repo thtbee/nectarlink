@@ -16,7 +16,7 @@
 
 use std::collections::VecDeque;
 
-use nectarlink_core::{PointerAt, PointerEdge, PointerScreen};
+use nectarlink_core::{PointerAt, PointerEdge, PointerMove, PointerScreen};
 
 /// Which side of the PC the phone sits on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -129,6 +129,51 @@ pub fn fraction(y: i32, top: i32, bottom: i32) -> f32 {
 pub fn at_fraction(fraction: f32, top: i32, bottom: i32) -> i32 {
     let span = (bottom - top - 1).max(0) as f32;
     top + (fraction.clamp(0.0, 1.0) * span).round() as i32
+}
+
+/// How long after the mouse comes back from the phone, in ms, a move Windows
+/// worked out from where the cursor was held is still caught.
+pub const RETURN_GUARD_MS: u32 = 250;
+
+/// Whether a move to `pt`, seen just after the mouse came back from the phone
+/// with the cursor put at `cursor`, is one Windows worked out from where the
+/// cursor was held while the mouse was over there (`park`).
+///
+/// Windows works out where a move takes the cursor before the low-level hook
+/// sees it. A move on its way as the mouse comes back was worked out from the
+/// held cursor, in the middle of the screen, and once the hook lets it through
+/// it lands the cursor there, over the one put at the edge the mouse came back
+/// at. Such a move ends nearer the held cursor than the one at the edge.
+pub fn held_move(pt: (i32, i32), cursor: (i32, i32), park: (i32, i32)) -> bool {
+    let distance = |a: (i32, i32), b: (i32, i32)| {
+        let (dx, dy) = (i64::from(a.0) - i64::from(b.0), i64::from(a.1) - i64::from(b.1));
+        dx * dx + dy * dy
+    };
+    cursor != park && distance(pt, park) < distance(pt, cursor)
+}
+
+/// Adds `more` to a move waiting to go to the phone (with the same buttons
+/// and no wheel), as far as one move carries: what's over is the next move,
+/// so the phone's pointer goes as far as the PC counted however many moves
+/// queued up while a send was slow. With no counts in `more`, it splits a
+/// move that's too long by itself.
+pub fn merge_move(into: &mut PointerMove, more: PointerMove) -> Option<PointerMove> {
+    let most = PointerMove::MAX_COUNTS;
+    let split = |a: i32, b: i32| {
+        let sum = a.saturating_add(b);
+        let sent = sum.clamp(-most, most);
+        (sent, sum - sent)
+    };
+    let (dx, rest_x) = split(into.dx, more.dx);
+    let (dy, rest_y) = split(into.dy, more.dy);
+    into.dx = dx;
+    into.dy = dy;
+    (rest_x != 0 || rest_y != 0).then_some(PointerMove {
+        dx: rest_x,
+        dy: rest_y,
+        buttons: more.buttons,
+        wheel: 0,
+    })
 }
 
 /// What a move of the PC's mouse does on the phone.
@@ -784,6 +829,62 @@ mod tests {
         assert_eq!(at_fraction(0.5, 0, 1001), 500);
         assert_eq!(at_fraction(fraction(720, 0, 1441), 0, 1441), 720);
         assert_eq!(at_fraction(2.0, 100, 200), 199, "never past the screen");
+    }
+
+    #[test]
+    fn the_mouse_comes_back_at_the_height_it_left_the_phone_at() {
+        // A 1080x2400 phone beside a 1920x1080 screen: 10% down the phone's
+        // edge is 10% down the screen's, not the middle of the screen.
+        let mut on = OnPhone::new(phone(), PointerEdge::Right, 0.5);
+        on.resync(PointerAt { x: 1079.0, y: 239.9 });
+        assert_eq!(at_fraction(on.height_fraction(), 0, 1080), 108);
+        on.resync(PointerAt { x: 1079.0, y: 2399.0 });
+        assert_eq!(at_fraction(on.height_fraction(), 0, 1080), 1079);
+        // On a second screen below the first.
+        on.resync(PointerAt { x: 1079.0, y: 1199.5 });
+        assert_eq!(at_fraction(on.height_fraction(), 1080, 2520), 1800);
+        // And in, at the height it left the PC.
+        let on = OnPhone::new(phone(), PointerEdge::Right, fraction(108, 0, 1080));
+        assert!((on.height_fraction() - 0.1).abs() < 0.001);
+    }
+
+    #[test]
+    fn a_move_worked_out_from_the_held_cursor_is_caught_after_coming_back() {
+        let park = (960, 540);
+        let edge = (0, 108);
+        // Windows had worked it out from the middle of the screen, where the
+        // cursor was held: it would put the cursor back there.
+        assert!(held_move((967, 541), edge, park));
+        assert!(held_move((955, 530), edge, park));
+        // Worked out from the edge, where the cursor is now: it goes.
+        assert!(!held_move((7, 109), edge, park));
+        assert!(!held_move((0, 100), edge, park));
+        // A fast flick from the edge, most of the way to the middle, still goes.
+        assert!(!held_move((300, 200), edge, park));
+        // The cursor couldn't be put at the edge: nothing to tell apart.
+        assert!(!held_move((967, 541), park, park));
+    }
+
+    #[test]
+    fn moves_queued_while_a_send_was_slow_all_reach_the_phone() {
+        let most = PointerMove::MAX_COUNTS;
+        let mv = |dx: i32, dy: i32| PointerMove { dx, dy, buttons: 1, wheel: 0 };
+        let mut into = mv(10, -4);
+        assert_eq!(merge_move(&mut into, mv(5, 6)), None);
+        assert_eq!(into, mv(15, 2));
+        // Past what one move carries: the rest goes next, none dropped.
+        let mut into = mv(most - 100, 0);
+        let rest = merge_move(&mut into, mv(300, -20)).unwrap();
+        assert_eq!(into, mv(most, -20));
+        assert_eq!(rest, mv(200, 0));
+        let mut into = mv(-most, -most);
+        let rest = merge_move(&mut into, mv(-1, -2)).unwrap();
+        assert_eq!((into.dx, into.dy, rest.dx, rest.dy), (-most, -most, -1, -2));
+        // One move too long by itself is split too.
+        let mut into = mv(most + 37, 0);
+        let rest = merge_move(&mut into, mv(0, 0)).unwrap();
+        assert_eq!((into.dx, rest.dx), (most, 37));
+        assert!(into.is_valid() && rest.is_valid());
     }
 
     fn phone() -> PointerScreen {

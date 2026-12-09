@@ -781,6 +781,14 @@ change things that need a step from you, and its notes say so.
   included. A Linux PC now offers **Restart**, and when its Bluetooth is turned off, the phone
   shows it off and can turn it back on, where before it disappeared. Thanks to Salme Bale on
   Discord.
+- **The PC's mouse comes back at the edge, and keeps up on the phone beside it.** Back from the
+  phone, the cursor on Windows could land in the middle of the screen instead of at the edge, at
+  the height it left the phone. Going over, the phone's pointer first showed in its top corner and
+  then jumped to the edge, sometimes short of it, and fast moves could leave it off from where the
+  PC had it. The phone sent some moves faster than Android took them in, and Android dropped
+  them. The pointer now shows right on the edge facing the PC, at the height the mouse left, no
+  moves are lost on the way, and the cursor comes back where you'd expect. Thanks to the Discord
+  user who recorded it.
 - **Keep phone screen off turns the screen off, not just darker.** On Android 14 and newer,
   Elevated could turn the phone's screen off only the first time it was asked. Mirroring asks
   twice as it starts, so the second time it turned the brightness down instead, and on Android 16
