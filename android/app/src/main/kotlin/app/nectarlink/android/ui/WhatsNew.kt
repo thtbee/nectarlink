@@ -156,7 +156,7 @@ internal fun rememberWhatsNewOpener(): () -> Unit {
     }
 }
 
-/** Home's What's new button: a sparkle, with a dot while something is new. */
+/** Home's What's new button: a megaphone, with a dot while something is new. */
 @Composable
 internal fun WhatsNewButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val pending by WhatsNew.pending.collectAsStateWithLifecycle()

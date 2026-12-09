@@ -131,6 +131,60 @@ Item {
         return out.join(" ")
     }
 
+    // The middle, top to bottom, of the topmost shape in a measured cutout
+    // path (0..1 of the screen's height), or -1 if none sits at the top. The
+    // phone's box for a camera hole often runs up to the screen's edge, so
+    // its middle is above the camera that's drawn from the path (#1273).
+    function cutoutPathCenterY(d) {
+        if (!d || d.length === 0) return -1
+        const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)/g)
+        if (!tokens) return -1
+        let best = -1
+        let bestTop = 2
+        let top = 2
+        let bottom = -1
+        let cmd = ""
+        let nums = []
+        const takeY = (y) => {
+            if (!isFinite(y)) return
+            top = Math.min(top, y)
+            bottom = Math.max(bottom, y)
+        }
+        const endShape = () => {
+            if (bottom >= 0 && top < 0.08 && top < bestTop) {
+                bestTop = top
+                best = (top + bottom) / 2
+            }
+            top = 2
+            bottom = -1
+        }
+        // The y of each point a command reaches (its control points too):
+        // the path is a sampled outline, so its points mark the shape's extent.
+        const flush = () => {
+            if (cmd === "V") {
+                nums.forEach(takeY)
+            } else if (cmd === "A") {
+                for (let k = 6; k < nums.length; k += 7) takeY(nums[k])
+            } else if (cmd !== "H" && cmd !== "Z") {
+                for (let k = 1; k < nums.length; k += 2) takeY(nums[k])
+            }
+            nums = []
+        }
+        for (let i = 0; i < tokens.length; i++) {
+            const t = tokens[i]
+            if (/^[a-zA-Z]$/.test(t)) {
+                flush()
+                cmd = t.toUpperCase()
+                if (cmd === "M") endShape()
+            } else {
+                nums.push(parseFloat(t))
+            }
+        }
+        flush()
+        endShape()
+        return best
+    }
+
     function cutoutsToSvgPath(cutouts, w, h, ox, oy) {
         if (!cutouts || !cutouts.length || w <= 0 || h <= 0) return ""
         let parts = []
@@ -176,9 +230,14 @@ Item {
         // status bar above and the gesture pill below. A wide screen has little.
         readonly property real centerRoom: innerH - 28
         // Where the camera's middle is, for lining the status icons up
-        // with it (#618): the first cutout at the top, else the dot.
+        // with it (#618): the camera as it's drawn, from the measured path
+        // when there is one (#1273), else the first cutout at the top, else
+        // the dot.
         readonly property real cameraCenterY: {
             const s = root.screenData
+            const pathY = s && s.cutout_path ? root.cutoutPathCenterY(s.cutout_path) : -1
+            if (pathY >= 0)
+                return bezel + pathY * innerH
             const c = s && s.cutouts && s.cutouts.length > 0 ? s.cutouts[0] : null
             if (c && c.y < 0.08 && c.h > 0)
                 return bezel + (c.y + c.h / 2) * innerH
@@ -492,10 +551,21 @@ Item {
         }
 
         // ---- Refined miniature status bar inside the phone screen ----
+        // Its icons sit on the camera's centre line, as a phone's do (#618,
+        // #1273). A camera close to the screen's top edge leaves less than
+        // half the bar's height above that line: the icons shrink to fit
+        // there (down to `minScale`) instead of the bar dropping below it.
         Item {
             id: miniStatusBar
+            readonly property real topGap: 1
+            readonly property real minScale: 0.6
+            readonly property real iconScale: Math.max(minScale, Math.min(1,
+                (phoneArt.cameraCenterY - phoneArt.bezel - topGap) / (height / 2)))
+            // The line the icons are centred on.
+            readonly property real centerY: Math.max(phoneArt.cameraCenterY,
+                phoneArt.bezel + topGap + iconScale * height / 2)
             x: phoneArt.bezel + 5
-            y: Math.max(phoneArt.bezel + 1.5, phoneArt.cameraCenterY - height / 2)
+            y: centerY - height / 2
             width: phoneArt.innerW - 10
             height: 9
             visible: root.online
@@ -506,6 +576,8 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1.5
                 visible: root.cellBars >= 0
+                transformOrigin: Item.Left
+                scale: miniStatusBar.iconScale
 
                 Row {
                     height: 6.5
@@ -542,6 +614,8 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 size: 12
                 visible: root.wifiBars >= 0
+                transformOrigin: Item.Right
+                scale: miniStatusBar.iconScale
                 name: Icons.wifi
                 stroke: 1.45
                 color: phoneArt.screenInk

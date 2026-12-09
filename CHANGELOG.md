@@ -778,6 +778,17 @@ change things that need a step from you, and its notes say so.
   NectarLink isn't running, agent access is off, or agent access couldn't start, with the reason.
   Thanks to [@bhabani-rath](https://github.com/bhabani-rath)
   ([#1277](https://github.com/thtbee/nectarlink/issues/1277)).
+- **The phone picture on Home lines its status icons up with the camera.** The signal and Wi-Fi
+  icons followed the box Android reports around the camera rather than the camera drawn from its
+  real shape, and never went above a fixed line, so with a camera close to the top of the screen
+  they sat below it. They now sit on the camera's centre line, a little smaller when the camera is
+  very close to the top. Thanks to whoever sent the report
+  ([#1273](https://github.com/thtbee/nectarlink/issues/1273)).
+- **What's new on the phone's Home has its round megaphone back.** The new icon set in the 0.1.7
+  nightlies gave it Material's megaphone, with sound lines that didn't match the icons beside it.
+  It's the app's own rounder megaphone again, the one the PC shows, at the same weight as its
+  neighbours. Thanks to whoever sent the report
+  ([#1273](https://github.com/thtbee/nectarlink/issues/1273)).
 - **Choices in Settings sit side by side again.** In Nightly 5, choices like Theme, App size,
   Language and each app's notifications could open as a tall list, one option under another, and
   in Notifications they ran over the apps below. Settings now builds its sections in the
