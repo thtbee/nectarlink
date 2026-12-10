@@ -218,10 +218,34 @@ Item {
             menu.chosen("all")
             menu.close()
             compare(root.calls("clearAll").length, 0)
+            compare(root.calls("clearUnpinned").length, 0)
             const confirm = root.buttons(shelf.contentItem, "Clear all history")
             compare(confirm.length, 1)
             confirm[0].clicked()
+            // Pinned clips stay unless asked (#1303).
+            compare(root.calls("clearUnpinned").length, 1)
+            compare(root.calls("clearAll").length, 0)
+        }
+
+        function test_clear_all_removes_pins_only_when_ticked() {
+            const button = root.buttons(shelf.contentItem, "Clear history")[0]
+            const menu = findChild(shelf, "shelfClearMenu")
+            const removePinned = findChild(shelf, "shelfClearRemovePinned")
+            verify(removePinned)
+            button.clicked()
+            menu.chosen("all")
+            menu.close()
+            verify(!removePinned.selected, "off by default")
+            removePinned.clicked()
+            verify(removePinned.selected)
+            root.buttons(shelf.contentItem, "Clear all history")[0].clicked()
             compare(root.calls("clearAll").length, 1)
+            compare(root.calls("clearUnpinned").length, 0)
+            // It's off again the next time it asks.
+            button.clicked()
+            menu.chosen("all")
+            menu.close()
+            verify(!removePinned.selected)
         }
 
         function test_incognito_toggle_indicates_when_recording_paused() {

@@ -296,8 +296,9 @@ pub fn clear_history() {
     }
 }
 
-/// Clears clipboard history but keeps pinned clips: what Home's Clear history
-/// does, as the Shelf's clears do; only Clear all history removes pins (#1303).
+/// Clears clipboard history but keeps pinned clips: what every Clear history
+/// does (Home, the Shelf, Settings). Pins go only when the Shelf's Clear all
+/// history is told to remove them too (#1303).
 pub fn clear_unpinned_history() {
     if let Some(node) = core_host::node()
         && let Err(error) = node.clear_recent_clipboard_history()

@@ -774,6 +774,30 @@ Item {
             AppController.applyClipboardHistoryPolicy(false, 50, 604800)
         }
 
+        // Clearing clipboard history in Storage keeps pinned clips (#1303).
+        function test_clearing_clipboard_history_keeps_pinned_clips() {
+            AppController.dataRetentionSummary = JSON.stringify({ clipboardItems: 3 })
+            AppController.shelfCalls = []
+            const page = make()
+            page.showSection("storage")
+            const row = firstIn(page, (it) => it.title === "Clipboard history" && it.iconPath !== undefined
+                                && it.description !== undefined)
+            verify(row, "Storage has the clipboard history row")
+            const clear = firstIn(row, (it) => it.text === "Clear" && typeof it.clicked === "function")
+            verify(clear, "the clipboard history row has Clear")
+            verify(clear.visible)
+            clear.clicked()
+            const asking = onDemandParts(page).filter((p) => p.item !== null && p.item.opened)
+            compare(asking.length, 1, "it asks first")
+            const sheet = asking[0].item
+            compare(sheet.title, "Clear clipboard history?")
+            verify(sheet.detail.indexOf("Pinned clips") >= 0, "it says pinned clips stay")
+            firstIn(sheet, (it) => it.text === "Clear" && typeof it.clicked === "function").clicked()
+            compare(AppController.shelfCalls.map(call => call.name), ["clearUnpinned"])
+            AppController.dataRetentionSummary = "{}"
+            AppController.shelfCalls = []
+        }
+
         function test_a_chat_notes_period_that_deletes_nothing_applies_at_once() {
             Preferences.chatRetentionDays = 7
             Preferences.chatNotesToDelete = 0

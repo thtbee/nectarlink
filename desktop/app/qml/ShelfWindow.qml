@@ -1878,8 +1878,10 @@ Window {
                 id: clearMenu
                 objectName: "shelfClearMenu"
                 onChosen: (key) => {
-                    if (key === "all")
+                    if (key === "all") {
+                        clearSheet.removePinned = false
                         clearSheet.open()
+                    }
                     else
                         AppController.clearClipboardHistoryRange(Number(key))
                 }
@@ -1975,6 +1977,8 @@ Window {
 
             Sheet {
                 id: clearSheet
+                // Pinned clips stay unless this is ticked (#1303).
+                property bool removePinned: false
                 Column {
                     width: parent.width
                     spacing: 12
@@ -1982,7 +1986,20 @@ Window {
                     Txt {
                         width: parent.width
                         wrapMode: Text.WordWrap
-                        text: qsTr("Deletes all the clips kept on this PC, pinned ones too. What's on the clipboard now and received files stay.")
+                        text: clearSheet.removePinned
+                            ? qsTr("Deletes all the clips kept on this PC, pinned ones too. What's on the clipboard now and received files stay.")
+                            : qsTr("Deletes the clips kept on this PC. Pinned clips, what's on the clipboard now and received files stay.")
+                    }
+                    Chip {
+                        objectName: "shelfClearRemovePinned"
+                        interactive: true
+                        iconPath: clearSheet.removePinned ? Icons.check : ""
+                        text: qsTr("Also remove pinned clips")
+                        selected: clearSheet.removePinned
+                        onClicked: clearSheet.removePinned = !clearSheet.removePinned
+                        Accessible.role: Accessible.CheckBox
+                        Accessible.checkable: true
+                        Accessible.checked: selected
                     }
                     Row {
                         anchors.right: parent.right
@@ -1992,7 +2009,10 @@ Window {
                             iconPath: Icons.trash
                             text: qsTr("Clear all history")
                             onClicked: {
-                                AppController.clearClipboardHistory()
+                                if (clearSheet.removePinned)
+                                    AppController.clearClipboardHistory()
+                                else
+                                    AppController.clearUnpinnedClipboardHistory()
                                 clearSheet.close()
                             }
                         }

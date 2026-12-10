@@ -5262,9 +5262,9 @@ Item {
                                         text: qsTr("Clear")
                                         onClicked: clearOneSheet.load().ask(
                                             qsTr("Clear clipboard history?"),
-                                            qsTr("Deletes the clips kept on this PC. What's on the clipboard now stays."),
+                                            qsTr("Deletes the clips kept on this PC. Pinned clips and what's on the clipboard now stay."),
                                             () => {
-                                                AppController.clearClipboardHistory()
+                                                AppController.clearUnpinnedClipboardHistory()
                                                 AppController.refreshDataRetention()
                                             })
                                     }

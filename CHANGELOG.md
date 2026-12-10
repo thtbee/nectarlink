@@ -897,12 +897,14 @@ change things that need a step from you, and its notes say so.
   ([#1309](https://github.com/thtbee/nectarlink/issues/1309)), and to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1319](https://github.com/thtbee/nectarlink/pull/1319)).
-- **Clear history on Home keeps your pinned clips.** In the clipboard history on Home, **Clear
-  history** deleted pinned clips too, without asking, and the Shelf then showed what was still on
-  the clipboard, so a pinned clip seemed to lose its pin but stay. It now clears only what isn't
-  pinned, like the Shelf's clears, and doesn't show when only pinned clips are left. **Clear all
-  history** on the Shelf still removes everything, after asking. Thanks to
-  [@jed84](https://github.com/jed84) ([#1303](https://github.com/thtbee/nectarlink/issues/1303)).
+- **Clearing clipboard history keeps your pinned clips.** **Clear history** on Home, **Clear all
+  history** on the Shelf and **Clear** for clipboard history in Settings deleted pinned clips too,
+  and Home didn't ask first. The Shelf then showed what was still on the clipboard, so a pinned
+  clip seemed to lose its pin but stay. They all clear only what isn't pinned now, like the
+  Shelf's time-range clears, and Home's **Clear history** doesn't show when only pinned clips are
+  left. To remove pinned clips as well, tick **Also remove pinned clips** when the Shelf asks.
+  Thanks to [@jed84](https://github.com/jed84)
+  ([#1303](https://github.com/thtbee/nectarlink/issues/1303)).
 - **Mark as read on a phone notification clears it reliably.** The phone still finds the right Mark
   as read button after an app updates or reorders its notification buttons, won't fire a Reply
   button with no text, and clears the notification shortly after if the app leaves it up. On
