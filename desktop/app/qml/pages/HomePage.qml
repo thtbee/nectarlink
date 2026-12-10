@@ -1325,6 +1325,10 @@ Item {
                                     width: parent.width
                                     spacing: 6
                                     Chip {
+                                        objectName: "linkChip"
+                                        // Never wider than its column: a long one
+                                        // ends in "…" left of Now playing.
+                                        width: Math.min(implicitWidth, parent.width)
                                         interactive: true
                                         onClicked: AppController.runDoctor()
                                         iconPath: home.linkIcon()

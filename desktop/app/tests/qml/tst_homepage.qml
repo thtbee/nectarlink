@@ -31,11 +31,11 @@ Item {
             "typeOnPhone", "webcam"
         ]
 
-        function addPhone() {
+        function addPhone(path) {
             DeviceList.append({
                 deviceId: "phone-1", name: "Pixel 9", rawName: "Pixel 9", hasNickname: false,
                 kind: "phone", os: "android", osVersion: "15", model: "Pixel 9", online: true,
-                path: "lan", rttMs: 12, battery: 80, charging: false, batteryPlugged: "",
+                path: path || "lan", rttMs: 12, battery: 80, charging: false, batteryPlugged: "",
                 batteryFullIn: -1, batteryUnplugAt: 0, batteryPlugInAt: 0, cellBars: -1, cellType: "", wifiBars: 3, power: "assist",
                 lastSeen: 0, pairedAt: 0, accent: "", screen: "", reconnect: true,
                 proximity: "", proximityReason: "", notifyHeldAway: false, awayNotify: true,
@@ -95,6 +95,20 @@ Item {
             DeviceList.clear()
             DeviceList.revision += 1
             Preferences.resetHomeStub()
+        }
+
+        function find(item, name) {
+            if (!item)
+                return null
+            if (item.objectName === name)
+                return item
+            const kids = item.children
+            for (let i = 0; i < kids.length; i++) {
+                const hit = find(kids[i], name)
+                if (hit)
+                    return hit
+            }
+            return null
         }
 
         function test_loads_without_script_errors() {
@@ -277,6 +291,27 @@ Item {
             tryVerify(() => device.visible)
             verify(shownTexts(device, []).some((t) => t.indexOf("Pixel 9") >= 0), "the phone's name is on its card")
             compare(page.currentDeviceName, "Pixel 9")
+        }
+
+        // The long Bluetooth line ends in "…" in its column, never under Now playing.
+        function test_the_link_chip_stays_left_of_now_playing() {
+            addPhone("bluetooth")
+            const page = make()
+            const device = frames(page, {})["device"]
+            tryVerify(() => device.visible)
+            const chip = find(device, "linkChip")
+            const info = find(device, "deviceInfo")
+            const divider = find(device, "deviceDivider")
+            const player = find(device, "devicePlayer")
+            verify(chip && info && divider && player)
+            tryVerify(() => chip.width > 0)
+            compare(chip.text, "Bluetooth: notifications, texts and calls")
+            compare(divider.width, 1, "Now playing sits beside the details")
+            const right = chip.mapToItem(page, chip.width, 0).x
+            verify(right <= info.mapToItem(page, info.width, 0).x + 0.5, "the chip stays in its column")
+            verify(right < divider.mapToItem(page, 0, 0).x, "the chip ends before the line")
+            verify(right < player.mapToItem(page, 0, 0).x, "the chip ends before Now playing")
+            verify(chip.width < chip.implicitWidth, "the long line is cut short: " + chip.width + " of " + chip.implicitWidth)
         }
 
         function test_without_a_phone_it_asks_to_pair_one() {

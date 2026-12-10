@@ -15,7 +15,9 @@ Rectangle {
     signal clicked()
 
     implicitHeight: 32
-    implicitWidth: row.implicitWidth + 24
+    // From the label's full width, not the Row's, so a chip given less
+    // room than this elides its label instead of growing past it.
+    implicitWidth: (glyph.visible ? glyph.width + row.spacing : 0) + label.implicitWidth + 24
     radius: Theme.pill(height)
     color: Theme.graphite
         ? (selected ? Theme.surfaceContent : "transparent")
@@ -73,6 +75,7 @@ Rectangle {
         anchors.centerIn: parent
         spacing: 6
         Icon {
+            id: glyph
             visible: chip.iconPath.length > 0
             anchors.verticalCenter: parent.verticalCenter
             // Graphite's mono chips are denser.
@@ -84,6 +87,8 @@ Rectangle {
         Txt {
             id: label
             anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(0, Math.min(implicitWidth, chip.width - 24 - (glyph.visible ? glyph.width + row.spacing : 0)))
+            elide: Text.ElideRight
             text: chip.text
             role: "label"
             color: Theme.graphite ? (chip.selected ? Theme.surface : Theme.surfaceContent)

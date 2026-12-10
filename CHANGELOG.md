@@ -787,6 +787,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The connection line on Home's phone card stays in its column.** A long one, like
+  "Bluetooth: notifications, texts and calls", ran under Now playing beside it. It now ends in
+  "…" before it.
 - **Bluetooth links reach NectarLink on the phone.** When the PC opened a Bluetooth link, the
   phone passed it on to an address the app wasn't listening on, so the link dropped at once. It
   now goes to the right one.
