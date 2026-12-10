@@ -286,20 +286,43 @@ pub fn save_received(dir: &Path, name: &str, from: &Path) -> std::io::Result<Pat
     Ok(to)
 }
 
-/// `dir/name`, or `dir/name (2).ext` and so on if that's taken.
+enum EntryState {
+    Free,
+    Occupied,
+    /// Non-`NotFound` I/O error (e.g. `PermissionDenied`, `ENOTDIR`,
+    /// `ENAMETOOLONG`): stop probing instead of treating the path as free or
+    /// spinning through thousands of failing syscalls.
+    Error,
+}
+
+fn probe_entry(path: &Path) -> EntryState {
+    match std::fs::symlink_metadata(path) {
+        Ok(_) => EntryState::Occupied,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => EntryState::Free,
+        Err(_) => EntryState::Error,
+    }
+}
+
+/// `dir/name`, or `dir/name (2).ext` and so on if that's taken (including by a
+/// dangling symlink).
 pub(crate) fn unique_path(dir: &Path, name: &str) -> PathBuf {
     let first = dir.join(name);
-    if !first.exists() {
+    if matches!(probe_entry(&first), EntryState::Free) {
         return first;
     }
     let (stem, ext) = match name.rfind('.') {
         Some(dot) if dot > 0 => (&name[..dot], &name[dot..]),
         _ => (name, ""),
     };
-    (2..)
-        .map(|n| dir.join(format!("{stem} ({n}){ext}")))
-        .find(|p| !p.exists())
-        .unwrap_or_else(|| dir.join(format!("{stem} ({}){ext}", new_id())))
+    for n in 2..=10_000 {
+        let candidate = dir.join(format!("{stem} ({n}){ext}"));
+        match probe_entry(&candidate) {
+            EntryState::Free => return candidate,
+            EntryState::Occupied => continue,
+            EntryState::Error => break,
+        }
+    }
+    dir.join(format!("{stem} ({}){ext}", new_id()))
 }
 
 pub(crate) fn new_id() -> String {
@@ -3165,5 +3188,46 @@ mod tests {
             out.extend_from_slice(&block.unwrap());
         }
         assert_eq!(out, b"hello world");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn unique_path_skips_dangling_symlinks() {
+        use std::os::unix::fs::symlink;
+
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let target = outside.path().join("never-create.txt");
+        let dangling = dir.path().join("report.txt");
+        symlink(&target, &dangling).unwrap();
+        assert!(!dangling.exists(), "symlink target does not exist yet");
+
+        assert_eq!(unique_path(dir.path(), "report.txt"), dir.path().join("report (2).txt"));
+
+        let staged = tempfile::tempdir().unwrap();
+        let src = staged.path().join("staged.bin");
+        std::fs::write(&src, b"incoming").unwrap();
+        let saved = save_received(dir.path(), "report.txt", &src).unwrap();
+        assert_eq!(saved, dir.path().join("report (2).txt"));
+        assert_eq!(std::fs::read(&saved).unwrap(), b"incoming");
+        assert!(!target.exists(), "must not follow dangling symlink outside dir");
+        assert!(
+            std::fs::symlink_metadata(&dangling).unwrap().file_type().is_symlink(),
+            "dangling symlink itself must remain untouched"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn unique_path_stops_probing_on_non_not_found_io_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let not_a_dir = dir.path().join("regular_file");
+        std::fs::write(&not_a_dir, b"x").unwrap();
+
+        // Probing `regular_file/a.txt` returns ENOTDIR (not NotFound):
+        // unique_path must neither return `regular_file/a.txt` as free nor spin.
+        let picked = unique_path(&not_a_dir, "a.txt");
+        assert_ne!(picked, not_a_dir.join("a.txt"));
+        assert_ne!(picked, not_a_dir.join("a (2).txt"));
     }
 }
