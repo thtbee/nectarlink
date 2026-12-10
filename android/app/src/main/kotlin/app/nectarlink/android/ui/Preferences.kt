@@ -2,6 +2,7 @@
 package app.nectarlink.android.ui
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.theme.Tokens
@@ -258,6 +259,8 @@ class Preferences(context: Context) {
 
     companion object {
         private const val THEME = "theme"
+        /** Set by Quit, cleared when NectarLink starts again. */
+        private const val APP_QUIT = "app_quit"
         private const val MODE = "mode"
         private const val SEED = "seed"
         private const val DYNAMIC = "dynamic_color"
@@ -437,11 +440,26 @@ class Preferences(context: Context) {
 
         fun isAppQuit(context: Context): Boolean =
             context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
-                .getBoolean("app_quit", false)
+                .getBoolean(APP_QUIT, false)
 
         fun setAppQuit(context: Context, quit: Boolean) {
             context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
-                .edit { putBoolean("app_quit", quit) }
+                .edit { putBoolean(APP_QUIT, quit) }
+        }
+
+        /**
+         * Calls [changed] on the main thread whenever Quit is chosen or undone, until the
+         * returned listener is passed to [stopWatchingAppQuit]. Keep the listener: Android
+         * holds it weakly.
+         */
+        fun watchAppQuit(context: Context, changed: () -> Unit): SharedPreferences.OnSharedPreferenceChangeListener {
+            val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == APP_QUIT) changed() }
+            context.getSharedPreferences("appearance", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(listener)
+            return listener
+        }
+
+        fun stopWatchingAppQuit(context: Context, listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+            context.getSharedPreferences("appearance", Context.MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(listener)
         }
 
         fun setBackgroundServiceEnabled(context: Context, enabled: Boolean) {

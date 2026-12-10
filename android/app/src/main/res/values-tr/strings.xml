@@ -1546,6 +1546,11 @@
     <string name="settings_usb_only_title">Yalnızca USB</string>
     <string name="settings_usb_only_body">Bilgisayarlara yalnızca USB kablosuyla bağlan: Wi-Fi, mobil veri veya yerel keşif yok</string>
     <string name="usb_only_tile_label">Yalnızca USB</string>
+    <string name="power_tile_on">Açık</string>
+    <string name="power_tile_off">Kapalı</string>
+    <string name="power_tile_connected">Bağlı</string>
+    <string name="power_tile_state_on">NectarLink açık</string>
+    <string name="power_tile_state_off">NectarLink kapalı</string>
     <string name="settings_theme_artwork_color">Medya kapak görseli rengi</string>
     <string name="settings_mobile_data_body">Wi-Fi\'dan uzaktayken LTE/5G veya aktarma sunucusu üzerinden bağlı kalın</string>
     <string name="settings_bluetooth_link_title">Ağ yokken Bluetooth</string>

@@ -623,4 +623,4 @@ Each paired device keeps its own Home layout. The PC card comes first, with the 
 | **Install updates automatically** | **On** | Installs a newer build by itself. Android 12 and later install it without asking once NectarLink has installed an update before; otherwise a notification asks for one tap. Needs **Install unknown apps** allowed for NectarLink. |
 | **Update channel** | **Stable** (**Nightly** on a nightly build) | As on the PC. |
 
-**Community**: Discord, 𝕏, and outside the Play build GitHub and **Support NectarLink**. **Quit NectarLink**, last, stops it until you open it again, after you confirm.
+**Community**: Discord, 𝕏, and outside the Play build GitHub and **Support NectarLink**. **Quit NectarLink**, last, stops it until you open it again, after you confirm. The **NectarLink** Quick Settings tile does the same in one tap, and a second tap starts it again; it reads **Connected** under its name while a PC is, and long-pressing it opens the app.

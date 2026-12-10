@@ -1554,6 +1554,16 @@
     <string name="settings_usb_only_title">USB only</string>
     <string name="settings_usb_only_body">Connect to PCs only through a USB cable: no Wi-Fi, mobile data or local discovery</string>
     <string name="usb_only_tile_label">USB only</string>
+    <!-- The NectarLink Quick Settings tile, under its name: NectarLink runs. -->
+    <string name="power_tile_on">On</string>
+    <!-- The NectarLink Quick Settings tile, under its name: NectarLink was quit. -->
+    <string name="power_tile_off">Off</string>
+    <!-- The NectarLink Quick Settings tile, under its name: running, with a PC connected. -->
+    <string name="power_tile_connected">Connected</string>
+    <!-- What a screen reader says for the NectarLink tile while it runs. -->
+    <string name="power_tile_state_on">NectarLink is on</string>
+    <!-- What a screen reader says for the NectarLink tile after Quit. -->
+    <string name="power_tile_state_off">NectarLink is off</string>
     <string name="settings_mobile_data_body">Stay connected over LTE/5G or relay when away from Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth when there\'s no network</string>
     <string name="settings_bluetooth_link_body">A PC paired with this phone in Bluetooth settings stays connected without Wi-Fi or data, for notifications, texts, calls and the clipboard</string>

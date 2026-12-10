@@ -1539,6 +1539,11 @@
     <string name="settings_usb_only_title">USBのみ</string>
     <string name="settings_usb_only_body">USBケーブルでのみPCに接続します。Wi-Fi、モバイルデータ、ローカル検出は使いません</string>
     <string name="usb_only_tile_label">USBのみ</string>
+    <string name="power_tile_on">オン</string>
+    <string name="power_tile_off">オフ</string>
+    <string name="power_tile_connected">接続済み</string>
+    <string name="power_tile_state_on">NectarLink はオンです</string>
+    <string name="power_tile_state_off">NectarLink はオフです</string>
     <string name="settings_theme_artwork_color">メディアアートワークの色</string>
     <string name="settings_mobile_data_body">Wi-Fi環境外でもLTE/5Gやリレーで接続を維持</string>
     <string name="settings_bluetooth_link_title">ネットワークがないときは Bluetooth</string>

@@ -1544,6 +1544,11 @@
     <string name="settings_usb_only_title">USB만 사용</string>
     <string name="settings_usb_only_body">USB 케이블로만 PC에 연결합니다. Wi-Fi, 모바일 데이터, 로컬 검색은 사용하지 않습니다</string>
     <string name="usb_only_tile_label">USB만 사용</string>
+    <string name="power_tile_on">켜짐</string>
+    <string name="power_tile_off">꺼짐</string>
+    <string name="power_tile_connected">연결됨</string>
+    <string name="power_tile_state_on">NectarLink 켜짐</string>
+    <string name="power_tile_state_off">NectarLink 꺼짐</string>
     <string name="settings_mobile_data_body">Wi-Fi가 없는 곳에서도 LTE/5G 또는 릴레이로 연결 유지</string>
     <string name="settings_bluetooth_link_title">네트워크가 없을 때 Bluetooth 사용</string>
     <string name="settings_bluetooth_link_body">Bluetooth 설정에서 이 휴대폰과 페어링한 PC는 Wi-Fi나 데이터 없이도 알림, 문자, 전화, 클립보드를 위해 연결이 유지됩니다</string>

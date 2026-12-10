@@ -1547,6 +1547,11 @@
     <string name="settings_usb_only_title">Nur USB</string>
     <string name="settings_usb_only_body">Nur über ein USB-Kabel mit PCs verbinden: kein WLAN, keine mobilen Daten, keine lokale Erkennung</string>
     <string name="usb_only_tile_label">Nur USB</string>
+    <string name="power_tile_on">An</string>
+    <string name="power_tile_off">Aus</string>
+    <string name="power_tile_connected">Verbunden</string>
+    <string name="power_tile_state_on">NectarLink ist an</string>
+    <string name="power_tile_state_off">NectarLink ist aus</string>
     <string name="settings_theme_artwork_color">Farbe aus Mediencover</string>
     <string name="settings_mobile_data_body">Unterwegs ohne WLAN über LTE/5G oder Relay verbunden bleiben</string>
     <string name="settings_bluetooth_link_title">Bluetooth, wenn kein Netzwerk da ist</string>

@@ -30,6 +30,10 @@ change things that need a step from you, and its notes say so.
   off **Show which device each clip came from** (on by default) to drop the device label under
   clips in the Shelf while keeping the time. Thanks to [@jed84](https://github.com/jed84) for
   asking ([#1280](https://github.com/thtbee/nectarlink/issues/1280)).
+- **Turn NectarLink on and off from Quick Settings.** Add the **NectarLink** tile to your phone's
+  Quick Settings. Tapping it does what **Quit NectarLink** does, and tapping it again starts
+  NectarLink as opening the app would. It shows whether NectarLink is running, and **Connected**
+  while a PC is. Long-press it to open the app.
 - **Pure black for Hive.** In Dark mode, Hive now offers **Pure black (AMOLED)** in
   **Settings › Appearance** on both apps, with its own warm blacks under the honey. Cards get a
   thin honey edge, the comb is quieter and nothing glows. Hive Dark and Wax look as before.

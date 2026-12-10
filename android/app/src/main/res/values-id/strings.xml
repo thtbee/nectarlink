@@ -153,6 +153,11 @@
     <string name="pair_link_cancel">Batal</string>
     <string name="pair_link_unknown_pc">perangkat ini</string>
     <string name="usb_only_tile_label">Hanya USB</string>
+    <string name="power_tile_on">Aktif</string>
+    <string name="power_tile_off">Nonaktif</string>
+    <string name="power_tile_connected">Terhubung</string>
+    <string name="power_tile_state_on">NectarLink aktif</string>
+    <string name="power_tile_state_off">NectarLink nonaktif</string>
     <string name="queue_kind_clipboard">Papan klip</string>
     <string name="queue_kind_clipboard_image">Gambar papan klip</string>
     <string name="queue_kind_files">Berkas</string>

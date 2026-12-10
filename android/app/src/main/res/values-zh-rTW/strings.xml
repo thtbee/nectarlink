@@ -1408,6 +1408,11 @@
     <string name="settings_usb_only_title">僅 USB</string>
     <string name="settings_usb_only_body">僅透過 USB 傳輸線連線電腦：不使用 Wi-Fi、行動數據或區域網路探索</string>
     <string name="usb_only_tile_label">僅 USB</string>
+    <string name="power_tile_on">開啟</string>
+    <string name="power_tile_off">關閉</string>
+    <string name="power_tile_connected">已連線</string>
+    <string name="power_tile_state_on">NectarLink 已開啟</string>
+    <string name="power_tile_state_off">NectarLink 已關閉</string>
     <string name="settings_theme_artwork_color">跟隨封面取色</string>
     <string name="settings_mobile_data_body">離開 Wi-Fi 時透過 LTE/5G 或中繼保持連線</string>
     <string name="settings_bluetooth_link_title">沒有網路時使用藍牙</string>

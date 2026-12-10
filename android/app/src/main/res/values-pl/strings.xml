@@ -1560,6 +1560,11 @@
     <string name="settings_usb_only_title">Tylko USB</string>
     <string name="settings_usb_only_body">Łącz z komputerami tylko przez kabel USB: bez Wi-Fi, danych komórkowych i wykrywania lokalnego</string>
     <string name="usb_only_tile_label">Tylko USB</string>
+    <string name="power_tile_on">Wł.</string>
+    <string name="power_tile_off">Wył.</string>
+    <string name="power_tile_connected">Połączono</string>
+    <string name="power_tile_state_on">NectarLink jest włączony</string>
+    <string name="power_tile_state_off">NectarLink jest wyłączony</string>
     <string name="settings_theme_artwork_color">Kolor okładki multimediów</string>
     <string name="settings_mobile_data_body">Utrzymuj połączenie przez LTE/5G lub serwer pośredniczący poza zasięgiem Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth, gdy nie ma sieci</string>

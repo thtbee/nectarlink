@@ -1556,6 +1556,11 @@
     <string name="settings_usb_only_title">Solo USB</string>
     <string name="settings_usb_only_body">Conectarse a los PC solo por cable USB: sin Wi-Fi, datos móviles ni detección local</string>
     <string name="usb_only_tile_label">Solo USB</string>
+    <string name="power_tile_on">Activado</string>
+    <string name="power_tile_off">Desactivado</string>
+    <string name="power_tile_connected">Conectado</string>
+    <string name="power_tile_state_on">NectarLink está activado</string>
+    <string name="power_tile_state_off">NectarLink está desactivado</string>
     <string name="settings_theme_artwork_color">Color de la carátula multimedia</string>
     <string name="settings_mobile_data_body">Mantén la conexión mediante LTE/5G o un servidor de retransmisión cuando estés fuera de la red Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth cuando no hay red</string>

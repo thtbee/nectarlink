@@ -1561,6 +1561,11 @@
     <string name="settings_usb_only_title">Лише USB</string>
     <string name="settings_usb_only_body">Підключатися до ПК лише USB-кабелем: без Wi-Fi, мобільного інтернету й виявлення в мережі</string>
     <string name="usb_only_tile_label">Лише USB</string>
+    <string name="power_tile_on">Увімк.</string>
+    <string name="power_tile_off">Вимк.</string>
+    <string name="power_tile_connected">Підключено</string>
+    <string name="power_tile_state_on">NectarLink увімкнено</string>
+    <string name="power_tile_state_off">NectarLink вимкнено</string>
     <string name="settings_mobile_data_body">Лишатися на зв\'язку через LTE/5G або ретранслятор поза Wi-Fi</string>
     <string name="settings_guide_card_body">Перегляньте всі функції, перевірте вимоги або переходьте просто до керування.</string>
     <string name="settings_walkthrough_body">Знову відкрити посібник з налаштування дозволів, спарювання й рівнів можливостей.</string>

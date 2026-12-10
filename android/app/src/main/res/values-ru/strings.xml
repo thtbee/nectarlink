@@ -1422,6 +1422,11 @@
     <string name="settings_usb_only_title">Только USB</string>
     <string name="settings_usb_only_body">Подключаться к ПК только по кабелю USB: без Wi-Fi, мобильных данных и локального обнаружения</string>
     <string name="usb_only_tile_label">Только USB</string>
+    <string name="power_tile_on">Вкл.</string>
+    <string name="power_tile_off">Выкл.</string>
+    <string name="power_tile_connected">Подключено</string>
+    <string name="power_tile_state_on">NectarLink включён</string>
+    <string name="power_tile_state_off">NectarLink выключен</string>
     <string name="settings_theme_artwork_color">Цвет обложки медиа</string>
     <string name="settings_mobile_data_body">Оставайтесь на связи через LTE/5G или ретранслятор вдали от Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth, когда нет сети</string>
