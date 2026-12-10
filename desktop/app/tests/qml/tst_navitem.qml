@@ -88,5 +88,34 @@ Item {
             compare(icon.scale, 1)
             glyphNav.selected = false
         }
+
+        function test_compact_mode_tightens_item_for_short_windows() {
+            const prevTheme = Preferences.theme
+            try {
+                Preferences.theme = "hive"
+                nav.compact = false
+                compare(nav.implicitHeight, 54)
+                nav.compact = true
+                compare(nav.implicitHeight, 48)
+                const label = root.find(nav, "navLabel")
+                verify(label !== null)
+                verify(label.y + label.height <= nav.implicitHeight)
+
+                Preferences.theme = "fluent"
+                nav.compact = false
+                compare(nav.implicitHeight, 52)
+                nav.compact = true
+                compare(nav.implicitHeight, 46)
+                verify(label.y + label.height <= nav.implicitHeight)
+            } finally {
+                nav.compact = false
+                Preferences.theme = prevTheme
+            }
+        }
+
+        function test_top_bar_gives_logo_breathing_room() {
+            const logoTop = (Theme.topBarHeight - 38) / 2
+            verify(logoTop >= 14, "logo tile keeps real top padding: " + logoTop)
+        }
     }
 }

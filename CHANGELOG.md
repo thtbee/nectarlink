@@ -783,6 +783,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The top of the PC window has proper breathing room.** The logo tile, page title, top bar buttons,
+  side rail and page content sit a little lower so the logo no longer crowds the top edge of the
+  window, and the rail tightens cleanly in short windows so Settings stays clear of the pair button.
 - **File names in file links stay out of the log and problem reports.** Folder and file names
   inside a `file://` link got past the log's path hiding. Thanks to
   [@nmnhut0208](https://github.com/nmnhut0208)
