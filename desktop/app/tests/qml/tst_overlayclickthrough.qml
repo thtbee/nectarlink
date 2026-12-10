@@ -114,7 +114,9 @@ Item {
             waitForRendering(menu)
             const card = findChild(menu, "deviceMenuCard")
             verify(card !== null)
-            mouseClick(card, 8, 8, Qt.RightButton)
+            // The card's top-right padding: at (8, 8) the right-click lands on
+            // the first device row and opens its pin menu instead.
+            mouseClick(card, card.width - 3, 3, Qt.RightButton)
             pageUntouched("device menu card right-click")
 
             mouseClick(root, root.width - 8, 8)

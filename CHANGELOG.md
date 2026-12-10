@@ -801,8 +801,11 @@ change things that need a step from you, and its notes say so.
 - **A click in a window over the PC's Home stays in that window.** In **Choose what it shows…**
   for a Home card, and the other windows that open over a page, a click on a check box, the window
   or the dimmed area around it also reached the Home button underneath, which did its own thing.
-  Now only the window gets the click. Thanks to whoever sent the report
-  ([#1309](https://github.com/thtbee/nectarlink/issues/1309)).
+  Now only the window gets the click. The command palette and the device menu keep their clicks,
+  and the scrolling over them, to themselves too. Thanks to whoever sent the report
+  ([#1309](https://github.com/thtbee/nectarlink/issues/1309)), and to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1319](https://github.com/thtbee/nectarlink/pull/1319)).
 - **Clear history on Home keeps your pinned clips.** In the clipboard history on Home, **Clear
   history** deleted pinned clips too, without asking, and the Shelf then showed what was still on
   the clipboard, so a pinned clip seemed to lose its pin but stay. It now clears only what isn't
