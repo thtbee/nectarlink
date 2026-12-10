@@ -894,6 +894,10 @@
     <string name="widget_pc_ring">PC 벨 울리기</string>
     <string name="widget_pc_ringing_toast">%1$s 벨 울리는 중…</string>
     <string name="widget_pc_waking_toast">%1$s 깨우는 중…</string>
+    <string name="widget_unlock_description">한 번 탭으로 PC 잠금을 해제합니다. 매번 지문을 요청합니다.</string>
+    <string name="widget_unlock_pc_named">%1$s 잠금 해제</string>
+    <string name="widget_unlock_asking">%1$s 잠금 해제 중… 요청되면 지문으로 확인하세요.</string>
+    <string name="widget_unlock_offline">%1$s이(가) 연결되어 있지 않아 지금은 잠금을 해제할 수 없습니다.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">PC가 근처에 있으면 깨우기(컴패니언 기기)</string>

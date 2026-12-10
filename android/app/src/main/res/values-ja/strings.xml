@@ -890,6 +890,10 @@
     <string name="widget_pc_ring">PCを鳴らす</string>
     <string name="widget_pc_ringing_toast">%1$s を鳴らしています…</string>
     <string name="widget_pc_waking_toast">%1$sを起動中…</string>
+    <string name="widget_unlock_description">ワンタップで PC のロックを解除します。毎回指紋を求めます。</string>
+    <string name="widget_unlock_pc_named">%1$s のロックを解除</string>
+    <string name="widget_unlock_asking">%1$s のロックを解除しています… 求められたら指紋で確認してください。</string>
+    <string name="widget_unlock_offline">%1$s が接続されていないため、今はロックを解除できません。</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">PCが近くにあるときに起動（コンパニオン デバイス）</string>

@@ -1733,6 +1733,10 @@
     <string name="widget_pc_ring">Bunyikan PC</string>
     <string name="widget_pc_ringing_toast">Membunyikan %1$s…</string>
     <string name="widget_pc_waking_toast">Membangunkan %1$s…</string>
+    <string name="widget_unlock_description">Buka kunci PC Anda dengan sekali ketuk. Sidik jari Anda selalu diminta setiap kali.</string>
+    <string name="widget_unlock_pc_named">Buka kunci %1$s</string>
+    <string name="widget_unlock_asking">Membuka kunci %1$s… Konfirmasi dengan sidik jari Anda saat diminta.</string>
+    <string name="widget_unlock_offline">%1$s tidak terhubung, jadi tidak bisa dibuka kuncinya sekarang.</string>
 
     <!-- Send queue -->
     <string name="send_queue_title_count">Menunggu dikirim · %1$d</string>

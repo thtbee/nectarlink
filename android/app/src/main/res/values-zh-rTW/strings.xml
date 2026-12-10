@@ -846,6 +846,10 @@
     <string name="widget_pc_ring">電腦響鈴</string>
     <string name="widget_pc_ringing_toast">正在讓 %1$s 響鈴…</string>
     <string name="widget_pc_waking_toast">正在喚醒 %1$s…</string>
+    <string name="widget_unlock_description">輕觸一下即可解鎖電腦。每次都需要驗證指紋。</string>
+    <string name="widget_unlock_pc_named">解鎖 %1$s</string>
+    <string name="widget_unlock_asking">正在解鎖 %1$s… 出現提示時請驗證指紋。</string>
+    <string name="widget_unlock_offline">%1$s 未連線，現在無法解鎖。</string>
     <string name="companion_wake_title">電腦在附近時喚醒（隨附裝置）</string>
     <string name="companion_wake_on">已關聯 · 電腦在附近時 Android 會喚醒 NectarLink</string>
     <string name="companion_wake_off">關聯你的電腦，讓 Android 在其 BLE 信標進入範圍時喚醒 NectarLink</string>

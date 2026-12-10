@@ -874,6 +874,10 @@
     <string name="widget_pc_ring">رنين الكمبيوتر</string>
     <string name="widget_pc_ringing_toast">جارٍ رنين %1$s…</string>
     <string name="widget_pc_waking_toast">جارٍ إيقاظ %1$s…</string>
+    <string name="widget_unlock_description">افتح قفل الكمبيوتر بنقرة واحدة. يطلب بصمة إصبعك في كل مرة.</string>
+    <string name="widget_unlock_pc_named">فتح قفل %1$s</string>
+    <string name="widget_unlock_asking">جارٍ فتح قفل %1$s… أكّد ببصمة إصبعك عند الطلب.</string>
+    <string name="widget_unlock_offline">%1$s غير متصل، لذا لا يمكن فتح قفله الآن.</string>
     <string name="companion_wake_title">الإيقاظ عندما يكون الكمبيوتر قريبًا (جهاز مصاحب)</string>
     <string name="companion_wake_on">مرتبط · يوقظ Android تطبيق NectarLink عندما يكون الكمبيوتر قريبًا</string>
     <string name="companion_wake_off">اربط الكمبيوتر ليوقظ Android تطبيق NectarLink عندما تكون إشارة BLE الخاصة به في النطاق</string>

@@ -897,6 +897,10 @@
     <string name="widget_pc_ring">Bilgisayarı çaldır</string>
     <string name="widget_pc_ringing_toast">%1$s çaldırılıyor…</string>
     <string name="widget_pc_waking_toast">%1$s uyandırılıyor…</string>
+    <string name="widget_unlock_description">Bilgisayarınızın kilidini tek dokunuşla açın. Her seferinde parmak izinizi ister.</string>
+    <string name="widget_unlock_pc_named">%1$s kilidini aç</string>
+    <string name="widget_unlock_asking">%1$s kilidi açılıyor… İstendiğinde parmak izinizle onaylayın.</string>
+    <string name="widget_unlock_offline">%1$s bağlı değil, bu yüzden şu an kilidi açılamıyor.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Bilgisayar yakındayken uyandır (Companion Device)</string>

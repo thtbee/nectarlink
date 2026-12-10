@@ -3388,7 +3388,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     /** Tells paired PCs that `version` is out on `channel`, so they needn't wait for their next check. */
     fun announceUpdate(channel: String, version: String) = command { it.announceUpdate(channel, version) }
 
-    fun unlockPc(id: String) {
+    /**
+     * Asks PC [id] to unlock; it then asks this phone for the fingerprint. Why it
+     * won't goes to [report], the app's messages unless something off screen, like
+     * a home-screen widget, shows it itself.
+     */
+    fun unlockPc(id: String, report: (String) -> Unit = { _messages.tryEmit(it) }) {
         scope.launch {
             startJob?.join()
             val node = node ?: return@launch
@@ -3396,7 +3401,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 node.unlockFromPhone(id)
             } catch (e: NectarlinkException) {
                 val name = _state.value.nameOf(id).orEmpty()
-                _messages.tryEmit(
+                report(
                     when (e) {
                         is NectarlinkException.PcUnlockRefused ->
                             context.getString(pcUnlockRefusalText(e.reason), name)

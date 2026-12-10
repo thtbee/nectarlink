@@ -861,6 +861,10 @@
     <string name="widget_pc_ring">Позвонить на ПК</string>
     <string name="widget_pc_ringing_toast">Звонок на %1$s…</string>
     <string name="widget_pc_waking_toast">Пробуждение %1$s…</string>
+    <string name="widget_unlock_description">Разблокируйте ПК одним касанием. Каждый раз нужен отпечаток пальца.</string>
+    <string name="widget_unlock_pc_named">Разблокировать %1$s</string>
+    <string name="widget_unlock_asking">Разблокировка %1$s… Подтвердите отпечатком пальца, когда попросят.</string>
+    <string name="widget_unlock_offline">%1$s не подключён, поэтому сейчас его нельзя разблокировать.</string>
     <string name="companion_wake_title">Пробуждаться, когда ПК рядом (Companion Device)</string>
     <string name="companion_wake_on">Связано · Android будит NectarLink, когда ПК рядом</string>
     <string name="companion_wake_off">Свяжите ПК, чтобы Android будил NectarLink, когда его BLE-маяк в зоне действия</string>

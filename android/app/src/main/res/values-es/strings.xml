@@ -906,6 +906,10 @@
     <string name="widget_pc_ring">Hacer sonar el PC</string>
     <string name="widget_pc_ringing_toast">Haciendo sonar %1$s…</string>
     <string name="widget_pc_waking_toast">Despertando %1$s…</string>
+    <string name="widget_unlock_description">Desbloquea tu PC con un toque. Pide tu huella cada vez.</string>
+    <string name="widget_unlock_pc_named">Desbloquear %1$s</string>
+    <string name="widget_unlock_asking">Desbloqueando %1$s… Confirma con tu huella cuando se te pida.</string>
+    <string name="widget_unlock_offline">%1$s no está conectado, así que no se puede desbloquear ahora.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Activar cuando el PC esté cerca (dispositivo complementario)</string>

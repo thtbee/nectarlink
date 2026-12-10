@@ -68,6 +68,7 @@ object Widgets {
         NowPlayingWidgetProvider(),
         ActionsWidgetProvider(),
         FromPcWidgetProvider(),
+        UnlockWidgetProvider(),
     )
 
     /** Redraws every placed widget, from [state] or Core's current one. */
@@ -94,9 +95,12 @@ object Widgets {
 
     /** The PC widget [widgetId] shows: the one picked for it while it's still paired, else [primaryPc]. */
     fun pcFor(context: Context, widgetId: Int, state: CoreState?): Device? {
-        val picked = prefs(context).getString(KEY_PC + widgetId, null)
+        val picked = pickedPc(context, widgetId)
         return pcs(state).firstOrNull { it.id == picked } ?: primaryPc(state)
     }
+
+    /** The PC picked for widget [widgetId], if one was; it may since have been unpaired. */
+    fun pickedPc(context: Context, widgetId: Int): String? = prefs(context).getString(KEY_PC + widgetId, null)
 
     fun choosePc(context: Context, widgetId: Int, pcId: String) {
         prefs(context).edit { putString(KEY_PC + widgetId, pcId) }
@@ -119,9 +123,9 @@ object Widgets {
     fun powerMenu(context: Context, widgetId: Int, pcId: String): PendingIntent =
         activity(context, widgetId * 4 + 1, WidgetMenuActivity.powerIntent(context, pcId))
 
-    /** Opens the list of PCs to pick the one widget [widgetId] shows. */
-    fun pcPicker(context: Context, widgetId: Int): PendingIntent =
-        activity(context, widgetId * 4 + 2, WidgetMenuActivity.pickIntent(context, widgetId))
+    /** Opens the list of PCs to pick the one widget [widgetId] shows; [thenUnlock] also unlocks the one picked. */
+    fun pcPicker(context: Context, widgetId: Int, thenUnlock: Boolean = false): PendingIntent =
+        activity(context, widgetId * 4 + 2, WidgetMenuActivity.pickIntent(context, widgetId, thenUnlock))
 
     fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
         context,

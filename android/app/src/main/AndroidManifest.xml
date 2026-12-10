@@ -612,6 +612,17 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/from_pc_widget_info" />
         </receiver>
+        <receiver
+            android:name=".widget.UnlockWidgetProvider"
+            android:exported="true"
+            android:label="@string/action_unlock_pc">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/unlock_widget_info" />
+        </receiver>
         <!-- What a widget opens over the home screen: a PC's power menu, or the PCs to pick from. -->
         <activity
             android:name=".widget.WidgetMenuActivity"

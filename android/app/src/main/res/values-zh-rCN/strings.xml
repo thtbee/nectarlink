@@ -846,6 +846,10 @@
     <string name="widget_pc_ring">电脑响铃</string>
     <string name="widget_pc_ringing_toast">正在让 %1$s 响铃…</string>
     <string name="widget_pc_waking_toast">正在唤醒 %1$s…</string>
+    <string name="widget_unlock_description">轻点一下即可解锁电脑。每次都需要验证指纹。</string>
+    <string name="widget_unlock_pc_named">解锁 %1$s</string>
+    <string name="widget_unlock_asking">正在解锁 %1$s… 出现提示时请验证指纹。</string>
+    <string name="widget_unlock_offline">%1$s 未连接，现在无法解锁。</string>
     <string name="companion_wake_title">电脑在附近时唤醒（配套设备）</string>
     <string name="companion_wake_on">已关联 · 电脑在附近时 Android 会唤醒 NectarLink</string>
     <string name="companion_wake_off">关联你的电脑，让 Android 在其 BLE 信标进入范围时唤醒 NectarLink</string>

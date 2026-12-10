@@ -911,6 +911,10 @@
     <string name="widget_pc_ring">Подзвонити на ПК</string>
     <string name="widget_pc_ringing_toast">Дзвонимо на %1$s…</string>
     <string name="widget_pc_waking_toast">Пробуджуємо %1$s…</string>
+    <string name="widget_unlock_description">Розблоковуйте ПК одним дотиком. Щоразу потрібен відбиток пальця.</string>
+    <string name="widget_unlock_pc_named">Розблокувати %1$s</string>
+    <string name="widget_unlock_asking">Розблоковуємо %1$s… Підтвердьте відбитком пальця, коли попросять.</string>
+    <string name="widget_unlock_offline">%1$s не підключено, тож зараз його не можна розблокувати.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Пробуджувати, коли ПК поруч (Companion Device)</string>

@@ -898,6 +898,10 @@
     <string name="widget_pc_ring">PC klingeln lassen</string>
     <string name="widget_pc_ringing_toast">%1$s klingelt…</string>
     <string name="widget_pc_waking_toast">%1$s wird aufgeweckt…</string>
+    <string name="widget_unlock_description">Entsperre deinen PC mit einem Tippen. Er fragt jedes Mal nach deinem Fingerabdruck.</string>
+    <string name="widget_unlock_pc_named">%1$s entsperren</string>
+    <string name="widget_unlock_asking">%1$s wird entsperrt… Bestätige mit deinem Fingerabdruck, wenn du gefragt wirst.</string>
+    <string name="widget_unlock_offline">%1$s ist nicht verbunden und kann gerade nicht entsperrt werden.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Aufwecken, wenn PC in der Nähe ist (Begleitgerät)</string>

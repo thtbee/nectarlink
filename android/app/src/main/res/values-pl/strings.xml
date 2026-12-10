@@ -911,6 +911,10 @@
     <string name="widget_pc_ring">Zadzwoń na komputer</string>
     <string name="widget_pc_ringing_toast">Włączanie dźwięku na %1$s…</string>
     <string name="widget_pc_waking_toast">Wybudzanie %1$s…</string>
+    <string name="widget_unlock_description">Odblokuj komputer jednym dotknięciem. Za każdym razem prosi o odcisk palca.</string>
+    <string name="widget_unlock_pc_named">Odblokuj %1$s</string>
+    <string name="widget_unlock_asking">Odblokowywanie %1$s… Potwierdź odciskiem palca, gdy pojawi się prośba.</string>
+    <string name="widget_unlock_offline">%1$s nie jest połączony, więc nie można go teraz odblokować.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Wybudzaj aplikację, gdy komputer jest w pobliżu (urządzenie towarzyszące)</string>

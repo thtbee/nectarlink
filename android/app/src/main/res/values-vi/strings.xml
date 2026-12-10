@@ -874,6 +874,10 @@
 <string name="widget_pc_ring">Đổ chuông PC</string>
 <string name="widget_pc_ringing_toast">Đang đổ chuông %1$s…</string>
 <string name="widget_pc_waking_toast">Đang đánh thức %1$s…</string>
+<string name="widget_unlock_description">Mở khóa PC chỉ với một lần chạm. Lần nào cũng cần vân tay của bạn.</string>
+<string name="widget_unlock_pc_named">Mở khóa %1$s</string>
+<string name="widget_unlock_asking">Đang mở khóa %1$s… Xác nhận bằng vân tay khi được hỏi.</string>
+<string name="widget_unlock_offline">%1$s chưa kết nối nên không thể mở khóa lúc này.</string>
 <!-- Companion Device Manager proximity wake -->
 <string name="companion_wake_title">Đánh thức khi PC ở gần (Companion Device)</string>
 <string name="companion_wake_on">Đã liên kết · Android đánh thức NectarLink khi PC của bạn ở gần</string>

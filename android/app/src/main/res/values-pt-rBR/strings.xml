@@ -898,6 +898,10 @@
     <string name="widget_pc_ring">Fazer o PC tocar</string>
     <string name="widget_pc_ringing_toast">Fazendo %1$s tocar…</string>
     <string name="widget_pc_waking_toast">Acordando %1$s…</string>
+    <string name="widget_unlock_description">Desbloqueie seu PC com um toque. Ele pede sua digital toda vez.</string>
+    <string name="widget_unlock_pc_named">Desbloquear %1$s</string>
+    <string name="widget_unlock_asking">Desbloqueando %1$s… Confirme com sua digital quando for pedido.</string>
+    <string name="widget_unlock_offline">%1$s não está conectado, então não dá para desbloquear agora.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Ativar quando o PC estiver por perto (dispositivo complementar)</string>

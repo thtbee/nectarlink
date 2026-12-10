@@ -46,6 +46,11 @@ change things that need a step from you, and its notes say so.
   around. It uses the screen magnifier on Windows, and on Linux GNOME's Zoom or KDE Plasma's Zoom
   effect. The Deck has **Zoom in**, **Zoom out** and **Magnifier off** tiles too. Not on Mac yet.
   Thanks to Salme Bale on Discord for asking.
+- **Unlock PC from the phone's Home screen in one tap.** A new 1x1 **Unlock PC** widget unlocks
+  your PC, and the PC still asks for your fingerprint every time. With more than one PC, the first
+  tap asks which one it's for. It says when the PC isn't connected or unlocking is off, and why
+  the PC won't unlock. Thanks to the person who asked in
+  [#1341](https://github.com/thtbee/nectarlink/issues/1341).
 - **Pure black for Hive.** In Dark mode, Hive now offers **Pure black (AMOLED)** in
   **Settings › Appearance** on both apps, with its own warm blacks under the honey. Cards get a
   thin honey edge, the comb is quieter and nothing glows. Hive Dark and Wax look as before.

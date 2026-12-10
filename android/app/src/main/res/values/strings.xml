@@ -908,6 +908,10 @@
     <string name="widget_pc_ring">Ring PC</string>
     <string name="widget_pc_ringing_toast">Ringing %1$s…</string>
     <string name="widget_pc_waking_toast">Waking %1$s…</string>
+    <string name="widget_unlock_description">Unlock your PC in one tap. It asks for your fingerprint every time.</string>
+    <string name="widget_unlock_pc_named">Unlock %1$s</string>
+    <string name="widget_unlock_asking">Unlocking %1$s… Confirm with your fingerprint when asked.</string>
+    <string name="widget_unlock_offline">%1$s isn\'t connected, so it can\'t be unlocked now.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Wake when PC is nearby (Companion Device)</string>
