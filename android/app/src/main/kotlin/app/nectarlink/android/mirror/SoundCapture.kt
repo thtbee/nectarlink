@@ -134,14 +134,39 @@ class SoundCapture(
     }
 
     private fun runElevated() {
-        val sock = Elevated.openAudioStream()
-        if (sock == null) {
+        try {
+            var attempt = 0
+            while (running) {
+                val helperEnded = captureElevatedOnce()
+                if (!retryHelper(attempt, sentSound, helperEnded && running)) return
+                // The helper gave nothing: most likely the last session's capture
+                // still holds the phone's sound (#1327). One more try, after it lets go.
+                Log.i(TAG, "the helper sent no sound; trying once more")
+                attempt++
+                Thread.sleep(HELPER_RETRY_MS)
+            }
+        } catch (_: InterruptedException) {
+            // Stopped while waiting to try again.
+        } finally {
             running = false
+            elevatedSocket = null
             stream.end()
             onEnded()
-            return
         }
+    }
+
+    /**
+     * One capture through the helper. True when the helper ended it (no stream,
+     * or its stream closed), false when this side or the PC did.
+     */
+    private fun captureElevatedOnce(): Boolean {
+        val sock = Elevated.openAudioStream() ?: return true
         elevatedSocket = sock
+        // Stopped while it opened: `stop` couldn't close it yet.
+        if (!running) {
+            runCatching { sock.close() }
+            return false
+        }
         try {
             val input = sock.inputStream
             val packet = ByteArray(PACKET_BYTES)
@@ -152,29 +177,28 @@ class SoundCapture(
                 var filled = 0
                 while (filled < packet.size && running) {
                     val read = input.read(packet, filled, packet.size - filled)
-                    if (read <= 0) return
+                    if (read <= 0) return true
                     filled += read
                 }
-                if (!running) return
+                if (!running) return false
                 if (!configSent) {
                     configSent = true
                     sentSound = true
                     started = SystemClock.elapsedRealtimeNanos()
-                    if (stream.send(VideoPacketKind.CONFIG, 0u, mirrorAudioConfig(RATE.toUInt(), CHANNELS.toUByte())) == MirrorSendResult.CLOSED) return
+                    if (stream.send(VideoPacketKind.CONFIG, 0u, mirrorAudioConfig(RATE.toUInt(), CHANNELS.toUByte())) == MirrorSendResult.CLOSED) return false
                 }
                 // Nothing goes out while the phone is silent (see SilenceGate).
                 if (!gate.shouldSend(packet)) continue
                 val time = ((SystemClock.elapsedRealtimeNanos() - started) / 1000).toULong()
-                if (stream.send(VideoPacketKind.FRAME, time, packet.copyOf()) == MirrorSendResult.CLOSED) return
+                if (stream.send(VideoPacketKind.FRAME, time, packet.copyOf()) == MirrorSendResult.CLOSED) return false
             }
+            return false
         } catch (e: Exception) {
             if (running) Log.w(TAG, "elevated sound capture stopped", e)
+            return true
         } finally {
-            running = false
-            elevatedSocket = null
+            if (elevatedSocket === sock) elevatedSocket = null
             runCatching { sock.close() }
-            stream.end()
-            onEnded()
         }
     }
 
@@ -191,6 +215,19 @@ class SoundCapture(
         private const val CHANNELS = 2
         /** 10 ms of 16-bit stereo. */
         private const val PACKET_BYTES = RATE / 100 * CHANNELS * 2
+
+        /** How many times the helper is asked before its capture counts as failed. */
+        internal const val HELPER_TRIES = 2
+
+        /** The pause before asking the helper again, for its last capture to let go. */
+        internal const val HELPER_RETRY_MS = 750L
+
+        /**
+         * Whether to ask the helper again after try [attempt] (from 0): only when
+         * the helper itself ended it before any sound, and tries are left.
+         */
+        internal fun retryHelper(attempt: Int, sentSound: Boolean, helperEnded: Boolean): Boolean =
+            helperEnded && !sentSound && attempt + 1 < HELPER_TRIES
 
         /** Whether this phone can share its sound (Elevated helper or Android 10+ with RECORD_AUDIO). */
         fun canCapture(context: Context): Boolean =

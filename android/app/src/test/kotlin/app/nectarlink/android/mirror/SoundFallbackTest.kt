@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.mirror
 
+import app.nectarlink.android.mirror.SoundFallback.PROMPT_QUIET_MS
 import app.nectarlink.android.mirror.SoundFallback.Start
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,12 +26,18 @@ class SoundFallbackTest {
     }
 
     @Test
-    fun `an older pc gets the prompt once per helper run`() {
+    fun `an older pc gets no second prompt while one is recent`() {
         // The first failure asks, as before.
         assertTrue(SoundFallback.promptAfterFailure(noPrompt = false, prompted = false))
-        // After that, every new app window would ask again: it doesn't (#1061).
+        // Right after, every new app window would ask again: it doesn't (#1061).
         assertFalse(SoundFallback.promptAfterFailure(noPrompt = false, prompted = true))
-        assertEquals(Start.Refuse, SoundFallback.decide(noPrompt = false, failed = true, prompted = true))
+    }
+
+    @Test
+    fun `phone sound right after a prompt tries the helper again instead of refusing`() {
+        // Refusing answered the PC "the phone couldn't ask", which it took for
+        // notifications being off, every time until Elevated restarted (#1327).
+        assertEquals(Start.Helper, SoundFallback.decide(noPrompt = false, failed = true, prompted = true))
     }
 
     @Test
@@ -39,18 +46,56 @@ class SoundFallbackTest {
     }
 
     @Test
-    fun `a new helper run tries again`() {
+    fun `phone sound is never refused in a helper run whose capture failed`() {
         // Runs far from any a real phone reaches, so other tests' state doesn't matter.
+        val run = 2_000_001L
+        var now = 1_000_000L
+        assertEquals(Start.Helper, SoundFallback.start(noPrompt = false, run = run, nowMs = now))
+        assertTrue("the first failure asks", SoundFallback.failed(noPrompt = false, run = run, nowMs = now))
+        repeat(5) {
+            now += 10_000L
+            assertEquals(Start.Helper, SoundFallback.start(noPrompt = false, run = run, nowMs = now))
+            assertFalse("no second prompt yet", SoundFallback.failed(noPrompt = false, run = run, nowMs = now))
+        }
+        // Once the last prompt has gone, the phone may ask again.
+        now += PROMPT_QUIET_MS
+        assertEquals(Start.Prompt, SoundFallback.start(noPrompt = false, run = run, nowMs = now))
+        SoundFallback.prompted(run, now)
+        assertEquals(Start.Helper, SoundFallback.start(noPrompt = false, run = run, nowMs = now + 1))
+    }
+
+    @Test
+    fun `a helper capture with sound clears the failure`() {
+        val run = 3_000_001L
+        assertFalse("app windows' failure doesn't ask", SoundFallback.failed(noPrompt = true, run = run, nowMs = 5L))
+        assertEquals(Start.Refuse, SoundFallback.start(noPrompt = true, run = run, nowMs = 6L))
+        SoundFallback.recorded(run)
+        assertEquals(Start.Helper, SoundFallback.start(noPrompt = true, run = run, nowMs = 7L))
+        assertEquals(Start.Helper, SoundFallback.start(noPrompt = false, run = run, nowMs = 7L))
+    }
+
+    @Test
+    fun `a new helper run tries again`() {
         val run = 1_000_001L
-        assertEquals(Start.Helper, SoundFallback.start(noPrompt = true, run = run))
-        assertFalse("app windows' failure doesn't ask", SoundFallback.failed(noPrompt = true, run = run))
-        assertEquals(Start.Refuse, SoundFallback.start(noPrompt = true, run = run))
-        assertEquals(Start.Prompt, SoundFallback.start(noPrompt = false, run = run))
-        SoundFallback.prompted(run)
-        assertEquals(Start.Refuse, SoundFallback.start(noPrompt = false, run = run))
+        assertEquals(Start.Helper, SoundFallback.start(noPrompt = true, run = run, nowMs = 0L))
+        assertFalse("app windows' failure doesn't ask", SoundFallback.failed(noPrompt = true, run = run, nowMs = 0L))
+        assertEquals(Start.Refuse, SoundFallback.start(noPrompt = true, run = run, nowMs = 1L))
+        assertEquals(Start.Prompt, SoundFallback.start(noPrompt = false, run = run, nowMs = 1L))
+        SoundFallback.prompted(run, 1L)
+        assertEquals(Start.Helper, SoundFallback.start(noPrompt = false, run = run, nowMs = 2L))
         // The helper restarted.
-        assertEquals(Start.Helper, SoundFallback.start(noPrompt = false, run = run + 1))
-        assertTrue("an older pc's first failure asks", SoundFallback.failed(noPrompt = false, run = run + 1))
-        assertEquals(Start.Refuse, SoundFallback.start(noPrompt = false, run = run + 1))
+        assertEquals(Start.Helper, SoundFallback.start(noPrompt = false, run = run + 1, nowMs = 3L))
+        assertTrue("an older pc's first failure asks", SoundFallback.failed(noPrompt = false, run = run + 1, nowMs = 3L))
+        assertEquals(Start.Helper, SoundFallback.start(noPrompt = false, run = run + 1, nowMs = 4L))
+    }
+
+    @Test
+    fun `an empty helper capture is tried once more, and only then counts`() {
+        // The last session's capture can still hold the sound (#1327).
+        assertTrue(SoundCapture.retryHelper(attempt = 0, sentSound = false, helperEnded = true))
+        assertFalse(SoundCapture.retryHelper(attempt = 1, sentSound = false, helperEnded = true))
+        // Sound came, or the PC or this phone ended it: nothing to retry.
+        assertFalse(SoundCapture.retryHelper(attempt = 0, sentSound = true, helperEnded = true))
+        assertFalse(SoundCapture.retryHelper(attempt = 0, sentSound = false, helperEnded = false))
     }
 }

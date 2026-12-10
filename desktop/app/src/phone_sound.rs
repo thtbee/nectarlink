@@ -319,22 +319,7 @@ fn start(device: DeviceId, name: String, quiet: bool) {
                 tracing::info!(error = %e, "the phone's sound didn't come with its app windows");
                 return;
             }
-            show_message(match e {
-                Error::Denied => tr!("PhoneSound", "Mirroring is turned off for this phone."),
-                Error::Unsupported => {
-                    tr!("PhoneSound", "Update NectarLink on %1 to play its sound here.", name)
-                }
-                Error::Offline | Error::NotPaired => tr!("PhoneSound", "The phone isn't connected."),
-                // The phone couldn't show its request (notifications off, say).
-                e => {
-                    tracing::warn!(error = %e, "the phone couldn't share its sound");
-                    tr!(
-                        "PhoneSound",
-                        "%1 couldn't ask to share its sound. Check that NectarLink can show notifications on the phone.",
-                        name
-                    )
-                }
-            });
+            show_message(start_problem(&e, &name));
             return;
         }
         drop(remote);
@@ -344,6 +329,33 @@ fn start(device: DeviceId, name: String, quiet: bool) {
             stop_remote(session);
         }
     });
+}
+
+/// The phone's answer to `mirror.start` when it shares no sound and asks
+/// nobody for it: core's `mirror.rs` sends this when the phone's app said no.
+const COULD_NOT_ASK: &str = "the phone couldn't ask";
+
+/// What the person is told when `name` didn't start sharing its sound. Only
+/// the phone's own "couldn't ask" says so: a timeout or a dropped link has
+/// nothing to do with its notifications (#1327).
+fn start_problem(e: &Error, name: &str) -> String {
+    match e {
+        Error::Denied => tr!("PhoneSound", "Mirroring is turned off for this phone."),
+        Error::Unsupported => tr!("PhoneSound", "Update NectarLink on %1 to play its sound here.", name),
+        Error::Offline | Error::NotPaired => tr!("PhoneSound", "The phone isn't connected."),
+        Error::Protocol(reason) if reason.ends_with(COULD_NOT_ASK) => {
+            tracing::warn!(error = %e, "the phone couldn't ask to share its sound");
+            tr!(
+                "PhoneSound",
+                "%1 couldn't ask to share its sound. Restart Elevated on the phone if it's running, or check that NectarLink can show notifications there.",
+                name
+            )
+        }
+        e => {
+            tracing::warn!(error = %e, "the phone couldn't share its sound");
+            tr!("PhoneSound", "%1 didn't start sharing its sound. Try again.", name)
+        }
+    }
 }
 
 /// Stops this request and tells its phone.
@@ -638,5 +650,26 @@ mod tests {
         // A late audio format must not mark the new request as playing.
         assert!(!replace_current(&mut active, old, Some(Session { phase: Phase::Playing, ..old })));
         assert_eq!(active, Some(new));
+    }
+
+    #[test]
+    fn only_the_phone_saying_it_could_not_ask_points_at_the_phone() {
+        // What core makes of the phone's `INTERNAL: the phone couldn't ask` (#1327).
+        let asked = start_problem(&Error::Protocol("INTERNAL: the phone couldn't ask".into()), "GT Pro");
+        assert!(asked.starts_with("GT Pro couldn't ask"), "{asked}");
+        assert!(asked.contains("Elevated") && asked.contains("notifications"), "{asked}");
+        // Nothing else blames the phone's notifications or repeats its reason.
+        for e in [
+            Error::Timeout,
+            Error::Network("reset".into()),
+            Error::Protocol("INTERNAL: invalid mirroring options".into()),
+            Error::Internal("x".into()),
+        ] {
+            let said = start_problem(&e, "GT Pro");
+            assert_eq!(said, "GT Pro didn't start sharing its sound. Try again.");
+        }
+        assert!(start_problem(&Error::Denied, "GT Pro").contains("turned off"));
+        assert!(start_problem(&Error::Unsupported, "GT Pro").contains("Update NectarLink on GT Pro"));
+        assert!(start_problem(&Error::Offline, "GT Pro").contains("isn't connected"));
     }
 }

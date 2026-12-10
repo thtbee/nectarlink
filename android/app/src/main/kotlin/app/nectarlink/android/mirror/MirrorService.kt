@@ -496,6 +496,7 @@ class MirrorService : Service() {
                 // consent still works, but isn't asked for with every app window (#1061).
                 // Not when this was stopped on purpose: `sound` is gone then.
                 val current = sound
+                if (running == null && current?.sentSound == true) SoundFallback.recorded(helperRun)
                 if (soundOnly && running == null && current != null && !current.sentSound &&
                     SoundFallback.failed(quiet, helperRun)
                 ) {
