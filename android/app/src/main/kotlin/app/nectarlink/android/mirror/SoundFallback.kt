@@ -72,6 +72,28 @@ object SoundFallback {
         if (failedRun == run) failedRun = -1L
     }
 
+    /**
+     * A helper capture in helper run [run] ended. One that [sentSound] clears
+     * the failure however it ended, the user stopping it too. One that sent
+     * none counts as failed only when it was the sound alone ([soundOnly]) and
+     * wasn't [stopped] on purpose. True when the phone should show the prompt.
+     */
+    fun ended(
+        sentSound: Boolean,
+        stopped: Boolean,
+        soundOnly: Boolean,
+        noPrompt: Boolean,
+        run: Long,
+        nowMs: Long = now(),
+    ): Boolean = when {
+        sentSound -> {
+            recorded(run)
+            false
+        }
+        stopped || !soundOnly -> false
+        else -> failed(noPrompt, run, nowMs)
+    }
+
     private fun promptedRecently(run: Long, nowMs: Long): Boolean =
         promptedRun == run && nowMs - promptedAtMs in 0 until PROMPT_QUIET_MS
 

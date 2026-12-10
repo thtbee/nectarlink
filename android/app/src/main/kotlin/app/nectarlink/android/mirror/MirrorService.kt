@@ -494,11 +494,18 @@ class MirrorService : Service() {
             val capture = SoundCapture(running, stream) {
                 // Some phones refuse the helper's capture (Android 17, #518). Screen-capture
                 // consent still works, but isn't asked for with every app window (#1061).
-                // Not when this was stopped on purpose: `sound` is gone then.
-                val current = sound
-                if (running == null && current?.sentSound == true) SoundFallback.recorded(helperRun)
-                if (soundOnly && running == null && current != null && !current.sentSound &&
-                    SoundFallback.failed(quiet, helperRun)
+                // Not when this was stopped on purpose: `sound` is gone then. A capture
+                // that sent sound clears the failure even then: stopping clears `sound`
+                // before this runs, so it's checked on this capture itself.
+                val ended = created
+                if (running == null && ended != null &&
+                    SoundFallback.ended(
+                        sentSound = ended.sentSound,
+                        stopped = sound !== ended,
+                        soundOnly = soundOnly,
+                        noPrompt = quiet,
+                        run = helperRun,
+                    )
                 ) {
                     askForSound(pc)
                 }

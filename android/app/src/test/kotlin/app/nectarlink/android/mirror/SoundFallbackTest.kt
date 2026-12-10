@@ -75,6 +75,35 @@ class SoundFallbackTest {
     }
 
     @Test
+    fun `a capture with sound that the user stopped still clears the failure`() {
+        // Stopping clears MirrorService.sound before the capture thread ends, so
+        // the end of a capture that worked used to leave the failure set: app
+        // windows went without sound until Elevated restarted.
+        val run = 4_000_001L
+        assertFalse(SoundFallback.failed(noPrompt = true, run = run, nowMs = 10L))
+        assertEquals(Start.Refuse, SoundFallback.start(noPrompt = true, run = run, nowMs = 11L))
+        assertFalse(
+            SoundFallback.ended(sentSound = true, stopped = true, soundOnly = false, noPrompt = false, run = run, nowMs = 12L),
+        )
+        assertEquals(Start.Helper, SoundFallback.start(noPrompt = true, run = run, nowMs = 13L))
+    }
+
+    @Test
+    fun `how a helper capture ended decides the failure`() {
+        val run = 5_000_001L
+        // Stopped before any sound, or sound with a shared screen: nothing counts.
+        assertFalse(SoundFallback.ended(sentSound = false, stopped = true, soundOnly = true, noPrompt = false, run = run, nowMs = 0L))
+        assertFalse(SoundFallback.ended(sentSound = false, stopped = false, soundOnly = false, noPrompt = false, run = run, nowMs = 0L))
+        assertEquals(Start.Helper, SoundFallback.start(noPrompt = true, run = run, nowMs = 1L))
+        // The sound alone ended by itself before any sound: failed, and an older PC is asked.
+        assertTrue(SoundFallback.ended(sentSound = false, stopped = false, soundOnly = true, noPrompt = false, run = run, nowMs = 2L))
+        assertEquals(Start.Refuse, SoundFallback.start(noPrompt = true, run = run, nowMs = 3L))
+        // Sound that ended by itself clears it too.
+        assertFalse(SoundFallback.ended(sentSound = true, stopped = false, soundOnly = true, noPrompt = true, run = run, nowMs = 4L))
+        assertEquals(Start.Helper, SoundFallback.start(noPrompt = true, run = run, nowMs = 5L))
+    }
+
+    @Test
     fun `a new helper run tries again`() {
         val run = 1_000_001L
         assertEquals(Start.Helper, SoundFallback.start(noPrompt = true, run = run, nowMs = 0L))
