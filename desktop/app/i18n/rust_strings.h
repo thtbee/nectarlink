@@ -980,6 +980,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Transfers", "Open"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Show in folder"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "That's too many files to send at once."), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "The file picker didn't open. You can drag files onto this window instead."), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "The folder chosen for received files isn't available, so they're saved in %1. Check Settings › Files & Sync."), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "There's nothing to send in there."), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Unlock", "Set up unlocking with %1 again"), // desktop/app/src/win/unlock.rs

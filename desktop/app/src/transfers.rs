@@ -145,6 +145,35 @@ pub fn clear_finished_queue(device: Option<DeviceId>) {
     }
 }
 
+/// How a file or folder picker went, from QML's `PickerOpener` (#1328):
+/// `opened`, `fallback` (Qt's own picker, after Windows' didn't show),
+/// `reopened` (one Qt still counted as open was closed first) or `failed`.
+/// Each goes to the log; a picker that never opened is also said in a toast.
+pub fn picker_shown(what: &str, outcome: &str) {
+    // Only names QML passes reach the log, whatever it's given.
+    let what: String = what.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_').take(32).collect();
+    match outcome {
+        "opened" => tracing::info!(what, "opened the file picker"),
+        "fallback" => tracing::warn!(what, "the system's file picker didn't show; opened Qt's"),
+        "reopened" => tracing::warn!(what, "a file picker was still counted as open; opened it again"),
+        _ => tracing::warn!(what, outcome, "the file picker didn't open"),
+    }
+    if let Some(message) = picker_problem(outcome) {
+        show_message(message);
+    }
+}
+
+/// What the person is told after a picker `outcome`: only when none opened.
+fn picker_problem(outcome: &str) -> Option<String> {
+    match outcome {
+        "opened" | "fallback" | "reopened" => None,
+        _ => Some(tr!(
+            "Transfers",
+            "The file picker didn't open. You can drag files onto this window instead."
+        )),
+    }
+}
+
 /// Serializes the current `send_queue` into `(json, waiting_count, has_failed_or_expired)`.
 pub fn send_queue_snapshot() -> (String, i32, bool) {
     use nectarlink_core::{QueueKind, QueueStatus};
@@ -420,4 +449,20 @@ pub fn on_event(event: &NodeEvent) {
         progress: None,
         call: false,
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_picker_that_never_opened_is_told() {
+        for shown in ["opened", "fallback", "reopened"] {
+            assert_eq!(picker_problem(shown), None, "{shown}");
+        }
+        for not_shown in ["failed", "", "anything else"] {
+            let said = picker_problem(not_shown).expect("told");
+            assert!(said.contains("didn't open") && said.contains("drag files"), "{said}");
+        }
+    }
 }

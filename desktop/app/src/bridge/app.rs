@@ -608,6 +608,10 @@ pub mod qobject {
         /// Records when the Command Palette UI finished rendering its first frame.
         #[qinvokable]
         fn note_command_palette_shown(self: Pin<&mut AppController>);
+        /// How a file or folder picker went (`opened`, `fallback`, `reopened`
+        /// or `failed`), for the log and, when none opened, a toast (#1328).
+        #[qinvokable]
+        fn file_picker_shown(self: &AppController, what: &QString, outcome: &QString);
 
         /// Re-reads whether Windows shows this app's notifications (the user
         /// may have changed it in Settings).
@@ -2646,6 +2650,10 @@ impl qobject::AppController {
     pub fn search_command_palette(self: Pin<&mut Self>, query: &QString) {
         let results = crate::command_palette::search(&String::from(query));
         self.set_command_palette_results(QString::from(&results));
+    }
+
+    pub fn file_picker_shown(&self, what: &QString, outcome: &QString) {
+        crate::transfers::picker_shown(&String::from(what), &String::from(outcome));
     }
 
     pub fn note_command_palette_shown(self: Pin<&mut Self>) {

@@ -82,6 +82,11 @@ QtObject {
         return q.length === 0 || plain.toLocaleLowerCase().indexOf(q) >= 0
             || names.toLocaleLowerCase().indexOf(q) >= 0
     }
+    // What PickerOpener reported, as { what, outcome } (#1328).
+    property var filePickerReports: []
+    function filePickerShown(what, outcome) {
+        filePickerReports = filePickerReports.concat([{ what: what, outcome: outcome }])
+    }
     function startContinuityCamera(kind) {}
     function cancelContinuityCamera() {}
     function triggerHighlight(target) { highlightTarget = target }

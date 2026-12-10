@@ -146,6 +146,9 @@ Item {
         return units[unit].arg(value < 10 ? Qt.locale().toString(value, "f", 1) : Math.round(value))
     }
 
+    // Every file and folder picker here opens through this (#1328).
+    readonly property PickerOpener pickers: PickerOpener {}
+
     FileDialog {
         id: localsendFilePicker
         property string targetDeviceId: ""
@@ -720,6 +723,14 @@ Item {
             fileMode: FileDialog.OpenFiles
             onAccepted: TransferList.send(home.deviceId, selectedFiles.map(url => url.toString()))
         }
+        // The same, drawn by Qt, for when the system's picker doesn't show (#1328).
+        FileDialog {
+            id: filePickerQt
+            title: filePicker.title
+            fileMode: FileDialog.OpenFiles
+            options: FileDialog.DontUseNativeDialog
+            onAccepted: TransferList.send(home.deviceId, selectedFiles.map(url => url.toString()))
+        }
         FileDialog {
             id: handoffFilePicker
             title: qsTr("Hand off & open on %1").arg(home.name)
@@ -730,10 +741,10 @@ Item {
             target: AppController
             enabled: home.visible
             function onFilePickerRequested() {
-                filePicker.open()
+                home.pickFiles()
             }
             function onHandoffFilePickerRequested() {
-                handoffFilePicker.open()
+                page.pickers.open(handoffFilePicker, "handoff", null)
             }
         }
         FolderDialog {
@@ -741,6 +752,15 @@ Item {
             title: qsTr("Send a folder to %1").arg(home.name)
             onAccepted: TransferList.send(home.deviceId, [selectedFolder.toString()])
         }
+        FolderDialog {
+            id: folderPickerQt
+            title: folderPicker.title
+            options: FolderDialog.DontUseNativeDialog
+            onAccepted: TransferList.send(home.deviceId, [selectedFolder.toString()])
+        }
+        // Send files and Send a folder: never a click that does nothing (#1328).
+        function pickFiles() { page.pickers.open(filePicker, "send_files", filePickerQt) }
+        function pickFolder() { page.pickers.open(folderPicker, "send_folder", folderPickerQt) }
 
         // ---- Arranging ----
         HomeEditBar {
@@ -1907,8 +1927,8 @@ Item {
                 function run(item) {
                     switch (item) {
                     case "mirror": Mirror.start(home.deviceId); break
-                    case "sendFiles": filePicker.open(); break
-                    case "sendFolder": folderPicker.open(); break
+                    case "sendFiles": home.pickFiles(); break
+                    case "sendFolder": home.pickFolder(); break
                     case "sendClipboard": AppController.sendClipboard(home.deviceId); break
                     case "findPhone": AppController.ring(home.deviceId, !home.ringing); break
                     case "continuity": AppController.startContinuityCamera("photo"); break
@@ -1924,7 +1944,7 @@ Item {
                 function runSide(item) {
                     switch (item) {
                     case "mirror": appsSheet.openFor(home.deviceId, home.name); break
-                    case "sendFiles": folderPicker.open(); break
+                    case "sendFiles": home.pickFolder(); break
                     case "sendClipboard":
                         clipboardSearch.text = ""
                         clipboardSheet.open()
@@ -3308,10 +3328,10 @@ Item {
                 subtitle: ""
                 iconPath: Icons.send
                 feature: pcHome.feature("pc.files")
-                onClicked: pcFilePicker.open()
+                onClicked: page.pickers.open(pcFilePicker, "send_files", null)
                 sideIcon: Icons.folder
                 sideLabel: qsTr("Send a folder")
-                onSideClicked: pcFolderPicker.open()
+                onSideClicked: page.pickers.open(pcFolderPicker, "send_folder", null)
             }
             ActionTile {
                 width: pcActions.tileWidth
@@ -3860,7 +3880,7 @@ Item {
                         text: qsTr("Send files")
                         onClicked: {
                             localsendFilePicker.targetDeviceId = peerRow.modelData.id
-                            localsendFilePicker.open()
+                            page.pickers.open(localsendFilePicker, "localsend", null)
                         }
                     }
                 }

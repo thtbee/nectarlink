@@ -794,6 +794,11 @@ change things that need a step from you, and its notes say so.
   before asking and no longer turns requests down after asking once, and the PC says what
   happened. Thanks to [@ewrert](https://github.com/ewrert)
   ([#1327](https://github.com/thtbee/nectarlink/issues/1327)).
+- **Send files on Home always opens a file picker or says why it can't.** On some Windows 11 PCs
+  the click did nothing and wrote nothing to the log. When Windows' picker doesn't show, or one
+  that never appeared still counts as open, the app now opens its own picker instead, says so when
+  no picker opens at all, and logs every try. Thanks to [@ewrert](https://github.com/ewrert)
+  ([#1328](https://github.com/thtbee/nectarlink/issues/1328)).
 - **Deleting or renaming a link in a folder you share with the phone acts on the link.** It acted
   on what the link points to instead. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
