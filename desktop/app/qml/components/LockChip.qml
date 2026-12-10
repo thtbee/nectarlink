@@ -55,9 +55,9 @@ Rectangle {
         const s = feature || {}
         switch (lockKind) {
         case "assist":
-            return qsTr("On your phone, open NectarLink › Settings › Permissions › Control from your PC and turn on the Accessibility service.")
+            return qsTr("On your phone, open NectarLink › Settings › Power and permissions and tap Allow under Assist.")
         case "elevated":
-            return qsTr("Needs Elevated: set it up in NectarLink › Settings › Permissions › Control from your PC, or connect the phone over USB with USB debugging allowed.")
+            return qsTr("Needs Elevated: set it up in NectarLink › Settings › Power and permissions › Elevated, or connect the phone over USB with USB debugging allowed.")
         case "role":
             return qsTr("On your phone, set NectarLink as the default SMS/Caller ID app when prompted.")
         case "permission":

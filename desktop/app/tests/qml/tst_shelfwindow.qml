@@ -130,6 +130,8 @@ Item {
                     "Sent to Pixel, Laptop")
             compare(shelf.clipSource(root.clip("c", "x", { incoming: false, deviceName: "" })), "From this PC")
             compare(shelf.clipSource(root.clip("d", "x", { deviceName: "" })), "From phone")
+            // What's on the clipboard now, shown while history is empty.
+            compare(shelf.clipSource(root.clip("", "x", { incoming: undefined, deviceName: "This PC" })), "")
             const details = root.findAll(shelf.contentItem, item => item.visible && typeof item.text === "string"
                                          && item.text.indexOf("From Pixel") === 0)
             verify(details.length > 0, "the row shows it")

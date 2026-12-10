@@ -1476,10 +1476,10 @@ Item {
                     : PhoneFiles.status === "unsupported" ? qsTr("Allow file access on %1").arg(pane.deviceName)
                     : qsTr("Couldn't open this folder")
                 hint: pane.deviceId.length === 0 ? ""
-                    : !pane.available ? qsTr("On the phone, allow All files access (or pick folders) in Settings › Permissions, then turn on Browse this phone's storage in File Explorer for this PC in Settings › Devices.")
+                    : !pane.available ? qsTr("On the phone, allow All files access (or pick folders) in Settings › Files and photos, then turn on Browse this phone's storage in File Explorer for this PC in Settings › Your devices.")
                     : PhoneFiles.status === "offline" ? qsTr("Connect %1 to browse its files.").arg(pane.deviceName)
-                    : PhoneFiles.status === "off" ? qsTr("On the phone, open Settings › Devices and turn on Browse this phone's storage in File Explorer for this PC. The phone may ask you to allow it.")
-                    : PhoneFiles.status === "unsupported" ? qsTr("On the phone, open Settings › Permissions › Photos and videos and allow All files access, or add folders under Selected folders only.")
+                    : PhoneFiles.status === "off" ? qsTr("On the phone, open Settings › Your devices and turn on Browse this phone's storage in File Explorer for this PC. The phone may ask you to allow it.")
+                    : PhoneFiles.status === "unsupported" ? qsTr("On the phone, open Settings › Files and photos and allow All files access, or add folders under Selected folders only.")
                     : qsTr("It may have been moved or deleted on the phone.")
                 action: pane.available && pane.deviceId.length > 0 ? qsTr("Try again") : ""
                 onActed: PhoneFiles.refresh()

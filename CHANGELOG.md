@@ -98,7 +98,7 @@ change things that need a step from you, and its notes say so.
   Thanks to [@Marigo001](https://github.com/Marigo001)
   ([#892](https://github.com/thtbee/nectarlink/issues/892)).
 - **Pick the device the Shelf sends to.** With more than one device paired, click the device's
-  name under **Shelf** for a list of your devices and pick another to send to. The Shelf
+  name in the Shelf's top row for a list of your devices and pick another to send to. The Shelf
   remembers it on this PC. Until you pick one, it sends to the device the window shows, as
   before. Thanks to [@jed84](https://github.com/jed84) for asking
   ([#1167](https://github.com/thtbee/nectarlink/issues/1167)).
