@@ -250,7 +250,7 @@
     <string name="battery_guide_oppo_realme">On Oppo / Realme: open App info › Battery usage › turn on Allow background activity and Allow auto-launch.</string>
     <string name="battery_guide_vivo">On Vivo / Funtouch / OriginOS: open App info › Battery › select Unrestricted (High background power usage) and allow Autostart.</string>
     <string name="battery_guide_huawei">On Huawei / Honor: open App launch (Phone Manager) › turn off Manage automatically for NectarLink and keep Auto-launch, Secondary launch, and Run in background on.</string>
-    <string name="battery_guide_transsion">On Infinix / Tecno / itel: open App info › Battery and select Unrestricted, turn on Auto-start for NectarLink in Phone Master, and lock NectarLink in recent apps so it isn\'t frozen in the background.</string>
+    <string name="battery_guide_transsion">On Infinix / Tecno / itel: add a NectarLink widget to your Home screen, which keeps it from being frozen in the background. Also open App info › Battery and select Unrestricted, and turn on Auto-start in Phone Master if your phone has it.</string>
     <string name="battery_guide_pixel">On Pixel: open App info › App battery usage › tap Allow background usage and select Unrestricted.</string>
     <string name="action_manage">Manage</string>
     <string name="action_app_info">App info</string>

@@ -838,8 +838,9 @@ change things that need a step from you, and its notes say so.
   ([#1324](https://github.com/thtbee/nectarlink/issues/1324)).
 - **Steps for keeping NectarLink running on Infinix, Tecno and itel phones.** These phones freeze
   apps a few seconds after you leave them, which drops the PC, and NectarLink had no advice for
-  them. Its power settings and Home now show what to turn on there, and the button opens Phone
-  Master's auto-start list when the phone has it. Thanks to [@Pejoll](https://github.com/Pejoll)
+  them. Its power settings and Home now show what to turn on there, starting with a NectarLink
+  widget on the Home screen, which XOS leaves running, and the button opens Phone Master's
+  auto-start list when the phone has it. Thanks to [@Pejoll](https://github.com/Pejoll)
   ([#1317](https://github.com/thtbee/nectarlink/issues/1317)).
 - **Taps from the PC reach a Xiaomi phone through Assist when Elevated can't deliver them.** On
   Xiaomi, Redmi and POCO phones without **USB debugging (Security settings)**, the phone refused

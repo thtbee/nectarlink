@@ -243,7 +243,7 @@
     <string name="battery_guide_oppo_realme">Oppo / Realmeの場合：アプリ情報 › バッテリー使用量を開き、「バックグラウンド動作を許可」と「自動起動を許可」をオンにします。</string>
     <string name="battery_guide_vivo">Vivo / Funtouch / OriginOS の場合：アプリ情報を開く › バッテリー › 「制限なし（バックグラウンドでの電力使用量が多い）」を選択し、自動起動を許可してください。</string>
     <string name="battery_guide_huawei">Huawei / Honorの場合：アプリ起動（電話管理）を開く › 「NectarLinkの自動管理」をオフにし、「自動起動」「セカンダリ起動」「バックグラウンド実行」はオンのままにする。</string>
-    <string name="battery_guide_transsion">Infinix / Tecno / itelの場合：アプリ情報 › バッテリーを開いて「制限なし」を選び、Phone MasterでNectarLinkの自動起動をオンにして、最近使ったアプリでNectarLinkをロックし、バックグラウンドで凍結されないようにします。</string>
+    <string name="battery_guide_transsion">Infinix / Tecno / itelの場合：ホーム画面にNectarLinkのウィジェットを追加すると、バックグラウンドで凍結されなくなります。あわせてアプリ情報 › バッテリーを開いて「制限なし」を選び、Phone Masterがある場合は自動起動をオンにしてください。</string>
     <string name="battery_guide_pixel">Pixelの場合：アプリ情報を開く › アプリのバッテリー使用量 › 「バックグラウンドでの使用を許可」をタップし、「制限なし」を選択します。</string>
     <string name="action_manage">管理</string>
     <string name="action_app_info">アプリ情報</string>

@@ -244,7 +244,7 @@
     <string name="battery_guide_oppo_realme">على Oppo / Realme: افتح معلومات التطبيق › استخدام البطارية › وفعّل السماح بالنشاط في الخلفية والسماح بالتشغيل التلقائي.</string>
     <string name="battery_guide_vivo">على Vivo / Funtouch / OriginOS: افتح معلومات التطبيق › البطارية › واختر غير مقيد (استخدام عالٍ للطاقة في الخلفية) واسمح بالتشغيل التلقائي.</string>
     <string name="battery_guide_huawei">على Huawei / Honor: افتح تشغيل التطبيقات (مدير الهاتف) › أوقف الإدارة التلقائية لـ NectarLink وأبقِ التشغيل التلقائي والتشغيل الثانوي والتشغيل في الخلفية مفعّلة.</string>
-    <string name="battery_guide_transsion">على Infinix / Tecno / itel: افتح معلومات التطبيق › البطارية واختر غير مقيّد، وفعّل التشغيل التلقائي لـ NectarLink في Phone Master، وثبّت NectarLink في التطبيقات الأخيرة حتى لا يُجمَّد في الخلفية.</string>
+    <string name="battery_guide_transsion">على Infinix / Tecno / itel: أضف أداة NectarLink إلى الشاشة الرئيسية، فهذا يمنع تجميده في الخلفية. وافتح أيضًا معلومات التطبيق › البطارية واختر غير مقيّد، وفعّل التشغيل التلقائي في Phone Master إن كان هاتفك يحتوي عليه.</string>
     <string name="battery_guide_pixel">على Pixel: افتح معلومات التطبيق › استخدام التطبيق للبطارية › انقر على السماح بالاستخدام في الخلفية واختر غير مقيد.</string>
     <string name="action_manage">إدارة</string>
     <string name="action_app_info">معلومات التطبيق</string>

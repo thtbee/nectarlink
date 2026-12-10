@@ -247,7 +247,7 @@
     <string name="battery_guide_oppo_realme">En Oppo / Realme: abre Información de la aplicación › Uso de la batería › activa Permitir actividad en segundo plano y Permitir inicio automático.</string>
     <string name="battery_guide_vivo">En Vivo / Funtouch / OriginOS: abre Información de la aplicación › Batería › selecciona Sin restricciones (alto uso de energía en segundo plano) y permite el inicio automático.</string>
     <string name="battery_guide_huawei">En Huawei / Honor: abre Inicio de aplicaciones (Administrador del teléfono) › desactiva Administrar automáticamente para NectarLink y mantén activados Inicio automático, Inicio secundario y Ejecutar en segundo plano.</string>
-    <string name="battery_guide_transsion">En Infinix / Tecno / itel: abre Información de la aplicación › Batería y elige Sin restricciones, activa el inicio automático de NectarLink en Phone Master y bloquea NectarLink en las aplicaciones recientes para que no se congele en segundo plano.</string>
+    <string name="battery_guide_transsion">En Infinix / Tecno / itel: añade un widget de NectarLink a la pantalla de inicio, así no se congela en segundo plano. Además, abre Información de la aplicación › Batería y elige Sin restricciones, y activa el inicio automático en Phone Master si tu teléfono lo tiene.</string>
     <string name="battery_guide_pixel">En Pixel: abre Información de la aplicación › Uso de batería de la aplicación › toca Permitir uso en segundo plano y selecciona Sin restricciones.</string>
     <string name="action_manage">Administrar</string>
     <string name="action_app_info">Información de la aplicación</string>

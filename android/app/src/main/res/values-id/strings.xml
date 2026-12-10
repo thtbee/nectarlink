@@ -1567,7 +1567,7 @@
     <string name="battery_guide_oppo_realme">Di Oppo / Realme: buka Info aplikasi › Penggunaan baterai › aktifkan Izinkan aktivitas latar belakang dan Izinkan peluncuran otomatis.</string>
     <string name="battery_guide_vivo">Di Vivo / Funtouch / OriginOS: buka Info aplikasi › Baterai › pilih Tidak dibatasi (Penggunaan daya latar belakang tinggi) dan izinkan Mulai otomatis.</string>
     <string name="battery_guide_huawei">Di Huawei / Honor: buka Peluncuran aplikasi (Pengelola Ponsel) › matikan Kelola secara otomatis untuk NectarLink, lalu biarkan Peluncuran otomatis, Peluncuran sekunder, dan Jalankan di latar belakang tetap aktif.</string>
-    <string name="battery_guide_transsion">Di Infinix / Tecno / itel: buka Info aplikasi › Baterai dan pilih Tidak dibatasi, aktifkan Mulai otomatis untuk NectarLink di Phone Master, lalu kunci NectarLink di aplikasi terbaru agar tidak dibekukan di latar belakang.</string>
+    <string name="battery_guide_transsion">Di Infinix / Tecno / itel: tambahkan widget NectarLink ke layar utama agar tidak dibekukan di latar belakang. Buka juga Info aplikasi › Baterai dan pilih Tidak dibatasi, lalu aktifkan Mulai otomatis di Phone Master jika ponsel Anda memilikinya.</string>
     <string name="battery_guide_pixel">Di Pixel: buka Info aplikasi › Penggunaan baterai aplikasi › ketuk Izinkan penggunaan latar belakang dan pilih Tidak dibatasi.</string>
     <string name="action_manage">Kelola</string>
     <string name="action_app_info">Info aplikasi</string>
