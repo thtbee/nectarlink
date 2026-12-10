@@ -53,6 +53,7 @@ mod links;
 mod local_api;
 mod local_contacts;
 mod logging;
+mod magnifier;
 mod mark;
 mod media;
 mod media_file;
@@ -347,6 +348,10 @@ impl Platform for DesktopPlatform {
         peer: &nectarlink_core::DeviceId,
         input: nectarlink_core::RemoteInput,
     ) -> Result<(), String> {
+        // The magnifier answers whether it could: the phone shows "not available" otherwise.
+        if let nectarlink_core::RemoteInput::Magnify { action } = input {
+            return remote::magnify(peer, action);
+        }
         remote::handle_input(peer, input);
         Ok(())
     }
@@ -1359,6 +1364,8 @@ fn main() -> ExitCode {
     #[cfg(windows)]
     platform::edge_drop::stop();
     platform::ble_beacon::stop();
+    // A screen zoomed from the phone goes back to its normal size.
+    magnifier::reset();
     quit.at(Step::Webcam);
     webcam::shutdown();
     quit.at(Step::Storage);

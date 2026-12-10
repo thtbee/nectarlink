@@ -445,6 +445,11 @@
     <string name="remote_mode_air">Mouse aéreo</string>
     <string name="remote_mode_presentation">Apresentação</string>
     <string name="remote_touchpad_hint">Arraste para mover · toque para clicar · use dois dedos para clicar com o botão direito ou rolar · toque duas vezes e mantenha pressionado para arrastar</string>
+    <string name="remote_magnifier">Zoom da tela</string>
+    <string name="remote_zoom_in">Aumentar zoom</string>
+    <string name="remote_zoom_out">Diminuir zoom</string>
+    <string name="remote_magnifier_off">Lupa desativada</string>
+    <string name="remote_magnifier_unavailable">O zoom não está disponível neste PC</string>
     <string name="remote_air_hold">Mantenha pressionado para apontar para %1$s</string>
     <string name="remote_air_active">Movendo o ponteiro em %1$s · incline o celular ou toque para clicar</string>
     <string name="remote_air_hint">Mantenha o dedo na área de controle e incline o celular para mover o ponteiro · toque para clicar · arraste com dois dedos para rolar</string>

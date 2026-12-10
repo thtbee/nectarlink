@@ -66,6 +66,9 @@ fn action_fields(action: &DeckAction) -> (String, bool, bool, bool, bool, String
         DeckAction::ShowDesktop => (String::new(), false, false, false, false, "Win + D".into()),
         DeckAction::SwitchWindow => (String::new(), false, false, false, false, tr!("Deck", "Alt + Tab")),
         DeckAction::Screenshot => (String::new(), false, false, false, false, "Win + Shift + S".into()),
+        DeckAction::ZoomIn | DeckAction::ZoomOut | DeckAction::MagnifierOff => {
+            (String::new(), false, false, false, false, tr!("Deck", "Screen magnifier"))
+        }
         DeckAction::Shortcut { key, mods } => {
             let ctrl = mods.contains(&KeyMod::Ctrl);
             let alt = mods.contains(&KeyMod::Alt);

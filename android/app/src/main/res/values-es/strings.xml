@@ -451,6 +451,11 @@
     <string name="remote_mode_air">Ratón aéreo</string>
     <string name="remote_mode_presentation">Presentación</string>
     <string name="remote_touchpad_hint">Arrastra para mover · Toca para hacer clic · Usa dos dedos para hacer clic derecho o desplazarte · Toca dos veces y mantén pulsado para arrastrar</string>
+    <string name="remote_magnifier">Zoom de pantalla</string>
+    <string name="remote_zoom_in">Acercar</string>
+    <string name="remote_zoom_out">Alejar</string>
+    <string name="remote_magnifier_off">Lupa desactivada</string>
+    <string name="remote_magnifier_unavailable">El zoom no está disponible en este PC</string>
     <string name="remote_air_hold">Mantén pulsado para apuntar a %1$s</string>
     <string name="remote_air_active">Moviendo el puntero en %1$s · inclina el teléfono o toca para hacer clic</string>
     <string name="remote_air_hint">Mantén pulsado el panel e inclina el teléfono para mover el puntero · Toca el panel para hacer clic · Arrastra dos dedos para desplazarte</string>

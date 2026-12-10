@@ -450,6 +450,16 @@
     <string name="remote_mode_air">Air mouse</string>
     <string name="remote_mode_presentation">Presentation</string>
     <string name="remote_touchpad_hint">Drag to move · Tap to click · Two fingers to right-click or scroll · Double-tap and hold to drag</string>
+    <!-- The PC remote's Touchpad: the group of buttons for the PC's screen magnifier (what a screen reader says). -->
+    <string name="remote_magnifier">Screen zoom</string>
+    <!-- The PC's screen magnifier one step in (a Touchpad button, and a Deck tile). -->
+    <string name="remote_zoom_in">Zoom in</string>
+    <!-- The PC's screen magnifier one step out. -->
+    <string name="remote_zoom_out">Zoom out</string>
+    <!-- The PC's screen magnifier back to normal size. -->
+    <string name="remote_magnifier_off">Magnifier off</string>
+    <!-- In place of the magnifier buttons when the PC answers it can't zoom right now. -->
+    <string name="remote_magnifier_unavailable">Zoom isn\'t available on this PC</string>
     <string name="remote_air_hold">Hold to aim at %1$s</string>
     <string name="remote_air_active">Moving on %1$s · tilt phone or tap to click</string>
     <string name="remote_air_hint">Hold the pad and tilt your phone to move the pointer · Tap the pad to click · Drag two fingers to scroll</string>

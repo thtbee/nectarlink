@@ -74,9 +74,25 @@ pub fn handle_input(peer: &DeviceId, input: RemoteInput) {
         }
         RemoteInput::Laser { on: false, .. } => hide_laser(),
         RemoteInput::Gesture { gesture } => platform::input::gesture(gesture),
-        // These go to `gamepad` through the platform's `remote_pad`.
+        // These go to `gamepad` through the platform's `remote_pad`, and
+        // the magnifier through `magnify`, which answers whether it could.
         RemoteInput::Pad { .. } | RemoteInput::PadOff => {}
+        RemoteInput::Magnify { action } => {
+            let _ = magnify(peer, action);
+        }
     }
+}
+
+/// A phone's step for this PC's screen magnifier (`crate::magnifier`).
+/// Waits like other input while Windows' secure desktop is up; `Err` (sent
+/// back as `unsupported`) when this PC can't zoom right now.
+pub fn magnify(peer: &DeviceId, action: nectarlink_core::MagnifyAction) -> Result<(), String> {
+    #[cfg(windows)]
+    if !platform::input::desktop_ready() {
+        return Ok(());
+    }
+    tracing::debug!(peer = %peer.short(), kind = ?action, "magnifier step from the phone");
+    crate::magnifier::apply(action)
 }
 
 /// Clears any active laser pointer and releases held mouse buttons (e.g. when

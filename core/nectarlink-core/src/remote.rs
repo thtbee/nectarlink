@@ -10,7 +10,8 @@ use std::{
 use bytes::Bytes;
 use iroh::endpoint::{RecvStream, SendStream};
 pub use nectarlink_protocol::messages::{
-    ButtonAction, KeyMod, MouseButton, PadState, RemoteInput, SlideAction, TouchGesture, remote_keys,
+    ButtonAction, KeyMod, MagnifyAction, MouseButton, PadState, RemoteInput, SlideAction, TouchGesture,
+    remote_keys,
 };
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode,
@@ -31,6 +32,14 @@ pub const INPUT_GAMEPAD: &str = "input.gamepad";
 /// A PC that does touchpad gestures (three and four fingers, pinch) the
 /// way its own touchpad would.
 pub const INPUT_GESTURES: &str = "input.gestures";
+/// A PC that zooms its screen with its magnifier for a phone's `magnify`
+/// input (`docs/protocol/remote.md` §3.3), under the same per-device toggle.
+pub const INPUT_MAGNIFIER: &str = "input.magnifier";
+
+/// What a PC's platform answers (and the PC sends back as `unsupported`)
+/// when its magnifier can't be used right now: on a Mac whose zoom
+/// shortcuts are off, or a Linux desktop without one NectarLink drives.
+pub const MAGNIFIER_UNAVAILABLE: &str = "screen magnifier unavailable";
 
 /// What a PC's platform answers (and the PC sends back as `unsupported`)
 /// when it can't plug in a controller yet: on Windows, the driver for it
@@ -173,6 +182,7 @@ pub(crate) fn check_allowed(
 fn takes(shared: &Shared, event: &RemoteInput) -> bool {
     (!is_pad(event) || shared.we_offer(INPUT_GAMEPAD))
         && (!matches!(event, RemoteInput::Gesture { .. }) || shared.we_offer(INPUT_GESTURES))
+        && (!matches!(event, RemoteInput::Magnify { .. }) || shared.we_offer(INPUT_MAGNIFIER))
 }
 
 /// Hands `event` to the platform; `wait` for a reliable request.
@@ -214,6 +224,7 @@ pub(crate) async fn input(shared: &Arc<Shared>, session: &Arc<Session>, event: R
     if !offers(INPUT_INJECT)
         || (is_pad(&event) && !offers(INPUT_GAMEPAD))
         || (matches!(event, RemoteInput::Gesture { .. }) && !offers(INPUT_GESTURES))
+        || (matches!(event, RemoteInput::Magnify { .. }) && !offers(INPUT_MAGNIFIER))
     {
         return Err(Error::Unsupported);
     }
@@ -343,9 +354,14 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         types::REMOTE_INPUT => match check_allowed(shared, &session.peer) {
             Err((code, msg)) => Envelope::error(code, msg),
             Ok(()) => match env.body::<RemoteInput>() {
-                Ok(event) if !takes(shared, &event) => {
-                    Envelope::error(ErrorCode::Unsupported, "no game controller here")
-                }
+                Ok(event) if !takes(shared, &event) => Envelope::error(
+                    ErrorCode::Unsupported,
+                    if matches!(event, RemoteInput::Magnify { .. }) {
+                        MAGNIFIER_UNAVAILABLE
+                    } else {
+                        "no game controller here"
+                    },
+                ),
                 Ok(event) if event.is_control_allowed() && event.is_valid() => {
                     let allowed = shared
                         .remote
@@ -359,7 +375,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                         let peer = session.peer;
                         match tokio::task::spawn_blocking(move || inject(&shared, &peer, event, true)).await {
                             Ok(Ok(())) => Envelope::empty(types::OK),
-                            Ok(Err(e)) if e == PAD_DRIVER_MISSING => {
+                            Ok(Err(e)) if e == PAD_DRIVER_MISSING || e == MAGNIFIER_UNAVAILABLE => {
                                 Envelope::error(ErrorCode::Unsupported, e)
                             }
                             Ok(Err(e)) => Envelope::error(ErrorCode::Internal, e),

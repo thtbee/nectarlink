@@ -4572,6 +4572,19 @@ pub enum TouchGesture {
     ZoomOut,
 }
 
+/// A step for the PC's screen magnifier (`input.magnifier`,
+/// `docs/protocol/remote.md` §3.3): the whole screen zoomed around the pointer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MagnifyAction {
+    /// Zoom in one step, turning the magnifier on if it's off.
+    In,
+    /// Zoom out one step; the last step turns it off.
+    Out,
+    /// Back to the normal size at once.
+    Off,
+}
+
 /// An input event sent from a phone to a PC (`docs/protocol/remote.md`).
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
@@ -4611,6 +4624,8 @@ pub enum RemoteInput {
     PadOff,
     /// A touchpad gesture. Only to PCs that offer `input.gestures`.
     Gesture { gesture: TouchGesture },
+    /// The PC's screen magnifier. Only to PCs that offer `input.magnifier`.
+    Magnify { action: MagnifyAction },
 }
 
 /// Never prints typed text (protocol v0 §11).
@@ -4629,6 +4644,7 @@ impl std::fmt::Debug for RemoteInput {
             RemoteInput::Pad { pad } => write!(f, "Pad({pad:?})"),
             RemoteInput::PadOff => f.write_str("PadOff"),
             RemoteInput::Gesture { gesture } => write!(f, "Gesture({gesture:?})"),
+            RemoteInput::Magnify { action } => write!(f, "Magnify({action:?})"),
         }
     }
 }
@@ -4663,7 +4679,7 @@ impl RemoteInput {
             }
             RemoteInput::Pad { pad } => pad.is_valid(),
             RemoteInput::PadOff => true,
-            RemoteInput::Gesture { .. } => true,
+            RemoteInput::Gesture { .. } | RemoteInput::Magnify { .. } => true,
         }
     }
 
@@ -4892,6 +4908,10 @@ pub mod deck_kinds {
     /// On and off in turn: one action turns it on, another off, and the
     /// tile shows which it is (`DeckState::toggles_on`, #640).
     pub const TOGGLE: &str = "toggle";
+    /// The PC's screen magnifier one step in, one step out, or off.
+    pub const ZOOM_IN: &str = "zoom_in";
+    pub const ZOOM_OUT: &str = "zoom_out";
+    pub const MAGNIFIER_OFF: &str = "magnifier_off";
 
     /// Kinds a phone asks about before pressing: they end what's running on the PC.
     pub fn needs_confirmation(kind: &str) -> bool {
@@ -4919,6 +4939,9 @@ pub mod deck_kinds {
         SHUT_DOWN_PC,
         MACRO,
         TOGGLE,
+        ZOOM_IN,
+        ZOOM_OUT,
+        MAGNIFIER_OFF,
     ];
 
     /// Default icon for an action kind.
@@ -4945,6 +4968,9 @@ pub mod deck_kinds {
             SHUT_DOWN_PC => POWER,
             MACRO => BOLT,
             TOGGLE => super::deck_icons::TOGGLE,
+            ZOOM_IN => super::deck_icons::ZOOM_IN,
+            ZOOM_OUT => super::deck_icons::ZOOM_OUT,
+            MAGNIFIER_OFF => super::deck_icons::MAGNIFIER_OFF,
             _ => SPARKLE,
         }
     }
@@ -4969,6 +4995,7 @@ pub mod deck_kinds {
             SHUT_DOWN_PC => RED,
             MACRO => VIOLET,
             TOGGLE => GREEN,
+            ZOOM_IN | ZOOM_OUT | MAGNIFIER_OFF => SLATE,
             _ => AMBER,
         }
     }
@@ -4996,6 +5023,9 @@ pub mod deck_kinds {
             SHUT_DOWN_PC => "Shut down",
             MACRO => "Macro",
             TOGGLE => "On / off",
+            ZOOM_IN => "Zoom in",
+            ZOOM_OUT => "Zoom out",
+            MAGNIFIER_OFF => "Magnifier off",
             _ => "Action",
         }
     }
@@ -5028,6 +5058,10 @@ pub mod deck_icons {
     pub const BOLT: &str = "bolt";
     /// A switch: for on/off tiles (#640).
     pub const TOGGLE: &str = "toggle";
+    /// A magnifying glass with a plus, with a minus, and struck through.
+    pub const ZOOM_IN: &str = "zoom_in";
+    pub const ZOOM_OUT: &str = "zoom_out";
+    pub const MAGNIFIER_OFF: &str = "magnifier_off";
 
     pub const ALL: &[&str] = &[
         PLAY,
@@ -5054,6 +5088,9 @@ pub mod deck_icons {
         RESTART,
         BOLT,
         TOGGLE,
+        ZOOM_IN,
+        ZOOM_OUT,
+        MAGNIFIER_OFF,
     ];
 }
 
@@ -8147,6 +8184,37 @@ name"
         assert!(env.body::<CallState>().unwrap().silenced);
         let old: Before = env.body().unwrap();
         assert_eq!((old.id, old.state, old.number), (call.id, call.state, call.number));
+    }
+
+    #[test]
+    fn a_magnifier_step_is_a_plain_control_input() {
+        for (action, name) in
+            [(MagnifyAction::In, "in"), (MagnifyAction::Out, "out"), (MagnifyAction::Off, "off")]
+        {
+            let input = RemoteInput::Magnify { action };
+            assert!(input.is_valid() && input.is_control_allowed() && !input.is_datagram_allowed());
+            let env = Envelope::new(types::REMOTE_INPUT, &input).unwrap();
+            let body = env.body_value().unwrap().unwrap();
+            assert_eq!(
+                body,
+                ciborium::Value::Map(vec![
+                    (ciborium::Value::Text("type".into()), ciborium::Value::Text("magnify".into())),
+                    (ciborium::Value::Text("action".into()), ciborium::Value::Text(name.into())),
+                ])
+            );
+            assert_eq!(env.body::<RemoteInput>().unwrap(), input);
+            assert_eq!(format!("{input:?}"), format!("Magnify({action:?})"));
+        }
+        // An unknown step is refused, as an older PC refuses the whole input.
+        let odd = ciborium::Value::Map(vec![
+            (ciborium::Value::Text("type".into()), ciborium::Value::Text("magnify".into())),
+            (ciborium::Value::Text("action".into()), ciborium::Value::Text("sideways".into())),
+        ]);
+        assert!(ciborium::Value::deserialized::<RemoteInput>(&odd).is_err());
+        for kind in [deck_kinds::ZOOM_IN, deck_kinds::ZOOM_OUT, deck_kinds::MAGNIFIER_OFF] {
+            assert!(deck_kinds::ALL.contains(&kind));
+            assert!(deck_icons::ALL.contains(&deck_kinds::default_icon(kind)));
+        }
     }
 
     #[test]

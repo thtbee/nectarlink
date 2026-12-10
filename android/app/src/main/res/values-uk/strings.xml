@@ -454,6 +454,11 @@
     <string name="remote_mode_air">Повітряна миша</string>
     <string name="remote_mode_presentation">Презентація</string>
     <string name="remote_touchpad_hint">Тягніть, щоб рухати · Торкніться, щоб клацнути · Двома пальцями — права кнопка чи прокручування · Подвійний дотик з утриманням — перетягування</string>
+    <string name="remote_magnifier">Масштаб екрана</string>
+    <string name="remote_zoom_in">Збільшити</string>
+    <string name="remote_zoom_out">Зменшити</string>
+    <string name="remote_magnifier_off">Вимкнути лупу</string>
+    <string name="remote_magnifier_unavailable">Масштабування недоступне на цьому ПК</string>
     <string name="remote_air_hold">Утримуйте, щоб цілитися на %1$s</string>
     <string name="remote_air_active">Рух на %1$s · нахиляйте телефон або торкніться, щоб клацнути</string>
     <string name="remote_air_hint">Утримуйте панель і нахиляйте телефон, щоб рухати вказівник · Торкніться панелі, щоб клацнути · Тягніть двома пальцями, щоб прокручувати</string>

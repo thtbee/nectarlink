@@ -3702,6 +3702,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun remoteGesture(id: String, gesture: String, onStatus: ((RemoteAccess) -> Unit)? = null) =
         remoteCommand(onStatus) { it.remoteGesture(id, gesture) }
 
+    /**
+     * Steps the screen magnifier (`"in"`, `"out"` or `"off"`) of a PC that offers
+     * `input.magnifier`. [RemoteAccess.Unsupported] when that PC can't zoom right now.
+     */
+    fun remoteMagnify(id: String, action: String, onStatus: (RemoteAccess) -> Unit) =
+        remoteCommand(onStatus) { it.remoteMagnify(id, action) }
+
     /** Sends a presentation slide command (`"next"`, `"previous"`, `"start"`, `"stop"`, `"black"`). */
     fun remoteSlide(id: String, action: String, onStatus: ((RemoteAccess) -> Unit)? = null) =
         remoteCommand(onStatus) { it.remoteSlide(id, action) }

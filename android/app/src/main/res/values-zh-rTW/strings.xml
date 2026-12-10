@@ -430,6 +430,11 @@
     <string name="remote_mode_air">空中滑鼠</string>
     <string name="remote_mode_presentation">簡報</string>
     <string name="remote_touchpad_hint">拖曳以移動 · 輕觸以按一下 · 雙指輕觸為右鍵，或捲動 · 按兩下並按住以拖曳</string>
+    <string name="remote_magnifier">螢幕縮放</string>
+    <string name="remote_zoom_in">放大</string>
+    <string name="remote_zoom_out">縮小</string>
+    <string name="remote_magnifier_off">關閉放大鏡</string>
+    <string name="remote_magnifier_unavailable">這台電腦無法使用縮放</string>
     <string name="remote_air_hold">按住以對準 %1$s</string>
     <string name="remote_air_active">正在 %1$s 上移動 · 傾斜手機或輕觸以按一下</string>
     <string name="remote_air_hint">按住觸控區並傾斜手機以移動指標 · 輕觸觸控區以按一下 · 雙指拖曳即可捲動</string>

@@ -115,6 +115,8 @@ struct RecordingPlatform {
     remote_pads: Mutex<Vec<(Option<nectarlink_core::PadState>, bool)>>,
     /// Answers controller updates as if the PC's driver were missing.
     pad_driver_missing: std::sync::atomic::AtomicBool,
+    /// Answers magnifier steps as if this PC couldn't zoom right now.
+    magnifier_unavailable: std::sync::atomic::AtomicBool,
     /// A stand-in for the phone's Keystore (ADR 0009): what it was asked, how
     /// it answers, and what it was told to forget.
     unlock_asks: Mutex<Vec<nectarlink_core::unlock::Ask>>,
@@ -809,6 +811,11 @@ impl Platform for RecordingPlatform {
         _peer: &nectarlink_core::DeviceId,
         input: nectarlink_core::RemoteInput,
     ) -> Result<(), String> {
+        if matches!(input, nectarlink_core::RemoteInput::Magnify { .. })
+            && self.magnifier_unavailable.load(std::sync::atomic::Ordering::SeqCst)
+        {
+            return Err(nectarlink_core::MAGNIFIER_UNAVAILABLE.into());
+        }
         self.remote_inputs.lock().unwrap().push(input);
         Ok(())
     }
@@ -13260,6 +13267,63 @@ async fn pc_audio_pcm_arrives_intact() {
     .await;
     assert_eq!((from, rate, channels), (pc_id, 48_000, 2));
     assert_eq!(got, pcm);
+}
+
+/// The PC's screen magnifier from the phone: only to a PC that offers it,
+/// under the same remote input toggle, and a PC that can't zoom right now
+/// says so (unsupported) rather than doing nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_magnifier_steps_reach_a_pc_that_offers_it_and_one_that_cannot_says_so() {
+    use nectarlink_core::{INPUT_INJECT, INPUT_MAGNIFIER, MagnifyAction, RemoteInput};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[INPUT_INJECT]).await;
+    let mut phone = device("Galaxy", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, "remote_input", true).unwrap();
+    let zoom_in = RemoteInput::Magnify { action: MagnifyAction::In };
+
+    // A PC from before it (input, but no magnifier): the phone doesn't send it.
+    assert!(matches!(phone.node.remote_input(pc_id, zoom_in.clone()).await, Err(Error::Unsupported)));
+    assert_ne!(
+        phone.node.capabilities(pc_id).unwrap().state("input.magnifier"),
+        Some(FeatureState::Available)
+    );
+
+    pc.node
+        .update_power(
+            PowerLevel::NotApplicable,
+            vec!["media.control".into(), INPUT_INJECT.into(), INPUT_MAGNIFIER.into()],
+        )
+        .await;
+    wait_for(&mut phone, "the magnifier offered", |e| match e {
+        NodeEvent::Capabilities(m)
+            if m.device == pc_id && m.state("input.magnifier") == Some(FeatureState::Available) =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    for action in [MagnifyAction::In, MagnifyAction::Out, MagnifyAction::Off] {
+        with_timeout("magnify", phone.node.remote_input(pc_id, RemoteInput::Magnify { action }))
+            .await
+            .unwrap();
+    }
+    assert_eq!(
+        *pc.platform.remote_inputs.lock().unwrap(),
+        [MagnifyAction::In, MagnifyAction::Out, MagnifyAction::Off]
+            .map(|action| RemoteInput::Magnify { action })
+    );
+
+    // Can't zoom right now: unsupported, not silence.
+    pc.platform.magnifier_unavailable.store(true, std::sync::atomic::Ordering::SeqCst);
+    assert!(matches!(phone.node.remote_input(pc_id, zoom_in.clone()).await, Err(Error::Unsupported)));
+
+    // Remote input turned off for the phone: refused like any other input.
+    pc.platform.magnifier_unavailable.store(false, std::sync::atomic::Ordering::SeqCst);
+    pc.node.set_device_toggle(phone_id, "remote_input", false).unwrap();
+    assert!(matches!(phone.node.remote_input(pc_id, zoom_in).await, Err(Error::Denied)));
+    assert_eq!(pc.platform.remote_inputs.lock().unwrap().len(), 3);
 }
 
 /// A ring silenced on the phone (its volume key) or from one PC reaches every

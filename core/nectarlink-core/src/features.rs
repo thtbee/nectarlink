@@ -1304,6 +1304,13 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[desktop("input.gestures", UPDATE)],
         partial: None,
     },
+    // The PC's screen magnifier, zoomed from the phone's remote.
+    FeatureDef {
+        id: "input.magnifier",
+        group: FeatureGroup::Input,
+        requires: &[desktop("input.magnifier", UPDATE)],
+        partial: None,
+    },
     FeatureDef {
         id: "input.deck",
         group: FeatureGroup::Input,

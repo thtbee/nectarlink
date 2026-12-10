@@ -443,6 +443,11 @@
     <string name="remote_mode_air">에어 마우스</string>
     <string name="remote_mode_presentation">프레젠테이션</string>
     <string name="remote_touchpad_hint">드래그하여 이동 · 탭하여 클릭 · 두 손가락으로 오른쪽 클릭 또는 스크롤 · 두 번 탭하고 누른 채로 드래그</string>
+    <string name="remote_magnifier">화면 확대</string>
+    <string name="remote_zoom_in">확대</string>
+    <string name="remote_zoom_out">축소</string>
+    <string name="remote_magnifier_off">돋보기 끄기</string>
+    <string name="remote_magnifier_unavailable">이 PC에서는 확대를 사용할 수 없습니다</string>
     <string name="remote_air_hold">길게 눌러 %1$s 가리키기</string>
     <string name="remote_air_active">%1$s에서 이동 중 · 휴대폰을 기울이거나 탭하여 클릭</string>
     <string name="remote_air_hint">패드를 누른 채로 휴대폰을 기울여 포인터 이동 · 패드를 탭하여 클릭 · 두 손가락으로 드래그하여 스크롤</string>

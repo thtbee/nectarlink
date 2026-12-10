@@ -439,6 +439,11 @@
     <string name="remote_mode_air">エアマウス</string>
     <string name="remote_mode_presentation">プレゼンテーション</string>
     <string name="remote_touchpad_hint">ドラッグで移動 · タップでクリック · 2本指で右クリックまたはスクロール · ダブルタップ＆ホールドでドラッグ</string>
+    <string name="remote_magnifier">画面ズーム</string>
+    <string name="remote_zoom_in">拡大</string>
+    <string name="remote_zoom_out">縮小</string>
+    <string name="remote_magnifier_off">拡大鏡をオフ</string>
+    <string name="remote_magnifier_unavailable">この PC ではズームを使えません</string>
     <string name="remote_air_hold">長押しして %1$s を操作</string>
     <string name="remote_air_active">%1$s 上を移動中 · スマートフォンを傾けるかタップしてクリック</string>
     <string name="remote_air_hint">パッドを押したままスマートフォンを傾けてポインターを動かします · パッドをタップしてクリックします · 2 本の指でドラッグしてスクロールします</string>

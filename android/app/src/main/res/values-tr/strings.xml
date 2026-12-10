@@ -444,6 +444,11 @@
     <string name="remote_mode_air">Air mouse</string>
     <string name="remote_mode_presentation">Sunum</string>
     <string name="remote_touchpad_hint">Taşımak için sürükleyin · Tıklamak için dokunun · Sağ tık veya kaydırma için iki parmak · Sürüklemek için iki kez dokunup basılı tutun</string>
+    <string name="remote_magnifier">Ekran yakınlaştırma</string>
+    <string name="remote_zoom_in">Yakınlaştır</string>
+    <string name="remote_zoom_out">Uzaklaştır</string>
+    <string name="remote_magnifier_off">Büyüteci kapat</string>
+    <string name="remote_magnifier_unavailable">Yakınlaştırma bu PC\'de kullanılamıyor</string>
     <string name="remote_air_hold">%1$s üzerinde nişan almak için basılı tutun</string>
     <string name="remote_air_active">%1$s üzerinde hareket ediyor · telefonu eğin veya tıklamak için dokunun</string>
     <string name="remote_air_hint">İşaretçiyi hareket ettirmek için alana basılı tutup telefonu eğin · Tıklamak için alana dokunun · Kaydırmak için iki parmakla sürükleyin</string>

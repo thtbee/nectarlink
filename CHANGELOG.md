@@ -40,6 +40,12 @@ change things that need a step from you, and its notes say so.
   too: through Android itself where NectarLink may, with `Elevated` as a press of the volume key,
   or otherwise by muting the ring for that call. Other PCs connected to the phone stop ringing as
   well.
+- **Zoom the PC's screen from the phone.** The PC remote's Touchpad has a small zoom pill in its
+  corner: zoom the whole monitor in or out a step, or back to normal, for when you're too far away
+  to read it. While it's zoomed, the view follows the pointer, so moving on the touchpad looks
+  around. It uses the screen magnifier on Windows, and on Linux GNOME's Zoom or KDE Plasma's Zoom
+  effect. The Deck has **Zoom in**, **Zoom out** and **Magnifier off** tiles too. Not on Mac yet.
+  Thanks to Salme Bale on Discord for asking.
 - **Pure black for Hive.** In Dark mode, Hive now offers **Pure black (AMOLED)** in
   **Settings › Appearance** on both apps, with its own warm blacks under the honey. Cards get a
   thin honey edge, the comb is quieter and nothing glows. Hive Dark and Wax look as before.

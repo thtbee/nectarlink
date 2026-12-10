@@ -85,6 +85,10 @@ pub enum DeckAction {
     ShowDesktop,
     SwitchWindow,
     Screenshot,
+    /// The PC's screen magnifier one step in, one step out, or off.
+    ZoomIn,
+    ZoomOut,
+    MagnifierOff,
     Shortcut {
         key: String,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -140,6 +144,9 @@ impl DeckAction {
             Self::ShowDesktop => deck_kinds::SHOW_DESKTOP,
             Self::SwitchWindow => deck_kinds::SWITCH_WINDOW,
             Self::Screenshot => deck_kinds::SCREENSHOT,
+            Self::ZoomIn => deck_kinds::ZOOM_IN,
+            Self::ZoomOut => deck_kinds::ZOOM_OUT,
+            Self::MagnifierOff => deck_kinds::MAGNIFIER_OFF,
             Self::Shortcut { .. } => deck_kinds::SHORTCUT,
             Self::OpenUrl { .. } => deck_kinds::OPEN_URL,
             Self::TypeText { .. } => deck_kinds::TYPE_TEXT,
@@ -181,6 +188,9 @@ impl DeckAction {
             | Self::ShowDesktop
             | Self::SwitchWindow
             | Self::Screenshot
+            | Self::ZoomIn
+            | Self::ZoomOut
+            | Self::MagnifierOff
             | Self::RestartPc
             | Self::ShutDownPc => true,
             Self::Macro { steps } => {
@@ -215,6 +225,9 @@ impl DeckAction {
             Self::ShowDesktop => "Show desktop (Win+D)".into(),
             Self::SwitchWindow => "Switch window (Alt+Tab)".into(),
             Self::Screenshot => "Take screenshot (Win+Shift+S)".into(),
+            Self::ZoomIn => "Zoom in with the magnifier".into(),
+            Self::ZoomOut => "Zoom out with the magnifier".into(),
+            Self::MagnifierOff => "Turn the magnifier off".into(),
             Self::RestartPc => "Restart this PC".into(),
             Self::ShutDownPc => "Shut down this PC".into(),
             Self::Macro { steps } => {
@@ -1139,6 +1152,31 @@ mod tests {
 
     fn step(action: DeckAction, delay_ms: u32) -> MacroStep {
         MacroStep { action, delay_ms }
+    }
+
+    #[test]
+    fn the_magnifier_tiles_are_plain_actions_with_their_own_kinds() {
+        for (action, kind) in [
+            (DeckAction::ZoomIn, deck_kinds::ZOOM_IN),
+            (DeckAction::ZoomOut, deck_kinds::ZOOM_OUT),
+            (DeckAction::MagnifierOff, deck_kinds::MAGNIFIER_OFF),
+        ] {
+            assert_eq!(action.kind(), kind);
+            assert!(action.is_valid() && action.fits_in_macro() && !action.requires_commands_toggle());
+            // Stored as its kind, and read back.
+            let json = serde_json::to_string(&action).unwrap();
+            assert_eq!(json, format!("{{\"kind\":\"{kind}\"}}"));
+            assert_eq!(serde_json::from_str::<DeckAction>(&json).unwrap(), action);
+        }
+        // A step in a macro: zoom in twice, then off.
+        let zoom = DeckAction::Macro {
+            steps: vec![
+                step(DeckAction::ZoomIn, 300),
+                step(DeckAction::ZoomIn, 300),
+                step(DeckAction::MagnifierOff, 0),
+            ],
+        };
+        assert!(zoom.is_valid());
     }
 
     #[test]

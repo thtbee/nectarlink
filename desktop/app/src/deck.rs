@@ -560,6 +560,9 @@ fn execute_action(action: &DeckAction) -> Result<(), String> {
             platform::input::press_key("tab", &[KeyMod::Alt]);
             Ok(())
         }
+        DeckAction::ZoomIn => crate::magnifier::apply(nectarlink_core::MagnifyAction::In),
+        DeckAction::ZoomOut => crate::magnifier::apply(nectarlink_core::MagnifyAction::Out),
+        DeckAction::MagnifierOff => crate::magnifier::apply(nectarlink_core::MagnifyAction::Off),
         DeckAction::Screenshot => {
             #[cfg(target_os = "linux")]
             {
@@ -788,6 +791,9 @@ pub fn build_action(
         deck_kinds::SHOW_DESKTOP => DeckAction::ShowDesktop,
         deck_kinds::SWITCH_WINDOW => DeckAction::SwitchWindow,
         deck_kinds::SCREENSHOT => DeckAction::Screenshot,
+        deck_kinds::ZOOM_IN => DeckAction::ZoomIn,
+        deck_kinds::ZOOM_OUT => DeckAction::ZoomOut,
+        deck_kinds::MAGNIFIER_OFF => DeckAction::MagnifierOff,
         deck_kinds::SHORTCUT => {
             let key = p.to_ascii_lowercase();
             if key.is_empty() {
@@ -1024,6 +1030,19 @@ pub fn save_tile(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_magnifier_tiles_build_from_the_editor() {
+        for (kind, action) in [
+            (deck_kinds::ZOOM_IN, DeckAction::ZoomIn),
+            (deck_kinds::ZOOM_OUT, DeckAction::ZoomOut),
+            (deck_kinds::MAGNIFIER_OFF, DeckAction::MagnifierOff),
+        ] {
+            let built = build_action(kind, "", false, false, false, false).unwrap();
+            assert_eq!(built, action);
+            assert_eq!(built.kind(), kind);
+        }
+    }
 
     #[test]
     fn builds_and_validates_editor_actions() {

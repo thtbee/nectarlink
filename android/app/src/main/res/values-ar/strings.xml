@@ -450,6 +450,11 @@
     <string name="remote_mode_air">الماوس الهوائي</string>
     <string name="remote_mode_presentation">العرض التقديمي</string>
     <string name="remote_touchpad_hint">اسحب للتحريك · انقر للنقر · إصبعان للنقرة اليمنى أو التمرير · انقر نقرًا مزدوجًا مع الاستمرار للسحب</string>
+    <string name="remote_magnifier">تكبير الشاشة</string>
+    <string name="remote_zoom_in">تكبير</string>
+    <string name="remote_zoom_out">تصغير</string>
+    <string name="remote_magnifier_off">إيقاف المكبّر</string>
+    <string name="remote_magnifier_unavailable">التكبير غير متاح على هذا الكمبيوتر</string>
     <string name="remote_air_hold">اضغط مع الاستمرار للتصويب نحو %1$s</string>
     <string name="remote_air_active">التحريك على %1$s · أمِل الهاتف أو انقر للنقر</string>
     <string name="remote_air_hint">اضغط على اللوحة مع الاستمرار وأمِل هاتفك لتحريك المؤشر · انقر على اللوحة للنقر · اسحب بإصبعين للتمرير</string>

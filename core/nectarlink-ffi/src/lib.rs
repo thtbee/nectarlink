@@ -5628,6 +5628,25 @@ impl NectarlinkNode {
             .await
     }
 
+    /// Steps the screen magnifier of a paired PC that offers
+    /// `input.magnifier`: `"in"`, `"out"` or `"off"`. `Unsupported` when that
+    /// PC can't zoom right now (a Mac with its zoom shortcuts off).
+    pub async fn remote_magnify(&self, id: String, action: String) -> Result<()> {
+        let id = parse_id(&id)?;
+        let action = match action.as_str() {
+            "in" => core::MagnifyAction::In,
+            "out" => core::MagnifyAction::Out,
+            "off" => core::MagnifyAction::Off,
+            _ => {
+                return Err(NectarlinkError::Internal {
+                    reason: format!("invalid magnifier step: {action}"),
+                });
+            }
+        };
+        let node = self.node.clone();
+        self.run(async move { Ok(node.remote_input(id, core::RemoteInput::Magnify { action }).await?) }).await
+    }
+
     /// Sends a presentation slide command (`"next"`, `"previous"`, `"start"`,
     /// `"stop"` or `"black"`) to a paired PC.
     pub async fn remote_slide(&self, id: String, action: String) -> Result<()> {

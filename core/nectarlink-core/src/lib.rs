@@ -214,8 +214,9 @@ pub use proximity::{
     State as ProximityState, View as ProximityView,
 };
 pub use remote::{
-    ButtonAction, INPUT_GAMEPAD, INPUT_GESTURES, INPUT_INJECT, KeyMod, MouseButton, PAD_DRIVER_MISSING,
-    PadState, RemoteInput, SlideAction, TouchGesture, remote_keys,
+    ButtonAction, INPUT_GAMEPAD, INPUT_GESTURES, INPUT_INJECT, INPUT_MAGNIFIER, KeyMod,
+    MAGNIFIER_UNAVAILABLE, MagnifyAction, MouseButton, PAD_DRIVER_MISSING, PadState, RemoteInput,
+    SlideAction, TouchGesture, remote_keys,
 };
 pub use resync::Resync;
 pub use session::is_lan_ip;

@@ -716,6 +716,11 @@
     <string name="remote_mode_presentation">Presentasi</string>
     <string name="remote_mode_screen">Layar</string>
     <string name="remote_touchpad_hint">Seret untuk menggerakkan · Ketuk untuk klik · Dua jari untuk klik kanan atau gulir · Ketuk dua kali lalu tahan untuk menyeret</string>
+    <string name="remote_magnifier">Zoom layar</string>
+    <string name="remote_zoom_in">Perbesar</string>
+    <string name="remote_zoom_out">Perkecil</string>
+    <string name="remote_magnifier_off">Kaca pembesar mati</string>
+    <string name="remote_magnifier_unavailable">Zoom tidak tersedia di PC ini</string>
     <string name="remote_air_hold">Tahan untuk membidik %1$s</string>
     <string name="remote_air_active">Bergerak di %1$s · miringkan ponsel atau ketuk untuk klik</string>
     <string name="remote_air_hint">Tahan bantalan dan miringkan ponsel untuk menggerakkan penunjuk · Ketuk bantalan untuk klik · Seret dua jari untuk menggulir</string>

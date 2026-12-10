@@ -34,9 +34,9 @@ use crate::{
     Envelope, ErrorCode, MAX_FRAME_LEN, MAX_VIDEO_PACKET, PacketKind, ProtocolError, decode_frame,
     encode_frame,
     messages::{
-        ButtonAction, ClipSet, ErrorBody, FilesOffer, Hello, KeyMod, MirrorInput, MouseButton, Notification,
-        PadState, PeerIdentity, PhoneToggleSet, PhoneToggleValue, Ping, RemoteInput, SlideAction,
-        TouchAction, TouchGesture, mirror, mirror_input_envelope, toggle_ids, types,
+        ButtonAction, ClipSet, ErrorBody, FilesOffer, Hello, KeyMod, MagnifyAction, MirrorInput, MouseButton,
+        Notification, PadState, PeerIdentity, PhoneToggleSet, PhoneToggleValue, Ping, RemoteInput,
+        SlideAction, TouchAction, TouchGesture, mirror, mirror_input_envelope, toggle_ids, types,
     },
     read_frame, read_frame_buf, read_video_packet, video_packet_header, write_frame,
 };
@@ -580,8 +580,9 @@ fn remote_inputs(rng: &mut Rng) -> Result<Vec<RemoteInput>, String> {
         out.push(RemoteInput::Pad { pad: arb::<PadState>(rng)? });
         out.push(RemoteInput::PadOff);
         out.push(RemoteInput::Gesture { gesture: arb::<TouchGesture>(rng)? });
+        out.push(RemoteInput::Magnify { action: arb::<MagnifyAction>(rng)? });
     }
-    let mut seen = [false; 10];
+    let mut seen = [false; 11];
     for input in &out {
         seen[match input {
             RemoteInput::Move { .. } => 0,
@@ -594,6 +595,7 @@ fn remote_inputs(rng: &mut Rng) -> Result<Vec<RemoteInput>, String> {
             RemoteInput::Pad { .. } => 7,
             RemoteInput::PadOff => 8,
             RemoteInput::Gesture { .. } => 9,
+            RemoteInput::Magnify { .. } => 10,
         }] = true;
     }
     if seen.contains(&false) {
@@ -716,7 +718,7 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         PhotoAlbumsList, PhotoListGet, PhotoItem, PhotoItems, PhotoThumbsGet, PhotoDelete, PhotosDeleted,
         PhotoThumb, PhotoThumbsList, PhotoGet, PhotoSending, PhotosChanged, UpdateHint, LinkOpen, TaskNotify,
         RecordingMarker, FileEntry, FilesOffer, FilesAccept, FilesControl, ClipSet, ClipImage, PeerIdentity,
-        PadState, MouseButton, ButtonAction, KeyMod, SlideAction, TouchGesture,
+        PadState, MouseButton, ButtonAction, KeyMod, SlideAction, TouchGesture, MagnifyAction,
         RemoteInput => remote_inputs,
         PhoneToggles,
         PhoneToggleValue => toggle_values,

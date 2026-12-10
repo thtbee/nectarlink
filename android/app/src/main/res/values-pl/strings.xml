@@ -454,6 +454,11 @@
     <string name="remote_mode_air">Mysz powietrzna</string>
     <string name="remote_mode_presentation">Prezentacja</string>
     <string name="remote_touchpad_hint">Przesuń palcem, aby poruszyć wskaźnikiem · Dotknij, aby kliknąć · Użyj dwóch palców, aby kliknąć prawym przyciskiem lub przewinąć · Dotknij dwukrotnie i przytrzymaj, aby przeciągnąć</string>
+    <string name="remote_magnifier">Powiększenie ekranu</string>
+    <string name="remote_zoom_in">Powiększ</string>
+    <string name="remote_zoom_out">Pomniejsz</string>
+    <string name="remote_magnifier_off">Wyłącz lupę</string>
+    <string name="remote_magnifier_unavailable">Powiększanie nie jest dostępne na tym komputerze</string>
     <string name="remote_air_hold">Przytrzymaj, aby sterować wskaźnikiem na %1$s</string>
     <string name="remote_air_active">Sterowanie wskaźnikiem na %1$s · przechyl telefon lub dotknij, aby kliknąć</string>
     <string name="remote_air_hint">Przytrzymaj pole sterowania i przechyl telefon, aby poruszyć wskaźnikiem · Dotknij pola, aby kliknąć · Przeciągnij dwoma palcami, aby przewijać</string>

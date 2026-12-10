@@ -801,53 +801,63 @@ private fun TouchpadSurface(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(
-                width = if (dragging) 2.dp else 1.dp,
-                color = if (dragging) primaryColor else outlineColor,
-            ),
-            modifier = Modifier
-                .weight(1f)
-                .semantics { contentDescription = touchpadDesc }
-                .pointerInput(pcId, sensitivity, gestures) {
-                    touchpadGestures(
-                        pcId = pcId,
-                        core = core,
-                        sensitivity = sensitivity,
-                        onStatus = onStatus,
-                        onTouch = { touchPoint = it },
-                        onDragging = { dragging = it },
-                        gestures = gestures,
-                    )
-                },
-        ) {
-            Box(Modifier.fillMaxSize()) {
-                Canvas(Modifier.fillMaxSize()) {
-                    touchPoint?.let { pt ->
-                        drawCircle(
-                            color = primaryColor.copy(alpha = 0.22f),
-                            radius = 28.dp.toPx(),
-                            center = pt,
+        // The magnifier's pill sits over the pad's corner as a sibling, so its
+        // taps never reach the PC as clicks.
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+            Surface(
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(
+                    width = if (dragging) 2.dp else 1.dp,
+                    color = if (dragging) primaryColor else outlineColor,
+                ),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .semantics { contentDescription = touchpadDesc }
+                    .pointerInput(pcId, sensitivity, gestures) {
+                        touchpadGestures(
+                            pcId = pcId,
+                            core = core,
+                            sensitivity = sensitivity,
+                            onStatus = onStatus,
+                            onTouch = { touchPoint = it },
+                            onDragging = { dragging = it },
+                            gestures = gestures,
                         )
-                        drawCircle(
-                            color = primaryColor.copy(alpha = 0.65f),
-                            radius = 6.dp.toPx(),
-                            center = pt,
-                        )
+                    },
+            ) {
+                Box(Modifier.fillMaxSize()) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        touchPoint?.let { pt ->
+                            drawCircle(
+                                color = primaryColor.copy(alpha = 0.22f),
+                                radius = 28.dp.toPx(),
+                                center = pt,
+                            )
+                            drawCircle(
+                                color = primaryColor.copy(alpha = 0.65f),
+                                radius = 6.dp.toPx(),
+                                center = pt,
+                            )
+                        }
                     }
+                    Text(
+                        stringResource(R.string.remote_touchpad_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                    )
                 }
-                Text(
-                    stringResource(R.string.remote_touchpad_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
-                )
             }
+            MagnifierControls(
+                pcId = pcId,
+                core = core,
+                onStatus = onStatus,
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+            )
         }
         ScrollWheelStrip(
             pcId = pcId,

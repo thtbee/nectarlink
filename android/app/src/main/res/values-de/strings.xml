@@ -444,6 +444,11 @@
     <string name="remote_mode_air">Air-Maus</string>
     <string name="remote_mode_presentation">Präsentation</string>
     <string name="remote_touchpad_hint">Ziehen zum Bewegen · Tippen zum Klicken · Zwei Finger für Rechtsklick oder Scrollen · Doppeltippen und halten zum Ziehen</string>
+    <string name="remote_magnifier">Bildschirmzoom</string>
+    <string name="remote_zoom_in">Vergrößern</string>
+    <string name="remote_zoom_out">Verkleinern</string>
+    <string name="remote_magnifier_off">Lupe aus</string>
+    <string name="remote_magnifier_unavailable">Zoomen ist auf diesem PC nicht verfügbar</string>
     <string name="remote_air_hold">Halten, um auf %1$s zu zielen</string>
     <string name="remote_air_active">Bewegt sich auf %1$s · Gerät neigen oder zum Klicken tippen</string>
     <string name="remote_air_hint">Fläche halten und Gerät neigen, um den Zeiger zu bewegen · Zum Klicken tippen · Mit zwei Fingern ziehen zum Scrollen</string>

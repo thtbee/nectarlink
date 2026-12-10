@@ -337,6 +337,9 @@ pub fn compute_capabilities(
             caps.push(nectarlink_core::INPUT_GAMEPAD.into());
         }
         caps.push(nectarlink_core::INPUT_GESTURES.into());
+        if crate::magnifier::is_available() {
+            caps.push(nectarlink_core::INPUT_MAGNIFIER.into());
+        }
         // The phone's stylus as a pen tablet, while it views this PC's screen.
         if crate::pen_player::is_available() {
             caps.push(nectarlink_core::MIRROR_PEN.into());
