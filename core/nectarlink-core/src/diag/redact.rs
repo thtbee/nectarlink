@@ -125,7 +125,15 @@ fn collapse_paths(text: &str) -> String {
         let at_boundary = i == 0
             || text[..i]
                 .ends_with(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '=' | '(' | '[' | '`'));
-        if at_boundary && let Some(home) = path_start(rest) {
+        let in_file_url = text.get(i.saturating_sub(7)..i).is_some_and(|s| s.eq_ignore_ascii_case("file://"));
+        let start = if in_file_url {
+            file_url_path_start(rest)
+        } else if at_boundary {
+            path_start(rest)
+        } else {
+            None
+        };
+        if let Some(home) = start {
             let len = path_len(rest);
             let path = &rest[..len];
             if is_build_path(path) {
@@ -134,7 +142,7 @@ fn collapse_paths(text: &str) -> String {
                 let sep = if path.contains('\\') { '\\' } else { '/' };
                 out.push_str("<home>");
                 // The home folder itself names nothing more.
-                if path.len() > "<home>".len() + 1 {
+                if path.trim_start_matches('/').len() > "<home>".len() + 1 {
                     out.push(sep);
                     out.push('…');
                     out.push(sep);
@@ -177,6 +185,18 @@ fn path_start(text: &str) -> Option<bool> {
         }
     }
     None
+}
+
+/// [`path_start`] for what follows `file://`: `/home/...`, `/C:/...` (or
+/// `/<home>/...` once named) for a local file, `server/share/...` for a
+/// network one.
+fn file_url_path_start(text: &str) -> Option<bool> {
+    let local = text.strip_prefix('/').filter(|p| p.starts_with('<') || p.as_bytes().get(1) == Some(&b':'));
+    match local {
+        Some(path) => path_start(path),
+        None if text.starts_with(|c: char| c.is_ascii_alphanumeric()) => Some(false),
+        None => path_start(text),
+    }
 }
 
 /// Whether `path` is where the app was built rather than anything on this
@@ -500,6 +520,32 @@ mod tests {
         assert_eq!(named("at core/src/node.rs:12:5"), "at core/src/node.rs:12:5");
         let registry = r"at C:\Users\runner\.cargo\registry\src\index\iroh-1.0\src\lib.rs:9:1";
         assert_eq!(named(registry), registry);
+    }
+
+    #[test]
+    fn the_users_files_in_file_urls_become_their_kind() {
+        let home = if cfg!(windows) { r"C:\Users\Alice" } else { "/home/alice" };
+        let roots = Roots::new(vec![(home.into(), "<home>"), ("/opt/NectarLink".into(), "<install>")]);
+        let named = |t: &str| collapse_paths(&roots.replace(t));
+        let in_home = if cfg!(windows) {
+            "file:///C:/Users/Alice/My Pictures/a b.PNG"
+        } else {
+            "file:///home/alice/My Pictures/a b.PNG"
+        };
+        assert_eq!(
+            named(&format!("can't load {in_home}: denied")),
+            "can't load file://<home>/…/<file>.png: denied"
+        );
+        assert_eq!(named("open file:///media/usb/Notes/diary.txt"), "open file://<file>.txt");
+        assert_eq!(
+            named("open FILE:///D:/Photos/Trip/IMG_1.jpg: not found"),
+            "open FILE://<file>.jpg: not found"
+        );
+        assert_eq!(named("file://nas/share/cv.pdf, retrying"), "file://<file>.pdf, retrying");
+        // The app's own folders, and other URLs, stay as they are.
+        assert_eq!(named("file:///opt/NectarLink/qml/Main.qml:3"), "file://<install>/qml/Main.qml:3");
+        assert_eq!(named("see https://x.com/a/b"), "see https://x.com/a/b");
+        assert_eq!(named("file://"), "file://");
     }
 
     #[test]
