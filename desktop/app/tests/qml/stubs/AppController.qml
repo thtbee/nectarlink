@@ -129,9 +129,11 @@ QtObject {
     property string edgeDropPhoneName: ""
     function styleEdgeDropWindow() {}
     function finishEdgeDropClose() { edgeDropOpen = false }
-    function closeCommandPalette() {}
+    property int closeCommandPaletteCalls: 0
+    property string lastCommandPaletteRun: ""
+    function closeCommandPalette() { closeCommandPaletteCalls++ }
     function noteCommandPaletteShown() {}
-    function runCommandPalette(id) {}
+    function runCommandPalette(id) { lastCommandPaletteRun = id }
     function searchCommandPalette(query) {}
     property string copied: ""
     function copyText(text) { copied = text }
