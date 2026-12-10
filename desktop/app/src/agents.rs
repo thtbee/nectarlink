@@ -95,7 +95,11 @@ fn upgrade_presets(store: &Store) {
 /// Keeps what agents may follow with `events.wait`, while agent access is on.
 pub fn on_event(event: &NodeEvent) {
     if let Some(a) = agents().filter(|a| a.gateway.switches().enabled) {
-        if !core_host::host().hub.read(|s| should_forward_event(s, event)) {
+        // Only a posted notification depends on app rules, so other events
+        // skip reading the hub.
+        if matches!(event, NodeEvent::NotificationPosted { .. })
+            && !core_host::host().hub.read(|s| should_forward_event(s, event))
+        {
             return;
         }
         a.gateway.events().push(event);

@@ -783,6 +783,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **AI agents see your phones' notification history.** They read the history this PC keeps, only
+  for the devices they may use and whose notifications they may see, and without apps you set to
+  Hidden, which also stay out of the events they wait for. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1318](https://github.com/thtbee/nectarlink/pull/1318)).
 - **Unpairing a phone stops the Elevated helper the PC started on it over USB.** It kept running
   while the cable stayed in.
 - **Turn phone screen off keeps the mirror moving on rooted ColorOS phones.** On an OPPO Find X9
