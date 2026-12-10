@@ -60,9 +60,16 @@ internal object HelperProof {
      * The app's side: connects to the helper on [port], checks it holds
      * [token], then sends the token and [request]. Throws when it doesn't
      * answer in [timeoutMs] or answers wrong; nothing was sent to it then.
+     *
+     * Each of [addresses] is tried in turn, since the helper may have got only
+     * `127.0.0.1` ([Loopback], #1250), and something else may hold the port on
+     * the other one.
      */
-    fun open(port: Int, token: String, request: String, timeoutMs: Int): Socket {
-        val socket = Socket(InetAddress.getLoopbackAddress(), port)
+    fun open(port: Int, token: String, request: String, timeoutMs: Int, addresses: List<InetAddress> = Loopback.candidates()): Socket =
+        Loopback.firstThatWorks(addresses) { openAt(it, port, token, request, timeoutMs) }
+
+    private fun openAt(address: InetAddress, port: Int, token: String, request: String, timeoutMs: Int): Socket {
+        val socket = Loopback.connect(port, timeoutMs, listOf(address))
         try {
             socket.tcpNoDelay = true
             socket.soTimeout = timeoutMs

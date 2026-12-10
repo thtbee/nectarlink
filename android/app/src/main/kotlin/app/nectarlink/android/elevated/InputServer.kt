@@ -9,7 +9,6 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import java.io.File
 import java.lang.reflect.Method
-import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.security.MessageDigest
@@ -497,7 +496,7 @@ object InputServer {
         // No window is open yet: an association left by a helper that was killed goes.
         Thread { VirtualDevice.forget() }.start()
         val injector = runCatching { Injector() }.getOrElse { return fail("can't inject input: $it") }
-        val server = runCatching { ServerSocket(0, 8, InetAddress.getLoopbackAddress()) }.getOrElse { return fail("${RootShell.CANT_LISTEN}: $it") }
+        val server = runCatching { Loopback.listen(backlog = 8) }.getOrElse { return fail("${RootShell.CANT_LISTEN}: $it") }
         serverSocket = server
         println("ready ${server.localPort}")
         System.out.flush()

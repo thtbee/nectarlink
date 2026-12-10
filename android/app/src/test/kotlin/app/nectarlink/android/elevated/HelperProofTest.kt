@@ -49,8 +49,12 @@ class HelperProofTest {
     }
 
     /** A listener that serves like the helper does with [serverToken], and reports the lines it got after the challenge. */
-    private fun helper(serverToken: String, received: LinkedBlockingQueue<String>): ServerSocket {
-        val server = ServerSocket(0, 4, InetAddress.getLoopbackAddress())
+    private fun helper(
+        serverToken: String,
+        received: LinkedBlockingQueue<String>,
+        address: InetAddress = InetAddress.getLoopbackAddress(),
+    ): ServerSocket {
+        val server = ServerSocket(0, 4, address)
         thread(isDaemon = true) {
             server.accept().use { client ->
                 val reader = client.getInputStream().bufferedReader()
@@ -71,6 +75,18 @@ class HelperProofTest {
         helper(token, received).use { server ->
             HelperProof.open(server.localPort, token, "H", 2_000).use { socket ->
                 assertNotNull(socket)
+                assertEquals(token, received.poll(2, TimeUnit.SECONDS))
+                assertEquals("H", received.poll(2, TimeUnit.SECONDS))
+            }
+        }
+    }
+
+    @Test
+    fun aHelperOnlyOn127001IsReachedFromAPhoneWhoseLoopbackIsIpv6() {
+        val received = LinkedBlockingQueue<String>()
+        helper(token, received, Loopback.V4).use { server ->
+            HelperProof.open(server.localPort, token, "H", 2_000, Loopback.candidates(Loopback.V6)).use { socket ->
+                assertEquals(Loopback.V4, socket.inetAddress)
                 assertEquals(token, received.poll(2, TimeUnit.SECONDS))
                 assertEquals("H", received.poll(2, TimeUnit.SECONDS))
             }

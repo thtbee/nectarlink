@@ -783,6 +783,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Bluetooth links reach NectarLink on the phone.** When the PC opened a Bluetooth link, the
+  phone passed it on to an address the app wasn't listening on, so the link dropped at once. It
+  now goes to the right one.
 - **Sharing to NectarLink when it isn't running no longer says no PC is connected.** From the
   Share sheet, Direct Share or a map link, the share read the list of PCs before the app had
   loaded it. It now waits for the app to start first. Thanks to
@@ -797,6 +800,11 @@ change things that need a step from you, and its notes say so.
   whose target was gone counted as a free name, so a file could replace it or be written where it
   pointed. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1331](https://github.com/thtbee/nectarlink/pull/1331)).
+- **Elevated starts on phones without an IPv6 loopback.** On some phones, such as a Xiaomi on
+  Android 11, the helper couldn't listen on `::1` and every way of starting Elevated failed with
+  "can't listen". It now falls back to `127.0.0.1`, and the app finds it there. Thanks to
+  [@maxwellhouse102](https://github.com/maxwellhouse102)
+  ([#1250](https://github.com/thtbee/nectarlink/issues/1250)).
 - **The top of the PC window has proper breathing room.** The logo tile, page title, top bar buttons,
   side rail and page content sit a little lower so the logo no longer crowds the top edge of the
   window, and the rail tightens cleanly in short windows so Settings stays clear of the pair button.

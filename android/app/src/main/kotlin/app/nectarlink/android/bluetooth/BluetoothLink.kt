@@ -15,12 +15,12 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
+import app.nectarlink.android.elevated.Loopback
 import app.nectarlink.core.bluetoothServiceUuid
 import java.io.Closeable
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
-import java.net.InetAddress
 import java.net.Socket
 import java.util.UUID
 
@@ -127,7 +127,8 @@ class BluetoothLink(context: Context) {
     /** Copies bytes both ways between [bt] and the core until either side ends. */
     private fun pipe(bt: BluetoothSocket, corePort: Int) {
         val core = try {
-            Socket(InetAddress.getLoopbackAddress(), corePort).apply { tcpNoDelay = true }
+            // The core listens on 127.0.0.1 only; Android's getLoopbackAddress() is ::1.
+            Socket(Loopback.V4, corePort).apply { tcpNoDelay = true }
         } catch (e: IOException) {
             Log.w(TAG, "the core isn't listening for Bluetooth links", e)
             runCatching { bt.close() }
