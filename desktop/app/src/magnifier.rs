@@ -17,12 +17,14 @@
 use nectarlink_core::MagnifyAction;
 
 /// The zoom levels a step moves between; 1.0 is off.
+#[cfg(any(windows, target_os = "linux", test))]
 pub const STEPS: &[f32] = &[1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0];
 
 /// The level one step from `current`: up to the next level for `In` (at most
 /// the last), down to the one before for `Out` (off at the first), off for
 /// `Off`. A level between steps (the user zoomed another way) moves to the
 /// nearest step on that side.
+#[cfg(any(windows, target_os = "linux", test))]
 pub fn next_level(current: f32, action: MagnifyAction) -> f32 {
     let current = if current.is_finite() { current.max(1.0) } else { 1.0 };
     match action {
@@ -34,7 +36,9 @@ pub fn next_level(current: f32, action: MagnifyAction) -> f32 {
     }
 }
 
-/// A rectangle on the screen, in physical pixels.
+/// A rectangle on the screen, in physical pixels. (Windows zooms by
+/// itself; GNOME and KWin place and ease their own view.)
+#[cfg(any(windows, test))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Screen {
     pub x: i32,
@@ -47,6 +51,7 @@ pub struct Screen {
 /// `cursor`: the point under the pointer stays where it is on the screen, so
 /// zooming happens around it, and moving the pointer to an edge brings that
 /// edge into view. Always inside the screen.
+#[cfg(any(windows, test))]
 pub fn view_origin(level: f32, cursor: (i32, i32), screen: Screen) -> (i32, i32) {
     let level = if level.is_finite() { level.max(1.0) } else { 1.0 };
     let axis = |pointer: i32, start: i32, length: i32| {
@@ -62,6 +67,7 @@ pub fn view_origin(level: f32, cursor: (i32, i32), screen: Screen) -> (i32, i32)
 /// The level shown one frame (`frame_ms`) after `shown`, easing towards
 /// `target`: quick at first, gentle at the end, and there in about a fifth of
 /// a second. Close enough is exactly there, so it settles.
+#[cfg(any(windows, test))]
 pub fn eased(shown: f32, target: f32, frame_ms: f32) -> f32 {
     const SETTLE_MS: f32 = 60.0;
     let k = 1.0 - (-frame_ms.max(0.0) / SETTLE_MS).exp();
@@ -70,6 +76,7 @@ pub fn eased(shown: f32, target: f32, frame_ms: f32) -> f32 {
 }
 
 /// Whether this PC offers the magnifier to phones (`input.magnifier`).
+#[cfg(any(windows, target_os = "linux"))]
 pub fn is_available() -> bool {
     imp::is_available()
 }
@@ -94,10 +101,6 @@ use crate::platform::magnifier as imp;
 #[cfg(target_os = "macos")]
 mod imp {
     use nectarlink_core::MagnifyAction;
-
-    pub fn is_available() -> bool {
-        false
-    }
 
     pub fn apply(_action: MagnifyAction) -> Result<(), String> {
         Err(nectarlink_core::MAGNIFIER_UNAVAILABLE.into())
