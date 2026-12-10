@@ -9212,7 +9212,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/IslandWindow.qml" line="1022"/>
-        <location filename="../qml/IslandWindow.qml" line="1809"/>
+        <location filename="../qml/IslandWindow.qml" line="1830"/>
         <source>On PC</source>
         <translation>На ПК</translation>
     </message>
@@ -9241,12 +9241,17 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1809"/>
+        <location filename="../qml/IslandWindow.qml" line="1793"/>
+        <source>Silence</source>
+        <translation>Без звуку</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1830"/>
         <source>Back to phone</source>
         <translation>Повернути на телефон</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1846"/>
+        <location filename="../qml/IslandWindow.qml" line="1867"/>
         <source>Switch to the next player</source>
         <translation>Перейти до наступного плеєра</translation>
     </message>
@@ -9281,12 +9286,12 @@ What it needs
         <translation>Дзвінки, передачі й медіа наживо</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1929"/>
+        <location filename="../qml/IslandWindow.qml" line="1950"/>
         <source>Hide media</source>
         <translation>Сховати медіа</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1954"/>
+        <location filename="../qml/IslandWindow.qml" line="1975"/>
         <source>Transfer options</source>
         <translation>Параметри передачі</translation>
     </message>

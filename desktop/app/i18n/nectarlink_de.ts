@@ -9291,7 +9291,7 @@ Voraussetzungen
     </message>
     <message>
         <location filename="../qml/IslandWindow.qml" line="1022"/>
-        <location filename="../qml/IslandWindow.qml" line="1809"/>
+        <location filename="../qml/IslandWindow.qml" line="1830"/>
         <source>On PC</source>
         <translation>Am PC</translation>
     </message>
@@ -9319,12 +9319,17 @@ Voraussetzungen
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1809"/>
+        <location filename="../qml/IslandWindow.qml" line="1793"/>
+        <source>Silence</source>
+        <translation>Lautlos</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1830"/>
         <source>Back to phone</source>
         <translation>Zurück zum Telefon</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1846"/>
+        <location filename="../qml/IslandWindow.qml" line="1867"/>
         <source>Switch to the next player</source>
         <translation>Zum nächsten Player wechseln</translation>
     </message>
@@ -9363,12 +9368,12 @@ Voraussetzungen
         <translation>Aktive Anrufe, Übertragungen &amp; Medien</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1929"/>
+        <location filename="../qml/IslandWindow.qml" line="1950"/>
         <source>Hide media</source>
         <translation>Medien ausblenden</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1954"/>
+        <location filename="../qml/IslandWindow.qml" line="1975"/>
         <source>Transfer options</source>
         <translation>Übertragungsoptionen</translation>
     </message>

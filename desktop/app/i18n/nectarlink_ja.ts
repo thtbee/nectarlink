@@ -9262,7 +9262,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/IslandWindow.qml" line="1022"/>
-        <location filename="../qml/IslandWindow.qml" line="1809"/>
+        <location filename="../qml/IslandWindow.qml" line="1830"/>
         <source>On PC</source>
         <translation>PCで通話</translation>
     </message>
@@ -9289,12 +9289,17 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1809"/>
+        <location filename="../qml/IslandWindow.qml" line="1793"/>
+        <source>Silence</source>
+        <translation>消音</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1830"/>
         <source>Back to phone</source>
         <translation>スマートフォンに戻す</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1846"/>
+        <location filename="../qml/IslandWindow.qml" line="1867"/>
         <source>Switch to the next player</source>
         <translation>次のプレーヤーに切り替え</translation>
     </message>
@@ -9329,12 +9334,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>通話、転送、メディア</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1929"/>
+        <location filename="../qml/IslandWindow.qml" line="1950"/>
         <source>Hide media</source>
         <translation>メディアを非表示</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1954"/>
+        <location filename="../qml/IslandWindow.qml" line="1975"/>
         <source>Transfer options</source>
         <translation>転送オプション</translation>
     </message>

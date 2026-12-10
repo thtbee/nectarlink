@@ -4477,6 +4477,7 @@ async fn calls_show_on_the_pc_which_can_answer_them() {
         controls: None,
         app: None,
         quiet: None,
+        silenced: false,
     };
     // The call in `state` (a PC that just connected may hear the earlier
     // one again).
@@ -4572,6 +4573,7 @@ async fn app_calls_are_answered_without_phone_call_control() {
         controls: None,
         app: Some("WhatsApp".into()),
         quiet: None,
+        silenced: false,
     };
     phone.node.call_changed(ringing.clone()).await.unwrap();
     let seen = wait_for(&mut pc, "the app call", |e| match e {
@@ -11256,6 +11258,7 @@ async fn a_calls_sound_moves_to_the_pc_and_back() {
         controls: None,
         app: None,
         quiet: None,
+        silenced: false,
     };
 
     // Only a call in progress: not a ringing one, not another.
@@ -11455,6 +11458,7 @@ async fn a_call_ringing_on_the_phone_ends_a_sound_test() {
         controls: None,
         app: None,
         quiet: None,
+        silenced: false,
     };
     phone.node.call_changed(ringing).await.unwrap();
     wait_for(&mut phone, "test ended", |e| {
@@ -11515,6 +11519,7 @@ async fn an_older_phone_has_no_test_and_a_test_gives_way_to_a_calls_sound() {
         controls: None,
         app: None,
         quiet: None,
+        silenced: false,
     };
     phone.node.call_changed(call).await.unwrap();
     // Any call on the phone keeps a new test out, even with its sound on the phone.
@@ -13168,4 +13173,63 @@ async fn pc_audio_pcm_arrives_intact() {
     .await;
     assert_eq!((from, rate, channels), (pc_id, 48_000, 2));
     assert_eq!(got, pcm);
+}
+
+/// A ring silenced on the phone (its volume key) or from one PC reaches every
+/// PC, which stops its own ring and keeps the call, and a PC that connects
+/// while it still rings hears it silenced.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_silenced_ring_reaches_every_pc_and_one_that_connects_later() {
+    use nectarlink_core::{CallCommand, CallState};
+    let mut desk = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut laptop = device_with("Laptop", DeviceKind::Laptop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut phone = device_with(
+        "Galaxy",
+        DeviceKind::Phone,
+        &[nectarlink_core::CALLS_STATE, nectarlink_core::CALLS_CONTROL],
+    )
+    .await;
+    pair_qr(&mut desk, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let ringing = CallState {
+        id: "c1".into(),
+        state: "ringing".into(),
+        incoming: true,
+        number: Some("+15550100".into()),
+        name: None,
+        photo: None,
+        missed: false,
+        since: None,
+        controls: None,
+        app: None,
+        quiet: Some(false),
+        silenced: false,
+    };
+    fn call_of(phone: nectarlink_core::DeviceId) -> impl FnMut(&NodeEvent) -> Option<CallState> {
+        move |e| match e {
+            NodeEvent::Call { device, call } if *device == phone => Some(call.clone()),
+            _ => None,
+        }
+    }
+    phone.node.call_changed(ringing.clone()).await.unwrap();
+    assert!(!wait_for(&mut desk, "ringing", call_of(phone_id)).await.silenced);
+
+    // The PC's Silence reaches the phone; the phone says its ringer stopped.
+    with_timeout("silence", desk.node.call_command(phone_id, "c1".into(), CallCommand::Silence))
+        .await
+        .unwrap();
+    assert_eq!(*phone.platform.calls.lock().unwrap(), [("c1".to_owned(), CallCommand::Silence)]);
+    let silenced = CallState { silenced: true, ..ringing.clone() };
+    phone.node.call_changed(silenced.clone()).await.unwrap();
+    // (The ringing call sent as the session started may arrive in between.)
+    let seen = wait_for(&mut desk, "silenced", |e| call_of(phone_id)(e).filter(|c| c.silenced)).await;
+    assert_eq!(seen, silenced, "still ringing for the caller, with the ring silenced");
+
+    // A PC that connects now hears the call silenced, and can still answer it.
+    pair_qr(&mut laptop, &mut phone).await;
+    let seen = wait_for(&mut laptop, "the silenced call", call_of(phone_id)).await;
+    assert!(seen.silenced && seen.state == "ringing");
+    with_timeout("answer", laptop.node.call_command(phone_id, "c1".into(), CallCommand::Answer))
+        .await
+        .unwrap();
 }

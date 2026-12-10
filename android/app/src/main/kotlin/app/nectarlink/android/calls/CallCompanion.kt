@@ -61,6 +61,14 @@ class CallCompanion : InCallService() {
     @Deprecated("Deprecated in Java")
     override fun onCallAudioStateChanged(audioState: CallAudioState?) = changed()
 
+    /**
+     * Telecom silenced the ringer for the ringing call: the volume or power key on
+     * the phone, or Telecom asked to. PCs stop ringing too.
+     */
+    override fun onSilenceRinger() {
+        PhoneCalls.ringerSilenced()
+    }
+
     /** Only a call in progress has controls; ringing and ending report themselves. */
     private fun changed() {
         val currentCall = call

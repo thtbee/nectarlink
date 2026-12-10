@@ -6,6 +6,7 @@ import QtQuick
 QtObject {
     property bool active: false
     property bool ringing: false
+    property bool silenced: false
     property bool held: false
     property bool muted: false
     property bool canEnd: false
@@ -31,6 +32,9 @@ QtObject {
     function dial(number) {}
     function answer() {}
     function end() {}
+    // How often Silence was pressed (tst_islandwindow).
+    property int silences: 0
+    function silence() { silences++ }
     function setMute(on) {}
 
     // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).

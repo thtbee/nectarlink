@@ -44,6 +44,7 @@ t = "call.state"            b = {
   ? missed:  bool,      // With "ended": it rang and nobody answered (default false)
   ? app:     text,      // The app the call is in ("WhatsApp"), when it isn't a phone call; answered, declined and ended through the app (its sound stays on the phone)
   ? quiet:   bool,      // With "ringing" and a missed "ended": the phone's Do Not Disturb keeps this call from ringing (true), or lets it ring through (false); absent from phones before it
+  ? silenced: bool,     // With "ringing": the phone's ringer stopped (its volume key, or a PC's "silence") while the call still rings for the caller; absent when false and from phones before it
   ? since:   int,       // With "active": when it was answered, in Unix milliseconds
   ? controls: {         // With "active", from a phone offering call.incall
       ? muted:    bool,     // The phone's microphone is muted
@@ -93,6 +94,18 @@ latest `call.state` right away.
 `controls` is there only while the phone can change them: a PC shows
 mute, speaker, hold and the keypad only then.
 
+`silenced` comes with a `ringing` call once the phone's ringer stopped
+for it while it still rings for the caller: the user pressed the phone's
+volume key, or a PC sent `silence`. Every PC then stops its own ring and
+keeps showing the call, which can still be answered or declined. The
+phone says it again in each later `ringing` report of that call, and to
+a PC that connects while it rings. PCs from before it ignore the field
+and go on ringing, as before. A phone tells by Android's playback
+callback (the ringtone player stopping while the call rings, with no
+permission) and, while its calling companion is bound, by Telecom's
+`onSilenceRinger`; a phone set to vibrate or silent plays no ringtone,
+so only the companion can tell there.
+
 A call that was declined, on the phone or from a PC, ends without
 `missed`.
 
@@ -101,6 +114,13 @@ A call that was declined, on the phone or from a PC, ends without
 - `answer`: answers the ringing call; the conversation happens on the phone.
 - `decline`: declines the ringing call, or hangs up the active one.
 - `silence`: stops the phone ringing; the call still rings for the caller.
+  How depends on what the phone may do: Telecom's own silencing (the
+  phone app, or a system build); with `Elevated`, a press of the volume
+  key, which Android takes as silencing a ringing call; else the ring
+  stream muted for that call (unmuted when it ends), which some phones
+  allow only with Do Not Disturb access. `Assist` adds nothing here: an
+  accessibility service can't press volume keys. When it worked, the
+  phone reports the call `silenced` to every PC.
 - `volume_up`, `volume_down`: the active call's volume (`call.control`).
 - `mute`, `unmute`, `speaker`, `earpiece`, `hold`, `unhold`: as named, on
   the active call (`call.incall`). The new state comes back in
