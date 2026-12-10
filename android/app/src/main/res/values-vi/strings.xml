@@ -241,6 +241,7 @@
 <string name="battery_guide_oppo_realme">Trên Oppo / Realme: mở Thông tin ứng dụng › Mức sử dụng pin › bật Cho phép hoạt động nền và Cho phép tự khởi động.</string>
 <string name="battery_guide_vivo">Trên Vivo / Funtouch / OriginOS: mở Thông tin ứng dụng › Pin › chọn Không giới hạn (mức sử dụng điện nền cao) và cho phép Tự khởi động.</string>
 <string name="battery_guide_huawei">Trên Huawei / Honor: mở Khởi chạy ứng dụng (Phone Manager) › tắt Quản lý tự động cho NectarLink và giữ Tự khởi động, Khởi động phụ và Chạy nền được bật.</string>
+<string name="battery_guide_transsion">Trên Infinix / Tecno / itel: mở Thông tin ứng dụng › Pin và chọn Không hạn chế, bật Tự khởi động cho NectarLink trong Phone Master, rồi khóa NectarLink trong ứng dụng gần đây để không bị đóng băng khi chạy nền.</string>
 <string name="battery_guide_pixel">Trên Pixel: mở Thông tin ứng dụng › Mức sử dụng pin của ứng dụng › chạm Cho phép sử dụng nền và chọn Không giới hạn.</string>
 <string name="action_manage">Quản lý</string>
 <string name="action_app_info">Thông tin ứng dụng</string>

@@ -244,6 +244,7 @@
     <string name="battery_guide_oppo_realme">Auf Oppo / Realme: Öffne „App-Info › Akkunutzung“ und aktiviere „Hintergrundaktivität zulassen“ sowie „Automatischen Start zulassen“.</string>
     <string name="battery_guide_vivo">Auf Vivo / Funtouch / OriginOS: Öffne „App-Info › Akku“, wähle „Nicht eingeschränkt (Hoher Hintergrundstromverbrauch)“ und erlaube „Autostart“.</string>
     <string name="battery_guide_huawei">Auf Huawei / Honor: Öffne „App-Start“ (Telefonmanager), deaktiviere „Automatisch verwalten“ für NectarLink und lasse „Auto-Start“, „Sekundärer Start“ und „Im Hintergrund ausführen“ aktiviert.</string>
+    <string name="battery_guide_transsion">Auf Infinix / Tecno / itel: Öffne „App-Info › Akku“ und wähle „Uneingeschränkt“, aktiviere in Phone Master den Autostart für NectarLink und sperre NectarLink in den letzten Apps, damit es im Hintergrund nicht eingefroren wird.</string>
     <string name="battery_guide_pixel">Auf Pixel: Öffne „App-Info › App-Akkunutzung“, tippe auf „Hintergrundnutzung zulassen“ und wähle „Uneingeschränkt“.</string>
     <string name="action_manage">Verwalten</string>
     <string name="action_app_info">App-Info</string>

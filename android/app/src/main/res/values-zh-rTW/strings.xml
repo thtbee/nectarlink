@@ -238,6 +238,7 @@
     <string name="battery_guide_oppo_realme">Oppo / Realme：開啟應用程式資訊 › 電池用量 › 開啟「允許背景活動」和「允許自動啟動」。</string>
     <string name="battery_guide_vivo">vivo / Funtouch / OriginOS：開啟應用程式資訊 › 電池 › 選擇「不受限制（高耗電背景執行）」並允許自動啟動。</string>
     <string name="battery_guide_huawei">華為 / 榮耀：開啟「應用程式啟動管理」（手機管家）› 關閉 NectarLink 的「自動管理」，並保持「自動啟動」「關聯啟動」「背景活動」開啟。</string>
+    <string name="battery_guide_transsion">Infinix / Tecno / itel：開啟應用程式資訊 › 電池，選擇「不受限制」，在 Phone Master 中開啟 NectarLink 的自動啟動，並在最近使用的應用程式中鎖定 NectarLink，以免它在背景被凍結。</string>
     <string name="battery_guide_pixel">Pixel：開啟應用程式資訊 › 應用程式電池用量 › 輕觸「允許背景使用」並選擇「不受限制」。</string>
     <string name="action_manage">管理</string>
     <string name="action_app_info">應用程式資訊</string>

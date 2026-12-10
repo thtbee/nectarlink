@@ -36,6 +36,8 @@ enum class OemBrand {
     OPPO_REALME,
     VIVO,
     HUAWEI,
+    /** Infinix, Tecno and itel (XOS, HiOS, itel OS), whose freezer pauses apps in the background (#1317). */
+    TRANSSION,
     PIXEL,
     OTHER,
 }
@@ -63,6 +65,9 @@ object BackgroundAccess {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
 
+    /** itel as a word of its own, not inside another name. */
+    private val ITEL = Regex("\\bitel\\b")
+
     /** Detects the phone's OEM family from `Build.MANUFACTURER` and `Build.BRAND`. */
     fun detectOem(
         manufacturer: String = Build.MANUFACTURER.orEmpty(),
@@ -76,6 +81,8 @@ object BackgroundAccess {
             "oppo" in combined || "realme" in combined -> OemBrand.OPPO_REALME
             "vivo" in combined || "iqoo" in combined -> OemBrand.VIVO
             "huawei" in combined || "honor" in combined -> OemBrand.HUAWEI
+            "transsion" in combined || "infinix" in combined || "tecno" in combined ||
+                ITEL.containsMatchIn(combined) -> OemBrand.TRANSSION
             "google" in combined || "pixel" in combined -> OemBrand.PIXEL
             else -> OemBrand.OTHER
         }
@@ -92,6 +99,7 @@ object BackgroundAccess {
         OemBrand.OPPO_REALME -> R.string.battery_guide_oppo_realme
         OemBrand.VIVO -> R.string.battery_guide_vivo
         OemBrand.HUAWEI -> R.string.battery_guide_huawei
+        OemBrand.TRANSSION -> R.string.battery_guide_transsion
         OemBrand.PIXEL -> R.string.battery_guide_pixel
         OemBrand.OTHER -> null
     }
@@ -181,6 +189,12 @@ object BackgroundAccess {
                     "com.huawei.systemmanager",
                     "com.huawei.systemmanager.optimize.process.ProtectActivity",
                 ),
+            ),
+        )
+        // Phone Master's auto-start list; App info when a phone doesn't have it.
+        OemBrand.TRANSSION -> listOf(
+            Intent().setComponent(
+                ComponentName("com.transsion.phonemaster", "com.cyin.himgr.autostart.AutoStartActivity"),
             ),
         )
         OemBrand.PIXEL -> listOf(

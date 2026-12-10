@@ -240,6 +240,7 @@
     <string name="battery_guide_oppo_realme">На Oppo / Realme: откройте «О приложении» › Использование батареи › включите «Разрешить фоновую активность» и «Разрешить автозапуск».</string>
     <string name="battery_guide_vivo">На Vivo / Funtouch / OriginOS: откройте «О приложении» › Батарея › выберите «Без ограничений» (высокое фоновое энергопотребление) и разрешите автозапуск.</string>
     <string name="battery_guide_huawei">На Huawei / Honor: откройте «Запуск приложений» (Диспетчер телефона) › отключите «Автоматическое управление» для NectarLink и оставьте включёнными автозапуск, косвенный запуск и работу в фоне.</string>
+    <string name="battery_guide_transsion">На Infinix / Tecno / itel: откройте «О приложении» › Батарея и выберите «Без ограничений», включите автозапуск NectarLink в Phone Master и закрепите NectarLink в недавних приложениях, чтобы его не замораживало в фоне.</string>
     <string name="battery_guide_pixel">На Pixel: откройте «О приложении» › Использование батареи приложением › нажмите «Разрешить использование в фоне» и выберите «Без ограничений».</string>
     <string name="action_manage">Управлять</string>
     <string name="action_app_info">О приложении</string>

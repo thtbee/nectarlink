@@ -804,6 +804,11 @@ change things that need a step from you, and its notes say so.
   Shelf open** on. A press outside the Shelf now closes it when you let go away from it, and a drop
   on the Shelf leaves it open until your next click outside. Thanks to whoever sent the report
   ([#1324](https://github.com/thtbee/nectarlink/issues/1324)).
+- **Steps for keeping NectarLink running on Infinix, Tecno and itel phones.** These phones freeze
+  apps a few seconds after you leave them, which drops the PC, and NectarLink had no advice for
+  them. Its power settings and Home now show what to turn on there, and the button opens Phone
+  Master's auto-start list when the phone has it. Thanks to [@Pejoll](https://github.com/Pejoll)
+  ([#1317](https://github.com/thtbee/nectarlink/issues/1317)).
 - **Unpairing a phone stops the Elevated helper the PC started on it over USB.** It kept running
   while the cable stayed in.
 - **Turn phone screen off keeps the mirror moving on rooted ColorOS phones.** On an OPPO Find X9

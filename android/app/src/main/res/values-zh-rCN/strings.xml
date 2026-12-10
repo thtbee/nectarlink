@@ -238,6 +238,7 @@
     <string name="battery_guide_oppo_realme">Oppo / Realme：打开应用信息 › 电池用量 › 开启“允许后台活动”和“允许自启动”。</string>
     <string name="battery_guide_vivo">vivo / Funtouch / OriginOS：打开应用信息 › 电池 › 选择“不受限制（高耗电后台运行）”并允许自启动。</string>
     <string name="battery_guide_huawei">华为 / 荣耀：打开“应用启动管理”（手机管家）› 关闭 NectarLink 的“自动管理”，并保持“自启动”“关联启动”“后台活动”开启。</string>
+    <string name="battery_guide_transsion">Infinix / Tecno / itel：打开应用信息 › 电池，选择“无限制”，在 Phone Master 中开启 NectarLink 的自启动，并在最近任务中锁定 NectarLink，以免它在后台被冻结。</string>
     <string name="battery_guide_pixel">Pixel：打开应用信息 › 应用电池用量 › 点按“允许后台使用”并选择“不受限制”。</string>
     <string name="action_manage">管理</string>
     <string name="action_app_info">应用信息</string>

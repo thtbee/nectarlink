@@ -246,6 +246,7 @@
     <string name="battery_guide_oppo_realme">Na telefonach Oppo / Realme: otwórz Informacje o aplikacji › Użycie baterii › włącz Zezwalaj na aktywność w tle i Zezwalaj na automatyczne uruchamianie.</string>
     <string name="battery_guide_vivo">Na telefonach Vivo / Funtouch / OriginOS: otwórz Informacje o aplikacji › Bateria › wybierz Bez ograniczeń (Wysokie zużycie energii w tle) i zezwól na Autostart.</string>
     <string name="battery_guide_huawei">Na telefonach Huawei / Honor: otwórz Uruchamianie aplikacji (Menedżer telefonu) › wyłącz Zarządzaj automatycznie dla NectarLink i pozostaw włączone Automatyczne uruchamianie, Uruchamianie pośrednie i Działanie w tle.</string>
+    <string name="battery_guide_transsion">Na telefonach Infinix / Tecno / itel: otwórz Informacje o aplikacji › Bateria i wybierz Bez ograniczeń, włącz autostart NectarLink w Phone Master i zablokuj NectarLink w ostatnich aplikacjach, żeby nie był zamrażany w tle.</string>
     <string name="battery_guide_pixel">Na telefonie Pixel: otwórz Informacje o aplikacji › Użycie baterii przez aplikację › dotknij Zezwalaj na działanie w tle i wybierz Bez ograniczeń.</string>
     <string name="action_manage">Zarządzaj</string>
     <string name="action_app_info">Informacje o aplikacji</string>

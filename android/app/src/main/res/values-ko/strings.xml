@@ -247,6 +247,7 @@
     <string name="battery_guide_oppo_realme">Oppo / Realme: 앱 정보 › 배터리 사용량 › 백그라운드 활동 허용과 자동 실행 허용을 켜세요.</string>
     <string name="battery_guide_vivo">Vivo / Funtouch / OriginOS: 앱 정보 › 배터리 › 제한 없음(백그라운드 전력 소모 많음)을 선택하고 자동 실행을 허용하세요.</string>
     <string name="battery_guide_huawei">Huawei / Honor: 앱 실행(휴대폰 관리자) › NectarLink의 자동으로 관리를 끄고 자동 실행, 보조 실행, 백그라운드에서 실행을 켜 두세요.</string>
+    <string name="battery_guide_transsion">Infinix / Tecno / itel: 앱 정보 › 배터리에서 제한 없음을 선택하고, Phone Master에서 NectarLink의 자동 시작을 켠 다음, 최근 앱에서 NectarLink를 잠가 백그라운드에서 멈추지 않게 하세요.</string>
     <string name="battery_guide_pixel">Pixel: 앱 정보 › 앱 배터리 사용량 › 백그라운드 사용 허용을 탭하고 제한 없음을 선택하세요.</string>
     <string name="action_manage">관리</string>
     <string name="action_app_info">앱 정보</string>

@@ -50,6 +50,20 @@ class OemAndSignalTest {
         assertEquals(OemBrand.PIXEL, BackgroundAccess.detectOem("Google", "google"))
         assertEquals(OemBrand.PIXEL, BackgroundAccess.detectOem("Google", "Pixel"))
 
+        // Transsion's phones (#1317): their freezer pauses apps that aren't set up for it.
+        for ((maker, brand) in listOf(
+            "INFINIX MOBILITY LIMITED" to "Infinix",
+            "TECNO MOBILE LIMITED" to "TECNO",
+            "ITEL MOBILE LIMITED" to "Itel",
+            "Infinix" to "Infinix",
+        )) {
+            val oem = BackgroundAccess.detectOem(maker, brand)
+            assertTrue("$maker / $brand", oem.name == "TRANSSION")
+            assertNotNull("$maker / $brand has steps", BackgroundAccess.oemGuideResId(oem))
+        }
+        // Words that only contain "itel" aren't Transsion.
+        assertEquals(OemBrand.OTHER, BackgroundAccess.detectOem("Vitelco", "Vitelco"))
+
         assertEquals(OemBrand.OTHER, BackgroundAccess.detectOem("Motorola", "motorola"))
         assertEquals(OemBrand.OTHER, BackgroundAccess.detectOem("Sony", "Sony"))
         assertEquals(OemBrand.OTHER, BackgroundAccess.detectOem("", ""))
