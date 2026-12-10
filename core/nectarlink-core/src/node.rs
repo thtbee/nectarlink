@@ -1810,6 +1810,8 @@ impl Shared {
     /// Removes a paired device locally (after we or the peer unpaired).
     pub async fn forget_peer(self: &Arc<Self>, peer: &DeviceId) -> Result<()> {
         let peer_name = self.peer_name(peer);
+        // The Elevated helper this PC started for it over the cable goes too.
+        crate::elevated_usb::stop_for_peer(self, peer);
         let linux_cleanup = self.linux_unlock_activity.begin_cleanup(*peer);
         // Keys a phone kept to unlock that PC (ADR 0009). The PC's sealed
         // passwords go with the device's row.
@@ -8496,6 +8498,25 @@ mod stuck_incoming_tests {
 
         node.cancel_transfer("t6");
         assert_eq!(next_state(&mut events, "t6").await, Some(TransferState::Cancelled));
+        node.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn unpairing_stops_the_usb_helper_started_for_that_phone() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let node = node(&dir).await;
+        let other = DeviceId([9; 32]);
+        let helper = tokio::spawn(std::future::pending::<()>());
+        let kept = tokio::spawn(std::future::pending::<()>());
+        node.shared.usb_helpers.lock().unwrap().insert(SENDER, ("serial-a".into(), helper));
+        node.shared.usb_helpers.lock().unwrap().insert(other, ("serial-b".into(), kept));
+        let _ = node.shared.forget_peer(&SENDER).await;
+        let (gone, kept) = {
+            let helpers = node.shared.usb_helpers.lock().unwrap();
+            (!helpers.contains_key(&SENDER), helpers.contains_key(&other))
+        };
+        assert!(gone, "the unpaired phone's helper is stopped");
+        assert!(kept, "another phone's helper keeps running");
         node.shutdown().await;
     }
 

@@ -783,6 +783,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Unpairing a phone stops the Elevated helper the PC started on it over USB.** It kept running
+  while the cable stayed in.
 - **Notify phone in the mirror window now shows up on the phone.** It posts a notification that
   opens NectarLink's power settings, where you turn on control from your PC, at most once every 30
   seconds however often you click. The hint in the mirror window also stays up longer and wraps onto
