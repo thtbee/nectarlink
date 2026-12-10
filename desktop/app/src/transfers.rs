@@ -225,6 +225,11 @@ pub fn send_queue_snapshot() -> (String, i32, bool) {
             // A sending item whose transfer has its own row in Transfers;
             // Home shows that row and leaves this one out of the queue.
             let live = s.transfers.iter().any(|t| t.transfer.id == item.id);
+            let over_bluetooth = s
+                .devices
+                .iter()
+                .find(|d| d.id == item.peer)
+                .is_some_and(|d| waits_on_bluetooth(item.kind, &d.link));
             arr.push(serde_json::json!({
                 "id": item.id,
                 "deviceId": item.peer.to_string(),
@@ -244,12 +249,26 @@ pub fn send_queue_snapshot() -> (String, i32, bool) {
                 "expiresAt": item.expires_at,
                 "attempts": item.attempts,
                 "live": live,
+                "overBluetooth": over_bluetooth,
             }));
         }
 
         let json = serde_json::Value::Array(arr).to_string();
         (json, waiting_count, has_failed_or_expired)
     })
+}
+
+/// Whether a queued item is held only because the device is reached over
+/// Bluetooth, which carries light messages (clipboard text, links, tasks)
+/// but no files, pictures or camera: those wait for Wi-Fi or a cable.
+fn waits_on_bluetooth(kind: nectarlink_core::QueueKind, link: &nectarlink_core::LinkState) -> bool {
+    use nectarlink_core::QueueKind;
+    let heavy = !matches!(kind, QueueKind::Clipboard | QueueKind::Link | QueueKind::TaskNotify);
+    heavy
+        && matches!(
+            link,
+            nectarlink_core::LinkState::Online { path: nectarlink_core::ConnectionPath::Bluetooth, .. }
+        )
 }
 
 /// Pauses an active transfer (`Waiting` or `Running`).
@@ -463,6 +482,23 @@ mod tests {
         for not_shown in ["failed", "", "anything else"] {
             let said = picker_problem(not_shown).expect("told");
             assert!(said.contains("didn't open") && said.contains("drag files"), "{said}");
+        }
+    }
+
+    #[test]
+    fn only_heavy_items_over_bluetooth_wait_for_wifi_or_a_cable() {
+        use nectarlink_core::{ConnectionPath, LinkState, QueueKind};
+        let on = |path| LinkState::Online { path, rtt_ms: 40 };
+        let bt = on(ConnectionPath::Bluetooth);
+        for kind in [QueueKind::ClipboardImage, QueueKind::Files, QueueKind::Folder, QueueKind::CameraRequest]
+        {
+            assert!(waits_on_bluetooth(kind, &bt), "{kind:?}");
+            assert!(!waits_on_bluetooth(kind, &on(ConnectionPath::Lan)), "{kind:?} over Wi-Fi");
+            assert!(!waits_on_bluetooth(kind, &LinkState::Offline { last_seen: None }), "{kind:?} offline");
+            assert!(!waits_on_bluetooth(kind, &LinkState::Connecting), "{kind:?} connecting");
+        }
+        for light in [QueueKind::Clipboard, QueueKind::Link, QueueKind::TaskNotify] {
+            assert!(!waits_on_bluetooth(light, &bt), "{light:?} goes over Bluetooth");
         }
     }
 }

@@ -787,6 +787,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A file or picture waiting to send over Bluetooth no longer reads as if the phone were
+  away.** Bluetooth carries only light messages, so Home now says it waits for Wi-Fi or a cable
+  instead of "Waiting for" the connected phone.
 - **The connection line on Home's phone card stays in its column.** A long one, like
   "Bluetooth: notifications, texts and calls", ran under Now playing beside it. It now ends in
   "…" before it.

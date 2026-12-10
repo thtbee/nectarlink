@@ -95,6 +95,7 @@ Item {
             DeviceList.clear()
             DeviceList.revision += 1
             Preferences.resetHomeStub()
+            TransferList.sendQueue = "[]"
         }
 
         function find(item, name) {
@@ -312,6 +313,28 @@ Item {
             verify(right < divider.mapToItem(page, 0, 0).x, "the chip ends before the line")
             verify(right < player.mapToItem(page, 0, 0).x, "the chip ends before Now playing")
             verify(chip.width < chip.implicitWidth, "the long line is cut short: " + chip.width + " of " + chip.implicitWidth)
+        }
+
+        // Over Bluetooth a picture waits for Wi-Fi or a cable, not for the phone.
+        function test_a_queued_picture_over_bluetooth_waits_for_wifi() {
+            addPhone("bluetooth")
+            const layout = JSON.parse(JSON.stringify(Preferences.homeCatalogData.default))
+            layout.cards = [{ id: "sendQueue", lane: 0, size: "m", wide: true, x: 0, w: 12 }].concat(layout.cards)
+            Preferences.homePut("phone-1", layout)
+            Preferences.homeChanged()
+            const page = make()
+            const item = (id, overBluetooth) => ({
+                id: id, deviceId: "phone-1", deviceName: "Pixel 9", kind: "clipboard_image",
+                icon: "clipboard", title: "Copied image", status: "waiting", reason: "",
+                totalBytes: 805888, progress: 0, live: false, overBluetooth: overBluetooth
+            })
+            TransferList.sendQueue = JSON.stringify([item("q1", true), item("q2", false)])
+            const queue = frames(page, {})["sendQueue"]
+            verify(queue)
+            tryVerify(() => shownTexts(queue, []).some((t) => t.indexOf("Waits for Wi‑Fi or a cable · 787 KB") === 0))
+            const texts = shownTexts(queue, [])
+            verify(texts.indexOf("Waiting for Pixel 9 · 787 KB") >= 0, "offline it still waits for the phone: " + texts)
+            verify(!texts.some((t) => t.indexOf("Waiting for Pixel 9") === 0 && t.indexOf("Wi‑Fi") >= 0))
         }
 
         function test_without_a_phone_it_asks_to_pair_one() {

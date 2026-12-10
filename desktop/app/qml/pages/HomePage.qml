@@ -107,6 +107,7 @@ Item {
                 status: String(item.status || "waiting"),
                 reason: String(item.reason || ""),
                 deviceName: String(item.deviceName || ""),
+                overBluetooth: item.overBluetooth === true,
                 totalBytes: Number(item.totalBytes || 0),
                 progress: Number(item.progress || 0)
             }))
@@ -1085,6 +1086,12 @@ Item {
                                                     const reason = queueRow.model.reason || ""
                                                     return reason.length > 0 ? reason : qsTr("Expired")
                                                 }
+                                                // Connected, but over Bluetooth, which carries no
+                                                // files or pictures: not "Waiting for" the phone.
+                                                if (queueRow.model.overBluetooth)
+                                                    return sz.length > 0
+                                                        ? qsTr("Waits for Wi‑Fi or a cable · %1").arg(sz)
+                                                        : qsTr("Waits for Wi‑Fi or a cable")
                                                 return sz.length > 0
                                                     ? qsTr("Waiting for %1 · %2").arg(devName).arg(sz)
                                                     : qsTr("Waiting for %1").arg(devName)
