@@ -998,7 +998,10 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
     }
 
     fn DragLeave(&self) -> windows::core::Result<()> {
-        if let Some(strip) = lock(&self.entered).take() {
+        // Taken on its own line: a guard in the `if let` would stay locked
+        // through the window calls below.
+        let entered = lock(&self.entered).take();
+        if let Some(strip) = entered {
             match strip.mode {
                 Mode::Standalone(_) if *lock(&self.strip) == Some(strip) => {
                     leave_pill();

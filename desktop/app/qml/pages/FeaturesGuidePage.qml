@@ -166,7 +166,7 @@ Item {
             area: "clipboard_files",
             capKey: "clipboard_send",
             toggleKey: "clipboard",
-            summary: qsTr("Sync copied text, HTML, images, and files with a 50-item local clipboard history."),
+            summary: qsTr("Sync copied text, HTML, images, and files with a local clipboard history."),
             whereLabel: qsTr("Home › Send clipboard"),
             needsLabel: qsTr("Clipboard toggle on Home; Elevated or quick tile for background phone copy"),
             targetId: "home:clipboard",
