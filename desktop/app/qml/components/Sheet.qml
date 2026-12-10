@@ -41,6 +41,15 @@ Item {
         hoverEnabled: true
         onWheel: (wheel) => wheel.accepted = true
     }
+    // A press goes past that MouseArea to the pointer handlers of the page under the sheet, so a
+    // click on a row, the card or the scrim was also a click on the Home card under it (#1309).
+    // Taking the press for the sheet cancels theirs; the sheet's own handlers and buttons, above
+    // this one, still get it first.
+    TapHandler {
+        enabled: sheet.opened
+        acceptedButtons: Qt.AllButtons
+        gesturePolicy: TapHandler.WithinBounds
+    }
 
     Rectangle {
         id: scrim
