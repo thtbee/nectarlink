@@ -13,10 +13,12 @@ import android.os.Process
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.core.content.IntentCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.files.OutgoingFiles
 import app.nectarlink.android.ui.finishOverlay
@@ -28,7 +30,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Sends to the connected PCs: files or text shared from another app, or the
@@ -48,8 +55,14 @@ class SendActivity : ComponentActivity() {
         if (uris.isNullOrEmpty()) {
             closeActivity()
         } else {
-            sendFiles(uris, handoff = false)
+            runWhenCoreReady { sendFiles(uris, handoff = false) }
         }
+    }
+
+    internal enum class CoreReadyOutcome {
+        Ready,
+        Failed,
+        TimedOut,
     }
 
     private sealed interface SharePayload {
@@ -68,6 +81,7 @@ class SendActivity : ComponentActivity() {
                 closeActivity()
                 return
             }
+            (application as NectarlinkApplication).core.start()
             // The clipboard is read in onWindowFocusChanged.
             return
         }
@@ -76,6 +90,7 @@ class SendActivity : ComponentActivity() {
                 closeActivity()
                 return
             }
+            (application as NectarlinkApplication).core.start()
             if (savedInstanceState == null) {
                 pickFilesLauncher.launch(arrayOf("*/*"))
             }
@@ -92,7 +107,7 @@ class SendActivity : ComponentActivity() {
             return
         }
 
-        dispatchImmediate(payload)
+        runWhenCoreReady { dispatchImmediate(payload) }
     }
 
     private fun isTrustedInternalCall(intent: Intent): Boolean {
@@ -186,6 +201,35 @@ class SendActivity : ComponentActivity() {
             }
         }
         else -> null
+    }
+
+    /**
+     * Ensures [Core] has finished loading paired PCs before dispatching a share:
+     * on a cold process start, `core.state` begins as [CoreStatus.Starting]
+     * with an empty device list until startup finishes on a background thread.
+     */
+    private fun runWhenCoreReady(action: () -> Unit) {
+        val core = (application as NectarlinkApplication).core
+        if (core.state.value.status is CoreStatus.Ready) {
+            action()
+            return
+        }
+        scope.launch {
+            val (outcome, failure) = awaitCoreReadyOutcome(
+                statuses = core.state.map { it.status },
+                start = { core.start() },
+            )
+            if (isFinishing || isDestroyed) return@launch
+            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                closeActivity()
+                return@launch
+            }
+            when (outcome) {
+                CoreReadyOutcome.Ready -> action()
+                CoreReadyOutcome.Failed -> finishWith(getString(R.string.core_failed, failure.orEmpty()))
+                CoreReadyOutcome.TimedOut -> finishWith(getString(R.string.clip_no_pc))
+            }
+        }
     }
 
     private fun dispatchImmediate(payload: SharePayload) {
@@ -375,6 +419,28 @@ class SendActivity : ComponentActivity() {
 
     companion object {
         /**
+         * The longest a cold-started share waits for [Core] to load paired PCs
+         * before dispatching, matching [app.nectarlink.android.service.StartupReceiver].
+         */
+        private const val START_WAIT_MS = 8_000L
+
+        internal suspend fun awaitCoreReadyOutcome(
+            statuses: Flow<CoreStatus>,
+            start: () -> Unit = {},
+            timeoutMs: Long = START_WAIT_MS,
+        ): Pair<CoreReadyOutcome, String?> {
+            start()
+            val status = withTimeoutOrNull(timeoutMs) {
+                statuses.first { it !is CoreStatus.Starting }
+            }
+            return when (status) {
+                is CoreStatus.Ready -> CoreReadyOutcome.Ready to null
+                is CoreStatus.Failed -> CoreReadyOutcome.Failed to status.message
+                CoreStatus.Starting, null -> CoreReadyOutcome.TimedOut to null
+            }
+        }
+
+        /**
          * The longest [sendFilesTo] keeps the screen while shared files open.
          * A gallery opens in milliseconds; a cloud file that has to download
          * first can take longer, and past this its grant may go with the screen.
@@ -482,10 +548,54 @@ class SendActivity : ComponentActivity() {
                 Toast.makeText(app, message, Toast.LENGTH_SHORT).show()
                 onDone()
             }
-            when (val clip = PhoneClipboard.read(context)) {
-                is PhoneClipboard.Read.Text -> scope.launch { done(app.core.sendClipboard(clip.text, pcId, clip.html)) }
-                is PhoneClipboard.Read.Image -> scope.launch { done(app.core.sendClipboardImage(clip.uri, pcId)) }
-                is PhoneClipboard.Read.Sensitive -> scope.launch { done(app.core.sendClipboardSensitive(clip.text, pcId)) }
+            val clip = PhoneClipboard.read(context)
+            when (clip) {
+                is PhoneClipboard.Read.Text,
+                is PhoneClipboard.Read.Image,
+                is PhoneClipboard.Read.Sensitive,
+                -> scope.launch {
+                    // Read image bytes immediately while this window still holds the
+                    // temporary clipboard URI grant, before awaiting cold Core startup.
+                    val preloadedImage = if (clip is PhoneClipboard.Read.Image) {
+                        when (val read = withContext(Dispatchers.IO) { PhoneClipboard.readImage(context, clip.uri) }) {
+                            is PhoneClipboard.ImageResult.Ready -> read.image
+                            PhoneClipboard.ImageResult.TooLarge -> {
+                                done(context.getString(R.string.clip_image_too_large))
+                                return@launch
+                            }
+                            PhoneClipboard.ImageResult.Unreadable -> {
+                                done(context.getString(R.string.clip_image_unreadable))
+                                return@launch
+                            }
+                        }
+                    } else {
+                        null
+                    }
+                    if (app.core.state.value.status !is CoreStatus.Ready) {
+                        val (outcome, failure) = awaitCoreReadyOutcome(
+                            statuses = app.core.state.map { it.status },
+                            start = { app.core.start() },
+                        )
+                        when (outcome) {
+                            CoreReadyOutcome.Ready -> {}
+                            CoreReadyOutcome.Failed -> {
+                                done(context.getString(R.string.core_failed, failure.orEmpty()))
+                                return@launch
+                            }
+                            CoreReadyOutcome.TimedOut -> {
+                                done(context.getString(R.string.clip_no_pc))
+                                return@launch
+                            }
+                        }
+                    }
+                    val message = when (clip) {
+                        is PhoneClipboard.Read.Text -> app.core.sendClipboard(clip.text, pcId, clip.html)
+                        is PhoneClipboard.Read.Image -> app.core.sendClipboardImage(preloadedImage!!, pcId)
+                        is PhoneClipboard.Read.Sensitive -> app.core.sendClipboardSensitive(clip.text, pcId)
+                        else -> return@launch
+                    }
+                    done(message)
+                }
                 PhoneClipboard.Read.Private -> done(context.getString(R.string.clip_private))
                 PhoneClipboard.Read.Empty -> done(context.getString(R.string.clip_empty))
             }

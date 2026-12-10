@@ -783,6 +783,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Sharing to NectarLink when it isn't running no longer says no PC is connected.** From the
+  Share sheet, Direct Share or a map link, the share read the list of PCs before the app had
+  loaded it. It now waits for the app to start first. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1332](https://github.com/thtbee/nectarlink/pull/1332)).
 - **Agents no longer see or act on chats and notifications from apps set to Hidden.** Reading
   chats, replying, and dismissing or acting on notifications all skipped the Hidden rule, and
   events still passed those apps along. Chats also follow the phone's notifications toggle now,
