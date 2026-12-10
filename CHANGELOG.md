@@ -783,6 +783,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **File names in file links stay out of the log and problem reports.** Folder and file names
+  inside a `file://` link got past the log's path hiding. Thanks to
+  [@nmnhut0208](https://github.com/nmnhut0208)
+  ([#1321](https://github.com/thtbee/nectarlink/pull/1321)).
 - **Deleting or renaming a link in a folder you share with the phone acts on the link.** It acted
   on what the link points to instead. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
