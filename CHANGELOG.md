@@ -783,6 +783,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A received file no longer lands on a broken shortcut in Downloads.** A shortcut (symlink)
+  whose target was gone counted as a free name, so a file could replace it or be written where it
+  pointed. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1331](https://github.com/thtbee/nectarlink/pull/1331)).
 - **The top of the PC window has proper breathing room.** The logo tile, page title, top bar buttons,
   side rail and page content sit a little lower so the logo no longer crowds the top edge of the
   window, and the rail tightens cleanly in short windows so Settings stays clear of the pair button.
