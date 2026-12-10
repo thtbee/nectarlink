@@ -337,6 +337,7 @@ object Elevated {
         }
         scope.launch {
             client.inputBlockedEvents.collect {
+                inputRefusal.blocked()
                 onInputBlocked()
             }
         }
@@ -344,6 +345,7 @@ object Elevated {
             client.state.collect { conn ->
                 when (conn) {
                     is NectarlinkServiceClient.ConnectionState.Connected -> {
+                        inputRefusal.helperStarted()
                         serviceStatus = conn.status
                         callAudioSupported = conn.status.callAudioSupported || input != null
                         _state.value = if (input != null || romServiceHasAllCapabilities()) {
@@ -1252,6 +1254,7 @@ object Elevated {
         socket = local
         val writer = OutputStreamWriter(local.outputStream, Charsets.UTF_8)
         input = writer
+        inputRefusal.helperStarted()
         _state.value = State.Running
         if (screenOffRequested) send(writer, "P 0")
         send(writer, "W ${if (clipboardWatchWanted) 1 else 0}")
@@ -1277,7 +1280,10 @@ object Elevated {
                         pointerReplies.offer(line)
                         return@forEach
                     }
-                    if (line == "BLOCKED") onInputBlocked()
+                    if (line == "BLOCKED") {
+                        inputRefusal.blocked()
+                        onInputBlocked()
+                    }
                     if (line.startsWith("CLIP\t")) {
                         val parts = line.split('\t')
                         val b64Text = parts.getOrNull(1).orEmpty()
@@ -1528,6 +1534,15 @@ object Elevated {
 
     /** The phone refuses the helper's taps and keys (Xiaomi, until USB debugging (Security settings) is on). */
     @Volatile var onInputBlocked: () -> Unit = {}
+
+    /** Whether it did, since the helper started. */
+    private val inputRefusal = InputRefusal()
+
+    /**
+     * Whether the PC's input should go to the helper: not once the phone refused it
+     * while Assist is on to take it instead (#1288).
+     */
+    fun takesInput(assistRunning: Boolean): Boolean = inputRefusal.toHelper(assistRunning)
 
     // ---- Input ----
 

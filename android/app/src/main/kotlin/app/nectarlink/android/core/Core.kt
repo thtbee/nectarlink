@@ -2483,6 +2483,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** Elevated's taps are refused: tells the PC that sent the last ones what to turn on. */
     fun onElevatedInputBlocked() {
+        // Assist takes the PC's input from now on (#1288), so the PC isn't told the phone ignores it.
+        if (InputService.running) return
         val (pcId, session) = PhonePlatform.lastMirrorInput ?: return
         scope.launch(Dispatchers.IO) {
             runCatching { node?.mirrorInputBlocked(pcId, session) }

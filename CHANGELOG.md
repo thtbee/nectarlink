@@ -809,6 +809,12 @@ change things that need a step from you, and its notes say so.
   them. Its power settings and Home now show what to turn on there, and the button opens Phone
   Master's auto-start list when the phone has it. Thanks to [@Pejoll](https://github.com/Pejoll)
   ([#1317](https://github.com/thtbee/nectarlink/issues/1317)).
+- **Taps from the PC reach a Xiaomi phone through Assist when Elevated can't deliver them.** On
+  Xiaomi, Redmi and POCO phones without **USB debugging (Security settings)**, the phone refused
+  every tap and key Elevated sent, and the mirror kept sending them there even with Assist on, so
+  nothing you did on the PC reached the phone. Once the phone refuses one, the rest go through
+  Assist until Elevated starts again. Thanks to whoever sent the report
+  ([#1288](https://github.com/thtbee/nectarlink/issues/1288)).
 - **Unpairing a phone stops the Elevated helper the PC started on it over USB.** It kept running
   while the cable stayed in.
 - **Turn phone screen off keeps the mirror moving on rooted ColorOS phones.** On an OPPO Find X9

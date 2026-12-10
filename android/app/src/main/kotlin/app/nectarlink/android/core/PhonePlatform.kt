@@ -385,7 +385,9 @@ internal class PhonePlatform(
             }
             return
         }
-        if (!Elevated.handle(input)) {
+        // A phone that refuses the helper's taps (Xiaomi without USB debugging (Security
+        // settings), #1288) gets them through Assist when it's on.
+        if (!Elevated.takesInput(InputService.running) || !Elevated.handle(input)) {
             // Assist plays one finger's finished gesture: another finger (#739) would
             // only spoil it, and the PC sends them only while the helper runs.
             if (input is MirrorInputEvent.Touch && input.pointer.toInt() != 0) return
