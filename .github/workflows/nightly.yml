@@ -213,7 +213,7 @@ jobs:
             "" \
             "$compare" \
             "" \
-            "Trying it out? Tell us how it goes in the Hive on Discord: https://discord.gg/AA2Dp8PYqf" > notes.md
+            "Trying it out? Tell us how it goes in the Hive on Discord: https://discord.gg/nectarlink" > notes.md
           gh release create "v$VERSION" *.exe *.dmg *.deb *.rpm *.AppImage *.tar.gz *.tar.xz *.apk install.sh SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --prerelease \
             --title "Nightly $NUMBER · $NAME ($VERSION)" --notes-file notes.md

@@ -9,7 +9,7 @@ import QtQuick
 QtObject {
     id: links
 
-    readonly property string discord: "https://discord.gg/AA2Dp8PYqf"
+    readonly property string discord: "https://discord.gg/nectarlink"
     readonly property string x: "https://x.com/thtbee_"
     readonly property string donate: "https://buymeacoffee.com/thtbee_"
     readonly property string repo: "https://github.com/thtbee/nectarlink"

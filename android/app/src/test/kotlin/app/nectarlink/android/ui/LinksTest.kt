@@ -11,7 +11,7 @@ import org.junit.Test
 class LinksTest {
     @Test
     fun the_links_are_pinned() {
-        assertEquals("https://discord.gg/AA2Dp8PYqf", Link.DISCORD.url)
+        assertEquals("https://discord.gg/nectarlink", Link.DISCORD.url)
         assertEquals("https://x.com/thtbee_", Link.X.url)
         if (BuildConfig.PLAY) {
             // Play: no donations, no link to the code and its APKs; the privacy page instead.
@@ -30,7 +30,7 @@ class LinksTest {
     fun only_https_on_known_hosts() {
         Link.entries.filter { it.url.isNotEmpty() }.forEach { assertTrue(it.name, Link.allowed(it.url)) }
         assertFalse("an empty link isn't opened", Link.allowed(""))
-        assertFalse(Link.allowed("http://discord.gg/AA2Dp8PYqf"))
+        assertFalse(Link.allowed("http://discord.gg/nectarlink"))
         assertFalse(Link.allowed("https://discord.gg.evil.example/x"))
         assertFalse(Link.allowed("https://evil.example/?discord.gg"))
         assertFalse(Link.allowed("intent://x#Intent;end"))

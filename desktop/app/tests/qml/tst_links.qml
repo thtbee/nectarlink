@@ -8,7 +8,7 @@ TestCase {
     name: "Links"
 
     function test_the_addresses_are_pinned() {
-        compare(Links.url("discord"), "https://discord.gg/AA2Dp8PYqf")
+        compare(Links.url("discord"), "https://discord.gg/nectarlink")
         compare(Links.url("x"), "https://x.com/thtbee_")
         compare(Links.url("donate"), "https://buymeacoffee.com/thtbee_")
         compare(Links.url("repo"), "https://github.com/thtbee/nectarlink")
@@ -21,8 +21,8 @@ TestCase {
     }
 
     function test_only_https_on_known_hosts() {
-        verify(Links.allowed("https://discord.gg/AA2Dp8PYqf"))
-        verify(!Links.allowed("http://discord.gg/AA2Dp8PYqf"))
+        verify(Links.allowed("https://discord.gg/nectarlink"))
+        verify(!Links.allowed("http://discord.gg/nectarlink"))
         verify(!Links.allowed("https://discord.gg.evil.example/x"))
         verify(!Links.allowed("https://evil.example/?discord.gg"))
         verify(!Links.allowed("javascript:alert(1)"))

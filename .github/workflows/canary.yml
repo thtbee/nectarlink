@@ -189,7 +189,7 @@ jobs:
             "" \
             "- The apps don't update to a canary by themselves, and don't warn about the next one: download it again when you want a newer one." \
             "- It installs over the Nightly it's based on (the phone app is signed with the same key). The next Nightly or release updates it as usual." \
-            "- Hit a problem? Say it's a canary and give the version above: in an [issue](https://github.com/$GITHUB_REPOSITORY/issues) or the Hive on Discord: https://discord.gg/AA2Dp8PYqf" \
+            "- Hit a problem? Say it's a canary and give the version above: in an [issue](https://github.com/$GITHUB_REPOSITORY/issues) or the Hive on Discord: https://discord.gg/nectarlink" \
             "" \
             "$compare" > ../notes.md
           # The old one goes first; its tag moves to this commit.

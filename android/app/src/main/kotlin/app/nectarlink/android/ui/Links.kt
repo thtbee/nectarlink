@@ -13,7 +13,7 @@ import android.net.Uri
  * which checks each is https on a known host; `LinksTest` pins them.
  */
 internal enum class Link(val url: String) {
-    DISCORD("https://discord.gg/AA2Dp8PYqf"),
+    DISCORD("https://discord.gg/nectarlink"),
     X("https://x.com/thtbee_"),
     // Per build (StoreLinks in src/github, src/play, src/fdroid): the Google Play
     // build links neither donations (Play's payments policy) nor the code and its
