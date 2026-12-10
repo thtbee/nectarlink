@@ -783,6 +783,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Clipboard sync stays paused for a phone that's away.** It started again after the app fell
+  behind and caught up. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1322](https://github.com/thtbee/nectarlink/pull/1322)).
 - **Unpairing a phone stops the Elevated helper the PC started on it over USB.** It kept running
   while the cable stayed in.
 - **Turn phone screen off keeps the mirror moving on rooted ColorOS phones.** On an OPPO Find X9
