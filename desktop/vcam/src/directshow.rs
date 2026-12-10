@@ -144,15 +144,20 @@ mod tests {
     use super::*;
     use windows::{
         Win32::{
+            Foundation::S_OK,
             Media::{
-                DirectShow::{IBaseFilter, ICaptureGraphBuilder2, IGraphBuilder, IMediaControl},
+                DirectShow::{
+                    IAMStreamConfig, IBaseFilter, ICaptureGraphBuilder2, IGraphBuilder, IMediaControl,
+                    VIDEO_STREAM_CONFIG_CAPS,
+                },
                 MediaFoundation::{
-                    CLSID_CaptureGraphBuilder2, CLSID_FilterGraph, MEDIASUBTYPE_Avi, MEDIATYPE_Video,
-                    PIN_CATEGORY_CAPTURE,
+                    AM_MEDIA_TYPE, CLSID_CaptureGraphBuilder2, CLSID_FilterGraph, MEDIASUBTYPE_Avi,
+                    MEDIATYPE_Video, PIN_CATEGORY_CAPTURE, VIDEOINFOHEADER,
                 },
             },
             System::Com::{
-                CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
+                CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree,
+                CoUninitialize,
             },
         },
         core::{HSTRING, w},
@@ -172,6 +177,39 @@ mod tests {
         let ok = guarded_frame(&mut output, |output| output.fill(0x42));
         assert!(ok);
         assert!(output.iter().all(|&b| b == 0x42));
+    }
+
+    #[test]
+    fn a_client_may_ask_for_another_frame_rate() {
+        // Chromium-based apps (Chrome, Edge, Discord, Teams) ask for the lower of
+        // the page's frame rate and the one offered, as 10^7 / fps in a float,
+        // and give up on the camera when the pin refuses it.
+        let chromium = |fps: f32| (10_000_000.0 / fps) as i64;
+        assert_eq!(chromium(10_000_000.0 / 333_333.0), 333_333);
+
+        let source: IBaseFilter =
+            create_filter_with_reader(CaptureReader::default()).unwrap().cast().unwrap();
+        unsafe {
+            let mut pins = [None];
+            source.EnumPins().unwrap().Next(&mut pins, None).ok().unwrap();
+            let pin = pins[0].take().unwrap();
+            let config: IAMStreamConfig = pin.cast().unwrap();
+            let mut media: *mut AM_MEDIA_TYPE = ptr::null_mut();
+            let mut caps = VIDEO_STREAM_CONFIG_CAPS::default();
+            config.GetStreamCaps(0, &mut media, (&raw mut caps).cast()).unwrap();
+            let video = (*media).pbFormat.cast::<VIDEOINFOHEADER>();
+            let asked = [30.0, 29.97, 24.0, 15.0].map(chromium);
+            for interval in asked.into_iter().chain([333_332, 0]) {
+                (*video).AvgTimePerFrame = interval;
+                assert_eq!(pin.QueryAccept(media), S_OK, "{interval}");
+                assert!(config.SetFormat(media).is_ok(), "{interval}");
+            }
+            (*video).AvgTimePerFrame = -1;
+            assert!(config.SetFormat(media).is_err());
+            assert!(config.SetFormat(ptr::null()).is_ok());
+            CoTaskMemFree(Some((*media).pbFormat.cast_const().cast()));
+            CoTaskMemFree(Some(media.cast_const().cast()));
+        }
     }
 
     #[test]

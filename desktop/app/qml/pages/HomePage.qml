@@ -2981,7 +2981,7 @@ Item {
                 role: "bodySmall"
                 muted: true
                 text: clipboardSheet.items.length > 0
-                      ? qsTr("Last 50 shared clips.")
+                      ? qsTr("Recent shared clips.")
                       : qsTr("No shared clips yet.")
             }
             Rectangle {

@@ -98,7 +98,7 @@ change things that need a step from you, and its notes say so.
   Thanks to [@Marigo001](https://github.com/Marigo001)
   ([#892](https://github.com/thtbee/nectarlink/issues/892)).
 - **Pick the device the Shelf sends to.** With more than one device paired, click the device's
-  name under **Shelf** for a list of your devices and pick another to send to. The Shelf
+  name in the Shelf's top row for a list of your devices and pick another to send to. The Shelf
   remembers it on this PC. Until you pick one, it sends to the device the window shows, as
   before. Thanks to [@jed84](https://github.com/jed84) for asking
   ([#1167](https://github.com/thtbee/nectarlink/issues/1167)).
@@ -783,6 +783,15 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Unpairing a phone stops the Elevated helper the PC started on it over USB.** It kept running
+  while the cable stayed in.
+- **Turn phone screen off keeps the mirror moving on rooted ColorOS phones.** On an OPPO Find X9
+  Pro the picture froze while the phone's screen was off, and the panel's power call could end
+  Elevated altogether. Elevated now tries that call in a separate process first, never turns the
+  whole display off while the screen is mirrored, and when it runs as root turns the backlight off
+  instead, putting it back when the screen comes on or the mirror ends. Thanks to
+  [@CeChang256](https://github.com/CeChang256)
+  ([#1314](https://github.com/thtbee/nectarlink/issues/1314)).
 - **Notify phone in the mirror window now shows up on the phone.** It posts a notification that
   opens NectarLink's power settings, where you turn on control from your PC, at most once every 30
   seconds however often you click. The hint in the mirror window also stays up longer and wraps onto
@@ -885,6 +894,11 @@ change things that need a step from you, and its notes say so.
   NectarLink isn't running, agent access is off, or agent access couldn't start, with the reason.
   Thanks to [@bhabani-rath](https://github.com/bhabani-rath)
   ([#1277](https://github.com/thtbee/nectarlink/issues/1277)).
+- **An AI agent started before NectarLink finds it once NectarLink opens.** `nectarlink-agent mcp`
+  looked for NectarLink only when the agent started, so one started before NectarLink, or before
+  agent access was on, kept saying so until the agent was restarted, and one started before
+  NectarLink moved to another port kept calling the old one. It now looks again for every call,
+  and `nectarlink-agent events` does after a dropped connection.
 - **The phone picture on Home lines its status icons up with the camera.** The signal and Wi-Fi
   icons followed the box Android reports around the camera rather than the camera drawn from its
   real shape, and never went above a fixed line, so with a camera close to the top of the screen
