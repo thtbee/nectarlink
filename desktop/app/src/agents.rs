@@ -95,6 +95,9 @@ fn upgrade_presets(store: &Store) {
 /// Keeps what agents may follow with `events.wait`, while agent access is on.
 pub fn on_event(event: &NodeEvent) {
     if let Some(a) = agents().filter(|a| a.gateway.switches().enabled) {
+        if !core_host::host().hub.read(|s| should_forward_event(s, event)) {
+            return;
+        }
         a.gateway.events().push(event);
     }
 }
@@ -452,6 +455,10 @@ impl ActionHost for DesktopHost {
         core_host::host().hub.read(visible_notifications)
     }
 
+    fn notification_history(&self) -> Vec<(DeviceId, Notification)> {
+        core_host::host().hub.read(visible_notification_history)
+    }
+
     fn media_players(&self) -> Vec<(Option<DeviceId>, MediaPlayer)> {
         core_host::host().hub.read(|s| s.media.iter().map(|p| (Some(p.device), p.player.clone())).collect())
     }
@@ -745,6 +752,26 @@ fn visible_notifications(state: &crate::state::AppState) -> Vec<(DeviceId, Notif
         .collect()
 }
 
+/// The phones' notification history an agent may see: none from apps set to Hidden.
+fn visible_notification_history(state: &crate::state::AppState) -> Vec<(DeviceId, Notification)> {
+    state
+        .history
+        .iter()
+        .filter(|h| state.app_rule(&h.notification.app) != crate::state::AppRule::Hidden)
+        .map(|h| (h.device, h.notification.clone()))
+        .collect()
+}
+
+/// Whether `event` may reach `events.wait`: notifications from apps set to Hidden
+/// stay out, as they do in `notifications.list` and `notifications.history`.
+fn should_forward_event(state: &crate::state::AppState, event: &NodeEvent) -> bool {
+    !matches!(
+        event,
+        NodeEvent::NotificationPosted { notification, .. }
+            if state.app_rule(&notification.app) == crate::state::AppRule::Hidden
+    )
+}
+
 /// The confirmation window's lines for an agent pressing `tile`, in the
 /// app's language: [`nectarlink_actions::deck::details`], translated.
 fn tile_details(tile: &DeckTile) -> Vec<(String, String)> {
@@ -776,7 +803,10 @@ mod tests {
 
     use crate::state::{AppRule, AppState};
 
-    use super::{Gate, agent_may_run, bind, tile_details, visible_notifications};
+    use super::{
+        Gate, agent_may_run, bind, should_forward_event, tile_details, visible_notification_history,
+        visible_notifications,
+    };
 
     /// #1277: Windows can hold 53321 for Hyper-V, WSL or Docker, or another
     /// app can; agent access then takes any free port instead of none.
@@ -864,6 +894,7 @@ mod tests {
             conversation: None,
         };
 
+        state.set_history_enabled(true);
         state.set_app_rule("com.quiet", AppRule::Quiet);
         state.set_app_rule("com.hidden", AppRule::Hidden);
         state.apply(&NodeEvent::NotificationPosted {
@@ -881,5 +912,56 @@ mod tests {
 
         let keys: Vec<String> = visible_notifications(&state).into_iter().map(|(_, n)| n.key).collect();
         assert_eq!(keys, ["k-show", "k-quiet"]);
+    }
+
+    #[test]
+    fn visible_notification_history_and_events_skip_hidden_apps() {
+        let mut state = AppState::default();
+        let phone = DeviceId([1; 32]);
+        let note = |key: &str, app: &str, when: i64| Notification {
+            key: key.into(),
+            app: app.into(),
+            app_name: app.into(),
+            title: Some(key.to_owned()),
+            text: Some("body".into()),
+            sub: None,
+            when,
+            actions: Vec::new(),
+            silent: false,
+            ongoing: false,
+            sounded: false,
+            icon: None,
+            image: None,
+            live: None,
+            conversation: None,
+        };
+
+        state.set_history_enabled(true);
+        state.set_app_rule("com.quiet", AppRule::Quiet);
+        state.set_app_rule("com.hidden", AppRule::Hidden);
+
+        let show_ev =
+            NodeEvent::NotificationPosted { device: phone, notification: note("k-show", "com.show", 100) };
+        let quiet_ev =
+            NodeEvent::NotificationPosted { device: phone, notification: note("k-quiet", "com.quiet", 200) };
+        let hidden_ev = NodeEvent::NotificationPosted {
+            device: phone,
+            notification: note("k-hidden", "com.hidden", 300),
+        };
+
+        assert!(should_forward_event(&state, &show_ev));
+        assert!(should_forward_event(&state, &quiet_ev));
+        assert!(!should_forward_event(&state, &hidden_ev));
+
+        for ev in [&show_ev, &quiet_ev, &hidden_ev] {
+            state.apply(ev);
+        }
+        for key in ["k-show", "k-quiet", "k-hidden"] {
+            state.apply(&NodeEvent::NotificationRemoved { device: phone, key: key.into() });
+        }
+
+        let keys: Vec<String> =
+            visible_notification_history(&state).into_iter().map(|(_, n)| n.key).collect();
+        assert_eq!(keys, ["k-quiet", "k-show"]);
     }
 }

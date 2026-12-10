@@ -97,6 +97,7 @@ struct Host {
     asked: Mutex<Vec<ConfirmRequest>>,
     pressed: Mutex<Vec<String>>,
     transfers: Mutex<Vec<Value>>,
+    history: Mutex<Vec<(DeviceId, Notification)>>,
 }
 
 impl Host {
@@ -106,6 +107,7 @@ impl Host {
             asked: Mutex::new(Vec::new()),
             pressed: Mutex::new(Vec::new()),
             transfers: Mutex::new(Vec::new()),
+            history: Mutex::new(Vec::new()),
         }
     }
 }
@@ -118,6 +120,9 @@ impl ActionHost for Host {
     }
     fn notifications(&self) -> Vec<(DeviceId, Notification)> {
         Vec::new()
+    }
+    fn notification_history(&self) -> Vec<(DeviceId, Notification)> {
+        self.history.lock().unwrap().clone()
     }
     fn media_players(&self) -> Vec<(Option<DeviceId>, MediaPlayer)> {
         Vec::new()
@@ -338,33 +343,32 @@ async fn photos_storage_and_quick_settings_through_the_gateway() {
 #[tokio::test(flavor = "multi_thread")]
 async fn searching_notification_history_cannot_find_a_hidden_code() {
     let dir = TempDir::new().unwrap();
-    let pc =
-        Node::start(config(&dir, "Test PC", DeviceKind::Desktop), Arc::new(nectarlink_core::NoopPlatform))
-            .await
-            .unwrap();
-    pc.record_notification_history(vec![Notification {
-        key: "k".into(),
-        app: "com.bank".into(),
-        app_name: "Bank".into(),
-        title: Some("Sign-in".into()),
-        text: Some("Your login code is 482913".into()),
-        sub: None,
-        when: 1,
-        actions: Vec::new(),
-        silent: false,
-        ongoing: false,
-        sounded: false,
-        icon: None,
-        image: None,
-        live: None,
-        conversation: None,
-    }]);
+    let host = Arc::new(Host::new(dir.path().to_path_buf()));
+    host.history.lock().unwrap().push((
+        DeviceId([1; 32]),
+        Notification {
+            key: "k".into(),
+            app: "com.bank".into(),
+            app_name: "Bank".into(),
+            title: Some("Sign-in".into()),
+            text: Some("Your login code is 482913".into()),
+            sub: None,
+            when: 1,
+            actions: Vec::new(),
+            silent: false,
+            ongoing: false,
+            sounded: false,
+            icon: None,
+            image: None,
+            live: None,
+            conversation: None,
+        },
+    ));
     let store = Arc::new(Store::in_memory().unwrap());
     let grants: BTreeSet<Grant> = [Grant::new(Scope::Notifications, Access::Read)].into_iter().collect();
     let (_client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
-    let gw = Gateway::new(Arc::new(Host::new(dir.path().to_path_buf())), store);
+    let gw = Gateway::new(host, store);
     gw.set_switches(Switches { enabled: true, read_only: false });
-    gw.set_node(Some(Arc::new(pc.clone())));
     let caller = Caller { token, channel: "cli".into() };
     let found = |query: &'static str| {
         let (gw, caller) = (&gw, &caller);
@@ -377,7 +381,6 @@ async fn searching_notification_history_cannot_find_a_hidden_code() {
     for probe in ["4", "48", "482913"] {
         assert_eq!(found(probe).await, 0, "{probe} found a hidden code");
     }
-    pc.shutdown().await;
 }
 
 #[tokio::test(flavor = "multi_thread")]

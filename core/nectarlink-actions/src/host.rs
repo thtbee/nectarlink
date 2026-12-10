@@ -50,6 +50,11 @@ pub trait ActionHost: Send + Sync + std::fmt::Debug {
     /// The notifications currently on each paired device, as the app shows them.
     fn notifications(&self) -> Vec<(DeviceId, Notification)>;
 
+    /// Past notifications the app kept from paired devices, newest first.
+    fn notification_history(&self) -> Vec<(DeviceId, Notification)> {
+        Vec::new()
+    }
+
     /// Media players on paired devices and on this PC (`None` as the device).
     fn media_players(&self) -> Vec<(Option<DeviceId>, MediaPlayer)>;
 
