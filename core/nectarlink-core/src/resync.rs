@@ -140,13 +140,20 @@ impl Resync {
 
     /// Notes an event the app got.
     pub fn note(&mut self, event: &NodeEvent) {
+        if let NodeEvent::DeviceRemoved(device) = event {
+            self.given.remove(&Key::Ring(*device));
+            self.given.remove(&Key::RemoteRing(*device));
+            self.given.remove(&Key::Proximity(*device));
+            return;
+        }
         if let Some(k) = key(event) {
             self.given.insert(k, event.clone());
         }
     }
 
     /// Of `latest` (from [`crate::Node::latest_state`]), the events the app
-    /// didn't get, noted as given now. What `latest` no longer has is forgotten.
+    /// didn't get, noted as given now. What `latest` no longer has is forgotten,
+    /// except a proximity state that cleared to `None`, which is emitted once.
     pub fn missed(&mut self, latest: Vec<NodeEvent>) -> Vec<NodeEvent> {
         let mut missed = Vec::new();
         let mut kept = HashMap::with_capacity(latest.len());
@@ -156,6 +163,14 @@ impl Resync {
                 missed.push(event.clone());
             }
             kept.insert(k, event);
+        }
+        for (k, prev) in &self.given {
+            if let Key::Proximity(device) = k
+                && !kept.contains_key(k)
+                && matches!(prev, NodeEvent::Proximity { view: Some(_), .. })
+            {
+                missed.push(NodeEvent::Proximity { device: *device, view: None });
+            }
         }
         self.given = kept;
         missed
@@ -242,5 +257,33 @@ mod tests {
             *at = at.checked_sub(SAS_FRESH).expect("the clock goes back far enough");
         }
         assert!(latest.snapshot().is_empty());
+    }
+
+    #[test]
+    fn cleared_proximity_is_emitted_once_after_lag() {
+        let mut latest = LatestState::default();
+        let mut app = Resync::new();
+        let device = DeviceId([4; 32]);
+        let away = NodeEvent::Proximity {
+            device,
+            view: Some(crate::proximity::View {
+                state: crate::proximity::State::Away,
+                reason: None,
+                level: crate::proximity::Level::Room,
+                gates: crate::proximity::Gates { notify: true, control: false, clipboard: true },
+                override_until_ms: None,
+                rssi_dbm: None,
+                pc_beacon: None,
+                scanning: false,
+            }),
+        };
+        latest.note(&away);
+        app.note(&away);
+
+        // Lost while the app was behind: proximity turned off.
+        latest.note(&NodeEvent::Proximity { device, view: None });
+        let missed = app.missed(latest.snapshot());
+        assert_eq!(missed, vec![NodeEvent::Proximity { device, view: None }]);
+        assert!(app.missed(latest.snapshot()).is_empty(), "cleared proximity is emitted once");
     }
 }
