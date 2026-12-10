@@ -69,11 +69,26 @@ Item {
         onActivated: AppController.closeCommandPalette()
     }
 
+    MouseArea {
+        anchors.fill: parent
+        enabled: palette.visible
+        acceptedButtons: Qt.NoButton
+        hoverEnabled: true
+        onWheel: (wheel) => wheel.accepted = true
+    }
+    TapHandler {
+        enabled: palette.visible
+        acceptedButtons: Qt.AllButtons
+        gesturePolicy: TapHandler.WithinBounds
+    }
+
     Rectangle {
         id: scrim
         anchors.fill: parent
         color: Qt.rgba(0, 0, 0, Theme.dark ? 0.52 : 0.28)
         TapHandler {
+            enabled: palette.visible
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
             onTapped: (eventPoint) => {
                 const p = card.mapFromItem(scrim, eventPoint.position)
                 const inside = p.x >= 0 && p.y >= 0 && p.x <= card.width && p.y <= card.height
@@ -85,6 +100,7 @@ Item {
 
     Rectangle {
         id: card
+        objectName: "commandPaletteCard"
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.max(56, Math.round(parent.height * 0.12))
         width: Math.min(580, parent.width - 48)
@@ -251,6 +267,7 @@ Item {
 
                     delegate: Rectangle {
                         id: row
+                        objectName: "commandPaletteRow_" + index
                         required property var modelData
                         required property int index
                         readonly property bool selected: index === palette.selectedIndex
