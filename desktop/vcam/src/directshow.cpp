@@ -89,9 +89,11 @@ int mode_index(const AM_MEDIA_TYPE& media)
         return -1;
     const auto& video = *reinterpret_cast<const VIDEOINFOHEADER*>(media.pbFormat);
     const auto& bitmap = video.bmiHeader;
+    // The pin sends 30 frames a second, stamped as such, whatever rate the
+    // client asks for. Chromium-based apps ask for the page's rate when it's
+    // lower (24 fps is 416666), and can't open the camera when that's refused.
     if (bitmap.biSize != sizeof(BITMAPINFOHEADER) || bitmap.biPlanes != 1 ||
-        bitmap.biBitCount != 24 || bitmap.biCompression != BI_RGB ||
-        (video.AvgTimePerFrame != 0 && video.AvgTimePerFrame != FrameDuration))
+        bitmap.biBitCount != 24 || bitmap.biCompression != BI_RGB || video.AvgTimePerFrame < 0)
         return -1;
     for (int i = 0; i < ModeCount; ++i) {
         if (bitmap.biWidth == Modes[i].width && bitmap.biHeight == Modes[i].height &&

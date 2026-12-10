@@ -47,7 +47,7 @@ embed-resource.workspace = true
 cc = "1"
 
 [target.'cfg(windows)'.dev-dependencies]
-windows = { workspace = true, features = ["Win32_Media_DirectShow"] }
+windows = { workspace = true, features = ["Win32_Graphics_Gdi", "Win32_Media_DirectShow"] }
 
 [lints]
 workspace = true
