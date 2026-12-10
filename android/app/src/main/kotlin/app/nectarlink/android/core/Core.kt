@@ -2574,8 +2574,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             PhoneClipboard.ImageResult.TooLarge -> return context.getString(R.string.clip_image_too_large)
             PhoneClipboard.ImageResult.Unreadable -> return context.getString(R.string.clip_image_unreadable)
         }
-        return sendToPcs(image = true, pcId = pcId) { node, pc -> node.sendClipboardImage(pc, image.mime, image.bytes) }
+        return sendClipboardImage(image, pcId)
     }
+
+    /** Sends an already-read clipboard image to the connected PCs (or to `pcId`, queueing if offline). */
+    suspend fun sendClipboardImage(image: PhoneClipboard.ImageData, pcId: String? = null): String =
+        sendToPcs(image = true, pcId = pcId) { node, pc -> node.sendClipboardImage(pc, image.mime, image.bytes) }
 
     private suspend fun sendToPcs(
         image: Boolean,
