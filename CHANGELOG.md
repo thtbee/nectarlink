@@ -34,6 +34,12 @@ change things that need a step from you, and its notes say so.
   Quick Settings. Tapping it does what **Quit NectarLink** does, and tapping it again starts
   NectarLink as opening the app would. It shows whether NectarLink is running, and **Connected**
   while a PC is. Long-press it to open the app.
+- **Silencing a call's ring on the phone or the PC silences it on both.** Press the phone's
+  volume key while a call rings and the PC stops ringing too, keeping the call on screen to answer
+  or decline. **Silence** on the PC's call pop-up or on Nectar Island stops the phone's ringer
+  too: through Android itself where NectarLink may, with `Elevated` as a press of the volume key,
+  or otherwise by muting the ring for that call. Other PCs connected to the phone stop ringing as
+  well.
 - **Pure black for Hive.** In Dark mode, Hive now offers **Pure black (AMOLED)** in
   **Settings › Appearance** on both apps, with its own warm blacks under the honey. Cards get a
   thin honey edge, the comb is quieter and nothing glows. Hive Dark and Wax look as before.

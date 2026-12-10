@@ -9282,7 +9282,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/IslandWindow.qml" line="1022"/>
-        <location filename="../qml/IslandWindow.qml" line="1809"/>
+        <location filename="../qml/IslandWindow.qml" line="1830"/>
         <source>On PC</source>
         <translation>电脑</translation>
     </message>
@@ -9309,12 +9309,17 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1809"/>
+        <location filename="../qml/IslandWindow.qml" line="1793"/>
+        <source>Silence</source>
+        <translation>关闭铃声</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1830"/>
         <source>Back to phone</source>
         <translation>切回手机</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1846"/>
+        <location filename="../qml/IslandWindow.qml" line="1867"/>
         <source>Switch to the next player</source>
         <translation>切换到下一个播放器</translation>
     </message>
@@ -9353,12 +9358,12 @@ What it needs
         <translation>实时通话、传输与媒体</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1929"/>
+        <location filename="../qml/IslandWindow.qml" line="1950"/>
         <source>Hide media</source>
         <translation>隐藏媒体</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1954"/>
+        <location filename="../qml/IslandWindow.qml" line="1975"/>
         <source>Transfer options</source>
         <translation>传输选项</translation>
     </message>

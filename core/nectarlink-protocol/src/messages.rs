@@ -3354,6 +3354,12 @@ pub struct CallState {
     /// phone that doesn't say (0.1.6 and older).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quiet: Option<bool>,
+    /// With `ringing`: the phone stopped ringing for it while it still rings
+    /// for the caller, silenced on the phone (its volume key) or from a PC.
+    /// PCs stop their own ring and keep showing the call. Left out when
+    /// false, and from phones before it, which PCs read as still ringing.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub silenced: bool,
 }
 
 fn yes() -> bool {
@@ -3368,6 +3374,7 @@ impl std::fmt::Debug for CallState {
             .field("state", &self.state)
             .field("incoming", &self.incoming)
             .field("missed", &self.missed)
+            .field("silenced", &self.silenced)
             .finish_non_exhaustive()
     }
 }
@@ -3388,6 +3395,7 @@ impl CallState {
             controls: None,
             app: None,
             quiet: None,
+            silenced: false,
         }
     }
 
@@ -7998,6 +8006,7 @@ name"
             controls: None,
             app: None,
             quiet: None,
+            silenced: false,
         };
         assert!(call.is_valid());
         let shown = format!("{call:?}");
@@ -8031,6 +8040,7 @@ name"
             controls: None,
             app: Some("WhatsApp".into()),
             quiet: None,
+            silenced: false,
         };
         assert!(call.is_valid());
         let back: CallState = Envelope::new("x", &call).unwrap().body().unwrap();
@@ -8052,6 +8062,7 @@ name"
             controls: None,
             app: None,
             quiet: None,
+            silenced: false,
         };
         // Not said: the same bytes as before `quiet` existed (#1058).
         #[derive(Serialize, Deserialize)]
@@ -8085,6 +8096,57 @@ name"
             let old: Before = env.body().unwrap();
             assert_eq!((old.id, old.number), (call.id.clone(), call.number.clone()));
         }
+    }
+
+    #[test]
+    fn a_silenced_ring_reaches_new_pcs_and_older_peers_read_the_rest() {
+        let call = CallState {
+            id: "1".into(),
+            state: calls::RINGING.into(),
+            incoming: true,
+            number: Some("+15550100".into()),
+            name: None,
+            photo: None,
+            missed: false,
+            since: None,
+            controls: None,
+            app: None,
+            quiet: Some(false),
+            silenced: false,
+        };
+        // Not silenced: the same bytes as before `silenced` existed.
+        #[derive(Serialize, Deserialize)]
+        struct Before {
+            id: String,
+            state: String,
+            incoming: bool,
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            number: Option<String>,
+            #[serde(default)]
+            missed: bool,
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            quiet: Option<bool>,
+        }
+        let before = Before {
+            id: call.id.clone(),
+            state: call.state.clone(),
+            incoming: true,
+            number: call.number.clone(),
+            missed: false,
+            quiet: Some(false),
+        };
+        let ringing = Envelope::new(types::CALL_STATE, &call).unwrap();
+        assert_eq!(ringing.to_cbor(), Envelope::new(types::CALL_STATE, &before).unwrap().to_cbor());
+        // A phone from before it: still ringing.
+        let from_old: CallState = Envelope::new(types::CALL_STATE, &before).unwrap().body().unwrap();
+        assert!(!from_old.silenced);
+        // Silenced: a new PC reads it, an older one reads the rest and ignores it.
+        let silenced = CallState { silenced: true, ..call.clone() };
+        assert!(silenced.is_valid());
+        let env = Envelope::new(types::CALL_STATE, &silenced).unwrap();
+        assert!(env.body::<CallState>().unwrap().silenced);
+        let old: Before = env.body().unwrap();
+        assert_eq!((old.id, old.state, old.number), (call.id, call.state, call.number));
     }
 
     #[test]

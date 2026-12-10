@@ -24,7 +24,8 @@ The **Calls** page on your PC lets you see incoming phone calls with caller ID, 
 3. From the incoming call banner on your PC, you can:
    - Click **Answer** to pick up the call on your phone.
    - Click **Decline** to send the caller to voicemail.
-   - Click **Silence** to mute the ringer without declining the call.
+   - Click **Silence** (also on `Nectar Island`, beside **Answer**) to stop the ringing without declining the call. The PC stops ringing at once and the phone's ringer stops too: through Android itself where NectarLink may, at `Elevated` as a press of the phone's volume key, and otherwise by muting the ring for that call, which some phones allow only once NectarLink has Do Not Disturb access. Other PCs connected to the phone stop ringing as well.
+   - Pressing the phone's volume key to silence a call stops the PC ringing too, and the call stays on the PC to answer or decline. A phone on vibrate or silent can only tell the PC this at `Elevated` (Android 12 and newer), where NectarLink follows the call itself.
 
    On a Mac these are on the call's notification too (hover it; macOS may put them under **Options**). While `Nectar Island` shows the call where you can see it, its card under the menu bar icon or the floating pill, there's no notification as well; in full screen, or with the menu bar icon out of sight, the notification rings.
 

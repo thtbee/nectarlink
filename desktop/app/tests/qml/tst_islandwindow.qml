@@ -207,6 +207,35 @@ Item {
             }
         }
 
+        function test_a_ringing_call_can_be_silenced_from_the_island_until_it_is() {
+            PhoneCall.caller = "Ana"
+            PhoneCall.silences = 0
+            ring(true)
+            try {
+                tryVerify(() => island.visible)
+                tryCompare(island, "expanded", true, 1500)
+                waitForRendering(island.contentItem)
+                const silence = root.findByObjectName(island.contentItem, "islandSilence")
+                verify(silence, "a Silence button beside Answer")
+                tryVerify(() => silence.visible && silence.width > 0)
+                compare(silence.Accessible.name, "Silence")
+                waitForRendering(silence)
+                mouseClick(silence)
+                compare(PhoneCall.silences, 1)
+                // Silenced here or on the phone: still ringing for the caller, nothing more to silence.
+                PhoneCall.silenced = true
+                verify(!silence.visible)
+                PhoneCall.silenced = false
+                // A call in an app rings with the app's own sound, which the phone can't silence.
+                PhoneCall.app = "WhatsApp"
+                verify(!silence.visible)
+            } finally {
+                PhoneCall.app = ""
+                PhoneCall.silenced = false
+                ring(false)
+            }
+        }
+
         function test_an_answered_call_shows_its_time_on_the_item() {
             inTheMenuBar()
             PhoneCall.caller = "Ana"

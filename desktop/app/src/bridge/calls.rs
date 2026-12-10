@@ -30,6 +30,8 @@ pub mod qobject {
         #[qproperty(bool, active)]
         /// Whether the call is currently ringing (incoming).
         #[qproperty(bool, ringing)]
+        /// The ringing call was silenced, here or on the phone: it still rings for the caller.
+        #[qproperty(bool, silenced)]
         /// Who's on the call, as well as the phone knows.
         #[qproperty(QString, caller)]
         /// The number, when there's a name to show above it.
@@ -123,6 +125,9 @@ pub mod qobject {
         /// Hangs up or declines.
         #[qinvokable]
         fn end(self: &PhoneCall);
+        /// Stops the ringing call's ring here and on the phone; the call stays.
+        #[qinvokable]
+        fn silence(self: &PhoneCall);
         #[qinvokable]
         #[cxx_name = "setMute"]
         fn set_mute(self: &PhoneCall, on: bool);
@@ -188,6 +193,7 @@ pub struct PhoneCallRust {
     device: QString,
     active: bool,
     ringing: bool,
+    silenced: bool,
     caller: QString,
     number: QString,
     caller_photo: QString,
@@ -345,6 +351,7 @@ impl qobject::PhoneCall {
         self.as_mut().set_held(controls.held);
         self.as_mut().set_can_hold(controls.can_hold);
         self.as_mut().set_ringing(is_ringing);
+        self.as_mut().set_silenced(is_ringing && call.as_ref().is_some_and(|c| c.silenced));
         self.as_mut().set_active(call.is_some());
 
         let hfp = calls::hfp_status(call_device);
@@ -394,6 +401,12 @@ impl qobject::PhoneCall {
 
     pub fn end(&self) {
         self.send(CallCommand::Decline);
+    }
+
+    pub fn silence(&self) {
+        if let Some((device, call)) = self.rust().call.clone() {
+            calls::silence(device, Some(&call));
+        }
     }
 
     pub fn set_mute(&self, on: bool) {

@@ -1950,6 +1950,11 @@ pub struct Call {
     /// rings through. PCs following the phone's DND show no pop-up for it.
     #[uniffi(default = None)]
     pub quiet: Option<bool>,
+    /// With `Ringing`: this phone stopped ringing for the call (its volume
+    /// key, or a PC's Silence) while it still rings for the caller. PCs stop
+    /// their own ring and keep showing the call.
+    #[uniffi(default = false)]
+    pub silenced: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
@@ -6059,6 +6064,7 @@ impl NectarlinkNode {
             }),
             app: call.app,
             quiet: call.quiet,
+            silenced: call.silenced,
         };
         self.run(async move { Ok(node.call_changed(call).await?) }).await
     }
