@@ -161,6 +161,13 @@ const STATS_EVERY: Duration = Duration::from_secs(10);
 const SHOW_AT_LEAST_EVERY: Duration = Duration::from_millis(200);
 /// How long an in-window status notice stays visible.
 const NOTICE_DURATION: Duration = Duration::from_secs(3);
+/// How long guidance shown after clicking "Notify phone" stays visible.
+const CONTROL_NOTICE_DURATION: Duration = Duration::from_secs(8);
+/// `perm.ask` target sent by "Notify phone" so Android posts a high-priority
+/// notification that opens Settings > System & power (`PermissionAsks.kt`).
+const CONTROL_ASK_WHAT: &str = "power";
+
+const _: () = assert!(CONTROL_NOTICE_DURATION.as_secs() > NOTICE_DURATION.as_secs());
 
 /// A mirroring on this PC: a phone and the session, 0 for its screen,
 /// others for its apps in windows of their own.
@@ -2299,10 +2306,22 @@ pub fn request_control(key: &str) {
     if window.session == MIRROR_SCREEN && phone_input_blocked(&window.device) {
         return;
     }
-    set_notice(
+    set_notice_for(
         window,
         tr!("Mirror", "On your phone, tap Allow / turn on Control from your PC in NectarLink"),
+        CONTROL_NOTICE_DURATION,
     );
+    // Ask through `perm.ask` so Android posts a high-priority notification
+    // opening Settings > System & power (#1312); keep the wake touch below
+    // for older Android builds and phones with notifications muted.
+    if let Some(node) = core_host::node() {
+        let device = window.device;
+        core_host::spawn(async move {
+            if let Err(e) = node.ask_peer(device, CONTROL_ASK_WHAT).await {
+                tracing::debug!(peer = %device.short(), error = %e, "perm.ask for control skipped");
+            }
+        });
+    }
     input(
         window,
         nectarlink_core::MirrorInput::Touch {
@@ -4034,5 +4053,12 @@ Error type 3
             std::time::Instant::now().checked_sub(super::STATS_EVERY).expect("ten seconds of uptime");
         stats.failed(window);
         assert_eq!(stats.failed, 0);
+    }
+
+    #[test]
+    fn notify_phone_ask_target_is_a_valid_perm_ask() {
+        let ask = nectarlink_protocol::messages::PermAsk { what: super::CONTROL_ASK_WHAT.into() };
+        assert!(ask.is_valid());
+        assert_eq!(super::CONTROL_ASK_WHAT, "power");
     }
 }
