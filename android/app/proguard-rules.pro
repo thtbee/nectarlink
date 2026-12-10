@@ -38,6 +38,10 @@
     public static void main(java.lang.String[]);
 }
 -keep class app.nectarlink.android.elevated.SurfaceControl { *; }
+# The helper starts PanelProbe the same way, as a child that may be killed (#1314).
+-keep class app.nectarlink.android.elevated.PanelProbe {
+    public static void main(java.lang.String[]);
+}
 # Shizuku creates the Elevated service by name, with a Context (ShizukuShell.kt).
 -keep class app.nectarlink.android.elevated.ShizukuShell {
     public <init>(android.content.Context);

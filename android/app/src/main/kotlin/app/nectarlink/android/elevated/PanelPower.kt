@@ -65,5 +65,62 @@ internal object PanelPower {
         else -> Step.WAIT
     }
 
+    /**
+     * How looking up the panels' tokens in `DisplayControl` went in a child
+     * process ([PanelProbe]). On some ROMs (ColorOS 16, #1314) the lookup ends
+     * the process that asks with SIGKILL, which nothing in it can catch, so the
+     * helper asks a child first and does it itself only once a child survived.
+     */
+    enum class Probe {
+        /** The child found the tokens: the helper may look them up too. */
+        SAFE,
+
+        /** The child was killed, or hung: never in the helper. */
+        KILLED,
+
+        /** The child couldn't find them: the helper wouldn't either. */
+        FAILED,
+    }
+
+    /** What a [PanelProbe] child prints once it found the tokens, before their count. */
+    const val PROBE_OK = "panel-tokens"
+
+    /** How long a [PanelProbe] child gets before it counts as hung. */
+    const val PROBE_TIMEOUT_MS = 10_000L
+
+    /**
+     * What a [PanelProbe] child's end says: its [exit] code (null when it hung
+     * and was stopped) and what it printed ([output]). A process ended by a
+     * signal exits with 128 and the signal's number (SIGKILL: 137).
+     */
+    fun probeResult(exit: Int?, output: String): Probe = when {
+        exit == null || exit > SIGNALLED -> Probe.KILLED
+        exit == 0 && output.lineSequence().any { it.trim().startsWith("$PROBE_OK ") } -> Probe.SAFE
+        else -> Probe.FAILED
+    }
+
+    /** Whether the helper looks up the panels' tokens in `DisplayControl` itself, after [probe]. */
+    fun mayUseDisplayControl(probe: Probe): Boolean = probe == Probe.SAFE
+
+    /**
+     * The record of a [probe], kept for the rest of the phone's boot ([bootId])
+     * on Android [sdk], so a helper started later doesn't start a child again.
+     */
+    fun probeRecord(bootId: String, sdk: Int, probe: Probe): String = "$bootId $sdk ${probe.name}\n"
+
+    /**
+     * The probe a [record] keeps, when it was made in this boot ([bootId]) on
+     * this Android ([sdk]); null when there's none, or it's from before.
+     */
+    fun parseProbeRecord(record: String?, bootId: String?, sdk: Int): Probe? {
+        if (record == null || bootId.isNullOrBlank()) return null
+        val parts = record.trim().split(' ')
+        if (parts.size != 3 || parts[0] != bootId || parts[1] != sdk.toString()) return null
+        return Probe.entries.firstOrNull { it.name == parts[2] }
+    }
+
     private const val ANDROID_16 = 36
+
+    /** Exit codes above this are a signal's (128 + its number). */
+    private const val SIGNALLED = 128
 }
