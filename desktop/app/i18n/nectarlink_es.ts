@@ -835,7 +835,7 @@
     <message>
         <location filename="rust_strings.h" line="35"/>
         <source>No paired phone is connected.</source>
-        <translation>No hay ningún teléfono vinculado conectado.</translation>
+        <translation>No hay ningún teléfono emparejado conectado.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="54"/>
@@ -948,7 +948,7 @@
     <message>
         <location filename="rust_strings.h" line="77"/>
         <source>Sent %1 apps to %2. Confirm each install on the phone.</source>
-        <translation>Se enviaron %1 apps a %2. Confirma cada instalación en el teléfono.</translation>
+        <translation>Se enviaron %1 aplicaciones a %2. Confirma cada instalación en el teléfono.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="78"/>
@@ -968,7 +968,7 @@
     <message>
         <location filename="rust_strings.h" line="81"/>
         <source>Turn on Manage apps from this PC on the phone first.</source>
-        <translation>Primero activa «Gestionar apps desde este PC» en el teléfono.</translation>
+        <translation>Primero activa «Gestionar aplicaciones desde este PC» en el teléfono.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="82"/>
@@ -1156,7 +1156,7 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="693"/>
         <source>App info on the phone</source>
-        <translation>Información de la app en el teléfono</translation>
+        <translation>Información de la aplicación en el teléfono</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="702"/>
@@ -1201,7 +1201,7 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="760"/>
         <source>Android and other apps may rely on %1.</source>
-        <translation>Android y otras apps pueden depender de %1.</translation>
+        <translation>Android y otras aplicaciones pueden depender de %1.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="771"/>
@@ -1221,7 +1221,7 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="80"/>
         <source>Opening apps in windows needs Elevated running on the phone. Set it up in NectarLink on the phone, or plug the phone into this PC with USB debugging on. A cable also needs adb on this PC: Settings › Install on a phone gets it.</source>
-        <translation>Para abrir aplicaciones en ventanas, el teléfono necesita Elevated en ejecución. Configúralo en NectarLink en el teléfono, o conecta el teléfono a este PC con la depuración USB activada. Por cable, este PC también necesita adb: Ajustes › Instalar en un teléfono lo obtiene.</translation>
+        <translation>Para abrir aplicaciones en ventanas, el teléfono necesita Elevated en ejecución. Configúralo en NectarLink del teléfono o conecta el teléfono a este PC con la depuración USB activada. Por cable, este PC también necesita adb: puedes obtenerlo en Ajustes › Instalar en un teléfono.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="507"/>
@@ -1803,7 +1803,7 @@
     <message>
         <location filename="rust_strings.h" line="113"/>
         <source>The call&apos;s sound went back to the phone because the phone stopped sending it. Some phones don&apos;t let apps keep a call&apos;s sound.</source>
-        <translation>El sonido de la llamada volvió al teléfono porque el teléfono dejó de enviarlo. Algunos teléfonos no dejan que las apps mantengan el sonido de una llamada.</translation>
+        <translation>El sonido de la llamada volvió al teléfono porque el teléfono dejó de enviarlo. Algunos teléfonos no dejan que las aplicaciones mantengan el sonido de una llamada.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="117"/>
@@ -1898,7 +1898,7 @@
     <message>
         <location filename="rust_strings.h" line="115"/>
         <source>The phone doesn&apos;t place calls for this PC. Allow it in the NectarLink app on the phone.</source>
-        <translation>El teléfono no hace llamadas para este PC. Permítelo en la app NectarLink del teléfono.</translation>
+        <translation>El teléfono no hace llamadas para este PC. Permítelo en la aplicación NectarLink del teléfono.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="116"/>
@@ -2584,7 +2584,7 @@
     <message>
         <location filename="rust_strings.h" line="142"/>
         <source>What you copied came from an excluded app, so it wasn&apos;t sent.</source>
-        <translation>Lo que copiaste viene de una app excluida, así que no se envió.</translation>
+        <translation>Lo que copiaste viene de una aplicación excluida, así que no se envió.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="143"/>
@@ -2597,25 +2597,25 @@
     <message>
         <location filename="../qml/components/ClipboardExcludedAppsRow.qml" line="34"/>
         <source>Apps kept out of clipboard history</source>
-        <translation>Apps excluidas del historial del portapapeles</translation>
+        <translation>Aplicaciones excluidas del historial del portapapeles</translation>
     </message>
     <message>
         <location filename="../qml/components/ClipboardExcludedAppsRow.qml" line="36"/>
         <source>Copies from listed apps are never saved to clipboard history or sent to your other devices.</source>
-        <translation>Lo que copies en estas apps nunca se guarda en el historial del portapapeles ni se envía a tus otros dispositivos.</translation>
+        <translation>Lo que copies en estas aplicaciones nunca se guarda en el historial del portapapeles ni se envía a tus otros dispositivos.</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/components/ClipboardExcludedAppsRow.qml" line="37"/>
         <source>%n on the list. What you copy there isn&apos;t saved or sent.</source>
         <translation>
-            <numerusform>%n app en la lista. Lo que copies ahí no se guarda ni se envía.</numerusform>
-            <numerusform>%n apps en la lista. Lo que copies ahí no se guarda ni se envía.</numerusform>
+            <numerusform>%n aplicación en la lista. Lo que copies ahí no se guarda ni se envía.</numerusform>
+            <numerusform>%n aplicaciones en la lista. Lo que copies ahí no se guarda ni se envía.</numerusform>
         </translation>
     </message>
     <message>
         <location filename="../qml/components/ClipboardExcludedAppsRow.qml" line="38"/>
         <source>exclude ignore block apps privacy clipboard</source>
-        <translation>excluir ignorar bloquear apps privacidad portapapeles</translation>
+        <translation>excluir ignorar bloquear aplicaciones apps privacidad portapapeles</translation>
     </message>
     <message>
         <location filename="../qml/components/ClipboardExcludedAppsRow.qml" line="44"/>
@@ -2625,7 +2625,7 @@
     <message>
         <location filename="../qml/components/ClipboardExcludedAppsRow.qml" line="45"/>
         <source>Manage apps kept out of clipboard history</source>
-        <translation>Gestionar las apps excluidas del historial del portapapeles</translation>
+        <translation>Gestionar las aplicaciones excluidas del historial del portapapeles</translation>
     </message>
 </context>
 <context>
@@ -2633,7 +2633,7 @@
     <message>
         <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="65"/>
         <source>Choose an app</source>
-        <translation>Elige una app</translation>
+        <translation>Elige una aplicación</translation>
     </message>
     <message>
         <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="67"/>
@@ -2644,12 +2644,12 @@
         <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="85"/>
         <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="113"/>
         <source>Apps kept out of clipboard history</source>
-        <translation>Apps excluidas del historial del portapapeles</translation>
+        <translation>Aplicaciones excluidas del historial del portapapeles</translation>
     </message>
     <message>
         <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="92"/>
         <source>Copies from these apps are never saved to clipboard history or sent to your other devices.</source>
-        <translation>Lo que copies en estas apps nunca se guarda en el historial del portapapeles ni se envía a tus otros dispositivos.</translation>
+        <translation>Lo que copies en estas aplicaciones nunca se guarda en el historial del portapapeles ni se envía a tus otros dispositivos.</translation>
     </message>
     <message>
         <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="191"/>
@@ -2664,7 +2664,7 @@
     <message>
         <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="209"/>
         <source>No apps added yet. Password managers that mark copies private are already skipped.</source>
-        <translation>Aún no hay apps. Los gestores de contraseñas que marcan las copias como privadas ya se omiten.</translation>
+        <translation>Aún no hay aplicaciones. Los gestores de contraseñas que marcan las copias como privadas ya se omiten.</translation>
     </message>
     <message>
         <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="219"/>
@@ -2679,22 +2679,22 @@
     <message>
         <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="239"/>
         <source>Add an app</source>
-        <translation>Añadir una app</translation>
+        <translation>Añadir una aplicación</translation>
     </message>
     <message>
         <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="246"/>
         <source>Pick a running app, or browse for its program file (.exe).</source>
-        <translation>Elige una app abierta o busca su archivo de programa (.exe).</translation>
+        <translation>Elige una aplicación abierta o busca su archivo de programa (.exe).</translation>
     </message>
     <message>
         <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="267"/>
         <source>Running apps</source>
-        <translation>Apps abiertas</translation>
+        <translation>Aplicaciones abiertas</translation>
     </message>
     <message>
         <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="365"/>
         <source>No other running apps with windows were found.</source>
-        <translation>No se encontraron otras apps abiertas con ventanas.</translation>
+        <translation>No se encontraron otras aplicaciones abiertas con ventanas.</translation>
     </message>
     <message>
         <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="375"/>
@@ -3145,7 +3145,7 @@
     <message>
         <location filename="rust_strings.h" line="270"/>
         <source>Show QR code and pairing code to link another phone</source>
-        <translation>Mostrar código QR y código de emparejamiento para vincular otro teléfono</translation>
+        <translation>Mostrar código QR y código de emparejamiento para emparejar otro teléfono</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="271"/>
@@ -3460,7 +3460,7 @@
     <message>
         <location filename="rust_strings.h" line="207"/>
         <source>Mirror your phone screen or open individual apps</source>
-        <translation>Duplica la pantalla del teléfono o abre apps sueltas</translation>
+        <translation>Duplica la pantalla del teléfono o abre aplicaciones sueltas</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="210"/>
@@ -3560,7 +3560,7 @@
     <message>
         <location filename="rust_strings.h" line="296"/>
         <source>Unified history of files, photos, clips, and calls</source>
-        <translation>Historial unificado de archivos, fotos, recortes y llamadas</translation>
+        <translation>Historial unificado de archivos, fotos, elementos copiados y llamadas</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="298"/>
@@ -3731,12 +3731,12 @@
     <message>
         <location filename="rust_strings.h" line="328"/>
         <source>“%1” is no longer open, so NectarLink didn’t paste automatically. Switch to the window where you want your photo from %2 and click Paste into active window, or press Ctrl+V anywhere.</source>
-        <translation>«%1» ya no está abierta, así que NectarLink no pegó automáticamente. Cambia a la ventana donde quieras la foto de %2 y haz clic en Pegar en ventana activa, o pulsa Ctrl+V en cualquier lugar.</translation>
+        <translation>“%1” ya no está abierta, así que NectarLink no pegó automáticamente. Cambia a la ventana donde quieras la foto de %2 y haz clic en Pegar en ventana activa, o pulsa Ctrl+V en cualquier lugar.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="329"/>
         <source>“%1” is no longer open, so NectarLink didn’t paste automatically. Switch to the window where you want your scanned document from %2 and click Paste into active window, or press Ctrl+V anywhere.</source>
-        <translation>«%1» ya no está abierta, así que NectarLink no pegó automáticamente. Cambia a la ventana donde quieras el documento escaneado de %2 y haz clic en Pegar en ventana activa, o pulsa Ctrl+V en cualquier lugar.</translation>
+        <translation>“%1” ya no está abierta, así que NectarLink no pegó automáticamente. Cambia a la ventana donde quieras el documento escaneado de %2 y haz clic en Pegar en ventana activa, o pulsa Ctrl+V en cualquier lugar.</translation>
     </message>
 </context>
 <context>
@@ -4673,7 +4673,7 @@
     <message>
         <location filename="../qml/components/DiscordPresenceRow.qml" line="29"/>
         <source>Discord status Rich Presence</source>
-        <translation>Discord estado Rich Presence</translation>
+        <translation>Rich Presence en el estado de Discord</translation>
     </message>
 </context>
 <context>
@@ -5014,7 +5014,7 @@
     <message>
         <location filename="rust_strings.h" line="439"/>
         <source>Speed not tested: the connection goes through a relay, which can use mobile data</source>
-        <translation>Velocidad no probada: la conexión pasa por un relé, que puede usar datos móviles</translation>
+        <translation>Velocidad no probada: la conexión pasa por un relay, que puede usar datos móviles</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="440"/>
@@ -7524,7 +7524,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="209"/>
         <source>Medium</source>
-        <translation>Medio</translation>
+        <translation>Mediano</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="215"/>
@@ -9349,7 +9349,7 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="557"/>
         <source>Capture a photo with your phone camera and paste it here</source>
-        <translation>Toma una foto con la cámara del teléfono y pégala aquí</translation>
+        <translation>Haz una foto con la cámara del teléfono y pégala aquí</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="558"/>
@@ -9364,7 +9364,7 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="560"/>
         <source>Make your paired phone ring</source>
-        <translation>Haz sonar tu teléfono vinculado</translation>
+        <translation>Haz sonar tu teléfono emparejado</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="561"/>
@@ -9424,7 +9424,7 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="572"/>
         <source>Take a photo with your phone&apos;s camera and paste it here</source>
-        <translation>Toma una foto con la cámara del teléfono y pégala aquí</translation>
+        <translation>Haz una foto con la cámara del teléfono y pégala aquí</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="573"/>
@@ -9871,12 +9871,12 @@ Qué necesitas
     <message>
         <location filename="../qml/components/LockChip.qml" line="58"/>
         <source>On your phone, open NectarLink › Settings › Power and permissions and tap Allow under Assist.</source>
-        <translation>En tu teléfono, abre NectarLink › Ajustes › Potencia y permisos y toca Permitir bajo Assist.</translation>
+        <translation>En tu teléfono, abre NectarLink › Ajustes › Acceso y permisos y toca Permitir en Assist.</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="60"/>
         <source>Needs Elevated: set it up in NectarLink › Settings › Power and permissions › Elevated, or connect the phone over USB with USB debugging allowed.</source>
-        <translation>Requiere Elevated: configúralo en NectarLink › Ajustes › Potencia y permisos › Elevated, o conecta el teléfono por USB con la depuración USB permitida.</translation>
+        <translation>Requiere Elevated: configúralo en NectarLink › Ajustes › Acceso y permisos › Elevated, o conecta el teléfono por USB con la depuración USB permitida.</translation>
     </message>
     <message>
         <source>On your phone, open NectarLink › Settings › Permissions › Control from your PC and turn on the Accessibility service.</source>
@@ -10532,7 +10532,7 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="651"/>
         <source>The phone doesn&apos;t send texts for this PC. Allow it in the NectarLink app on the phone.</source>
-        <translation>El teléfono no envía mensajes para este PC. Permítelo en la app NectarLink del teléfono.</translation>
+        <translation>El teléfono no envía mensajes para este PC. Permítelo en la aplicación NectarLink del teléfono.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="652"/>
@@ -11421,7 +11421,7 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="706"/>
         <source>The phone doesn&apos;t share that with this PC. Allow it in NectarLink on the phone.</source>
-        <translation>El teléfono no lo comparte con este PC. Permítelo en NectarLink en el teléfono.</translation>
+        <translation>El teléfono no lo comparte con este PC. Permítelo en NectarLink del teléfono.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="707"/>
@@ -11514,7 +11514,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/MirrorDragTray.qml" line="565"/>
         <source>Photos aren&apos;t shared with this PC. Turn them on for this phone in Settings, and allow them in NectarLink on the phone.</source>
-        <translation>Las fotos no se comparten con este PC. Actívalas para este teléfono en Ajustes y permítelas en NectarLink en el teléfono.</translation>
+        <translation>Las fotos no se comparten con este PC. Actívalas para este teléfono en Ajustes y permítelas en NectarLink del teléfono.</translation>
     </message>
     <message>
         <location filename="../qml/components/MirrorDragTray.qml" line="566"/>
@@ -12500,7 +12500,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/NowPlaying.qml" line="269"/>
         <source>Open app</source>
-        <translation>Abrir app</translation>
+        <translation>Abrir aplicación</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlaying.qml" line="649"/>
@@ -13119,7 +13119,7 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="750"/>
         <source>Saved %1 to %2.</source>
-        <translation>Guardado %1 en %2.</translation>
+        <translation>Se ha guardado %1 en %2.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="751"/>
@@ -14526,7 +14526,7 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="806"/>
         <source>Photo backup couldn&apos;t save some items</source>
-        <translation>La copia de fotos no pudo guardar algunos elementos</translation>
+        <translation>La copia de seguridad de fotos no pudo guardar algunos elementos</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="807"/>
@@ -16138,17 +16138,17 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="894"/>
         <source>No phone paired</source>
-        <translation>No hay ningún teléfono vinculado</translation>
+        <translation>No hay ningún teléfono emparejado</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="895"/>
         <source>Pair your phone in NectarLink to share with it.</source>
-        <translation>Vincula tu teléfono en NectarLink para compartir con él.</translation>
+        <translation>Empareja tu teléfono en NectarLink para compartir con él.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="901"/>
         <source>That device isn&apos;t paired with this PC anymore.</source>
-        <translation>Ese dispositivo ya no está vinculado con este PC.</translation>
+        <translation>Ese dispositivo ya no está emparejado con este PC.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="902"/>
@@ -16347,7 +16347,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="162"/>
         <source>Sound from some apps only. All of it needs Elevated on %1.</source>
-        <translation>Sonido solo de algunas apps. Todo el sonido necesita Elevated en %1.</translation>
+        <translation>Sonido solo de algunas aplicaciones. Todo el sonido necesita Elevated en %1.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="164"/>
@@ -17508,7 +17508,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4601"/>
         <source>With a window under it, the pill gets small and clicks go through to the window. Rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls.</source>
-        <translation>Con una ventana debajo, el indicador se hace pequeño y los clics llegan a la ventana. Deja el puntero sobre él para recuperarlo. Se oculta detrás de las apps a pantalla completa, salvo en las llamadas.</translation>
+        <translation>Con una ventana debajo, el indicador se hace pequeño y los clics llegan a la ventana. Deja el puntero sobre él para recuperarlo. Se oculta detrás de las aplicaciones a pantalla completa, salvo en las llamadas.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4615"/>
@@ -18889,7 +18889,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1515"/>
         <source>Reading a conversation here marks it read on the phone, and marking it unread here marks it unread there. Messaging apps such as Google Messages keep their own state too, so their badge may not change.</source>
-        <translation>Al leer una conversación aquí, se marca como leída en el teléfono, y al marcarla como no leída aquí, se marca como no leída allí. Las apps de mensajes como Google Messages guardan además su propio estado, así que su indicador puede no cambiar.</translation>
+        <translation>Al leer una conversación aquí, se marca como leída en el teléfono, y al marcarla como no leída aquí, se marca como no leída allí. Las aplicaciones de mensajes como Google Messages guardan además su propio estado, así que su indicador puede no cambiar.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2188"/>
@@ -18909,7 +18909,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4424"/>
         <source>Island style</source>
-        <translation>Estilo de la isla</translation>
+        <translation>Estilo de Island</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4425"/>
@@ -18976,7 +18976,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4633"/>
         <source>How big the Island is, on top of App size.</source>
-        <translation>El tamaño de la Island, además del tamaño de la app.</translation>
+        <translation>El tamaño de la Island, además del tamaño de la aplicación.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4636"/>
@@ -19200,7 +19200,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="65"/>
         <source>App</source>
-        <translation>App</translation>
+        <translation>Aplicación</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="69"/>
@@ -19255,7 +19255,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="78"/>
         <source>Mirroring, app windows and sharing this PC</source>
-        <translation>Duplicación, ventanas de apps y compartir este PC</translation>
+        <translation>Duplicación, ventanas de aplicaciones y compartir este PC</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="79"/>
@@ -19330,7 +19330,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="88"/>
         <source>Doctor, network, API and logs</source>
-        <translation>Doctor, red, API y registros</translation>
+        <translation>Diagnóstico, red, API y registros</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="89"/>
@@ -19365,7 +19365,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="122"/>
         <source>Ring here and answer from this PC.</source>
-        <translation>Suena aquí y se contesta desde este PC.</translation>
+        <translation>Suenan aquí y las contestas desde este PC.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="126"/>
@@ -19420,7 +19420,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="162"/>
         <source>Its screen and apps in windows on this PC.</source>
-        <translation>Su pantalla y sus apps en ventanas en este PC.</translation>
+        <translation>Su pantalla y sus aplicaciones en ventanas en este PC.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="168"/>
@@ -19662,7 +19662,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2446"/>
         <source>Keep clipboard history for</source>
-        <translation>Conservar el historial del portapapeles</translation>
+        <translation>Conservar el historial del portapapeles durante</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2447"/>
@@ -19688,7 +19688,7 @@ Qué necesitas
         <location filename="../qml/pages/SettingsPage.qml" line="2483"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2486"/>
         <source>Close Shelf after copying</source>
-        <translation>Cerrar el Shelf después de copiar</translation>
+        <translation>Cerrar Shelf después de copiar</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2484"/>
@@ -19699,12 +19699,12 @@ Qué necesitas
         <location filename="../qml/pages/SettingsPage.qml" line="2496"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2499"/>
         <source>Open Shelf at screen edge</source>
-        <translation>Abrir el Shelf en el borde de la pantalla</translation>
+        <translation>Abrir Shelf en el borde de la pantalla</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2497"/>
         <source>Opens when the pointer reaches the edge of the main screen. It waits while a full-screen app or game is in front.</source>
-        <translation>Se abre cuando el puntero llega al borde de la pantalla principal. Espera mientras una app o un juego a pantalla completa está delante.</translation>
+        <translation>Se abre cuando el puntero llega al borde de la pantalla principal. Espera mientras una aplicación o un juego a pantalla completa está delante.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2509"/>
@@ -19754,7 +19754,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2865"/>
         <source>Needs NectarLink signed with an Apple Developer ID, which this preview isn&apos;t yet. macOS only adds a camera from a signed app.</source>
-        <translation>Necesita NectarLink firmado con un Apple Developer ID, y esta versión preliminar aún no lo está. macOS solo añade una cámara desde una app firmada.</translation>
+        <translation>Necesita NectarLink firmado con un Apple Developer ID, y esta versión preliminar aún no lo está. macOS solo añade una cámara desde una aplicación firmada.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2867"/>
@@ -19769,12 +19769,12 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3171"/>
         <source>Now playing layout</source>
-        <translation>Diseño de Reproduciendo ahora</translation>
+        <translation>Diseño de Reproduciendo</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3172"/>
         <source>Which controls Now playing opens with on Home and in the tray flyout.</source>
-        <translation>Qué controles muestra Reproduciendo ahora al abrirse en Inicio y en el panel de la bandeja.</translation>
+        <translation>Qué controles muestra Reproduciendo al abrirse en Inicio y en el panel de la bandeja.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3176"/>
@@ -19801,12 +19801,12 @@ Qué necesitas
         <location filename="../qml/pages/SettingsPage.qml" line="3201"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3204"/>
         <source>Show Open app button</source>
-        <translation>Mostrar el botón Abrir app</translation>
+        <translation>Mostrar el botón Abrir aplicación</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3202"/>
         <source>Keep the open-app button in Now playing&apos;s header. Clicking the cover or title still opens the app.</source>
-        <translation>Mantiene el botón para abrir la app en el encabezado de Reproduciendo ahora. Hacer clic en la portada o el título sigue abriendo la app.</translation>
+        <translation>Mantiene el botón para abrir la aplicación en el encabezado de Reproduciendo. Hacer clic en la portada o el título sigue abriendo la aplicación.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3231"/>
@@ -19827,7 +19827,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3271"/>
         <source>Live from %1, playing into %2. Other apps can pick it as a microphone once a virtual audio cable such as VB-CABLE is installed.</source>
-        <translation>En directo desde %1, reproduciendo en %2. Otras apps pueden elegirlo como micrófono cuando haya instalado un cable de audio virtual como VB-CABLE.</translation>
+        <translation>En directo desde %1, reproduciendo en %2. Otras aplicaciones pueden elegirlo como micrófono una vez instalado un cable de audio virtual como VB-CABLE.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3719"/>
@@ -19907,12 +19907,12 @@ Qué necesitas
         <location filename="../qml/pages/SettingsPage.qml" line="1529"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1532"/>
         <source>Show chat apps in Messages</source>
-        <translation>Mostrar apps de chat en Mensajes</translation>
+        <translation>Mostrar aplicaciones de chat en Mensajes</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1530"/>
         <source>Include conversations from messaging apps like Telegram and WhatsApp alongside SMS. Notifications still appear when off.</source>
-        <translation>Incluye las conversaciones de apps de mensajería como Telegram y WhatsApp junto a los SMS. Las notificaciones siguen llegando cuando está desactivado.</translation>
+        <translation>Incluye las conversaciones de aplicaciones de mensajería como Telegram y WhatsApp junto a los SMS. Las notificaciones siguen llegando cuando está desactivado.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1541"/>
@@ -20034,7 +20034,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2827"/>
         <source>Apps see the webcam once the virtual camera add-on is set up.</source>
-        <translation>Las apps ven la cámara web cuando el complemento de cámara virtual está configurado.</translation>
+        <translation>Las aplicaciones ven la cámara web cuando el complemento de cámara virtual está configurado.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3065"/>
@@ -20117,7 +20117,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3991"/>
         <source>More of your wallpaper&apos;s color, as in tabbed apps.</source>
-        <translation>Más del color de tu fondo de pantalla, como en las apps con pestañas.</translation>
+        <translation>Más del color de tu fondo de pantalla, como en las aplicaciones con pestañas.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3993"/>
@@ -20132,7 +20132,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3996"/>
         <source>Tinted with your wallpaper, as in Windows&apos; own apps.</source>
-        <translation>Con el tono de tu fondo de pantalla, como en las apps de Windows.</translation>
+        <translation>Con el tono de tu fondo de pantalla, como en las aplicaciones de Windows.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3999"/>
@@ -20428,7 +20428,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3141"/>
         <source>Now playing on Home and in the tray flyout uses the app&apos;s colors instead of the artwork&apos;s.</source>
-        <translation>Reproduciendo en Inicio y en el panel de la bandeja usa los colores de la app en lugar de los de la portada.</translation>
+        <translation>Reproduciendo en Inicio y en el panel de la bandeja usa los colores de la aplicación en lugar de los de la portada.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3153"/>
@@ -20469,7 +20469,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2368"/>
         <source>Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.</source>
-        <translation>Quitar del portapapeles un código copiado automáticamente después de 45 segundos, salvo que se haya copiado algo desde entonces. En Linux, esto requiere un escritorio Wayland que deje a las apps usar el portapapeles en segundo plano, como KDE Plasma o Sway; en los demás, el código se queda.</translation>
+        <translation>Quitar del portapapeles un código copiado automáticamente después de 45 segundos, salvo que se haya copiado algo desde entonces. En Linux, esto requiere un escritorio Wayland que deje a las aplicaciones usar el portapapeles en segundo plano, como KDE Plasma o Sway; en los demás, el código se queda.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2369"/>
@@ -20530,7 +20530,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1207"/>
         <source>Set on %1. Mirroring, app windows, control from this PC and file browsing need it nearby.</source>
-        <translation>Configurado en %1. La duplicación, las ventanas de apps, el control desde este PC y la exploración de archivos necesitan que esté cerca.</translation>
+        <translation>Configurado en %1. La duplicación, las ventanas de aplicaciones, el control desde este PC y la exploración de archivos necesitan que esté cerca.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1212"/>
@@ -20556,7 +20556,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1667"/>
         <source>Change this in NectarLink on %1</source>
-        <translation>Cámbialo en NectarLink en %1</translation>
+        <translation>Cámbialo en NectarLink de %1</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1668"/>
@@ -21189,7 +21189,7 @@ Qué necesitas
     <message>
         <location filename="../qml/ShelfWindow.qml" line="723"/>
         <source>Unpin Shelf</source>
-        <translation>Desanclar Shelf</translation>
+        <translation>Dejar de fijar Shelf</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="723"/>
@@ -21985,7 +21985,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/TrayClickRows.qml" line="49"/>
         <source>Open the player&apos;s app</source>
-        <translation>Abrir la app del reproductor</translation>
+        <translation>Abrir la aplicación del reproductor</translation>
     </message>
     <message>
         <location filename="../qml/components/TrayClickRows.qml" line="50"/>
@@ -22682,7 +22682,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/WalkthroughPage.qml" line="1671"/>
         <source>Your phone is linked and ready on your local network.</source>
-        <translation>Tu teléfono está vinculado y listo en tu red local.</translation>
+        <translation>Tu teléfono está emparejado y listo en tu red local.</translation>
     </message>
     <message>
         <location filename="../qml/pages/WalkthroughPage.qml" line="1672"/>

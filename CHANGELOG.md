@@ -775,6 +775,10 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **Spanish reads more consistently.** New and changed Spanish text since the last review uses
+  the same words as the rest of the app, such as "aplicación" and "emparejar". Thanks to
+  [@KevinL50-sysadmin](https://github.com/KevinL50-sysadmin)
+  ([#1336](https://github.com/thtbee/nectarlink/pull/1336)).
 - **Smaller downloads.** The PC downloads are packed tighter, with the same files inside: the
   Windows installers, the Mac disk image and the .rpm are about a third smaller, and the .deb and
   tarball a little smaller. Windows setup takes a few seconds longer to unpack. The
