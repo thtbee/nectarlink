@@ -65,6 +65,34 @@ class SendButtonTest {
     }
 
     @Test
+    fun `ids that send something else aren't the send button`() {
+        listOf(
+            "send_voice", "send_audio_button", "voice_send", "send_photo", "send_money", "send_location",
+            "send_gift", "send_feedback", "send_code", "send_again", "send_status", "send_time", "send_later",
+        ).forEach { assertFalse(it, SendButton.isSendId("com.example:id/$it")) }
+        listOf("send_btn", "btn_send", "fab_send", "send_container", "chat_send", "send_message")
+            .forEach { assertTrue(it, SendButton.isSendId("com.example:id/$it")) }
+    }
+
+    @Test
+    fun `a send button far from the box isn't pressed`() {
+        // Enter in a search box at the top doesn't press a Send at the bottom.
+        val far = Candidate("com.example:id/send", null, true, Box(910, 100, 1000, 180))
+        assertNull(SendButton.pick(field, listOf(far)))
+        val below = Candidate(null, "Send", true, Box(800, 1910, 900, 1990))
+        assertEquals(below, SendButton.pick(field, listOf(far, below)))
+    }
+
+    @Test
+    fun `a clickable row around the box isn't its send button`() {
+        // Clicking the composer row itself would only swallow Enter.
+        val row = Candidate("com.example:id/send_container", null, true, Box(0, 1780, 1080, 1920))
+        val button = Candidate("com.example:id/send", null, true, Box(960, 1810, 1060, 1890))
+        assertNull(SendButton.pick(field, listOf(row)))
+        assertEquals(button, SendButton.pick(field, listOf(row, button)))
+    }
+
+    @Test
     fun `no send button means none is pressed`() {
         val other = Candidate("com.example:id/attach", "Attach", true, Box(910, 1810, 1000, 1890))
         assertNull(SendButton.pick(field, listOf(other)))

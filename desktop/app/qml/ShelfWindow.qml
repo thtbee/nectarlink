@@ -171,9 +171,10 @@ Window {
 
     // Where a clip came from, worded as Home words it (#1280): the device it
     // came from, or the devices this PC sent it to. The bare name read as
-    // where it was copied, so a clip copied here showed a phone.
+    // where it was copied, so a clip copied here showed a phone. What's on
+    // the clipboard now, with no history to come from, says nothing.
     function clipSource(clip) {
-        if (!clip)
+        if (!clip || !clip.id)
             return ""
         if (clip.incoming)
             return clip.deviceName ? qsTranslate("HomePage", "From %1").arg(clip.deviceName)

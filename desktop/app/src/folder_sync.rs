@@ -231,9 +231,13 @@ pub fn phone_folder_path(raw: &str) -> Option<String> {
 
 /// A rule's phone folder as the phone's storage takes it: relative, without
 /// the storage root that rules saved before #1166 may still start with.
-fn phone_storage_relative(folder: &str) -> String {
+/// `None` when nothing is left: a rule saved as the root alone
+/// (`storage/emulated/0`, `sdcard`) named a folder that couldn't be read
+/// then, and mustn't become the whole of the phone's storage now.
+fn phone_storage_relative(folder: &str) -> Option<String> {
     let parts: Vec<&str> = folder.split('/').filter(|p| !p.is_empty()).collect();
-    parts[crate::phone_files::storage_root_len(&parts)..].join("/")
+    let root = crate::phone_files::storage_root_len(&parts);
+    (root == 0 || root < parts.len()).then(|| parts[root..].join("/"))
 }
 
 /// Where `phone_folder` could go on this PC: photos and screenshots in
@@ -752,8 +756,10 @@ fn hidden_by_windows(_meta: &std::fs::Metadata) -> bool {
     false
 }
 
+/// `rel_path` inside a rule's `folder`. Sync never gets this far for a folder
+/// [`phone_storage_relative`] turns down.
 fn join_phone_path(folder: &str, rel_path: &str) -> String {
-    let trimmed = phone_storage_relative(folder);
+    let trimmed = phone_storage_relative(folder).unwrap_or_default();
     if trimmed.is_empty() {
         rel_path.to_owned()
     } else if rel_path.is_empty() {
@@ -1335,7 +1341,11 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
         if std::fs::create_dir_all(&pc_dir).is_err() {
             continue;
         }
-        let phone_folder = phone_storage_relative(&rule.phone_folder);
+        let Some(phone_folder) = phone_storage_relative(&rule.phone_folder) else {
+            tracing::warn!(rule = %rule.id, "the phone folder is the storage root alone");
+            report.unreadable += 1;
+            continue;
+        };
         let (phone_files, listed_all) = match list_phone_entries(node, peer, &phone_folder).await {
             Ok(listed) => listed,
             Err(nectarlink_core::Error::Denied) => {
@@ -1577,7 +1587,9 @@ fn rule_covers(rule: &FolderSyncRule, device: &DeviceId, path: &str) -> bool {
     if !rule.enabled || rule.phone_id.parse::<DeviceId>().ok() != Some(*device) {
         return false;
     }
-    let folder = phone_storage_relative(&rule.phone_folder);
+    let Some(folder) = phone_storage_relative(&rule.phone_folder) else {
+        return false;
+    };
     let path = path.trim_matches('/');
     folder.is_empty()
         || path == folder
@@ -2031,10 +2043,34 @@ mod tests {
     }
 
     #[test]
+    fn a_rule_saved_as_the_storage_root_alone_syncs_nothing() {
+        // Saved before #1166 from a typed `/sdcard`: a folder the phone couldn't
+        // find then, which mustn't turn into all of its storage now.
+        let phone = DeviceId([6; 32]);
+        for saved in ["storage/emulated/0", "sdcard", "/storage/emulated/10/", "SDCard", "mnt/sdcard"] {
+            assert_eq!(phone_storage_relative(saved), None, "{saved}");
+            let rule = FolderSyncRule {
+                id: "r".into(),
+                phone_id: phone.to_string(),
+                phone_folder: saved.into(),
+                pc_folder: "C:\\Phone".into(),
+                mode: MODE_TWO_WAY.into(),
+                enabled: true,
+                remove_deleted: true,
+            };
+            assert!(!rule_covers(&rule, &phone, "Download"), "{saved}");
+            assert!(!rule_covers(&rule, &phone, ""), "{saved}");
+        }
+        // A folder inside it is still that folder.
+        assert_eq!(phone_storage_relative("sdcard/Download").as_deref(), Some("Download"));
+        assert_eq!(phone_storage_relative("DCIM").as_deref(), Some("DCIM"));
+    }
+
+    #[test]
     fn a_rule_saved_with_the_storage_root_reads_the_folder_inside_it() {
         // Saved before #1166: the leading "/" went, the root stayed.
         let saved = format!("storage/emulated/0/{ACE_FOLDER}");
-        assert_eq!(phone_storage_relative(&saved), ACE_FOLDER);
+        assert_eq!(phone_storage_relative(&saved).as_deref(), Some(ACE_FOLDER));
         // What's listed and copied on the phone.
         assert_eq!(join_phone_path(&saved, ""), ACE_FOLDER);
         assert_eq!(join_phone_path(&saved, "截图/2026 12.png"), format!("{ACE_FOLDER}/截图/2026 12.png"));

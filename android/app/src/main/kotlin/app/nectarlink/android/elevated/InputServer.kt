@@ -105,14 +105,21 @@ object InputServer {
     @Volatile private var staysForApp = false
     @Volatile private var controlOut: java.io.Writer? = null
     @Volatile private var displayTurnedOff = false
-    /** The screen went off through requestDisplayPower, so it comes back on through it too. */
-    @Volatile private var offThroughDisplay = false
-    /** The panel went off through its power mode, and is kept off ([keepPanelOff]). */
-    @Volatile private var panelHeldOff = false
-    /** Turning the panel on or off, and keeping it off, one at a time. */
+    /** How the phone's screen went dark, while it is ([ScreenDark]); it comes back on the same way. */
+    @Volatile private var darkWay: ScreenDark.Way? = null
+    /** The screen went dark a way that's watched and darkened again ([keepScreenDark]). */
+    @Volatile private var heldDark = false
+    /** Turning the screen dark or back on, and keeping it dark, one at a time. */
     private val panelLock = Any()
-    /** The thread keeping the panel off, while there is one; under [panelLock]. */
+    /** The thread keeping the screen dark, while there is one; under [panelLock]. */
     private var panelWatch: Thread? = null
+    /** Full-screen mirrors of the phone's screen open on the helper: its display keeps drawing for them. */
+    private val screenMirrors = java.util.concurrent.atomic.AtomicInteger()
+    /** The helper runs as root, which may write the backlight's node ([Backlight]). */
+    private val runsAsRoot by lazy { android.os.Process.myUid() == 0 }
+    private val backlight by lazy { Backlight() }
+    /** The backlight is put back if the helper exits while it's off ([restoreBacklightAtExit]). */
+    private val backlightAtExit = java.util.concurrent.atomic.AtomicBoolean()
     private val phoneInteractive by lazy { UserActivity.interactive() }
     /** The phone was asleep and was woken, dark, for app windows (#483): it sleeps again after them. */
     @Volatile private var wokenForWindows = false
@@ -479,6 +486,10 @@ object InputServer {
         staysForApp = args.getOrNull(1) == STAY
         if (staysForApp) stopWithOwnApk()
         grantAppOps()
+        // A helper killed with the backlight off (#1314) left the screen black.
+        if (runsAsRoot && runCatching { backlight.restoreLeftover() }.getOrDefault(false)) {
+            System.err.println("put back the backlight an earlier helper left off")
+        }
         // A helper that stopped while the PC's mouse was here left the
         // pointer's acceleration off.
         PointerFlow.restoreAcceleration()
@@ -1126,8 +1137,11 @@ object InputServer {
         }.onFailure { System.err.println("can't raise the submix volume: $it") }
     }
 
-    /** Brightness 0, remembering what it was, for a panel that can't be turned off. */
-    private fun dimScreen() {
+    /**
+     * Brightness 0, remembering what it was, for a panel that can't be turned
+     * off. Some phones ignore it (ColorOS 16, #1314). False when it couldn't be written.
+     */
+    private fun dimScreen(): Boolean {
         if (savedBrightness == null) {
             savedBrightness = runCatching {
                 val proc = Runtime.getRuntime().exec(arrayOf("settings", "get", "system", "screen_brightness"))
@@ -1136,9 +1150,9 @@ object InputServer {
                 out
             }.getOrNull()
         }
-        runCatching {
-            Runtime.getRuntime().exec(arrayOf("settings", "put", "system", "screen_brightness", "0")).waitFor()
-        }
+        return runCatching {
+            Runtime.getRuntime().exec(arrayOf("settings", "put", "system", "screen_brightness", "0")).waitFor() == 0
+        }.getOrDefault(false)
     }
 
     /** Reads a value of the music stream from the audio service, by the method's name. */
@@ -1196,63 +1210,113 @@ object InputServer {
         }
     }
 
-    /** Turns the physical screen panel on or off while keeping the display pipeline alive for capture. */
+    /**
+     * Turns the phone's own screen dark or back on, keeping its display drawing
+     * while it's mirrored ([ScreenDark] has the ways, in order). The panel
+     * alone first: the display keeps running, so the mirror of the built-in
+     * screen keeps showing it. Android 15's requestDisplayPower turns the whole
+     * display off, which froze the mirror on its last picture (#683), so it's
+     * never the way while the screen is shown; then a root helper turns the
+     * backlight to 0 (#1314), and the brightness setting at 0 is the last resort.
+     */
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
     private fun setDisplayPower(on: Boolean): Unit = synchronized(panelLock) {
         displayTurnedOff = !on
-        // The panel alone first: the display keeps running, so the mirror of the
-        // built-in screen keeps showing it. Android 15's requestDisplayPower turns
-        // the whole display off, which froze the mirror on its last picture
-        // (#683), so it's only the way when the panel can't be reached. Either
-        // failing used to leave only the brightness at 0, a dim but lit panel (#122).
-        val how = if (on) {
-            // Back on the way it went off, and the panel too either way.
-            val panel = setPanelPowerMode(true)
-            val display = offThroughDisplay && requestDisplayPower(true)
-            offThroughDisplay = false
-            when {
-                display -> "requestDisplayPower"
-                panel -> "setDisplayPowerMode"
-                else -> null
+        if (on) return screenOn()
+        val sdk = android.os.Build.VERSION.SDK_INT
+        val shown = ScreenDark.screenShown(windows.size, screenMirrors.get())
+        val current = darkWay
+        if (current != null && ScreenDark.keeps(current, shown)) {
+            darkenAgain(current)
+            return
+        }
+        if (current == ScreenDark.Way.DISPLAY) {
+            // A mirror of the screen opened while its display was off for app windows.
+            System.err.println("the phone's screen is mirrored now: its display goes back on, dark another way")
+            requestDisplayPower(true)
+        }
+        darkWay = null
+        var how: ScreenDark.Way? = null
+        for (way in ScreenDark.offWays(sdk, runsAsRoot, shown)) {
+            if (darken(way)) {
+                how = way
+                break
             }
-        } else {
-            when {
-                setPanelPowerMode(false) -> "setDisplayPowerMode"
-                requestDisplayPower(false) -> "requestDisplayPower".also { offThroughDisplay = true }
-                else -> null
+            if (way == ScreenDark.Way.PANEL && shown && sdk >= android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                System.err.println("not turning the whole display off: the phone's screen is mirrored, and it would freeze (#683)")
             }
         }
-        System.err.println(
-            if (how != null) "screen ${if (on) "on" else "off"} through $how"
-            else "can't turn the phone's screen ${if (on) "on" else "off"}",
-        )
-        panelHeldOff = !on && how == "setDisplayPowerMode" && PanelPower.keepsOff(android.os.Build.VERSION.SDK_INT)
-        if (panelHeldOff) keepPanelOff()
-        if (!on) {
-            // Only when the panel is still on: on Android 16 this write wakes
-            // a panel that just went off, leaving it dim but lit (#217).
-            if (how == null) dimScreen()
-        } else {
-            val saved = savedBrightness
-            if (saved != null) {
-                savedBrightness = null
-                runCatching {
-                    Runtime.getRuntime().exec(arrayOf("settings", "put", "system", "screen_brightness", saved.toString())).waitFor()
-                }
-            }
+        darkWay = how
+        System.err.println(if (how != null) "screen off through ${ScreenDark.label(how)}" else "can't turn the phone's screen off")
+        heldDark = ScreenDark.watched(how, sdk)
+        if (heldDark) keepScreenDark()
+    }
+
+    /** The screen dark through [way]; false when that didn't work. Under [panelLock]. */
+    private fun darken(way: ScreenDark.Way): Boolean = when (way) {
+        ScreenDark.Way.PANEL -> setPanelPowerMode(false)
+        ScreenDark.Way.DISPLAY -> requestDisplayPower(false)
+        ScreenDark.Way.BACKLIGHT -> runCatching { backlight.turnOff() }
+            .onFailure { System.err.println("backlight: $it") }
+            .getOrDefault(false)
+            .also { if (it) restoreBacklightAtExit() }
+        // Only when nothing else worked: on Android 16 this write wakes a
+        // panel that just went off, leaving it dim but lit (#217).
+        ScreenDark.Way.DIM -> dimScreen()
+    }
+
+    /** The backlight put back when the helper exits while it's off; once. */
+    private fun restoreBacklightAtExit() {
+        if (backlightAtExit.compareAndSet(false, true)) {
+            Runtime.getRuntime().addShutdownHook(Thread { runCatching { backlight.restore() } })
         }
     }
 
+    /** The screen, already dark through [way], darkened again in case the phone lit it. Under [panelLock]. */
+    private fun darkenAgain(way: ScreenDark.Way) {
+        when (way) {
+            ScreenDark.Way.PANEL -> setPanelPowerMode(false, log = false)
+            ScreenDark.Way.DISPLAY -> requestDisplayPower(false)
+            ScreenDark.Way.BACKLIGHT -> runCatching { backlight.keepDark() }
+            ScreenDark.Way.DIM -> dimScreen()
+        }
+    }
+
+    /** The screen back on the way it went dark, and the panel too either way. Under [panelLock]. */
+    private fun screenOn() {
+        val current = darkWay
+        darkWay = null
+        heldDark = false
+        val panel = setPanelPowerMode(true)
+        val display = current == ScreenDark.Way.DISPLAY && requestDisplayPower(true)
+        val light = runsAsRoot && runCatching { backlight.restore() }.getOrDefault(false)
+        val saved = savedBrightness
+        if (saved != null) {
+            savedBrightness = null
+            runCatching {
+                Runtime.getRuntime().exec(arrayOf("settings", "put", "system", "screen_brightness", saved.toString())).waitFor()
+            }
+        }
+        val how = when {
+            display -> ScreenDark.Way.DISPLAY
+            light -> ScreenDark.Way.BACKLIGHT
+            panel -> ScreenDark.Way.PANEL
+            saved != null -> ScreenDark.Way.DIM
+            else -> null
+        }
+        System.err.println(if (how != null) "screen on through ${ScreenDark.label(how)}" else "can't turn the phone's screen on")
+    }
+
     /**
-     * Keeps a panel turned off through its power mode off, on Android 16 and
-     * newer: the display controller turns it back on when it updates the
-     * brightness (#247), and adaptive brightness does that by itself, so the
-     * panel came back on dimmer instead of staying off (#1264). Turning it
-     * off again does nothing while it's off. Once the phone goes to sleep (its
-     * power button was pressed), the panel is left to it, so the screen lights
-     * up as usual when it wakes. Under [panelLock].
+     * Keeps the screen dark while it's meant to be ([ScreenDark.watched]): on
+     * Android 16 the display controller turns a panel turned off back on when
+     * it updates the brightness (#247), and adaptive brightness does that by
+     * itself, so the panel came back on dimmer instead of staying off (#1264);
+     * the phone's brightness writes over a backlight at 0 likewise (#1314).
+     * Once the phone goes to sleep (its power button was pressed), the screen
+     * is left to it, so it lights up as usual when it wakes. Under [panelLock].
      */
-    private fun keepPanelOff() {
+    private fun keepScreenDark() {
         if (panelWatch != null) return
         panelWatch = thread(isDaemon = true, name = "panel-off") {
             var lastOff = SystemClock.uptimeMillis()
@@ -1260,24 +1324,27 @@ object InputServer {
             while (true) {
                 Thread.sleep(PanelPower.CHECK_MS)
                 val keep = synchronized(panelLock) {
-                    if (!panelHeldOff) {
+                    val way = darkWay
+                    if (!heldDark || way == null) {
                         panelWatch = null
                         return@synchronized false
                     }
                     val now = SystemClock.uptimeMillis()
                     val interactive = phoneInteractive?.invoke()
-                    val step = PanelPower.check(interactive, wasAwake, now, lastOff)
+                    val step = ScreenDark.watch(way, interactive, wasAwake, now, lastOff)
                     if (interactive == true) wasAwake = true
                     when (step) {
                         PanelPower.Step.WAIT -> true
                         PanelPower.Step.TURN_OFF -> {
-                            setPanelPowerMode(false, log = false)
+                            darkenAgain(way)
                             lastOff = now
                             true
                         }
                         PanelPower.Step.LET_GO -> {
                             System.err.println("the phone went to sleep: its screen is left to it")
-                            panelHeldOff = false
+                            if (way == ScreenDark.Way.BACKLIGHT) runCatching { backlight.restore() }
+                            darkWay = null
+                            heldDark = false
                             panelWatch = null
                             false
                         }
@@ -1322,17 +1389,24 @@ object InputServer {
         val sc = Class.forName("android.view.SurfaceControl")
         val tokens = runCatching {
             listOfNotNull(sc.getMethod("getInternalDisplayToken").invoke(null) as? android.os.IBinder)
-        }.getOrNull().orEmpty().ifEmpty {
-            val dc = checkNotNull(displayControl) { "no DisplayControl" }
-            val ids = dc.getMethod("getPhysicalDisplayIds").invoke(null) as? LongArray ?: LongArray(0)
-            val token = dc.getMethod("getPhysicalDisplayToken", Long::class.javaPrimitiveType)
-            buildList { for (id in ids) (token.invoke(null, id) as? android.os.IBinder)?.let(::add) }
-        }
+        }.getOrNull().orEmpty().ifEmpty { displayControlTokens() }
         check(tokens.isNotEmpty()) { "no display token" }
         val setMode = sc.getMethod("setDisplayPowerMode", android.os.IBinder::class.java, Int::class.javaPrimitiveType)
         tokens.forEach { setMode.invoke(null, it, if (on) POWER_MODE_NORMAL else POWER_MODE_OFF) }
         true
     }.onFailure { if (log) System.err.println("setDisplayPowerMode: $it") }.getOrDefault(false)
+
+    /**
+     * The built-in panels' tokens from `DisplayControl`, once a child process
+     * survived looking them up ([PanelProbe]): on ColorOS 16 the lookup ends
+     * the process asking with SIGKILL (#1314), which nothing here could catch.
+     */
+    private fun displayControlTokens(): List<android.os.IBinder> {
+        val probe = PanelProbe.probe(android.os.Build.VERSION.SDK_INT)
+        check(PanelPower.mayUseDisplayControl(probe)) { "DisplayControl skipped this boot: its probe was ${probe.name.lowercase()}" }
+        val dc = checkNotNull(displayControl) { "no DisplayControl" }
+        return PanelProbe.displayTokens(dc)
+    }
 
     /**
      * `DisplayControl`, a class of the system server whose native half lives
@@ -1342,26 +1416,7 @@ object InputServer {
      * try wouldn't change.
      */
     private val displayControl: Class<*>? by lazy {
-        runCatching { loadDisplayControl() }.onFailure { System.err.println("DisplayControl: $it") }.getOrNull()
-    }
-
-    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
-    private fun loadDisplayControl(): Class<*> {
-        val factory = Class.forName("com.android.internal.os.ClassLoaderFactory")
-        val create = factory.getDeclaredMethod(
-            "createClassLoader",
-            String::class.java, String::class.java, String::class.java, ClassLoader::class.java,
-            Int::class.javaPrimitiveType, Boolean::class.javaPrimitiveType, String::class.java,
-        )
-        val classpath = PanelPower.displayControlClasspath(System.getenv("SYSTEMSERVERCLASSPATH"))
-        val loader = create.invoke(
-            null, classpath, null, null, ClassLoader.getSystemClassLoader(), 0, true, null,
-        ) as ClassLoader
-        val dc = loader.loadClass("com.android.server.display.DisplayControl")
-        Runtime::class.java.getDeclaredMethod("loadLibrary0", Class::class.java, String::class.java)
-            .apply { isAccessible = true }
-            .invoke(Runtime.getRuntime(), dc, "android_servers")
-        return dc
+        runCatching { PanelProbe.loadDisplayControl() }.onFailure { System.err.println("DisplayControl: $it") }.getOrNull()
     }
 
     /**
@@ -1669,6 +1724,12 @@ object InputServer {
             keepPhoneActive = ::keepPhoneActiveForWindows,
         )
         windows.add(window)
+        if (pkg == "-") {
+            screenMirrors.incrementAndGet()
+            // The screen went dark for app windows by turning its display off,
+            // which would freeze this mirror: dark another way instead.
+            if (displayTurnedOff && darkWay == ScreenDark.Way.DISPLAY) runCatching { setDisplayPower(false) }
+        }
         // Further lines: keyframe or resize requests; the end of them closes the window.
         Thread {
             try {
@@ -1703,6 +1764,7 @@ object InputServer {
             }
         } finally {
             windows.remove(window)
+            if (pkg == "-") screenMirrors.decrementAndGet()
             lastUndim.remove(window.displayId)
             window.stop()
             if (windows.isEmpty()) sleepAfterWindows()
