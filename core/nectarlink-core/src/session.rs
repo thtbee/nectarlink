@@ -1362,15 +1362,33 @@ async fn report_traffic(session: &Session) {
         let (link_out, link_in) =
             (stats.udp_tx.bytes.saturating_sub(udp_tx), stats.udp_rx.bytes.saturating_sub(udp_rx));
         (udp_tx, udp_rx) = (stats.udp_tx.bytes, stats.udp_rx.bytes);
-        let (sent, received, top) = crate::traffic::summary(&session.traffic.take_minute());
+        let kinds = session.traffic.take_minute();
+        let (sent, received, top) = crate::traffic::summary(&kinds);
         let busy = crate::traffic::is_busy(&[sent, received, link_out, link_in]);
         if top.is_empty() && !busy {
             continue;
         }
+        // The activity log writes numbers and the `t` field as they are.
+        macro_rules! at_level {
+            ($level:ident) => {{
+                tracing::$level!(peer = %session.peer.short(), sent, received, link_out, link_in, "link traffic in the last minute");
+                for k in top {
+                    tracing::$level!(
+                        peer = %session.peer.short(),
+                        t = %k.kind,
+                        sent = k.sent,
+                        sent_bytes = k.sent_bytes,
+                        received = k.received,
+                        received_bytes = k.received_bytes,
+                        "link traffic by kind"
+                    );
+                }
+            }};
+        }
         if busy {
-            tracing::info!(peer = %session.peer.short(), sent, received, link_out, link_in, top, "busy link in the last minute");
+            at_level!(info);
         } else {
-            tracing::debug!(peer = %session.peer.short(), sent, received, link_out, link_in, top, "link traffic in the last minute");
+            at_level!(debug);
         }
     }
 }

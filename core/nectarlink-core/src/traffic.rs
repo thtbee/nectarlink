@@ -52,7 +52,7 @@ const MAX_KINDS: usize = 96;
 const OTHER: &str = "other";
 /// The longest type name counted as itself.
 const MAX_KIND_LEN: usize = 48;
-/// Types named in one summary line, busiest first.
+/// Types logged with each summary, busiest first, one line each.
 const TOP_KINDS: usize = 6;
 
 /// Full-state messages: each replaces what the other side had of it, so an
@@ -164,20 +164,13 @@ fn busiest(mut kinds: Vec<KindTraffic>) -> Vec<KindTraffic> {
     kinds
 }
 
-/// One minute's summary: bytes sent and received on the control stream, and
-/// the busiest types as `kind out N/B in N/B` (empty when nothing moved).
-pub(crate) fn summary(kinds: &[KindTraffic]) -> (u64, u64, String) {
+/// One minute's control-stream bytes, sent and received, and the busiest
+/// types to log one line each for (a type in the `t` field and counts only,
+/// which the activity log writes as they are).
+pub(crate) fn summary(kinds: &[KindTraffic]) -> (u64, u64, &[KindTraffic]) {
     let sent: u64 = kinds.iter().map(|k| k.sent_bytes).sum();
     let received: u64 = kinds.iter().map(|k| k.received_bytes).sum();
-    let top = kinds
-        .iter()
-        .take(TOP_KINDS)
-        .map(|k| {
-            format!("{} out {}/{}B in {}/{}B", k.kind, k.sent, k.sent_bytes, k.received, k.received_bytes)
-        })
-        .collect::<Vec<_>>()
-        .join(", ");
-    (sent, received, top)
+    (sent, received, &kinds[..kinds.len().min(TOP_KINDS)])
 }
 
 /// Whether any of a minute's byte counts (control stream or whole connection,
@@ -290,10 +283,20 @@ mod tests {
     }
 
     #[test]
-    fn a_summary_names_the_busiest_types_and_is_busy_past_the_threshold() {
-        assert_eq!(summary(&[]), (0, 0, String::new()));
-        let quiet = vec![KindTraffic { kind: "ping".into(), sent: 1, sent_bytes: 20, ..Default::default() }];
-        assert_eq!(summary(&quiet), (20, 0, "ping out 1/20B in 0/0B".to_owned()));
+    fn a_summary_adds_up_the_bytes_and_names_the_busiest_types_only() {
+        assert_eq!(summary(&[]), (0, 0, &[][..]));
+        let kinds: Vec<KindTraffic> = (0..TOP_KINDS + 3)
+            .map(|i| KindTraffic {
+                kind: format!("t{i}"),
+                sent: 1,
+                sent_bytes: 10,
+                received: 1,
+                received_bytes: 5,
+            })
+            .collect();
+        let (sent, received, top) = summary(&kinds);
+        assert_eq!((sent, received), (10 * kinds.len() as u64, 5 * kinds.len() as u64));
+        assert_eq!(top, &kinds[..TOP_KINDS]);
         assert!(!is_busy(&[20, 0, 4096, 4096]));
         // The control stream, or the connection as a whole (a stream left running).
         assert!(is_busy(&[BUSY_BYTES, 0, 0, 0]));
