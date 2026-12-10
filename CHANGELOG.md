@@ -783,6 +783,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Agents no longer see or act on chats and notifications from apps set to Hidden.** Reading
+  chats, replying, and dismissing or acting on notifications all skipped the Hidden rule, and
+  events still passed those apps along. Chats also follow the phone's notifications toggle now,
+  as they do in the app. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1330](https://github.com/thtbee/nectarlink/pull/1330)).
 - **A received file no longer lands on a broken shortcut in Downloads.** A shortcut (symlink)
   whose target was gone counted as a free name, so a file could replace it or be written where it
   pointed. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)

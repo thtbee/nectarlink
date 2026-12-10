@@ -8,6 +8,7 @@
 //! agent access on in Settings.
 
 use std::{
+    collections::VecDeque,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, OnceLock},
     time::Duration,
@@ -42,6 +43,39 @@ struct Agents {
     gateway: Arc<Gateway>,
     server: Mutex<Option<Server>>,
     pending: Arc<Mutex<Vec<Pending>>>,
+    /// Recently seen hidden notification `(device, key)` pairs so
+    /// `NotificationRemoved` stays filtered even when notification history is off.
+    hidden_keys: Mutex<HiddenKeys>,
+}
+
+const MAX_HIDDEN_KEYS: usize = 2_000;
+
+#[derive(Default)]
+struct HiddenKeys(VecDeque<(DeviceId, String)>);
+
+impl HiddenKeys {
+    fn insert(&mut self, device: DeviceId, key: String) {
+        if self.0.iter().any(|(d, k)| *d == device && *k == key) {
+            return;
+        }
+        if self.0.len() >= MAX_HIDDEN_KEYS {
+            self.0.pop_front();
+        }
+        self.0.push_back((device, key));
+    }
+
+    fn take(&mut self, device: DeviceId, key: &str) -> bool {
+        if let Some(pos) = self.0.iter().position(|(d, k)| *d == device && k == key) {
+            self.0.remove(pos);
+            true
+        } else {
+            false
+        }
+    }
+
+    fn remove_device(&mut self, device: DeviceId) {
+        self.0.retain(|(d, _)| *d != device);
+    }
 }
 
 struct Server {
@@ -74,7 +108,12 @@ fn agents() -> Option<&'static Agents> {
             upgrade_presets(&store);
             let pending = Arc::new(Mutex::new(Vec::new()));
             let host = Arc::new(DesktopHost { pending: pending.clone() });
-            Some(Agents { gateway: Arc::new(Gateway::new(host, store)), server: Mutex::new(None), pending })
+            Some(Agents {
+                gateway: Arc::new(Gateway::new(host, store)),
+                server: Mutex::new(None),
+                pending,
+                hidden_keys: Mutex::new(HiddenKeys::default()),
+            })
         })
         .as_ref()
 }
@@ -95,12 +134,21 @@ fn upgrade_presets(store: &Store) {
 /// Keeps what agents may follow with `events.wait`, while agent access is on.
 pub fn on_event(event: &NodeEvent) {
     if let Some(a) = agents().filter(|a| a.gateway.switches().enabled) {
-        // Only a posted notification depends on app rules, so other events
-        // skip reading the hub.
-        if matches!(event, NodeEvent::NotificationPosted { .. })
-            && !core_host::host().hub.read(|s| should_forward_event(s, event))
-        {
-            return;
+        if matches!(
+            event,
+            NodeEvent::NotificationPosted { .. }
+                | NodeEvent::NotificationsReset { .. }
+                | NodeEvent::NotificationRemoved { .. }
+                | NodeEvent::SmsChanged { thread: Some(_), .. }
+                | NodeEvent::DeviceRemoved(_)
+        ) {
+            let forward = core_host::host().hub.read(|s| {
+                let mut hidden = lock(&a.hidden_keys);
+                filter_event(s, &mut hidden, event)
+            });
+            if !forward {
+                return;
+            }
         }
         a.gateway.events().push(event);
     }
@@ -463,6 +511,14 @@ impl ActionHost for DesktopHost {
         core_host::host().hub.read(visible_notification_history)
     }
 
+    fn is_app_hidden(&self, app: &str) -> bool {
+        core_host::host().hub.read(|s| s.app_rule(app) == crate::state::AppRule::Hidden)
+    }
+
+    fn is_notification_hidden(&self, device: DeviceId, key: &str) -> bool {
+        core_host::host().hub.read(|s| hidden_notification_key(s, device, key))
+    }
+
     fn media_players(&self) -> Vec<(Option<DeviceId>, MediaPlayer)> {
         core_host::host().hub.read(|s| s.media.iter().map(|p| (Some(p.device), p.player.clone())).collect())
     }
@@ -766,14 +822,67 @@ fn visible_notification_history(state: &crate::state::AppState) -> Vec<(DeviceId
         .collect()
 }
 
-/// Whether `event` may reach `events.wait`: notifications from apps set to Hidden
-/// stay out, as they do in `notifications.list` and `notifications.history`.
-fn should_forward_event(state: &crate::state::AppState, event: &NodeEvent) -> bool {
-    !matches!(
-        event,
-        NodeEvent::NotificationPosted { notification, .. }
-            if state.app_rule(&notification.app) == crate::state::AppRule::Hidden
-    )
+/// Extracts the app package name from a notification-backed chat thread ID
+/// (`chat:<app>:<title>`).
+fn chat_thread_app(thread: &str) -> Option<&str> {
+    let rest = thread.strip_prefix("chat:")?;
+    let (app, _) = rest.split_once(':')?;
+    (!app.is_empty()).then_some(app)
+}
+
+/// Whether notification `key` on `device` belongs to an app set to Hidden.
+fn hidden_notification_key(state: &crate::state::AppState, device: DeviceId, key: &str) -> bool {
+    if let Some(view) = state.notifications.iter().find(|n| n.device == device && n.notification.key == key) {
+        return state.app_rule(&view.notification.app) == crate::state::AppRule::Hidden;
+    }
+    if let Some(entry) = state.history.iter().find(|h| h.device == device && h.notification.key == key) {
+        return state.app_rule(&entry.notification.app) == crate::state::AppRule::Hidden;
+    }
+    // Android StatusBarNotification keys are `<userId>|<package>|<id>|<tag>|<uid>`.
+    let mut parts = key.split('|');
+    if let (Some(_), Some(pkg), Some(_)) = (parts.next(), parts.next(), parts.next())
+        && !pkg.is_empty()
+    {
+        return state.app_rule(pkg) == crate::state::AppRule::Hidden;
+    }
+    false
+}
+
+/// Tracks hidden notification keys and returns whether `event` may reach
+/// `events.wait`: notifications and notification-backed chat updates from apps
+/// set to Hidden stay out, even when notification history is disabled.
+fn filter_event(state: &crate::state::AppState, hidden_keys: &mut HiddenKeys, event: &NodeEvent) -> bool {
+    match event {
+        NodeEvent::NotificationsReset { device, items } => {
+            hidden_keys.remove_device(*device);
+            for n in items {
+                if state.app_rule(&n.app) == crate::state::AppRule::Hidden {
+                    hidden_keys.insert(*device, n.key.clone());
+                }
+            }
+            true
+        }
+        NodeEvent::DeviceRemoved(device) => {
+            hidden_keys.remove_device(*device);
+            true
+        }
+        NodeEvent::NotificationPosted { device, notification } => {
+            if state.app_rule(&notification.app) == crate::state::AppRule::Hidden {
+                hidden_keys.insert(*device, notification.key.clone());
+                false
+            } else {
+                true
+            }
+        }
+        NodeEvent::NotificationRemoved { device, key } => {
+            let was_hidden = hidden_keys.take(*device, key);
+            !was_hidden && !hidden_notification_key(state, *device, key)
+        }
+        NodeEvent::SmsChanged { thread: Some(thread), .. } => {
+            !chat_thread_app(thread).is_some_and(|app| state.app_rule(app) == crate::state::AppRule::Hidden)
+        }
+        _ => true,
+    }
 }
 
 /// The confirmation window's lines for an agent pressing `tile`, in the
@@ -808,7 +917,7 @@ mod tests {
     use crate::state::{AppRule, AppState};
 
     use super::{
-        Gate, agent_may_run, bind, should_forward_event, tile_details, visible_notification_history,
+        Gate, HiddenKeys, agent_may_run, bind, filter_event, tile_details, visible_notification_history,
         visible_notifications,
     };
 
@@ -953,9 +1062,10 @@ mod tests {
             notification: note("k-hidden", "com.hidden", 300),
         };
 
-        assert!(should_forward_event(&state, &show_ev));
-        assert!(should_forward_event(&state, &quiet_ev));
-        assert!(!should_forward_event(&state, &hidden_ev));
+        let mut hidden_keys = HiddenKeys::default();
+        assert!(filter_event(&state, &mut hidden_keys, &show_ev));
+        assert!(filter_event(&state, &mut hidden_keys, &quiet_ev));
+        assert!(!filter_event(&state, &mut hidden_keys, &hidden_ev));
 
         for ev in [&show_ev, &quiet_ev, &hidden_ev] {
             state.apply(ev);
@@ -967,5 +1077,39 @@ mod tests {
         let keys: Vec<String> =
             visible_notification_history(&state).into_iter().map(|(_, n)| n.key).collect();
         assert_eq!(keys, ["k-quiet", "k-show"]);
+
+        // Removed notifications and chat SmsChanged events from hidden apps stay out,
+        // even after history is disabled.
+        state.set_history_enabled(false);
+        assert!(filter_event(
+            &state,
+            &mut hidden_keys,
+            &NodeEvent::NotificationRemoved { device: phone, key: "k-show".into() }
+        ));
+        assert!(!filter_event(
+            &state,
+            &mut hidden_keys,
+            &NodeEvent::NotificationRemoved { device: phone, key: "k-hidden".into() }
+        ));
+        assert!(!filter_event(
+            &state,
+            &mut hidden_keys,
+            &NodeEvent::NotificationRemoved { device: phone, key: "0|com.hidden|42|null|10123".into() }
+        ));
+        assert!(filter_event(
+            &state,
+            &mut hidden_keys,
+            &NodeEvent::SmsChanged { device: phone, thread: Some("chat:com.show:alice".into()) }
+        ));
+        assert!(!filter_event(
+            &state,
+            &mut hidden_keys,
+            &NodeEvent::SmsChanged { device: phone, thread: Some("chat:com.hidden:alice".into()) }
+        ));
+        assert!(filter_event(
+            &state,
+            &mut hidden_keys,
+            &NodeEvent::SmsChanged { device: phone, thread: Some("sms-thread-7".into()) }
+        ));
     }
 }

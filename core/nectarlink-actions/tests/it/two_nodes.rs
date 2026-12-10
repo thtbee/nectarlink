@@ -98,6 +98,8 @@ struct Host {
     pressed: Mutex<Vec<String>>,
     transfers: Mutex<Vec<Value>>,
     history: Mutex<Vec<(DeviceId, Notification)>>,
+    hidden_apps: Mutex<BTreeSet<String>>,
+    hidden_keys: Mutex<BTreeSet<(DeviceId, String)>>,
 }
 
 impl Host {
@@ -108,6 +110,8 @@ impl Host {
             pressed: Mutex::new(Vec::new()),
             transfers: Mutex::new(Vec::new()),
             history: Mutex::new(Vec::new()),
+            hidden_apps: Mutex::new(BTreeSet::new()),
+            hidden_keys: Mutex::new(BTreeSet::new()),
         }
     }
 }
@@ -123,6 +127,12 @@ impl ActionHost for Host {
     }
     fn notification_history(&self) -> Vec<(DeviceId, Notification)> {
         self.history.lock().unwrap().clone()
+    }
+    fn is_app_hidden(&self, app: &str) -> bool {
+        self.hidden_apps.lock().unwrap().contains(app)
+    }
+    fn is_notification_hidden(&self, device: DeviceId, key: &str) -> bool {
+        self.hidden_keys.lock().unwrap().contains(&(device, key.to_owned()))
     }
     fn media_players(&self) -> Vec<(Option<DeviceId>, MediaPlayer)> {
         Vec::new()
@@ -381,6 +391,148 @@ async fn searching_notification_history_cannot_find_a_hidden_code() {
     for probe in ["4", "48", "482913"] {
         assert_eq!(found(probe).await, 0, "{probe} found a hidden code");
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn chat_actions_and_notification_writes_respect_hidden_apps_and_toggle() {
+    use nectarlink_protocol::messages::{
+        NotificationAction, NotificationChatMessage, NotificationConversation,
+    };
+
+    let (phone_dir, pc_dir) = (TempDir::new().unwrap(), TempDir::new().unwrap());
+    let phone = Node::start(
+        config(&phone_dir, "Test Phone", DeviceKind::Phone),
+        Arc::new(nectarlink_core::NoopPlatform),
+    )
+    .await
+    .unwrap();
+    let pc =
+        Node::start(config(&pc_dir, "Test PC", DeviceKind::Desktop), Arc::new(nectarlink_core::NoopPlatform))
+            .await
+            .unwrap();
+    let (mut phone_events, mut pc_events) = (phone.events(), pc.events());
+    let uri = pc.pairing_start_qr().await.unwrap();
+    phone.pairing_join(&uri.to_uri()).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(online(&mut phone_events, pc.device_id()), online(&mut pc_events, phone.device_id()));
+    })
+    .await
+    .expect("paired and connected");
+
+    let chat_note = |key: &str, app: &str, title: &str, text: &str| Notification {
+        key: key.into(),
+        app: app.into(),
+        app_name: app.into(),
+        title: Some(title.into()),
+        text: Some(text.into()),
+        sub: None,
+        when: 1_700_000_000_000,
+        actions: vec![NotificationAction { id: "reply".into(), title: "Reply".into(), reply: true }],
+        silent: false,
+        ongoing: false,
+        sounded: false,
+        icon: None,
+        image: None,
+        live: None,
+        conversation: Some(NotificationConversation {
+            v: 1,
+            title: title.into(),
+            group: false,
+            avatar: None,
+            messages: vec![NotificationChatMessage {
+                sender: Some(title.into()),
+                text: text.into(),
+                time: 1_700_000_000_000,
+                self_sent: false,
+                avatar: None,
+            }],
+        }),
+    };
+    phone.notification_posted(chat_note("k-show", "com.visible", "Alice", "hello")).await;
+    phone.notification_posted(chat_note("k-hidden", "com.hidden", "Bob", "secret")).await;
+
+    tokio::time::timeout(Duration::from_secs(10), async {
+        while pc.chat_threads(phone.device_id()).len() < 2 {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    })
+    .await
+    .expect("both chat threads stored on PC");
+
+    let host = Arc::new(Host::new(pc_dir.path().to_path_buf()));
+    host.hidden_apps.lock().unwrap().insert("com.hidden".into());
+    host.hidden_keys.lock().unwrap().insert((phone.device_id(), "k-hidden".into()));
+
+    let store = Arc::new(Store::in_memory().unwrap());
+    let grants: BTreeSet<Grant> =
+        [Grant::new(Scope::Messages, Access::Write), Grant::new(Scope::Notifications, Access::Write)]
+            .into_iter()
+            .collect();
+    let (_client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    let gw = Gateway::new(host.clone(), store);
+    gw.set_switches(Switches { enabled: true, read_only: false });
+    gw.set_node(Some(Arc::new(pc.clone())));
+    let caller = Caller { token, channel: "cli".into() };
+
+    let listed = gw.invoke(&caller, "chat.threads", json!({})).await.unwrap();
+    let threads = listed["threads"].as_array().unwrap();
+    assert_eq!(threads.len(), 1);
+    assert_eq!(threads[0]["id"], "chat:com.visible:alice");
+
+    let visible_msgs =
+        gw.invoke(&caller, "chat.messages", json!({ "thread": "chat:com.visible:alice" })).await.unwrap();
+    assert_eq!(visible_msgs["messages"].as_array().unwrap().len(), 1);
+
+    let hidden_msgs =
+        gw.invoke(&caller, "chat.messages", json!({ "thread": "chat:com.hidden:bob" })).await.unwrap_err();
+    assert_eq!(hidden_msgs.code, Code::NotFound);
+
+    let hidden_reply = gw
+        .invoke(&caller, "chat.reply", json!({ "thread": "chat:com.hidden:bob", "text": "hi" }))
+        .await
+        .unwrap_err();
+    assert_eq!(hidden_reply.code, Code::NotFound);
+
+    let hidden_dismiss =
+        gw.invoke(&caller, "notification.dismiss", json!({ "key": "k-hidden" })).await.unwrap_err();
+    assert_eq!(hidden_dismiss.code, Code::NotFound);
+
+    let hidden_action = gw
+        .invoke(&caller, "notification.action", json!({ "key": "k-hidden", "action": "reply" }))
+        .await
+        .unwrap_err();
+    assert_eq!(hidden_action.code, Code::NotFound);
+
+    let hidden_note_reply = gw
+        .invoke(&caller, "notification.reply", json!({ "key": "k-hidden", "action": "reply", "text": "hi" }))
+        .await
+        .unwrap_err();
+    assert_eq!(hidden_note_reply.code, Code::NotFound);
+
+    // Turning off the device's notifications toggle also gates chat.* actions.
+    pc.set_device_toggle(phone.device_id(), "notifications", false).unwrap();
+    assert_eq!(gw.invoke(&caller, "chat.threads", json!({})).await.unwrap_err().code, Code::Denied);
+    assert_eq!(
+        gw.invoke(&caller, "chat.messages", json!({ "thread": "chat:com.visible:alice" }))
+            .await
+            .unwrap_err()
+            .code,
+        Code::Denied
+    );
+    assert_eq!(
+        gw.invoke(&caller, "chat.reply", json!({ "thread": "chat:com.visible:alice", "text": "hi" }))
+            .await
+            .unwrap_err()
+            .code,
+        Code::Denied
+    );
+    assert!(
+        host.asked.lock().unwrap().is_empty(),
+        "rejected hidden/denied writes must fail before prompting for confirmation"
+    );
+
+    pc.shutdown().await;
+    phone.shutdown().await;
 }
 
 #[tokio::test(flavor = "multi_thread")]

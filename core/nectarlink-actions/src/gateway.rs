@@ -316,7 +316,7 @@ impl Gateway {
             )
             .details(json!({ "retry_after_ms": wait.as_millis() as u64 })));
         }
-        let review = self.review(client, def, &args, node.as_deref())?;
+        let review = self.review(client, def, &args, device, node.as_deref())?;
         record.confirm = self
             .confirm(client, def, &args, review.as_ref(), device_name.as_deref(), confirmation_id)
             .await?;
@@ -342,7 +342,7 @@ impl Gateway {
         // The user may have edited the tile while the window was open: what
         // runs must still be what they approved. Check it with the access the
         // agent has now, not the access it had when the window opened.
-        if review.is_some() && self.review(&current, def, &args, node.as_deref())? != review {
+        if review.is_some() && self.review(&current, def, &args, device, node.as_deref())? != review {
             return Err(ActionError::new(
                 Code::InvalidArguments,
                 "The tile changed while waiting for the user. Ask again.",
@@ -393,8 +393,30 @@ impl Gateway {
         client: &Client,
         def: &ActionDef,
         args: &Value,
+        device: Option<DeviceId>,
         node: Option<&Node>,
     ) -> Result<Option<Review>, ActionError> {
+        if matches!(def.id, "notification.dismiss" | "notification.action" | "notification.reply") {
+            if let Some(id) = device
+                && let Some(key) = args.get("key").and_then(Value::as_str)
+                && self.host.is_notification_hidden(id, key)
+            {
+                return Err(ActionError::new(Code::NotFound, "No notification with that key."));
+            }
+            return Ok(None);
+        }
+        if def.id == "chat.reply" {
+            if let Some(id) = device {
+                let node =
+                    node.ok_or_else(|| ActionError::new(Code::AppNotReady, "NectarLink is still starting."))?;
+                check_toggle(node, id, Scope::Notifications)?;
+                let thread = args.get("thread").and_then(Value::as_str).unwrap_or_default();
+                if node.chat_thread(id, thread).is_none_or(|t| self.host.is_app_hidden(&t.app)) {
+                    return Err(ActionError::new(Code::NotFound, "No chat thread with that id."));
+                }
+            }
+            return Ok(None);
+        }
         if def.id != DECK_RUN {
             return Ok(None);
         }
