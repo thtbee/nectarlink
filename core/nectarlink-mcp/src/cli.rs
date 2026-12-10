@@ -31,13 +31,13 @@ fn connect(agent: &str, channel: &str) -> Result<AppClient, Value> {
 
 /// `nectarlink mcp`: serves MCP on stdin and stdout.
 pub async fn mcp(agent: &str, dispatch: bool, toolsets: &[String]) -> Result<i32> {
-    let dir = app_dir();
-    let client = match dir {
-        Some(d) => AppClient::connect(&d, agent, "mcp-stdio"),
+    let agent = agent.to_owned();
+    let connect: crate::Connect = std::sync::Arc::new(move || match app_dir() {
+        Some(d) => AppClient::connect(&d, &agent, "mcp-stdio"),
         None => Err(crate::ClientError::AppNotRunning),
-    };
+    });
     let mode = if dispatch { Mode::Dispatch } else { Mode::Tools };
-    crate::serve_stdio(client, mode, toolsets.to_vec()).await?;
+    crate::serve_stdio(connect, mode, toolsets.to_vec()).await?;
     Ok(0)
 }
 
@@ -92,7 +92,7 @@ pub async fn list(agent: &str, pretty: bool) -> Result<i32> {
 /// `nectarlink events`: prints events as JSON lines, following them until
 /// stopped (or once with `once`). Waits again after a dropped connection.
 pub async fn events(agent: &str, kinds: &[String], since: Option<u64>, once: bool) -> Result<i32> {
-    let client = match connect(agent, "cli") {
+    let mut client = match connect(agent, "cli") {
         Ok(c) => c,
         Err(e) => {
             print(&e, false);
@@ -115,8 +115,11 @@ pub async fn events(agent: &str, kinds: &[String], since: Option<u64>, once: boo
                     print(&e, false);
                     return Ok(exit_code(&e));
                 }
-                // The app may be restarting.
+                // The app may be restarting, perhaps on another port.
                 tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+                if let Ok(found) = connect(agent, "cli") {
+                    client = found;
+                }
                 continue;
             }
         };

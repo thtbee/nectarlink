@@ -22,8 +22,23 @@ internal object SendButton {
         "отправить", "надіслати", "إرسال", "envoyer", "invia", "verzenden", "versturen", "שלח", "שליחה", "भेजें",
     )
 
+    /**
+     * Words in an id that say something other than the message is sent:
+     * a voice note, a photo, money, a location, feedback, or a label such
+     * as when it was sent. Enter must not press those.
+     */
+    private val OTHER_SENDS = setOf(
+        "voice", "audio", "mic", "record", "recording", "photo", "image", "picture", "gallery", "camera",
+        "video", "file", "attach", "attachment", "location", "money", "payment", "pay", "gift", "sticker",
+        "gif", "emoji", "contact", "invite", "feedback", "report", "code", "otp", "again", "later",
+        "schedule", "status", "time", "state", "error", "progress",
+    )
+
     /** Where something is on the screen. */
-    data class Box(val left: Int, val top: Int, val right: Int, val bottom: Int)
+    data class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+        fun contains(other: Box): Boolean =
+            left <= other.left && top <= other.top && right >= other.right && bottom >= other.bottom
+    }
 
     /** One clickable node, as far as choosing it goes. */
     class Candidate(
@@ -35,8 +50,9 @@ internal object SendButton {
 
     fun isSendId(id: String?): Boolean {
         val name = id?.substringAfter(":id/", "")?.lowercase(Locale.ROOT) ?: return false
-        return name == "send" || name.startsWith("send_") || name.endsWith("_send") ||
+        val named = name == "send" || name.startsWith("send_") || name.endsWith("_send") ||
             name.contains("send_button") || name.contains("sendbutton")
+        return named && name.split('_').none { it in OTHER_SENDS }
     }
 
     fun isSendLabel(label: String?): Boolean =
@@ -44,12 +60,18 @@ internal object SendButton {
 
     /**
      * The Send button for the box at [field], or null: enabled, named Send by
-     * its id or label, and of those the closest to the box.
+     * its id or label, beside the box (within twice its height) rather than
+     * around it, and of those the closest to the box.
      */
-    fun pick(field: Box, candidates: List<Candidate>): Candidate? =
-        candidates
-            .filter { it.enabled && (isSendId(it.id) || isSendLabel(it.label)) }
-            .minByOrNull { distance(field, it.bounds) }
+    fun pick(field: Box, candidates: List<Candidate>): Candidate? {
+        val reach = 2L * maxOf(field.bottom - field.top, 1)
+        return candidates
+            .filter { it.enabled && (isSendId(it.id) || isSendLabel(it.label)) && !it.bounds.contains(field) }
+            .map { it to distance(field, it.bounds) }
+            .filter { (_, gap) -> gap <= reach * reach }
+            .minByOrNull { (_, gap) -> gap }
+            ?.first
+    }
 
     /** Gap between two rectangles, 0 when they touch or overlap. */
     private fun distance(a: Box, b: Box): Long {
@@ -58,9 +80,12 @@ internal object SendButton {
         return dx * dx + dy * dy
     }
 
-    /** Presses the Send button by the box [field]; false if there's none. */
+    /**
+     * Presses the Send button by the box [field]; false if there's none, or
+     * when it's a password box, whose Enter is the keyboard's.
+     */
     fun press(field: AccessibilityNodeInfo, root: AccessibilityNodeInfo?): Boolean {
-        if (root == null) return false
+        if (root == null || field.isPassword) return false
         val nodes = ArrayList<AccessibilityNodeInfo>()
         val found = ArrayList<Candidate>()
         collect(root, nodes, found, depth = 0)
@@ -72,6 +97,7 @@ internal object SendButton {
     /**
      * Every node named like a button, with what a tap on it presses: itself,
      * or the clickable view around it (apps often label the icon inside).
+     * Text boxes are left out: a box holding the word "Send" isn't a button.
      */
     private fun collect(
         node: AccessibilityNodeInfo?,
@@ -83,7 +109,8 @@ internal object SendButton {
         if (node == null || depth > MAX_DEPTH || nodes.size >= MAX_NODES || !node.isVisibleToUser) return
         val target = if (node.isClickable) node else clickable
         val label = node.contentDescription?.toString() ?: node.text?.toString()
-        if (target != null && (isSendId(node.viewIdResourceName) || isSendLabel(label))) {
+        val named = !node.isEditable && (isSendId(node.viewIdResourceName) || isSendLabel(label))
+        if (target != null && !target.isEditable && named) {
             nodes += target
             found += Candidate(node.viewIdResourceName, label, node.isEnabled && target.isEnabled, boxOf(target))
         }

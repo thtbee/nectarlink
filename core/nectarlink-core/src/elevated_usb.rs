@@ -249,6 +249,13 @@ pub(crate) fn stop_for_serial(shared: &Shared, serial: &str) {
     });
 }
 
+/// Stops the helper started over adb for `peer` (it was unpaired).
+pub(crate) fn stop_for_peer(shared: &Shared, peer: &DeviceId) {
+    if let Some((_, helper)) = shared.usb_helpers.lock().unwrap_or_else(|e| e.into_inner()).remove(peer) {
+        helper.abort();
+    }
+}
+
 /// Stops every helper started over adb (the node is stopping).
 pub(crate) fn stop_all(shared: &Shared) {
     for (_, (_, helper)) in shared.usb_helpers.lock().unwrap_or_else(|e| e.into_inner()).drain() {
