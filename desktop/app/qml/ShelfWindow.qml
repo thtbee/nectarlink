@@ -8,7 +8,8 @@ import app.nectarlink
 // when it opens and closes when focus goes elsewhere. Over a full-screen app it
 // opens without focus instead (taking it can minimise a game) until a click into
 // search or an edit needs the keyboard; while it has no focus, a click outside it
-// closes it.
+// closes it. A press outside closes it once the button comes up away from it,
+// not as it goes down: dragging a file in from another app starts with one (#1324).
 Window {
     id: shelfWin
     // Right-to-left languages (Arabic) mirror the whole window.
@@ -29,7 +30,8 @@ Window {
     property bool focusRefused: false
     // Without focus, losing it can't close the Shelf: the app watches for a click
     // outside it instead.
-    readonly property bool watchOutside: visible && !closing && !active && (noActivate || focusRefused)
+    readonly property bool watchOutside: visible && !closing && !active && !heldAway
+        && (noActivate || focusRefused || keptByDrop)
         && !keepOpen && !nativeDragActive && !nativeFocusGrabSupported
     onWatchOutsideChanged: outsideWatchSync.restart()
 
@@ -157,6 +159,12 @@ Window {
     property bool closing: false
     property bool nativeDragActive: false
     property bool nativeFocusGrabSupported: false
+    // A press outside it is still held: it may be a file on its way in.
+    property bool heldAway: false
+    // Something was dropped on it during that press.
+    property bool droppedWhileHeld: false
+    // It stayed open for that drop, without focus, so a click outside closes it.
+    property bool keptByDrop: false
     property string filter: "all"
     property var selectedClip: null
     readonly property bool canReorder: filter === "all" && search.query.length === 0
@@ -244,6 +252,40 @@ Window {
         noActivate = false
         focusRefused = false
         activate()
+    }
+
+    // Focus went elsewhere, or a click outside it while it had none. With a
+    // button still down it waits to see where that press lets go.
+    function pressedAway() {
+        if (closing || heldAway || keepOpen || nativeDragActive || nativeFocusGrabSupported)
+            return
+        if (AppController.shelfPointerHeld()) {
+            droppedWhileHeld = false
+            heldAway = true
+        } else {
+            dismiss()
+        }
+    }
+
+    // While the press is held, and while a drag is still over it (the drop
+    // lands just after the button comes up), nothing changes.
+    function checkHeldAway() {
+        if (!heldAway || AppController.shelfPointerHeld() || shelfDropArea.containsDrag)
+            return
+        heldAway = false
+        if (active || keepOpen)
+            return
+        if (droppedWhileHeld)
+            keptByDrop = true
+        else
+            dismiss()
+    }
+
+    function acceptDrop(urls, text) {
+        if (heldAway)
+            droppedWhileHeld = true
+        if (urls.length > 0 || text.trim().length > 0)
+            queueSendToPhone(urls, text, "")
     }
 
     function dismiss() {
@@ -439,12 +481,19 @@ Window {
     onActiveChanged: {
         if (active) {
             wasActive = true
+            heldAway = false
+            keptByDrop = false
         } else if (wasActive && !keepOpen && !nativeDragActive && !nativeFocusGrabSupported) {
             Qt.callLater(() => {
-                if (visible && !active && !keepOpen && !nativeDragActive && !nativeFocusGrabSupported)
-                    dismiss()
+                if (visible && !active)
+                    pressedAway()
             })
         }
+    }
+
+    Connections {
+        target: AppController
+        function onShelfPressedAway() { shelfWin.pressedAway() }
     }
 
     Component.onDestruction: saveGeometry()
@@ -475,6 +524,13 @@ Window {
         id: activationCheck
         interval: 400
         onTriggered: shelfWin.checkActivation()
+    }
+
+    Timer {
+        interval: 50
+        repeat: true
+        running: shelfWin.heldAway && !shelfWin.closing
+        onTriggered: shelfWin.checkHeldAway()
     }
 
     // Tells the app once the window has settled; like the one below, it goes
@@ -568,10 +624,7 @@ Window {
                             urls.push(drop.urls[i].toString())
                         }
                     }
-                    const text = drop.text ? String(drop.text) : ""
-                    if (urls.length > 0 || text.trim().length > 0) {
-                        shelfWin.queueSendToPhone(urls, text, "")
-                    }
+                    shelfWin.acceptDrop(urls, drop.text ? String(drop.text) : "")
                     drop.acceptProposedAction()
                 }
             }

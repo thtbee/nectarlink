@@ -315,6 +315,11 @@ pub mod qobject {
         /// (over a full-screen app, or Windows refused it focus). Windows only.
         #[qinvokable]
         fn set_shelf_watching_outside(self: &AppController, watching: bool);
+        /// Whether a mouse button is held now, so a press outside the Shelf
+        /// closes it only once it lets go away from it: it may be a file
+        /// dragged in from another app (#1324). Windows only.
+        #[qinvokable]
+        fn shelf_pointer_held(self: &AppController) -> bool;
         /// Sends what's dropped on the Shelf to this paired device from now on,
         /// remembered on this PC (#1167).
         #[qinvokable]
@@ -714,6 +719,12 @@ pub mod qobject {
         /// A short message for the user (e.g. a command failed).
         #[qsignal]
         fn toast(self: Pin<&mut AppController>, message: QString);
+        /// A click outside the Shelf, or another window coming to the front,
+        /// while it's open without focus. The Shelf decides whether to close:
+        /// a press may be a file being dragged into it (#1324).
+        #[qsignal]
+        #[cxx_name = "shelfPressedAway"]
+        fn shelf_pressed_away(self: Pin<&mut AppController>);
         /// How setting up unlock with phone ended: `done`, `wrong_password`,
         /// `declined`, `phone_away`, `phone_cant`, `no_biometric`, `failed`, or `registered` /
         /// `register_failed` for the administrator step.
@@ -1851,7 +1862,7 @@ fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tray::TrayEven
         tray::TrayEvent::ShelfDismiss => {
             let _ = qt.queue(|object| {
                 if object.shelf_open {
-                    object.close_shelf();
+                    object.shelf_pressed_away();
                 }
             });
         }
@@ -3597,6 +3608,10 @@ impl qobject::AppController {
 
     pub fn set_shelf_watching_outside(&self, watching: bool) {
         platform::tray::set_shelf_watching(&shelf_title(), watching && self.shelf_open);
+    }
+
+    pub fn shelf_pointer_held(&self) -> bool {
+        platform::tray::mouse_button_held()
     }
 
     fn toggle_media_flyout(self: Pin<&mut Self>) {

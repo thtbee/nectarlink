@@ -39,7 +39,7 @@ use windows::{
             Input::KeyboardAndMouse::{
                 GetAsyncKeyState, GetDoubleClickTime, HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_MOUSE,
                 MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, MOUSEEVENTF_MOVE, MOUSEINPUT,
-                RegisterHotKey, SendInput, UnregisterHotKey, VK_MBUTTON, VkKeyScanW,
+                RegisterHotKey, SendInput, UnregisterHotKey, VK_LBUTTON, VK_MBUTTON, VK_RBUTTON, VkKeyScanW,
             },
             Shell::{
                 NIF_ICON, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NIM_SETVERSION,
@@ -621,6 +621,16 @@ pub fn set_shelf_watching(title: &str, watching: bool) {
         sync_mouse_hook();
     } else {
         maybe_unhook_mouse(hwnd);
+    }
+}
+
+/// Whether a mouse button is physically down now. A press outside the Shelf
+/// may be a file being dragged in from another app, so the Shelf waits for
+/// the button to come up before it closes (#1324).
+pub fn mouse_button_held() -> bool {
+    // SAFETY: these calls just read the buttons' physical state.
+    unsafe {
+        [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON].into_iter().any(|key| GetAsyncKeyState(i32::from(key.0)) < 0)
     }
 }
 

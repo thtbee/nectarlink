@@ -6,7 +6,8 @@ import app.nectarlink
 // The Shelf as clipboard history (#1169): pinned then recent clips, type filters and
 // search, pin reordering (#1168), a send bound to the device picked when it was queued,
 // Clear recent keeping pins, and closing on a click outside unless it's pinned open (#1239),
-// also when it opened without focus over a full-screen app or Windows refused it focus.
+// also when it opened without focus over a full-screen app or Windows refused it focus,
+// and staying open for a file dragged in from another app (#1324).
 Item {
     id: root
     width: 400
@@ -100,6 +101,7 @@ Item {
         function cleanup() {
             loader.active = false
             AppController.shelfNoActivate = false
+            AppController.pointerHeld = false
         }
 
         function lastWatch() {
@@ -349,6 +351,67 @@ Item {
             verify(!shelf.watchOutside)
             wait(50)
             compare(root.calls("watchOutside").length, 0)
+        }
+
+        // Dragging a file in from Explorer starts with a press there, which takes
+        // focus from the Shelf. It waits for that press to let go: a drop on it
+        // keeps it open, a press that ends anywhere else closes it (#1324).
+        function test_a_press_away_waits_to_see_where_it_lets_go() {
+            shelf.keepOpen = false
+            shelf.requestActivate()
+            tryVerify(() => shelf.active)
+            AppController.pointerHeld = true
+            other.requestActivate()
+            tryVerify(() => shelf.heldAway)
+            wait(150)
+            compare(root.calls("closeShelf").length, 0)
+            verify(!shelf.watchOutside)
+
+            shelf.acceptDrop(["file:///C:/Users/me/photo.jpg"], "")
+            AppController.pointerHeld = false
+            tryVerify(() => !shelf.heldAway)
+            wait(100)
+            compare(root.calls("closeShelf").length, 0)
+            verify(shelf.undoPending, "the drop is on its way, with Undo")
+            // Open without focus now, so a click outside it closes it.
+            tryVerify(() => lastWatch() === true)
+            AppController.shelfPressedAway()
+            tryVerify(() => root.calls("closeShelf").length === 1)
+        }
+
+        function test_a_press_away_that_drops_nothing_closes_on_release() {
+            shelf.keepOpen = false
+            shelf.requestActivate()
+            tryVerify(() => shelf.active)
+            AppController.pointerHeld = true
+            other.requestActivate()
+            tryVerify(() => shelf.heldAway)
+            wait(100)
+            compare(root.calls("closeShelf").length, 0)
+            AppController.pointerHeld = false
+            tryVerify(() => root.calls("closeShelf").length === 1)
+        }
+
+        // Without focus (over a full-screen app) a press outside comes from the
+        // mouse watch, and waits the same way.
+        function test_a_watched_press_outside_waits_for_release_too() {
+            loader.active = false
+            AppController.shelfCalls = []
+            AppController.shelfNoActivate = true
+            loader.active = true
+            tryVerify(() => loader.item && loader.item.visible)
+            leaveShelfUnfocused()
+            shelf.keepOpen = false
+            tryVerify(() => lastWatch() === true)
+
+            AppController.pointerHeld = true
+            AppController.shelfPressedAway()
+            verify(shelf.heldAway)
+            tryVerify(() => lastWatch() === false)
+            wait(100)
+            compare(root.calls("closeShelf").length, 0)
+            AppController.pointerHeld = false
+            tryVerify(() => root.calls("closeShelf").length === 1)
         }
     }
 }

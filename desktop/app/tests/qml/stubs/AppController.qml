@@ -323,6 +323,10 @@ QtObject {
     function recordShelfCall(name, args) { shelfCalls = shelfCalls.concat([{ name: name, args: args }]) }
     function closeShelf() { recordShelfCall("closeShelf", []) }
     function setShelfWatchingOutside(watching) { recordShelfCall("watchOutside", [watching]) }
+    // A mouse button held down somewhere (#1324).
+    property bool pointerHeld: false
+    function shelfPointerHeld() { return pointerHeld }
+    signal shelfPressedAway()
     function refreshShelf() {}
     function setShelfDevice(device) { recordShelfCall("setShelfDevice", [device]) }
     function dropToShelf(device, urls, text) { recordShelfCall("dropToShelf", [device, urls, text]) }

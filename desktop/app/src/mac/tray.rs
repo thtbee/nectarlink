@@ -343,6 +343,11 @@ pub fn set_flyout_watching(_watching: bool) {}
 /// Windows only: the Shelf takes focus here, and closes when it loses it.
 pub fn set_shelf_watching(_title: &str, _watching: bool) {}
 
+/// Windows only: elsewhere a press outside the Shelf closes it straight away.
+pub fn mouse_button_held() -> bool {
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

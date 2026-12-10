@@ -799,6 +799,11 @@ change things that need a step from you, and its notes say so.
 - **Clipboard sync stays paused for a phone that's away.** It started again after the app fell
   behind and caught up. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1322](https://github.com/thtbee/nectarlink/pull/1322)).
+- **The Shelf stays open while you drag files into it.** Opened with Ctrl+Alt+S, it closed as soon
+  as you pressed the mouse in Explorer to start dragging, so files could only reach it with **Keep
+  Shelf open** on. A press outside the Shelf now closes it when you let go away from it, and a drop
+  on the Shelf leaves it open until your next click outside. Thanks to whoever sent the report
+  ([#1324](https://github.com/thtbee/nectarlink/issues/1324)).
 - **Unpairing a phone stops the Elevated helper the PC started on it over USB.** It kept running
   while the cable stayed in.
 - **Turn phone screen off keeps the mirror moving on rooted ColorOS phones.** On an OPPO Find X9
