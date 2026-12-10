@@ -32,6 +32,8 @@ struct FakeHost {
     pressed: Mutex<Vec<String>>,
     /// Active or recent transfers reported by the host.
     transfers: Mutex<Vec<Value>>,
+    /// Notification history reported by the host.
+    history: Mutex<Vec<(DeviceId, Notification)>>,
 }
 
 impl ActionHost for FakeHost {
@@ -49,6 +51,9 @@ impl ActionHost for FakeHost {
     }
     fn notifications(&self) -> Vec<(DeviceId, Notification)> {
         Vec::new()
+    }
+    fn notification_history(&self) -> Vec<(DeviceId, Notification)> {
+        self.history.lock().unwrap().clone()
     }
     fn media_players(&self) -> Vec<(Option<DeviceId>, MediaPlayer)> {
         Vec::new()
@@ -574,4 +579,44 @@ async fn transfers_list_filters_by_client_devices_and_marks_names_untrusted() {
     assert_eq!(list.len(), 1);
     assert_eq!(list[0]["id"], "t-a");
     assert_eq!(out["_untrusted"], json!(["transfers[].names"]));
+}
+
+#[tokio::test]
+async fn notifications_history_filters_by_client_devices_and_redacts_codes() {
+    let dev_a = DeviceId([1; 32]);
+    let dev_b = DeviceId([2; 32]);
+    let note = |key: &str, text: &str| Notification {
+        key: key.into(),
+        app: "com.bank".into(),
+        app_name: "Bank".into(),
+        title: Some("Sign-in".into()),
+        text: Some(text.into()),
+        sub: None,
+        when: 1,
+        actions: Vec::new(),
+        silent: false,
+        ongoing: false,
+        sounded: false,
+        icon: None,
+        image: None,
+        live: None,
+        conversation: None,
+    };
+    let host = FakeHost::default();
+    *host.history.lock().unwrap() =
+        vec![(dev_a, note("n-a", "Your login code is 482913")), (dev_b, note("n-b", "Other phone alert"))];
+    let s = setup_with(host, &[(Scope::Notifications, Access::Read)], nectarlink_actions::registry::all());
+    let mut limited = s.gw.store().client(&s.client_id).unwrap().unwrap();
+    limited.devices = Some([dev_a.to_string()].into_iter().collect());
+    s.gw.store().update_client(&limited).unwrap();
+
+    let out = s.gw.invoke(&s.caller, "notifications.history", json!({})).await.unwrap();
+    let list = out["notifications"].as_array().unwrap();
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0]["key"], "n-a");
+    assert!(!list[0]["body"].as_str().unwrap().contains("482913"));
+
+    let hidden_probe =
+        s.gw.invoke(&s.caller, "notifications.history", json!({ "query": "482913" })).await.unwrap();
+    assert!(hidden_probe["notifications"].as_array().unwrap().is_empty());
 }

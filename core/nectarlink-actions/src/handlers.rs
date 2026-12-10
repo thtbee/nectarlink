@@ -365,18 +365,21 @@ fn notification_matches(
 }
 
 handler!(notifications_history, ListArgs, |ctx, a| {
-    let node = ctx.node()?;
+    let device = ctx.device;
     let query = search_query(a.query.as_deref());
-    // Searched here rather than by the node, which matches the raw text.
-    let items: Vec<Value> = node
-        .notification_history(None, usize::MAX)
-        .iter()
+    let items: Vec<Value> = ctx
+        .host
+        .notification_history()
+        .into_iter()
+        .filter(|(d, _)| device.is_none() || Some(*d) == device)
+        .filter(|(d, _)| ctx.may_see(*d, crate::def::Scope::Notifications))
+        .map(|(_, n)| n)
         .filter(|n| query.as_deref().is_none_or(|q| notification_matches(n, q, ctx.show_codes)))
         .take(limit(a.limit) as usize)
-        .map(|n| notification_json(n, ctx.show_codes))
+        .map(|n| notification_json(&n, ctx.show_codes))
         .collect();
     Ok(
-        json!({ "notifications": items, "_untrusted": ["notifications[].title", "notifications[].body", "notifications[].app_name"] }),
+        json!({ "notifications": items, "_untrusted": ["notifications[].title", "notifications[].body", "notifications[].app_name", "notifications[].actions[].label"] }),
     )
 });
 
