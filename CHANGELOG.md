@@ -783,10 +783,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
-- **Notify phone in the mirror window now notifies the phone, and long mirror notices wrap cleanly.**
-  Clicking **Notify phone** sends a high-priority prompt to the phone that opens **System & power**
-  so you can turn on **Control from your PC**, and the guidance toast in the mirror window stays up
-  longer and wraps across lines instead of getting cut off on narrow portrait windows
+- **Notify phone in the mirror window now shows up on the phone.** It posts a notification that
+  opens NectarLink's power settings, where you turn on control from your PC, at most once every 30
+  seconds however often you click. The hint in the mirror window also stays up longer and wraps onto
+  more lines instead of being cut off in a narrow window. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1312](https://github.com/thtbee/nectarlink/issues/1312)).
 - **A click in a window over the PC's Home stays in that window.** In **Choose what it shows…**
   for a Home card, and the other windows that open over a page, a click on a check box, the window

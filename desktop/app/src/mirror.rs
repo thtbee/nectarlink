@@ -166,6 +166,22 @@ const CONTROL_NOTICE_DURATION: Duration = Duration::from_secs(8);
 /// `perm.ask` target sent by "Notify phone" so Android posts a high-priority
 /// notification that opens Settings > System & power (`PermissionAsks.kt`).
 const CONTROL_ASK_WHAT: &str = "power";
+/// "Notify phone" also runs on every click and wheel tick over a picture the
+/// phone won't let us control, so the phone is asked at most this often.
+const CONTROL_ASK_EVERY: Duration = Duration::from_secs(30);
+/// When each phone was last asked to turn on control (#1312).
+static LAST_CONTROL_ASK: Mutex<Option<HashMap<DeviceId, Instant>>> = Mutex::new(None);
+
+/// Whether `device` may be asked again now, noting the ask if so.
+fn control_ask_due(device: DeviceId, now: Instant) -> bool {
+    let mut last = LAST_CONTROL_ASK.lock().unwrap_or_else(|e| e.into_inner());
+    let map = last.get_or_insert_with(HashMap::new);
+    if map.get(&device).is_some_and(|at| now.duration_since(*at) < CONTROL_ASK_EVERY) {
+        return false;
+    }
+    map.insert(device, now);
+    true
+}
 
 const _: () = assert!(CONTROL_NOTICE_DURATION.as_secs() > NOTICE_DURATION.as_secs());
 
@@ -2314,7 +2330,7 @@ pub fn request_control(key: &str) {
     // Ask through `perm.ask` so Android posts a high-priority notification
     // opening Settings > System & power (#1312); keep the wake touch below
     // for older Android builds and phones with notifications muted.
-    if let Some(node) = core_host::node() {
+    if let Some(node) = core_host::node().filter(|_| control_ask_due(window.device, Instant::now())) {
         let device = window.device;
         core_host::spawn(async move {
             if let Err(e) = node.ask_peer(device, CONTROL_ASK_WHAT).await {
@@ -4053,6 +4069,18 @@ Error type 3
             std::time::Instant::now().checked_sub(super::STATS_EVERY).expect("ten seconds of uptime");
         stats.failed(window);
         assert_eq!(stats.failed, 0);
+    }
+
+    #[test]
+    fn the_phone_is_asked_at_most_every_30_seconds() {
+        use std::time::{Duration, Instant};
+        let device = super::DeviceId([7; 32]);
+        let other = super::DeviceId([8; 32]);
+        let t0 = Instant::now();
+        assert!(super::control_ask_due(device, t0));
+        assert!(!super::control_ask_due(device, t0 + Duration::from_secs(1)), "a second click asks nothing");
+        assert!(super::control_ask_due(other, t0 + Duration::from_secs(1)), "each phone has its own wait");
+        assert!(super::control_ask_due(device, t0 + super::CONTROL_ASK_EVERY));
     }
 
     #[test]
