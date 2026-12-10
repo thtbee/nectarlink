@@ -3,4 +3,4 @@
 # surface on purpose (or update UniFFI), run
 #   python core/nectarlink-ffi/check-bindings.py --update
 # and commit this file with the change.
-94881c8793113284fbf156777da13dc4324e9bcef16b4424c8efd5322e2c2fe6
+3dac149911649cf3af731b59b163c72fe274e78c2950ae597825e273a58df8be
