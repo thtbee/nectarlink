@@ -537,6 +537,8 @@
     <string name="call_audio_notification_title">通话声音在 %1$s 上</string>
     <string name="call_audio_notification_text">你在电脑上通话。</string>
     <string name="call_audio_back">切回手机</string>
+    <string name="call_audio_lost_title">通话声音已回到手机</string>
+    <string name="call_audio_lost_text">这部手机不再允许 NectarLink 将通话声音发送到 %1$s，因此这通电话继续在手机上进行。</string>
     <string name="mic_request_title">%1$s 想使用此手机的麦克风</string>
     <string name="mic_request_text">轻触即可开始。在你或电脑停止之前会一直开启。</string>
     <string name="mic_request_start">开始</string>

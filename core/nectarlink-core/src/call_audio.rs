@@ -121,6 +121,14 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 || !shared.calls.get().is_some_and(|c| c.id == start.id && c.state == calls::ACTIVE)
             {
                 Envelope::error(ErrorCode::NotFound, "no such call in progress")
+            } else if shared.call_audio_was_lost(&start.id) {
+                // The phone already lost this call's sound once: asking again would only
+                // flip it back a moment later, as it did on a TECNO Spark 30 Pro (#1343).
+                tracing::info!("the call's sound stays on the phone: it was lost once this call");
+                Envelope::error(
+                    ErrorCode::Unsupported,
+                    "this phone stopped letting NectarLink reach this call's sound",
+                )
             } else {
                 // A call's sound comes first: a test in progress ends.
                 shared.stop_call_audio_test(&peer);
@@ -454,6 +462,20 @@ impl Shared {
         for signal in tests.into_values() {
             signal.notify_one();
         }
+    }
+
+    /// On a phone: it lost the sound of the call in progress while the call
+    /// went on, so that call stays on the phone ([`Shared::call_audio_was_lost`]).
+    pub(crate) fn call_audio_lost_now(&self) {
+        let call = self.calls.get().map(|c| c.id);
+        *self.call_audio_lost.lock().unwrap_or_else(|e| e.into_inner()) = call;
+    }
+
+    /// Whether the phone lost call `id`'s sound once already: its system
+    /// doesn't let the sound stay on a PC, so moving it again would only flip
+    /// back. Another call tries afresh.
+    pub(crate) fn call_audio_was_lost(&self, id: &str) -> bool {
+        self.call_audio_lost.lock().unwrap_or_else(|e| e.into_inner()).as_deref() == Some(id)
     }
 
     /// Ends the call sound arriving from `peer`, if any.

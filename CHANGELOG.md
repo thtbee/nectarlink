@@ -1346,7 +1346,11 @@ change things that need a step from you, and its notes say so.
   keeps working, the sound goes back to the phone and the PC says why instead of flipping back
   without a word ([#1183](https://github.com/thtbee/nectarlink/issues/1183)). On phones that hide
   the call from NectarLink's helper once its sound moves, it no longer goes back after a second
-  ([#1290](https://github.com/thtbee/nectarlink/issues/1290)).
+  ([#1290](https://github.com/thtbee/nectarlink/issues/1290)), nor when the first way it reaches
+  the call stops: it tries the others first. If the phone still won't let the sound move, the call
+  stays on the phone, both the phone and the PC say why, and **On PC** doesn't flip back again for
+  that call. Thanks to [@HaulerRadial](https://github.com/HaulerRadial) for testing each fix
+  ([#1343](https://github.com/thtbee/nectarlink/issues/1343)).
 - **The Connection Doctor's progress ring turns again, and two Settings footers line up.** The
   ring on Test the connection, like every progress ring on the PC, now turns by itself instead of
   waiting for something else on screen to change. Under a feature's device cards in Settings, the

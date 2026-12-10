@@ -549,6 +549,8 @@
     <string name="call_audio_notification_title">%1$s で通話音声を再生中</string>
     <string name="call_audio_notification_text">PCを使って通話しています。</string>
     <string name="call_audio_back">スマートフォンに戻す</string>
+    <string name="call_audio_lost_title">通話音声はスマートフォンに戻りました</string>
+    <string name="call_audio_lost_text">このスマートフォンが NectarLink による %1$s への通話音声の送信を止めたため、この通話はスマートフォンで続きます。</string>
     <string name="mic_request_title">%1$s がこのスマートフォンのマイクを使用しようとしています</string>
     <string name="mic_request_text">タップして開始します。あなたまたはPCが停止するまでオンのままになります。</string>
     <string name="mic_request_start">開始</string>

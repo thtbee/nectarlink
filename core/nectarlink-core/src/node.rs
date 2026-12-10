@@ -325,6 +325,9 @@ pub(crate) struct Shared {
     pub(crate) mic_stops: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
     /// Stop signals for a call's sound arriving here, by peer.
     pub(crate) call_audio_stops: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
+    /// On a phone: the call whose sound it lost while the call went on, which
+    /// stays on the phone from then on (`crate::call_audio`, #1343).
+    pub(crate) call_audio_lost: Mutex<Option<String>>,
     /// Tests of a call's sound under way (no call), by peer, with their stop signals.
     pub(crate) call_audio_tests: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
     /// Peers whose link test stream this device is answering now: one at a
@@ -2826,6 +2829,7 @@ impl Node {
             mic_stops: Mutex::new(HashMap::new()),
             diag_asks: crate::diag_ask::State::default(),
             call_audio_stops: Mutex::new(HashMap::new()),
+            call_audio_lost: Mutex::new(None),
             call_audio_tests: Mutex::new(HashMap::new()),
             link_tests: Mutex::new(std::collections::HashSet::new()),
             remote: Mutex::new(Default::default()),
@@ -4878,9 +4882,11 @@ impl Node {
 
     /// On a phone: stops carrying the call's sound to `pc` because the phone's
     /// system stopped letting it reach the sound while the call went on, and
-    /// tells `pc` why (`call.audio.stop` with reason `lost`).
+    /// tells `pc` why (`call.audio.stop` with reason `lost`). The call stays on
+    /// the phone: a PC that asks for its sound again is refused (#1343).
     pub async fn call_audio_lost(&self, pc: DeviceId) {
         tracing::warn!(peer = %pc.short(), "the call's sound stopped reaching the PC while the call went on");
+        self.shared.call_audio_lost_now();
         self.shared.stop_call_audio(&pc);
         if let Ok(session) = self.connected(&pc) {
             let _ = crate::call_audio::lost(&session).await;

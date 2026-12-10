@@ -202,7 +202,10 @@ A phone that stops carrying the sound by itself while the call goes on (its
 system stopped letting it reach the sound) sends `reason: "lost"`, and the
 PC tells its user the sound went back to the phone and why, rather than
 going quiet. The body is optional: older phones send none, older PCs ignore
-it, and a reason a PC doesn't know reads as a plain stop.
+it, and a reason a PC doesn't know reads as a plain stop. That call then stays
+on the phone, which says so too: a `call.audio.start` for it again gets
+`UNSUPPORTED` without the phone trying, since it would only flip back. The
+next call tries afresh.
 
 A phone doesn't wait for QUIC's idle timeout to notice a PC that went quiet: it
 takes the sound back when the link goes offline, and when the PC's `uplink`
@@ -244,10 +247,13 @@ call runs. The helper then falls back, at the start and whenever one stops
 mid-call: for the other party to the plain `VOICE_DOWNLINK` source, then
 `VOICE_CALL`; for the PC's voice to `USAGE_CALL_ASSISTANT` without
 redirection. A fallback source that brings only exact silence for 3 seconds
-counts as stopped. A stream stopping is never taken for the call ending:
-the helper asks Telecom (`isInCall`), and only where Telecom won't answer
-goes by the audio mode. When nothing works any more, the phone sends
-`call.audio.stop` with `reason: "lost"`.
+counts as stopped. A stream stopping is never taken for the call ending, and
+the helper never ends the sound by its own look at the call: on some phones
+Telecom asked as the shell, and the audio mode, say no call once the sound is
+redirected. The app, which asks Telecom (`isInCall`) with its own
+permission, ends it when the call ends. When nothing works any more while
+Telecom still has the call, the phone sends `call.audio.stop` with
+`reason: "lost"`.
 
 #### 2.6.1 `call.audio.test.start` and `call.audio.test.stop`
 

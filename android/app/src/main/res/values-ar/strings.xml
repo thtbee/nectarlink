@@ -557,6 +557,8 @@
     <string name="call_audio_notification_title">صوت المكالمة على %1$s</string>
     <string name="call_audio_notification_text">تتحدث وتستمع على الكمبيوتر.</string>
     <string name="call_audio_back">العودة إلى الهاتف</string>
+    <string name="call_audio_lost_title">عاد صوت المكالمة إلى الهاتف</string>
+    <string name="call_audio_lost_text">توقف هذا الهاتف عن السماح لـ NectarLink بإرسال صوت المكالمة إلى %1$s، لذا تبقى هذه المكالمة على الهاتف.</string>
     <string name="mic_request_title">يريد %1$s ميكروفون هذا الهاتف</string>
     <string name="mic_request_text">انقر للبدء. يظل قيد التشغيل حتى توقفه أنت أو الكمبيوتر.</string>
     <string name="mic_request_start">بدء</string>

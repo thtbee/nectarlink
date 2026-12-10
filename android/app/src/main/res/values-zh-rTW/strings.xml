@@ -537,6 +537,8 @@
     <string name="call_audio_notification_title">通話聲音在 %1$s 上</string>
     <string name="call_audio_notification_text">你在電腦上通話。</string>
     <string name="call_audio_back">切回手機</string>
+    <string name="call_audio_lost_title">通話聲音已回到手機</string>
+    <string name="call_audio_lost_text">這支手機不再允許 NectarLink 將通話聲音傳送到 %1$s，因此這通電話繼續在手機上進行。</string>
     <string name="mic_request_title">%1$s 想使用此手機的麥克風</string>
     <string name="mic_request_text">輕觸即可開始。在你或電腦停止之前會一直開啟。</string>
     <string name="mic_request_start">開始</string>

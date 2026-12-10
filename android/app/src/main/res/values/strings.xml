@@ -560,6 +560,8 @@
     <string name="call_audio_notification_title">Call sound on %1$s</string>
     <string name="call_audio_notification_text">You talk and listen on the PC.</string>
     <string name="call_audio_back">Back to phone</string>
+    <string name="call_audio_lost_title">Call sound is back on the phone</string>
+    <string name="call_audio_lost_text">This phone stopped letting NectarLink send the call\'s sound to %1$s, so this call stays on the phone.</string>
     <string name="mic_request_title">%1$s wants this phone\'s microphone</string>
     <string name="mic_request_text">Tap to start. It stays on until you or the PC stop it.</string>
     <string name="mic_request_start">Start</string>

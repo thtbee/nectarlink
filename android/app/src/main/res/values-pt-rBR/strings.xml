@@ -555,6 +555,8 @@
     <string name="call_audio_notification_title">Som da chamada em %1$s</string>
     <string name="call_audio_notification_text">Você fala e ouve pelo PC.</string>
     <string name="call_audio_back">Voltar ao celular</string>
+    <string name="call_audio_lost_title">O som da chamada voltou ao celular</string>
+    <string name="call_audio_lost_text">Este celular deixou de permitir que o NectarLink envie o som da chamada para %1$s, então esta chamada fica no celular.</string>
     <string name="mic_request_title">%1$s quer usar o microfone deste celular</string>
     <string name="mic_request_text">Toque para começar. Ele fica ligado até você ou o PC desligar.</string>
     <string name="mic_request_start">Iniciar</string>

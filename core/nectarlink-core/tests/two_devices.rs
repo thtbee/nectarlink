@@ -11325,6 +11325,23 @@ async fn a_calls_sound_moves_to_the_pc_and_back() {
     }
     assert!(!pc.platform.call_audio_asks.lock().unwrap().contains(&"stop".to_owned()));
 
+    // That call stays on the phone (#1343): asking again would flip back a moment later, so
+    // the phone says no without trying, and the PC tells its user the phone doesn't allow it.
+    let again = pc.node.call_audio_start(phone_id, "c1".into()).await;
+    assert!(matches!(again, Err(Error::Unsupported)), "{again:?}");
+    let starts = |p: &Mutex<Vec<String>>| {
+        p.lock().unwrap().iter().filter(|a| a.starts_with("start")).cloned().collect::<Vec<_>>()
+    };
+    assert_eq!(starts(&phone.platform.call_audio_asks), ["start c1"]);
+    // The next call tries afresh.
+    phone
+        .node
+        .call_changed(CallState { id: "c2".into(), state: "active".into(), ..call.clone() })
+        .await
+        .unwrap();
+    with_timeout("call_audio_start c2", pc.node.call_audio_start(phone_id, "c2".into())).await.unwrap();
+    assert_eq!(starts(&phone.platform.call_audio_asks), ["start c1", "start c2"]);
+
     // With the call's sound (or calls) off for the PC on the phone, the PC's ask is refused.
     phone.node.set_device_toggle(pc_id, "call_audio", false).unwrap();
     let off = pc.node.call_audio_start(phone_id, "c1".into()).await;

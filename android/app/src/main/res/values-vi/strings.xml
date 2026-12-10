@@ -547,6 +547,8 @@
     <string name="call_audio_notification_title">Âm thanh cuộc gọi trên %1$s</string>
     <string name="call_audio_notification_text">Bạn nói và nghe trên PC.</string>
     <string name="call_audio_back">Trở lại điện thoại</string>
+    <string name="call_audio_lost_title">Âm thanh cuộc gọi đã trở lại điện thoại</string>
+    <string name="call_audio_lost_text">Điện thoại này đã ngừng cho phép NectarLink gửi âm thanh cuộc gọi đến %1$s, nên cuộc gọi này vẫn ở trên điện thoại.</string>
 <string name="mic_request_title">%1$s muốn dùng micrô của điện thoại này</string>
 <string name="mic_request_text">Chạm để bắt đầu. Micrô sẽ bật cho đến khi bạn hoặc PC tắt.</string>
 <string name="mic_request_start">Bắt đầu</string>

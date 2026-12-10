@@ -554,6 +554,8 @@
     <string name="call_audio_notification_title">Anrufton auf %1$s</string>
     <string name="call_audio_notification_text">Du sprichst und hörst am PC.</string>
     <string name="call_audio_back">Zurück zum Telefon</string>
+    <string name="call_audio_lost_title">Anrufton ist zurück auf dem Telefon</string>
+    <string name="call_audio_lost_text">Dieses Telefon lässt NectarLink den Anrufton nicht mehr an %1$s senden, daher bleibt dieser Anruf auf dem Telefon.</string>
     <string name="mic_request_title">%1$s möchte das Mikrofon dieses Geräts nutzen</string>
     <string name="mic_request_text">Tippe zum Starten. Es bleibt aktiv, bis du oder der PC es beenden.</string>
     <string name="mic_request_start">Starten</string>

@@ -17,6 +17,7 @@ import android.os.SystemClock
 import android.telecom.TelecomManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
@@ -158,9 +159,32 @@ class CallAudioService : Service() {
         if (CallAudio.inCall(telecomInCall(), audioMode())) {
             Log.w(TAG, "the call's sound stopped reaching the PC while the call went on")
             core().callAudioLost(call.pcId)
+            // The phone's user hears why too: the core keeps this call on the phone from now on (#1343).
+            showLost(call.pcId)
         } else {
             core().callAudioStop(call.pcId)
         }
+    }
+
+    /**
+     * Says on the phone that the call's sound came back because this phone stopped letting
+     * NectarLink send it, and that the call stays here: the PC says so too, and a second
+     * On PC for this call is refused rather than flipping back again (#1343).
+     */
+    @SuppressLint("MissingPermission")
+    private fun showLost(pcId: String) {
+        val pcName = core().state.value.nameOf(pcId).orEmpty().ifEmpty { getString(R.string.your_pc) }
+        val text = getString(R.string.call_audio_lost_text, pcName)
+        val notification = NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(getString(R.string.call_audio_lost_title))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setAutoCancel(true)
+            .setTimeoutAfter(LOST_SHOWN_MS)
+            .build()
+        runCatching { NotificationManagerCompat.from(this).notify(LOST_NOTIFICATION_ID, notification) }
     }
 
     /** Whether Telecom has a call, or null without the phone permission to ask. */
@@ -256,6 +280,10 @@ class CallAudioService : Service() {
         /** High importance without sound or vibration, so it pops up quietly. */
         private const val CHANNEL = "call_audio_on_pc"
         private const val NOTIFICATION_ID = 21
+        private const val LOST_NOTIFICATION_ID = 22
+
+        /** How long the word that the call's sound came back stays up. */
+        private const val LOST_SHOWN_MS = 60_000L
         private const val ACTION_START = "app.nectarlink.android.calls.CALL_AUDIO_START"
         private const val ACTION_BACK = "app.nectarlink.android.calls.CALL_AUDIO_BACK"
         private const val EXTRA_PC = "pc"

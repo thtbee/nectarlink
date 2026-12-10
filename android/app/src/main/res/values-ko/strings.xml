@@ -553,6 +553,8 @@
     <string name="call_audio_notification_title">%1$s에서 통화 소리 재생 중</string>
     <string name="call_audio_notification_text">PC로 말하고 듣는 중입니다.</string>
     <string name="call_audio_back">휴대폰으로 전환</string>
+    <string name="call_audio_lost_title">통화 소리가 휴대폰으로 돌아왔습니다</string>
+    <string name="call_audio_lost_text">이 휴대폰이 NectarLink가 %1$s(으)로 통화 소리를 보내는 것을 막아서, 이 통화는 휴대폰에서 계속됩니다.</string>
     <string name="mic_request_title">%1$s에서 이 휴대폰의 마이크를 사용하려고 합니다</string>
     <string name="mic_request_text">탭하여 시작하세요. 사용자나 PC가 중지할 때까지 켜져 있습니다.</string>
     <string name="mic_request_start">시작</string>

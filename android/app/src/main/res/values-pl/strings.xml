@@ -564,6 +564,8 @@
     <string name="call_audio_notification_title">Dźwięk rozmowy na %1$s</string>
     <string name="call_audio_notification_text">Rozmawiasz i słuchasz przez komputer.</string>
     <string name="call_audio_back">Wróć do telefonu</string>
+    <string name="call_audio_lost_title">Dźwięk rozmowy wrócił na telefon</string>
+    <string name="call_audio_lost_text">Ten telefon przestał pozwalać NectarLink wysyłać dźwięk rozmowy do %1$s, więc ta rozmowa zostaje na telefonie.</string>
     <string name="mic_request_title">%1$s prosi o dostęp do mikrofonu tego telefonu</string>
     <string name="mic_request_text">Dotknij, aby włączyć. Mikrofon pozostanie włączony, dopóki nie wyłączysz go na telefonie lub komputerze.</string>
     <string name="mic_request_start">Uruchom</string>

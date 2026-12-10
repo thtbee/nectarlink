@@ -67,6 +67,8 @@
     <string name="call_audio_notification_title">Suara panggilan di %1$s</string>
     <string name="call_audio_notification_text">Anda berbicara dan mendengarkan lewat PC.</string>
     <string name="call_audio_back">Kembali ke ponsel</string>
+    <string name="call_audio_lost_title">Suara panggilan kembali ke ponsel</string>
+    <string name="call_audio_lost_text">Ponsel ini berhenti mengizinkan NectarLink mengirim suara panggilan ke %1$s, jadi panggilan ini tetap di ponsel.</string>
     <string name="mic_request_title">%1$s menginginkan mikrofon ponsel ini</string>
     <string name="mic_request_text">Ketuk untuk memulai. Tetap aktif sampai Anda atau PC menghentikannya.</string>
     <string name="mic_request_start">Mulai</string>

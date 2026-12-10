@@ -25,10 +25,12 @@ import kotlin.concurrent.thread
  * devices, which [interceptable] checks. Some phones refuse or drop those once
  * a real call runs (#1183), so it falls back to the plain capture sources and
  * to the call assistant usage without redirection ([Downlink], [Uplink]),
- * also when one stops in the middle of the call. A source that fails is never
- * taken for the call ending: only Telecom (or the audio mode) says that. While
- * sound still comes, the helper doesn't end it at all: the app, which can ask
- * Telecom, closes the connection when the call ends (#1290).
+ * also when one stops in the middle of the call. The helper never ends the
+ * call's sound by its own look at the call: on a TECNO Spark 30 Pro (HiOS)
+ * Telecom asked as the shell, and the audio mode, say no call once the sound
+ * is redirected, while the call goes on (#1290, #1343). It ends when nothing
+ * is left to hear with or the connection closes: the app, which asks Telecom
+ * with its own permission, closes it when the call ends.
  */
 internal object CallAudio {
     const val RATE = 16_000
@@ -102,13 +104,15 @@ internal object CallAudio {
     }
 
     /**
-     * Whether the helper ends the call's sound by itself after a read with
-     * [outcome]: only when the source stopped and [callGoing] says the call is
-     * over. Sound still coming is never ended by the helper's own look at the
-     * call: on a TECNO Spark 30 Pro (HiOS) that look ended it a second in while
-     * Telecom still had the call (#1290). The app ends it when the call does.
+     * Whether the helper ends the call's sound after a read with [outcome],
+     * with [next] the way to hear with after the one that stopped (null when
+     * none is left): only once nothing is left. A source that stops while the
+     * call goes on moves to the next way, whatever the helper's own look at
+     * the call says: on HiOS that look says no call while there is one, and
+     * ended the sound a moment after a source stopped (#1343). When the call
+     * really ends, the app closes the connection.
      */
-    fun ends(outcome: Read, callGoing: () -> Boolean): Boolean = outcome == Read.SWITCH && !callGoing()
+    fun ends(outcome: Read, next: Downlink?): Boolean = outcome == Read.SWITCH && next == null
 
     /**
      * Whether [way] counts as unfed: a fallback source that has brought only
@@ -193,7 +197,9 @@ internal object CallAudio {
                 }
                 now
             }
-            val going = { inCall(inCall(telecom), modeNow()) }
+            // What the helper sees of the call, for the log only: on some phones
+            // it says no call while there is one (#1290, #1343).
+            val seen = { "Telecom as the shell says ${inCall(telecom)}, audio mode ${modeNow()}" }
             val chunk = ByteArray(CHUNK_BYTES)
             var idle = 0
             var silent = 0
@@ -221,13 +227,13 @@ internal object CallAudio {
                         Thread.sleep(IDLE_WAIT_MS)
                     }
                     Read.SWITCH -> {
-                        System.err.println("call sound: hearing via $hearingKind stopped (read $n)")
+                        System.err.println("call sound: hearing via $hearingKind stopped (read $n; ${seen()})")
                         release(hearing)
                         record = null
-                        // The call ending often stops the source first: that's the end, not a failure.
-                        if (ends(outcome, going)) break
-                        val reopened = downlinks.next(hearingKind, retry = true)
-                            ?.let { openFirst(it, downlinks, ::downlinkRecord) }
+                        // A source stopping isn't the call ending: the next way is tried, and
+                        // when the call did end, the app closes the connection meanwhile.
+                        val next = downlinks.next(hearingKind, retry = true)
+                        val reopened = if (ends(outcome, next)) null else next?.let { openFirst(it, downlinks, ::downlinkRecord) }
                         if (reopened == null) {
                             System.err.println("call sound: nothing left to hear with: ${downlinks.reasons()}")
                             break

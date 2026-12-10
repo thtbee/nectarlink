@@ -548,6 +548,8 @@
     <string name="call_audio_notification_title">Звук звонка на %1$s</string>
     <string name="call_audio_notification_text">Говорите и слушайте через ПК.</string>
     <string name="call_audio_back">Вернуть на телефон</string>
+    <string name="call_audio_lost_title">Звук звонка снова на телефоне</string>
+    <string name="call_audio_lost_text">Этот телефон перестал разрешать NectarLink передавать звук звонка на %1$s, поэтому этот звонок остаётся на телефоне.</string>
     <string name="mic_request_title">%1$s хочет использовать микрофон этого телефона</string>
     <string name="mic_request_text">Нажмите, чтобы начать. Он работает, пока вы или ПК его не остановите.</string>
     <string name="mic_request_start">Начать</string>
