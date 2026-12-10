@@ -24,7 +24,7 @@
     <string name="pair_failed_rejected">Los códigos no coincidían, por lo que no se emparejó nada.</string>
     <string name="pair_failed_declined">Se rechazó el emparejamiento en uno de los dispositivos.</string>
     <string name="pair_failed_expired">El código expiró. Muestra uno nuevo en tu PC.</string>
-    <string name="pair_failed_unreachable">No se pudo conectar con el PC. Comprueba que ambos dispositivos estén en la misma red. Si el PC nunca muestra este teléfono, abre Diagnóstico de conexión en NectarLink en el PC.</string>
+    <string name="pair_failed_unreachable">No se pudo conectar con el PC. Comprueba que ambos dispositivos estén en la misma red. Si el PC nunca muestra este teléfono, abre Diagnóstico de conexión en NectarLink del PC.</string>
     <string name="pair_failed_not_pairing">El otro dispositivo no está listo para emparejarse. Abre su pantalla de emparejamiento y vuelve a intentarlo.</string>
     <string name="pair_failed_other">Ese no es un código de emparejamiento NectarLink o algo salió mal.</string>
     <string name="your_pc">tu PC</string>
@@ -87,8 +87,8 @@
     <string name="input_service_description">Permite usar el ratón y el teclado del PC para tocar, deslizar y escribir en este teléfono mientras compartes la pantalla con un PC emparejado. No lee nada más.</string>
     <string name="control_title">Usar el ratón y el teclado del PC</string>
     <string name="control_off">Toca, desliza y escribe desde tu PC mientras se muestra esta pantalla. Activa NectarLink en Accesibilidad.</string>
-    <string name="control_harmony_blocked">No disponible en HarmonyOS. HarmonyOS no deja que las apps de Android controlen la pantalla.</string>
-    <string name="elevated_harmony_unavailable">Necesita la depuración inalámbrica de Android, que HarmonyOS no ofrece a las apps de Android.</string>
+    <string name="control_harmony_blocked">No disponible en HarmonyOS. HarmonyOS no deja que las aplicaciones de Android controlen la pantalla.</string>
+    <string name="elevated_harmony_unavailable">Necesita la depuración inalámbrica de Android, que HarmonyOS no ofrece a las aplicaciones de Android.</string>
     <string name="dnd_access_title">No molestar y modo silencio</string>
     <string name="dnd_access_off">Permite que tu PC active o desactive No molestar y silencie el timbre.</string>
     <string name="write_settings_title">Brillo de la pantalla</string>
@@ -157,7 +157,7 @@
         <item quantity="other">%1$d aplicaciones están abiertas en ventanas de un PC</item>
     </plurals>
     <string name="app_windows_text">Se muestran en %1$s. Se ejecutan aquí, junto a lo que hay en tu pantalla.</string>
-    <string name="app_window_locked">El teléfono está bloqueado. Desbloquéalo y vuelve a abrir la app.</string>
+    <string name="app_window_locked">El teléfono está bloqueado. Desbloquéalo y vuelve a abrir la aplicación.</string>
     <string name="action_close_all">Cerrar todo</string>
     <string name="sms_title">Enviar mensajes desde tu PC</string>
     <string name="sms_off">Lee y envía mensajes de texto desde tu PC. Necesita acceso a mensajes y contactos.</string>
@@ -314,11 +314,11 @@
     <string name="action_lock_pc">Bloquear PC</string>
     <string name="action_unlock_pc">Desbloquear PC</string>
     <string name="pc_unlock_unavailable">Bloquea el PC y vuelve a intentarlo cuando ambos dispositivos estén conectados a la misma red.</string>
-    <string name="pc_unlock_off">El desbloqueo está desactivado para %1$s. Actívalo en NectarLink en el PC y en este teléfono.</string>
+    <string name="pc_unlock_off">El desbloqueo está desactivado para %1$s. Actívalo en NectarLink del PC y en este teléfono.</string>
     <string name="pc_unlock_away">Conecta este teléfono a la misma red que %1$s y vuelve a intentarlo.</string>
     <string name="pc_unlock_not_locked">%1$s no está bloqueado, así que no hay nada que desbloquear.</string>
     <string name="pc_unlock_password_first">Inicia sesión una vez en %1$s con tu contraseña. Después de un reinicio, la necesita antes de que este teléfono pueda desbloquearlo.</string>
-    <string name="pc_unlock_not_enrolled">El desbloqueo con este teléfono no está configurado para la cuenta de %1$s. Actívalo en NectarLink en el PC.</string>
+    <string name="pc_unlock_not_enrolled">El desbloqueo con este teléfono no está configurado para la cuenta de %1$s. Actívalo en NectarLink del PC.</string>
     <string name="pc_unlock_not_ready">%1$s no se puede desbloquear desde aquí ahora mismo. Reinicia NectarLink en el PC y vuelve a intentarlo.</string>
     <string name="pc_unlock_busy">%1$s ya se está desbloqueando. Vuelve a intentarlo en unos segundos.</string>
     <string name="action_sleep_pc">Suspender</string>
@@ -411,7 +411,7 @@
     <string name="action_remote_pc">Controlar PC</string>
     <string name="action_back">Atrás</string>
     <string name="settings_pc_media_notification">Mostrar contenido multimedia del PC en las notificaciones</string>
-    <string name="settings_pc_media_notification_hint">Muestra lo que se reproduce en tu PC en las notificaciones y los controles multimedia del teléfono. «Reproduciendo» en la app y los widgets siguen funcionando al desactivarlo.</string>
+    <string name="settings_pc_media_notification_hint">Muestra lo que se reproduce en tu PC en las notificaciones y los controles multimedia del teléfono. «Reproduciendo» en la aplicación y los widgets siguen funcionando al desactivarlo.</string>
     <string name="settings_volume_keys_control_pc">Los botones de volumen controlan tu PC</string>
     <string name="settings_volume_keys_control_pc_hint">Mientras tu PC reproduce música o vídeo, los botones de volumen del teléfono cambian el volumen del PC.</string>
     <string name="settings_pc_sound_buffer">Búfer del sonido del PC</string>
@@ -438,7 +438,7 @@
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Lápiz</string>
     <string name="settings_stylus_use_as_pen">Usar como lápiz</string>
-    <string name="settings_stylus_use_as_pen_hint">La presión y la inclinación llegan a las apps de dibujo del PC.</string>
+    <string name="settings_stylus_use_as_pen_hint">La presión y la inclinación llegan a las aplicaciones de dibujo del PC.</string>
     <string name="settings_stylus_side_button">Botón lateral</string>
     <string name="settings_stylus_side_button_pen">Botón del lápiz</string>
     <string name="settings_stylus_side_button_eraser">Borrador</string>
@@ -587,8 +587,8 @@
     <string name="start_without_asking_hint">Cuando este PC lo solicite, se activarán de inmediato, sin necesidad de tocar el teléfono. Requiere Elevated. Sin él, el teléfono pedirá permiso como siempre.</string>
     <string name="mirror_ask_toggle">Preguntar antes de compartir mi pantalla</string>
     <string name="mirror_ask_hint">Cada vez que este PC quiera ver tu pantalla, esperará a que toques. Sin esto, Elevated la comparte al instante.</string>
-    <string name="manage_apps_toggle">Gestionar apps desde este PC</string>
-    <string name="manage_apps_hint">Permite que este PC borre el almacenamiento de una app y desactive o active apps. Necesita Elevated. Información de la app y Forzar detención funcionan sin esto.</string>
+    <string name="manage_apps_toggle">Gestionar aplicaciones desde este PC</string>
+    <string name="manage_apps_hint">Permite que este PC borre el almacenamiento de una aplicación y desactive o active aplicaciones. Necesita Elevated. Información de la aplicación y Forzar detención funcionan sin esto.</string>
     <string name="clip_share_toggle">Compartir mi portapapeles</string>
     <string name="clip_share_hint">Lo que copias se envía automáticamente mientras Elevated está activado. Enviarlo a mano sigue funcionando.</string>
     <string name="clip_accept_toggle">Aceptar su portapapeles</string>
@@ -975,7 +975,7 @@
     <string name="walkthrough_action_done">Listo</string>
     <string name="walkthrough_action_open_guide">Abrir guía de funciones</string>
 
-    <string name="walkthrough_welcome_title">Vincula tu teléfono y tu PC</string>
+    <string name="walkthrough_welcome_title">Empareja tu teléfono y tu PC</string>
     <string name="walkthrough_welcome_subtitle">Notificaciones, llamadas, mensajes, archivos, portapapeles, cámara y pantalla, compartidos con tu PC.</string>
     <string name="walkthrough_welcome_card_heading">Privado por diseño</string>
     <string name="walkthrough_welcome_tls_title">Cifrado de extremo a extremo (TLS 1.3)</string>
@@ -1341,7 +1341,7 @@
     <!-- 15. Screen mirroring -->
     <string name="guide_mirror_title">Duplicación de pantalla</string>
     <string name="guide_mirror_summary">Transmite la pantalla y el audio interno de tu teléfono a una ventana de tu PC, o ve la pantalla de tu PC en tu teléfono.</string>
-    <string name="guide_mirror_where">Ajustes › Potencia y permisos (o Inicio › Controlar PC)</string>
+    <string name="guide_mirror_where">Ajustes › Acceso y permisos (o Inicio › Controlar PC)</string>
     <string name="guide_mirror_needs">PC emparejado y conectado; Assist o Elevated para controlar con el ratón y el teclado</string>
     <string name="guide_mirror_need_1">PC emparejado y conectado.</string>
     <string name="guide_mirror_need_2">Opcional: Assist (accesibilidad) o Elevated para controlar el teléfono con el ratón y el teclado del PC.</string>
@@ -1355,11 +1355,11 @@
     <!-- 16. App streams -->
     <string name="guide_apps_title">Transmisiones de aplicaciones</string>
     <string name="guide_apps_summary">Abre aplicaciones de Android individuales en ventanas propias en tu PC mientras la pantalla de tu teléfono sigue siendo independiente.</string>
-    <string name="guide_apps_where">Ajustes › Potencia y permisos › Elevated</string>
+    <string name="guide_apps_where">Ajustes › Acceso y permisos › Elevated</string>
     <string name="guide_apps_needs">Elevated (depuración inalámbrica)</string>
     <string name="guide_apps_need_1">Elevated, configurado mediante depuración inalámbrica.</string>
     <string name="guide_apps_need_2">PC emparejado y conectado.</string>
-    <string name="guide_apps_phone_1">Configura la depuración inalámbrica en Ajustes › Potencia y permisos › Elevated.</string>
+    <string name="guide_apps_phone_1">Configura la depuración inalámbrica en Ajustes › Acceso y permisos › Elevated.</string>
     <string name="guide_apps_pc_1">Abre Transmisiones de aplicaciones en tu PC y haz clic en una aplicación del teléfono para iniciarla en su propia ventana.</string>
     <string name="guide_apps_opt_1">Cerrar todo: cierra todas las ventanas activas de aplicaciones de pantalla virtual desde el banner de Inicio.</string>
     <string name="guide_apps_privacy">Las ventanas de aplicaciones se transmiten a través de TLS 1.3 desde una pantalla virtual local en este teléfono.</string>
@@ -1418,10 +1418,10 @@
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>
     <string name="guide_assist_summary">Permite que el ratón y el teclado de tu PC toquen, deslicen y escriban en este teléfono mediante el servicio de accesibilidad.</string>
-    <string name="guide_assist_where">Ajustes › Potencia y permisos › Assist</string>
+    <string name="guide_assist_where">Ajustes › Acceso y permisos › Assist</string>
     <string name="guide_assist_needs">Servicio de accesibilidad habilitado</string>
     <string name="guide_assist_need_1">Servicio de accesibilidad de NectarLink activado en los ajustes de Android.</string>
-    <string name="guide_assist_phone_1">Abre Ajustes › Potencia y permisos y toca Permitir bajo Assist.</string>
+    <string name="guide_assist_phone_1">Abre Ajustes › Acceso y permisos y toca Permitir en Assist.</string>
     <string name="guide_assist_pc_1">Haz clic, arrastra, desplázate y escribe dentro de la ventana de duplicación del teléfono en tu PC.</string>
     <string name="guide_assist_opt_1">Dejar de escribir: finaliza la escritura remota con el teclado del PC desde el banner de Inicio.</string>
     <string name="guide_assist_privacy">Introduce gestos y texto desde tu PC emparejado; no lee el contenido de la pantalla ni las contraseñas.</string>
@@ -1430,10 +1430,10 @@
     <!-- 22. Elevated -->
     <string name="guide_elevated_title">Elevated</string>
     <string name="guide_elevated_summary">Pulsaciones y teclas reales, transmisiones de aplicaciones, sincronización del portapapeles en segundo plano y controles de llamadas mediante depuración inalámbrica.</string>
-    <string name="guide_elevated_where">Ajustes › Potencia y permisos › Elevated</string>
+    <string name="guide_elevated_where">Ajustes › Acceso y permisos › Elevated</string>
     <string name="guide_elevated_needs">Depuración inalámbrica</string>
     <string name="guide_elevated_need_1">Opciones de desarrollador y depuración inalámbrica activadas.</string>
-    <string name="guide_elevated_phone_1">Abre Ajustes › Potencia y permisos y toca Configurar en Elevated.</string>
+    <string name="guide_elevated_phone_1">Abre Ajustes › Acceso y permisos y toca Configurar en Elevated.</string>
     <string name="guide_elevated_phone_2">En Depuración inalámbrica, toca Emparejar dispositivo con código de emparejamiento e introduce el código de 6 dígitos en la notificación.</string>
     <string name="guide_elevated_pc_1">Usa transmisiones de aplicaciones, sincronización del portapapeles en segundo plano y entrada de baja latencia desde tu PC.</string>
     <string name="guide_elevated_opt_1">Configurar / Desactivar: empareja o detiene el componente local de depuración inalámbrica.</string>
@@ -1577,7 +1577,7 @@
     <string name="desk_leave">Salir</string>
     <string name="desk_remote">Control remoto</string>
     <string name="desk_night">Noche</string>
-    <string name="desk_hold_to_lock">Mantén para bloquear</string>
+    <string name="desk_hold_to_lock">Mantén pulsado para bloquear</string>
     <string name="desk_locked">Bloqueado</string>
     <string name="desk_wake">Activar %1$s</string>
     <string name="desk_nothing_playing">No se reproduce nada</string>
@@ -1724,8 +1724,8 @@
     <string name="channel_report_requests">Solicitudes de informes de problemas</string>
     <string name="report_log_request_title">%1$s pide el registro de este teléfono</string>
     <string name="channel_permission_asks">Solicitudes para permitir</string>
-    <string name="permission_ask_power_title">%1$s pide más potencia</string>
-    <string name="permission_ask_power_text">Toca para elegir un nivel de potencia más alto para NectarLink.</string>
+    <string name="permission_ask_power_title">%1$s pide un nivel de acceso más alto</string>
+    <string name="permission_ask_power_text">Toca para elegir un nivel de acceso más alto para NectarLink.</string>
     <string name="permission_ask_permission_title">%1$s pide un permiso</string>
     <string name="permission_ask_permission_text">Toca para ver qué necesita NectarLink y permitirlo.</string>
     <string name="permission_ask_allow_title">%1$s te pide que lo permitas</string>
@@ -1744,7 +1744,7 @@
     <string name="device_battery_full_title">%1$s está completamente cargado</string>
     <string name="device_battery_full_text">Puedes desconectarlo.</string>
     <string name="battery_limits_title">Avisos de límite de batería</string>
-    <string name="battery_limits_hint">Te recuerda desconectar o conectar. Android no deja que las apps detengan la carga.</string>
+    <string name="battery_limits_hint">Te recuerda desconectar o conectar. Android no deja que las aplicaciones detengan la carga.</string>
     <string name="battery_limits_upper">Aviso para desconectar</string>
     <string name="battery_limits_lower">Aviso para conectar</string>
     <string name="battery_limits_level">%1$d%%</string>
@@ -1914,8 +1914,8 @@
     <string name="settings_open_shared_files_hint">Una foto o un documento que el PC te pasa se abre en cuanto llega. Si está desactivado, toca su notificación para abrirlo.</string>
     <string name="settings_received_folder">Mostrar archivos recibidos en</string>
     <string name="settings_received_folder_downloads">Descargas de Android</string>
-    <string name="settings_received_folder_hint">La app que abre Mostrar en la carpeta, desde la notificación de un archivo recibido o desde Timeline.</string>
-    <string name="settings_received_folder_none">Ninguna otra app de este teléfono puede mostrar una carpeta.</string>
+    <string name="settings_received_folder_hint">La aplicación que abre Mostrar en la carpeta, desde la notificación de un archivo recibido o desde Timeline.</string>
+    <string name="settings_received_folder_none">Ninguna otra aplicación de este teléfono puede mostrar una carpeta.</string>
     <string name="app_quit">Salir de NectarLink</string>
     <string name="app_quit_confirm_title">¿Salir de NectarLink?</string>
     <string name="app_quit_confirm_text">Tus PC no recibirán llamadas, mensajes ni notificaciones de este teléfono hasta que vuelvas a abrir NectarLink.</string>
@@ -1924,10 +1924,10 @@
     <string name="proximity_notify_title">Ocultar notificaciones mientras no estoy</string>
     <string name="proximity_notify_hint">%1$s recibe tus notificaciones solo mientras este teléfono está cerca. Lo que llegue mientras tanto aparece en su historial cuando vuelvas, sin ventanas emergentes.</string>
     <string name="proximity_control_title">Duplicar y controlar solo cuando estoy cerca</string>
-    <string name="proximity_control_hint">Duplicar la pantalla, las ventanas de apps, el control desde %1$s y explorar archivos necesitan este teléfono cerca. Si te alejas, se detienen. Encontrar mi teléfono sigue funcionando.</string>
+    <string name="proximity_control_hint">Duplicar la pantalla, las ventanas de aplicaciones, el control desde %1$s y explorar archivos necesitan este teléfono cerca. Si te alejas, se detienen. Encontrar mi teléfono sigue funcionando.</string>
     <string name="proximity_clipboard_title">Sincronizar el portapapeles solo cuando estoy cerca</string>
     <string name="proximity_clipboard_hint">Tu portapapeles llega a %1$s automáticamente solo mientras este teléfono está cerca. Enviarlo tú mismo sigue funcionando.</string>
-    <string name="proximity_level_title">Qué tan cerca</string>
+    <string name="proximity_level_title">A qué distancia</string>
     <string name="proximity_level_room">En la misma habitación</string>
     <string name="proximity_level_network">En la misma red</string>
     <string name="proximity_level_desk">En el escritorio</string>
@@ -1971,9 +1971,9 @@
     <string name="home_redo">Rehacer</string>
     <string name="home_more_options">Más opciones</string>
     <string name="home_size_label">Tamaño</string>
-    <string name="home_size_s_short">S</string>
+    <string name="home_size_s_short">P</string>
     <string name="home_size_m_short">M</string>
-    <string name="home_size_l_short">L</string>
+    <string name="home_size_l_short">G</string>
     <string name="home_size_small">Pequeño</string>
     <string name="home_size_medium">Mediano</string>
     <string name="home_size_large">Grande</string>
@@ -2093,7 +2093,7 @@
     <string name="report_failed_play">No se pudo enviar el informe. Vuelve a intentarlo dentro de un rato.</string>
     <string name="elevated_steps_play">1. Activa Opciones de desarrollador: en Ajustes › Acerca del teléfono, toca Número de compilación 7 veces.\n2. En Opciones de desarrollador, activa la depuración inalámbrica (con Wi-Fi), ábrela y toca Emparejar dispositivo con código de emparejamiento.\n3. Escribe el código de 6 dígitos en la notificación de NectarLink, sin cerrar el código.</string>
     <string name="report_copied_play">El informe está copiado.</string>
-    <string name="settings_section_power">Potencia y permisos</string>
+    <string name="settings_section_power">Acceso y permisos</string>
     <string name="settings_section_calls">Llamadas y mensajes</string>
     <string name="settings_section_files">Archivos y fotos</string>
     <string name="settings_section_screen">Pantalla y control</string>
@@ -2104,10 +2104,10 @@
     <string name="settings_section_help">Ayuda e información</string>
     <string name="settings_group_devices">Tus dispositivos</string>
     <string name="settings_group_phone">Este teléfono</string>
-    <string name="settings_group_app">App</string>
-    <string name="settings_pair_device">Vincular un dispositivo</string>
-    <string name="settings_no_devices_title">Aún no hay dispositivos vinculados</string>
-    <string name="settings_no_devices_body">Vincula tu PC para ver allí las notificaciones, los mensajes y los archivos de este teléfono.</string>
+    <string name="settings_group_app">Aplicación</string>
+    <string name="settings_pair_device">Emparejar un dispositivo</string>
+    <string name="settings_no_devices_title">Aún no hay dispositivos emparejados</string>
+    <string name="settings_no_devices_body">Empareja tu PC para ver allí las notificaciones, los mensajes y los archivos de este teléfono.</string>
     <string name="settings_needs_none">%1$s en este teléfono. Todo está permitido.</string>
     <string name="settings_needs_none_quiet">%1$s en este teléfono. Nada necesita tu atención.</string>
     <string name="needs_notifications_title">Las notificaciones no llegarán a tu PC</string>
@@ -2124,7 +2124,7 @@
     <string name="needs_contacts_body">El permiso de contactos está desactivado</string>
     <string name="needs_photos_title">Las fotos no aparecen en tu PC</string>
     <string name="needs_photos_body">El permiso de fotos y vídeos está desactivado</string>
-    <string name="settings_power_level">Nivel de potencia</string>
+    <string name="settings_power_level">Nivel de acceso</string>
     <string name="settings_power_always_on">Siempre activo</string>
     <string name="settings_state_off">Desactivado</string>
     <string name="settings_sum_on">Activado</string>
@@ -2144,7 +2144,7 @@
     <string name="settings_background_sync">Sincronización en segundo plano</string>
     <string name="settings_background_sync_on">Lo que copias llega solo a tus PC.</string>
     <string name="settings_background_sync_off">Sin ella, envía desde la notificación o la tarjeta de Inicio.</string>
-    <string name="settings_background_sync_with_elevated">Activa con Elevated</string>
+    <string name="settings_background_sync_with_elevated">Activada con Elevated</string>
     <string name="settings_in_storage">En Almacenamiento y privacidad</string>
     <string name="settings_xref_away">Ocultar cuando no estás</string>
     <string name="settings_xref_clipboard">Compartir y aceptar</string>
@@ -2196,7 +2196,7 @@
     <string name="settings_sum_bluetooth">Bluetooth</string>
     <string name="settings_sum_runs_in_background">Funciona en segundo plano</string>
     <string name="settings_sum_only_while_open">Solo conecta mientras está abierta</string>
-    <string name="settings_sum_unplug_at">Desenchufar al %1$d%%</string>
+    <string name="settings_sum_unplug_at">Desconectar al %1$d%%</string>
     <string name="settings_sum_timeline">Timeline: %1$s</string>
     <string name="settings_sum_daily_count">Recuento diario activado</string>
     <plurals name="settings_needs_you">
