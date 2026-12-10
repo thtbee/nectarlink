@@ -384,17 +384,29 @@ handler!(notifications_history, ListArgs, |ctx, a| {
 });
 
 handler!(notification_dismiss, NotificationKey, |ctx, a| {
-    ctx.node()?.dismiss_notification(ctx.device()?, a.key).await?;
+    let device = ctx.device()?;
+    if ctx.host.is_notification_hidden(device, &a.key) {
+        return Err(ActionError::new(Code::NotFound, "No notification with that key."));
+    }
+    ctx.node()?.dismiss_notification(device, a.key).await?;
     Ok(ok())
 });
 
 handler!(notification_action, NotificationActionArgs, |ctx, a| {
-    ctx.node()?.run_notification_action(ctx.device()?, a.key, a.action, None).await?;
+    let device = ctx.device()?;
+    if ctx.host.is_notification_hidden(device, &a.key) {
+        return Err(ActionError::new(Code::NotFound, "No notification with that key."));
+    }
+    ctx.node()?.run_notification_action(device, a.key, a.action, None).await?;
     Ok(ok())
 });
 
 handler!(notification_reply, NotificationReplyArgs, |ctx, a| {
-    ctx.node()?.run_notification_action(ctx.device()?, a.key, a.action, Some(a.text)).await?;
+    let device = ctx.device()?;
+    if ctx.host.is_notification_hidden(device, &a.key) {
+        return Err(ActionError::new(Code::NotFound, "No notification with that key."));
+    }
+    ctx.node()?.run_notification_action(device, a.key, a.action, Some(a.text)).await?;
     Ok(ok())
 });
 
@@ -455,9 +467,19 @@ handler!(sms_send, SmsSendArgs, |ctx, a| {
     Ok(json!({ "sent": true, "recipients": count }))
 });
 
+fn require_chat_notifications(ctx: &Ctx, device: nectarlink_core::DeviceId) -> Result<(), ActionError> {
+    if !ctx.may_see(device, crate::def::Scope::Notifications) {
+        return Err(ActionError::new(Code::Denied, "Notifications are turned off for this device."));
+    }
+    Ok(())
+}
+
 handler!(chat_threads, ListArgs, |ctx, a| {
-    let threads = ctx.node()?.chat_threads(ctx.device()?);
-    Ok(json!({ "threads": threads.iter().take(limit(a.limit) as usize).map(|t| json!({
+    let device = ctx.device()?;
+    require_chat_notifications(&ctx, device)?;
+    let threads = ctx.node()?.chat_threads(device);
+    Ok(
+        json!({ "threads": threads.iter().filter(|t| !ctx.host.is_app_hidden(&t.app)).take(limit(a.limit) as usize).map(|t| json!({
         "id": t.thread_id,
         "app_name": clean(&t.app_name, 80),
         "title": clean(&t.title, 200),
@@ -467,11 +489,18 @@ handler!(chat_threads, ListArgs, |ctx, a| {
         "updated_ms": t.updated_ms,
         "unread": t.unread,
         "can_reply": t.active && t.reply_action_id.is_some(),
-    })).collect::<Vec<_>>(), "_untrusted": ["threads[].title", "threads[].snippet", "threads[].last_sender"] }))
+    })).collect::<Vec<_>>(), "_untrusted": ["threads[].title", "threads[].snippet", "threads[].last_sender"] }),
+    )
 });
 
 handler!(chat_messages, ThreadArgs, |ctx, a| {
-    let msgs = ctx.node()?.chat_messages(ctx.device()?, &a.thread, limit(a.limit));
+    let device = ctx.device()?;
+    require_chat_notifications(&ctx, device)?;
+    let node = ctx.node()?;
+    let Some(thread) = node.chat_thread(device, &a.thread).filter(|t| !ctx.host.is_app_hidden(&t.app)) else {
+        return Err(ActionError::new(Code::NotFound, "No chat thread with that id."));
+    };
+    let msgs = node.chat_messages(device, &thread.thread_id, limit(a.limit));
     Ok(json!({ "messages": msgs.iter().map(|m| json!({
         "from": if m.self_sent { Some("me".to_owned()) } else { clean_opt(m.sender.as_deref(), 80) },
         "text": clean_message(&m.text, FIELD_MAX, ctx.show_codes),
@@ -480,7 +509,13 @@ handler!(chat_messages, ThreadArgs, |ctx, a| {
 });
 
 handler!(chat_reply, ChatReplyArgs, |ctx, a| {
-    ctx.node()?.reply_chat_thread(ctx.device()?, &a.thread, a.text).await?;
+    let device = ctx.device()?;
+    require_chat_notifications(&ctx, device)?;
+    let node = ctx.node()?;
+    if node.chat_thread(device, &a.thread).is_none_or(|t| ctx.host.is_app_hidden(&t.app)) {
+        return Err(ActionError::new(Code::NotFound, "No chat thread with that id."));
+    }
+    node.reply_chat_thread(device, &a.thread, a.text).await?;
     Ok(ok())
 });
 
