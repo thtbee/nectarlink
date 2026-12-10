@@ -885,6 +885,11 @@ change things that need a step from you, and its notes say so.
   NectarLink isn't running, agent access is off, or agent access couldn't start, with the reason.
   Thanks to [@bhabani-rath](https://github.com/bhabani-rath)
   ([#1277](https://github.com/thtbee/nectarlink/issues/1277)).
+- **An AI agent started before NectarLink finds it once NectarLink opens.** `nectarlink-agent mcp`
+  looked for NectarLink only when the agent started, so one started before NectarLink, or before
+  agent access was on, kept saying so until the agent was restarted, and one started before
+  NectarLink moved to another port kept calling the old one. It now looks again for every call,
+  and `nectarlink-agent events` does after a dropped connection.
 - **The phone picture on Home lines its status icons up with the camera.** The signal and Wi-Fi
   icons followed the box Android reports around the camera rather than the camera drawn from its
   real shape, and never went above a fixed line, so with a camera close to the top of the screen
