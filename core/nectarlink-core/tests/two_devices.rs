@@ -13169,3 +13169,131 @@ async fn pc_audio_pcm_arrives_intact() {
     assert_eq!((from, rate, channels), (pc_id, 48_000, 2));
     assert_eq!(got, pcm);
 }
+
+/// Bytes on the control stream between `a` and `peer` so far, both ways.
+fn link_bytes(a: &TestDevice, peer: nectarlink_core::DeviceId) -> u64 {
+    a.node.link_traffic(&peer).iter().map(|k| k.sent_bytes + k.received_bytes).sum()
+}
+
+/// With a phone and two PCs all connected and everything shared (notifications
+/// with pictures, players with artwork both ways, quick settings, the
+/// wallpaper), nothing streams once they've caught up: a reported steady
+/// ~600 kbps at idle stopped the moment one of three devices disconnected.
+#[tokio::test(flavor = "multi_thread")]
+async fn three_devices_at_rest_send_next_to_nothing() {
+    use nectarlink_core::{PhoneToggles, Wallpaper, ringer_modes, wallpaper};
+    fn jpeg(fill: u8) -> Vec<u8> {
+        let mut bytes =
+            vec![0xFF, 0xD8, 0xFF, 0xC0, 0x00, 0x0B, 8, 0x03, 0x0C, 0x01, 0x68, 1, 1, 0x11, 0, 0xFF, 0xD9];
+        bytes.resize(60_000, fill);
+        bytes
+    }
+    let pc_caps = ["media.remote", nectarlink_core::TOGGLES_SHOW, "pc.links"];
+    let mut desktop = device_with("Desktop", DeviceKind::Desktop, &pc_caps).await;
+    let mut laptop = device_with("Laptop", DeviceKind::Laptop, &pc_caps).await;
+    let mut phone = device_with(
+        "Galaxy",
+        DeviceKind::Phone,
+        &[
+            wallpaper::SEND,
+            "notify.mirror",
+            "notify.reply",
+            nectarlink_core::TOGGLES_READ,
+            nectarlink_core::TOGGLES_PC_ACTIVE_OPT_IN,
+            "media.remote",
+        ],
+    )
+    .await;
+    *phone.platform.wallpaper.lock().unwrap() = Some(Wallpaper::picture(jpeg(1)));
+    pair_qr(&mut desktop, &mut phone).await;
+    pair_qr(&mut laptop, &mut phone).await;
+    pair_qr(&mut desktop, &mut laptop).await;
+    let (desktop_id, laptop_id, phone_id) =
+        (desktop.node.device_id(), laptop.node.device_id(), phone.node.device_id());
+
+    // Everything a phone and two PCs share at once.
+    let mut with_picture = note("k1", "com.chat", "Ana", true);
+    with_picture.image = Some(jpeg(3));
+    phone.node.notifications_reset(vec![with_picture, note("k2", "com.mail", "Bo", true)]).await;
+    phone.node.media_changed(vec![player("com.music", "Song", Some(("a1", jpeg(4))))]).await;
+    desktop.node.media_changed(vec![player("spotify", "Track", Some(("d1", jpeg(5))))]).await;
+    laptop.node.media_changed(vec![player("vlc", "Film", Some(("l1", jpeg(6))))]).await;
+    phone
+        .node
+        .toggles_changed(PhoneToggles {
+            dnd: false,
+            ringer: ringer_modes::RING.into(),
+            flashlight: None,
+            volume: 50,
+            brightness: 50,
+            wifi: true,
+            bluetooth: true,
+            location: None,
+        })
+        .await
+        .unwrap();
+    for pc in [&desktop, &laptop] {
+        with_timeout("watch the wallpaper", pc.node.watch_wallpaper(phone_id, true)).await.unwrap();
+        pc.node.refresh().await;
+    }
+    phone.node.refresh().await;
+    phone.node.wallpaper_changed().await;
+
+    // Settled, then a few quiet seconds.
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    let links = [(&phone, desktop_id), (&phone, laptop_id), (&desktop, laptop_id)];
+    let before: Vec<u64> = links.iter().map(|(a, peer)| link_bytes(a, *peer)).collect();
+    tokio::time::sleep(Duration::from_secs(6)).await;
+    for ((a, peer), before) in links.iter().zip(before) {
+        let moved = link_bytes(a, *peer) - before;
+        assert!(
+            moved < 4 * 1024,
+            "{} sent and got {moved} bytes in 6 quiet seconds with {peer:?}: {:?}",
+            a.name,
+            a.node.link_traffic(peer)
+        );
+    }
+}
+
+/// Two devices that kept answering each other with the same state would run
+/// at the speed of the link: past a few unchanged copies in a short while, a
+/// full-state message is left out, and a real change still goes at once.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_same_state_sent_over_and_over_is_held_to_a_few_copies() {
+    use nectarlink_core::{PhoneToggles, TOGGLES_READ, TOGGLES_SHOW, ringer_modes};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[TOGGLES_SHOW]).await;
+    let mut phone = device_with("Galaxy", DeviceKind::Phone, &[TOGGLES_READ]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let state = |volume| PhoneToggles {
+        dnd: false,
+        ringer: ringer_modes::RING.into(),
+        flashlight: None,
+        volume,
+        brightness: 50,
+        wifi: true,
+        bluetooth: true,
+        location: None,
+    };
+    for _ in 0..40 {
+        phone.node.toggles_changed(state(50)).await.unwrap();
+    }
+    phone.node.toggles_changed(state(70)).await.unwrap();
+    wait_for(&mut pc, "the changed state", |e| match e {
+        NodeEvent::PhoneToggles { device, toggles } if *device == phone_id && toggles.volume == 70 => {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    let toggles_sent = |dev: &TestDevice, peer| {
+        dev.node
+            .link_traffic(&peer)
+            .iter()
+            .find(|k| k.kind == "phone.toggles")
+            .map_or(0, |k| k.sent + k.received)
+    };
+    let sent = toggles_sent(&phone, pc_id);
+    assert!(sent <= 5, "40 unchanged copies and one change went as {sent} messages");
+    assert_eq!(toggles_sent(&pc, phone_id), sent, "what went out is what came in");
+}

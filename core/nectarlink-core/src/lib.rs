@@ -59,6 +59,7 @@ pub mod threads;
 pub mod timeline;
 mod tls;
 pub mod toggles;
+mod traffic;
 mod transfer;
 pub mod unlock;
 pub mod usb;
@@ -232,6 +233,7 @@ pub use timeline::{
     MAX_TIMELINE_PAGE_LIMIT, SessionKind, TimelineEntry, TimelineKind, TimelinePage, TimelineQuery,
     TimelineRetention, format_clip_display,
 };
+pub use traffic::KindTraffic as LinkTraffic;
 pub use transfer::{
     Direction, FileSource, OutgoingFile, RECORDER, RecordingMarker, Transfer, TransferFailure, TransferState,
     mark_from_elsewhere, outgoing_paths, safe_file_name, save_received, storable_name,

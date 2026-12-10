@@ -791,6 +791,11 @@ change things that need a step from you, and its notes say so.
   Neutral or Accent under **Edge indicator** now draws a thin bar where the pointer opens the
   Shelf. It was made but never shown. Thanks to [@jed84](https://github.com/jed84) for telling us
   ([#1239](https://github.com/thtbee/nectarlink/issues/1239)).
+- **A device stops sending the same update over and over.** When now playing, quick settings,
+  the wallpaper or the notification list goes out to a device unchanged more than four times in
+  ten seconds, further copies wait until something changes, so a loop between devices can't keep
+  the link busy. The detailed log also says once a minute what each connection carried, by kind
+  of message and size only, to trace steady traffic at idle.
 - **A file or picture waiting to send over Bluetooth no longer reads as if the phone were
   away.** Bluetooth carries only light messages, so Home now says it waits for Wi-Fi or a cable
   instead of "Waiting for" the connected phone.

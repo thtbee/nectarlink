@@ -330,6 +330,8 @@ pub(crate) struct Session {
     /// Phone side: this phone holds its notifications for this PC while it's
     /// away from it (`crate::proximity`), apart from the PC's own hold.
     proximity_held: std::sync::atomic::AtomicBool,
+    /// What the control stream carried, by message type ([`crate::traffic`]).
+    pub(crate) traffic: crate::traffic::Traffic,
     /// Lets the session's task run ([`Session::start`]).
     registered: tokio::sync::Notify,
     pub(crate) cancel: CancellationToken,
@@ -414,6 +416,7 @@ impl Session {
             sent_art: Default::default(),
             notifications_held: Default::default(),
             proximity_held: Default::default(),
+            traffic: Default::default(),
             registered: tokio::sync::Notify::new(),
             cancel: shared.cancel.child_token(),
         });
@@ -433,8 +436,9 @@ impl Session {
             if started {
                 tokio::select! {
                     _ = cancel.cancelled() => {}
-                    _ = writer(send, outbox_rx) => {}
+                    _ = writer(&s, send, outbox_rx) => {}
                     _ = reader(&s, recv, &weak) => {}
+                    _ = report_traffic(&s) => {}
                     _ = heartbeat(&s, &weak) => {}
                     _ = streams(&s, &weak) => {}
                     _ = datagrams(&s, &weak) => {}
@@ -692,6 +696,7 @@ impl Session {
         if self.on_bluetooth() {
             return Err(Error::Unsupported);
         }
+        self.traffic.sent(crate::traffic::DATAGRAM, data.len());
         self.conn.send_datagram(data).map_err(crate::error::net)
     }
 
@@ -700,6 +705,7 @@ impl Session {
         if self.on_bluetooth() {
             return Err(Error::Unsupported);
         }
+        self.traffic.sent(crate::traffic::STREAM, 0);
         self.conn.open_bi().await.map_err(crate::error::net)
     }
 
@@ -812,15 +818,22 @@ const _: () = assert!(
 const FRAME_SCRATCH_SHRINK_CAP: usize = 64 * 1024;
 const FRAME_SCRATCH_INIT_CAP: usize = 4096;
 
-async fn writer(mut send: SendStream, mut outbox: mpsc::Receiver<Envelope>) {
+async fn writer(session: &Session, mut send: SendStream, mut outbox: mpsc::Receiver<Envelope>) {
     let _ = send.set_priority(CONTROL_PRIORITY);
     let mut buf = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
+    let mut repeats = crate::traffic::RepeatGuard::default();
     while let Some(env) = outbox.recv().await {
-        if let Some(start) = encode_outgoing_into(&env, &mut buf)
-            && let Err(e) = send.write_all(&buf[start..]).await
-        {
-            tracing::debug!(error = %e, "control stream write failed");
-            return;
+        if let Some(start) = encode_outgoing_into(&env, &mut buf) {
+            let frame = &buf[start..];
+            let rpc = env.id.is_some() || env.re.is_some();
+            if !repeats.allow(&env.t, rpc, frame, Instant::now()) {
+                continue;
+            }
+            session.traffic.sent(&env.t, frame.len());
+            if let Err(e) = send.write_all(frame).await {
+                tracing::debug!(error = %e, "control stream write failed");
+                return;
+            }
         }
         if buf.capacity() > FRAME_SCRATCH_SHRINK_CAP {
             buf = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
@@ -894,16 +907,19 @@ async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &Weak<Shared>)
             }
         };
         let decoded = Envelope::from_cbor(&frame);
+        let received_len = frame.len();
         if frame.capacity() > FRAME_SCRATCH_SHRINK_CAP {
             frame = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
         }
         let env = match decoded {
             Ok(env) => env,
             Err(e) => {
+                session.traffic.received("malformed", received_len);
                 tracing::warn!(peer = %session.peer.short(), error = %e, "dropping malformed message");
                 continue;
             }
         };
+        session.traffic.received(&env.t, received_len);
         let env = if env.re.is_some() {
             match session.complete(env) {
                 Ok(()) => continue,
@@ -1247,6 +1263,7 @@ async fn streams(session: &Arc<Session>, shared: &Weak<Shared>) {
     let limit = Arc::new(tokio::sync::Semaphore::new(MAX_INCOMING_STREAMS));
     while let Ok((mut send, recv)) = session.conn.accept_bi().await {
         session.touch_rx();
+        session.traffic.received(crate::traffic::STREAM, 0);
         if session.on_bluetooth() {
             let _ = send.reset(VarInt::from_u32(ErrorCode::Unsupported.close_code()));
             continue;
@@ -1266,6 +1283,7 @@ async fn datagrams(session: &Arc<Session>, shared: &Weak<Shared>) {
         match session.conn.read_datagram().await {
             Ok(bytes) => {
                 session.touch_rx();
+                session.traffic.received(crate::traffic::DATAGRAM, bytes.len());
                 if session.on_bluetooth() {
                     continue;
                 }
@@ -1325,6 +1343,35 @@ pub(crate) async fn probe_after_network_change(shared: &Arc<Shared>, session: &A
     if session.request(ping, Duration::from_millis(2000)).await.is_err() && !session.rx_since(probe_start) {
         tracing::info!(peer = %session.peer.short(), "closing unreachable session after network change");
         session.close(CLOSE_NORMAL, b"network lost");
+    }
+}
+
+/// Once a minute, says in the log what the control stream carried by message
+/// type, with the whole connection's bytes beside it (the difference is
+/// mirroring, sound, files and the like on their own streams). Types and
+/// counts only ([`crate::traffic`]).
+async fn report_traffic(session: &Session) {
+    let mut interval = tokio::time::interval(crate::traffic::REPORT_EVERY);
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    interval.tick().await;
+    let stats = session.conn.stats();
+    let (mut udp_tx, mut udp_rx) = (stats.udp_tx.bytes, stats.udp_rx.bytes);
+    loop {
+        interval.tick().await;
+        let stats = session.conn.stats();
+        let (link_out, link_in) =
+            (stats.udp_tx.bytes.saturating_sub(udp_tx), stats.udp_rx.bytes.saturating_sub(udp_rx));
+        (udp_tx, udp_rx) = (stats.udp_tx.bytes, stats.udp_rx.bytes);
+        let (sent, received, top) = crate::traffic::summary(&session.traffic.take_minute());
+        let busy = crate::traffic::is_busy(&[sent, received, link_out, link_in]);
+        if top.is_empty() && !busy {
+            continue;
+        }
+        if busy {
+            tracing::info!(peer = %session.peer.short(), sent, received, link_out, link_in, top, "busy link in the last minute");
+        } else {
+            tracing::debug!(peer = %session.peer.short(), sent, received, link_out, link_in, top, "link traffic in the last minute");
+        }
     }
 }
 

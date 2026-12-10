@@ -3485,6 +3485,13 @@ impl Node {
         self.connected(peer).map_or(0, |s| s.heartbeat_pings.load(std::sync::atomic::Ordering::Relaxed))
     }
 
+    /// What the current session with `peer` carried on its control stream
+    /// since it started, by message type, busiest first (empty when not
+    /// connected). Types and counts only.
+    pub fn link_traffic(&self, peer: &DeviceId) -> Vec<crate::LinkTraffic> {
+        self.shared.session(peer).map(|s| s.traffic.totals()).unwrap_or_default()
+    }
+
     fn connected(&self, peer: &DeviceId) -> Result<Arc<Session>> {
         if !self.shared.store.is_paired(peer)? {
             return Err(Error::NotPaired);
