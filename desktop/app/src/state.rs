@@ -426,9 +426,26 @@ impl AppState {
         });
     }
 
-    /// Replaces the device list (at startup, from the core's store).
+    /// Replaces the device list (at startup, or after an event-channel lag).
+    /// Preserves event-only fields (`battery`, `power`, and while not offline,
+    /// `proximity`) for still-paired devices so a lag resync stays aligned with
+    /// [`nectarlink_core::Resync`].
     pub fn set_devices(&mut self, devices: Vec<PairedDevice>) -> Changes {
-        self.devices = devices.into_iter().map(DeviceView::from).collect();
+        let mut previous: HashMap<DeviceId, DeviceView> = self.devices.drain(..).map(|d| (d.id, d)).collect();
+        self.devices = devices
+            .into_iter()
+            .map(|d| {
+                let mut view = DeviceView::from(d);
+                if let Some(prev) = previous.remove(&view.id) {
+                    view.battery = prev.battery;
+                    view.power = prev.power;
+                    if !matches!(view.link, LinkState::Offline { .. }) {
+                        view.proximity = prev.proximity;
+                    }
+                }
+                view
+            })
+            .collect();
         self.sort_devices();
         Changes::DEVICES
     }
@@ -1396,6 +1413,57 @@ mod tests {
         s.apply(&NodeEvent::Proximity { device: id, view: Some(away) });
         s.apply(&NodeEvent::LinkChanged { device: id, link: LinkState::Offline { last_seen: None } });
         assert_eq!(s.device(&id).unwrap().proximity, None);
+    }
+
+    #[test]
+    fn set_devices_preserves_proximity_and_battery_while_online_and_clears_proximity_offline() {
+        use nectarlink_core::{Battery, ProximityGates, ProximityLevel, ProximityState, ProximityView};
+        let mut s = AppState::default();
+        let mut online = paired(1, 10);
+        online.link = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 };
+        let id = online.id;
+        s.set_devices(vec![online.clone()]);
+
+        let away = ProximityView {
+            state: ProximityState::Away,
+            reason: None,
+            level: ProximityLevel::Room,
+            gates: ProximityGates { notify: true, control: false, clipboard: true },
+            override_until_ms: None,
+            rssi_dbm: None,
+            pc_beacon: None,
+            scanning: false,
+        };
+        let battery = Battery {
+            level: 74,
+            charging: false,
+            plugged: None,
+            full_in: None,
+            cell_bars: None,
+            cell_type: None,
+            wifi_bars: None,
+            unplug_at: None,
+            plug_in_at: None,
+        };
+        s.apply(&NodeEvent::Proximity { device: id, view: Some(away.clone()) });
+        s.apply(&NodeEvent::Battery { device: id, battery: battery.clone() });
+
+        // Lag resync reloads paired devices while the phone is still online:
+        // away proximity (and its clipboard gate) and battery must survive.
+        s.set_devices(vec![online.clone()]);
+        let dev = s.device(&id).unwrap();
+        assert_eq!(dev.proximity, Some(away));
+        assert!(dev.clipboard_paused_away());
+        assert_eq!(dev.battery, Some(battery.clone()));
+
+        // If the phone went offline during the lag, proximity clears.
+        let mut offline = online;
+        offline.link = LinkState::Offline { last_seen: None };
+        s.set_devices(vec![offline]);
+        let dev = s.device(&id).unwrap();
+        assert_eq!(dev.proximity, None);
+        assert!(!dev.clipboard_paused_away());
+        assert_eq!(dev.battery, Some(battery));
     }
 
     #[test]
