@@ -527,6 +527,9 @@ void NativeWindow::addCaptionHole(QQuickItem *item)
 {
     if (item)
         item->setProperty("_nl_caption_hole", true);
+    // Overlays loaded on demand register their cards too: drop the ones gone since.
+    m_holes.erase(std::remove_if(m_holes.begin(), m_holes.end(), [](const auto &h) { return h.isNull(); }),
+                  m_holes.end());
     if (item && std::none_of(m_holes.begin(), m_holes.end(), [item](const auto &h) { return h == item; }))
         m_holes.emplace_back(item);
 }

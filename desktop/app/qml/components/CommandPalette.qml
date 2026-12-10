@@ -98,6 +98,9 @@ Item {
         }
     }
 
+    // In a short window the card can reach the top bar: there it's the card, not a drag handle.
+    CaptionHole { target: card }
+
     Rectangle {
         id: card
         objectName: "commandPaletteCard"

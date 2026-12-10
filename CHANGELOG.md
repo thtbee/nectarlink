@@ -812,6 +812,9 @@ change things that need a step from you, and its notes say so.
 - **The top of the PC window has proper breathing room.** The logo tile, page title, top bar buttons,
   side rail and page content sit a little lower so the logo no longer crowds the top edge of the
   window, and the rail tightens cleanly in short windows so Settings stays clear of the pair button.
+- **Clicks at the top of a sheet or the device menu stay in it on Windows.** In a short window, a
+  tall sheet or the device menu reaches up into the top bar, and a click on its top rows moved the
+  window instead of picking what was there.
 - **A laptop's touchpad scrolls the phone once the mouse is over on it.** With the PC's mouse
   on the phone beside it, a wheel scrolled the phone but two fingers on a precision touchpad
   scrolled the PC instead. Thanks to [@Masterlovsky](https://github.com/Masterlovsky)

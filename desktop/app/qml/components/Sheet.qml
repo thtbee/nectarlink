@@ -134,6 +134,9 @@ Item {
         }
     }
 
+    // A tall card can reach the top bar: there it's the card, not a drag handle.
+    CaptionHole { target: card }
+
     focus: opened
     Keys.onEscapePressed: if (sheet.dismissable) { sheet.close(); sheet.dismissed() }
 }

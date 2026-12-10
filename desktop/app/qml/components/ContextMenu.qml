@@ -71,8 +71,12 @@ Item {
         gesturePolicy: TapHandler.WithinBounds
     }
 
+    // A tall card can reach the top bar: there it's the card, not a drag handle.
+    CaptionHole { target: card }
+
     Rectangle {
         id: card
+        objectName: "contextMenuCard"
         // Below and right of the point (left in a right-to-left language),
         // moved back inside the page where there's no room.
         x: Math.max(8, Math.min(LayoutMirroring.enabled ? menu.origin.x - width : menu.origin.x, menu.width - width - 8))

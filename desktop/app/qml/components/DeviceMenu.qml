@@ -106,6 +106,9 @@ Item {
             scroller.contentY = top + item.height - scroller.height
     }
 
+    // A tall card can reach the top bar: there it's the card, not a drag handle.
+    CaptionHole { target: card }
+
     Rectangle {
         id: card
         objectName: "deviceMenuCard"
