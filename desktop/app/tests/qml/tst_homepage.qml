@@ -167,6 +167,35 @@ Item {
             TransferList.active = 0
         }
 
+        // Nightly 6 on Windows 11: Send files on Home opened nothing and
+        // logged nothing (#1328). Every press opens a picker through
+        // PickerOpener, which logs it, and a second press while Qt still
+        // counts the first as open brings up Qt's own picker.
+        function test_send_files_always_reports_its_picker() {
+            addPhone()
+            AppController.featureStates = ({ "files.send": { state: "available" } })
+            AppController.capsRevision += 1
+            AppController.filePickerReports = []
+            const page = make()
+            tryCompare(page, "currentDeviceId", "phone-1")
+            const quick = frames(page, {})["quickActions"]
+            verify(quick && typeof quick.run === "function")
+            quick.run("sendFiles")
+            compare(AppController.filePickerReports.length, 1)
+            const first = AppController.filePickerReports[0]
+            compare(first.what, "send_files")
+            verify(first.outcome === "opened" || first.outcome === "failed", first.outcome)
+            if (first.outcome === "opened") {
+                quick.run("sendFiles")
+                compare(AppController.filePickerReports.length, 2)
+                compare(AppController.filePickerReports[1].outcome, "fallback")
+            }
+            quick.runSide("sendFiles")
+            const last = AppController.filePickerReports[AppController.filePickerReports.length - 1]
+            compare(last.what, "send_folder")
+            AppController.filePickerReports = []
+        }
+
         // Phone controls' toggles in the page, found by icon.
         function phoneToggle(item, icon) {
             if (!item)

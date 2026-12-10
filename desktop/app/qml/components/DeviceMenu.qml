@@ -58,7 +58,28 @@ Item {
     MouseArea {
         anchors.fill: parent
         enabled: menu.opened
-        onClicked: menu.close()
+        acceptedButtons: Qt.NoButton
+        hoverEnabled: true
+        onWheel: (wheel) => wheel.accepted = true
+    }
+    TapHandler {
+        enabled: menu.opened
+        acceptedButtons: Qt.AllButtons
+        gesturePolicy: TapHandler.WithinBounds
+    }
+    Item {
+        id: scrim
+        anchors.fill: parent
+        TapHandler {
+            enabled: menu.opened
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onTapped: (eventPoint) => {
+                const p = card.mapFromItem(scrim, eventPoint.position)
+                const inside = p.x >= 0 && p.y >= 0 && p.x <= card.width && p.y <= card.height
+                if (!inside)
+                    menu.close()
+            }
+        }
     }
 
     function pickRow(row) {
@@ -106,9 +127,6 @@ Item {
         Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
         Accessible.role: Accessible.PopupMenu
         Accessible.name: qsTr("Devices")
-
-        // Clicks on the card are its own.
-        MouseArea { anchors.fill: parent }
 
         WheelScroll { flick: scroller }
         Flickable {
@@ -204,6 +222,7 @@ Item {
 
                 Item {
                     id: pair
+                    objectName: "deviceMenuPairRow"
                     width: parent.width
                     height: 44
                     activeFocusOnTab: true

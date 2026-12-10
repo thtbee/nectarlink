@@ -790,6 +790,7 @@ handler!(events_wait, EventsArgs, |ctx, a| {
         a.kinds.as_ref().is_none_or(|k| k.iter().any(|k| k == e.kind))
             && ctx.holds(Grant::new(e.scope, Access::Read))
             && e.device.is_none_or(|d| ctx.may_see(d, e.scope))
+            && notification_event_allowed(&ctx, e)
     };
     let (found, missed) = log.wait(since, wait, limit(a.limit) as usize, keep).await;
     let next = found.last().map(|e| e.seq).unwrap_or(since);
@@ -800,6 +801,35 @@ handler!(events_wait, EventsArgs, |ctx, a| {
         "_untrusted": ["events[].data"],
     }))
 });
+
+/// Re-checks notification-derived buffered events (`sms.changed` for `chat:`
+/// threads and `notification.removed`) against the current `notifications`
+/// device toggle and `AppRule::Hidden` rules.
+fn notification_event_allowed(ctx: &Ctx, e: &Event) -> bool {
+    match e.kind {
+        "sms.changed" => {
+            let Some(app) = e
+                .data
+                .get("thread")
+                .and_then(Value::as_str)
+                .and_then(|t| t.strip_prefix("chat:"))
+                .and_then(|rest| rest.split_once(':'))
+                .map(|(app, _)| app)
+                .filter(|app| !app.is_empty())
+            else {
+                return true;
+            };
+            e.device.is_none_or(|d| ctx.may_see(d, Scope::Notifications)) && !ctx.host.is_app_hidden(app)
+        }
+        "notification.removed" => {
+            let Some((device, key)) = e.device.zip(e.data.get("key").and_then(Value::as_str)) else {
+                return true;
+            };
+            !ctx.host.is_notification_hidden(device, key)
+        }
+        _ => true,
+    }
+}
 
 fn event_json(e: &Event, show_codes: bool) -> Value {
     let mut data = e.data.clone();

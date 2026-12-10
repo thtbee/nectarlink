@@ -9,10 +9,12 @@ package app.nectarlink.android.mirror
  *
  * - A PC that says the sound is only nice to have (`no_prompt`, its app
  *   windows) never gets the prompt; the window goes on without sound.
- * - Once the helper's capture has failed, the phone doesn't try it again
- *   until the helper restarts, and asks its user at most once in that time:
- *   an older PC's app windows look like Phone sound on this PC, so it can't
- *   tell them apart.
+ * - Once the helper's capture has failed, the phone goes to the prompt
+ *   instead, at most once every [PROMPT_QUIET_MS]: an older PC's app windows
+ *   look like Phone sound on this PC, so it can't tell them apart. In between,
+ *   the helper is tried again, so Phone sound on this PC is never refused
+ *   without asking anyone (#1327); the PC took that for notifications being off.
+ * - A helper capture that sends sound clears the failure.
  *
  * Kept per helper run ([app.nectarlink.android.elevated.Elevated.helperGeneration]):
  * a new run may record again.
@@ -29,39 +31,60 @@ object SoundFallback {
         Refuse,
     }
 
+    /**
+     * How long after a prompt no other is shown: the prompt's own notification
+     * stays up that long ([MirrorRequests]).
+     */
+    internal const val PROMPT_QUIET_MS = 2 * 60 * 1000L
+
     /** The helper run whose capture failed, or -1. */
     @Volatile private var failedRun = -1L
 
     /** The helper run in which the user was asked after a failure, or -1. */
     @Volatile private var promptedRun = -1L
 
+    /** When, in [android.os.SystemClock.elapsedRealtime], they were asked. */
+    @Volatile private var promptedAtMs = 0L
+
     /** How to share the sound alone with helper run [run]. */
-    fun start(noPrompt: Boolean, run: Long): Start =
-        decide(noPrompt = noPrompt, failed = failedRun == run, prompted = promptedRun == run)
+    fun start(noPrompt: Boolean, run: Long, nowMs: Long = now()): Start =
+        decide(noPrompt = noPrompt, failed = failedRun == run, prompted = promptedRecently(run, nowMs))
 
     /** The prompt was shown for helper run [run]. */
-    fun prompted(run: Long) {
+    fun prompted(run: Long, nowMs: Long = now()) {
         promptedRun = run
+        promptedAtMs = nowMs
     }
 
     /**
      * The helper's capture ended before any sound in helper run [run]. True when
      * the phone should show the prompt instead (then counted as shown).
      */
-    fun failed(noPrompt: Boolean, run: Long): Boolean {
+    fun failed(noPrompt: Boolean, run: Long, nowMs: Long = now()): Boolean {
         failedRun = run
-        val ask = promptAfterFailure(noPrompt = noPrompt, prompted = promptedRun == run)
-        if (ask) promptedRun = run
+        val ask = promptAfterFailure(noPrompt = noPrompt, prompted = promptedRecently(run, nowMs))
+        if (ask) prompted(run, nowMs)
         return ask
     }
 
+    /** The helper's capture sent sound in helper run [run]: it works again. */
+    fun recorded(run: Long) {
+        if (failedRun == run) failedRun = -1L
+    }
+
+    private fun promptedRecently(run: Long, nowMs: Long): Boolean =
+        promptedRun == run && nowMs - promptedAtMs in 0 until PROMPT_QUIET_MS
+
+    private fun now(): Long = android.os.SystemClock.elapsedRealtime()
+
     /**
-     * The helper while it hasn't failed; then the prompt, once, for a PC that
-     * didn't say it can go without.
+     * The helper while it hasn't failed; then the prompt for a PC that didn't
+     * say it can go without, or the helper again while a prompt is recent.
      */
     internal fun decide(noPrompt: Boolean, failed: Boolean, prompted: Boolean): Start = when {
         !failed -> Start.Helper
-        noPrompt || prompted -> Start.Refuse
+        noPrompt -> Start.Refuse
+        prompted -> Start.Helper
         else -> Start.Prompt
     }
 

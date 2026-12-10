@@ -875,11 +875,15 @@ NativeWindow {
             id: navColumn
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: mark.bottom
-            anchors.topMargin: 16
+            anchors.topMargin: Theme.gutter
             // Up to 8 px between the items in a tall window, down to 2 px in a
             // short one (#912), keeping room for the device chip when that
             // still leaves 4 px. 10 px stays clear above the pair button.
+            // In a very short window (near minWindow), items go compact so they
+            // never collide with the pair button.
             readonly property int gaps: Math.max(1, children.length - 1)
+            readonly property int fullItemHeight: Theme.fluent ? 52 : 54
+            readonly property bool compactItems: pairButton.y - y - 10 < children.length * fullItemHeight + gaps * 2
             readonly property int roomForGaps: {
                 const items = children.length > 0 ? children.length * children[0].implicitHeight : 0
                 return Math.max(0, pairButton.y - y - 10 - items)
@@ -906,6 +910,7 @@ NativeWindow {
                 return Math.max(2, Math.min(8, Math.floor(roomForGaps / gaps)))
             }
             NavItem {
+                compact: navColumn.compactItems
                 iconPath: Icons.home
                 text: qsTr("Home")
                 selected: window.page === "home" || window.page === "timeline" || window.page === "chat"
@@ -917,6 +922,7 @@ NativeWindow {
                 onClicked: window.page = "home"
             }
             NavItem {
+                compact: navColumn.compactItems
                 iconPath: Icons.bell
                 text: qsTr("Notifications", "Side rail label; keep it short")
                 badge: AppController.notificationsBadge
@@ -929,6 +935,7 @@ NativeWindow {
                 onClicked: window.page = "notifications"
             }
             NavItem {
+                compact: navColumn.compactItems
                 iconPath: Icons.messages
                 text: qsTr("Messages")
                 badge: AppController.unreadMessagesBadge
@@ -941,6 +948,7 @@ NativeWindow {
                 onClicked: window.page = "messages"
             }
             NavItem {
+                compact: navColumn.compactItems
                 iconPath: Icons.call
                 text: qsTr("Calls")
                 badge: AppController.missedCallsBadge
@@ -953,6 +961,7 @@ NativeWindow {
                 onClicked: window.page = "calls"
             }
             NavItem {
+                compact: navColumn.compactItems
                 iconPath: Icons.photo
                 text: qsTr("Photos")
                 selected: window.page === "photos"
@@ -964,6 +973,7 @@ NativeWindow {
                 onClicked: window.page = "photos"
             }
             NavItem {
+                compact: navColumn.compactItems
                 iconPath: Icons.apps
                 text: qsTr("Apps")
                 selected: window.page === "apps"
@@ -975,6 +985,7 @@ NativeWindow {
                 onClicked: window.page = "apps"
             }
             NavItem {
+                compact: navColumn.compactItems
                 iconPath: Icons.deck
                 text: qsTr("Deck")
                 selected: window.page === "deck"
@@ -986,6 +997,7 @@ NativeWindow {
                 onClicked: window.page = "deck"
             }
             NavItem {
+                compact: navColumn.compactItems
                 iconPath: Icons.book
                 text: qsTr("Guide")
                 selected: window.page === "guide"
@@ -997,6 +1009,7 @@ NativeWindow {
                 onClicked: window.page = "guide"
             }
             NavItem {
+                compact: navColumn.compactItems
                 iconPath: Icons.settings
                 text: qsTr("Settings")
                 selected: window.page === "settings"

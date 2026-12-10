@@ -82,6 +82,11 @@ QtObject {
         return q.length === 0 || plain.toLocaleLowerCase().indexOf(q) >= 0
             || names.toLocaleLowerCase().indexOf(q) >= 0
     }
+    // What PickerOpener reported, as { what, outcome } (#1328).
+    property var filePickerReports: []
+    function filePickerShown(what, outcome) {
+        filePickerReports = filePickerReports.concat([{ what: what, outcome: outcome }])
+    }
     function startContinuityCamera(kind) {}
     function cancelContinuityCamera() {}
     function triggerHighlight(target) { highlightTarget = target }
@@ -129,9 +134,11 @@ QtObject {
     property string edgeDropPhoneName: ""
     function styleEdgeDropWindow() {}
     function finishEdgeDropClose() { edgeDropOpen = false }
-    function closeCommandPalette() {}
+    property int closeCommandPaletteCalls: 0
+    property string lastCommandPaletteRun: ""
+    function closeCommandPalette() { closeCommandPaletteCalls++ }
     function noteCommandPaletteShown() {}
-    function runCommandPalette(id) {}
+    function runCommandPalette(id) { lastCommandPaletteRun = id }
     function searchCommandPalette(query) {}
     property string copied: ""
     function copyText(text) { copied = text }

@@ -12,12 +12,14 @@ FocusScope {
     property bool selected: false
     // Something new here (a count): shown as a badge on the icon, 0 for none.
     property int badge: 0
+    // Tighter height for short windows so the rail stays clear of the pair button.
+    property bool compact: false
     readonly property alias hovered: mouse.containsMouse
     property bool activeHover: mouse.containsMouse
     signal clicked
 
     implicitWidth: 84
-    implicitHeight: Theme.fluent ? 52 : 54
+    implicitHeight: compact ? (Theme.fluent ? 46 : 48) : (Theme.fluent ? 52 : 54)
     activeFocusOnTab: true
 
     Accessible.role: Accessible.PageTab
@@ -60,8 +62,8 @@ FocusScope {
     Rectangle {
         id: pill
         anchors.horizontalCenter: parent.horizontalCenter
-        y: Theme.fluent ? 6 : 2
-        width: 52; height: Theme.fluent ? 24 : 32
+        y: item.compact ? (Theme.fluent ? 4 : 1) : (Theme.fluent ? 6 : 2)
+        width: 52; height: item.compact ? (Theme.fluent ? 22 : 28) : (Theme.fluent ? 24 : 32)
         radius: Theme.pill(height)
         color: "transparent"
         scale: mouse.pressed ? Theme.pressScale : 1.0
@@ -140,7 +142,7 @@ FocusScope {
         objectName: "navLabel"
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: pill.bottom
-        anchors.topMargin: 4
+        anchors.topMargin: item.compact ? 2 : 4
         width: item.width - 8
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight

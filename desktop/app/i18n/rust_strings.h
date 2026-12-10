@@ -792,7 +792,8 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("PhonePicker", "The phone couldn't send that file."), // desktop/app/src/phone_picker.rs
     QT_TRANSLATE_NOOP("PhonePicker", "The phone doesn't share that with this PC. Allow it in the NectarLink app on the phone."), // desktop/app/src/phone_picker.rs
     QT_TRANSLATE_NOOP("PhonePicker", "The phone isn't connected."), // desktop/app/src/phone_picker.rs
-    QT_TRANSLATE_NOOP("PhoneSound", "%1 couldn't ask to share its sound. Check that NectarLink can show notifications on the phone."), // desktop/app/src/phone_sound.rs
+    QT_TRANSLATE_NOOP("PhoneSound", "%1 couldn't ask to share its sound. Restart Elevated on the phone if it's running, or check that NectarLink can show notifications there."), // desktop/app/src/phone_sound.rs
+    QT_TRANSLATE_NOOP("PhoneSound", "%1 didn't start sharing its sound. Try again."), // desktop/app/src/phone_sound.rs
     QT_TRANSLATE_NOOP("PhoneSound", "Mirroring is turned off for this phone."), // desktop/app/src/phone_sound.rs
     QT_TRANSLATE_NOOP("PhoneSound", "The phone isn't connected."), // desktop/app/src/phone_sound.rs
     QT_TRANSLATE_NOOP("PhoneSound", "The phone's sound can't play on this PC: it needs pacat, pw-play or aplay. Install pulseaudio-utils or pipewire-bin, then try again."), // desktop/app/src/phone_sound.rs
@@ -979,6 +980,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Transfers", "Open"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Show in folder"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "That's too many files to send at once."), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "The file picker didn't open. You can drag files onto this window instead."), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "The folder chosen for received files isn't available, so they're saved in %1. Check Settings › Files & Sync."), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "There's nothing to send in there."), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Unlock", "Set up unlocking with %1 again"), // desktop/app/src/win/unlock.rs

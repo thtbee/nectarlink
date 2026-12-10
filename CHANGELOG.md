@@ -783,6 +783,38 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Agents no longer see or act on chats and notifications from apps set to Hidden.** Reading
+  chats, replying, and dismissing or acting on notifications all skipped the Hidden rule, and
+  events still passed those apps along. Chats also follow the phone's notifications toggle now,
+  as they do in the app. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1330](https://github.com/thtbee/nectarlink/pull/1330)).
+- **A received file no longer lands on a broken shortcut in Downloads.** A shortcut (symlink)
+  whose target was gone counted as a free name, so a file could replace it or be written where it
+  pointed. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1331](https://github.com/thtbee/nectarlink/pull/1331)).
+- **The top of the PC window has proper breathing room.** The logo tile, page title, top bar buttons,
+  side rail and page content sit a little lower so the logo no longer crowds the top edge of the
+  window, and the rail tightens cleanly in short windows so Settings stays clear of the pair button.
+- **A laptop's touchpad scrolls the phone once the mouse is over on it.** With the PC's mouse
+  on the phone beside it, a wheel scrolled the phone but two fingers on a precision touchpad
+  scrolled the PC instead. Thanks to [@Masterlovsky](https://github.com/Masterlovsky)
+  ([#1329](https://github.com/thtbee/nectarlink/discussions/1329)).
+- **File names in file links stay out of the log and problem reports.** Folder and file names
+  inside a `file://` link got past the log's path hiding. Thanks to
+  [@nmnhut0208](https://github.com/nmnhut0208)
+  ([#1321](https://github.com/thtbee/nectarlink/pull/1321)).
+- **Phone sound on this PC starts with Elevated running instead of failing.** When one try through
+  Elevated came back empty, often because the last session hadn't let go of the phone's sound yet,
+  the phone stopped using Elevated until it restarted, and after asking once it turned every later
+  request down. The PC then blamed the phone's notifications. The phone now tries Elevated again
+  before asking and no longer turns requests down after asking once, and the PC says what
+  happened. Thanks to [@ewrert](https://github.com/ewrert)
+  ([#1327](https://github.com/thtbee/nectarlink/issues/1327)).
+- **Send files on Home always opens a file picker or says why it can't.** On some Windows 11 PCs
+  the click did nothing and wrote nothing to the log. When Windows' picker doesn't show, or one
+  that never appeared still counts as open, the app now opens its own picker instead, says so when
+  no picker opens at all, and logs every try. Thanks to [@ewrert](https://github.com/ewrert)
+  ([#1328](https://github.com/thtbee/nectarlink/issues/1328)).
 - **Deleting or renaming a link in a folder you share with the phone acts on the link.** It acted
   on what the link points to instead. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
@@ -833,8 +865,11 @@ change things that need a step from you, and its notes say so.
 - **A click in a window over the PC's Home stays in that window.** In **Choose what it shows…**
   for a Home card, and the other windows that open over a page, a click on a check box, the window
   or the dimmed area around it also reached the Home button underneath, which did its own thing.
-  Now only the window gets the click. Thanks to whoever sent the report
-  ([#1309](https://github.com/thtbee/nectarlink/issues/1309)).
+  Now only the window gets the click. The command palette and the device menu keep their clicks,
+  and the scrolling over them, to themselves too. Thanks to whoever sent the report
+  ([#1309](https://github.com/thtbee/nectarlink/issues/1309)), and to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1319](https://github.com/thtbee/nectarlink/pull/1319)).
 - **Clear history on Home keeps your pinned clips.** In the clipboard history on Home, **Clear
   history** deleted pinned clips too, without asking, and the Shelf then showed what was still on
   the clipboard, so a pinned clip seemed to lose its pin but stay. It now clears only what isn't
@@ -1647,7 +1682,7 @@ change things that need a step from you, and its notes say so.
   App windows bring the phone's sound with them, and where Elevated can't record it (Android 17,
   for one), the phone asked for screen capture to get it another way, every time a window opened.
   App windows now carry on without sound instead. A PC still on 0.1.6 gets the prompt at most once
-  until Elevated restarts. Thanks to [@canersin](https://github.com/canersin)
+  every two minutes. Thanks to [@canersin](https://github.com/canersin)
   ([#1061](https://github.com/thtbee/nectarlink/issues/1061)).
 - **The laser pointer no longer opens a stray window on Linux with Wayland.** Wayland doesn't let
   an app put a window at a given spot, so the dot opened wherever the desktop placed it (tiled, on

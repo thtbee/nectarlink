@@ -55,6 +55,17 @@ pub trait ActionHost: Send + Sync + std::fmt::Debug {
         Vec::new()
     }
 
+    /// Whether notifications and notification-backed chats from `app` (package
+    /// name) are hidden by the user.
+    fn is_app_hidden(&self, _app: &str) -> bool {
+        false
+    }
+
+    /// Whether notification `key` on `device` belongs to an app hidden by the user.
+    fn is_notification_hidden(&self, _device: DeviceId, _key: &str) -> bool {
+        false
+    }
+
     /// Media players on paired devices and on this PC (`None` as the device).
     fn media_players(&self) -> Vec<(Option<DeviceId>, MediaPlayer)>;
 

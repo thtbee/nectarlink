@@ -66,7 +66,7 @@ QtObject {
             600
           ],
           "railWidth": 96,
-          "topBarHeight": 52
+          "topBarHeight": 68
         },
         "phone": {
           "gutter": 10,

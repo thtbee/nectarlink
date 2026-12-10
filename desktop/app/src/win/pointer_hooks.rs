@@ -15,6 +15,12 @@
 //! (`pointer_in` over there), and its keys as remote input (`remote.input`),
 //! with this PC's modifiers and keyboard layout.
 //!
+//! A precision touchpad's scrolling never reaches the low-level mouse hook:
+//! Windows turns the two-finger gesture into scrolling for the window under
+//! the cursor itself (#1329). While the mouse is on the phone, a small
+//! invisible window of ours sits under the held cursor, so that scrolling
+//! comes to it and goes on to the phone like a wheel's.
+//!
 //! The hook procedures only track buttons and queue events: Windows drops a
 //! low-level hook that's slow to answer. OLE file drops use a separate STA.
 
@@ -23,15 +29,17 @@
 use std::path::PathBuf;
 use std::sync::{
     Mutex,
-    atomic::{AtomicBool, AtomicI32, AtomicU8, AtomicU32, Ordering},
+    atomic::{AtomicBool, AtomicI32, AtomicIsize, AtomicU8, AtomicU32, Ordering},
     mpsc,
 };
 
 use nectarlink_core::{DeviceId, MirrorInput, PointerEdge, PointerMove, PointerScreen};
 use windows::Win32::{
-    Foundation::{LPARAM, LRESULT, POINT, RECT, WPARAM},
+    Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
     Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint},
-    System::{SystemInformation::GetTickCount, Threading::GetCurrentThreadId},
+    System::{
+        LibraryLoader::GetModuleHandleW, SystemInformation::GetTickCount, Threading::GetCurrentThreadId,
+    },
     UI::{
         HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetThreadDpiAwarenessContext},
         Input::KeyboardAndMouse::{
@@ -42,16 +50,21 @@ use windows::Win32::{
             QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
         },
         WindowsAndMessaging::{
-            CURSOR_SHOWING, CURSORINFO, CallNextHookEx, GetClipCursor, GetCursorInfo, GetCursorPos,
-            GetMessageW, GetSystemMetrics, HC_ACTION, KBDLLHOOKSTRUCT, MSG, MSLLHOOKSTRUCT, PM_NOREMOVE,
-            PeekMessageW, PostThreadMessageW, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN,
-            SM_YVIRTUALSCREEN, SetCursorPos, SetWindowsHookExW, UnhookWindowsHookEx, WH_KEYBOARD_LL,
-            WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP,
-            WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SYSKEYDOWN, WM_SYSKEYUP,
-            WM_XBUTTONDOWN, WM_XBUTTONUP,
+            CURSOR_SHOWING, CURSORINFO, CallNextHookEx, CreateWindowExW, DefWindowProcW, DestroyWindow,
+            DispatchMessageW, GetClipCursor, GetCursorInfo, GetCursorPos, GetMessageW, GetSystemMetrics,
+            HC_ACTION, HWND_TOPMOST, IDC_ARROW, KBDLLHOOKSTRUCT, LWA_ALPHA, LoadCursorW, MA_NOACTIVATE, MSG,
+            MSLLHOOKSTRUCT, PM_NOREMOVE, PeekMessageW, PostThreadMessageW, RegisterClassExW,
+            SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SWP_ASYNCWINDOWPOS,
+            SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW,
+            SetCursorPos, SetLayeredWindowAttributes, SetWindowPos, SetWindowsHookExW, UnhookWindowsHookEx,
+            WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN,
+            WM_MBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEHWHEEL, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_QUIT,
+            WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_XBUTTONDOWN, WM_XBUTTONUP,
+            WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
         },
     },
 };
+use windows::core::w;
 
 use super::edge_drop;
 use crate::pointer_flow::{
@@ -113,6 +126,11 @@ static EVENTS: Mutex<Option<mpsc::Sender<Event>>> = Mutex::new(None);
 static TARGET: Mutex<Option<(DeviceId, Side)>> = Mutex::new(None);
 /// The hook thread's ID while it runs, to stop it.
 static HOOKS: Mutex<Option<u32>> = Mutex::new(None);
+/// The window that catches a touchpad's scrolling under the held cursor
+/// (its `HWND`), while the hook thread runs; 0 when there's none.
+static CATCHER: AtomicIsize = AtomicIsize::new(0);
+/// How big that window is, in physical pixels, around the held cursor.
+const CATCHER_SIZE: i32 = 64;
 
 fn queue(event: Event) {
     if let Some(tx) = EVENTS.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
@@ -274,17 +292,140 @@ fn hook_thread(ready: mpsc::SyncSender<Option<u32>>) {
         }
         return;
     };
+    let catcher = create_catcher();
+    if catcher.is_none() {
+        tracing::warn!("can't catch a touchpad's scrolling for a phone beside the PC");
+    }
     let mut msg = MSG::default();
     // SAFETY: create the message queue before configure() can post to it.
     let _ = unsafe { PeekMessageW(&mut msg, None, 0, 0, PM_NOREMOVE) };
     let _ = ready.send(Some(unsafe { GetCurrentThreadId() }));
-    // SAFETY: the message loop low-level hooks need on their thread.
-    unsafe { while GetMessageW(&mut msg, None, 0, 0).as_bool() {} }
+    // SAFETY: the message loop low-level hooks and the catcher need on their
+    // thread; `msg` came from GetMessageW.
+    unsafe {
+        while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
+            DispatchMessageW(&msg);
+        }
+    }
     ON_PHONE.store(false, Ordering::Release);
     // SAFETY: unhooking what this thread set.
     unsafe {
         let _ = UnhookWindowsHookEx(mouse);
         let _ = UnhookWindowsHookEx(keyboard);
+    }
+    if let Some(hwnd) = catcher {
+        CATCHER.store(0, Ordering::Release);
+        // SAFETY: the window this thread made.
+        let _ = unsafe { DestroyWindow(hwnd) };
+    }
+}
+
+/// Makes the window that catches a touchpad's scrolling, hidden, on this
+/// thread, and remembers it in `CATCHER`. Topmost, never active, and all but
+/// see-through (alpha 1 of 255), but not click-through: Windows sends the
+/// touchpad's scrolling to the window under the cursor, and that's it.
+fn create_catcher() -> Option<HWND> {
+    let class_name = w!("NectarLinkScrollCatcher");
+    // SAFETY: the running executable's own module handle.
+    let hinstance = unsafe { GetModuleHandleW(None) }.ok()?;
+    let wc = WNDCLASSEXW {
+        cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
+        lpfnWndProc: Some(catcher_proc),
+        hInstance: hinstance.into(),
+        // SAFETY: a system cursor; no module needed.
+        hCursor: unsafe { LoadCursorW(None, IDC_ARROW) }.unwrap_or_default(),
+        lpszClassName: class_name,
+        ..Default::default()
+    };
+    // SAFETY: a valid class; registering it again (a later hook thread)
+    // fails harmlessly and the first registration stands.
+    unsafe { RegisterClassExW(&wc) };
+    // SAFETY: a hidden top-level popup owned by this thread.
+    let hwnd = unsafe {
+        CreateWindowExW(
+            WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED,
+            class_name,
+            w!("NectarLink"),
+            WS_POPUP,
+            0,
+            0,
+            CATCHER_SIZE,
+            CATCHER_SIZE,
+            None,
+            None,
+            Some(hinstance.into()),
+            None,
+        )
+    }
+    .ok()?;
+    // SAFETY: `hwnd` has WS_EX_LAYERED.
+    let _ = unsafe { SetLayeredWindowAttributes(hwnd, COLORREF(0), 1, LWA_ALPHA) };
+    CATCHER.store(hwnd.0 as isize, Ordering::Release);
+    Some(hwnd)
+}
+
+/// Puts the window that catches a touchpad's scrolling around the cursor
+/// held at `at`, above every other window, or (`None`) hides it. Asynchronous:
+/// the hook thread moves its own window when it next pumps messages.
+fn catch_scroll(at: Option<(i32, i32)>) {
+    let raw = CATCHER.load(Ordering::Acquire);
+    if raw == 0 {
+        return;
+    }
+    let hwnd = HWND(raw as *mut std::ffi::c_void);
+    let flags = SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS;
+    let half = CATCHER_SIZE / 2;
+    // SAFETY: a window of the hook thread's; with SWP_ASYNCWINDOWPOS the
+    // change is posted to that thread rather than waited for. If the window
+    // went with the thread in the meantime, the call just fails.
+    let _ = unsafe {
+        match at {
+            Some((x, y)) => SetWindowPos(
+                hwnd,
+                Some(HWND_TOPMOST),
+                x - half,
+                y - half,
+                CATCHER_SIZE,
+                CATCHER_SIZE,
+                flags | SWP_SHOWWINDOW,
+            ),
+            None => SetWindowPos(
+                hwnd,
+                None,
+                0,
+                0,
+                0,
+                0,
+                flags | SWP_HIDEWINDOW | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER,
+            ),
+        }
+    };
+}
+
+unsafe extern "system" fn catcher_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    match msg {
+        WM_MOUSEWHEEL => {
+            if ON_PHONE.load(Ordering::Acquire) {
+                wheel(i32::from((wparam.0 >> 16) as u16 as i16));
+            }
+            LRESULT(0)
+        }
+        // The phone takes no sideways scrolling; it doesn't reach the PC either.
+        WM_MOUSEHWHEEL => LRESULT(0),
+        WM_MOUSEACTIVATE => LRESULT(MA_NOACTIVATE as isize),
+        // SAFETY: everything else as any window would.
+        _ => unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) },
+    }
+}
+
+/// The wheel turned by `delta` (120 a notch) while the mouse is on the phone:
+/// whole notches go to the phone, a touchpad's small steps add up to them.
+fn wheel(delta: i32) {
+    let mut rest = WHEEL_REST.load(Ordering::Relaxed);
+    let notches = pointer_flow::wheel_notches(&mut rest, delta);
+    WHEEL_REST.store(rest, Ordering::Relaxed);
+    if notches != 0 {
+        queue(Event::Wheel(notches.clamp(-127, 127) as i8));
     }
 }
 
@@ -307,15 +448,7 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
                     WM_RBUTTONUP => queue(Event::Button(2, false)),
                     WM_MBUTTONDOWN => queue(Event::Button(4, true)),
                     WM_MBUTTONUP => queue(Event::Button(4, false)),
-                    WM_MOUSEWHEEL => {
-                        let delta = i32::from((info.mouseData >> 16) as i16);
-                        let mut rest = WHEEL_REST.load(Ordering::Relaxed);
-                        let notches = pointer_flow::wheel_notches(&mut rest, delta);
-                        WHEEL_REST.store(rest, Ordering::Relaxed);
-                        if notches != 0 {
-                            queue(Event::Wheel(notches.clamp(-127, 127) as i8));
-                        }
-                    }
+                    WM_MOUSEWHEEL => wheel(i32::from((info.mouseData >> 16) as i16)),
                     WM_XBUTTONDOWN if (info.mouseData >> 16) & 1 != 0 => queue(Event::BackButton),
                     WM_XBUTTONUP | WM_XBUTTONDOWN => {}
                     _ => {}
@@ -607,6 +740,7 @@ struct GiveBackOnPanic;
 impl Drop for GiveBackOnPanic {
     fn drop(&mut self) {
         if std::thread::panicking() && ON_PHONE.swap(false, Ordering::AcqRel) {
+            catch_scroll(None);
             crate::input_share::leave_remote();
         }
     }
@@ -713,6 +847,8 @@ impl Flow {
                     held_again: false,
                 };
                 ON_PHONE.store(true, Ordering::Release);
+                // A touchpad's scrolling goes to the window under the cursor.
+                catch_scroll(Some((cx, cy)));
                 crate::input_share::enter_remote(self.device);
                 tracing::info!(
                     handoff = self.handoff,
@@ -947,6 +1083,7 @@ impl Flow {
         }
         let was_on_phone = ON_PHONE.swap(false, Ordering::AcqRel);
         if was_on_phone {
+            catch_scroll(None);
             crate::input_share::leave_remote();
             tracing::info!(why, handoff = self.handoff, "the PC's mouse is back");
         }
@@ -978,6 +1115,7 @@ fn hold_cursor() -> Option<(i32, i32)> {
     {
         PARK_X.store(after.0, Ordering::Relaxed);
         PARK_Y.store(after.1, Ordering::Relaxed);
+        catch_scroll(Some(after));
     }
     Some((now.0 - park.0, now.1 - park.1))
 }
@@ -1019,4 +1157,119 @@ pub(super) fn cursor() -> Option<(i32, i32)> {
     let mut p = POINT::default();
     // SAFETY: GetCursorPos writes the point.
     unsafe { GetCursorPos(&mut p) }.ok().map(|_| (p.x, p.y))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::{Duration, Instant};
+
+    use windows::Win32::{
+        System::Threading::GetCurrentProcessId,
+        UI::WindowsAndMessaging::{GetWindowThreadProcessId, SendMessageW, WindowFromPoint},
+    };
+
+    use super::*;
+
+    /// The window under (`x`, `y`) and the process it belongs to.
+    fn window_at(x: i32, y: i32) -> (isize, u32) {
+        // SAFETY: plain queries.
+        unsafe {
+            let hwnd = WindowFromPoint(POINT { x, y });
+            let mut process = 0;
+            GetWindowThreadProcessId(hwnd, Some(&mut process));
+            (hwnd.0 as isize, process)
+        }
+    }
+
+    /// Waits up to two seconds for the window under `at` to be ours or not.
+    fn wait_for_ours(at: (i32, i32), ours: bool) -> (isize, u32) {
+        // SAFETY: no preconditions.
+        let me = unsafe { GetCurrentProcessId() };
+        let until = Instant::now() + Duration::from_secs(2);
+        loop {
+            let found = window_at(at.0, at.1);
+            if (found.1 == me) == ours || Instant::now() > until {
+                return found;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    /// Windows hands a precision touchpad's two-finger scroll to the window
+    /// under the cursor rather than to the low-level hook (#1329). While the
+    /// mouse is on the phone, the window under the held cursor has to be
+    /// NectarLink's, and what it's given has to reach the phone.
+    #[test]
+    fn touchpad_scrolling_over_the_held_cursor_goes_to_the_phone() {
+        // SAFETY: this thread compares screen positions with the hook
+        // thread's, which are in physical pixels.
+        let _ = unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+        let (tx, rx) = mpsc::channel();
+        *lock(&EVENTS) = Some(tx);
+        // The hook thread's window and message loop, without the hooks.
+        let (made, ready) = mpsc::sync_channel(1);
+        let pump = std::thread::spawn(move || {
+            // SAFETY: as in hook_thread.
+            let _ = unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+            let mut msg = MSG::default();
+            // SAFETY: makes this thread's message queue before it's posted to.
+            let _ = unsafe { PeekMessageW(&mut msg, None, 0, 0, PM_NOREMOVE) };
+            let catcher = create_catcher();
+            // SAFETY: no preconditions.
+            let _ = made.send((catcher.is_some(), unsafe { GetCurrentThreadId() }));
+            // SAFETY: as in hook_thread.
+            unsafe {
+                while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
+                    DispatchMessageW(&msg);
+                }
+            }
+            if let Some(hwnd) = catcher {
+                CATCHER.store(0, Ordering::Release);
+                // SAFETY: the window this thread made.
+                let _ = unsafe { DestroyWindow(hwnd) };
+            }
+        });
+        let (made, thread) = ready.recv().expect("the window thread starts");
+        assert!(made, "the window that catches scrolling is made");
+
+        // The mouse goes over and the cursor is held in the middle of the
+        // main screen, as `Flow` does it.
+        let screen = screen_at(0, 0);
+        let at = ((screen.left + screen.right) / 2, (screen.top + screen.bottom) / 2);
+        WHEEL_REST.store(0, Ordering::Relaxed);
+        ON_PHONE.store(true, Ordering::Release);
+        catch_scroll(Some(at));
+        let (under, process) = wait_for_ours(at, true);
+        // SAFETY: no preconditions.
+        assert_eq!(
+            process,
+            unsafe { GetCurrentProcessId() },
+            "the window under the held cursor is NectarLink's"
+        );
+        assert_eq!(under, CATCHER.load(Ordering::Acquire));
+
+        // A touchpad's small steps, sent where Windows sends them.
+        let target = HWND(under as *mut std::ffi::c_void);
+        for _ in 0..3 {
+            // SAFETY: a window of this process's, on a thread that pumps messages.
+            unsafe { SendMessageW(target, WM_MOUSEWHEEL, Some(WPARAM(40 << 16)), Some(LPARAM(0))) };
+        }
+        let got = rx.recv_timeout(Duration::from_secs(2));
+        assert!(matches!(got, Ok(Event::Wheel(1))), "three touchpad steps scroll the phone a notch");
+        let down = (-120i16 as u16 as usize) << 16;
+        // SAFETY: as above.
+        unsafe { SendMessageW(target, WM_MOUSEWHEEL, Some(WPARAM(down)), Some(LPARAM(0))) };
+        assert!(matches!(rx.recv_timeout(Duration::from_secs(2)), Ok(Event::Wheel(-1))));
+
+        // Back on the PC, the PC's own windows are under the cursor again.
+        ON_PHONE.store(false, Ordering::Release);
+        catch_scroll(None);
+        let (under, _) = wait_for_ours(at, false);
+        assert_ne!(under, CATCHER.load(Ordering::Acquire), "the window goes when the mouse comes back");
+
+        // SAFETY: ends the window thread's loop.
+        let _ = unsafe { PostThreadMessageW(thread, WM_QUIT, WPARAM(0), LPARAM(0)) };
+        pump.join().expect("the window thread ends");
+        *lock(&EVENTS) = None;
+    }
 }
