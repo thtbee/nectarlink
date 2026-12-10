@@ -783,6 +783,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Deleting or renaming a link in a folder you share with the phone acts on the link.** It acted
+  on what the link points to instead. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1316](https://github.com/thtbee/nectarlink/pull/1316)).
 - **Unpairing a phone stops the Elevated helper the PC started on it over USB.** It kept running
   while the cable stayed in.
 - **Turn phone screen off keeps the mirror moving on rooted ColorOS phones.** On an OPPO Find X9

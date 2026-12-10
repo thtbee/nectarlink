@@ -1265,6 +1265,31 @@ impl FolderStorage {
         Ok(canon)
     }
 
+    /// Resolves an existing entry relative to `root` without following a
+    /// symlink at the final path segment. Intermediate symlinks must still
+    /// resolve inside `canonical_root`, and the returned path is never
+    /// `canonical_root` itself.
+    fn resolve_entry(&self, rel: &str) -> std::result::Result<(PathBuf, std::fs::Metadata), StorageError> {
+        if !is_valid_storage_path(rel) {
+            return Err(StorageError::Invalid("invalid storage path".into()));
+        }
+        let canon_root = self.canonical_root()?;
+        let (parent_rel, name) = match rel.rsplit_once('/') {
+            Some((parent, name)) => (parent, name),
+            None => ("", rel),
+        };
+        let parent = self.resolve_existing(parent_rel, true)?;
+        let entry = parent.join(name);
+        if self.is_blocked(&entry) {
+            return Err(StorageError::Denied);
+        }
+        let meta = std::fs::symlink_metadata(&entry).map_err(|_| StorageError::NotFound)?;
+        if entry == canon_root {
+            return Err(StorageError::Denied);
+        }
+        Ok((entry, meta))
+    }
+
     /// Resolves a destination path (whose final segment or parent directories
     /// might not exist yet) inside `root`, rejecting any symlink along the
     /// existing prefix that points outside `canonical_root`.
@@ -1405,17 +1430,25 @@ impl FolderStorage {
     }
 
     pub fn rename(&self, from: &str, to: &str, replace: bool) -> std::result::Result<(), StorageError> {
-        let src = self.resolve_existing(from, false)?;
+        let (src, src_meta) = self.resolve_entry(from)?;
         let dst = self.resolve_target(to)?;
         // A rename replaces another file only when asked to, and only a file
         // with a file, never a folder or a link (a case-only rename on a
         // case-insensitive disk finds itself, which is fine).
-        if let Ok(existing) = std::fs::symlink_metadata(&dst)
-            && std::fs::canonicalize(&dst).ok().as_ref() != Some(&src)
-        {
-            let file_over_file = existing.file_type().is_file() && src.is_file();
-            if !(replace && file_over_file) {
-                return Err(StorageError::Failed("a file or folder with that name already exists".into()));
+        if let Ok(existing) = std::fs::symlink_metadata(&dst) {
+            let same_entry = !src_meta.file_type().is_symlink()
+                && !existing.file_type().is_symlink()
+                && matches!(
+                    (std::fs::canonicalize(&src), std::fs::canonicalize(&dst)),
+                    (Ok(cs), Ok(cd)) if cs == cd
+                );
+            if !same_entry {
+                let file_over_file = existing.file_type().is_file() && src_meta.file_type().is_file();
+                if !(replace && file_over_file) {
+                    return Err(StorageError::Failed(
+                        "a file or folder with that name already exists".into(),
+                    ));
+                }
             }
         }
         if let Some(parent) = dst.parent() {
@@ -1428,10 +1461,15 @@ impl FolderStorage {
     }
 
     pub fn delete(&self, path: &str, confirmed: bool) -> std::result::Result<(), StorageError> {
-        let target = self.resolve_existing(path, false)?;
-        let md = std::fs::metadata(&target).map_err(|_| StorageError::NotFound)?;
+        let (target, meta) = self.resolve_entry(path)?;
+        if meta.file_type().is_symlink() {
+            if !confirmed {
+                return Err(StorageError::Denied);
+            }
+            return remove_symlink(&target).map_err(|e| StorageError::Failed(e.to_string()));
+        }
         if let Some(trash_dir) = &self.trash_dir
-            && md.is_file()
+            && meta.is_file()
             && is_media_extension(&target)
         {
             std::fs::create_dir_all(trash_dir).map_err(|e| StorageError::Failed(e.to_string()))?;
@@ -1450,11 +1488,22 @@ impl FolderStorage {
         if !confirmed {
             return Err(StorageError::Denied);
         }
-        if md.is_dir() {
+        if meta.is_dir() {
             std::fs::remove_dir_all(&target).map_err(|e| StorageError::Failed(e.to_string()))
         } else {
             std::fs::remove_file(&target).map_err(|e| StorageError::Failed(e.to_string()))
         }
+    }
+}
+
+fn remove_symlink(path: &Path) -> std::io::Result<()> {
+    #[cfg(windows)]
+    {
+        std::fs::remove_file(path).or_else(|_| std::fs::remove_dir(path))
+    }
+    #[cfg(not(windows))]
+    {
+        std::fs::remove_file(path)
     }
 }
 
@@ -1652,5 +1701,48 @@ mod tests {
 
         assert!(!direct.is_cancelled());
         assert!(relay.is_cancelled());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn delete_and_rename_operate_on_symlinks_not_their_targets() {
+        use std::os::unix::fs::symlink;
+
+        let root = tempfile::tempdir().unwrap();
+        let trash = tempfile::tempdir().unwrap();
+        let storage = FolderStorage::new(root.path()).with_trash_dir(trash.path());
+
+        std::fs::write(root.path().join("real.jpg"), "photo").unwrap();
+        std::fs::create_dir(root.path().join("real_dir")).unwrap();
+        std::fs::write(root.path().join("real_dir/keep.txt"), "safe").unwrap();
+
+        symlink(root.path().join("real.jpg"), root.path().join("link.jpg")).unwrap();
+        symlink(root.path().join("real_dir"), root.path().join("link_dir")).unwrap();
+        symlink(".", root.path().join("link_root")).unwrap();
+
+        // Media-named symlink must require confirmation and never trash its target.
+        assert_eq!(storage.delete("link.jpg", false), Err(StorageError::Denied));
+        storage.delete("link.jpg", true).unwrap();
+        assert!(std::fs::symlink_metadata(root.path().join("link.jpg")).is_err());
+        assert_eq!(std::fs::read_to_string(root.path().join("real.jpg")).unwrap(), "photo");
+        assert!(std::fs::read_dir(trash.path()).unwrap().next().is_none());
+
+        // Renaming a symlink moves the link, leaving the target untouched.
+        storage.rename("link_dir", "moved_link", false).unwrap();
+        assert!(std::fs::symlink_metadata(root.path().join("link_dir")).is_err());
+        assert!(std::fs::symlink_metadata(root.path().join("moved_link")).unwrap().file_type().is_symlink());
+        assert_eq!(std::fs::read_to_string(root.path().join("real_dir/keep.txt")).unwrap(), "safe");
+
+        // Deleting a directory symlink removes only the link, never the target directory.
+        storage.delete("moved_link", true).unwrap();
+        assert!(std::fs::symlink_metadata(root.path().join("moved_link")).is_err());
+        assert_eq!(std::fs::read_to_string(root.path().join("real_dir/keep.txt")).unwrap(), "safe");
+
+        // Deleting a symlink to `.` removes only the link, never the storage root.
+        storage.delete("link_root", true).unwrap();
+        assert!(std::fs::symlink_metadata(root.path().join("link_root")).is_err());
+        assert!(root.path().exists());
+        assert_eq!(std::fs::read_to_string(root.path().join("real.jpg")).unwrap(), "photo");
+        assert_eq!(std::fs::read_to_string(root.path().join("real_dir/keep.txt")).unwrap(), "safe");
     }
 }
