@@ -786,6 +786,10 @@ change things that need a step from you, and its notes say so.
 - **The top of the PC window has proper breathing room.** The logo tile, page title, top bar buttons,
   side rail and page content sit a little lower so the logo no longer crowds the top edge of the
   window, and the rail tightens cleanly in short windows so Settings stays clear of the pair button.
+- **A laptop's touchpad scrolls the phone once the mouse is over on it.** With the PC's mouse
+  on the phone beside it, a wheel scrolled the phone but two fingers on a precision touchpad
+  scrolled the PC instead. Thanks to [@Masterlovsky](https://github.com/Masterlovsky)
+  ([#1329](https://github.com/thtbee/nectarlink/discussions/1329)).
 - **File names in file links stay out of the log and problem reports.** Folder and file names
   inside a `file://` link got past the log's path hiding. Thanks to
   [@nmnhut0208](https://github.com/nmnhut0208)
