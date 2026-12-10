@@ -65,8 +65,21 @@ class CallAudioService : Service() {
                 } else {
                     0
                 }
-                runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(pcId.orEmpty()), type) }
+                val startedFg = runCatching {
+                    ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(pcId.orEmpty()), type)
+                }.onFailure {
+                    Log.w(TAG, "can't enter call sound foreground service", it)
+                }.isSuccess
                 val socket = synchronized(lock) { active?.takeIf { it.pcId == pcId && !it.started } }
+                if (!startedFg) {
+                    if (socket != null) {
+                        end(socket)
+                        core().callAudioStop(socket.pcId)
+                    } else if (synchronized(lock) { active } == null) {
+                        stopSelf()
+                    }
+                    return START_NOT_STICKY
+                }
                 if (socket == null) stopSelf() else carry(socket.also { it.started = true })
             }
             ACTION_BACK -> {
@@ -259,14 +272,36 @@ class CallAudioService : Service() {
          * briefly (called off the main thread).
          */
         fun start(context: Context, pcId: String): Boolean {
-            val socket = Elevated.openCallAudio() ?: return false
-            val previous = synchronized(lock) { active.also { active = Active(pcId, socket) } }
-            previous?.let { runCatching { it.socket.close() } }
             val intent = Intent(context, CallAudioService::class.java).setAction(ACTION_START).putExtra(EXTRA_PC, pcId)
-            return runCatching { ContextCompat.startForegroundService(context, intent) }
-                .onFailure { Log.w(TAG, "can't start the call sound service", it) }
+            return startWith(
+                pcId = pcId,
+                open = { Elevated.openCallAudio() },
+                launch = { ContextCompat.startForegroundService(context, intent) },
+            )
+        }
+
+        internal fun startWith(
+            pcId: String,
+            open: () -> ElevatedCallAudioStream?,
+            launch: () -> Unit,
+            onFailure: (Throwable) -> Unit = { Log.w(TAG, "can't start the call sound service", it) },
+        ): Boolean {
+            val socket = open() ?: return false
+            val next = Active(pcId, socket)
+            val previous = synchronized(lock) { active.also { active = next } }
+            previous?.let { runCatching { it.socket.close() } }
+            return runCatching { launch() }
+                .onFailure { err ->
+                    onFailure(err)
+                    synchronized(lock) {
+                        if (active === next) active = null
+                    }
+                    runCatching { socket.close() }
+                }
                 .isSuccess
         }
+
+        internal fun hasActive(pcId: String): Boolean = synchronized(lock) { active?.pcId == pcId }
 
         /** [pcId] stopped taking the call's sound: the phone has it again. */
         fun stop(pcId: String) {
