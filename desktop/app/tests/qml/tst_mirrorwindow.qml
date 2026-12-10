@@ -396,5 +396,31 @@ Item {
             compare(Preferences.mirrorToolbarLayout, "side")
             compare(Mirror.presses, [], "not Back for the phone")
         }
+
+        function test_long_notice_wraps_instead_of_truncating_on_one_line() {
+            const prevHeight = mirror.height
+            const pill = find(mirror.contentItem, (i) => i.objectName === "mirrorNoticePill")
+            const txt = find(mirror.contentItem, (i) => i.objectName === "mirrorNoticeText")
+            verify(pill && txt)
+            try {
+                mirror.height = 700
+                wait(400)
+                mirror.localNotice = "On your phone, tap Allow / turn on Control from your PC in NectarLink"
+                wait(20)
+                verify(txt.lineCount > 1, "long guidance notice wraps onto multiple lines")
+                verify(!txt.truncated, "wrapped guidance notice stays readable without ellipsis")
+                verify(pill.width <= mirror.picWidth - 24 + 1, "notice fits within the picture width")
+                compare(pill.radius, Theme.radiusMd)
+
+                mirror.localNotice = "75%"
+                wait(20)
+                compare(txt.lineCount, 1)
+                fuzzyCompare(pill.radius, pill.height / 2, 0.5)
+            } finally {
+                mirror.localNotice = ""
+                mirror.height = prevHeight
+                wait(20)
+            }
+        }
     }
 }

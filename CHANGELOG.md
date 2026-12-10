@@ -783,6 +783,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Notify phone in the mirror window now shows up on the phone.** It posts a notification that
+  opens NectarLink's power settings, where you turn on control from your PC, at most once every 30
+  seconds however often you click. The hint in the mirror window also stays up longer and wraps onto
+  more lines instead of being cut off in a narrow window. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1312](https://github.com/thtbee/nectarlink/issues/1312)).
 - **A click in a window over the PC's Home stays in that window.** In **Choose what it shows…**
   for a Home card, and the other windows that open over a page, a click on a check box, the window
   or the dimmed area around it also reached the Home button underneath, which did its own thing.
