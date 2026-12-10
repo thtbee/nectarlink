@@ -1,6 +1,13 @@
 {
   description = "NectarLink - Android and Linux PC working as one";
 
+  # Builds of stable releases and recent nightlies, pushed by CI
+  # (.github/workflows/cachix.yml): Nix asks once whether to use them.
+  nixConfig = {
+    extra-substituters = [ "https://nectarlink.cachix.org" ];
+    extra-trusted-public-keys = [ "nectarlink.cachix.org-1:YG7lG+pV/KJHYYSPo5KInljxLHa335kGinnOLZd1zX4=" ];
+  };
+
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";

@@ -348,6 +348,24 @@ nix run .#cli                     # run CLI client
 nix develop                       # enter development environment
 ```
 
+Stable releases and recent nightlies are built for x86_64 Linux and kept in the
+[`nectarlink` Cachix cache](https://nectarlink.cachix.org), so Nix downloads them instead of
+building for about twenty minutes. Run a release by its tag, such as
+`nix run github:thtbee/nectarlink/v0.1.6`, and use the cache one of two ways:
+
+- **Answer yes when Nix asks.** The flake names the cache in its `nixConfig`, and Nix asks once
+  whether to trust it. Your user has to be in `trusted-users` for that, or pass
+  `--accept-flake-config`.
+- **Or add it for good** with [Cachix](https://docs.cachix.org/installation): `cachix use nectarlink`.
+  Without Cachix, add it to `/etc/nix/nix.conf` (or your NixOS `nix.settings`) yourself:
+
+  ```
+  extra-substituters = https://nectarlink.cachix.org
+  extra-trusted-public-keys = nectarlink.cachix.org-1:YG7lG+pV/KJHYYSPo5KInljxLHa335kGinnOLZd1zX4=
+  ```
+
+A build from a commit between nightlies isn't in the cache and still builds locally.
+
 ## Documentation
 
 - [User guide](docs/guide/README.md): setup, pairing and every feature, on Windows, Linux, macOS and Android
