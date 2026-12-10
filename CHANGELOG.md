@@ -787,6 +787,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The Shelf's edge indicator shows on screen.** With **Open Shelf at screen edge** on, picking
+  Neutral or Accent under **Edge indicator** now draws a thin bar where the pointer opens the
+  Shelf. It was made but never shown. Thanks to [@jed84](https://github.com/jed84) for telling us
+  ([#1239](https://github.com/thtbee/nectarlink/issues/1239)).
 - **A file or picture waiting to send over Bluetooth no longer reads as if the phone were
   away.** Bluetooth carries only light messages, so Home now says it waits for Wi-Fi or a cable
   instead of "Waiting for" the connected phone.

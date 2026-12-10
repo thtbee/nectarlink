@@ -112,20 +112,10 @@ QtObject {
         }
     }
 
-    readonly property Loader shelfEdgeIndicator: Loader {
-        active: app.shelfEdgeZone.width > 0 && app.shelfControls.edgeIndicator !== "off" && !AppController.shelfOpen
-        sourceComponent: Component {
-            Window {
-                x: app.shelfEdgeZone.x
-                y: app.shelfEdgeZone.y
-                width: app.shelfEdgeZone.width
-                height: app.shelfEdgeZone.height
-                visible: true
-                flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
-                    | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
-                color: app.shelfControls.edgeIndicator === "accent" ? Theme.primary : Theme.outlineVariant
-            }
-        }
+    readonly property ShelfEdgeIndicator shelfEdgeIndicator: ShelfEdgeIndicator {
+        zone: app.shelfEdgeZone
+        style: app.shelfControls.edgeIndicator || "off"
+        shelfOpen: AppController.shelfOpen
     }
 
     function syncShelfWindow() {
