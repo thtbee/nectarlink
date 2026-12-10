@@ -411,18 +411,19 @@ class SendActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    /** How [awaitCoreReadyOutcome] ended: Core ready, failed to start, or still starting. */
+    internal enum class CoreReadyOutcome {
+        Ready,
+        Failed,
+        TimedOut,
+    }
+
     companion object {
         /**
          * The longest a cold-started share waits for [Core] to load paired PCs
          * before dispatching, matching [app.nectarlink.android.service.StartupReceiver].
          */
         private const val START_WAIT_MS = 8_000L
-
-        internal enum class CoreReadyOutcome {
-            Ready,
-            Failed,
-            TimedOut,
-        }
 
         internal suspend fun awaitCoreReadyOutcome(
             statuses: Flow<CoreStatus>,
