@@ -738,6 +738,7 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
     crate::transfers::on_event(event);
     crate::send_to::on_event(event);
     crate::battery::on_event(event);
+    crate::disconnect_alerts::on_event(event);
     crate::update_relay::on_event(event);
     crate::storage::on_event(event);
     crate::webcam::on_event(event);
@@ -746,6 +747,9 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
     crate::automations::on_event(event);
     if let Some(change) = change {
         crate::automations::on_link_change(change);
+        if let nectarlink_core::NodeEvent::LinkChanged { device, .. } = event {
+            crate::disconnect_alerts::on_link_change(*device, change);
+        }
     }
     crate::agents::on_event(event);
     #[cfg(windows)]

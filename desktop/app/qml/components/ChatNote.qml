@@ -19,6 +19,7 @@ Item {
     signal copyRequested
     signal editRequested
     signal deleteRequested
+    signal menuRequested(Item source, real x, real y)
 
     readonly property real maxWidth: Math.min(width * 0.72, 560)
     readonly property bool hasUrl: text.indexOf("http://") >= 0 || text.indexOf("https://") >= 0
@@ -115,8 +116,26 @@ Item {
         text: note.timeText
     }
 
+    // Right-click, or press and hold on a touch screen, opens the menu,
+    // sitting above the text so left-clicks still select or follow links.
+    Item {
+        id: pointer
+        anchors.fill: parent
+        anchors.topMargin: day.height
+        z: 1
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            onTapped: (point) => note.menuRequested(pointer, point.position.x, point.position.y)
+        }
+        TapHandler {
+            acceptedDevices: PointerDevice.TouchScreen
+            onLongPressed: note.menuRequested(pointer, point.position.x, point.position.y)
+        }
+    }
+
     Row {
         objectName: "actions"
+        z: 2
         anchors.verticalCenter: bubble.verticalCenter
         anchors.right: note.mine ? bubble.left : undefined
         anchors.left: note.mine ? undefined : bubble.right

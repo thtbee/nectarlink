@@ -39,6 +39,9 @@ Item {
     onInFrontChanged: ChatModel.setInFront(inFront)
     onDeviceIdChanged: {
         clearChatSheet.close()
+        deleteSheet.close()
+        itemMenu.close()
+        itemMenu.target = null
         pictureViewer.close()
         stopEditing()
         input.text = ""
@@ -117,6 +120,52 @@ Item {
         input.text = ""
     }
 
+    // Context menu for a note or attachment (#1302).
+    function openNoteMenu(source, x, y, noteId, text, canEdit) {
+        const entries = [
+            { key: "copy", label: qsTr("Copy text"), icon: Icons.copy }
+        ]
+        if (canEdit)
+            entries.push({ key: "edit", label: qsTr("Edit"), icon: Icons.edit })
+        entries.push({ separator: true })
+        entries.push({ key: "delete", label: qsTr("Delete"), icon: Icons.trash, danger: true })
+        itemMenu.target = { kind: "note", noteId: noteId, text: text }
+        itemMenu.openAt(source, x, y, entries)
+    }
+    function openAttachmentMenu(source, x, y, entryId, canOpen, canShowInFolder) {
+        const entries = []
+        if (canOpen)
+            entries.push({ key: "open", label: qsTr("Open"), icon: Icons.openExternal })
+        if (canShowInFolder)
+            entries.push({ key: "folder", label: qsTr("Show in folder"), icon: Icons.folder })
+        if (entries.length > 0)
+            entries.push({ separator: true })
+        entries.push({ key: "removeAttachment", label: qsTr("Remove from chat"), icon: Icons.close, danger: true })
+        itemMenu.target = { kind: "attachment", entryId: entryId }
+        itemMenu.openAt(source, x, y, entries)
+    }
+    function menuChosen(key) {
+        const t = itemMenu.target
+        itemMenu.target = null
+        if (!t)
+            return
+        if (t.kind === "note") {
+            if (key === "copy")
+                Messages.copy(t.text)
+            else if (key === "edit")
+                page.startEditing(t.noteId, t.text)
+            else if (key === "delete")
+                deleteSheet.openFor(t.noteId)
+        } else if (t.kind === "attachment") {
+            if (key === "open")
+                ChatModel.openAttachment(t.entryId)
+            else if (key === "folder")
+                ChatModel.showAttachmentInFolder(t.entryId)
+            else if (key === "removeAttachment")
+                ChatModel.removeAttachment(t.entryId)
+        }
+    }
+
     // Enter: sends the note, or saves the one being changed.
     function submit() {
         const text = input.text
@@ -180,6 +229,7 @@ Item {
         }
         ListView {
             id: noteList
+            objectName: "chatNoteList"
             anchors.top: parent.top
             anchors.bottom: transfersCard.visible ? transfersCard.top
                 : editBar.visible ? editBar.top : composer.top
@@ -246,6 +296,7 @@ Item {
                 Component {
                     id: noteComponent
                     ChatNote {
+                        id: chatNote
                         width: entry.width
                         text: entry.text
                         timestamp: entry.timestamp
@@ -257,6 +308,7 @@ Item {
                         onCopyRequested: Messages.copy(entry.text)
                         onEditRequested: page.startEditing(entry.noteId, entry.text)
                         onDeleteRequested: deleteSheet.openFor(entry.noteId)
+                        onMenuRequested: (source, x, y) => page.openNoteMenu(source, x, y, entry.noteId, entry.text, chatNote.canEdit)
                     }
                 }
                 Component {
@@ -278,6 +330,7 @@ Item {
                         onOpenRequested: ChatModel.openAttachment(entry.entryId)
                         onShowInFolderRequested: ChatModel.showAttachmentInFolder(entry.entryId)
                         onRemoveRequested: ChatModel.removeAttachment(entry.entryId)
+                        onMenuRequested: (source, x, y) => page.openAttachmentMenu(source, x, y, entry.entryId, entry.canOpen, entry.canShowInFolder)
                     }
                 }
             }
@@ -598,11 +651,14 @@ Item {
     // Deleting a note: it goes from both devices.
     Sheet {
         id: deleteSheet
+        objectName: "deleteNoteSheet"
         property string noteId: ""
         cardWidth: 400
+        onOpenedChanged: if (!opened) input.forceActiveFocus()
         function openFor(id) {
             noteId = id
             open()
+            cancelDelete.forceActiveFocus()
         }
         Column {
             width: parent.width
@@ -626,11 +682,17 @@ Item {
                 anchors.right: parent.right
                 spacing: 8
                 Button {
+                    id: cancelDelete
+                    objectName: "cancelDeleteNote"
                     variant: "text"
                     text: qsTr("Cancel")
+                    KeyNavigation.tab: confirmDelete
+                    KeyNavigation.backtab: confirmDelete
                     onClicked: deleteSheet.close()
                 }
                 Button {
+                    id: confirmDelete
+                    objectName: "confirmDeleteNote"
                     iconPath: Icons.trash
                     text: qsTr("Delete")
                     onClicked: {
@@ -638,10 +700,17 @@ Item {
                             page.stopEditing()
                         ChatModel.remove(deleteSheet.noteId)
                         deleteSheet.close()
-                        input.forceActiveFocus()
                     }
                 }
             }
         }
+    }
+
+    // Right-click menu for a note or attachment (#1302).
+    ContextMenu {
+        id: itemMenu
+        objectName: "chatContextMenu"
+        property var target: null
+        onChosen: (key) => page.menuChosen(key)
     }
 }

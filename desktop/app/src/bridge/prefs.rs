@@ -177,6 +177,8 @@ pub mod qobject {
         #[qproperty(bool, update_channel_shared)]
         /// Tell when a phone's battery is low, or full.
         #[qproperty(bool, battery_alerts)]
+        /// Notify on this PC when a connected phone disconnects (#1245).
+        #[qproperty(bool, disconnect_alerts)]
         /// Charge level threshold for full battery alerts (e.g. 100 or 80 for protect battery mode).
         #[qproperty(i32, battery_full_threshold)]
         /// The battery level that counts as low, in percent.
@@ -795,6 +797,7 @@ pub struct PreferencesRust {
     update_channel: QString,
     update_channel_shared: bool,
     battery_alerts: bool,
+    disconnect_alerts: bool,
     battery_full_threshold: i32,
     battery_low_threshold: i32,
     phone_sound_buffer_ms: i32,
@@ -1019,6 +1022,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
             crate::version::Channel::parse(&settings.update_channel).unwrap_or_else(crate::updater::channel);
         self.as_mut().set_update_channel(QString::from(channel.as_str()));
         self.as_mut().set_battery_alerts(settings.battery_alerts);
+        self.as_mut().set_disconnect_alerts(settings.disconnect_alerts);
+        crate::disconnect_alerts::set_enabled(settings.disconnect_alerts);
         self.as_mut().set_battery_full_threshold(i32::from(settings.battery_full_threshold));
         self.as_mut().set_battery_low_threshold(i32::from(settings.battery_low_threshold));
         self.as_mut().set_phone_sound_buffer_ms(i32::from(settings.phone_sound_buffer_ms));
@@ -1462,6 +1467,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_battery_alerts_changed(|p| {
                 crate::battery::set_enabled(p.battery_alerts);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_disconnect_alerts_changed(|p| {
+                crate::disconnect_alerts::set_enabled(p.disconnect_alerts);
                 p.save();
             })
             .release();
@@ -2794,6 +2805,7 @@ impl qobject::Preferences {
             daily_count: p.daily_count,
             update_channel: String::from(&p.update_channel),
             battery_alerts: p.battery_alerts,
+            disconnect_alerts: p.disconnect_alerts,
             battery_full_threshold: p.battery_full_threshold.clamp(50, 100) as u8,
             battery_low_threshold: p.battery_low_threshold.clamp(5, 50) as u8,
             phone_sound_buffer_ms: p.phone_sound_buffer_ms.clamp(20, 500) as u16,
