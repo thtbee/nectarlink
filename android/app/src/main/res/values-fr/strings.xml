@@ -2068,4 +2068,27 @@
         <item quantity="many">%1$d activées</item>
         <item quantity="other">%1$d activées</item>
     </plurals>
+    <string name="bt_link_fix_pair">Associer par Bluetooth</string>
+    <string name="bt_link_fix_turn_on">Activer le Bluetooth</string>
+    <string name="bt_link_status_bluetooth_off">Le Bluetooth est désactivé</string>
+    <string name="bt_link_status_connected">Connecté par Bluetooth</string>
+    <string name="bt_link_status_needs_permission">Nécessite l\'autorisation Appareils à proximité</string>
+    <string name="bt_link_status_no_bluetooth">Ce téléphone n\'a pas de Bluetooth</string>
+    <string name="bt_link_status_not_paired">Pas encore associé à un PC. Touchez Associer par Bluetooth, puis ajoutez ce téléphone dans les paramètres Bluetooth du PC</string>
+    <string name="bt_link_status_ready">Prêt pour quand il n\'y a pas de réseau</string>
+    <string name="bt_link_status_waiting">En attente du PC</string>
+    <string name="power_tile_connected">Connecté</string>
+    <string name="power_tile_off">Désactivé</string>
+    <string name="power_tile_on">Activé</string>
+    <string name="power_tile_state_off">NectarLink est désactivé</string>
+    <string name="power_tile_state_on">NectarLink est activé</string>
+    <string name="remote_magnifier">Zoom de l\'écran</string>
+    <string name="remote_magnifier_off">Loupe désactivée</string>
+    <string name="remote_magnifier_unavailable">Le zoom n\'est pas disponible sur ce PC</string>
+    <string name="remote_zoom_in">Zoom avant</string>
+    <string name="remote_zoom_out">Zoom arrière</string>
+    <string name="widget_unlock_asking">Déverrouillage de %1$s… Confirmez avec votre empreinte quand elle est demandée.</string>
+    <string name="widget_unlock_description">Déverrouillez votre PC d\'un geste. Votre empreinte est demandée à chaque fois.</string>
+    <string name="widget_unlock_offline">%1$s n\'est pas connecté, il ne peut donc pas être déverrouillé maintenant.</string>
+    <string name="widget_unlock_pc_named">Déverrouiller %1$s</string>
 </resources>
