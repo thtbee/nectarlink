@@ -2126,7 +2126,8 @@ change things that need a step from you, and its notes say so.
   could do the same. Thanks to whoever sent the reports
   ([#907](https://github.com/thtbee/nectarlink/issues/907),
   [#918](https://github.com/thtbee/nectarlink/issues/918),
-  [#1262](https://github.com/thtbee/nectarlink/issues/1262)).
+  [#1262](https://github.com/thtbee/nectarlink/issues/1262),
+  [#1345](https://github.com/thtbee/nectarlink/issues/1345)).
 - **The phone picture on the PC's Home stays the same size for wide screens, so the name stays
   readable.** An unfolded foldable or a landscape tablet drew a picture so wide that it squeezed
   the name and details beside it. Thanks to [@jed84](https://github.com/jed84)
