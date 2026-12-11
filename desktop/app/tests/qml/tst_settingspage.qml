@@ -895,14 +895,15 @@ Item {
             const row = findChild(page, "bluetoothLinkRow")
             const fix = findChild(page, "bluetoothLinkFix")
             verify(row && fix)
+            // The section may be off screen: the button shows while the row can fix something.
             Preferences.bluetoothLink = false
             AppController.bluetoothLinkStatus = "waiting"
             compare(row.reason, "", "off says nothing more")
-            verify(!fix.visible)
+            verify(!row.canFix)
 
             Preferences.bluetoothLink = true
             AppController.bluetoothLinkStatus = "not_paired"
-            verify(fix.visible)
+            verify(row.canFix)
             compare(fix.text, "Pair over Bluetooth")
             verify(!row.reasonMuted, "what's missing reads as a warning")
             const pairs = AppController.pairOverBluetoothCalls
@@ -918,10 +919,10 @@ Item {
             AppController.bluetoothLinkStatus = "waiting"
             compare(row.reason, "Waiting for the phone")
             verify(row.reasonMuted)
-            verify(!fix.visible)
+            verify(!row.canFix)
             AppController.bluetoothLinkStatus = "connected"
             compare(row.reason, "Connected over Bluetooth")
-            verify(!fix.visible)
+            verify(!row.canFix)
 
             Preferences.bluetoothLink = false
             AppController.bluetoothLinkStatus = ""
