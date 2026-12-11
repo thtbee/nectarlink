@@ -2384,7 +2384,9 @@ pub fn sync_clipboard_for_device(device: DeviceId) {
         return;
     }
 
-    if let crate::platform::clipboard::Clip::Text { text, html, rtf } = crate::platform::clipboard::read()
+    // A History only app's copy still goes, kept out of history (#1279).
+    if let (crate::platform::clipboard::Clip::Text { text, html, rtf }, no_history) =
+        crate::platform::clipboard::read_for_sync()
         && !text.is_empty()
     {
         let normalized = text.replace("\r\n", "\n");
@@ -2398,7 +2400,8 @@ pub fn sync_clipboard_for_device(device: DeviceId) {
         });
         if changed {
             core_host::spawn(async move {
-                let _ = node.send_clipboard_rich(device, text, html, rtf).await;
+                let _ =
+                    node.send_clipboard_rich_with_options(device, text, html, rtf, false, no_history).await;
             });
         }
     }

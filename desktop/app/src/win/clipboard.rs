@@ -667,28 +667,33 @@ fn read_limited_with_policy(
         }
         return (Clip::Empty, false);
     }
-    // Password managers and other apps mark private content this way; sensitive
-    // handling always wins over any user-defined app exclusion rule (#1279).
+    let owner_path = (skip_private && crate::settings::has_clipboard_exclusion_rules())
+        .then(clipboard_owner_path)
+        .flatten();
+    let (excluded, history_only) = if owner_path.is_some() {
+        crate::settings::clipboard_exclusion_lists()
+    } else {
+        (Vec::new(), Vec::new())
+    };
+    // An app the user set to Excluded (#1279): never saved or sent, even what
+    // it marks private with Sync copied passwords on.
+    if skip_private && crate::settings::is_excluded_owner(owner_path.as_deref(), &excluded) {
+        return (Clip::Excluded, false);
+    }
+    // Password managers and other apps mark private content this way. It wins
+    // over a History only rule: never a normal synced clip.
     if skip_private
         && (has(format("ExcludeClipboardContentFromMonitorProcessing"))
             || has(format("Clipboard Viewer Ignore")))
     {
         return (Clip::Private, false);
     }
-    let owner_path = (skip_private && crate::settings::has_clipboard_exclusion_rules())
-        .then(clipboard_owner_path)
-        .flatten();
     let Some(_open) = Opened::open(owner) else { return (Clip::Empty, false) };
     if skip_private && has(photo_format()) {
         return (Clip::Empty, false);
     }
     let sensitive = skip_private && read_dword(format("CanIncludeInClipboardHistory")) == Some(0);
     let no_history = if skip_private {
-        let (excluded, history_only) = if owner_path.is_some() {
-            crate::settings::clipboard_exclusion_lists()
-        } else {
-            (Vec::new(), Vec::new())
-        };
         match crate::settings::decide_clipboard_policy(
             sensitive,
             owner_path.as_deref(),

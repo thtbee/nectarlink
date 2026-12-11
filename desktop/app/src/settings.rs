@@ -772,8 +772,8 @@ impl ClipboardAppExclusion {
 #[cfg_attr(not(windows), allow(dead_code))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClipboardPolicy {
-    /// Marked sensitive / private by a password manager or OS hint. Always
-    /// takes precedence over any user-defined app exclusion rule.
+    /// Marked sensitive / private by a password manager or OS hint. Takes
+    /// precedence over a history-only rule; only full exclusion is stricter.
     Private,
     /// App is fully excluded: neither recorded in history nor synced.
     Excluded,
@@ -950,11 +950,15 @@ pub fn is_excluded_owner(owner_path: Option<&str>, excluded: &[String]) -> bool 
         .any(|entry| entry.eq_ignore_ascii_case(owner_name))
 }
 
-/// Decides how a copied item should be handled (#1279).
+/// Decides how a copied item should be handled (#1279), the strictest rule
+/// winning:
 ///
-/// Password-manager and OS-sensitive markers (`is_sensitive`) always win over
-/// any user-defined app exclusion rule. Otherwise, full exclusion (`excluded`)
-/// takes precedence over history-only exclusion (`history_only`).
+/// 1. An app set to **Excluded**: neither saved nor sent, even with **Sync
+///    copied passwords** on, as before history-only rules existed.
+/// 2. Password-manager and OS-sensitive markers (`is_sensitive`): never in
+///    history, and sent only as a private clip by the user's choice. A
+///    history-only rule never makes them sync as a normal clip.
+/// 3. An app set to **History only**: synced, never saved to history.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn decide_clipboard_policy(
     is_sensitive: bool,
@@ -962,11 +966,11 @@ pub fn decide_clipboard_policy(
     excluded: &[String],
     history_only: &[String],
 ) -> ClipboardPolicy {
-    if is_sensitive {
-        return ClipboardPolicy::Private;
-    }
     if is_excluded_owner(owner_path, excluded) {
         return ClipboardPolicy::Excluded;
+    }
+    if is_sensitive {
+        return ClipboardPolicy::Private;
     }
     if is_excluded_owner(owner_path, history_only) {
         return ClipboardPolicy::SyncWithoutHistory;
@@ -4640,7 +4644,8 @@ mod tests {
         let excluded = vec!["KeePassXC.exe".to_owned()];
         let history_only = vec!["Signal.exe".to_owned(), r"C:\Apps\Notes.exe".to_owned()];
 
-        // Password-manager / OS-sensitive markers always win over any app rule.
+        // A fully excluded app stays excluded even for its private copies, so
+        // Sync copied passwords never sends them (the strictest rule wins).
         assert_eq!(
             decide_clipboard_policy(
                 true,
@@ -4648,8 +4653,11 @@ mod tests {
                 &excluded,
                 &history_only
             ),
-            ClipboardPolicy::Private
+            ClipboardPolicy::Excluded
         );
+
+        // Password-manager / OS-sensitive markers win over a history-only rule
+        // and over no rule at all: never a normal synced clip.
         assert_eq!(
             decide_clipboard_policy(true, Some(r"C:\Apps\Signal.exe"), &excluded, &history_only),
             ClipboardPolicy::Private
@@ -4764,5 +4772,29 @@ mod tests {
         let loaded = Settings::load(dir.path());
         assert_eq!(loaded.clipboard_excluded_apps, ["Vault.exe"]);
         assert_eq!(loaded.clipboard_history_excluded_apps, ["Notes.exe"]);
+
+        // A list saved before History only existed keeps every app fully
+        // excluded after the upgrade, and saves back unchanged.
+        fs::write(
+            dir.path().join(FILE_NAME),
+            r#"{ "clipboardExcludedApps": ["KeePassXC.exe", "Notes.exe"] }"#,
+        )
+        .unwrap();
+        let upgraded = Settings::load(dir.path());
+        assert_eq!(upgraded.clipboard_excluded_apps, ["KeePassXC.exe", "Notes.exe"]);
+        assert!(upgraded.clipboard_history_excluded_apps.is_empty());
+        assert_eq!(
+            decide_clipboard_policy(
+                false,
+                Some(r"C:\Apps\Notes.exe"),
+                &upgraded.clipboard_excluded_apps,
+                &upgraded.clipboard_history_excluded_apps
+            ),
+            ClipboardPolicy::Excluded
+        );
+        upgraded.save(dir.path()).unwrap();
+        let saved = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(!saved.contains("clipboardHistoryExcludedApps"));
+        assert_eq!(Settings::load(dir.path()).clipboard_excluded_apps, ["KeePassXC.exe", "Notes.exe"]);
     }
 }

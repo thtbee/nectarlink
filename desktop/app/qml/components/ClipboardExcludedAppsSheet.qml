@@ -93,7 +93,7 @@ Sheet {
 
         Txt {
             width: parent.width
-            text: qsTr("Excluded apps aren't saved to history or sent to other devices. History only keeps them out of history while still syncing the latest copy.")
+            text: qsTr("Excluded: not saved to history and not sent to your other devices. History only: not saved to history on either device, but the latest copy still syncs.")
             role: "bodySmall"
             muted: true
             wrapMode: Text.WordWrap
