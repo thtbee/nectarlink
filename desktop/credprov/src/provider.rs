@@ -435,10 +435,9 @@ impl Credential {
     /// says why it didn't work.
     fn unlock(&self) -> Result<CREDENTIAL_PROVIDER_CREDENTIAL_SERIALIZATION, Text> {
         let from_phone = self.auto_unlock.swap(false, Ordering::AcqRel);
-        let (status, mut password) = pipe::ask(&self.sid, from_phone).map_err(|e| match e {
-            pipe::AskError::NotRunning => Text::NotRunning,
-            pipe::AskError::Timeout => Text::Declined,
-            pipe::AskError::Broken => Text::Failed,
+        let (status, mut password) = pipe::ask(&self.sid, from_phone).map_err(|e| {
+            note!("unlock: no answer from NectarLink: {e}");
+            ask_error_text(e)
         })?;
         let refusal = match status {
             Status::Ok => None,
@@ -666,8 +665,10 @@ impl ICredentialProviderCredential_Impl for Credential_Impl {
             // NectarLink drops it, so this tile doesn't keep trying it (and lock
             // the account under a lockout policy).
             if wrong_password(ntsstatus) {
-                let told = pipe::tell_rejected(&self.sid);
-                note!("told NectarLink the password is out of date: {}", told.is_ok());
+                match pipe::tell_rejected(&self.sid) {
+                    Ok(()) => note!("told NectarLink the password is out of date"),
+                    Err(e) => note!("couldn't tell NectarLink the password is out of date: {e}"),
+                }
             }
             let message = ntsstatus.is_err().then(|| say(Text::Rejected));
             set_status(ppszoptionalstatustext, pcpsioptionalstatusicon, message);
@@ -679,6 +680,18 @@ impl ICredentialProviderCredential_Impl for Credential_Impl {
 impl ICredentialProviderCredential2_Impl for Credential_Impl {
     fn GetUserSid(&self) -> windows::core::Result<PWSTR> {
         guarded(|| dup(&self.sid))
+    }
+}
+
+/// What the tile says when asking NectarLink didn't get an answer.
+fn ask_error_text(e: pipe::AskError) -> Text {
+    match e {
+        pipe::AskError::NotRunning => Text::NotRunning,
+        pipe::AskError::Busy => Text::Busy,
+        pipe::AskError::Untrusted(pipe::Untrusted::Account) => Text::OtherAccount,
+        pipe::AskError::Untrusted(pipe::Untrusted::Session | pipe::Untrusted::Program) => Text::OtherProgram,
+        pipe::AskError::Timeout => Text::Declined,
+        pipe::AskError::CantOpen(_) | pipe::AskError::Unchecked(_) | pipe::AskError::Broken => Text::Failed,
     }
 }
 
@@ -712,5 +725,18 @@ mod tests {
         assert_eq!((info.bmWidth, info.bmHeight, info.bmBitsPixel), (128, 128, 32));
         let provider = ComObject::new(Provider::new());
         assert_eq!(Provider_Impl::GetFieldDescriptorCount(&provider).unwrap(), FIELD_COUNT);
+    }
+
+    #[test]
+    fn the_tile_says_why_nectarlink_didnt_answer() {
+        use pipe::{AskError, Untrusted};
+        assert_eq!(ask_error_text(AskError::NotRunning), Text::NotRunning);
+        assert_eq!(ask_error_text(AskError::Busy), Text::Busy);
+        assert_eq!(ask_error_text(AskError::Untrusted(Untrusted::Account)), Text::OtherAccount);
+        assert_eq!(ask_error_text(AskError::Untrusted(Untrusted::Program)), Text::OtherProgram);
+        assert_eq!(ask_error_text(AskError::Untrusted(Untrusted::Session)), Text::OtherProgram);
+        assert_eq!(ask_error_text(AskError::Timeout), Text::Declined);
+        assert_eq!(ask_error_text(AskError::Unchecked("who is signed in")), Text::Failed);
+        assert_eq!(ask_error_text(AskError::Broken), Text::Failed);
     }
 }

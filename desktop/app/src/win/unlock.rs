@@ -28,7 +28,7 @@ use nectarlink_core::{
 use windows::{
     Win32::{
         Foundation::{
-            CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_LOGON_FAILURE, ERROR_PATH_NOT_FOUND,
+            CloseHandle, ERROR_BROKEN_PIPE, ERROR_FILE_NOT_FOUND, ERROR_LOGON_FAILURE, ERROR_PATH_NOT_FOUND,
             ERROR_PIPE_CONNECTED, ERROR_SUCCESS, HANDLE, HLOCAL, LocalFree,
         },
         Security::{
@@ -62,8 +62,8 @@ use windows::{
                 RegSetValueExW,
             },
             RemoteDesktop::{
-                ProcessIdToSessionId, WTS_CURRENT_SERVER_HANDLE, WTSFreeMemory, WTSINFOEXW,
-                WTSQuerySessionInformationW, WTSSessionInfoEx,
+                ProcessIdToSessionId, WTS_CURRENT_SERVER_HANDLE, WTS_INFO_CLASS, WTSDomainName,
+                WTSFreeMemory, WTSINFOEXW, WTSQuerySessionInformationW, WTSSessionInfoEx, WTSUserName,
             },
             Threading::{
                 GetCurrentProcess, GetCurrentProcessId, GetCurrentThread, OpenProcessToken, OpenThreadToken,
@@ -825,6 +825,38 @@ fn session_info(session: u32) -> (SessionState, i64) {
     (state, level1.LogonTime)
 }
 
+/// One of a session's strings, such as its user's name.
+fn session_string(session: u32, class: WTS_INFO_CLASS) -> Option<String> {
+    let mut buf = PWSTR::null();
+    let mut len = 0u32;
+    // SAFETY: Windows allocates `buf`, freed with WTSFreeMemory below.
+    unsafe {
+        WTSQuerySessionInformationW(Some(WTS_CURRENT_SERVER_HANDLE), session, class, &mut buf, &mut len)
+    }
+    .ok()?;
+    // SAFETY: a NUL-terminated string Windows returned.
+    let s = unsafe { buf.to_string() }.ok();
+    // SAFETY: allocated by WTSQuerySessionInformationW.
+    unsafe { WTSFreeMemory(buf.0.cast()) };
+    s.filter(|s| !s.is_empty())
+}
+
+/// `DOMAIN\user` of the account signed in to `session`, the account the lock
+/// screen's tile is for.
+fn session_account(session: u32) -> Option<String> {
+    let user = session_string(session, WTSUserName)?;
+    Some(match session_string(session, WTSDomainName) {
+        Some(domain) => format!(r"{domain}\{user}"),
+        None => user,
+    })
+}
+
+/// Whether two `DOMAIN\user` names are the same account, as Windows compares
+/// them (without case).
+fn same_account(a: &str, b: &str) -> bool {
+    a.to_lowercase() == b.to_lowercase()
+}
+
 fn session_locked(session: u32) -> bool {
     session_info(session).0 == SessionState::Locked
 }
@@ -1178,11 +1210,39 @@ fn run_pipe() -> Result<(), String> {
     // SAFETY: allocated by ConvertStringSecurityDescriptorToSecurityDescriptorW.
     unsafe { LocalFree(Some(HLOCAL(descriptor.0))) };
     if pipe.is_invalid() {
-        return Err("can't create the unlock pipe (another one exists?)".into());
+        let error = windows::core::Error::from_thread();
+        return Err(format!(
+            "can't create the unlock pipe in session {session} (another one exists?): {:#010x}",
+            error.code().0
+        ));
     }
     let pipe = Pipe(pipe);
+    // The lock screen only asks this app if it runs as the account signed in
+    // to this session: say so, without names, so a report shows it (#1357).
+    let session_user = match (session_account(session), user_name(NameSamCompatible)) {
+        (Some(session_user), Some(this_user)) => {
+            if same_account(&session_user, &this_user) {
+                "yes"
+            } else {
+                "no"
+            }
+        }
+        _ => "unknown",
+    };
+    tracing::info!(
+        session,
+        elevated = crate::platform::elevated::is_elevated(),
+        session_user,
+        "unlock pipe: serving the lock screen"
+    );
     // Only once there's a pipe to answer on: no watcher left behind otherwise.
     watch_first_unlock(session, &user);
+    // The lock screen checks who serves the pipe before it asks, and leaves
+    // without asking when it doesn't trust this app. Its check for a request
+    // from a phone runs a few times a second, so that is said at most every
+    // ten minutes.
+    let mut left: u32 = 0;
+    let mut said_left: Option<Instant> = None;
     loop {
         // SAFETY: a valid server handle; blocks until a client connects.
         // A client that connected before this call is ERROR_PIPE_CONNECTED: fine.
@@ -1191,7 +1251,17 @@ fn run_pipe() -> Result<(), String> {
         {
             return Err(format!("ConnectNamedPipe failed: {}", e.message()));
         }
-        serve_one(pipe.0, session, &user);
+        if serve_one(pipe.0, session, &user) == Served::LeftWithoutAsking {
+            left = left.saturating_add(1);
+            if said_left.is_none_or(|said| said.elapsed() >= Duration::from_secs(600)) {
+                tracing::info!(
+                    times = left,
+                    "unlock pipe: a caller left without asking (the lock screen may not trust this app)"
+                );
+                said_left = Some(Instant::now());
+                left = 0;
+            }
+        }
         // SAFETY: valid handle; lets the client read before disconnecting.
         unsafe {
             let _ = FlushFileBuffers(pipe.0);
@@ -1200,12 +1270,29 @@ fn run_pipe() -> Result<(), String> {
     }
 }
 
-fn serve_one(pipe: HANDLE, session: u32, user: &str) {
+/// How one connection to the unlock pipe ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Served {
+    /// A request was read and handled (or answered).
+    Handled,
+    /// The caller closed the pipe without writing anything.
+    LeftWithoutAsking,
+    /// What the caller sent couldn't be read.
+    Unreadable,
+    /// The caller isn't this session's LogonUI.
+    Refused,
+}
+
+fn serve_one(pipe: HANDLE, session: u32, user: &str) -> Served {
     let mut request = [0u8; 256];
     let mut read = 0u32;
     // SAFETY: `request` is a valid buffer.
-    if unsafe { ReadFile(pipe, Some(&mut request), Some(&mut read), None) }.is_err() {
-        return;
+    if let Err(e) = unsafe { ReadFile(pipe, Some(&mut request), Some(&mut read), None) } {
+        return if e.code() == ERROR_BROKEN_PIPE.to_hresult() {
+            Served::LeftWithoutAsking
+        } else {
+            Served::Unreadable
+        };
     }
     let mut client = 0u32;
     // SAFETY: a connected server handle.
@@ -1213,13 +1300,13 @@ fn serve_one(pipe: HANDLE, session: u32, user: &str) {
         || !is_logonui(pipe, client, session)
     {
         tracing::warn!("unlock pipe: refused a caller that isn't this session's LogonUI");
-        return;
+        return Served::Refused;
     }
     if let Some(rejected) = wire::parse_rejected(&request[..read as usize]) {
         if rejected == user {
             forget_rejected(user);
         }
-        return;
+        return Served::Handled;
     }
     let request = &request[..read as usize];
     let (status, mut password) = if request == wire::PEEK_PHONE_REQUEST {
@@ -1262,6 +1349,7 @@ fn serve_one(pipe: HANDLE, session: u32, user: &str) {
     // SAFETY: `reply` is a valid buffer.
     let _ = unsafe { WriteFile(pipe, Some(&reply), Some(&mut written), None) };
     wire::wipe(&mut reply);
+    Served::Handled
 }
 
 /// Windows refused the password a phone gave for `user`: it was changed since
@@ -1534,6 +1622,13 @@ mod tests {
         if state != SessionState::Unknown {
             assert!(logon > 0);
         }
+    }
+
+    #[test]
+    fn accounts_match_without_case() {
+        assert!(same_account(r"PC\Jürgen", r"pc\JÜRGEN"));
+        assert!(!same_account(r"PC\Jürgen", r"PC\admin"));
+        assert!(!same_account(r"PC\Jürgen", r"OTHER\Jürgen"));
     }
 
     /// Whether `key` is volatile: Windows refuses a normal key under a volatile one.

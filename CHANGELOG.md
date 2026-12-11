@@ -875,6 +875,12 @@ change things that need a step from you, and its notes say so.
   opened from the Desk clock went back to Home. Back now returns to the clock, still in day or
   night as it was. Thanks to whoever sent the report
   ([#1356](https://github.com/thtbee/nectarlink/issues/1356)).
+- **The PC's lock screen says why it can't reach NectarLink.** The unlock tile said "NectarLink
+  isn't running for this account" for every problem. It now says when NectarLink is busy, runs
+  under another account, or isn't the installed copy, and writes the failing step to the
+  Application event log under **NectarLink Unlock**. A busy connection is tried again instead of
+  failing at once. Thanks to [@DDOneApps](https://github.com/DDOneApps) for the report
+  ([#1357](https://github.com/thtbee/nectarlink/issues/1357)).
 - **No more large grey window after a restart.** With the Shelf's edge indicator on, a large empty
   grey window could appear after the PC or NectarLink restarted and stay until NectarLink quit.
   It was the indicator's line, which could end up the wrong size and never put itself back. The
