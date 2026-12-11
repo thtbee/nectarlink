@@ -783,9 +783,11 @@ fn main() {
         }
     }
 
-    // The C++ window code calls DWM, Shell property store, and user32 directly on Windows.
+    // The C++ window code calls DWM, GDI regions, Shell property store, and
+    // user32 directly on Windows.
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         println!("cargo:rustc-link-lib=dwmapi");
+        println!("cargo:rustc-link-lib=gdi32");
         println!("cargo:rustc-link-lib=ole32");
         println!("cargo:rustc-link-lib=shell32");
         println!("cargo:rustc-link-lib=user32");
@@ -850,6 +852,7 @@ fn main() {
     println!("cargo:rerun-if-changed=cpp/frame_stats.h");
     println!("cargo:rerun-if-changed=cpp/input_region.h");
     println!("cargo:rerun-if-changed=cpp/input_region.cpp");
+    println!("cargo:rerun-if-changed=cpp/pill_region.h");
     println!("cargo:rerun-if-changed=cpp/native_window.h");
     println!("cargo:rerun-if-changed=cpp/native_window.cpp");
     println!("cargo:rerun-if-changed=cpp/video_view.h");

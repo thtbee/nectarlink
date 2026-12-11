@@ -639,13 +639,16 @@ Item {
 
         // On Windows the window is cut tight to the pill (no clear halo band
         // around it), so a PC that draws clear pixels black shows no ring.
+        // The pill itself is solid there, so its own smooth edge is the
+        // Island's edge (#1349).
         function test_the_window_is_cut_to_the_pill_on_windows() {
             const pill = root.findByObjectName(island.contentItem, "islandPill")
             const halo = root.findByObjectName(island.contentItem, "islandHalo")
-            const back = root.findByObjectName(island.contentItem, "islandBack")
             const region = regionOf(island)
             verify(region, "the InputRegion")
-            verify(halo !== null && back !== null)
+            verify(halo !== null)
+            verify(root.findByObjectName(island.contentItem, "islandBack") === null,
+                   "no square backing behind the pill to show past its round ends")
             for (const open of [false, true]) {
                 ring(open)
                 const cut = island.pillCut
@@ -657,15 +660,12 @@ Item {
                     compare(region.rect, cut, "follows the pill, open: " + open)
                     compare(region.radius, cut.height / 2, "a pill's round ends")
                     verify(!halo.visible, "outer clear halo is hidden on Windows")
-                    if (open)
-                        verify(back.visible, "opaque backing sits behind the pill on Windows")
+                    compare(pill.color.a, 1, "the pill is solid where the window is cut to it")
                 } else {
                     compare(region.rect, island.inputRect)
                     compare(region.radius, 0)
-                    if (open) {
+                    if (open)
                         verify(halo.visible)
-                        verify(!back.visible)
-                    }
                 }
             }
             ring(false)
@@ -748,7 +748,14 @@ Item {
                     const tag = size + " " + where
                     fuzzyCompare(br.x - tl.x, pill.width * size / 100, 0.01, tag + ": the pill is scaled")
                     verify(containsRect(island.inputRect, tl.x, tl.y, br.x - tl.x, br.y - tl.y), tag + ": takes clicks")
-                    verify(containsRect(island.pillCut, tl.x, tl.y, br.x - tl.x, br.y - tl.y), tag + ": not cut away")
+                    // Exactly the scaled pill, not rounded out to whole
+                    // pixels: the cut leaves room for its smooth edge in the
+                    // screen's own pixels (#1349).
+                    const cut = island.pillCut
+                    fuzzyCompare(cut.x, tl.x, 0.001, tag + ": cut at the pill's left")
+                    fuzzyCompare(cut.y, tl.y, 0.001, tag + ": cut at the pill's top")
+                    fuzzyCompare(cut.width, br.x - tl.x, 0.001, tag + ": cut to the pill's width")
+                    fuzzyCompare(cut.height, br.y - tl.y, 0.001, tag + ": cut to the pill's height")
                 }
             }
         }

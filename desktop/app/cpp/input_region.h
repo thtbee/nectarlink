@@ -9,6 +9,12 @@
 #include <QtGui/QWindow>
 #include <QtQml/qqmlregistration.h>
 
+#ifdef Q_OS_WIN
+#include "pill_region.h"
+
+#include <vector>
+#endif
+
 // The part of a floating window that takes the pointer. Clicks anywhere else
 // go to the windows under it, as if it weren't there (#840).
 //
@@ -19,6 +25,9 @@
 // A window region also cuts what the window shows, which is what `radius` is
 // for: with it the region is that rounded rectangle, so nothing of the window
 // outside it can show, even on a PC that draws a window's clear parts black.
+// On Windows that rounded cut is made in the screen's own pixels with room
+// for the shape's antialiased edge, and it never makes the window redraw
+// (#1349): see InputRegion::cutTo.
 class InputRegion : public QObject
 {
     Q_OBJECT
@@ -56,6 +65,24 @@ private:
     void followPointer();
     QTimer m_pointerTimer;
     int m_lastIgnore = -1; // -1 unknown, 0 false, 1 true
+#endif
+#ifdef Q_OS_WIN
+    void cutTo(const std::vector<nl::region::Band> &want);
+    void framePresented();
+    void settleCut();
+    void setCut(const std::vector<nl::region::Band> &shape, const std::vector<nl::region::Band> &also);
+    void dropCut();
+    // The cut the frame on screen needs, the one asked for, and what the
+    // window has now (`m_cut`, together with `m_cutAlso`).
+    std::vector<nl::region::Band> m_shown;
+    std::vector<nl::region::Band> m_want;
+    std::vector<nl::region::Band> m_cut;
+    std::vector<nl::region::Band> m_cutAlso;
+    // Whether the window has our own cut (not Qt's mask) and whether a frame
+    // with the shape asked for is still to come.
+    bool m_ownCut = false;
+    bool m_waiting = false;
+    QTimer m_frameWait;
 #endif
 
     QPointer<QWindow> m_window;

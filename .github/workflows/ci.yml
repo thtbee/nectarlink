@@ -460,6 +460,11 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror -I desktop/app/cpp desktop/app/tests/frame_stats_test.cpp \
             -o "$RUNNER_TEMP/frame_stats_test"
           "$RUNNER_TEMP/frame_stats_test"
+      - name: Island window cut
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I desktop/app/cpp desktop/app/tests/pill_region_test.cpp \
+            -o "$RUNNER_TEMP/pill_region_test"
+          "$RUNNER_TEMP/pill_region_test"
       # A check of which code builds, not of the architecture: x64 is enough.
       - name: Check without the optional Linux video backends
         if: matrix.arch == 'x64'

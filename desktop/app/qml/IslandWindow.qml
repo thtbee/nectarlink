@@ -956,9 +956,12 @@ Window {
     // so any clear margin around the pill would show as a black border, and
     // what's cut away can't show at all. Elsewhere clear stays clear, so the
     // window keeps the steadier rectangle and the outer halo.
+    // The pill exactly, not rounded to whole pixels: InputRegion makes the
+    // cut in the screen's own pixels, with room for the pill's smooth edge,
+    // so the edge stays smooth at any display scale (#1349).
     readonly property bool cutToPill: Qt.platform.os === "windows"
-    readonly property rect pillCut: toWindow(Qt.rect(pillBg.x, pillBg.y + dropSlide.y,
-                                                     pillBg.width, pillBg.height))
+    readonly property rect pillCut: Qt.rect(pillBg.x * islandScale, (pillBg.y + dropSlide.y) * islandScale,
+                                            pillBg.width * islandScale, pillBg.height * islandScale)
 
     InputRegion {
         id: inputRegion
@@ -1170,18 +1173,6 @@ Window {
                 : Qt.rgba(islandWin.accent.r, islandWin.accent.g, islandWin.accent.b, 0.24)
         }
 
-        // Solid fill behind the pill on Windows so rounded-corner rounding or
-        // fractional Island scaling never leaves a clear pixel inside the mask.
-        Rectangle {
-            objectName: "islandBack"
-            visible: islandWin.cutToPill
-            x: pillBg.x - 1
-            y: pillBg.y - 1
-            width: pillBg.width + 2
-            height: pillBg.height + 2
-            color: islandWin.light ? Theme.surfaceContainerHigh : "#0D0E13"
-        }
-
         Rectangle {
             id: pillBg
             objectName: "islandPill"
@@ -1191,10 +1182,12 @@ Window {
             width: islandWin.pillWidth
             height: islandWin.pillHeight
             radius: height / 2
-            // Authentic deep Dynamic Island obsidian surface with crisp specular glass border
+            // Authentic deep Dynamic Island obsidian surface with crisp specular glass border.
+            // Solid on Windows, where the window is cut to it: its own rounded
+            // edge is the Island's edge there (#1349).
             color: islandWin.light
                 ? Theme.surfaceContainerHigh
-                : Qt.rgba(0.05, 0.055, 0.075, Theme.glass ? 0.92 : 0.96)
+                : Qt.rgba(0.05, 0.055, 0.075, islandWin.cutToPill ? 1 : (Theme.glass ? 0.92 : 0.96))
             border.width: islandWin.cutToPill && islandWin.mode === "call" ? 1.5 : 1
             border.color: islandWin.mode === "call"
                 ? Qt.rgba(0.29, 0.87, 0.50, 0.55)

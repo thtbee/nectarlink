@@ -805,6 +805,12 @@ change things that need a step from you, and its notes say so.
   Where Android allows it, the service now starts the ordinary way and then enters the
   foreground, so there's no such deadline. Thanks to whoever sent the report
   ([#1350](https://github.com/thtbee/nectarlink/issues/1350)).
+- **Nectar Island has smooth edges on Windows.** The Island's rounded edge and its outline
+  looked stepped, most of all at 125% to 175% display scaling, and Windows redrew the whole
+  Island on every frame of its grow and shrink animation. Its edge is now smooth at any scale,
+  and the animation no longer makes those extra redraws. Thanks to
+  [@yibanm](https://github.com/yibanm) for telling us
+  ([#1349](https://github.com/thtbee/nectarlink/issues/1349)).
 - **You see when an AI agent asks for your OK.** The notification that an agent is waiting for
   you to allow or deny something never showed on Windows or Linux, so the request could time out
   unseen. It now shows, stays up longer on Windows, and goes away once you answer or the request
