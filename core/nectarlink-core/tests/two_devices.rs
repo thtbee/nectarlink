@@ -1040,6 +1040,79 @@ impl Platform for RecordingPlatform {
     }
 }
 
+/// The phone's sound as Opus (#1043): a PC that offers mirror.audio.opus
+/// decodes it, and its app gets PCM as before.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_phone_sound_sent_as_opus_plays_as_pcm() {
+    use nectarlink_core::{MirrorSend, PacketKind};
+    let sound_only = nectarlink_core::MirrorStart {
+        max_size: 0,
+        fps: 0,
+        bitrate: 0,
+        audio: true,
+        session: 0,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: true,
+        display: None,
+        app_user: None,
+        window: None,
+        no_prompt: false,
+        notification_key: None,
+    };
+    let mut pc = device_with(
+        "Desktop",
+        DeviceKind::Desktop,
+        &[nectarlink_core::MIRROR_LISTEN, nectarlink_core::MIRROR_AUDIO_OPUS],
+    )
+    .await;
+    let mut phone = device_with(
+        "Pixel",
+        DeviceKind::Phone,
+        &[
+            nectarlink_core::MIRROR_CAPTURE,
+            nectarlink_core::MIRROR_AUDIO_PLAYBACK,
+            nectarlink_core::MIRROR_SOUND,
+        ],
+    )
+    .await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    assert!(
+        phone.node.peer_offers(pc_id, nectarlink_core::MIRROR_AUDIO_OPUS),
+        "the phone sees the PC can take Opus"
+    );
+    with_timeout("start", pc.node.mirror_start(phone_id, sound_only)).await.unwrap();
+
+    let sound = Arc::new(with_timeout("open sound", phone.node.mirror_open_audio(pc_id)).await.unwrap());
+    let format = nectarlink_core::MirrorAudioConfig {
+        codec: nectarlink_core::MIRROR_OPUS.into(),
+        rate: 48_000,
+        channels: 2,
+    };
+    let sender = sound.clone();
+    let sent = tokio::task::spawn_blocking(move || {
+        [
+            sender.send(PacketKind::Config, 0, format.to_cbor()),
+            // 20 ms of stereo silence in Opus (CELT, fullband): 3 bytes.
+            sender.send(PacketKind::Frame, 20_000, vec![0xFC, 0xFF, 0xFE]),
+        ]
+    })
+    .await
+    .unwrap();
+    assert!(sent.iter().all(|s| *s == MirrorSend::Queued), "{sent:?}");
+    let screen = pc.platform.screen.clone();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while screen.got.lock().unwrap().len() < 2 && tokio::time::Instant::now() < deadline {
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    // The app gets 48 kHz stereo PCM: 960 sample frames, 3,840 bytes.
+    assert_eq!(*screen.got.lock().unwrap(), ["sound 48000 Hz x2", "sound 20000 3840"]);
+    pc.node.mirror_stop(phone_id, 0).await;
+}
+
 #[derive(Debug, Default)]
 struct ScreenSink {
     got: Mutex<Vec<String>>,

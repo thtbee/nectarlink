@@ -1687,6 +1687,13 @@ pub mod mirror {
     pub const OP_AUDIO: &str = "audio";
     /// 16-bit little-endian PCM, channels interleaved.
     pub const PCM: &str = "pcm_s16le";
+    /// Offered by PCs that play a phone's sound sent as Opus ([`OPUS`], #1043).
+    /// A phone sends Opus only to a PC that offers it; any other PC gets PCM.
+    pub const AUDIO_OPUS: &str = "mirror.audio.opus";
+    /// Opus: each frame packet is one Opus packet (RFC 6716), at [`OPUS_RATE`].
+    pub const OPUS: &str = "opus";
+    /// The rate an Opus sound stream declares and plays at.
+    pub const OPUS_RATE: u32 = 48_000;
     /// Offered by phones that run an app on a display of its own, shown in
     /// a window of its own (Elevated).
     pub const VIRTUAL_DISPLAY: &str = "mirror.virtual_display";
@@ -2529,7 +2536,7 @@ impl MirrorConfig {
 /// packet, in CBOR).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MirrorAudioConfig {
-    /// `pcm_s16le`.
+    /// `pcm_s16le`, or `opus` to a PC that offers [`mirror::AUDIO_OPUS`].
     pub codec: String,
     /// Samples per second.
     pub rate: u32,
@@ -2550,6 +2557,13 @@ impl MirrorAudioConfig {
     /// A format this version can play: PCM, 8-96 kHz, mono or stereo.
     pub fn is_valid(&self) -> bool {
         self.codec == mirror::PCM && (8_000..=96_000).contains(&self.rate) && (1..=2).contains(&self.channels)
+    }
+
+    /// Opus sound a PC that offers [`mirror::AUDIO_OPUS`] can play: 48 kHz,
+    /// mono or stereo (#1043). Only a phone's sound comes as Opus; the
+    /// microphone and calls stay PCM ([`Self::is_valid`]).
+    pub fn is_opus(&self) -> bool {
+        self.codec == mirror::OPUS && self.rate == mirror::OPUS_RATE && (1..=2).contains(&self.channels)
     }
 
     /// Bytes in one sample frame (a sample for each channel).
@@ -9847,6 +9861,23 @@ name"
         let env = crate::Envelope::new(types::AUDIO_PCM, &frame).unwrap();
         let decoded: AudioPcmFrame = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
         assert_eq!(decoded, frame);
+    }
+
+    #[test]
+    fn opus_sound_is_its_own_format() {
+        let opus = MirrorAudioConfig { codec: mirror::OPUS.into(), rate: mirror::OPUS_RATE, channels: 2 };
+        assert!(opus.is_opus());
+        assert_eq!(MirrorAudioConfig::from_cbor(&opus.to_cbor()).unwrap(), opus);
+        // The microphone and calls check `is_valid`: they never take Opus.
+        assert!(!opus.is_valid());
+        assert!(MirrorAudioConfig { channels: 1, ..opus.clone() }.is_opus());
+        assert!(!MirrorAudioConfig { channels: 3, ..opus.clone() }.is_opus());
+        assert!(!MirrorAudioConfig { channels: 0, ..opus.clone() }.is_opus());
+        // Opus plays at 48 kHz here, whatever its source rate was.
+        assert!(!MirrorAudioConfig { rate: 44_100, ..opus.clone() }.is_opus());
+        let pcm = MirrorAudioConfig { codec: mirror::PCM.into(), rate: 48_000, channels: 2 };
+        assert!(pcm.is_valid());
+        assert!(!pcm.is_opus());
     }
 
     #[test]

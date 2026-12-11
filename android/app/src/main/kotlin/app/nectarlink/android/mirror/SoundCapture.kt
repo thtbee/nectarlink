@@ -20,6 +20,7 @@ import app.nectarlink.core.MirrorSendResult
 import app.nectarlink.core.MirrorStream
 import app.nectarlink.core.VideoPacketKind
 import app.nectarlink.core.mirrorAudioConfig
+import app.nectarlink.core.mirrorOpusConfig
 import app.nectarlink.services.client.NectarlinkServiceContract
 
 /**
@@ -27,11 +28,14 @@ import app.nectarlink.services.client.NectarlinkServiceContract
  * and apps that don't say), captured via Android 10+
  * [AudioPlaybackCaptureConfiguration] or via the Elevated `shell` helper's
  * internal submix (`"A"` stream) as 48 kHz stereo PCM in 10 ms packets,
- * none while it's silent ([SilenceGate]).
+ * none while it's silent ([SilenceGate]). To a PC that plays Opus, it goes
+ * compressed ([OpusSoundEncoder], #1043).
  */
 class SoundCapture(
     private val projection: MediaProjection?,
     private val stream: MirrorStream,
+    /** Whether the PC plays Opus (`mirror.audio.opus`); the sound goes as PCM otherwise. */
+    private val pcPlaysOpus: Boolean = false,
     /** Called once the sound stops (the PC stopped listening, or capture failed). */
     private val onEnded: () -> Unit = {},
 ) {
@@ -102,10 +106,13 @@ class SoundCapture(
     }
 
     private fun runRecord(record: AudioRecord) {
+        var sender: SoundSender? = null
         try {
             record.startRecording()
             sentSound = true
-            if (stream.send(VideoPacketKind.CONFIG, 0u, mirrorAudioConfig(RATE.toUInt(), CHANNELS.toUByte())) == MirrorSendResult.CLOSED) return
+            val out = SoundSender.open(stream, pcPlaysOpus)
+            sender = out
+            if (!out.config()) return
             val started = SystemClock.elapsedRealtimeNanos()
             val packet = ByteArray(PACKET_BYTES)
             val gate = SilenceGate()
@@ -119,12 +126,13 @@ class SoundCapture(
                 if (!running) return
                 // Nothing goes out while the phone is silent (see SilenceGate).
                 if (!gate.shouldSend(packet)) continue
-                val time = ((SystemClock.elapsedRealtimeNanos() - started) / 1000).toULong()
-                if (stream.send(VideoPacketKind.FRAME, time, packet.copyOf()) == MirrorSendResult.CLOSED) return
+                val time = (SystemClock.elapsedRealtimeNanos() - started) / 1000
+                if (!out.send(packet, time)) return
             }
         } catch (e: Exception) {
             Log.w(TAG, "sound capture stopped", e)
         } finally {
+            sender?.release()
             running = false
             runCatching { record.stop() }
             record.release()
@@ -134,10 +142,11 @@ class SoundCapture(
     }
 
     private fun runElevated() {
+        val out = SoundSender.open(stream, pcPlaysOpus)
         try {
             var attempt = 0
             while (running) {
-                val helperEnded = captureElevatedOnce()
+                val helperEnded = captureElevatedOnce(out)
                 if (!retryHelper(attempt, sentSound, helperEnded && running)) return
                 // The helper gave nothing: most likely the last session's capture
                 // still holds the phone's sound (#1327). One more try, after it lets go.
@@ -147,7 +156,10 @@ class SoundCapture(
             }
         } catch (_: InterruptedException) {
             // Stopped while waiting to try again.
+        } catch (e: Exception) {
+            Log.w(TAG, "elevated sound capture stopped", e)
         } finally {
+            out.release()
             running = false
             elevatedSocket = null
             stream.end()
@@ -159,7 +171,7 @@ class SoundCapture(
      * One capture through the helper. True when the helper ended it (no stream,
      * or its stream closed), false when this side or the PC did.
      */
-    private fun captureElevatedOnce(): Boolean {
+    private fun captureElevatedOnce(out: SoundSender): Boolean {
         val sock = Elevated.openAudioStream() ?: return true
         elevatedSocket = sock
         // Stopped while it opened: `stop` couldn't close it yet.
@@ -185,12 +197,12 @@ class SoundCapture(
                     configSent = true
                     sentSound = true
                     started = SystemClock.elapsedRealtimeNanos()
-                    if (stream.send(VideoPacketKind.CONFIG, 0u, mirrorAudioConfig(RATE.toUInt(), CHANNELS.toUByte())) == MirrorSendResult.CLOSED) return false
+                    if (!out.config()) return false
                 }
                 // Nothing goes out while the phone is silent (see SilenceGate).
                 if (!gate.shouldSend(packet)) continue
-                val time = ((SystemClock.elapsedRealtimeNanos() - started) / 1000).toULong()
-                if (stream.send(VideoPacketKind.FRAME, time, packet.copyOf()) == MirrorSendResult.CLOSED) return false
+                val time = (SystemClock.elapsedRealtimeNanos() - started) / 1000
+                if (!out.send(packet, time)) return false
             }
             return false
         } catch (e: Exception) {
@@ -207,6 +219,41 @@ class SoundCapture(
         runCatching { elevatedSocket?.close() }
         elevatedSocket = null
         thread = null
+    }
+
+    /**
+     * Sends the sound's format, then its packets: as PCM, or through
+     * [encoder] as Opus when the PC plays it and the phone has an encoder.
+     */
+    private class SoundSender(private val stream: MirrorStream, private val encoder: OpusSoundEncoder?) {
+        /** Sends the format; false once the PC stopped listening. */
+        fun config(): Boolean {
+            val format = if (encoder != null) {
+                mirrorOpusConfig(CHANNELS.toUByte())
+            } else {
+                mirrorAudioConfig(RATE.toUInt(), CHANNELS.toUByte())
+            }
+            return stream.send(VideoPacketKind.CONFIG, 0u, format) != MirrorSendResult.CLOSED
+        }
+
+        /** Sends one packet of PCM captured [timeUs] in; false once the PC stopped listening. */
+        fun send(packet: ByteArray, timeUs: Long): Boolean {
+            val opus = encoder ?: return stream.send(VideoPacketKind.FRAME, timeUs.toULong(), packet.copyOf()) != MirrorSendResult.CLOSED
+            return opus.encode(packet, packet.size, timeUs) { bytes, time ->
+                stream.send(VideoPacketKind.FRAME, time.coerceAtLeast(0L).toULong(), bytes) != MirrorSendResult.CLOSED
+            }
+        }
+
+        fun release() {
+            encoder?.release()
+        }
+
+        companion object {
+            fun open(stream: MirrorStream, pcPlaysOpus: Boolean): SoundSender {
+                val encoder = if (OpusSoundEncoder.wanted(pcPlaysOpus)) OpusSoundEncoder.create(CHANNELS) else null
+                return SoundSender(stream, encoder)
+            }
+        }
     }
 
     companion object {

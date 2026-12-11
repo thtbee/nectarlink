@@ -383,6 +383,15 @@ When the PC asked for it, the phone opens a second stream with the header
 - **frame**: a few milliseconds of sound (Android sends 10 ms of 48 kHz
   stereo, 1,920 bytes), whole sample frames only.
 
+To a PC that offers `mirror.audio.opus` (since 0.1.7, #1043), the phone may
+send Opus instead: the config is `{ codec: "opus", rate: 48000, channels:
+1 or 2 }`, and each frame is one Opus packet (RFC 6716, no Ogg framing).
+Android encodes 20 ms packets at 128 kbit/s, about 16 KB/s against PCM's
+190 KB/s, with its own Opus encoder (Android 10 and later). A phone without
+one, and any PC that doesn't offer `mirror.audio.opus`, keeps PCM. The PC
+decodes Opus and plays it like PCM; a packet it can't decode is skipped. The
+microphone and calls always stay PCM.
+
 A PC that doesn't offer `mirror.listen` resets the stream. The stream ends
 with the video: when either side stops mirroring, or the connection drops.
 With `sound_only` there's no video: the sound stream is all there is, and

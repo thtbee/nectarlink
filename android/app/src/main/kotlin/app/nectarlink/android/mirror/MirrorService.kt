@@ -478,6 +478,8 @@ class MirrorService : Service() {
             endSharing()
             return
         }
+        // Compressed for a PC that plays Opus, about a tenth of the data (#1043).
+        val opus = core.pcPlaysOpus(pc)
         main.post {
             val running = projection
             if ((running == null &&
@@ -491,7 +493,7 @@ class MirrorService : Service() {
             var created: SoundCapture? = null
             val quiet = noPrompt
             val helperRun = app.nectarlink.android.elevated.Elevated.helperGeneration
-            val capture = SoundCapture(running, stream) {
+            val capture = SoundCapture(running, stream, pcPlaysOpus = opus) {
                 // Some phones refuse the helper's capture (Android 17, #518). Screen-capture
                 // consent still works, but isn't asked for with every app window (#1061).
                 // Not when this was stopped on purpose: `sound` is gone then. A capture

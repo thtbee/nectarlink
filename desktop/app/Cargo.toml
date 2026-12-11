@@ -26,7 +26,7 @@ material-colors.workspace = true
 # Inflates Google's platform-tools zip (Settings > Install on a phone).
 miniz_oxide = "0.9"
 nectarlink-adb.workspace = true
-nectarlink-core.workspace = true
+nectarlink-core = { workspace = true, features = ["opus"] }
 nectarlink-feed-signature.workspace = true
 nectarlink-actions.workspace = true
 # Protocol names the core doesn't re-export (the chat's capability, Linux messages).

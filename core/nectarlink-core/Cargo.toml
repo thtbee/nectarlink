@@ -41,6 +41,9 @@ tracing-subscriber.workspace = true
 url.workspace = true
 # This device's own interface networks, for telling the local network from the internet.
 netdev = { version = "0.48", default-features = false, features = ["gateway"] }
+# Decodes a phone's sound sent as Opus (#1043), on PCs only (the `opus` feature):
+# pure Rust, so no C toolchain on any platform.
+rusty-opus = { version = "1.2", optional = true }
 
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_Storage_FileSystem"] }
@@ -51,7 +54,7 @@ libc = "0.2"
 [dev-dependencies]
 tempfile.workspace = true
 # This crate's own tests build it with test-support; nothing else turns that on.
-nectarlink-core = { path = ".", features = ["test-support"] }
+nectarlink-core = { path = ".", features = ["test-support", "opus"] }
 
 [features]
 # The scale and transfer benchmarks (tests/scale_tests.rs, tests/transfer_bench.rs):
@@ -63,6 +66,9 @@ perf-tests = []
 # nodes on one machine stay on a USB or Bluetooth link instead of moving to the
 # direct path between them.
 test-support = ["iroh/unstable-custom-transports"]
+# Plays a phone's sound sent as Opus (`mirror.audio.opus`, #1043). The desktop
+# app turns it on; a phone never decodes it, so its library goes without.
+opus = ["dep:rusty-opus"]
 
 [[test]]
 name = "scale_tests"
