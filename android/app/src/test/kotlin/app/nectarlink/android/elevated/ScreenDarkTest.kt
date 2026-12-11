@@ -12,8 +12,8 @@ class ScreenDarkTest {
     fun aMirroredScreenNeverHasItsWholeDisplayTurnedOff() {
         // #1314: on ColorOS 16 the panel path failed and requestDisplayPower froze the mirror (#683).
         for (sdk in listOf(35, 36, 37)) {
-            assertEquals(listOf(Way.PANEL, Way.BACKLIGHT, Way.DIM), ScreenDark.offWays(sdk, root = true, shown = true))
-            assertEquals(listOf(Way.PANEL, Way.DIM), ScreenDark.offWays(sdk, root = false, shown = true))
+            assertEquals(listOf(Way.PANEL, Way.BACKLIGHT, Way.DIM), ScreenDark.offWays(sdk, backlight = true, shown = true))
+            assertEquals(listOf(Way.PANEL, Way.DIM), ScreenDark.offWays(sdk, backlight = false, shown = true))
         }
     }
 
@@ -21,24 +21,24 @@ class ScreenDarkTest {
     fun appWindowsAloneMayHaveTheDisplayTurnedOffFromAndroid15() {
         assertEquals(
             listOf(Way.PANEL, Way.DISPLAY, Way.BACKLIGHT, Way.DIM),
-            ScreenDark.offWays(35, root = true, shown = false),
+            ScreenDark.offWays(35, backlight = true, shown = false),
         )
-        assertEquals(listOf(Way.PANEL, Way.DISPLAY, Way.DIM), ScreenDark.offWays(36, root = false, shown = false))
+        assertEquals(listOf(Way.PANEL, Way.DISPLAY, Way.DIM), ScreenDark.offWays(36, backlight = false, shown = false))
     }
 
     @Test
     fun beforeAndroid15ThereIsNoDisplayToTurnOff() {
-        assertEquals(listOf(Way.PANEL, Way.BACKLIGHT, Way.DIM), ScreenDark.offWays(34, root = true, shown = false))
-        assertEquals(listOf(Way.PANEL, Way.DIM), ScreenDark.offWays(30, root = false, shown = false))
-        assertEquals(listOf(Way.PANEL, Way.DIM), ScreenDark.offWays(26, root = false, shown = true))
+        assertEquals(listOf(Way.PANEL, Way.BACKLIGHT, Way.DIM), ScreenDark.offWays(34, backlight = true, shown = false))
+        assertEquals(listOf(Way.PANEL, Way.DIM), ScreenDark.offWays(30, backlight = false, shown = false))
+        assertEquals(listOf(Way.PANEL, Way.DIM), ScreenDark.offWays(26, backlight = false, shown = true))
     }
 
     @Test
-    fun onlyARootHelperTouchesTheBacklight() {
+    fun onlyAHelperThatMayWriteTheNodeTouchesTheBacklight() {
         for (sdk in 26..37) {
             for (shown in listOf(true, false)) {
-                assertFalse(Way.BACKLIGHT in ScreenDark.offWays(sdk, root = false, shown = shown))
-                assertTrue(Way.BACKLIGHT in ScreenDark.offWays(sdk, root = true, shown = shown))
+                assertFalse(Way.BACKLIGHT in ScreenDark.offWays(sdk, backlight = false, shown = shown))
+                assertTrue(Way.BACKLIGHT in ScreenDark.offWays(sdk, backlight = true, shown = shown))
             }
         }
     }
@@ -46,13 +46,13 @@ class ScreenDarkTest {
     @Test
     fun thePanelIsAlwaysFirstAndDimmingAlwaysLast() {
         for (sdk in 26..37) {
-            for (root in listOf(true, false)) {
+            for (backlight in listOf(true, false)) {
                 for (shown in listOf(true, false)) {
-                    val ways = ScreenDark.offWays(sdk, root, shown)
+                    val ways = ScreenDark.offWays(sdk, backlight, shown)
                     assertEquals(Way.PANEL, ways.first())
                     assertEquals(Way.DIM, ways.last())
                     // The backlight comes before dimming, which ColorOS ignores.
-                    if (root) assertTrue(ways.indexOf(Way.BACKLIGHT) < ways.indexOf(Way.DIM))
+                    if (backlight) assertTrue(ways.indexOf(Way.BACKLIGHT) < ways.indexOf(Way.DIM))
                 }
             }
         }
@@ -115,5 +115,54 @@ class ScreenDarkTest {
         // Letting go would light it up at once; screen on still puts it back.
         assertEquals(PanelPower.Step.TURN_OFF, ScreenDark.watch(Way.BACKLIGHT, null, false, now = 1_250, lastOff = 1_000))
         assertEquals(PanelPower.Step.LET_GO, ScreenDark.watch(Way.PANEL, null, false, now = 1_250, lastOff = 1_000))
+    }
+
+    @Test
+    fun aNudgeIsAlwaysAStepAwayFromTheBrightnessTheScreenHad() {
+        // #1314: Android sends a brightness to the panel only when it changes, so
+        // the screen's own brightness again would never reach a backlight left at 0.
+        for (current in listOf(0f, 0.05f, 0.3f, 0.49f, 0.5f, 0.51f, 0.8f, 1f)) {
+            val nudge = ScreenDark.nudge(current)
+            assertTrue("nudge from $current is $nudge", kotlin.math.abs(nudge - current) >= 0.099f)
+            assertTrue(nudge in 0f..1f)
+        }
+        assertEquals(0.9f, ScreenDark.nudge(1f), 0.0001f)
+        assertEquals(0.1f, ScreenDark.nudge(0f), 0.0001f)
+    }
+
+    @Test
+    fun aBrightnessThatCantBeReadIsNudgedToTheMiddle() {
+        assertEquals(0.5f, ScreenDark.nudge(null), 0f)
+        assertEquals(0.5f, ScreenDark.nudge(Float.NaN), 0f)
+        assertEquals(0.5f, ScreenDark.nudge(Float.POSITIVE_INFINITY), 0f)
+        // A reading above the scale (high brightness mode) still lands inside it.
+        assertEquals(0.9f, ScreenDark.nudge(1.4f), 0.0001f)
+        assertEquals(0.1f, ScreenDark.nudge(-0.2f), 0.0001f)
+    }
+
+    @Test
+    fun eachReleasesTemporaryBrightnessIsKnownByItsParameters() {
+        val int = Int::class.javaPrimitiveType!!
+        val float = Float::class.javaPrimitiveType!!
+        assertEquals(ScreenDark.Temporary.DISPLAY_FLOAT, ScreenDark.temporary(listOf(int, float)))
+        assertEquals(ScreenDark.Temporary.FLOAT, ScreenDark.temporary(listOf(float)))
+        assertEquals(ScreenDark.Temporary.INT, ScreenDark.temporary(listOf(int)))
+        assertEquals(null, ScreenDark.temporary(emptyList()))
+        assertEquals(null, ScreenDark.temporary(listOf(float, int)))
+        assertEquals(null, ScreenDark.temporary(listOf(int, float, int)))
+        assertEquals(null, ScreenDark.temporary(listOf(java.lang.Float::class.java)))
+    }
+
+    @Test
+    fun aTemporaryBrightnessIsSetAndLetGoInEachForm() {
+        assertEquals(listOf<Any>(0, 0.4f), ScreenDark.temporaryArgs(ScreenDark.Temporary.DISPLAY_FLOAT, 0, 0.4f).toList())
+        val letGo = ScreenDark.temporaryArgs(ScreenDark.Temporary.DISPLAY_FLOAT, 2, null)
+        assertEquals(2, letGo[0])
+        assertTrue((letGo[1] as Float).isNaN())
+        assertEquals(listOf<Any>(0.4f), ScreenDark.temporaryArgs(ScreenDark.Temporary.FLOAT, 0, 0.4f).toList())
+        assertTrue((ScreenDark.temporaryArgs(ScreenDark.Temporary.FLOAT, 0, null)[0] as Float).isNaN())
+        assertEquals(listOf<Any>(128), ScreenDark.temporaryArgs(ScreenDark.Temporary.INT, 0, 0.5f).toList())
+        assertEquals(listOf<Any>(255), ScreenDark.temporaryArgs(ScreenDark.Temporary.INT, 0, 1.3f).toList())
+        assertEquals(listOf<Any>(-1), ScreenDark.temporaryArgs(ScreenDark.Temporary.INT, 0, null).toList())
     }
 }

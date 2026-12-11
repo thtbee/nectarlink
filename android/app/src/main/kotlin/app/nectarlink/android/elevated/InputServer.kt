@@ -114,9 +114,16 @@ object InputServer {
     private var panelWatch: Thread? = null
     /** Full-screen mirrors of the phone's screen open on the helper: its display keeps drawing for them. */
     private val screenMirrors = java.util.concurrent.atomic.AtomicInteger()
-    /** The helper runs as root, which may write the backlight's node ([Backlight]). */
-    private val runsAsRoot by lazy { android.os.Process.myUid() == 0 }
     private val backlight by lazy { Backlight() }
+    /**
+     * The helper may write the backlight's node ([Backlight.writable]): as
+     * root, or as the shell user on a phone that allows it. Elevated starts
+     * it as the shell user through root too (#1250), so a rooted phone alone
+     * doesn't make it so.
+     */
+    private val backlightWritable by lazy {
+        android.os.Process.myUid() == 0 || runCatching { backlight.writable() }.getOrDefault(false)
+    }
     /** The backlight is put back if the helper exits while it's off ([restoreBacklightAtExit]). */
     private val backlightAtExit = java.util.concurrent.atomic.AtomicBoolean()
     private val phoneInteractive by lazy { UserActivity.interactive() }
@@ -486,7 +493,7 @@ object InputServer {
         if (staysForApp) stopWithOwnApk()
         grantAppOps()
         // A helper killed with the backlight off (#1314) left the screen black.
-        if (runsAsRoot && runCatching { backlight.restoreLeftover() }.getOrDefault(false)) {
+        if (backlightWritable && runCatching { backlight.restoreLeftover() }.getOrDefault(false)) {
             System.err.println("put back the backlight an earlier helper left off")
         }
         // A helper that stopped while the PC's mouse was here left the
@@ -1215,13 +1222,16 @@ object InputServer {
      * alone first: the display keeps running, so the mirror of the built-in
      * screen keeps showing it. Android 15's requestDisplayPower turns the whole
      * display off, which froze the mirror on its last picture (#683), so it's
-     * never the way while the screen is shown; then a root helper turns the
-     * backlight to 0 (#1314), and the brightness setting at 0 is the last resort.
+     * never the way while the screen is shown; then a helper that may write
+     * the backlight's node turns it to 0 (#1314), and the brightness setting
+     * at 0 is the last resort. Back on, the screen's brightness is pushed to
+     * the panel again unless [relight] is false (the phone goes to sleep next).
      */
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
-    private fun setDisplayPower(on: Boolean): Unit = synchronized(panelLock) {
+    private fun setDisplayPower(on: Boolean, relight: Boolean = true): Unit = synchronized(panelLock) {
+        val wasOff = displayTurnedOff
         displayTurnedOff = !on
-        if (on) return screenOn()
+        if (on) return screenOn(relight && (wasOff || darkWay != null))
         val sdk = android.os.Build.VERSION.SDK_INT
         val shown = ScreenDark.screenShown(windows.size, screenMirrors.get())
         val current = darkWay
@@ -1236,7 +1246,7 @@ object InputServer {
         }
         darkWay = null
         var how: ScreenDark.Way? = null
-        for (way in ScreenDark.offWays(sdk, runsAsRoot, shown)) {
+        for (way in ScreenDark.offWays(sdk, backlightWritable, shown)) {
             if (darken(way)) {
                 how = way
                 break
@@ -1281,14 +1291,22 @@ object InputServer {
         }
     }
 
-    /** The screen back on the way it went dark, and the panel too either way. Under [panelLock]. */
-    private fun screenOn() {
+    /**
+     * The screen back on the way it went dark, and the panel too either way.
+     * Then, when it was turned dark and is to be lit ([relight]) and the phone
+     * is awake, its brightness is pushed to the panel again ([pushBrightnessAgain]): Android
+     * never saw a panel turned off on its own, so the panel came back with its
+     * backlight still at 0 until the brightness slider moved (#1314, ColorOS
+     * 16). Under [panelLock].
+     */
+    private fun screenOn(relight: Boolean) {
         val current = darkWay
         darkWay = null
         heldDark = false
         val panel = setPanelPowerMode(true)
         val display = current == ScreenDark.Way.DISPLAY && requestDisplayPower(true)
-        val light = runsAsRoot && runCatching { backlight.restore() }.getOrDefault(false)
+        // Any node turned off is put back, whichever way the screen went dark.
+        val light = runCatching { backlight.restore() }.getOrDefault(false)
         val saved = savedBrightness
         if (saved != null) {
             savedBrightness = null
@@ -1304,6 +1322,88 @@ object InputServer {
             else -> null
         }
         System.err.println(if (how != null) "screen on through ${ScreenDark.label(how)}" else "can't turn the phone's screen on")
+        if (relight && phoneInteractive?.invoke() != false && pushBrightnessAgain()) {
+            System.err.println("pushed the screen's brightness to the panel again")
+        }
+    }
+
+    /**
+     * The screen's brightness sent to its panel again, without touching the
+     * display's power, so a mirror keeps moving (#683). Android sends a
+     * brightness only when it changes, so a temporary one a step away
+     * ([ScreenDark.nudge]) is held for a moment, as the brightness slider does
+     * while it's dragged, then let go: the screen's own brightness, set or
+     * adaptive, comes back and reaches the panel. Nothing is saved and
+     * adaptive brightness learns nothing from it. Where there's no temporary
+     * brightness, the brightness setting is moved and put back. False when
+     * neither could be done.
+     */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
+    private fun pushBrightnessAgain(): Boolean {
+        val manager = runCatching { displayManager() }
+            .onFailure { System.err.println("can't push the brightness again: $it") }
+            .getOrNull() ?: return false
+        val display = android.view.Display.DEFAULT_DISPLAY
+        val current = screenBrightness(manager, display)
+        val nudge = ScreenDark.nudge(current)
+        val temporary = manager.javaClass.methods.firstNotNullOfOrNull { method ->
+            if (method.name == "setTemporaryBrightness") ScreenDark.temporary(method.parameterTypes.toList())?.let { method to it } else null
+        }
+        if (temporary != null) {
+            val (method, form) = temporary
+            val pushed = runCatching {
+                method.invoke(manager, *ScreenDark.temporaryArgs(form, display, nudge))
+                Thread.sleep(ScreenDark.NUDGE_MS)
+                true
+            }.onFailure { System.err.println("setTemporaryBrightness: $it") }.getOrDefault(false)
+            // Let go even if holding it failed halfway, so the screen isn't left at the nudge.
+            val letGo = runCatching { method.invoke(manager, *ScreenDark.temporaryArgs(form, display, null)) }
+                .onFailure { System.err.println("setTemporaryBrightness: $it") }.isSuccess
+            if (pushed && letGo) return true
+        }
+        // Android 12 and newer, without a temporary brightness: the setting itself, then back.
+        return runCatching {
+            val set = manager.javaClass.getMethod("setBrightness", Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
+            val saved = manager.javaClass.getMethod("getBrightness", Int::class.javaPrimitiveType).invoke(manager, display) as Float
+            check(saved.isFinite()) { "no brightness to put back" }
+            set.invoke(manager, display, ScreenDark.nudge(saved))
+            Thread.sleep(ScreenDark.NUDGE_MS)
+            set.invoke(manager, display, saved)
+            true
+        }.onFailure { System.err.println("setBrightness: $it") }.getOrDefault(false)
+    }
+
+    /**
+     * The built-in screen's brightness on Android's 0 to 1 scale: what it shows
+     * (`getBrightnessInfo`, adaptive brightness included), else its setting
+     * (`getBrightness`), else the old 0 to 255 setting. Null when none can be read.
+     */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
+    private fun screenBrightness(manager: Any, display: Int): Float? {
+        val int = Int::class.javaPrimitiveType
+        runCatching {
+            val info = manager.javaClass.getMethod("getBrightnessInfo", int).invoke(manager, display)
+            info?.javaClass?.getField("brightness")?.getFloat(info)
+        }.getOrNull()?.takeIf { it.isFinite() }?.let { return it }
+        runCatching { manager.javaClass.getMethod("getBrightness", int).invoke(manager, display) as Float }
+            .getOrNull()?.takeIf { it.isFinite() }?.let { return it }
+        return runCatching {
+            val proc = Runtime.getRuntime().exec(arrayOf("settings", "get", "system", "screen_brightness"))
+            val out = proc.inputStream.bufferedReader().use { it.readText().trim().toIntOrNull() }
+            proc.waitFor()
+            out?.let { it / 255f }
+        }.getOrNull()
+    }
+
+    /** The display manager service, `IDisplayManager`, through its binder. */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+    private fun displayManager(): Any {
+        val binder = Class.forName("android.os.ServiceManager")
+            .getMethod("getService", String::class.java).invoke(null, "display") as android.os.IBinder
+        return checkNotNull(
+            Class.forName("android.hardware.display.IDisplayManager\$Stub")
+                .getMethod("asInterface", android.os.IBinder::class.java).invoke(null, binder),
+        ) { "no display manager" }
     }
 
     /**
@@ -1364,10 +1464,7 @@ object InputServer {
     private fun requestDisplayPower(on: Boolean): Boolean {
         if (android.os.Build.VERSION.SDK_INT < 35) return false
         return runCatching {
-            val binder = Class.forName("android.os.ServiceManager")
-                .getMethod("getService", String::class.java).invoke(null, "display") as android.os.IBinder
-            val manager = Class.forName("android.hardware.display.IDisplayManager\$Stub")
-                .getMethod("asInterface", android.os.IBinder::class.java).invoke(null, binder)
+            val manager = displayManager()
             val method = manager.javaClass.methods.first {
                 it.name == "requestDisplayPower" && it.parameterTypes.size == 2 &&
                     it.parameterTypes[0] == Int::class.javaPrimitiveType
@@ -1862,7 +1959,8 @@ object InputServer {
         if (!wokenForWindows) return
         wokenForWindows = false
         // The panel's own power first, or it would stay off the next time the phone wakes.
-        runCatching { setDisplayPower(true) }
+        // No brightness pushed: the phone sleeps next, and lights up as usual when it wakes.
+        runCatching { setDisplayPower(true, relight = false) }
         runCatching { Runtime.getRuntime().exec(arrayOf("input", "keyevent", "KEYCODE_SLEEP")).waitFor() }
     }
 

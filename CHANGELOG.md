@@ -793,6 +793,12 @@ change things that need a step from you, and its notes say so.
   the call clears, and hanging up a call the phone no longer has clears it too. A call still going
   on keeps working as before. Thanks to [@yibanm](https://github.com/yibanm) for telling us
   ([#1348](https://github.com/thtbee/nectarlink/issues/1348)).
+- **The phone's screen lights up again after Turn phone screen off.** On an OPPO Find X9 Pro the
+  screen stayed black when the mirror ended or you turned it back on from the PC, until you moved
+  the brightness slider. The phone never saw the panel go off, so it didn't send the brightness
+  again. Elevated now sends it again whenever it turns the screen back on, without touching the
+  display, so the mirror keeps moving. Thanks to [@CeChang256](https://github.com/CeChang256)
+  ([#1314](https://github.com/thtbee/nectarlink/issues/1314)).
 - **You see when an AI agent asks for your OK.** The notification that an agent is waiting for
   you to allow or deny something never showed on Windows or Linux, so the request could time out
   unseen. It now shows, stays up longer on Windows, and goes away once you answer or the request

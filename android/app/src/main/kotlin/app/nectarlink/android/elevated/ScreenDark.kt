@@ -13,11 +13,18 @@ package app.nectarlink.android.elevated
  * 2. [Way.DISPLAY]: `requestDisplayPower`, Android 15 and newer, which turns
  *    the whole display off. Only while nothing shows the phone's screen: app
  *    windows on displays of their own keep running.
- * 3. [Way.BACKLIGHT]: the backlight node at 0, for a helper running as root.
- *    The display stays on, so a mirror keeps moving behind a black panel
- *    (#1314: ColorOS, where the panel path can't be used).
+ * 3. [Way.BACKLIGHT]: the backlight node at 0, for a helper that may write
+ *    it. The display stays on, so a mirror keeps moving behind a black panel
+ *    (#1314: ColorOS, where the panel path can't be used). Elevated runs the
+ *    helper as the shell user, through root too (#1250), and most phones
+ *    keep the node for the system alone, so this is rare.
  * 4. [Way.DIM]: the screen brightness setting at 0, which some phones ignore
  *    (ColorOS 16) and Android 16 can leave dim but lit (#217).
+ *
+ * When the screen comes back on, its brightness is pushed to the panel again
+ * ([nudge]), whichever way it went dark: Android never saw a panel turned off
+ * on its own, so it doesn't send the brightness again, and some panels come
+ * back with their backlight still at 0 (#1314, ColorOS 16).
  */
 internal object ScreenDark {
     enum class Way {
@@ -27,7 +34,7 @@ internal object ScreenDark {
         /** `IDisplayManager.requestDisplayPower`: the built-in display off. */
         DISPLAY,
 
-        /** The panel's backlight node at 0, as root. */
+        /** The panel's backlight node at 0, where the helper may write it. */
         BACKLIGHT,
 
         /** The screen brightness setting at 0. */
@@ -49,12 +56,13 @@ internal object ScreenDark {
 
     /**
      * The ways to try, in order, to turn the phone's screen dark on Android
-     * [sdk], for a helper that runs as [root], while the screen is [shown] or not.
+     * [sdk], for a helper that may write the [backlight] node or not, while the
+     * screen is [shown] or not.
      */
-    fun offWays(sdk: Int, root: Boolean, shown: Boolean): List<Way> = buildList {
+    fun offWays(sdk: Int, backlight: Boolean, shown: Boolean): List<Way> = buildList {
         add(Way.PANEL)
         if (!shown && sdk >= ANDROID_15) add(Way.DISPLAY)
-        if (root) add(Way.BACKLIGHT)
+        if (backlight) add(Way.BACKLIGHT)
         add(Way.DIM)
     }
 
@@ -92,6 +100,69 @@ internal object ScreenDark {
         val backlight = way == Way.BACKLIGHT
         val step = PanelPower.check(if (backlight) interactive ?: true else interactive, wasAwake, now, lastOff)
         return if (backlight && step == PanelPower.Step.WAIT) PanelPower.Step.TURN_OFF else step
+    }
+
+    /**
+     * How long a brightness pushed as a [nudge] is held before it's let go:
+     * a few frames, so the display controller sends it to the panel before
+     * the brightness it had comes back.
+     */
+    const val NUDGE_MS = 150L
+
+    /** How far from the brightness the screen had a [nudge] goes, on Android's 0 to 1 scale. */
+    private const val NUDGE_STEP = 0.1f
+
+    /**
+     * A brightness, on Android's 0 to 1 scale, a step away from [current] (the
+     * screen's brightness, null when it couldn't be read), held for a moment
+     * before the screen's own brightness is let back. Android sends a
+     * brightness to the panel only when it changes, so the same value again
+     * would never reach a backlight left at 0 (#1314). It goes down from a
+     * bright screen and up from a dim one, so it stays inside the scale.
+     */
+    fun nudge(current: Float?): Float {
+        val now = current?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: return 0.5f
+        return if (now >= 0.5f) now - NUDGE_STEP else now + NUDGE_STEP
+    }
+
+    /**
+     * How a release's `IDisplayManager.setTemporaryBrightness` is called, the
+     * slider's own while it's dragged: it lights the panel without saving a
+     * brightness or teaching adaptive brightness anything, and doesn't touch
+     * the display's power, so a mirror keeps moving.
+     */
+    enum class Temporary {
+        /** `(int displayId, float brightness)`, Android 12 and newer. */
+        DISPLAY_FLOAT,
+
+        /** `(float brightness)`, Android 11. */
+        FLOAT,
+
+        /** `(int brightness)`, 0 to 255, Android 10 and older. */
+        INT,
+    }
+
+    /** Which [Temporary] a method taking [params] is; null when it's none of them. */
+    fun temporary(params: List<Class<*>>): Temporary? {
+        val int = Int::class.javaPrimitiveType
+        val float = Float::class.javaPrimitiveType
+        return when (params) {
+            listOf(int, float) -> Temporary.DISPLAY_FLOAT
+            listOf(float) -> Temporary.FLOAT
+            listOf(int) -> Temporary.INT
+            else -> null
+        }
+    }
+
+    /**
+     * The arguments that set the temporary brightness to [brightness] (0 to 1)
+     * on [display] through [form], or let it go when [brightness] is null: NaN
+     * for the float forms, -1 for the old int one.
+     */
+    fun temporaryArgs(form: Temporary, display: Int, brightness: Float?): Array<Any> = when (form) {
+        Temporary.DISPLAY_FLOAT -> arrayOf(display, brightness ?: Float.NaN)
+        Temporary.FLOAT -> arrayOf(brightness ?: Float.NaN)
+        Temporary.INT -> arrayOf(brightness?.let { Math.round(it.coerceIn(0f, 1f) * 255f) } ?: -1)
     }
 
     /** What the helper's log says a way is. */

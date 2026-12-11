@@ -195,4 +195,20 @@ class BacklightTest {
         assertNull(Backlight.usable("d", 255, null))
         assertNull(Backlight.usable("d", 255, -1))
     }
+
+    @Test
+    fun aNodeThisProcessMayWriteMakesTheBacklightUsable() {
+        val root = sys("leds/lcd-backlight" to (1541 to 4095))
+        assertTrue(Backlight(root, null) { boot }.writable())
+    }
+
+    @Test
+    fun noNodeOrOnlyNodesKeptForTheSystemLeaveTheBacklightAlone() {
+        // #1314: the helper runs as the shell user, which most phones don't let write the node.
+        assertFalse(Backlight(sys(), null) { boot }.writable())
+        val root = sys("leds/lcd-backlight" to (1541 to 4095))
+        val node = File(root, "leds/lcd-backlight/brightness")
+        org.junit.Assume.assumeTrue(node.setWritable(false, false) && !node.canWrite())
+        assertFalse(Backlight(root, null) { boot }.writable())
+    }
 }

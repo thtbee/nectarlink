@@ -5,7 +5,7 @@ import java.io.File
 
 /**
  * The phone's backlight turned to 0 through its kernel node, for a helper
- * running as root ([ScreenDark.Way.BACKLIGHT], #1314). The display stays on
+ * that may write it ([writable], [ScreenDark.Way.BACKLIGHT], #1314). The display stays on
  * and keeps drawing, so a mirror of the screen keeps moving behind a black
  * panel, where the panel's power mode can't be used and the brightness
  * setting is ignored (ColorOS 16).
@@ -38,6 +38,12 @@ internal class Backlight(
             usable(dir, readInt(File(dir, MAX)), readInt(File(dir, BRIGHTNESS)))
         }
     }
+
+    /**
+     * Whether this process may write any backlight node: root, or a phone that
+     * lets the shell user write it. Most keep it for the system alone.
+     */
+    fun writable(): Boolean = nodes().any { File(it.dir, BRIGHTNESS).canWrite() }
 
     /**
      * Turns every lit node to 0, keeping what it showed. True when at least
