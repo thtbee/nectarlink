@@ -7,6 +7,8 @@
 //! Keystore AES-GCM).
 
 use std::{
+    borrow::Cow,
+    collections::HashSet,
     fs,
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
@@ -82,6 +84,10 @@ struct StoredEntry {
     /// The image's size in bytes (0 for text).
     #[serde(default)]
     size: u64,
+    /// Monotonic recency counter so re-copied items move to the top even when
+    /// copied within the same second as another clip (#1293).
+    #[serde(default)]
+    seq: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -91,6 +97,8 @@ struct StoredState {
     #[serde(default)]
     next_id: u64,
     #[serde(default)]
+    next_seq: u64,
+    #[serde(default)]
     items: Vec<StoredEntry>,
     #[serde(default)]
     incognito: bool,
@@ -98,6 +106,8 @@ struct StoredState {
     max_items: usize,
     #[serde(default = "default_retention_secs")]
     retention_secs: i64,
+    #[serde(default = "default_move_to_top")]
+    move_to_top: bool,
 }
 
 fn default_enabled() -> bool {
@@ -112,15 +122,21 @@ fn default_retention_secs() -> i64 {
     MAX_CLIPBOARD_AGE_SECS
 }
 
+fn default_move_to_top() -> bool {
+    true
+}
+
 impl Default for StoredState {
     fn default() -> Self {
         Self {
             enabled: true,
             next_id: 1,
+            next_seq: 1,
             items: Vec::new(),
             incognito: false,
             max_items: default_max_items(),
             retention_secs: default_retention_secs(),
+            move_to_top: default_move_to_top(),
         }
     }
 }
@@ -196,6 +212,7 @@ fn parse_stored_state(plain: &[u8]) -> Option<StoredState> {
                 pin_order: None,
                 image_hash: val.get("image_hash").and_then(serde_json::Value::as_u64),
                 size: val.get("size").and_then(serde_json::Value::as_u64).unwrap_or(0),
+                seq: 0,
             });
         }
         let next_id = (items.len() as u64).saturating_add(1);
@@ -214,6 +231,10 @@ fn parse_stored_state(plain: &[u8]) -> Option<StoredState> {
     }
     if state.next_id == 0 {
         state.next_id = (state.items.len() as u64).saturating_add(1);
+    }
+    let min_next_seq = state.items.iter().map(|i| i.seq).max().unwrap_or(0).saturating_add(1);
+    if state.next_seq < min_next_seq {
+        state.next_seq = min_next_seq;
     }
     state.max_items = state.max_items.max(1);
     state.retention_secs = state.retention_secs.max(0);
@@ -253,10 +274,15 @@ impl ClipboardHistoryStore {
         let store = Self { data_dir: data_dir.to_path_buf(), protector, state: Mutex::new(state) };
         let pruned = {
             let mut s = store.state.lock().unwrap_or_else(|e| e.into_inner());
+            let backfilled = store.backfill_image_hashes_locked(&mut s);
             sort_items(&mut s.items);
             let mut next = s.clone();
-            let removed = Self::evict_locked(&mut next);
+            let mut removed = Self::dedup_locked(&mut next);
+            removed.extend(Self::evict_locked(&mut next));
             if removed.is_empty() {
+                if backfilled {
+                    let _ = store.save_locked(&s);
+                }
                 Vec::new()
             } else {
                 store.replace_locked(&mut s, next, removed).unwrap_or_default()
@@ -282,6 +308,46 @@ impl ClipboardHistoryStore {
         let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
         s.enabled = enabled;
         self.save_locked(&s)
+    }
+
+    /// Whether copying an item already in history moves it to the top of
+    /// recent clips (#1293).
+    pub fn move_to_top(&self) -> bool {
+        self.state.lock().unwrap_or_else(|e| e.into_inner()).move_to_top
+    }
+
+    /// Sets whether re-copying an existing clip moves it to the top of recent
+    /// clips (#1293).
+    pub fn set_move_to_top(&self, move_to_top: bool) -> Result<(), Error> {
+        let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        if s.move_to_top == move_to_top {
+            return Ok(());
+        }
+        s.move_to_top = move_to_top;
+        self.save_locked(&s)
+    }
+
+    /// Marks an existing unpinned clip as just copied when `move_to_top` is
+    /// enabled, moving it to the top of recent clips. Pinned clips keep their
+    /// pinned position (#1293).
+    pub(crate) fn touch_copied(&self, id: &str) -> bool {
+        let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        if !s.move_to_top {
+            return false;
+        }
+        let Some(pos) = s.items.iter().position(|i| i.entry.id == id) else {
+            return false;
+        };
+        if s.items[pos].entry.pinned {
+            return false;
+        }
+        let now = now_unix();
+        let seq = alloc_seq(&mut s.next_seq);
+        s.items[pos].entry.timestamp = now;
+        s.items[pos].seq = seq;
+        sort_items(&mut s.items);
+        let _ = self.save_locked(&s);
+        true
     }
 
     pub(crate) fn policy(&self) -> (bool, usize, i64) {
@@ -362,19 +428,29 @@ impl ClipboardHistoryStore {
             return None;
         }
         let now = now_unix();
-        if let Some(existing) =
-            s.items.iter_mut().find(|i| i.entry.kind == ClipboardItemKind::Text && i.entry.text == text)
+        if let Some(pos) = s
+            .items
+            .iter()
+            .position(|i| i.entry.kind == ClipboardItemKind::Text && same_text(&i.entry.text, text))
         {
-            let id = existing.entry.id.clone();
-            existing.entry.device_name = merged_device_name(&existing.entry, device_name, incoming, now);
-            existing.entry.incoming = incoming;
-            existing.entry.timestamp = now;
-            sort_items(&mut s.items);
+            let move_to_top = s.move_to_top;
+            let pinned = s.items[pos].entry.pinned;
+            let id = s.items[pos].entry.id.clone();
+            s.items[pos].entry.device_name =
+                merged_device_name(&s.items[pos].entry, device_name, incoming, now);
+            s.items[pos].entry.incoming = incoming;
+            if move_to_top && !pinned {
+                let seq = alloc_seq(&mut s.next_seq);
+                s.items[pos].entry.timestamp = now;
+                s.items[pos].seq = seq;
+                sort_items(&mut s.items);
+            }
             let evicted = self.save_recorded_clip(&mut s);
             return Some((id, evicted));
         }
 
         let id = alloc_id(&mut s.next_id);
+        let seq = alloc_seq(&mut s.next_seq);
         s.items.push(StoredEntry {
             entry: ClipboardHistoryEntry {
                 id: id.clone(),
@@ -389,6 +465,7 @@ impl ClipboardHistoryStore {
             pin_order: None,
             image_hash: None,
             size: 0,
+            seq,
         });
         sort_items(&mut s.items);
         let evicted = self.save_recorded_clip(&mut s);
@@ -420,24 +497,35 @@ impl ClipboardHistoryStore {
         if !s.enabled || s.incognito {
             return None;
         }
-        if let Some(existing) = s.items.iter_mut().find(|i| {
+        if let Some(pos) = s.items.iter().position(|i| {
             i.entry.kind == ClipboardItemKind::Image
                 && i.image_hash == Some(hash)
-                && i.entry.mime.as_deref() == Some(mime)
+                && (i.size == 0 || i.size == bytes.len() as u64)
         }) {
-            let existing_id = existing.entry.id.clone();
+            let existing_id = s.items[pos].entry.id.clone();
             if !self.image_path(&existing_id).is_file() {
                 self.write_encrypted_image(&existing_id, bytes).ok()?;
             }
-            existing.entry.device_name = merged_device_name(&existing.entry, device_name, incoming, now);
-            existing.entry.incoming = incoming;
-            existing.entry.timestamp = now;
-            sort_items(&mut s.items);
+            if s.items[pos].size == 0 {
+                s.items[pos].size = bytes.len() as u64;
+            }
+            let move_to_top = s.move_to_top;
+            let pinned = s.items[pos].entry.pinned;
+            s.items[pos].entry.device_name =
+                merged_device_name(&s.items[pos].entry, device_name, incoming, now);
+            s.items[pos].entry.incoming = incoming;
+            if move_to_top && !pinned {
+                let seq = alloc_seq(&mut s.next_seq);
+                s.items[pos].entry.timestamp = now;
+                s.items[pos].seq = seq;
+                sort_items(&mut s.items);
+            }
             let evicted = self.save_recorded_clip(&mut s);
             return Some((existing_id, evicted));
         }
 
         let target_id = alloc_id(&mut s.next_id);
+        let seq = alloc_seq(&mut s.next_seq);
         self.write_encrypted_image(&target_id, bytes).ok()?;
         s.items.push(StoredEntry {
             entry: ClipboardHistoryEntry {
@@ -453,6 +541,7 @@ impl ClipboardHistoryStore {
             pin_order: None,
             image_hash: Some(hash),
             size: bytes.len() as u64,
+            seq,
         });
         sort_items(&mut s.items);
         let evicted = self.save_recorded_clip(&mut s);
@@ -549,8 +638,10 @@ impl ClipboardHistoryStore {
         Ok(())
     }
 
-    /// Edits text locally while retaining the clip ID and metadata.
-    pub(crate) fn edit_text(&self, id: &str, text: &str) -> Result<(), Error> {
+    /// Edits text locally while retaining the clip ID and metadata. If the
+    /// edited text matches another clip in history, removes the duplicate and
+    /// returns its ID so callers can clean up Timeline references (#1293).
+    pub(crate) fn edit_text(&self, id: &str, text: &str) -> Result<Vec<String>, Error> {
         if text.len() > nectarlink_protocol::messages::CLIP_MAX_BYTES {
             return Err(Error::TooLarge);
         }
@@ -559,14 +650,30 @@ impl ClipboardHistoryStore {
         }
         let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
         let mut next = s.clone();
-        let item = next.items.iter_mut().find(|i| i.entry.id == id).ok_or(Error::NotFound)?;
-        if item.entry.kind != ClipboardItemKind::Text {
+        let Some(pos) = next.items.iter().position(|i| i.entry.id == id) else {
+            return Err(Error::NotFound);
+        };
+        if next.items[pos].entry.kind != ClipboardItemKind::Text {
             return Err(Error::Denied);
         }
-        item.entry.text = text.to_owned();
-        self.save_locked(&next)?;
-        *s = next;
-        Ok(())
+        next.items[pos].entry.text = text.to_owned();
+        let mut dup_pinned = false;
+        let removed: Vec<_> = next
+            .items
+            .extract_if(.., |i| {
+                i.entry.id != id && i.entry.kind == ClipboardItemKind::Text && same_text(&i.entry.text, text)
+            })
+            .inspect(|i| {
+                dup_pinned |= i.entry.pinned;
+            })
+            .collect();
+        if dup_pinned && let Some(item) = next.items.iter_mut().find(|i| i.entry.id == id) {
+            item.entry.pinned = true;
+        }
+        if !removed.is_empty() {
+            sort_items(&mut next.items);
+        }
+        self.replace_locked(&mut s, next, removed)
     }
 
     /// Clears unpinned items copied at or after the cutoff.
@@ -628,6 +735,7 @@ impl ClipboardHistoryStore {
             && !s.incognito
             && s.max_items == default_max_items()
             && s.retention_secs == default_retention_secs()
+            && s.move_to_top
         {
             let path = self.data_dir.join(INDEX_FILE);
             if path.exists() {
@@ -661,6 +769,43 @@ impl ClipboardHistoryStore {
         let removed = Self::evict_locked(s);
         let _ = self.save_locked(s);
         self.remove_images(removed)
+    }
+
+    /// Backfills missing `image_hash` / `size` on legacy image entries so
+    /// re-copied images match them instead of creating duplicates (#1293).
+    fn backfill_image_hashes_locked(&self, s: &mut StoredState) -> bool {
+        let mut changed = false;
+        for item in &mut s.items {
+            if item.entry.kind == ClipboardItemKind::Image
+                && item.image_hash.is_none()
+                && let Ok(sealed) = fs::read(self.image_path(&item.entry.id))
+                && let Ok(plain) = self.protector.unprotect(&sealed)
+            {
+                item.image_hash = Some(fnv1a(&plain));
+                if item.size == 0 {
+                    item.size = plain.len() as u64;
+                }
+                changed = true;
+            }
+        }
+        changed
+    }
+
+    /// Removes duplicate text (ignoring CRLF vs LF differences) and image
+    /// entries from an already-sorted list, keeping pinned / newest first (#1293).
+    fn dedup_locked(s: &mut StoredState) -> Vec<StoredEntry> {
+        let mut seen_text: HashSet<String> = HashSet::new();
+        let mut seen_images: HashSet<(u64, u64)> = HashSet::new();
+        s.items
+            .extract_if(.., |item| match item.entry.kind {
+                ClipboardItemKind::Text => {
+                    !seen_text.insert(normalize_line_endings(&item.entry.text).into_owned())
+                }
+                ClipboardItemKind::Image => {
+                    item.image_hash.is_some_and(|hash| !seen_images.insert((hash, item.size)))
+                }
+            })
+            .collect()
     }
 
     fn evict_locked(s: &mut StoredState) -> Vec<StoredEntry> {
@@ -714,6 +859,7 @@ fn sort_items(items: &mut [StoredEntry]) {
             .cmp(&a.entry.pinned)
             .then_with(|| a.pin_order.unwrap_or(usize::MAX).cmp(&b.pin_order.unwrap_or(usize::MAX)))
             .then_with(|| b.entry.timestamp.cmp(&a.entry.timestamp))
+            .then_with(|| b.seq.cmp(&a.seq))
             .then_with(|| b.entry.id.cmp(&a.entry.id))
     });
 }
@@ -722,6 +868,23 @@ fn alloc_id(next_id: &mut u64) -> String {
     let id = *next_id;
     *next_id = next_id.saturating_add(1);
     format!("clip_{id:08}")
+}
+
+fn alloc_seq(next_seq: &mut u64) -> u64 {
+    let seq = (*next_seq).max(1);
+    *next_seq = seq.saturating_add(1);
+    seq
+}
+
+fn normalize_line_endings(text: &str) -> Cow<'_, str> {
+    if !text.contains('\r') {
+        return Cow::Borrowed(text);
+    }
+    Cow::Owned(text.replace("\r\n", "\n").replace('\r', "\n"))
+}
+
+fn same_text(a: &str, b: &str) -> bool {
+    a == b || normalize_line_endings(a) == normalize_line_endings(b)
 }
 
 /// The device name `existing` shows once it's recorded again, going to or
@@ -923,7 +1086,7 @@ mod tests {
         assert!(matches!(store.edit_text(&text, &oversized), Err(Error::TooLarge)));
         assert!(matches!(store.edit_text(&text, "482913"), Err(Error::Denied)));
         assert!(matches!(store.edit_text(&pinned_image, "note"), Err(Error::Denied)));
-        store.edit_text(&text, "updated note").unwrap();
+        assert!(store.edit_text(&text, "updated note").unwrap().is_empty());
         assert_eq!(store.clear_recent(None).unwrap(), vec![recent_image.clone()]);
         assert!(!store.image_path(&recent_image).exists());
         drop(store);
@@ -1191,5 +1354,141 @@ mod tests {
         assert_eq!(list2[0].device_name, "Pixel 7");
         assert!(list2[0].incoming);
         assert!(list2[0].pinned);
+    }
+
+    #[test]
+    fn move_to_top_reorders_recopied_unpinned_items_without_duplicates() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = ClipboardHistoryStore::open(dir.path(), Arc::new(PlainKeyProtector));
+        assert!(store.move_to_top(), "on by default");
+
+        let (first, _) = store.record_text_with_id("first clip", "Pixel", true).unwrap();
+        let (second, _) = store.record_text_with_id("second clip", "Pixel", true).unwrap();
+        let (img_id, _) = store.record_image_with_id("image/png", b"img-a", "Pixel", true).unwrap();
+        let (pin_a, _) = store.record_text_with_id("pin A", "Pixel", true).unwrap();
+        let (pin_b, _) = store.record_text_with_id("pin B", "Pixel", true).unwrap();
+        assert!(store.set_pinned(&pin_a, true));
+        assert!(store.set_pinned(&pin_b, true));
+
+        // Backdate `first` so its timestamp visibly updates when moved to top.
+        let earlier = now_unix() - 300;
+        {
+            let mut s = store.state.lock().unwrap();
+            s.items.iter_mut().find(|i| i.entry.id == first).unwrap().entry.timestamp = earlier;
+            sort_items(&mut s.items);
+        }
+
+        // Re-copying `first` moves it to the top of unpinned items (even within the same second)
+        // with an updated timestamp and no duplicate.
+        let (same_id, _) = store.record_text_with_id("first clip", "Pixel", true).unwrap();
+        assert_eq!(same_id, first);
+        let list = store.list(None);
+        assert_eq!(list.len(), 5);
+        assert_eq!(list[0].id, pin_b);
+        assert_eq!(list[1].id, pin_a);
+        assert_eq!(list[2].id, first);
+        assert!(list[2].timestamp > earlier);
+
+        // Copying from history via touch_copied also moves unpinned items to the top.
+        assert!(store.touch_copied(&second));
+        assert_eq!(store.list(None)[2].id, second);
+
+        // Re-copying an image moves it to the top with no duplicate.
+        let (same_img, _) = store.record_image_with_id("image/png", b"img-a", "Pixel", true).unwrap();
+        assert_eq!(same_img, img_id);
+        assert_eq!(store.list(None).len(), 5);
+        assert_eq!(store.list(None)[2].id, img_id);
+
+        // Re-copying a pinned clip keeps its pinned position untouched even without pin_order.
+        let (same_pin, _) = store.record_text_with_id("pin A", "Pixel", true).unwrap();
+        assert_eq!(same_pin, pin_a);
+        assert!(!store.touch_copied(&pin_a));
+        let ids: Vec<_> = store.list(None).into_iter().map(|e| e.id).collect();
+        assert_eq!(&ids[..2], &[pin_b.clone(), pin_a.clone()]);
+    }
+
+    #[test]
+    fn move_to_top_off_keeps_position_and_persists_across_reopen_and_clear() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = ClipboardHistoryStore::open(dir.path(), Arc::new(PlainKeyProtector));
+        store.set_move_to_top(false).unwrap();
+        assert!(!store.move_to_top());
+
+        let (first, _) = store.record_text_with_id("first clip", "Pixel", true).unwrap();
+        let (second, _) = store.record_text_with_id("second clip", "Pixel", true).unwrap();
+        let earlier = now_unix() - 300;
+        {
+            let mut s = store.state.lock().unwrap();
+            s.items.iter_mut().find(|i| i.entry.id == first).unwrap().entry.timestamp = earlier;
+            sort_items(&mut s.items);
+        }
+
+        // Re-copying `first` creates no duplicate and keeps it in place with its original timestamp.
+        let (same_id, _) = store.record_text_with_id("first clip", "Pixel", true).unwrap();
+        assert_eq!(same_id, first);
+        assert!(!store.touch_copied(&first));
+        let list = store.list(None);
+        assert_eq!(list.len(), 2);
+        assert_eq!(list[0].id, second);
+        assert_eq!(list[1].id, first);
+        assert_eq!(list[1].timestamp, earlier);
+
+        // Preference survives clear() and reopen.
+        store.clear().unwrap();
+        drop(store);
+        let reopened = ClipboardHistoryStore::open(dir.path(), Arc::new(PlainKeyProtector));
+        assert!(!reopened.move_to_top());
+    }
+
+    #[test]
+    fn deduplicates_line_endings_legacy_images_and_edits() {
+        let dir = tempfile::tempdir().unwrap();
+        let protector = Arc::new(PlainKeyProtector);
+        let store = ClipboardHistoryStore::open(dir.path(), protector.clone());
+
+        // Windows CRLF and Android/Linux LF of the same multi-line text stay one entry.
+        let (id_crlf, _) = store.record_text_with_id("line one\r\nline two", "PC", false).unwrap();
+        let (id_lf, _) = store.record_text_with_id("line one\nline two", "Pixel", true).unwrap();
+        assert_eq!(id_crlf, id_lf);
+        assert_eq!(store.list(None).len(), 1);
+
+        // Editing a clip so it matches another removes the duplicate and returns its ID.
+        let (other_id, _) = store.record_text_with_id("different text", "Pixel", true).unwrap();
+        assert_eq!(store.list(None).len(), 2);
+        let removed = store.edit_text(&other_id, "line one\nline two").unwrap();
+        assert_eq!(removed, vec![id_crlf]);
+        assert_eq!(store.list(None).len(), 1);
+        assert_eq!(store.list(None)[0].id, other_id);
+        drop(store);
+
+        // Existing CRLF/LF duplicates and legacy images missing image_hash are cleaned up on open.
+        let now = now_unix();
+        let png = b"\x89PNG\r\n\x1a\ndup-image";
+        let dir2 = tempfile::tempdir().unwrap();
+        let images_dir = dir2.path().join(IMAGES_DIR);
+        fs::create_dir_all(&images_dir).unwrap();
+        fs::write(images_dir.join("clip_00000003.enc"), protector.protect(png).unwrap()).unwrap();
+        let json = format!(
+            r#"{{
+                "enabled": true,
+                "next_id": 4,
+                "items": [
+                    {{ "id": "clip_00000001", "kind": "text", "text": "a\r\nb", "timestamp": {} }},
+                    {{ "id": "clip_00000002", "kind": "text", "text": "a\nb", "timestamp": {now} }},
+                    {{ "id": "clip_00000003", "kind": "image", "mime": "image/png", "timestamp": {now} }}
+                ]
+            }}"#,
+            now - 10
+        );
+        fs::write(dir2.path().join(INDEX_FILE), protector.protect(json.as_bytes()).unwrap()).unwrap();
+
+        let (reopened, pruned) = ClipboardHistoryStore::open_with_pruned(dir2.path(), protector);
+        assert_eq!(pruned, vec!["clip_00000001"]);
+        assert_eq!(reopened.list(None).len(), 2);
+
+        // Re-recording the legacy image now matches its backfilled hash with no duplicate.
+        let (same_img, _) = reopened.record_image_with_id("image/png", png, "Pixel", true).unwrap();
+        assert_eq!(same_img, "clip_00000003");
+        assert_eq!(reopened.list(None).len(), 2);
     }
 }

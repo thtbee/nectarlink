@@ -985,7 +985,9 @@ bool start_external_drag(rust::Str file_path, rust::Str text_fallback)
 
     auto *mime = new QMimeData();
     QPixmap dragPixmap;
+    bool isFile = false;
     if (!path.isEmpty() && QFileInfo::exists(path)) {
+        isFile = true;
         mime->setUrls({QUrl::fromLocalFile(path)});
         // Targets that take only image data (an image editor, a chat box)
         // get the picture too, decoded once at a bounded size rather than a
@@ -1010,10 +1012,22 @@ bool start_external_drag(rust::Str file_path, rust::Str text_fallback)
                 dragPixmap = QPixmap::fromImage(
                     image.scaled(kPreviewSide, kPreviewSide, Qt::KeepAspectRatio, Qt::SmoothTransformation));
                 mime->setImageData(image);
+                QByteArray pngBytes;
+                QBuffer buffer(&pngBytes);
+                if (buffer.open(QIODevice::WriteOnly) && image.save(&buffer, "PNG"))
+                    mime->setData(QStringLiteral("image/png"), pngBytes);
             }
         }
     } else if (!text.isEmpty()) {
+        // Plain text in all forms browsers look for (#1295): Qt's text/plain
+        // (mapped to CF_UNICODETEXT and CF_TEXT on Windows), explicit UTF-8
+        // plain text (Wayland/X11/browsers), and Gecko's text/unicode.
         mime->setText(text);
+        mime->setData(QStringLiteral("text/plain;charset=utf-8"), text.toUtf8());
+        const QByteArray utf16(
+            reinterpret_cast<const char *>(text.utf16()),
+            text.size() * static_cast<qsizetype>(sizeof(char16_t)));
+        mime->setData(QStringLiteral("text/unicode"), utf16);
     } else {
         delete mime;
         return false;
@@ -1027,7 +1041,13 @@ bool start_external_drag(rust::Str file_path, rust::Str text_fallback)
     drag->setMimeData(mime);
     if (!dragPixmap.isNull())
         drag->setPixmap(dragPixmap);
-    return drag->exec(Qt::CopyAction) != Qt::IgnoreAction;
+    // Files stay Copy-only so Explorer never moves them out of place. Text
+    // offers Copy and Move (defaulting to Copy) so browsers and web editors
+    // that request a move drop effect still accept the drop (#1295).
+    const Qt::DropActions actions = isFile
+        ? Qt::CopyAction
+        : (Qt::CopyAction | Qt::MoveAction);
+    return drag->exec(actions, Qt::CopyAction) != Qt::IgnoreAction;
 }
 
 namespace {

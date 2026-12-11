@@ -344,7 +344,9 @@ QtObject {
     function setShelfDevice(device) { recordShelfCall("setShelfDevice", [device]) }
     function dropToShelf(device, urls, text) { recordShelfCall("dropToShelf", [device, urls, text]) }
     function startShelfDrag(kind, id, text) { recordShelfCall("startShelfDrag", [kind, id, text]); return false }
-    function activateShelfItem(kind, action, idOrPath) {}
+    function activateShelfItem(kind, action, idOrPath) {
+        recordShelfCall("activateShelfItem", [kind, action, idOrPath])
+    }
     function movePinnedClipboardHistory(id, beforeId) { recordShelfCall("movePinned", [id, beforeId]) }
     function editClipboardHistoryText(id, text) { recordShelfCall("editText", [id, text]) }
     property string clipboardHistoryPolicy: '{"incognito":false,"items":50,"seconds":604800}'

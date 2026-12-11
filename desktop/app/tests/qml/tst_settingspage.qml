@@ -808,6 +808,32 @@ Item {
             AppController.applyClipboardHistoryPolicy(false, 50, 604800)
         }
 
+        // #1293: "Move a copied item to the top" toggles Preferences.clipboardMoveToTop
+        // and waits for clipboard history to be on.
+        function test_clipboard_move_to_top_toggle_updates_preference() {
+            const wasHistory = Preferences.clipboardHistory
+            const wasMove = Preferences.clipboardMoveToTop
+            try {
+                Preferences.clipboardHistory = true
+                Preferences.clipboardMoveToTop = true
+                const page = make()
+                page.showSection("clipboard")
+                const toggle = findChild(page, "clipboardMoveToTop")
+                verify(toggle, "clipboardMoveToTop toggle is in Clipboard")
+                verify(toggle.enabled)
+                verify(toggle.checked)
+                toggle.toggled(false)
+                verify(!Preferences.clipboardMoveToTop)
+                verify(!toggle.checked)
+
+                Preferences.clipboardHistory = false
+                verify(!toggle.enabled, "disabled when clipboard history is off")
+            } finally {
+                Preferences.clipboardHistory = wasHistory
+                Preferences.clipboardMoveToTop = wasMove
+            }
+        }
+
         // Clearing clipboard history in Storage keeps pinned clips (#1303).
         function test_clearing_clipboard_history_keeps_pinned_clips() {
             AppController.dataRetentionSummary = JSON.stringify({ clipboardItems: 3 })

@@ -66,6 +66,9 @@ static AUTO_SEND: AtomicBool = AtomicBool::new(true);
 /// The "Keep clipboard history" preference.
 static HISTORY_ENABLED: AtomicBool = AtomicBool::new(true);
 
+/// The "Move a copied item to the top" preference (#1293).
+static MOVE_TO_TOP: AtomicBool = AtomicBool::new(true);
+
 /// The "Suggest actions for copied text" preference.
 static SUGGEST_ACTIONS: AtomicBool = AtomicBool::new(true);
 
@@ -136,8 +139,16 @@ pub fn set_history_enabled(on: bool) {
     core_host::host().hub.changed(Changes::CLIPBOARD);
 }
 
+pub fn set_move_to_top(on: bool) {
+    MOVE_TO_TOP.store(on, Ordering::Relaxed);
+    if let Some(node) = core_host::node() {
+        let _ = node.set_clipboard_history_move_to_top(on);
+    }
+}
+
 pub fn apply_history_setting(node: &Node) {
     let _ = node.set_clipboard_history_enabled(HISTORY_ENABLED.load(Ordering::Relaxed));
+    let _ = node.set_clipboard_history_move_to_top(MOVE_TO_TOP.load(Ordering::Relaxed));
     core_host::host().hub.changed(Changes::CLIPBOARD);
 }
 

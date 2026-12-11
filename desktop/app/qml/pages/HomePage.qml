@@ -3103,6 +3103,17 @@ Item {
                             }
 
                             Item {
+                                objectName: "homeClipCopyArea_" + clipRow.modelData.id
+                                anchors.left: parent.left
+                                anchors.right: clipActions.left
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                TapHandler {
+                                    onDoubleTapped: AppController.copyClipboardHistory(clipRow.modelData.id)
+                                }
+                            }
+
+                            Item {
                                 id: clipIconBox
                                 anchors.left: parent.left
                                 anchors.leftMargin: 4

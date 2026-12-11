@@ -31,6 +31,17 @@ change things that need a step from you, and its notes say so.
   off, and troubleshooting, linked from the Settings reference and the guide. Thanks to
   [@jed84](https://github.com/jed84) for asking
   ([#1311](https://github.com/thtbee/nectarlink/issues/1311)).
+- **Double-click a clip in history to copy it.** Double-clicking any text, link or image item in
+  the Shelf or in Home's Clipboard history sheet puts it back on your clipboard right away, while
+  single clicks and the Copy button work as before. On the Shelf, it also respects **Close Shelf
+  after copying**. Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#1285](https://github.com/thtbee/nectarlink/issues/1285)).
+- **Choose whether re-copied clips move to the top of history.** Under **Settings › Clipboard ›
+  Clipboard history**, **Move a copied item to the top** (on by default) moves an existing unpinned
+  clip to the top of Recent and updates its timestamp whenever you copy it again (either in another
+  app or from history itself). Turn it off to keep items where they were first saved. Pinned clips
+  always keep their pinned position. Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#1293](https://github.com/thtbee/nectarlink/issues/1293)).
 - **Choose how often synced folders check for changes.** In **Settings › Files**, **Check synced
   folders every** lets you pick 15 s, 30 s, 1 min (the default), 5 min or 15 min on the PC.
   Shorter intervals slow down to every 10 minutes while nothing changes so they don't drain the
@@ -939,6 +950,22 @@ change things that need a step from you, and its notes say so.
   each line directly instead of the "description cannot be found" prefix. Thanks to
   [@DDOneApps](https://github.com/DDOneApps) for the report
   ([#1357](https://github.com/thtbee/nectarlink/issues/1357)).
+- **No more duplicate entries in clipboard history.** Multi-line clips with Windows (`\r\n`) and
+  Android or browser (`\n`) line endings, legacy image entries without a stored hash, and clips
+  edited to match an existing clip could leave duplicates in history. They now match as one entry,
+  and any duplicates already saved on disk are cleaned up when the app starts. Thanks to
+  [@jed84](https://github.com/jed84) for reporting
+  ([#1293](https://github.com/thtbee/nectarlink/issues/1293)).
+- **Dragging clips from the Shelf into Firefox and other browsers works.** Dragging a text clip out
+  of the Shelf now offers plain text with explicit UTF-8 and Unicode MIME types and allows copy and
+  move drop actions, while dragged image clips keep their matching `.jpg` or `.png` extension and
+  offer `image/png` alongside the file URL. The Shelf also ignores its own outgoing drags. Thanks
+  to [@jed84](https://github.com/jed84) for reporting
+  ([#1295](https://github.com/thtbee/nectarlink/issues/1295)).
+- **The active filter pill on the Shelf shows its selected state clearly.** Filter chips now have a
+  distinct selected fill and border across Fluent, Hive, Bloom, Graphite and Glass instead of
+  blending into unselected pills. Thanks to [@jed84](https://github.com/jed84) for reporting
+  ([#1296](https://github.com/thtbee/nectarlink/issues/1296)).
 - **Back from the Desk clock's buttons returns to the clock.** On the phone, the Deck or the remote
   opened from the Desk clock went back to Home. Back now returns to the clock, still in day or
   night as it was. Thanks to whoever sent the report
