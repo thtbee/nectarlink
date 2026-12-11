@@ -108,6 +108,8 @@ internal class PhonePlatform(
     private val nameOf: (String) -> String = { "" },
     /** Notifies when a PC starts or stops typing on this phone without mirroring. */
     private val onKeyboardFromPc: (String, Boolean) -> Unit = { _, _ -> },
+    /** Notifies when a clip from a paired device was written to this phone's clipboard (#1315). */
+    private val onClipboardSynced: () -> Unit = {},
 ) : Platform {
     private val context = context.applicationContext
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -116,17 +118,37 @@ internal class PhonePlatform(
 
     override fun stopRinging() = ringer.stopRinging()
 
-    override fun setClipboard(text: String): Boolean = PhoneClipboard.write(context, text)
+    override fun setClipboard(text: String): Boolean = PhoneClipboard.write(context, text).also {
+        if (it) {
+            PhoneClipboard.recordSyncedText(context, text, null)
+            onClipboardSynced()
+        }
+    }
 
-    override fun setClipboardPrivate(text: String): Boolean = PhoneClipboard.writeSensitive(context, text)
+    override fun setClipboardPrivate(text: String): Boolean = PhoneClipboard.writeSensitive(context, text).also {
+        if (it) {
+            PhoneClipboard.recordSyncedText(context, text, null)
+            onClipboardSynced()
+        }
+    }
 
     override fun clearClipboardPrivate(text: String) = PhoneClipboard.clearSensitive(context, text)
 
     override fun setClipboardRich(text: String, html: String?, rtf: String?): Boolean =
-        PhoneClipboard.write(context, text, html)
+        PhoneClipboard.write(context, text, html).also {
+            if (it) {
+                PhoneClipboard.recordSyncedText(context, text, html)
+                onClipboardSynced()
+            }
+        }
 
     override fun setClipboardImage(mime: String, bytes: ByteArray): Boolean =
-        PhoneClipboard.writeImage(context, mime, bytes)
+        PhoneClipboard.writeImage(context, mime, bytes).also {
+            if (it) {
+                PhoneClipboard.recordSyncedNonText(context)
+                onClipboardSynced()
+            }
+        }
 
     override fun mediaCommand(player: String, action: MediaAction, position: ULong?) =
         media.command(player, action, position)

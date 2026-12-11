@@ -225,4 +225,57 @@ class PhoneClipboardTest {
         assertTrue((flags and android.content.Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS) != 0)
     }
 
+    @Test
+    fun `fromElevatedRead maps helper clips and respects syncPasswords`() {
+        assertEquals(
+            PhoneClipboard.Read.Text("hello", "<b>hello</b>"),
+            PhoneClipboard.fromElevatedRead(
+                app.nectarlink.android.elevated.Elevated.ClipboardRead.Clip(
+                    text = "hello",
+                    html = "<b>hello</b>",
+                    sensitive = false,
+                    own = false,
+                    timestampMs = 1_000L,
+                ),
+                syncPasswords = false,
+            ),
+        )
+        assertEquals(
+            PhoneClipboard.Read.Text("plain", null),
+            PhoneClipboard.fromElevatedRead(
+                app.nectarlink.android.elevated.Elevated.ClipboardRead.Clip(
+                    text = "plain",
+                    html = "   ",
+                    sensitive = false,
+                    own = false,
+                    timestampMs = 1_000L,
+                ),
+                syncPasswords = false,
+            ),
+        )
+        val secret = app.nectarlink.android.elevated.Elevated.ClipboardRead.Clip(
+            text = "p@ss",
+            html = null,
+            sensitive = true,
+            own = false,
+            timestampMs = 1_000L,
+        )
+        assertEquals(PhoneClipboard.Read.Private, PhoneClipboard.fromElevatedRead(secret, syncPasswords = false))
+        assertEquals(PhoneClipboard.Read.Sensitive("p@ss"), PhoneClipboard.fromElevatedRead(secret, syncPasswords = true))
+        assertEquals(
+            PhoneClipboard.Read.Empty,
+            PhoneClipboard.fromElevatedRead(
+                app.nectarlink.android.elevated.Elevated.ClipboardRead.Empty,
+                syncPasswords = false,
+            ),
+        )
+        assertEquals(
+            PhoneClipboard.Read.Empty,
+            PhoneClipboard.fromElevatedRead(
+                app.nectarlink.android.elevated.Elevated.ClipboardRead.Unavailable,
+                syncPasswords = false,
+            ),
+        )
+    }
+
 }

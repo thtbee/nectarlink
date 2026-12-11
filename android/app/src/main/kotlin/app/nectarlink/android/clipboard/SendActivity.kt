@@ -548,56 +548,76 @@ class SendActivity : ComponentActivity() {
                 Toast.makeText(app, message, Toast.LENGTH_SHORT).show()
                 onDone()
             }
-            val clip = PhoneClipboard.read(context)
-            when (clip) {
-                is PhoneClipboard.Read.Text,
-                is PhoneClipboard.Read.Image,
-                is PhoneClipboard.Read.Sensitive,
-                -> scope.launch {
-                    // Read image bytes immediately while this window still holds the
-                    // temporary clipboard URI grant, before awaiting cold Core startup.
-                    val preloadedImage = if (clip is PhoneClipboard.Read.Image) {
-                        when (val read = withContext(Dispatchers.IO) { PhoneClipboard.readImage(context, clip.uri) }) {
-                            is PhoneClipboard.ImageResult.Ready -> read.image
-                            PhoneClipboard.ImageResult.TooLarge -> {
-                                done(context.getString(R.string.clip_image_too_large))
-                                return@launch
-                            }
-                            PhoneClipboard.ImageResult.Unreadable -> {
-                                done(context.getString(R.string.clip_image_unreadable))
-                                return@launch
-                            }
-                        }
-                    } else {
-                        null
-                    }
-                    if (app.core.state.value.status !is CoreStatus.Ready) {
-                        val (outcome, failure) = awaitCoreReadyOutcome(
-                            statuses = app.core.state.map { it.status },
-                            start = { app.core.start() },
-                        )
-                        when (outcome) {
-                            CoreReadyOutcome.Ready -> {}
-                            CoreReadyOutcome.Failed -> {
-                                done(context.getString(R.string.core_failed, failure.orEmpty()))
-                                return@launch
-                            }
-                            CoreReadyOutcome.TimedOut -> {
-                                done(context.getString(R.string.clip_no_pc))
-                                return@launch
-                            }
-                        }
-                    }
-                    val message = when (clip) {
-                        is PhoneClipboard.Read.Text -> app.core.sendClipboard(clip.text, pcId, clip.html)
-                        is PhoneClipboard.Read.Image -> app.core.sendClipboardImage(preloadedImage!!, pcId)
-                        is PhoneClipboard.Read.Sensitive -> app.core.sendClipboardSensitive(clip.text, pcId)
-                        else -> return@launch
-                    }
-                    done(message)
+            val directClip = PhoneClipboard.read(context)
+            if (directClip == PhoneClipboard.Read.Empty && !app.nectarlink.android.elevated.Elevated.helperRunning) {
+                done(context.getString(R.string.clip_empty))
+                return
+            }
+            if (directClip == PhoneClipboard.Read.Private) {
+                done(context.getString(R.string.clip_private))
+                return
+            }
+            scope.launch {
+                val clip = if (directClip == PhoneClipboard.Read.Empty) {
+                    // Some phones (such as HyperOS) hide clips copied before the app opened
+                    // from the app itself; fall back to the running Elevated helper (#1315).
+                    PhoneClipboard.fromElevatedRead(
+                        withContext(Dispatchers.IO) { app.nectarlink.android.elevated.Elevated.readClipboard() },
+                        PhoneClipboard.syncPasswords(context),
+                    )
+                } else {
+                    directClip
                 }
-                PhoneClipboard.Read.Private -> done(context.getString(R.string.clip_private))
-                PhoneClipboard.Read.Empty -> done(context.getString(R.string.clip_empty))
+                when (clip) {
+                    is PhoneClipboard.Read.Text,
+                    is PhoneClipboard.Read.Image,
+                    is PhoneClipboard.Read.Sensitive,
+                    -> {
+                        // Read image bytes immediately while this window still holds the
+                        // temporary clipboard URI grant, before awaiting cold Core startup.
+                        val preloadedImage = if (clip is PhoneClipboard.Read.Image) {
+                            when (val read = withContext(Dispatchers.IO) { PhoneClipboard.readImage(context, clip.uri) }) {
+                                is PhoneClipboard.ImageResult.Ready -> read.image
+                                PhoneClipboard.ImageResult.TooLarge -> {
+                                    done(context.getString(R.string.clip_image_too_large))
+                                    return@launch
+                                }
+                                PhoneClipboard.ImageResult.Unreadable -> {
+                                    done(context.getString(R.string.clip_image_unreadable))
+                                    return@launch
+                                }
+                            }
+                        } else {
+                            null
+                        }
+                        if (app.core.state.value.status !is CoreStatus.Ready) {
+                            val (outcome, failure) = awaitCoreReadyOutcome(
+                                statuses = app.core.state.map { it.status },
+                                start = { app.core.start() },
+                            )
+                            when (outcome) {
+                                CoreReadyOutcome.Ready -> {}
+                                CoreReadyOutcome.Failed -> {
+                                    done(context.getString(R.string.core_failed, failure.orEmpty()))
+                                    return@launch
+                                }
+                                CoreReadyOutcome.TimedOut -> {
+                                    done(context.getString(R.string.clip_no_pc))
+                                    return@launch
+                                }
+                            }
+                        }
+                        val message = when (clip) {
+                            is PhoneClipboard.Read.Text -> app.core.sendClipboard(clip.text, pcId, clip.html)
+                            is PhoneClipboard.Read.Image -> app.core.sendClipboardImage(preloadedImage!!, pcId)
+                            is PhoneClipboard.Read.Sensitive -> app.core.sendClipboardSensitive(clip.text, pcId)
+                            else -> return@launch
+                        }
+                        done(message)
+                    }
+                    PhoneClipboard.Read.Private -> done(context.getString(R.string.clip_private))
+                    PhoneClipboard.Read.Empty -> done(context.getString(R.string.clip_empty))
+                }
             }
         }
 

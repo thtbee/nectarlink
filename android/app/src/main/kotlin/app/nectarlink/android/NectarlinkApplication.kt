@@ -81,10 +81,11 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         // What the phone offers PCs follows Elevated starting and stopping.
         Elevated.onChange = {
             core.refreshNotificationAccess()
+            core.onElevatedChanged()
             app.nectarlink.android.banking.AssistOnDemand.reconcile(this)
         }
-        Elevated.onClipboardChanged = { text, html -> core.onElevatedClipboardChanged(text, html) }
-        Elevated.onSensitiveCopied = { text -> core.onElevatedSensitiveCopied(text) }
+        Elevated.onClipboardChanged = { text, html, timestampMs -> core.onElevatedClipboardChanged(text, html, timestampMs) }
+        Elevated.onSensitiveCopied = { text, timestampMs -> core.onElevatedSensitiveCopied(text, timestampMs) }
         Elevated.onInputBlocked = { core.onElevatedInputBlocked() }
 
         // A build the phone sees in a feed is passed on to its PCs.

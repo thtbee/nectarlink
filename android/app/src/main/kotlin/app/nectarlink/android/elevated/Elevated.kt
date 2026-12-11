@@ -329,9 +329,9 @@ object Elevated {
         scope.launch {
             client.clipboardEvents.collect { event ->
                 if (event.isSensitive) {
-                    onSensitiveCopied(event.text)
+                    onSensitiveCopied(event.text, 0L)
                 } else {
-                    onClipboardChanged(event.text, event.html)
+                    onClipboardChanged(event.text, event.html, 0L)
                 }
             }
         }
@@ -1276,6 +1276,14 @@ object Elevated {
                         helperHeard = android.os.SystemClock.uptimeMillis()
                         return@forEach
                     }
+                    if (line.startsWith("CR\t")) {
+                        // `CR\t<seq>\tempty|clip\t...`: one-shot clipboard read (#1315).
+                        parseClipboardReadReply(line)?.let { (seq, result) ->
+                            clipReads.remove(seq)?.complete(result)
+                        }
+                        helperHeard = android.os.SystemClock.uptimeMillis()
+                        return@forEach
+                    }
                     if (line.startsWith("FI ") || line.startsWith("FP ")) {
                         pointerReplies.offer(line)
                         return@forEach
@@ -1298,8 +1306,13 @@ object Elevated {
                         } else {
                             null
                         }
+                        val timestampMs = parts.getOrNull(4)?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
                         if (text.isNotBlank()) {
-                            if (parts.getOrNull(3) == "1") onSensitiveCopied(text) else onClipboardChanged(text, html)
+                            if (parts.getOrNull(3) == "1") {
+                                onSensitiveCopied(text, timestampMs)
+                            } else {
+                                onClipboardChanged(text, html, timestampMs)
+                            }
                         }
                     }
                 }
@@ -1308,6 +1321,7 @@ object Elevated {
                 input = null
                 helper = null
                 shizukuActive = false
+                clipReads.values.forEach { it.complete(ClipboardRead.Unavailable) }
                 runCatching { local.close() }
                 helperEnded()
                 if (_state.value == State.Running) _state.value = idleState()
@@ -1528,9 +1542,9 @@ object Elevated {
         _changes.tryEmit(Unit)
     }
 
-    /** Told when the shell helper observes a primary clipboard change in the background: `(text, html)`. */
-    @Volatile var onClipboardChanged: (String, String?) -> Unit = { _, _ -> }
-    @Volatile var onSensitiveCopied: (String) -> Unit = {}
+    /** Told when the shell helper observes a primary clipboard change in the background: `(text, html, timestampMs)`. */
+    @Volatile var onClipboardChanged: (String, String?, Long) -> Unit = { _, _, _ -> }
+    @Volatile var onSensitiveCopied: (String, Long) -> Unit = { _, _ -> }
 
     /** The phone refuses the helper's taps and keys (Xiaomi, until USB debugging (Security settings) is on). */
     @Volatile var onInputBlocked: () -> Unit = {}
@@ -1896,6 +1910,49 @@ object Elevated {
 
     private val ackedWriteSeq = java.util.concurrent.atomic.AtomicLong()
     private val ackedWrites = java.util.concurrent.ConcurrentHashMap<Long, java.util.concurrent.CompletableFuture<Boolean>>()
+    private val clipReads = java.util.concurrent.ConcurrentHashMap<Long, java.util.concurrent.CompletableFuture<ClipboardRead>>()
+
+    /** Result of a one-shot clipboard read through the shell helper (#1315). */
+    sealed interface ClipboardRead {
+        data class Clip(
+            val text: String,
+            val html: String?,
+            val sensitive: Boolean,
+            val own: Boolean,
+            val timestampMs: Long,
+        ) : ClipboardRead
+
+        data object Empty : ClipboardRead
+        data object Unavailable : ClipboardRead
+    }
+
+    /** Parses a `CR\t<seq>\t...` reply from [InputServer], or null when malformed. */
+    internal fun parseClipboardReadReply(line: String): Pair<Long, ClipboardRead>? {
+        val parts = line.split('\t')
+        if (parts.size < 3 || parts[0] != "CR") return null
+        val seq = parts[1].toLongOrNull() ?: return null
+        return when (parts[2]) {
+            "empty" -> seq to ClipboardRead.Empty
+            "clip" -> {
+                if (parts.size < 8) return null
+                val decoder = java.util.Base64.getDecoder()
+                val text = runCatching {
+                    String(decoder.decode(parts[3]), Charsets.UTF_8)
+                }.getOrNull() ?: return null
+                if (text.isBlank()) return seq to ClipboardRead.Empty
+                val html = parts[4].takeIf(String::isNotEmpty)?.let { b64 ->
+                    runCatching { String(decoder.decode(b64), Charsets.UTF_8) }
+                        .getOrNull()
+                        ?.takeIf(String::isNotBlank)
+                }
+                val sensitive = parts[5] == "1"
+                val own = parts[6] == "1"
+                val timestampMs = parts[7].toLongOrNull()?.coerceAtLeast(0L) ?: 0L
+                seq to ClipboardRead.Clip(text, html, sensitive, own, timestampMs)
+            }
+            else -> null
+        }
+    }
 
     /**
      * Sends [line] (with the number of this change first) to the helper and waits up to
@@ -1935,7 +1992,7 @@ object Elevated {
         val local = socket ?: return@withContext
         val writer = input ?: return@withContext
         val now = android.os.SystemClock.uptimeMillis()
-        if (!HelperLiveness.due(now, helperHeard, awaiting = ackedWrites.isNotEmpty())) return@withContext
+        if (!HelperLiveness.due(now, helperHeard, awaiting = ackedWrites.isNotEmpty() || clipReads.isNotEmpty())) return@withContext
         if (!checkingHelper.compareAndSet(false, true)) return@withContext
         try {
             var missed = 0
@@ -2016,6 +2073,26 @@ object Elevated {
         val writer = input ?: return false
         val b64 = android.util.Base64.encodeToString(text.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
         return send(writer, "X $b64")
+    }
+
+    /**
+     * Reads the phone's current clipboard once through the shell helper (#1315).
+     * Returns [ClipboardRead.Unavailable] when the helper isn't running, doesn't
+     * answer within [CLIPBOARD_READ_MS], or on the main thread.
+     */
+    fun readClipboard(): ClipboardRead {
+        val writer = input ?: return ClipboardRead.Unavailable
+        if (Looper.myLooper() == Looper.getMainLooper()) return ClipboardRead.Unavailable
+        val seq = ackedWriteSeq.incrementAndGet()
+        val done = java.util.concurrent.CompletableFuture<ClipboardRead>()
+        clipReads[seq] = done
+        try {
+            if (!sendNow(writer, "BR $seq")) return ClipboardRead.Unavailable
+            return runCatching { done.get(CLIPBOARD_READ_MS, java.util.concurrent.TimeUnit.MILLISECONDS) }
+                .getOrDefault(ClipboardRead.Unavailable)
+        } finally {
+            clipReads.remove(seq)
+        }
     }
 
     /**
@@ -2313,6 +2390,8 @@ object Elevated {
     private const val SMS_WRITE_MS = 30_000L
     /** Setting the clipboard is one call; a helper that takes longer is stuck or gone. */
     private const val CLIPBOARD_WRITE_MS = 2_000L
+    /** Reading the clipboard is one call; a helper that takes longer is stuck or gone. */
+    private const val CLIPBOARD_READ_MS = 2_000L
 
     private val keys = mapOf(
         "back" to KeyEvent.KEYCODE_BACK,

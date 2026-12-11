@@ -356,6 +356,28 @@ object InputServer {
         return (digitsToLong(seq) ?: return null) to clip
     }
 
+    /** `<seq>`: the number of a clipboard read the app waits on, or null when it's anything else. */
+    internal fun parseClipboardRead(rest: String): Long? = digitsToLong(rest.trim())
+
+    /** Formats the helper's `CR` reply to `BR <seq>` (#1315). */
+    internal fun formatClipboardReadReply(
+        seq: Long,
+        text: String?,
+        html: String?,
+        sensitive: Boolean,
+        own: Boolean,
+        timestampMs: Long,
+    ): String {
+        if (text.isNullOrBlank()) return "CR\t$seq\tempty"
+        val encoder = java.util.Base64.getEncoder()
+        val b64Text = encoder.encodeToString(text.toByteArray(Charsets.UTF_8))
+        val b64Html = html?.takeIf(String::isNotBlank)
+            ?.let { encoder.encodeToString(it.toByteArray(Charsets.UTF_8)) }
+            .orEmpty()
+        val safeTs = timestampMs.coerceAtLeast(0L)
+        return "CR\t$seq\tclip\t$b64Text\t$b64Html\t${if (sensitive) "1" else "0"}\t${if (own) "1" else "0"}\t$safeTs"
+    }
+
     /**
      * Whether a clipboard write took, from what reads back after it: [readBack] null when the
      * clipboard can't be read (the write was taken then, as setPrimaryClip didn't refuse it),
@@ -599,6 +621,7 @@ object InputServer {
     }
 
     /** The clipboard service and its setPrimaryClip, once the watcher found them. */
+    @Volatile private var clipManager: Any? = null
     @Volatile private var clipService: Pair<Any, Method>? = null
     @Volatile private var clipGet: Method? = null
 
@@ -671,6 +694,7 @@ object InputServer {
             val binder = sm.getMethod("getService", String::class.java).invoke(null, "clipboard") as? android.os.IBinder ?: return
             val stub = Class.forName("android.content.IClipboard\$Stub")
             val clipboard = stub.getMethod("asInterface", android.os.IBinder::class.java).invoke(null, binder) ?: return
+            clipManager = clipboard
             val getMethod = clipboard.javaClass.methods.firstOrNull { it.name == "getPrimaryClip" } ?: return
             clipGet = getMethod
             clipboard.javaClass.methods.firstOrNull { it.name == "setPrimaryClip" }?.let { clipService = clipboard to it }
@@ -825,53 +849,96 @@ object InputServer {
         Thread(r, "nectarlink-clip-watcher").apply { isDaemon = true }
     }
 
+    private class PrimaryClipSnapshot(
+        val text: String,
+        val html: String?,
+        val sensitive: Boolean,
+        val own: Boolean,
+        val timestampMs: Long,
+    )
+
+    private fun isOwnClip(desc: android.content.ClipDescription?): Boolean {
+        val label = desc?.label?.toString()
+        val extras = desc?.extras
+        return label == "Nectarlink" ||
+            label == "host clipboard" ||
+            extras?.getBoolean("com.android.systemui.SUPPRESS_CLIPBOARD_OVERLAY") == true ||
+            extras?.getBoolean("android.content.extra.IS_REMOTE_DEVICE") == true
+    }
+
+    private fun extractPrimaryClip(clip: android.content.ClipData): PrimaryClipSnapshot? {
+        val desc = clip.description
+        val isOwn = isOwnClip(desc)
+        val isSensitive = desc?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true
+        val timestampMs = runCatching { desc?.timestamp ?: 0L }.getOrDefault(0L).coerceAtLeast(0L)
+        for (i in 0 until clip.itemCount) {
+            val item = clip.getItemAt(i)
+            val cs = item.text ?: continue
+            val text = cs.toString().takeIf(String::isNotBlank) ?: continue
+            val html = item.htmlText?.takeIf(String::isNotBlank) ?: run {
+                if (cs is android.text.Spanned &&
+                    cs.getSpans(0, cs.length, android.text.style.CharacterStyle::class.java).isNotEmpty()
+                ) {
+                    android.text.Html.toHtml(cs, android.text.Html.TO_HTML_PARAGRAPH_LINES_CONSECUTIVE)
+                        .takeIf(String::isNotBlank)
+                } else {
+                    null
+                }
+            }
+            return PrimaryClipSnapshot(text, html, isSensitive, isOwn, timestampMs)
+        }
+        return null
+    }
+
+    private fun readClipboardOnce(seq: Long) {
+        val out = controlOut ?: return
+        clipExecutor.execute {
+            val snap = runCatching {
+                val clipboard = clipManager ?: return@runCatching null
+                val get = clipGet ?: return@runCatching null
+                val clip = get.invoke(clipboard, *buildClipboardArgs(get.parameterTypes, null, null))
+                    as? android.content.ClipData ?: return@runCatching null
+                extractPrimaryClip(clip)
+            }.onFailure { System.err.println("can't read the clipboard: $it") }.getOrNull()
+            val line = if (snap != null) {
+                formatClipboardReadReply(seq, snap.text, snap.html, snap.sensitive, snap.own, snap.timestampMs)
+            } else {
+                formatClipboardReadReply(seq, null, null, sensitive = false, own = false, timestampMs = 0L)
+            }
+            runCatching {
+                synchronized(out) {
+                    out.write(line + "\n")
+                    out.flush()
+                }
+            }
+        }
+    }
+
     private fun readAndSendPrimaryClip(clipboard: Any, getMethod: Method) {
         val out = controlOut ?: return
         clipExecutor.execute {
             runCatching {
                 val clip = getMethod.invoke(clipboard, *buildClipboardArgs(getMethod.parameterTypes, null, null))
                     as? android.content.ClipData ?: return@runCatching
-                val desc = clip.description
-                val label = desc?.label?.toString()
-                val extras = desc?.extras
-                val isHostPipe = label == "host clipboard" ||
-                    extras?.getBoolean("com.android.systemui.SUPPRESS_CLIPBOARD_OVERLAY") == true ||
-                    extras?.getBoolean("android.content.extra.IS_REMOTE_DEVICE") == true
-                val isSensitive = extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true
-                if (isHostPipe || label == "Nectarlink") {
+                if (isOwnClip(clip.description)) {
                     lastSentClipKey = null
                     return@runCatching
                 }
-                for (i in 0 until clip.itemCount) {
-                    val item = clip.getItemAt(i)
-                    val cs = item.text ?: continue
-                    val text = cs.toString().takeIf(String::isNotBlank) ?: continue
-                    val normalized = text.replace("\r\n", "\n").replace('\r', '\n')
-                    val html = item.htmlText?.takeIf(String::isNotBlank) ?: run {
-                        if (cs is android.text.Spanned &&
-                            cs.getSpans(0, cs.length, android.text.style.CharacterStyle::class.java).isNotEmpty()
-                        ) {
-                            android.text.Html.toHtml(cs, android.text.Html.TO_HTML_PARAGRAPH_LINES_CONSECUTIVE)
-                                .takeIf(String::isNotBlank)
-                        } else {
-                            null
-                        }
-                    }
-                    val dedupKey = "$normalized\u0000${html.orEmpty()}"
-                    if (dedupKey == lastSentClipKey) return@runCatching
-                    lastSentClipKey = dedupKey
-                    val b64Text = android.util.Base64.encodeToString(text.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
-                    val b64Html = if (html != null) {
-                        android.util.Base64.encodeToString(html.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
-                    } else {
-                        ""
-                    }
-                    synchronized(out) {
-                        // The app drops a sensitive one unless the user chose to sync those.
-                        out.write("CLIP\t$b64Text\t$b64Html\t${if (isSensitive) "1" else "0"}\n")
-                        out.flush()
-                    }
-                    return@runCatching
+                val snap = extractPrimaryClip(clip) ?: return@runCatching
+                val normalized = snap.text.replace("\r\n", "\n").replace('\r', '\n')
+                val dedupKey = "$normalized\u0000${snap.html.orEmpty()}"
+                if (dedupKey == lastSentClipKey) return@runCatching
+                lastSentClipKey = dedupKey
+                val b64Text = android.util.Base64.encodeToString(snap.text.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
+                val b64Html = if (snap.html != null) {
+                    android.util.Base64.encodeToString(snap.html.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
+                } else {
+                    ""
+                }
+                synchronized(out) {
+                    // The app drops a sensitive one unless the user chose to sync those.
+                    out.write("CLIP\t$b64Text\t$b64Html\t${if (snap.sensitive) "1" else "0"}\t${snap.timestampMs}\n")
+                    out.flush()
                 }
             }
         }
@@ -2111,6 +2178,8 @@ object InputServer {
                 "BW" -> if (display < 0) parseClipboardWrite(rest)?.let { (seq, clip) ->
                     reply("SW $seq ${if (setClipboard(clip)) "ok" else "fail"}")
                 }
+                // `BR <seq>`: read the phone's current clipboard once (`CR\t<seq>\t...`, #1315).
+                "BR" -> if (display < 0) parseClipboardRead(rest)?.let { seq -> readClipboardOnce(seq) }
                 // `PING <seq>`: the app checks this connection is still served (#528).
                 "PING" -> if (display < 0) rest.trim().toLongOrNull()?.let { reply("SW $it ok") }
                 "X" -> if (display < 0) clearClipboard(rest)

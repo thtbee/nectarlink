@@ -42,6 +42,14 @@ change things that need a step from you, and its notes say so.
   app or from history itself). Turn it off to keep items where they were first saved. Pinned clips
   always keep their pinned position. Thanks to [@jed84](https://github.com/jed84) for asking
   ([#1293](https://github.com/thtbee/nectarlink/issues/1293)).
+- **Sync what you copied before opening the phone app, with Elevated.** When NectarLink starts on
+  your phone or the Elevated helper connects and clipboard sharing is on, it reads the current clip
+  through the helper once and sends it if it's newer than what was last synced, without looping
+  clips that already synced. Tapping **Send clipboard** with Elevated running also falls back to
+  the helper when the phone (such as HyperOS) hides an earlier clip from the app. Without Elevated,
+  nothing changes. Thanks to [@HenryTaoTao](https://github.com/HenryTaoTao) for reporting
+  ([#1315](https://github.com/thtbee/nectarlink/issues/1315)).
+
 - **Choose how often synced folders check for changes.** In **Settings › Files**, **Check synced
   folders every** lets you pick 15 s, 30 s, 1 min (the default), 5 min or 15 min on the PC.
   Shorter intervals slow down to every 10 minutes while nothing changes so they don't drain the
