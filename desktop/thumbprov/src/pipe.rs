@@ -198,6 +198,10 @@ fn process_user(pid: u32) -> Option<String> {
     // SAFETY: query-only open, closed by `Handle`.
     let process = Handle(unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok()?);
     let mut token = HANDLE::default();
+    // If NectarLink is running elevated (high IL), medium-IL `explorer.exe` is
+    // refused `OpenProcessToken(TOKEN_QUERY)` with `ERROR_ACCESS_DENIED`. We
+    // log nothing in Explorer and return `None` so `judge` fails closed rather
+    // than weakening the account check.
     // SAFETY: `process.0` is valid; `token` closed by `Handle`.
     unsafe { OpenProcessToken(process.0, TOKEN_QUERY, &mut token) }.ok()?;
     let token = Handle(token);

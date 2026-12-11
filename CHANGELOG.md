@@ -9,11 +9,13 @@ change things that need a step from you, and its notes say so.
 ### New
 
 - **Photos and videos show real thumbnails in Windows File Explorer.** When browsing your phone's
-  storage in File Explorer, photo and video placeholders now show thumbnails on demand without
-  downloading the full files, over a direct Wi-Fi or USB connection and sharing the same disk cache
-  as NectarLink's Files view. If NectarLink isn't running or the phone is offline, File Explorer
-  falls back to regular file icons right away without stalling. Thanks to
-  [@liuyixin0302](https://github.com/liuyixin0302) for asking
+  storage in File Explorer with a standard install (in Program Files or another admin-protected
+  folder) and NectarLink running normally (not as administrator), photo and video placeholders now
+  show thumbnails on demand without downloading the full files, over a direct Wi-Fi or USB
+  connection and sharing NectarLink's disk cache with the Files view (Windows may also keep its own
+  copies in its thumbnail cache, like it does for any folder). File Explorer falls back quickly to
+  file icons when NectarLink isn't running, and shows icons if the phone doesn't answer in a few
+  seconds. Thanks to [@liuyixin0302](https://github.com/liuyixin0302) for asking
   ([#1333](https://github.com/thtbee/nectarlink/issues/1333)).
 - **Choose how often synced folders check for changes.** In **Settings › Files**, **Check synced
   folders every** lets you pick 15 s, 30 s, 1 min (the default), 5 min or 15 min on the PC.

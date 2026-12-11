@@ -9,8 +9,8 @@ use windows::{
     Win32::{
         Graphics::Imaging::{
             CLSID_WICImagingFactory, GUID_ContainerFormatPng, GUID_WICPixelFormat32bppBGRA,
-            IWICImagingFactory, WICBitmapDitherTypeNone, WICBitmapEncoderNoCache, WICBitmapPaletteTypeCustom,
-            WICDecodeMetadataCacheOnDemand,
+            IWICImagingFactory, WICBitmapDitherTypeNone, WICBitmapEncoderNoCache,
+            WICBitmapInterpolationModeFant, WICBitmapPaletteTypeCustom, WICDecodeMetadataCacheOnDemand,
         },
         System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, STATFLAG_NONAME, STREAM_SEEK_SET},
         UI::{Shell::SHCreateMemStream, WindowsAndMessaging::HICON},
@@ -73,6 +73,84 @@ pub fn decode(bytes: &[u8]) -> Result<Bitmap> {
             let len = (width as usize).checked_mul(height as usize).and_then(|n| n.checked_mul(4));
             let mut bgra = vec![0u8; len.ok_or_else(|| invalid("image too large"))?];
             converter.CopyPixels(std::ptr::null(), width * 4, &mut bgra)?;
+            Ok(Bitmap { width, height, bgra })
+        }
+    })
+}
+
+/// Target dimensions when scaling `(width, height)` down (never up) so neither
+/// side exceeds `max`, keeping aspect ratio and at least 1 px per side.
+pub fn scaled_dimensions(width: u32, height: u32, max: u32) -> Option<(u32, u32)> {
+    if width == 0 || height == 0 || max == 0 {
+        return None;
+    }
+    let longest = width.max(height);
+    if longest <= max {
+        return Some((width, height));
+    }
+    let scale = f64::from(max) / f64::from(longest);
+    let out_w = ((f64::from(width) * scale).round() as u32).max(1);
+    let out_h = ((f64::from(height) * scale).round() as u32).max(1);
+    Some((out_w, out_h))
+}
+
+/// Decodes an image in memory straight to at most `max_output_dim` on its
+/// longest side (never scaling up) via WIC's bitmap scaler, refusing sources
+/// whose dimensions exceed `max_source_dim` on either side before allocating
+/// pixel memory.
+pub fn decode_scaled(bytes: &[u8], max_output_dim: u32, max_source_dim: u32) -> Result<Bitmap> {
+    if max_output_dim == 0 || max_source_dim == 0 {
+        return Err(invalid("invalid image dimension limit"));
+    }
+    with_com(|| {
+        // SAFETY: WIC calls on live COM objects; `bytes` outlives the stream and
+        // decoder, and the pixel buffer matches the converter's dimensions and stride.
+        unsafe {
+            let factory = factory()?;
+            let stream = factory.CreateStream()?;
+            stream.InitializeFromMemory(bytes)?;
+            let decoder =
+                factory.CreateDecoderFromStream(&stream, std::ptr::null(), WICDecodeMetadataCacheOnDemand)?;
+            let frame = decoder.GetFrame(0)?;
+            let (mut src_w, mut src_h) = (0, 0);
+            frame.GetSize(&mut src_w, &mut src_h)?;
+            if src_w == 0 || src_h == 0 || src_w > max_source_dim || src_h > max_source_dim {
+                return Err(invalid("image too large"));
+            }
+            let (dst_w, dst_h) = scaled_dimensions(src_w, src_h, max_output_dim)
+                .ok_or_else(|| invalid("invalid image size"))?;
+            let converter = factory.CreateFormatConverter()?;
+            if (dst_w, dst_h) != (src_w, src_h) {
+                let scaler = factory.CreateBitmapScaler()?;
+                scaler.Initialize(&frame, dst_w, dst_h, WICBitmapInterpolationModeFant)?;
+                converter.Initialize(
+                    &scaler,
+                    &GUID_WICPixelFormat32bppBGRA,
+                    WICBitmapDitherTypeNone,
+                    None,
+                    0.0,
+                    WICBitmapPaletteTypeCustom,
+                )?;
+            } else {
+                converter.Initialize(
+                    &frame,
+                    &GUID_WICPixelFormat32bppBGRA,
+                    WICBitmapDitherTypeNone,
+                    None,
+                    0.0,
+                    WICBitmapPaletteTypeCustom,
+                )?;
+            }
+            let (mut width, mut height) = (0, 0);
+            converter.GetSize(&mut width, &mut height)?;
+            if width == 0 || height == 0 || width > max_output_dim || height > max_output_dim {
+                return Err(invalid("image too large"));
+            }
+            let stride = width.checked_mul(4).ok_or_else(|| invalid("image too large"))?;
+            let len =
+                (stride as usize).checked_mul(height as usize).ok_or_else(|| invalid("image too large"))?;
+            let mut bgra = vec![0u8; len];
+            converter.CopyPixels(std::ptr::null(), stride, &mut bgra)?;
             Ok(Bitmap { width, height, bgra })
         }
     })
@@ -322,5 +400,36 @@ mod tests {
         assert_eq!(&decoded.bgra[8..12], &[0, 255, 0, 255]);
 
         assert_eq!(bmp_from_dib(&[1, 2, 3]), None);
+    }
+
+    #[test]
+    fn scaled_dimensions_preserves_aspect_and_never_upscales() {
+        assert_eq!(scaled_dimensions(0, 10, 64), None);
+        assert_eq!(scaled_dimensions(10, 0, 64), None);
+        assert_eq!(scaled_dimensions(10, 10, 0), None);
+        assert_eq!(scaled_dimensions(40, 20, 100), Some((40, 20)));
+        assert_eq!(scaled_dimensions(400, 200, 100), Some((100, 50)));
+        assert_eq!(scaled_dimensions(200, 400, 100), Some((50, 100)));
+        assert_eq!(scaled_dimensions(1000, 1, 100), Some((100, 1)));
+    }
+
+    #[test]
+    fn decode_scaled_downscales_with_wic_and_enforces_source_cap() {
+        let solid = Bitmap { width: 40, height: 20, bgra: [10, 20, 30, 255].repeat(40 * 20) };
+        let png = encode_png(&solid).unwrap();
+
+        let scaled = decode_scaled(&png, 10, 100).unwrap();
+        assert_eq!((scaled.width, scaled.height), (10, 5));
+        assert_eq!(scaled.bgra.len(), 10 * 5 * 4);
+        assert_eq!(&scaled.bgra[..4], &[10, 20, 30, 255]);
+
+        let unscaled = decode_scaled(&png, 100, 100).unwrap();
+        assert_eq!((unscaled.width, unscaled.height), (40, 20));
+        assert_eq!(unscaled, solid);
+
+        // Source exceeds max_source_dim (40 > 32) -> rejected before decoding pixels.
+        assert!(decode_scaled(&png, 10, 32).is_err());
+        assert!(decode_scaled(&png, 0, 100).is_err());
+        assert!(decode_scaled(&png, 10, 0).is_err());
     }
 }

@@ -11,8 +11,11 @@
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
-    time::SystemTime,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::{Duration, Instant, SystemTime},
 };
 
 use nectarlink_core::{ConnectionPath, DeviceId, LinkState, ProximityState, ProximityView};
@@ -30,6 +33,15 @@ pub const DEFAULT_CACHE_MAX_BYTES: u64 = 64 * 1024 * 1024;
 /// success, `None` when the phone has no thumbnail or the request failed).
 pub type ThumbCallback = Arc<dyn Fn(ThumbKey, Option<PathBuf>) + Send + Sync>;
 
+/// Normalizes a Unix millisecond modification time for [`ThumbKey`].
+///
+/// Windows Cloud Files placeholders clamp pre-1970 timestamps to 1970-01-01
+/// (`unix_ms_to_filetime_ticks`), so both the in-app Files view and File
+/// Explorer clamp negative timestamps to `0` to share the same cache key.
+pub fn normalize_mtime(mtime: i64) -> i64 {
+    mtime.max(0)
+}
+
 /// Cache key for a storage thumbnail: changes whenever the file moves, resizes,
 /// or is modified on the phone.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -41,6 +53,11 @@ pub struct ThumbKey {
 }
 
 impl ThumbKey {
+    /// Builds a [`ThumbKey`] with `mtime` normalized via [`normalize_mtime`].
+    pub fn new(device: DeviceId, path: String, size: u64, mtime: i64) -> Self {
+        Self { device, path, size, mtime: normalize_mtime(mtime) }
+    }
+
     /// Collision-resistant filename stem derived from `(device, path, size, mtime)`.
     pub fn digest(&self) -> String {
         let mut hasher = blake3::Hasher::new();
@@ -441,30 +458,79 @@ pub enum FetchOutcome {
     Unavailable,
     /// Phone returned no thumbnail for the path (missing, unsupported, or unreadable).
     NotFound,
-    /// Did not finish within the caller's deadline (waiter cancelled).
+    /// Did not finish within the caller's deadline; the fetch continues in the
+    /// background so the next request hits the disk cache.
     Timeout,
 }
 
 /// Returns a cached thumbnail immediately or blocks up to `timeout` for the
-/// coalesced `storage.thumb` fetch to complete, cancelling our waiter on timeout.
+/// coalesced `storage.thumb` fetch to complete. On timeout, leaves the fetch
+/// running so slow thumbnails still land in the disk cache for the next request.
 #[cfg_attr(not(windows), allow(dead_code))]
-pub fn fetch_blocking(key: ThumbKey, timeout: std::time::Duration) -> FetchOutcome {
+pub fn fetch_blocking(key: ThumbKey, timeout: Duration) -> FetchOutcome {
+    fetch_blocking_with(key, timeout, None, request)
+}
+
+/// Like [`fetch_blocking`], but also returns [`FetchOutcome::Unavailable`]
+/// promptly if `stop` becomes `true` (e.g. during app shutdown).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn fetch_blocking_stoppable(key: ThumbKey, timeout: Duration, stop: &AtomicBool) -> FetchOutcome {
+    fetch_blocking_with(key, timeout, Some(stop), request)
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn fetch_blocking_with<F>(
+    key: ThumbKey,
+    timeout: Duration,
+    stop: Option<&AtomicBool>,
+    start_req: F,
+) -> FetchOutcome
+where
+    F: FnOnce(ThumbKey, ThumbCallback) -> RequestResult,
+{
+    if stop.is_some_and(|flag| flag.load(Ordering::SeqCst)) {
+        return FetchOutcome::Unavailable;
+    }
     let (tx, rx) = std::sync::mpsc::sync_channel(1);
     let cb: ThumbCallback = Arc::new(move |_k, path| {
         let _ = tx.try_send(path);
     });
-    match request(key.clone(), cb) {
+    match start_req(key, cb) {
         RequestResult::Hit(path) => FetchOutcome::Hit(path),
         RequestResult::Skipped => FetchOutcome::Unavailable,
-        RequestResult::Scheduled => match rx.recv_timeout(timeout) {
+        RequestResult::Scheduled => wait_for_fetch(rx, timeout, stop),
+    }
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn wait_for_fetch(
+    rx: std::sync::mpsc::Receiver<Option<PathBuf>>,
+    timeout: Duration,
+    stop: Option<&AtomicBool>,
+) -> FetchOutcome {
+    let Some(stop) = stop else {
+        return match rx.recv_timeout(timeout) {
             Ok(Some(path)) => FetchOutcome::Hit(path),
             Ok(None) => FetchOutcome::NotFound,
-            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
-                cancel(&key);
-                FetchOutcome::Timeout
-            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => FetchOutcome::Timeout,
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => FetchOutcome::Unavailable,
-        },
+        };
+    };
+    let deadline = Instant::now() + timeout;
+    loop {
+        if stop.load(Ordering::SeqCst) {
+            return FetchOutcome::Unavailable;
+        }
+        let Some(left) = deadline.checked_duration_since(Instant::now()) else {
+            return FetchOutcome::Timeout;
+        };
+        let slice = left.min(Duration::from_millis(50));
+        match rx.recv_timeout(slice) {
+            Ok(Some(path)) => return FetchOutcome::Hit(path),
+            Ok(None) => return FetchOutcome::NotFound,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return FetchOutcome::Unavailable,
+        }
     }
 }
 
@@ -731,5 +797,66 @@ mod tests {
     fn fetch_blocking_returns_unavailable_without_a_running_node() {
         let k = key(9, "DCIM/offline.jpg", 42, 1700000000);
         assert_eq!(fetch_blocking(k, std::time::Duration::from_millis(50)), FetchOutcome::Unavailable);
+    }
+
+    #[test]
+    fn thumb_key_normalizes_pre_1970_mtime_to_zero() {
+        let neg = ThumbKey::new(dev(1), "DCIM/old.jpg".into(), 123, -500);
+        let epoch = ThumbKey::new(dev(1), "DCIM/old.jpg".into(), 123, 0);
+        assert_eq!(neg, epoch);
+        assert_eq!(neg.digest(), epoch.digest());
+        assert_eq!(normalize_mtime(1_700_000_000_000), 1_700_000_000_000);
+    }
+
+    #[test]
+    fn fetch_blocking_timeout_leaves_fetch_running_to_populate_cache() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Arc::new(Mutex::new(DiskThumbCache::open(dir.path().to_path_buf(), 1024)));
+        let scheduler = Arc::new(Mutex::new(FetchScheduler::default()));
+        let saved_cb: Arc<Mutex<Option<ThumbCallback>>> = Arc::new(Mutex::new(None));
+        let k = key(3, "DCIM/slow.jpg", 500, 1700000000);
+
+        let first = fetch_blocking_with(k.clone(), Duration::from_millis(15), None, |req_key, cb| {
+            assert_eq!(scheduler.lock().unwrap().request(req_key), RequestOutcome::StartNow);
+            *saved_cb.lock().unwrap() = Some(cb);
+            RequestResult::Scheduled
+        });
+        assert_eq!(first, FetchOutcome::Timeout);
+
+        // Fetch must still be active in the scheduler (not cancelled on timeout).
+        assert_eq!(scheduler.lock().unwrap().request(k.clone()), RequestOutcome::Coalesced);
+
+        // When the slow fetch finishes, it writes into the cache and fires the callback safely.
+        let cached_path = cache.lock().unwrap().put(&k, b"fake-jpeg").unwrap();
+        assert_eq!(scheduler.lock().unwrap().complete(&k), None);
+        let cb = saved_cb.lock().unwrap().take().unwrap();
+        cb(k.clone(), Some(cached_path.clone()));
+
+        // A follow-up request hits the disk cache immediately.
+        let second = fetch_blocking_with(k.clone(), Duration::from_millis(15), None, |req_key, _cb| {
+            cache.lock().unwrap().get(&req_key).map_or(RequestResult::Skipped, RequestResult::Hit)
+        });
+        assert_eq!(second, FetchOutcome::Hit(cached_path));
+    }
+
+    #[test]
+    fn fetch_blocking_stoppable_wakes_promptly_on_stop() {
+        let stop = Arc::new(AtomicBool::new(false));
+        let stop_bg = stop.clone();
+        let k = key(4, "DCIM/stop.jpg", 10, 1700000000);
+        let _keep_cb: Arc<Mutex<Option<ThumbCallback>>> = Arc::new(Mutex::new(None));
+        let keep_cb = _keep_cb.clone();
+        let trigger = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(20));
+            stop_bg.store(true, Ordering::SeqCst);
+        });
+        let started = Instant::now();
+        let outcome = fetch_blocking_with(k, Duration::from_secs(5), Some(&stop), |_k, cb| {
+            *keep_cb.lock().unwrap() = Some(cb);
+            RequestResult::Scheduled
+        });
+        trigger.join().unwrap();
+        assert_eq!(outcome, FetchOutcome::Unavailable);
+        assert!(started.elapsed() < Duration::from_secs(1));
     }
 }

@@ -943,8 +943,10 @@ fn listed(generation: u64, visit: u64, path: &str, result: Result<Vec<StorageEnt
                     s.root = entries.clone();
                 }
                 // Drop cached thumbnail URLs for entries that left or changed size/mtime.
-                let fresh_meta: HashMap<String, (u64, i64)> =
-                    entries.iter().map(|e| (join(path, &e.name), (e.size, e.modified))).collect();
+                let fresh_meta: HashMap<String, (u64, i64)> = entries
+                    .iter()
+                    .map(|e| (join(path, &e.name), (e.size, storage_thumbs::normalize_mtime(e.modified))))
+                    .collect();
                 let before_thumbs = s.thumbs.len();
                 s.thumbs.retain(|p, (sz, mt, _)| fresh_meta.get(p) == Some(&(*sz, *mt)));
                 if s.thumbs.len() != before_thumbs {
@@ -1128,7 +1130,7 @@ pub fn need_thumb(path: String) -> String {
         if !is_thumbnailable(&entry.name, entry.is_dir) {
             return Prep::Skip;
         }
-        let key = ThumbKey { device, path: path.clone(), size: entry.size, mtime: entry.modified };
+        let key = ThumbKey::new(device, path.clone(), entry.size, entry.modified);
         if s.failed_thumbs.contains(&key) {
             return Prep::Skip;
         }
