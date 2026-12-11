@@ -106,6 +106,15 @@ pub fn open_folder(path: &Path) -> Result<(), String> {
     std::process::Command::new("open").arg(path).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
+/// Reveals `files` in Finder, selected, or opens `folder` when there are
+/// none (#1342).
+pub fn select_in_folder(folder: &Path, files: &[&Path]) -> Result<(), String> {
+    if files.is_empty() {
+        return open_folder(folder);
+    }
+    std::process::Command::new("open").arg("-R").args(files).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
 /// Launches an application bundle or executable.
 pub fn launch_app(path: &Path) -> Result<(), String> {
     std::process::Command::new("open").arg(path).spawn().map(|_| ()).map_err(|e| e.to_string())

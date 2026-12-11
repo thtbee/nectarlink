@@ -125,13 +125,15 @@ change things that need a step from you, and its notes say so.
 - **Keep chosen apps out of clipboard history on Windows.** **Settings › Clipboard › Apps kept
   out of clipboard history** takes any app you pick from the ones running, or its `.exe`. Set each
   app to **Excluded** (neither saved to clipboard history nor sent to other devices) or **History
-  only** (kept out of history on both devices while still syncing the latest copy). Password
-  managers work as before and always win. Thanks to [@jed84](https://github.com/jed84) for asking
+  only** (kept out of history on both devices while still syncing the latest copy). New apps start
+  as Excluded, so a list from before works the same. What a password manager marks private is
+  never saved to history and never syncs as a normal copy, even from a History only app. Thanks to [@jed84](https://github.com/jed84) for asking
   ([#1279](https://github.com/thtbee/nectarlink/issues/1279)).
 - **Photos copy progress stays open with Show files.** When saving or moving photos on the desktop
   **Photos** page finishes, the progress card stays on screen showing how many photos were copied
-  until you close it, with a **Show files** button to open the destination folder and select the
-  saved files where the platform allows it. Thanks to
+  until you close it, with a **Show files** button that opens the folder with the saved files
+  selected (on Linux, where the file manager supports it). A copy that stops or fails says so on
+  the card, which also stays until you close it. Thanks to
   [@doodoobug-dot](https://github.com/doodoobug-dot) for asking
   ([#1342](https://github.com/thtbee/nectarlink/issues/1342)).
 - **Drop things onto the phone app to send them, and Send to PC from selected text.** In split

@@ -330,28 +330,33 @@ pub fn show_in_folder(path: &Path) {
     }
 }
 
+/// Most files selected at once by [`show_files_in_folder`]; a bigger batch
+/// still opens its folder with this many picked out.
+const MAX_SHOWN_FILES: usize = 200;
+
 /// Shows copied files in their destination folder, selecting them where the
-/// platform allows it (Explorer `/select` on Windows, `open -R` on macOS,
-/// `FileManager1.ShowItems` or `xdg-open` of the folder on Linux), falling back
-/// to opening `folder` if none of the saved paths still exist (#1342).
+/// platform allows it (`SHOpenFolderAndSelectItems` on Windows, `open -R` on
+/// macOS, `FileManager1.ShowItems` on Linux), or just opens `folder` when
+/// none of them is there any more (#1342). Runs off the calling thread.
 pub fn show_files_in_folder(folder: &Path, files: &[PathBuf]) {
-    let existing: Vec<&Path> = files.iter().map(PathBuf::as_path).filter(|p| p.exists()).collect();
-    if let Some(&first) = existing.first() {
-        #[cfg(target_os = "macos")]
-        if existing.len() > 1 {
-            if let Err(e) =
-                std::process::Command::new("open").arg("-R").args(existing.iter().take(64)).spawn()
-            {
-                tracing::warn!(error = %e, "can't show copied files");
-            }
+    let folder = folder.to_path_buf();
+    let files = files.to_vec();
+    let _ = std::thread::Builder::new().name("show-files".into()).spawn(move || {
+        let existing: Vec<&Path> =
+            files.iter().map(PathBuf::as_path).filter(|p| p.exists()).take(MAX_SHOWN_FILES).collect();
+        // Files a failed placement left elsewhere: show where they are.
+        let target = match existing.first().and_then(|first| first.parent()) {
+            Some(parent) if existing.iter().all(|p| p.parent() == Some(parent)) => parent.to_path_buf(),
+            Some(_) => return show_in_folder(existing[0]),
+            None => folder,
+        };
+        if !target.exists() {
             return;
         }
-        show_in_folder(first);
-    } else if folder.exists()
-        && let Err(e) = crate::platform::shell::open_folder(folder)
-    {
-        tracing::warn!(error = %e, "can't open destination folder");
-    }
+        if let Err(e) = crate::platform::shell::select_in_folder(&target, &existing) {
+            tracing::warn!(error = %e, "can't show copied files");
+        }
+    });
 }
 
 /// Converts forward slashes in `path` to Windows backslashes (Explorer opens
