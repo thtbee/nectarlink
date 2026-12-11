@@ -488,6 +488,7 @@ QtObject {
         clipboardExcludedApps = JSON.stringify(list.filter((a) => String(a.exe || "").toLowerCase() !== target))
     }
     property bool syncWifiOnly: false
+    property int folderSyncIntervalSecs: 60
     function testObs() {}
     property int timelineRetentionDays: 30
     property int chatRetentionDays: 0

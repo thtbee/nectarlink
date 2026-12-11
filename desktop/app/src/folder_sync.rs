@@ -1528,14 +1528,28 @@ static POLLER_WAKE: tokio::sync::Notify = tokio::sync::Notify::const_new();
 static RUN_NOW: AtomicBool = AtomicBool::new(false);
 /// The poller should go back to its fast pace.
 static HURRY: AtomicBool = AtomicBool::new(false);
+/// The user changed the sync interval setting (#1335).
+static INTERVAL_CHANGED: AtomicBool = AtomicBool::new(false);
 
-/// The background pass runs this often while passes find files to copy or
-/// remove...
-const POLL_FAST: Duration = Duration::from_secs(60);
-/// ...and after each pass that finds nothing, waits twice as long, up to
-/// this. Each pass lists the whole of every synced folder on the phone,
-/// which kept a phone with nothing to sync busy every minute, all day.
+/// Default interval between background passes while files are changing (#1335).
+pub const DEFAULT_INTERVAL_SECS: u32 = 60;
+/// Allowed choices for the folder sync interval setting, in seconds (#1335).
+pub const INTERVAL_CHOICES_SECS: [u32; 5] = [15, 30, 60, 300, 900];
+/// After each pass that finds nothing, the poller waits twice as long, up to
+/// at least this (or the chosen interval if longer). Each pass lists the whole
+/// of every synced folder on the phone, which would keep a phone with nothing
+/// to sync busy all day.
 const POLL_SLOWEST: Duration = Duration::from_secs(10 * 60);
+
+/// Normalises a stored or UI-supplied folder sync interval to one of
+/// [`INTERVAL_CHOICES_SECS`], falling back to [`DEFAULT_INTERVAL_SECS`].
+pub fn sane_interval_secs(secs: u32) -> u32 {
+    if INTERVAL_CHOICES_SECS.contains(&secs) { secs } else { DEFAULT_INTERVAL_SECS }
+}
+
+fn poll_base() -> Duration {
+    Duration::from_secs(u64::from(sane_interval_secs(settings::folder_sync_interval_secs())))
+}
 
 /// Wakes the background folder-sync poller to run a pass now (e.g. after rules change).
 pub fn wake_poller() {
@@ -1543,16 +1557,32 @@ pub fn wake_poller() {
     POLLER_WAKE.notify_one();
 }
 
-/// Puts the poller back to its fast pace: something may have changed, so the
-/// next pass is at most [`POLL_FAST`] after the last one.
+/// Puts the poller back to its chosen interval: something may have changed, so
+/// the next pass is at most the configured interval after the last one.
 pub fn hurry_poller() {
     HURRY.store(true, Ordering::SeqCst);
     POLLER_WAKE.notify_one();
 }
 
-/// How long the poller waits after `quiet` passes in a row that found nothing to do.
-fn poll_wait(quiet: u32) -> Duration {
-    POLL_FAST.saturating_mul(1 << quiet.min(4)).min(POLL_SLOWEST)
+/// Tells the poller that the sync interval setting changed (#1335).
+pub fn on_interval_changed() {
+    INTERVAL_CHANGED.store(true, Ordering::SeqCst);
+    POLLER_WAKE.notify_one();
+}
+
+/// How long the poller waits after `quiet` passes in a row that found nothing
+/// to do, starting from `base` and doubling up to `POLL_SLOWEST.max(base)`.
+fn poll_wait(base: Duration, quiet: u32) -> Duration {
+    let slowest = POLL_SLOWEST.max(base);
+    // 2^6 = 64 covers even 15 s -> 960 s > 600 s without overflowing u32.
+    let factor = 1u32 << quiet.min(6);
+    base.saturating_mul(factor).min(slowest)
+}
+
+/// How often the poller checks local PC folders while waiting `wait` between
+/// phone passes, or `None` when the next pass is already at `base`.
+fn local_check_interval(base: Duration, wait: Duration) -> Option<Duration> {
+    (wait > base).then_some(base)
 }
 
 /// Whether a pass found files to copy or remove (copies that failed included).
@@ -1619,8 +1649,8 @@ pub fn on_event(event: &NodeEvent) {
     }
 }
 
-/// Starts a background task that runs enabled folder sync rules: every
-/// minute while passes find something to do, less often while they don't.
+/// Starts a background task that runs enabled folder sync rules at the chosen
+/// interval while passes find something to do, and less often while they don't.
 /// A change in a synced folder on either side, a phone connecting, Settings'
 /// synced folders being opened or the rules changing bring it back.
 pub fn start_poller() {
@@ -1644,22 +1674,29 @@ pub fn start_poller() {
             }
             RUN_NOW.store(false, Ordering::SeqCst);
             HURRY.store(false, Ordering::SeqCst);
+            INTERVAL_CHANGED.store(false, Ordering::SeqCst);
             if let Some(node) = core_host::node() {
                 let report = sync_now(&node, false).await;
                 quiet = if found_work(&report) { 0 } else { quiet.saturating_add(1) };
             }
             let ran = tokio::time::Instant::now();
-            let mut wait = poll_wait(quiet);
-            // While slower than the fast pace, look at this PC's folders every
-            // minute: a file changed here goes across within a minute.
-            let mut local = if wait > POLL_FAST { Some(local_fingerprint_now().await) } else { None };
+            let mut base = poll_base();
+            let mut wait = poll_wait(base, quiet);
+            // While slower than the chosen interval, look at this PC's folders
+            // on that cadence so a file changed here goes across promptly
+            // without polling the phone.
+            let mut local = if local_check_interval(base, wait).is_some() {
+                Some(local_fingerprint_now().await)
+            } else {
+                None
+            };
             loop {
                 let left = (ran + wait).saturating_duration_since(tokio::time::Instant::now());
                 if left.is_zero() {
                     break;
                 }
                 tokio::select! {
-                    () = tokio::time::sleep(left.min(POLL_FAST)) => {
+                    () = tokio::time::sleep(left.min(base)) => {
                         if let Some(before) = local
                             && tokio::time::Instant::now() < ran + wait
                             && local_fingerprint_now().await != before
@@ -1673,9 +1710,16 @@ pub fn start_poller() {
                             quiet = 0;
                             break;
                         }
+                        if INTERVAL_CHANGED.swap(false, Ordering::SeqCst) {
+                            quiet = 0;
+                            base = poll_base();
+                            wait = poll_wait(base, quiet);
+                            local = None;
+                        }
                         if HURRY.swap(false, Ordering::SeqCst) {
                             quiet = 0;
-                            wait = wait.min(POLL_FAST);
+                            base = poll_base();
+                            wait = wait.min(base);
                             local = None;
                         }
                     }
@@ -1894,18 +1938,62 @@ mod tests {
 
     #[test]
     fn quiet_passes_slow_the_poller_down_to_ten_minutes() {
-        assert_eq!(poll_wait(0), Duration::from_secs(60));
-        assert_eq!(poll_wait(1), Duration::from_secs(120));
-        assert_eq!(poll_wait(2), Duration::from_secs(240));
-        assert_eq!(poll_wait(3), Duration::from_secs(480));
-        assert_eq!(poll_wait(4), POLL_SLOWEST);
-        assert_eq!(poll_wait(u32::MAX), POLL_SLOWEST);
+        let base = Duration::from_secs(u64::from(DEFAULT_INTERVAL_SECS));
+        assert_eq!(poll_wait(base, 0), Duration::from_secs(60));
+        assert_eq!(poll_wait(base, 1), Duration::from_secs(120));
+        assert_eq!(poll_wait(base, 2), Duration::from_secs(240));
+        assert_eq!(poll_wait(base, 3), Duration::from_secs(480));
+        assert_eq!(poll_wait(base, 4), POLL_SLOWEST);
+        assert_eq!(poll_wait(base, u32::MAX), POLL_SLOWEST);
 
         assert!(!found_work(&SyncReport::default()));
         assert!(!found_work(&SyncReport { held_back: 1, unreadable: 1, refused: 1, ..Default::default() }));
         assert!(found_work(&SyncReport { copied: 1, ..Default::default() }));
         assert!(found_work(&SyncReport { removed: 1, ..Default::default() }));
         assert!(found_work(&SyncReport { failed: 1, ..Default::default() }), "it tries again soon");
+    }
+
+    #[test]
+    fn sync_interval_choices_backoff_and_local_cadence() {
+        for valid in INTERVAL_CHOICES_SECS {
+            assert_eq!(sane_interval_secs(valid), valid);
+        }
+        for invalid in [0, 1, 10, 45, 120, 600, 3600, u32::MAX] {
+            assert_eq!(sane_interval_secs(invalid), DEFAULT_INTERVAL_SECS, "invalid {invalid}");
+        }
+
+        // 15 s doubles through 30, 60, 120, 240, 480 and caps at 10 min.
+        let fast = Duration::from_secs(15);
+        assert_eq!(poll_wait(fast, 0), Duration::from_secs(15));
+        assert_eq!(poll_wait(fast, 1), Duration::from_secs(30));
+        assert_eq!(poll_wait(fast, 2), Duration::from_secs(60));
+        assert_eq!(poll_wait(fast, 3), Duration::from_secs(120));
+        assert_eq!(poll_wait(fast, 4), Duration::from_secs(240));
+        assert_eq!(poll_wait(fast, 5), Duration::from_secs(480));
+        assert_eq!(poll_wait(fast, 6), POLL_SLOWEST);
+        assert_eq!(poll_wait(fast, u32::MAX), POLL_SLOWEST);
+        assert_eq!(local_check_interval(fast, poll_wait(fast, 0)), None);
+        assert_eq!(local_check_interval(fast, poll_wait(fast, 1)), Some(fast));
+
+        // 30 s doubles through 60, 120, 240, 480 and caps at 10 min.
+        let half = Duration::from_secs(30);
+        assert_eq!(poll_wait(half, 0), Duration::from_secs(30));
+        assert_eq!(poll_wait(half, 1), Duration::from_secs(60));
+        assert_eq!(poll_wait(half, 4), Duration::from_secs(480));
+        assert_eq!(poll_wait(half, 5), POLL_SLOWEST);
+
+        // 5 min doubles once to 10 min.
+        let five = Duration::from_secs(300);
+        assert_eq!(poll_wait(five, 0), Duration::from_secs(300));
+        assert_eq!(poll_wait(five, 1), POLL_SLOWEST);
+        assert_eq!(local_check_interval(five, poll_wait(five, 1)), Some(five));
+
+        // 15 min is longer than 10 min and must not be clamped shorter.
+        let fifteen = Duration::from_secs(900);
+        assert_eq!(poll_wait(fifteen, 0), Duration::from_secs(900));
+        assert_eq!(poll_wait(fifteen, 1), Duration::from_secs(900));
+        assert_eq!(poll_wait(fifteen, u32::MAX), Duration::from_secs(900));
+        assert_eq!(local_check_interval(fifteen, poll_wait(fifteen, 1)), None);
     }
 
     #[test]

@@ -262,6 +262,8 @@ pub mod qobject {
         /// Screen edge for the file drop pill (`"left"` or `"right"`).
         #[qproperty(QString, screen_edge_drop_side)]
         #[qproperty(bool, sync_wifi_only)]
+        /// How often the PC checks synced folders while files are changing, in seconds (#1335).
+        #[qproperty(i32, folder_sync_interval_secs, cxx_name = "folderSyncIntervalSecs")]
         #[qproperty(bool, sync_passwords)]
         /// Whether this OS reports which app copied to the clipboard (#1279).
         #[qproperty(bool, clipboard_excluded_apps_supported, cxx_name = "clipboardExcludedAppsSupported")]
@@ -836,6 +838,7 @@ pub struct PreferencesRust {
     screen_edge_drop: bool,
     screen_edge_drop_side: QString,
     sync_wifi_only: bool,
+    folder_sync_interval_secs: i32,
     sync_passwords: bool,
     clipboard_excluded_apps_supported: bool,
     clipboard_excluded_apps: QString,
@@ -1063,6 +1066,9 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_screen_edge_drop(settings.screen_edge_drop);
         self.as_mut().set_screen_edge_drop_side(QString::from(&settings.screen_edge_drop_side));
         self.as_mut().set_sync_wifi_only(settings.sync_wifi_only);
+        self.as_mut().set_folder_sync_interval_secs(crate::folder_sync::sane_interval_secs(
+            settings.folder_sync_interval_secs,
+        ) as i32);
         self.as_mut().set_sync_passwords(settings.sync_passwords);
         self.as_mut().set_clipboard_excluded_apps_supported(cfg!(windows));
         self.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(
@@ -1716,6 +1722,16 @@ impl cxx_qt::Initialize for qobject::Preferences {
                 crate::settings::set_sync_wifi_only(p.sync_wifi_only);
                 p.save();
                 crate::photo_backup::look_again();
+            })
+            .release();
+        self.as_mut()
+            .on_folder_sync_interval_secs_changed(|p| {
+                let sane = crate::folder_sync::sane_interval_secs(
+                    u32::try_from(p.folder_sync_interval_secs)
+                        .unwrap_or(crate::folder_sync::DEFAULT_INTERVAL_SECS),
+                );
+                crate::settings::set_folder_sync_interval_secs(sane);
+                p.save();
             })
             .release();
         self.as_mut()
@@ -2786,6 +2802,10 @@ impl qobject::Preferences {
             mirror_fps: crate::settings::sane_mirror_fps(u32::try_from(p.mirror_fps).unwrap_or(60)),
             flow_follow_clipboard: p.flow_follow_clipboard,
             folder_sync_rules: crate::settings::folder_sync_rules(),
+            folder_sync_interval_secs: crate::folder_sync::sane_interval_secs(
+                u32::try_from(p.folder_sync_interval_secs)
+                    .unwrap_or(crate::folder_sync::DEFAULT_INTERVAL_SECS),
+            ),
             nectar_island: p.nectar_island,
             nectar_island_calls: p.nectar_island_calls,
             nectar_island_transfers: p.nectar_island_transfers,

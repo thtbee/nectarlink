@@ -649,6 +649,23 @@ Item {
             Preferences.folderSyncRulesJson = "[]"
         }
 
+        function test_folder_sync_interval_segmented_updates_preference() {
+            Preferences.folderSyncIntervalSecs = 60
+            const page = make()
+            waitForSections(page)
+            page.showSection("files")
+            const seg = findChild(page, "folderSyncIntervalSegmented")
+            verify(seg)
+            compare(seg.value, "60")
+            seg.picked("15")
+            compare(Preferences.folderSyncIntervalSecs, 15)
+            compare(seg.value, "15")
+            seg.picked("900")
+            compare(Preferences.folderSyncIntervalSecs, 900)
+            compare(seg.value, "900")
+            Preferences.folderSyncIntervalSecs = 60
+        }
+
         function test_turning_an_automation_rule_off_keeps_its_row() {
             Preferences.automationRulesJson = JSON.stringify([
                 { id: "auto-1", trigger: "call_ringing", actionKind: "pause_pc_media", actionArg: "", enabled: true }

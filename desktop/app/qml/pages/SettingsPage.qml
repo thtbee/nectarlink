@@ -455,7 +455,7 @@ Item {
         syncWebcamPreview()
         if (page.active && (page.sectionShown("storage") || page.sectionShown("appearance")))
             AppController.refreshDataRetention()
-        // Synced folders on screen: folder sync looks every minute again.
+        // Synced folders on screen: folder sync looks at its chosen pace again.
         if (page.active && page.sectionShown("files"))
             Preferences.folderSyncShown()
     }
@@ -2239,6 +2239,25 @@ Item {
                                         }
                                     }
                                 }
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: StrokeIcons.history
+                            title: qsTr("Check synced folders every")
+                            description: qsTr("How often this PC checks synced folders while connected. Shorter intervals slow down to every 10 minutes while nothing changes, to save phone battery.")
+                            Segmented {
+                                objectName: "folderSyncIntervalSegmented"
+                                options: [
+                                    { value: "15", label: qsTr("15 s") },
+                                    { value: "30", label: qsTr("30 s") },
+                                    { value: "60", label: qsTr("1 min") },
+                                    { value: "300", label: qsTr("5 min") },
+                                    { value: "900", label: qsTr("15 min") }
+                                ]
+                                value: String(Preferences.folderSyncIntervalSecs)
+                                onPicked: (secs) => Preferences.folderSyncIntervalSecs = Number(secs)
                             }
                         }
                     }

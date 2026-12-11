@@ -181,6 +181,10 @@ fn default_mirror_fps() -> u32 {
     60
 }
 
+fn default_folder_sync_interval_secs() -> u32 {
+    crate::folder_sync::DEFAULT_INTERVAL_SECS
+}
+
 /// A frame rate the phone is asked for: 30, 60, 90 or 120 (60 otherwise).
 pub fn sane_mirror_fps(fps: u32) -> u32 {
     if matches!(fps, 30 | 60 | 90 | 120) { fps } else { 60 }
@@ -751,6 +755,8 @@ static RECEIVED_FOLDER: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::ne
 
 static FOLDER_SYNC_RULES: std::sync::OnceLock<std::sync::Mutex<Vec<crate::folder_sync::FolderSyncRule>>> =
     std::sync::OnceLock::new();
+static FOLDER_SYNC_INTERVAL_SECS: std::sync::atomic::AtomicU32 =
+    std::sync::atomic::AtomicU32::new(crate::folder_sync::DEFAULT_INTERVAL_SECS);
 static AUTOMATION_RULES: std::sync::OnceLock<std::sync::Mutex<Vec<crate::automations::AutomationRule>>> =
     std::sync::OnceLock::new();
 /// Phones allowed on this PC to start playing its sound on themselves.
@@ -1538,6 +1544,16 @@ pub fn set_folder_sync_rules(rules: Vec<crate::folder_sync::FolderSyncRule>) {
     crate::folder_sync::wake_poller();
 }
 
+pub fn folder_sync_interval_secs() -> u32 {
+    FOLDER_SYNC_INTERVAL_SECS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_folder_sync_interval_secs(secs: u32) {
+    FOLDER_SYNC_INTERVAL_SECS
+        .store(crate::folder_sync::sane_interval_secs(secs), std::sync::atomic::Ordering::Relaxed);
+    crate::folder_sync::on_interval_changed();
+}
+
 pub fn automation_rules() -> Vec<crate::automations::AutomationRule> {
     AUTOMATION_RULES
         .get_or_init(|| std::sync::Mutex::new(Vec::new()))
@@ -2070,6 +2086,9 @@ pub struct Settings {
     /// Configured one-way / two-way folder synchronization rules.
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "folder_sync_rules")]
     pub folder_sync_rules: Vec<crate::folder_sync::FolderSyncRule>,
+    /// How often the PC checks synced folders while files are changing, in seconds (#1335).
+    #[serde(default = "default_folder_sync_interval_secs", alias = "folder_sync_interval_secs")]
+    pub folder_sync_interval_secs: u32,
     /// Show the optional top-of-screen Nectar Island status pill when phone activity is ongoing.
     #[serde(default, alias = "nectar_island")]
     pub nectar_island: bool,
@@ -2389,6 +2408,7 @@ impl Default for Settings {
             phone_beside_side: String::new(),
             hide_cursor_on_phone: true,
             folder_sync_rules: Vec::new(),
+            folder_sync_interval_secs: default_folder_sync_interval_secs(),
             nectar_island: false,
             nectar_island_calls: true,
             nectar_island_transfers: true,
@@ -2443,6 +2463,8 @@ impl Settings {
     pub fn sanitized(mut self) -> Self {
         self.pc_screen_resolution = sane_pc_screen_resolution(self.pc_screen_resolution);
         self.pc_screen_fps = sane_pc_screen_fps(self.pc_screen_fps);
+        self.folder_sync_interval_secs =
+            crate::folder_sync::sane_interval_secs(self.folder_sync_interval_secs);
         if !UI_SCALES.contains(&self.ui_scale) {
             self.ui_scale = default_ui_scale();
         }
@@ -2558,6 +2580,7 @@ impl Settings {
         set_hide_cursor_on_phone(self.hide_cursor_on_phone);
         set_phone_beside(&self.phone_beside, &self.phone_beside_side);
         set_folder_sync_rules(self.folder_sync_rules.clone());
+        set_folder_sync_interval_secs(self.folder_sync_interval_secs);
         set_obs_settings(
             if self.obs_port == 0 { crate::obs::DEFAULT_PORT } else { self.obs_port },
             self.obs_password.clone(),
@@ -3043,6 +3066,7 @@ mod tests {
             phone_beside_side: String::new(),
             hide_cursor_on_phone: false,
             folder_sync_rules: Vec::new(),
+            folder_sync_interval_secs: 30,
             nectar_island: true,
             nectar_island_calls: true,
             nectar_island_transfers: true,
@@ -3114,6 +3138,21 @@ mod tests {
         settings.save(dir.path()).unwrap();
         let loaded = Settings::load(dir.path());
         assert!(loaded.clear_photo_thumbnails_on_disconnect);
+    }
+
+    #[test]
+    fn folder_sync_interval_defaults_to_60s_round_trips_and_sanitizes() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(Settings::default().folder_sync_interval_secs, 60);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).folder_sync_interval_secs, 60);
+
+        let settings = Settings { folder_sync_interval_secs: 15, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        assert_eq!(Settings::load(dir.path()).folder_sync_interval_secs, 15);
+
+        fs::write(dir.path().join(FILE_NAME), r#"{ "folderSyncIntervalSecs": 999 }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).folder_sync_interval_secs, 60);
     }
 
     #[test]

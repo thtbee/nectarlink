@@ -8,6 +8,12 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Choose how often synced folders check for changes.** In **Settings › Files**, **Check synced
+  folders every** lets you pick 15 s, 30 s, 1 min (the default), 5 min or 15 min on the PC.
+  Shorter intervals slow down to every 10 minutes while nothing changes so they don't drain the
+  phone's battery, while still watching the PC's folders at your chosen pace. Thanks to
+  [@Marigo001](https://github.com/Marigo001) for asking
+  ([#1335](https://github.com/thtbee/nectarlink/issues/1335)).
 - **Pure black for Hive.** In Dark mode, Hive now offers **Pure black (AMOLED)** in
   **Settings › Appearance** on both apps, with its own warm blacks under the honey. Cards get a
   thin honey edge, the comb is quieter and nothing glows. Hive Dark and Wax look as before.
