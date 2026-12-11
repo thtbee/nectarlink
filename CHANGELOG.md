@@ -799,6 +799,12 @@ change things that need a step from you, and its notes say so.
   again. Elevated now sends it again whenever it turns the screen back on, without touching the
   display, so the mirror keeps moving. Thanks to [@CeChang256](https://github.com/CeChang256)
   ([#1314](https://github.com/thtbee/nectarlink/issues/1314)).
+- **The phone app no longer closes when it reconnects in the background.** Started without the
+  app open, its connection service asked Android for a foreground start, which ends the app if
+  the service isn't in the foreground within a few seconds. On a busy phone it sometimes wasn't.
+  Where Android allows it, the service now starts the ordinary way and then enters the
+  foreground, so there's no such deadline. Thanks to whoever sent the report
+  ([#1350](https://github.com/thtbee/nectarlink/issues/1350)).
 - **You see when an AI agent asks for your OK.** The notification that an agent is waiting for
   you to allow or deny something never showed on Windows or Linux, so the request could time out
   unseen. It now shows, stays up longer on Windows, and goes away once you answer or the request

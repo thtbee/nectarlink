@@ -520,6 +520,32 @@ class ConnectionService : LifecycleService() {
         internal fun shouldPromoteBeforeStop(requiresForeground: Boolean, foregroundStarted: Boolean): Boolean =
             requiresForeground && !foregroundStarted
 
+        /**
+         * Starts the service from the background through [plain] (`startService`), which
+         * arms no timer, and through [foreground] (`startForegroundService`) only when
+         * Android refuses a background start ([IllegalStateException]). An app that's
+         * exempt from battery optimization, or was just in use, may start a plain service
+         * from the background; [onCreate] then enters the foreground, or stops cleanly if
+         * it can't. A `startForegroundService` must reach `startForeground` within 5 to 10
+         * seconds, or Android ends the app: a busy or frozen main thread at a background
+         * start missed it (#1350, `Core.start` on a vivo phone with Android 14). Which call
+         * started it, or why neither did.
+         */
+        internal fun startFromBackground(plain: () -> Unit, foreground: () -> Unit): Result<StartStrategy> {
+            try {
+                plain()
+                return Result.success(StartStrategy.START_SERVICE)
+            } catch (e: IllegalStateException) {
+                // Not allowed from the background: only a foreground service may start.
+            } catch (e: RuntimeException) {
+                return Result.failure(e)
+            }
+            return runCatching {
+                foreground()
+                StartStrategy.START_FOREGROUND_SERVICE
+            }
+        }
+
         internal fun resolveStartStrategy(
             backgroundServiceEnabled: Boolean,
             usbOnlyEnabled: Boolean,
@@ -544,8 +570,9 @@ class ConnectionService : LifecycleService() {
          * already [Lifecycle.State.STARTED]), uses [Context.startService] so Android does
          * not arm the `ForegroundServiceDidNotStartInTimeException` timeout; [onCreate]
          * still promotes to foreground when allowed and exits cleanly via [stopSelf] if
-         * blocked by OEM or battery-saver rules. From the background, uses
-         * [ContextCompat.startForegroundService] and catches background-start restrictions.
+         * blocked by OEM or battery-saver rules. From the background, tries
+         * [Context.startService] first too ([startFromBackground]), and uses
+         * [ContextCompat.startForegroundService] only when Android refuses that.
          */
         @JvmOverloads
         fun start(context: Context, fromForeground: Boolean = isProcessInForeground()) {
@@ -566,10 +593,13 @@ class ConnectionService : LifecycleService() {
                 }.onFailure {
                     Log.w("ConnectionService", "can't start in foreground", it)
                 }
-                StartStrategy.START_FOREGROUND_SERVICE -> runCatching {
-                    intent.putExtra(EXTRA_FOREGROUND_START, true)
-                    ContextCompat.startForegroundService(context, intent)
-                }.onFailure {
+                StartStrategy.START_FOREGROUND_SERVICE -> startFromBackground(
+                    plain = { context.startService(intent) },
+                    foreground = {
+                        intent.putExtra(EXTRA_FOREGROUND_START, true)
+                        ContextCompat.startForegroundService(context, intent)
+                    },
+                ).onFailure {
                     Log.w("ConnectionService", "can't start in background", it)
                 }
             }
