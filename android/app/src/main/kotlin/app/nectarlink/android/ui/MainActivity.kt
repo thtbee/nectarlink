@@ -447,7 +447,7 @@ class MainActivity : ComponentActivity() {
 
 private enum class Tab { Home, Settings }
 
-private sealed interface ScreenRoute {
+internal sealed interface ScreenRoute {
     data object Starting : ScreenRoute
     data class Failed(val message: String) : ScreenRoute
     data object Walkthrough : ScreenRoute
@@ -462,6 +462,27 @@ private sealed interface ScreenRoute {
     data class Remote(val pcId: String) : ScreenRoute
     data class Chat(val deviceId: String) : ScreenRoute
     data object Main : ScreenRoute
+}
+
+/**
+ * The screen for a PC's feature, if one is open. The Desk clock stays open under
+ * the Deck and the remote it opens, so Back from either lands on the clock (#1356).
+ */
+internal fun pcFeatureRoute(
+    chat: String?,
+    webcam: String?,
+    record: String?,
+    deck: String?,
+    remote: String?,
+    desk: String?,
+): ScreenRoute? = when {
+    chat != null -> ScreenRoute.Chat(chat)
+    webcam != null -> ScreenRoute.Webcam(webcam)
+    record != null -> ScreenRoute.Recorder(record)
+    deck != null -> ScreenRoute.Deck(deck)
+    remote != null -> ScreenRoute.Remote(remote)
+    desk != null -> ScreenRoute.Desk(desk)
+    else -> null
 }
 
 @Composable
@@ -552,6 +573,10 @@ private fun App(
     var remoteInitialMode by rememberSaveable { mutableStateOf(RemoteMode.Touchpad) }
     var deckPcId by rememberSaveable { mutableStateOf<String?>(null) }
     var deskPcId by rememberSaveable { mutableStateOf<String?>(null) }
+    // What the Desk clock keeps while the Deck or the remote is over it; fresh each time it opens.
+    val deskSession = rememberSaveable(deskPcId, saver = app.nectarlink.android.ui.desk.DeskSession.Saver) {
+        app.nectarlink.android.ui.desk.DeskSession()
+    }
     var recordPcId by rememberSaveable { mutableStateOf<String?>(null) }
     var webcamPcId by rememberSaveable { mutableStateOf<String?>(null) }
     var chatDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -715,13 +740,14 @@ private fun App(
         yourReports != null -> ScreenRoute.YourReports(yourReports.orEmpty())
         reportOpen -> ScreenRoute.Report
         pairing || state.pairing != PairingState.Idle -> ScreenRoute.Pairing
-        chatDevice != null -> ScreenRoute.Chat(chatDevice.id)
-        webcamDevice != null -> ScreenRoute.Webcam(webcamDevice.id)
-        recordDevice != null -> ScreenRoute.Recorder(recordDevice.id)
-        deckDevice != null -> ScreenRoute.Deck(deckDevice.id)
-        deskDevice != null -> ScreenRoute.Desk(deskDevice.id)
-        remoteDevice != null -> ScreenRoute.Remote(remoteDevice.id)
-        else -> ScreenRoute.Main
+        else -> pcFeatureRoute(
+            chat = chatDevice?.id,
+            webcam = webcamDevice?.id,
+            record = recordDevice?.id,
+            deck = deckDevice?.id,
+            remote = remoteDevice?.id,
+            desk = deskDevice?.id,
+        ) ?: ScreenRoute.Main
     }
 
     val reducedMotion = LocalReducedMotion.current
@@ -960,22 +986,23 @@ private fun App(
             is ScreenRoute.Desk -> {
                 val dev = state.device(route.pcId) ?: return@AnimatedContent
                 BackHandler { deskPcId = null }
+                // The screen it opened can show the bars as it slides away; the clock hides them again once it's in.
+                @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)
+                val settled = transition.currentState == androidx.compose.animation.EnterExitState.Visible &&
+                    transition.targetState == androidx.compose.animation.EnterExitState.Visible
                 app.nectarlink.android.ui.desk.DeskScreen(
                     device = dev,
                     core = core,
                     appearance = appearance,
+                    session = deskSession,
+                    settled = settled,
                     onBack = { deskPcId = null },
+                    // The clock stays open underneath, so Back comes back to it (#1356).
                     onOpenRemote = { mode ->
-                        val id = dev.id
-                        deskPcId = null
                         remoteInitialMode = mode
-                        remotePcId = id
+                        remotePcId = dev.id
                     },
-                    onOpenDeck = {
-                        val id = dev.id
-                        deskPcId = null
-                        deckPcId = id
-                    },
+                    onOpenDeck = { deckPcId = dev.id },
                     modifier = Modifier.fillMaxSize(),
                 )
             }

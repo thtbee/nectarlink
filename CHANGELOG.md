@@ -871,6 +871,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Back from the Desk clock's buttons returns to the clock.** On the phone, the Deck or the remote
+  opened from the Desk clock went back to Home. Back now returns to the clock, still in day or
+  night as it was. Thanks to whoever sent the report
+  ([#1356](https://github.com/thtbee/nectarlink/issues/1356)).
 - **No more large grey window after a restart.** With the Shelf's edge indicator on, a large empty
   grey window could appear after the PC or NectarLink restarted and stay until NectarLink quit.
   It was the indicator's line, which could end up the wrong size and never put itself back. The
