@@ -549,6 +549,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "removeClipboardExcludedApp"]
         fn remove_clipboard_excluded_app(self: Pin<&mut Preferences>, exe: &QString);
+        /// Changes an excluded app's mode (`"excluded"` or `"history_only"`, #1279).
+        #[qinvokable]
+        #[cxx_name = "setClipboardExcludedAppMode"]
+        fn set_clipboard_excluded_app_mode(self: Pin<&mut Preferences>, exe: &QString, mode: &QString);
         /// Enables or disables an automation rule by ID.
         #[qinvokable]
         fn set_automation_rule_enabled(self: Pin<&mut Preferences>, rule_id: &QString, enabled: bool);
@@ -1077,6 +1081,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_clipboard_excluded_apps_supported(cfg!(windows));
         self.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(
             &settings.clipboard_excluded_apps,
+            &settings.clipboard_history_excluded_apps,
             false,
         ));
         self.as_mut().set_keep_popups_paused(settings.keep_popups_paused);
@@ -2597,8 +2602,12 @@ impl qobject::Preferences {
         {
             let mut this = self;
             let running = crate::platform::clipboard::running_windowed_apps();
-            let excluded = crate::settings::clipboard_excluded_apps();
-            this.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(&excluded, true));
+            let (excluded, history_only) = crate::settings::clipboard_exclusion_lists();
+            this.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(
+                &excluded,
+                &history_only,
+                true,
+            ));
             QString::from(&serde_json::to_string(&running).unwrap_or_else(|_| "[]".into()))
         }
         #[cfg(not(windows))]
@@ -2616,24 +2625,62 @@ impl qobject::Preferences {
         } else {
             String::from(app)
         };
-        let current = crate::settings::clipboard_excluded_apps();
-        let next = crate::settings::with_clipboard_excluded_app(current.clone(), &candidate);
-        if next == current {
+        let (cur_excluded, cur_history_only) = crate::settings::clipboard_exclusion_lists();
+        let (next_excluded, next_history_only) = crate::settings::add_clipboard_excluded_app(
+            cur_excluded.clone(),
+            cur_history_only.clone(),
+            &candidate,
+            crate::settings::ClipboardAppExclusion::Excluded,
+        );
+        if next_excluded == cur_excluded && next_history_only == cur_history_only {
             return;
         }
-        crate::settings::set_clipboard_excluded_apps(next.clone());
-        self.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(&next, true));
+        crate::settings::set_clipboard_exclusion_lists(next_excluded.clone(), next_history_only.clone());
+        self.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(
+            &next_excluded,
+            &next_history_only,
+            true,
+        ));
         self.save();
     }
 
     pub fn remove_clipboard_excluded_app(mut self: Pin<&mut Self>, exe: &QString) {
-        let current = crate::settings::clipboard_excluded_apps();
-        let next = crate::settings::without_clipboard_excluded_app(current.clone(), &String::from(exe));
-        if next == current {
+        let (cur_excluded, cur_history_only) = crate::settings::clipboard_exclusion_lists();
+        let (next_excluded, next_history_only) = crate::settings::remove_clipboard_excluded_app(
+            cur_excluded.clone(),
+            cur_history_only.clone(),
+            &String::from(exe),
+        );
+        if next_excluded == cur_excluded && next_history_only == cur_history_only {
             return;
         }
-        crate::settings::set_clipboard_excluded_apps(next.clone());
-        self.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(&next, true));
+        crate::settings::set_clipboard_exclusion_lists(next_excluded.clone(), next_history_only.clone());
+        self.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(
+            &next_excluded,
+            &next_history_only,
+            true,
+        ));
+        self.save();
+    }
+
+    pub fn set_clipboard_excluded_app_mode(mut self: Pin<&mut Self>, exe: &QString, mode: &QString) {
+        let parsed = crate::settings::ClipboardAppExclusion::parse(&String::from(mode));
+        let (cur_excluded, cur_history_only) = crate::settings::clipboard_exclusion_lists();
+        let (next_excluded, next_history_only) = crate::settings::set_clipboard_excluded_app_mode(
+            cur_excluded.clone(),
+            cur_history_only.clone(),
+            &String::from(exe),
+            parsed,
+        );
+        if next_excluded == cur_excluded && next_history_only == cur_history_only {
+            return;
+        }
+        crate::settings::set_clipboard_exclusion_lists(next_excluded.clone(), next_history_only.clone());
+        self.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(
+            &next_excluded,
+            &next_history_only,
+            true,
+        ));
         self.save();
     }
 
@@ -2803,6 +2850,7 @@ impl qobject::Preferences {
             sync_passwords: p.sync_passwords,
             smaller_copied_photo_png: p.smaller_copied_photo_png,
             clipboard_excluded_apps: crate::settings::clipboard_excluded_apps(),
+            clipboard_history_excluded_apps: crate::settings::clipboard_history_excluded_apps(),
             keep_popups_paused: p.keep_popups_paused,
             popups_paused: p.keep_popups_paused && crate::notifications::paused(),
             usb_debugging: p.usb_debugging,
@@ -2879,21 +2927,40 @@ fn rail_devices_json(devices: &[String]) -> QString {
     QString::from(&serde_json::to_string(devices).unwrap_or_else(|_| "[]".into()))
 }
 
-/// The excluded clipboard apps as QML reads them: `[{ exe, name, icon }]`.
-fn clipboard_excluded_apps_json(apps: &[String], lookup_icons: bool) -> QString {
+/// The excluded clipboard apps as QML reads them:
+/// `[{ exe, name, icon, mode }]`, sorted by display name so switching an app's
+/// mode never jumps its row.
+fn clipboard_excluded_apps_json(excluded: &[String], history_only: &[String], lookup_icons: bool) -> QString {
+    let tagged: Vec<(String, &str)> = excluded
+        .iter()
+        .map(|exe| (exe.clone(), crate::settings::ClipboardAppExclusion::Excluded.as_str()))
+        .chain(
+            history_only
+                .iter()
+                .map(|exe| (exe.clone(), crate::settings::ClipboardAppExclusion::HistoryOnly.as_str())),
+        )
+        .collect();
     #[cfg(windows)]
-    let entries = crate::platform::clipboard::describe_excluded_apps(apps, lookup_icons);
+    let mut entries = crate::platform::clipboard::describe_excluded_apps(&tagged, lookup_icons);
     #[cfg(not(windows))]
-    let entries: Vec<crate::clipboard::ExcludedAppEntry> = {
+    let mut entries: Vec<crate::clipboard::ExcludedAppEntry> = {
         let _ = lookup_icons;
-        apps.iter()
-            .map(|exe| crate::clipboard::ExcludedAppEntry {
-                exe: exe.clone(),
-                name: crate::clipboard::display_name_from_exe(exe),
+        tagged
+            .into_iter()
+            .map(|(exe, mode)| crate::clipboard::ExcludedAppEntry {
+                name: crate::clipboard::display_name_from_exe(&exe),
+                exe,
                 icon: String::new(),
+                mode: mode.to_owned(),
             })
             .collect()
     };
+    entries.sort_by(|a, b| {
+        a.name
+            .to_lowercase()
+            .cmp(&b.name.to_lowercase())
+            .then_with(|| a.exe.to_ascii_lowercase().cmp(&b.exe.to_ascii_lowercase()))
+    });
     QString::from(&serde_json::to_string(&entries).unwrap_or_else(|_| "[]".into()))
 }
 

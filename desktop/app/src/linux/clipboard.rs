@@ -29,7 +29,7 @@ pub enum Fingerprint {
     Image(u64),
 }
 
-type OnCopy = Box<dyn Fn(Clip) + Send + Sync>;
+type OnCopy = Box<dyn Fn(Clip, bool) + Send + Sync>;
 type WrittenRich = (String, Option<String>, Option<String>);
 
 static ON_COPY: OnceLock<OnCopy> = OnceLock::new();
@@ -179,7 +179,7 @@ pub(crate) fn seed_initial_clipboard() {
 /// written by NectarLink are passed to `on_copy`.
 pub fn start<F>(on_copy: F)
 where
-    F: Fn(Clip) + Send + Sync + 'static,
+    F: Fn(Clip, bool) + Send + Sync + 'static,
 {
     if ON_COPY.set(Box::new(on_copy)).is_err() {
         return;
@@ -210,7 +210,7 @@ where
 fn on_data_control_change() {
     let _ = std::thread::Builder::new().name("clipboard-changed".into()).spawn(|| {
         if let Some(on_copy) = ON_COPY.get() {
-            let _ = report_if_changed(read(), on_copy);
+            let _ = report_if_changed(read(), |clip| on_copy(clip, false));
         }
     });
 }
@@ -239,7 +239,7 @@ fn wayland_watch_loop() {
         if let Some(stdout) = child.stdout.take() {
             for _ in BufReader::new(stdout).lines().map_while(Result::ok) {
                 if let Some(on_copy) = ON_COPY.get() {
-                    let _ = report_if_changed(read(), on_copy);
+                    let _ = report_if_changed(read(), |clip| on_copy(clip, false));
                 }
             }
         }
@@ -284,7 +284,7 @@ fn watcher_loop() {
         last_seq = next_seq;
         let clip = read();
         if let Some(on_copy) = ON_COPY.get() {
-            let _ = report_if_changed(clip, on_copy);
+            let _ = report_if_changed(clip, |c| on_copy(c, false));
         }
     }
 }
@@ -678,6 +678,12 @@ pub fn read() -> Clip {
         Clip::Text { text, html, rtf } => enrich_with_last_written_rich(text, html, rtf),
         other => other,
     }
+}
+
+/// Like [`read`], also reporting whether the clip should skip clipboard
+/// history (always `false` on Linux, where clipboard owners aren't exposed).
+pub fn read_for_sync() -> (Clip, bool) {
+    (read(), false)
 }
 
 /// Like [`read`], but for an explicit paste (Ctrl+V in a mirror window),

@@ -178,7 +178,7 @@ Per paired device:
 | **Clear copied codes** *(with Copy one-time codes on)* | **On** | Takes a code that was copied automatically off the clipboard again after 45 seconds. Only that copy goes: if anything was copied meanwhile, even the same code again, the clipboard is left alone. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays. |
 | **Sync copied passwords** *(Windows and Linux)* | **Off** | Also sends what password managers mark private. It leaves the phone's clipboard after a minute where Android allows it and is never kept in history. |
 | **Make copied photos smaller for apps that only take PNG** *(Linux)* | **Off** | Shrinks only the `image/png` copy of large copied photos to at most 2048 px on the longest side. Apps that take JPEG still get the original photo. |
-| **Apps kept out of clipboard history** *(Windows)* | Empty list | Lets you pick apps whose copies are never saved to clipboard history or sent to your other devices. Add from currently running windowed apps or browse for a `.exe` file; matches by executable file name (case-insensitive). Existing password-manager handling is unchanged. |
+| **Apps kept out of clipboard history** *(Windows)* | Empty list | Lets you list apps whose copies stay out of clipboard history. Each app can be set to **Excluded** (neither saved to history nor sent to other devices) or **History only** (kept out of history on both devices while still syncing the latest copy). Add from currently running windowed apps or browse for a `.exe` file; matches by executable file name (case-insensitive). Existing password-manager and sensitive handling stays unchanged and always wins. |
 
 ---
 

@@ -4075,7 +4075,22 @@ impl Node {
         rtf: Option<String>,
         skip_history: bool,
     ) -> Result<()> {
-        let skip_history = skip_history || self.clipboard_history_policy().0;
+        self.send_clipboard_rich_with_options(peer, text, html, rtf, skip_history, false).await
+    }
+
+    /// Sends text with explicit history control: `skip_local_history` skips
+    /// recording on this device (Incognito mode), while `no_history` skips
+    /// recording on both devices (history-only excluded apps, #1279).
+    pub async fn send_clipboard_rich_with_options(
+        &self,
+        peer: DeviceId,
+        text: String,
+        html: Option<String>,
+        rtf: Option<String>,
+        skip_local_history: bool,
+        no_history: bool,
+    ) -> Result<()> {
+        let skip_history = skip_local_history || no_history || self.clipboard_history_policy().0;
         if text.is_empty() {
             return Ok(());
         }
@@ -4103,7 +4118,13 @@ impl Node {
         if !has_queue && self.shared.session(&peer).is_some() {
             let env = Envelope::new(
                 types::CLIP_SET,
-                &ClipSet { text: text.clone(), html: html.clone(), rtf: rtf.clone(), sensitive: false },
+                &ClipSet {
+                    text: text.clone(),
+                    html: html.clone(),
+                    rtf: rtf.clone(),
+                    sensitive: false,
+                    no_history,
+                },
             )?;
             match self.request(peer, env).await.and_then(|r| r.expect(types::OK).map_err(Into::into)) {
                 Ok(()) => {
@@ -4122,7 +4143,7 @@ impl Node {
             }
         }
         let id = transfer::new_id();
-        let payload = crate::QueuePayload::Clipboard { text, html, rtf, skip_history };
+        let payload = crate::QueuePayload::Clipboard { text, html, rtf, skip_history, no_history };
         self.shared.store.enqueue_send_item(&id, &peer, &payload, None, crate::now_unix_ms())?;
         self.shared.emit(NodeEvent::QueueChanged);
         self.shared.queue_notify.notify_waiters();
@@ -4146,7 +4167,10 @@ impl Node {
             return Err(Error::Denied);
         }
         self.connected(&peer)?;
-        let env = Envelope::new(types::CLIP_SET, &ClipSet { text, html: None, rtf: None, sensitive: true })?;
+        let env = Envelope::new(
+            types::CLIP_SET,
+            &ClipSet { text, html: None, rtf: None, sensitive: true, no_history: false },
+        )?;
         self.request(peer, env).await?.expect(types::OK)?;
         Ok(())
     }
@@ -4168,7 +4192,19 @@ impl Node {
         bytes: Vec<u8>,
         skip_history: bool,
     ) -> Result<()> {
-        self.send_clipboard_image_inner(peer, mime, bytes, true, skip_history).await
+        self.send_clipboard_image_inner(peer, mime, bytes, true, skip_history, false).await
+    }
+
+    /// Sends an image with explicit local and cross-device history control (#1279).
+    pub async fn send_clipboard_image_with_options(
+        &self,
+        peer: DeviceId,
+        mime: String,
+        bytes: Vec<u8>,
+        skip_local_history: bool,
+        no_history: bool,
+    ) -> Result<()> {
+        self.send_clipboard_image_inner(peer, mime, bytes, true, skip_local_history, no_history).await
     }
 
     /// Sends an automatic clipboard image only over a live session.
@@ -4178,7 +4214,7 @@ impl Node {
         mime: String,
         bytes: Vec<u8>,
     ) -> Result<()> {
-        self.send_clipboard_image_inner(peer, mime, bytes, false, false).await
+        self.send_clipboard_image_inner(peer, mime, bytes, false, false, false).await
     }
 
     async fn send_clipboard_image_inner(
@@ -4187,13 +4223,18 @@ impl Node {
         mime: String,
         bytes: Vec<u8>,
         queue_if_offline: bool,
-        skip_history: bool,
+        skip_local_history: bool,
+        no_history: bool,
     ) -> Result<()> {
-        let skip_history = skip_history || self.clipboard_history_policy().0;
+        let skip_history = skip_local_history || no_history || self.clipboard_history_policy().0;
         let Some(peer_rec) = self.shared.store.get_peer(&peer)? else {
             return Err(Error::NotPaired);
         };
-        let image = nectarlink_protocol::messages::ClipImage { mime: mime.clone(), size: bytes.len() as u64 };
+        let image = nectarlink_protocol::messages::ClipImage {
+            mime: mime.clone(),
+            size: bytes.len() as u64,
+            no_history,
+        };
         if image.size > nectarlink_protocol::messages::clip::MAX_IMAGE_BYTES {
             return Err(Error::TooLarge);
         }
@@ -4208,7 +4249,15 @@ impl Node {
         }
         if !queue_if_offline {
             let session = self.connected(&peer)?;
-            return crate::clipboard::send_image(&self.shared, &session, mime, bytes, skip_history).await;
+            return crate::clipboard::send_image(
+                &self.shared,
+                &session,
+                mime,
+                bytes,
+                skip_history,
+                no_history,
+            )
+            .await;
         }
         let has_queue = self.shared.store.has_active_messages_for_peer(&peer).unwrap_or(false);
         // Over Bluetooth it waits in the queue for a network path (#1220).
@@ -4219,6 +4268,7 @@ impl Node {
                 mime.clone(),
                 bytes.clone(),
                 skip_history,
+                no_history,
             )
             .await
             {
@@ -4228,7 +4278,8 @@ impl Node {
             }
         }
         let id = transfer::new_id();
-        let payload = crate::QueuePayload::ClipboardImage { mime, width: 0, height: 0, skip_history };
+        let payload =
+            crate::QueuePayload::ClipboardImage { mime, width: 0, height: 0, skip_history, no_history };
         self.shared.store.enqueue_send_item(&id, &peer, &payload, Some(&bytes), crate::now_unix_ms())?;
         self.shared.emit(NodeEvent::QueueChanged);
         self.shared.queue_notify.notify_waiters();
@@ -7333,20 +7384,29 @@ async fn deliver_queued_rpc(
     shared.emit(NodeEvent::QueueChanged);
 
     let outcome: Result<()> = match payload {
-        crate::QueuePayload::Clipboard { text, html, rtf, skip_history } => {
+        crate::QueuePayload::Clipboard { text, html, rtf, skip_history, no_history } => {
             if !shared.toggle_on(&peer, crate::clipboard::TOGGLE) {
                 Err(Error::Denied)
             } else {
                 match Envelope::new(
                     types::CLIP_SET,
-                    &ClipSet { text: text.clone(), html: html.clone(), rtf: rtf.clone(), sensitive: false },
+                    &ClipSet {
+                        text: text.clone(),
+                        html: html.clone(),
+                        rtf: rtf.clone(),
+                        sensitive: false,
+                        no_history: *no_history,
+                    },
                 ) {
                     Ok(env) => match session.request(env, REQUEST_TIMEOUT).await {
                         Ok(reply) => match reply.expect(types::OK) {
                             Ok(()) => {
                                 let peer_name = shared.peer_name(&peer);
                                 // Cleared while it was on its way: don't bring it back.
-                                let recorded = if !*skip_history && shared.store.has_queue_item(&item.id) {
+                                let recorded = if !*skip_history
+                                    && !*no_history
+                                    && shared.store.has_queue_item(&item.id)
+                                {
                                     shared.clipboard_history.record_text_with_id(text, &peer_name, false)
                                 } else {
                                     None
@@ -7367,9 +7427,10 @@ async fn deliver_queued_rpc(
                 }
             }
         }
-        crate::QueuePayload::ClipboardImage { mime, skip_history, .. } => match blob {
+        crate::QueuePayload::ClipboardImage { mime, skip_history, no_history, .. } => match blob {
             Some(bytes) if !bytes.is_empty() => {
-                crate::clipboard::send_image(shared, session, mime.clone(), bytes, *skip_history).await
+                crate::clipboard::send_image(shared, session, mime.clone(), bytes, *skip_history, *no_history)
+                    .await
             }
             _ => Err(Error::Internal("Queued clipboard image payload is missing".into())),
         },

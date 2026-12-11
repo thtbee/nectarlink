@@ -52,12 +52,12 @@ pub enum Clip {
     Empty,
 }
 
-type OnCopy = Box<dyn Fn(Clip) + Send + Sync>;
+type OnCopy = Box<dyn Fn(Clip, bool) + Send + Sync>;
 static ON_COPY: OnceLock<OnCopy> = OnceLock::new();
 static LAST_TEXT: Mutex<Option<String>> = Mutex::new(None);
 static LAST_COUNT: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(-1);
 
-pub fn start(on_copy: impl Fn(Clip) + Send + Sync + 'static) {
+pub fn start(on_copy: impl Fn(Clip, bool) + Send + Sync + 'static) {
     let _ = ON_COPY.set(Box::new(on_copy));
     // Record initial changeCount at startup so we never broadcast existing clipboard contents
     let initial_count = crate::bridge::native::ffi::mac_clipboard_change_count();
@@ -85,13 +85,13 @@ pub fn start(on_copy: impl Fn(Clip) + Send + Sync + 'static) {
                                 *last_text = Some(text.clone());
                                 drop(last_text);
                                 if let Some(cb) = ON_COPY.get() {
-                                    cb(clip);
+                                    cb(clip, false);
                                 }
                             }
                         }
                         Clip::Private => {
                             if let Some(cb) = ON_COPY.get() {
-                                cb(clip);
+                                cb(clip, false);
                             }
                         }
                         _ => {}
@@ -159,6 +159,10 @@ pub fn read() -> Clip {
         return Clip::Text { text, html: None, rtf: None };
     }
     Clip::Empty
+}
+
+pub fn read_for_sync() -> (Clip, bool) {
+    (read(), false)
 }
 
 pub fn read_for_paste() -> Clip {

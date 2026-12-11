@@ -120,5 +120,50 @@ Item {
             compare(sheet.excludedApps.length, 1)
             compare(sheet.excludedApps[0].exe, "Bitwarden.exe")
         }
+
+        function findSegmentLabel(parentItem, text) {
+            if (!parentItem)
+                return null
+            if (parentItem.objectName === "segmentedLabel" && parentItem.text === text)
+                return parentItem
+            const kids = parentItem.children || []
+            for (let i = 0; i < kids.length; i++) {
+                const hit = findSegmentLabel(kids[i], text)
+                if (hit !== null)
+                    return hit
+            }
+            return null
+        }
+
+        function test_per_app_mode_toggle_between_excluded_and_history_only() {
+            Preferences.addClipboardExcludedApp("KeePassXC.exe")
+            Preferences.addClipboardExcludedApp("chrome.exe")
+
+            const manageBtn = findChild(rowLoader, "manageExcludedAppsButton")
+            mouseClick(manageBtn)
+            verify(sheet.opened)
+            compare(sheet.excludedApps.length, 2)
+            compare(sheet.excludedApps[0].mode, "excluded")
+            compare(sheet.excludedApps[1].mode, "excluded")
+
+            tryVerify(() => findChild(sheet, "excludedAppMode:chrome.exe") !== null)
+            const chromeToggle = findChild(sheet, "excludedAppMode:chrome.exe")
+            compare(chromeToggle.value, "excluded")
+
+            waitForPolish(findChild(sheet, "excludedAppsList"))
+            const historyOnlyLabel = findSegmentLabel(chromeToggle, "History only")
+            verify(historyOnlyLabel !== null)
+            mouseClick(historyOnlyLabel)
+            compare(chromeToggle.value, "history_only")
+            compare(sheet.excludedApps[1].mode, "history_only")
+            // Other apps keep their own mode.
+            compare(sheet.excludedApps[0].mode, "excluded")
+
+            const excludedLabel = findSegmentLabel(chromeToggle, "Excluded")
+            verify(excludedLabel !== null)
+            mouseClick(excludedLabel)
+            compare(chromeToggle.value, "excluded")
+            compare(sheet.excludedApps[1].mode, "excluded")
+        }
     }
 }

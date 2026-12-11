@@ -2854,6 +2854,59 @@ async fn a_password_arrives_marked_private_and_leaves_no_record() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn history_excluded_clip_syncs_latest_without_recording_history() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // Text clip sent with no_history lands on the receiver's normal clipboard,
+    // is not marked private or auto-cleared, and stays out of both histories.
+    with_timeout(
+        "send no_history text",
+        pc.node.send_clipboard_rich_with_options(
+            phone_id,
+            "latest clip from notes".into(),
+            Some("<b>latest clip</b>".into()),
+            None,
+            false,
+            true,
+        ),
+    )
+    .await
+    .expect("sent");
+    wait_for(&mut phone, "clipboard received", |e| match e {
+        NodeEvent::ClipboardReceived { device } if *device == pc_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    assert_eq!(phone.platform.clipboard.lock().unwrap().as_slice(), ["latest clip from notes"]);
+    assert!(phone.platform.clipboard_private.lock().unwrap().is_empty());
+    assert!(phone.platform.clipboard_cleared.lock().unwrap().is_empty());
+    assert!(pc.node.clipboard_history(None).is_empty(), "sender kept no history");
+    assert!(phone.node.clipboard_history(None).is_empty(), "receiver kept no history");
+
+    // Image clip sent with no_history also syncs without recording history on either side.
+    let img = vec![0x89, b'P', b'N', b'G', 9, 8, 7, 6];
+    with_timeout(
+        "send no_history image",
+        pc.node.send_clipboard_image_with_options(phone_id, "image/png".into(), img.clone(), false, true),
+    )
+    .await
+    .expect("sent");
+    wait_for(&mut phone, "image received", |e| match e {
+        NodeEvent::ClipboardReceived { device } if *device == pc_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    assert_eq!(*phone.platform.images.lock().unwrap(), [("image/png".to_owned(), img)]);
+    assert!(pc.node.clipboard_history(None).is_empty(), "sender kept no image history");
+    assert!(phone.node.clipboard_history(None).is_empty(), "receiver kept no image history");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn clipboard_images_go_both_ways_with_consent() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
     let mut phone = device("Pixel", DeviceKind::Phone).await;

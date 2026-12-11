@@ -4301,6 +4301,10 @@ pub struct ClipSet {
     /// keeps no record of it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub sensitive: bool,
+    /// Kept out of clipboard history on both devices while still landing on the
+    /// receiver's clipboard (#1279).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_history: bool,
 }
 
 impl ClipSet {
@@ -4322,6 +4326,7 @@ impl std::fmt::Debug for ClipSet {
             .field("bytes", &self.text.len())
             .field("has_html", &self.html.is_some())
             .field("has_rtf", &self.rtf.is_some())
+            .field("no_history", &self.no_history)
             .finish()
     }
 }
@@ -4344,6 +4349,10 @@ pub struct ClipImage {
     /// `image/png` or `image/jpeg`.
     pub mime: String,
     pub size: u64,
+    /// Kept out of clipboard history on both devices while still landing on the
+    /// receiver's clipboard (#1279).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_history: bool,
 }
 
 impl ClipImage {
@@ -9483,12 +9492,14 @@ name"
 
     #[test]
     fn clip_set_rich_text_validates_and_round_trips() {
-        let plain = ClipSet { text: "Hello".into(), html: None, rtf: None, sensitive: false };
+        let plain =
+            ClipSet { text: "Hello".into(), html: None, rtf: None, sensitive: false, no_history: false };
         assert!(plain.is_valid());
         let env_plain = Envelope::new(types::CLIP_SET, &plain).unwrap();
         let debug_b = format!("{:?}", env_plain.body_value().unwrap());
         assert!(!debug_b.contains("html"));
         assert!(!debug_b.contains("rtf"));
+        assert!(!debug_b.contains("no_history"));
         let back_plain: ClipSet = Envelope::from_cbor(&env_plain.to_cbor()).unwrap().body().unwrap();
         assert_eq!(back_plain, plain);
 
@@ -9497,6 +9508,7 @@ name"
             html: Some("<b>Hello</b> world".into()),
             rtf: Some(r"{\rtf1\ansi\b Hello\b0  world}".into()),
             sensitive: false,
+            no_history: false,
         };
         assert!(rich.is_valid());
         assert!(!format!("{rich:?}").contains("Hello"));
@@ -9509,13 +9521,35 @@ name"
             html: Some("<b>a</b>".into()),
             rtf: None,
             sensitive: false,
+            no_history: false,
         };
         assert!(!oversized.is_valid());
 
-        let secret = ClipSet { text: "x".into(), html: None, rtf: None, sensitive: true };
+        let secret = ClipSet { text: "x".into(), html: None, rtf: None, sensitive: true, no_history: false };
         let env_secret = Envelope::new(types::CLIP_SET, &secret).unwrap();
         let back_secret: ClipSet = Envelope::from_cbor(&env_secret.to_cbor()).unwrap().body().unwrap();
         assert!(back_secret.sensitive);
+        assert!(!back_secret.no_history);
+
+        let no_hist =
+            ClipSet { text: "sync me".into(), html: None, rtf: None, sensitive: false, no_history: true };
+        let env_no_hist = Envelope::new(types::CLIP_SET, &no_hist).unwrap();
+        let back_no_hist: ClipSet = Envelope::from_cbor(&env_no_hist.to_cbor()).unwrap().body().unwrap();
+        assert!(back_no_hist.no_history);
+        assert!(!back_no_hist.sensitive);
+
+        let img_default = ClipImage { mime: "image/png".into(), size: 128, no_history: false };
+        let env_img_default = Envelope::new(clip::IMAGE, &img_default).unwrap();
+        assert!(!format!("{:?}", env_img_default.body_value().unwrap()).contains("no_history"));
+        let back_img_default: ClipImage =
+            Envelope::from_cbor(&env_img_default.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back_img_default, img_default);
+
+        let img_no_hist = ClipImage { mime: "image/png".into(), size: 128, no_history: true };
+        let env_img_no_hist = Envelope::new(clip::IMAGE, &img_no_hist).unwrap();
+        let back_img_no_hist: ClipImage =
+            Envelope::from_cbor(&env_img_no_hist.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back_img_no_hist, img_no_hist);
     }
 
     #[test]

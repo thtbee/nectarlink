@@ -479,13 +479,24 @@ QtObject {
         const running = stubRunningClipboardApps.find((a) => String(a.exe || "").toLowerCase() === exe.toLowerCase())
         const name = running ? running.name : (exe.toLowerCase().endsWith(".exe") && exe.length > 4 ? exe.slice(0, -4) : exe)
         const icon = running ? (running.icon || "") : ""
-        clipboardExcludedApps = JSON.stringify(list.concat([{ exe: exe, name: name, icon: icon }]))
+        clipboardExcludedApps = JSON.stringify(list.concat([{ exe: exe, name: name, icon: icon, mode: "excluded" }]))
     }
     function removeClipboardExcludedApp(exe) {
         const target = String(exe || "").trim().toLowerCase()
         let list = []
         try { list = JSON.parse(clipboardExcludedApps || "[]") } catch (e) {}
         clipboardExcludedApps = JSON.stringify(list.filter((a) => String(a.exe || "").toLowerCase() !== target))
+    }
+    function setClipboardExcludedAppMode(exe, mode) {
+        const target = String(exe || "").trim().toLowerCase()
+        const normalized = String(mode || "").toLowerCase() === "history_only" ? "history_only" : "excluded"
+        let list = []
+        try { list = JSON.parse(clipboardExcludedApps || "[]") } catch (e) {}
+        clipboardExcludedApps = JSON.stringify(list.map((a) => {
+            if (String(a.exe || "").toLowerCase() === target)
+                return Object.assign({}, a, { mode: normalized })
+            return a
+        }))
     }
     property bool syncWifiOnly: false
     property int folderSyncIntervalSecs: 60
