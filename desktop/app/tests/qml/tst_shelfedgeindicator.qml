@@ -23,10 +23,18 @@ Item {
         property var screens: root.oneScreen
         // Where the bar was each time it was shown.
         property var shownAt: []
+        // Each time the bar reported a place while visible anywhere but over
+        // its trigger.
+        property var misplaced: []
 
         function record(bar) {
             if (bar.visible)
                 host.shownAt = host.shownAt.concat([Qt.rect(bar.x, bar.y, bar.width, bar.height)])
+        }
+
+        function check(bar) {
+            if (bar.visible && !host.indicator.fits(bar, host.zone))
+                host.misplaced = host.misplaced.concat([Qt.rect(bar.x, bar.y, bar.width, bar.height)])
         }
 
         readonly property ShelfEdgeIndicator indicator: ShelfEdgeIndicator {
@@ -37,6 +45,10 @@ Item {
             onObjectAdded: (index, bar) => {
                 host.record(bar)
                 bar.visibleChanged.connect(() => host.record(bar))
+                // After the bar's own handlers, which run first.
+                for (const changed of [bar.xChanged, bar.yChanged, bar.widthChanged, bar.heightChanged,
+                                       bar.visibleChanged])
+                    changed.connect(() => host.check(bar))
             }
         }
     }
@@ -51,6 +63,7 @@ Item {
             host.shelfOpen = false
             host.screens = root.oneScreen
             host.shownAt = []
+            host.misplaced = []
         }
 
         function armed(style) {
@@ -146,23 +159,22 @@ Item {
             // As Windows did after a restart (#1353): the size the bar was
             // given no longer matches its trigger.
             bar.width = 3033
-            verify(!bar.visible || bar.width === 4)
             bar.height = 1851
-            verify(!bar.visible || bar.height === 540)
             tryCompare(bar, "width", 4)
             tryCompare(bar, "height", 540)
             tryCompare(bar, "visible", true)
             onlyEverShownOver(Qt.rect(1916, 270, 4, 540))
+            compare(host.misplaced.length, 0)
         }
 
         function test_a_bar_moved_from_outside_hides_and_goes_back() {
             const bar = armed("accent")
             tryCompare(bar, "visible", true)
             bar.x = 45
-            verify(!bar.visible || bar.x === 1916)
             tryCompare(bar, "x", 1916)
             tryCompare(bar, "visible", true)
             onlyEverShownOver(Qt.rect(1916, 270, 4, 540))
+            compare(host.misplaced.length, 0)
         }
 
         function test_no_screen_keeps_it_hidden_until_one_comes() {
