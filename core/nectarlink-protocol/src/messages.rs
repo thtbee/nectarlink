@@ -3273,6 +3273,9 @@ pub mod calls {
     pub const RINGING: &str = "ringing";
     pub const ACTIVE: &str = "active";
     pub const ENDED: &str = "ended";
+    /// A phone's `call.state` on connecting while no call is going on: a call
+    /// the PC still shows from before (its end lost with the link) is over.
+    pub const NONE: &str = "none";
 
     pub const DIR_INCOMING: &str = "incoming";
     pub const DIR_OUTGOING: &str = "outgoing";
@@ -3314,7 +3317,8 @@ pub struct CallControls {
 pub struct CallState {
     /// The phone's ID for this call, the same in each of its messages.
     pub id: String,
-    /// `ringing`, `active` or `ended`.
+    /// `ringing`, `active` or `ended`; or `none`, with no ID, from a phone
+    /// that has no call ([`CallState::no_call`]).
     pub state: String,
     /// Incoming (false: the phone's user made the call).
     #[serde(default = "yes")]
@@ -3369,6 +3373,30 @@ impl std::fmt::Debug for CallState {
 }
 
 impl CallState {
+    /// What a phone with no call going on sends a PC that connects (protocol
+    /// calls.md §2.1). A PC from before it finds it invalid and ignores it.
+    pub fn no_call() -> CallState {
+        CallState {
+            id: String::new(),
+            state: calls::NONE.into(),
+            incoming: true,
+            number: None,
+            name: None,
+            photo: None,
+            missed: false,
+            since: None,
+            controls: None,
+            app: None,
+            quiet: None,
+        }
+    }
+
+    /// Whether it's [`CallState::no_call`]: the phone has no call.
+    pub fn says_no_call(&self) -> bool {
+        self.state == calls::NONE
+    }
+
+    /// A call's `ringing`, `active` or `ended`; never [`CallState::no_call`].
     pub fn is_valid(&self) -> bool {
         let text_ok = |t: &Option<String>| t.as_ref().is_none_or(|t| t.len() <= calls::MAX_TEXT_BYTES);
         (1..=calls::MAX_ID_BYTES).contains(&self.id.len())

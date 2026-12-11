@@ -787,6 +787,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A call that ended while the phone was out of reach doesn't stay on the PC.** If the phone and
+  PC lost their link during a call and got it back, Home and Nectar Island could keep showing the
+  call, and Hang up did nothing. The phone now tells the PC it has no call when they reconnect, so
+  the call clears, and hanging up a call the phone no longer has clears it too. A call still going
+  on keeps working as before. Thanks to [@yibanm](https://github.com/yibanm) for telling us
+  ([#1348](https://github.com/thtbee/nectarlink/issues/1348)).
 - **You see when an AI agent asks for your OK.** The notification that an agent is waiting for
   you to allow or deny something never showed on Windows or Linux, so the request could time out
   unseen. It now shows, stays up longer on Windows, and goes away once you answer or the request

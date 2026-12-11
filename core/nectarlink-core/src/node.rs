@@ -293,6 +293,8 @@ pub(crate) struct Shared {
     pub(crate) rings: crate::ring::Rings,
     /// This phone's call in progress (docs/protocol/calls.md).
     pub(crate) calls: crate::calls::Current,
+    /// On a PC: the call each phone last said was going on (#1348).
+    pub(crate) shown_calls: crate::calls::Shown,
     /// This phone's quick settings state (docs/protocol/toggles.md).
     pub(crate) toggles: crate::toggles::Current,
     /// Who watches this phone's wallpaper, and which phones this PC asked
@@ -1881,6 +1883,7 @@ impl Shared {
         lock(&self.storage).remove_peer(peer);
         self.toggles.remove_peer(peer);
         self.deck.remove_peer(peer);
+        self.shown_calls.forget(peer);
         self.clear_remote_ring(*peer, None);
         let peer_id = *peer;
         self.stop_local_ring_if(move |ring| ring.peer == peer_id).await;
@@ -2814,6 +2817,7 @@ impl Node {
             players: Default::default(),
             rings: Default::default(),
             calls: Default::default(),
+            shown_calls: Default::default(),
             toggles: Default::default(),
             wallpaper: Default::default(),
             wake_info: Default::default(),

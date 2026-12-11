@@ -626,11 +626,14 @@ fn toggle_values(rng: &mut Rng) -> Result<Vec<PhoneToggleValue>, String> {
 
 /// Calls with and without `quiet` (#1058): a phone from before it sends
 /// none, a newer one `true` or `false`, and both kinds of PC read either.
+/// And a phone's "no call" on connecting (#1348), which an older PC reads
+/// as a call it ignores.
 fn call_states(rng: &mut Rng) -> Result<Vec<crate::messages::CallState>, String> {
     let mut out = generated::<crate::messages::CallState>(rng)?;
     for (i, call) in out.iter_mut().enumerate() {
         call.quiet = [None, Some(false), Some(true)][i % 3];
     }
+    out.push(crate::messages::CallState::no_call());
     Ok(out)
 }
 

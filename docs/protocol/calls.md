@@ -35,8 +35,8 @@ On the control stream.
 
 ```
 t = "call.state"            b = {
-  id:        text,      // The phone's ID for this call: 1 to 64 bytes, the same in each of its messages
-  state:     "ringing" | "active" | "ended",
+  id:        text,      // The phone's ID for this call: 1 to 64 bytes, the same in each of its messages ("" with "none")
+  state:     "ringing" | "active" | "ended" | "none",
   ? incoming: bool,     // Default true; false for calls the phone's user made
   ? number:  text,      // At most 256 bytes, when the phone knows it
   ? name:    text,      // The contact's name, when the number is a contact
@@ -89,6 +89,14 @@ Sent when a call starts ringing (and again when the phone learns more,
 such as the number), when it's answered, whenever its `controls` change,
 and when it ends. Not answered. A PC that connects during a call gets its
 latest `call.state` right away.
+
+A PC that connects while the phone has no call gets `state: "none"` with an
+empty `id` instead. A call the PC still shows from before is over: its
+`ended` was lost with the link, which can come back before the PC noticed
+it drop. PCs from before `none` find it invalid and ignore it.
+
+A PC also takes a call it shows as over when the phone answers its
+`decline` with `NOT_FOUND`: the phone has no such call.
 
 `controls` is there only while the phone can change them: a PC shows
 mute, speaker, hold and the keypad only then.

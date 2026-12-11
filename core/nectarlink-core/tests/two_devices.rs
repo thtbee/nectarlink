@@ -4549,6 +4549,76 @@ async fn calls_show_on_the_pc_which_can_answer_them() {
     ));
 }
 
+/// #1348: a call whose end never reached the PC (the link dropped while it
+/// ended) doesn't stay on the PC: hanging it up ends it there, and so does
+/// the phone saying it has no call when it connects again.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_call_whose_end_was_lost_ends_on_the_pc() {
+    use nectarlink_core::{CallCommand, CallState};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut phone = device_with(
+        "Pixel",
+        DeviceKind::Phone,
+        &[nectarlink_core::CALLS_STATE, nectarlink_core::CALLS_CONTROL],
+    )
+    .await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let active = |id: &str| CallState {
+        id: id.into(),
+        state: "active".into(),
+        incoming: true,
+        number: Some("+15550100".into()),
+        name: Some("Sam".into()),
+        photo: None,
+        missed: false,
+        since: Some(1),
+        controls: None,
+        app: None,
+        quiet: None,
+    };
+    async fn next_call(pc: &mut TestDevice, phone_id: nectarlink_core::DeviceId, state: &str) -> CallState {
+        wait_for(pc, state, |e| match e {
+            NodeEvent::Call { device, call } if *device == phone_id && call.state == state => {
+                Some(call.clone())
+            }
+            _ => None,
+        })
+        .await
+    }
+
+    // The call ends on the phone while its end can't reach the PC.
+    phone.node.call_changed(active("c1")).await.unwrap();
+    next_call(&mut pc, phone_id, "active").await;
+    phone.node.set_device_toggle(pc_id, "calls", false).unwrap();
+    phone.node.call_changed(CallState { state: "ended".into(), ..active("c1") }).await.unwrap();
+    phone.node.set_device_toggle(pc_id, "calls", true).unwrap();
+    // The phone has no such call: hanging up ends it on the PC.
+    assert!(matches!(
+        with_timeout("hang up", pc.node.call_command(phone_id, "c1".into(), CallCommand::Decline)).await,
+        Err(Error::NotFound)
+    ));
+    let ended = next_call(&mut pc, phone_id, "ended").await;
+    assert_eq!((ended.id.as_str(), ended.missed), ("c1", false));
+
+    // Another call, and the phone goes away while it ends: it restarts with no call.
+    phone.node.call_changed(active("c2")).await.unwrap();
+    next_call(&mut pc, phone_id, "active").await;
+    phone.node.shutdown().await;
+    wait_for(&mut pc, "peer offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    let TestDevice { node: old_node, dir, .. } = phone;
+    drop(old_node);
+    let mut phone = start_in(dir, "Pixel", DeviceKind::Phone).await;
+    wait_online_after_start(&mut phone, pc_id).await;
+    // Connected again, it says it has no call: the one the PC knew of is over.
+    let ended = next_call(&mut pc, phone_id, "ended").await;
+    assert_eq!(ended.id, "c2");
+}
+
 /// A call in an app (#434): the phone reports it with the app's name, and a
 /// PC answers and ends it without the phone offering control of its own
 /// calls; a phone call's mute, keypad and silence don't apply.
