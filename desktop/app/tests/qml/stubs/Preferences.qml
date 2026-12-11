@@ -367,6 +367,7 @@ QtObject {
     property string automationRulesJson: "[]"
     property bool awayMode: false
     property bool batteryAlerts: false
+    property bool disconnectAlerts: false
     property int batteryFullThreshold: 90
     property int batteryLowThreshold: 20
     property bool bluetoothLink: false

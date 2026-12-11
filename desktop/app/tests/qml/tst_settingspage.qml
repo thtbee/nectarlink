@@ -110,6 +110,7 @@ Item {
             Preferences.colorMode = "light"
             Preferences.recordingsFolder = ""
             Preferences.textSize = 100
+            Preferences.disconnectAlerts = false
             Preferences.shelfControls = '{"closeOnCopy":false,"autoCloseSeconds":0,"showClipDevice":true,"edgeEnabled":false,"edgeLeft":false,"edgeOffset":50,"edgeHeight":25,"edgeThickness":4,"edgeIndicator":"off"}'
             NotificationList.apps = "[]"
             NotificationList.reset()
@@ -970,6 +971,20 @@ Item {
             // Not a settings link.
             page.openTarget("home:device")
             compare(page.currentSection, "camera")
+        }
+
+        function test_disconnect_alerts_toggle_is_in_notifications_and_off_by_default() {
+            const page = make()
+            page.showSection("notifications")
+            tryVerify(() => page.sectionItem("notifications").loaded)
+            const toggle = findChild(page, "disconnectAlertsToggle")
+            verify(toggle, "Disconnect alerts switch is in Notifications")
+            verify(!toggle.checked, "off by default")
+            toggle.toggled(true)
+            verify(Preferences.disconnectAlerts)
+            verify(toggle.checked)
+            toggle.toggled(false)
+            verify(!Preferences.disconnectAlerts)
         }
     }
 }

@@ -44,6 +44,7 @@ pub const NEW: &[(&str, &str)] = &[
     ("keep-popups-paused", "notifications"),
     ("badge-counts", "notifications"),
     ("notification-media", "notifications"),
+    ("disconnect-alerts", "notifications"),
     ("received-folder", "files"),
     ("daily-count", "storage"),
     ("notification-history", "storage"),

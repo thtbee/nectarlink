@@ -22,6 +22,7 @@ Item {
     SignalSpy { id: copySpy; target: note; signalName: "copyRequested" }
     SignalSpy { id: editSpy; target: note; signalName: "editRequested" }
     SignalSpy { id: deleteSpy; target: note; signalName: "deleteRequested" }
+    SignalSpy { id: menuSpy; target: note; signalName: "menuRequested" }
 
     TestCase {
         name: "ChatNote"
@@ -34,6 +35,7 @@ Item {
             copySpy.clear()
             editSpy.clear()
             deleteSpy.clear()
+            menuSpy.clear()
         }
 
         function test_this_pcs_notes_are_on_the_right_and_the_devices_on_the_left() {
@@ -85,6 +87,12 @@ Item {
             const html = note.linkified('https://a"href="file:///C:/Windows/System32/calc.exe"x')
             compare(html, '<a href="https://a">https://a</a>&quot;href=&quot;file:///C:/Windows/System32/calc.exe&quot;x')
             verify(note.linkified("https://a'onclick='x").indexOf("onclick='") < 0)
+        }
+
+        function test_right_click_asks_for_the_context_menu() {
+            const bubble = findChild(note, "bubble")
+            mouseClick(bubble, bubble.width / 2, bubble.height / 2, Qt.RightButton)
+            compare(menuSpy.count, 1)
         }
     }
 }

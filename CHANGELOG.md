@@ -50,6 +50,18 @@ change things that need a step from you, and its notes say so.
   nothing changes. Thanks to [@HenryTaoTao](https://github.com/HenryTaoTao) for reporting
   ([#1315](https://github.com/thtbee/nectarlink/issues/1315)).
 
+- **Optional notification when a phone disconnects.** Turn on **Disconnect alerts** in
+  **Settings › Notifications** (off by default) to get a desktop notification when a connected
+  phone disconnects and stays offline for 5 seconds. Short reconnect blips and quitting
+  NectarLink stay quiet, and reconnecting clears the alert. Thanks to
+  [@jiaotashidiyangwangxingkong](https://github.com/jiaotashidiyangwangxingkong) for asking
+  ([#1245](https://github.com/thtbee/nectarlink/issues/1245)).
+- **Right-click menu for notes and files in Chat.** Right-clicking a note on the PC Chat page
+  (or pressing and holding on a touch screen) now opens a menu with **Copy text**, **Edit** (for
+  notes this PC sent), and **Delete**, matching the hover buttons and confirmation prompt for
+  deleting a single note. Files in Chat also open their actions on right-click. Thanks to
+  [@jed84](https://github.com/jed84)
+  ([#1302](https://github.com/thtbee/nectarlink/issues/1302)).
 - **Choose how often synced folders check for changes.** In **Settings › Files**, **Check synced
   folders every** lets you pick 15 s, 30 s, 1 min (the default), 5 min or 15 min on the PC.
   Shorter intervals slow down to every 10 minutes while nothing changes so they don't drain the

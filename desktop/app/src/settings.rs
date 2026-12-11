@@ -2097,6 +2097,9 @@ pub struct Settings {
     /// Tell when a phone's battery is low, or full.
     #[serde(alias = "battery_alerts")]
     pub battery_alerts: bool,
+    /// Notify on this PC when a connected phone disconnects (#1245).
+    #[serde(default, alias = "disconnect_alerts")]
+    pub disconnect_alerts: bool,
     /// Battery charge level percent to treat as "full" for alerts (default `100`, or `80` for battery protection mode).
     #[serde(default = "default_battery_full_threshold", alias = "battery_full_threshold")]
     pub battery_full_threshold: u8,
@@ -2577,6 +2580,7 @@ impl Default for Settings {
             daily_count: true,
             update_channel: String::new(),
             battery_alerts: true,
+            disconnect_alerts: false,
             battery_full_threshold: default_battery_full_threshold(),
             battery_low_threshold: default_battery_low_threshold(),
             phone_sound_buffer_ms: default_sound_buffer_ms(),
@@ -3239,6 +3243,7 @@ mod tests {
             daily_count: false,
             update_channel: "nightly".into(),
             battery_alerts: false,
+            disconnect_alerts: true,
             battery_full_threshold: 80,
             battery_low_threshold: 10,
             phone_sound_buffer_ms: 200,
@@ -4839,5 +4844,19 @@ mod tests {
         let saved = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
         assert!(!saved.contains("clipboardHistoryExcludedApps"));
         assert_eq!(Settings::load(dir.path()).clipboard_excluded_apps, ["KeePassXC.exe", "Notes.exe"]);
+    }
+
+    #[test]
+    fn disconnect_alerts_defaults_off_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert!(!Settings::load(dir.path()).disconnect_alerts, "off by default (#1245)");
+
+        let on = Settings { disconnect_alerts: true, ..Settings::default() };
+        on.save(dir.path()).unwrap();
+        assert!(Settings::load(dir.path()).disconnect_alerts);
+
+        fs::write(dir.path().join(FILE_NAME), r#"{ "disconnect_alerts": true }"#).unwrap();
+        assert!(Settings::load(dir.path()).disconnect_alerts, "snake_case alias loads");
     }
 }

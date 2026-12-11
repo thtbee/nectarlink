@@ -1846,6 +1846,29 @@ Item {
                     }
                 }
 
+                Card {
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        Txt { text: qsTr("Phone connection"); role: "label"; muted: true; bottomPadding: 4 }
+                        ListRow {
+                            // settings:notifications:disconnect-alerts
+                            objectName: "disconnect-alerts"
+                            width: parent.width
+                            iconPath: StrokeIcons.phone
+                            newKey: "disconnect-alerts"
+                            title: qsTr("Disconnect alerts")
+                            description: qsTr("Notify when a connected phone disconnects and doesn't come right back.")
+                            Toggle {
+                                objectName: "disconnectAlertsToggle"
+                                label: qsTr("Disconnect alerts")
+                                checked: Preferences.disconnectAlerts
+                                onToggled: (on) => Preferences.disconnectAlerts = on
+                            }
+                        }
+                    }
+                }
+
                 RelatedLink {
                     text: qsTr("Notification history is in")
                     linkText: page.sectionTitle("storage")

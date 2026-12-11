@@ -108,6 +108,7 @@ Per paired device:
 | **Forward PC notifications** | **Off** (default) | Sends the PC's alerts to connected phones. On Linux, other apps' desktop notifications; on Windows and macOS, only your automations' alerts. See [Forwarding PC Notifications](notifications.md#forwarding-pc-notifications-to-your-phone-optional). |
 | **Battery alerts** | **On** | Shows a desktop notification when a connected phone's battery drops low or reaches a full charge. They come even when that phone's **Notifications** switch is off. The other way round, the phone says when a connected laptop's battery drops to 15% unplugged, once until it's charged again; turn that off in Android's notification settings for NectarLink (**PC battery**). |
 | **Low battery at** and **Full charge target** *(with Battery alerts on)* | 15%, and 100% | When the low battery alert comes (5 to 30%), and when the full one comes (75, 80, 85, 90 or 100%). A phone with its own **Battery limit alerts** on sends its limits, and the PC alerts at those instead: **Galaxy A35 reached 80%**, **Unplug it to protect the battery.** The phone's card on Home then says **Unplug** or **Low** with the level. |
+| **Disconnect alerts** | **Off** | Shows a notification on this PC when a connected phone stays disconnected for 5 seconds. Brief reconnects and quitting NectarLink don't trigger it, and reconnecting clears the alert. |
 
 ---
 

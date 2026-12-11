@@ -755,6 +755,15 @@ pub fn on_toast(event: ToastEvent) {
         {
             return;
         }
+        // Phone disconnected alert: opening shows the app; dismissing does nothing.
+        ToastEvent::Dismissed { device, .. } | ToastEvent::Action { device, .. }
+            if device == crate::disconnect_alerts::TOAST_GROUP =>
+        {
+            return;
+        }
+        ToastEvent::Opened { device, .. } if device == crate::disconnect_alerts::TOAST_GROUP => {
+            return crate::bridge::app::request_activation();
+        }
         // Photo backup's notice: opening it opens the app, as below.
         ToastEvent::Dismissed { device, .. } | ToastEvent::Action { device, .. }
             if device == crate::photo_backup::TOAST_GROUP =>

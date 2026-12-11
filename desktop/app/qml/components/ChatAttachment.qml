@@ -31,6 +31,7 @@ Item {
     signal openRequested
     signal showInFolderRequested
     signal removeRequested
+    signal menuRequested(Item source, real x, real y)
 
     readonly property real maxWidth: Math.min(width * 0.72, 420)
     readonly property bool hasThumb: thumbUrl.length > 0 && thumb.status === Image.Ready
@@ -286,8 +287,26 @@ Item {
         text: attachment.timeText
     }
 
+    // Right-click, or press and hold on a touch screen, opens the menu,
+    // leaving left-clicks for opening the attachment.
+    Item {
+        id: pointer
+        anchors.fill: parent
+        anchors.topMargin: day.height
+        z: 1
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            onTapped: (point) => attachment.menuRequested(pointer, point.position.x, point.position.y)
+        }
+        TapHandler {
+            acceptedDevices: PointerDevice.TouchScreen
+            onLongPressed: attachment.menuRequested(pointer, point.position.x, point.position.y)
+        }
+    }
+
     Row {
         objectName: "actions"
+        z: 2
         anchors.verticalCenter: bubble.verticalCenter
         anchors.right: attachment.mine ? bubble.left : undefined
         anchors.left: attachment.mine ? undefined : bubble.right

@@ -32,6 +32,7 @@ mod core_host;
 mod crash_events;
 mod deck;
 mod deck_images;
+mod disconnect_alerts;
 mod discord_presence;
 mod doctor;
 mod feed;
@@ -1144,6 +1145,7 @@ fn main() -> ExitCode {
     recordings::init(&settings);
     send_to::set_enabled(settings.send_to_menu);
     battery::set_enabled(settings.battery_alerts);
+    disconnect_alerts::set_enabled(settings.disconnect_alerts);
     storage::start();
     folder_sync::start_poller();
     photo_backup::start();
@@ -1336,6 +1338,7 @@ fn main() -> ExitCode {
     let code = if bridge::app::is_quit_requested() { 0 } else { app.as_mut().map_or(1, |app| app.exec()) };
 
     tracing::info!(code, "shutting down");
+    disconnect_alerts::shutdown();
     let quit = quit_watchdog::Watchdog::start(quit_watchdog::DEADLINE, move |step| {
         tracing::error!(step = step.name(), "shutdown stuck, ending the process");
         nectarlink_core::diag::crash::end_run();
