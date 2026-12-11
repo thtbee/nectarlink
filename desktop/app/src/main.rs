@@ -112,6 +112,7 @@ mod setup;
 mod startup;
 mod state;
 mod storage;
+mod storage_thumbs;
 mod switch_worker;
 mod transfers;
 // The macOS menu bar item doesn't use it (yet).
@@ -1065,6 +1066,7 @@ fn main() -> ExitCode {
     settings::set_clear_photo_thumbnails_on_disconnect(startup_settings.clear_photo_thumbnails_on_disconnect);
     if startup_settings.clear_photo_thumbnails_on_disconnect {
         photos::clear_cache_at(&data_dir);
+        storage_thumbs::clear_cache_at(&data_dir);
     }
     // Files staged to drag out of a mirror window last time (D845).
     mirror_drag::clean_up_at(&data_dir);

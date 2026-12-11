@@ -57,6 +57,12 @@ change things that need a step from you, and its notes say so.
   on a phone or PC set to French, or under Settings › Appearance › Language. Thanks to
   [@Marigo001](https://github.com/Marigo001) for asking
   ([#1335](https://github.com/thtbee/nectarlink/issues/1335)).
+- **Photos and videos show thumbnails in the phone's Files view.** When browsing your phone's
+  storage in NectarLink on a direct Wi-Fi or USB connection, photo and video rows now load small
+  thumbnails as they scroll into view and cache them on disk, cancelling requests for rows that
+  leave the screen. Older phone versions keep showing the usual file icons. Thumbnails inside
+  Windows File Explorer come later. Thanks to [@liuyixin0302](https://github.com/liuyixin0302) for
+  asking ([#1333](https://github.com/thtbee/nectarlink/issues/1333)).
 - **Pure black for Hive.** In Dark mode, Hive now offers **Pure black (AMOLED)** in
   **Settings › Appearance** on both apps, with its own warm blacks under the honey. Cards get a
   thin honey edge, the comb is quieter and nothing glows. Hive Dark and Wax look as before.

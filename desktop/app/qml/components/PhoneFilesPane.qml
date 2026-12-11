@@ -1358,6 +1358,9 @@ Item {
                     required property real modified
                     readonly property bool selected: pane.isSelected(path)
                     readonly property bool cursor: fileList.activeFocus && fileList.keyed && fileList.currentIndex === index
+                    readonly property bool wantsThumb: !isDir && (kind === "image" || kind === "video")
+                    property string requestedThumbPath: ""
+                    property string thumbUrl: ""
                     width: fileList.width
                     height: 44
                     Accessible.role: Accessible.ListItem
@@ -1368,6 +1371,60 @@ Item {
                     Accessible.selectable: true
                     Accessible.selected: selected
                     Accessible.onPressAction: pane.openRow(pane.rows[index])
+
+                    function releaseThumb() {
+                        if (requestedThumbPath.length > 0) {
+                            PhoneFiles.dropThumb(requestedThumbPath)
+                            requestedThumbPath = ""
+                        }
+                    }
+                    function syncThumb() {
+                        if (!wantsThumb || path.length === 0) {
+                            releaseThumb()
+                            thumbUrl = ""
+                            return
+                        }
+                        const readyUrl = PhoneFiles.thumbFor(path)
+                        if (readyUrl.length > 0) {
+                            releaseThumb()
+                            thumbUrl = readyUrl
+                            return
+                        }
+                        thumbUrl = ""
+                        if (requestedThumbPath !== path) {
+                            releaseThumb()
+                            requestedThumbPath = path
+                            const immediate = PhoneFiles.needThumb(path)
+                            if (immediate.length > 0) {
+                                requestedThumbPath = ""
+                                thumbUrl = immediate
+                            }
+                        }
+                    }
+
+                    Component.onCompleted: syncThumb()
+                    onPathChanged: syncThumb()
+                    ListView.onPooled: {
+                        releaseThumb()
+                        thumbUrl = ""
+                    }
+                    ListView.onReused: syncThumb()
+                    Component.onDestruction: releaseThumb()
+
+                    Connections {
+                        target: PhoneFiles
+                        function onThumbRevisionChanged() {
+                            if (!fileRow.wantsThumb) return
+                            const url = PhoneFiles.thumbFor(fileRow.path)
+                            if (url !== fileRow.thumbUrl) {
+                                fileRow.thumbUrl = url
+                                if (url.length > 0)
+                                    fileRow.requestedThumbPath = ""
+                                else
+                                    fileRow.syncThumb()
+                            }
+                        }
+                    }
 
                     Rectangle {
                         anchors.fill: parent
@@ -1383,19 +1440,35 @@ Item {
                         border.color: fileRow.cursor ? Theme.primary : Theme.surfaceContent
                         Behavior on color { ColorAnimation { duration: Theme.reduceMotion ? 0 : Theme.fadeFast } }
                     }
-                    Icon {
-                        id: kindGlyph
+                    Item {
+                        id: kindSlot
                         anchors.left: parent.left
-                        anchors.leftMargin: 14
+                        anchors.leftMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
-                        size: 20
-                        name: pane.kindIcon(fileRow.kind)
-                        color: fileRow.selected ? Theme.secondaryContainerContent
-                            : fileRow.isDir ? Theme.primary : Theme.surfaceContentVariant
+                        width: 28
+                        height: 28
+                        Icon {
+                            id: kindGlyph
+                            anchors.centerIn: parent
+                            size: 20
+                            name: pane.kindIcon(fileRow.kind)
+                            color: fileRow.selected ? Theme.secondaryContainerContent
+                                : fileRow.isDir ? Theme.primary : Theme.surfaceContentVariant
+                            visible: rowThumb.status !== Image.Ready
+                        }
+                        RoundedImage {
+                            id: rowThumb
+                            objectName: "filesRowThumb"
+                            anchors.fill: parent
+                            visible: fileRow.thumbUrl.length > 0
+                            radius: Theme.radiusXs
+                            sourceSize: Qt.size(56, 56)
+                            source: fileRow.thumbUrl
+                        }
                     }
                     Txt {
-                        anchors.left: kindGlyph.right
-                        anchors.leftMargin: 14
+                        anchors.left: kindSlot.right
+                        anchors.leftMargin: 10
                         anchors.right: dateCell.visible ? dateCell.left : sizeCell.left
                         anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter

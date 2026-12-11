@@ -634,6 +634,8 @@ internal class PhonePlatform(
 
     override fun storageDelete(path: String, confirmed: Boolean) = storage().delete(path, confirmed)
 
+    override fun storageThumb(path: String): ByteArray = storage().thumb(path)
+
     override fun dismissNotification(key: String) {
         val listener = NotificationListener.instance ?: throw NotificationFailure.Unsupported()
         listener.dismiss(key)

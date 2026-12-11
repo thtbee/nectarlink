@@ -213,6 +213,8 @@ pub mod types {
     pub const STORAGE_RENAME: &str = "storage.rename";
     pub const STORAGE_DELETE: &str = "storage.delete";
     pub const STORAGE_CHANGED: &str = "storage.changed";
+    pub const STORAGE_THUMB: &str = "storage.thumb";
+    pub const STORAGE_THUMB_DATA: &str = "storage.thumb.data";
     pub const ELEVATED_USB_START: &str = "elevated.usb.start";
     pub const ELEVATED_USB_READY: &str = "elevated.usb.ready";
     pub const MIC_START: &str = "mic.start";
@@ -5621,6 +5623,8 @@ pub mod storage {
     pub const READ: &str = "storage.read";
     /// Offered by phones that create folders, write/upload files, rename and delete entries.
     pub const WRITE: &str = "storage.write";
+    /// Offered by phones that return small JPEG thumbnails for photos and videos in shared storage.
+    pub const THUMB: &str = "storage.thumb";
     /// Offered by PCs that mount phone storage in File Explorer.
     pub const MOUNT: &str = "storage.mount";
     pub const SERVICE: &str = "storage";
@@ -5635,6 +5639,10 @@ pub mod storage {
     pub const MAX_NAME_BYTES: usize = 255;
     /// Maximum bytes in a write upload ID.
     pub const MAX_ID_BYTES: usize = 64;
+    /// Target longest side of a storage thumbnail, in pixels.
+    pub const THUMB_PX: u32 = 256;
+    /// Maximum bytes in a `storage.thumb.data` JPEG payload.
+    pub const MAX_THUMB_BYTES: usize = 32 * 1024;
 }
 
 /// Whether `name` is a valid single storage entry name (`1..=255` UTF-8 bytes,
@@ -5909,6 +5917,44 @@ impl std::fmt::Debug for StorageChanged {
 impl StorageChanged {
     pub fn is_valid(&self) -> bool {
         is_valid_storage_dir_path(&self.path)
+    }
+}
+
+/// Body of `storage.thumb` (`docs/protocol/storage.md` §3.6).
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StorageThumb {
+    pub path: String,
+}
+
+impl std::fmt::Debug for StorageThumb {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StorageThumb").finish_non_exhaustive()
+    }
+}
+
+impl StorageThumb {
+    pub fn is_valid(&self) -> bool {
+        is_valid_storage_path(&self.path)
+    }
+}
+
+/// Body of `storage.thumb.data`: small JPEG thumbnail of a photo or video.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StorageThumbData {
+    #[serde(with = "serde_bytes")]
+    pub data: Vec<u8>,
+}
+
+/// Never prints thumbnail bytes (protocol v0 §11).
+impl std::fmt::Debug for StorageThumbData {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StorageThumbData").field("bytes", &self.data.len()).finish()
+    }
+}
+
+impl StorageThumbData {
+    pub fn is_valid(&self) -> bool {
+        !self.data.is_empty() && self.data.len() <= storage::MAX_THUMB_BYTES
     }
 }
 
@@ -10121,5 +10167,33 @@ name"
             Envelope::new(types::WALLPAPER_IMAGE, &Wallpaper::without(wallpaper::LIVE)).unwrap().to_cbor();
         let value = Envelope::from_cbor(&bytes).unwrap().body_value().unwrap().unwrap();
         assert_eq!(value, Value::Map(vec![(Value::Text("why".into()), Value::Text("live".into()))]));
+    }
+
+    #[test]
+    fn storage_thumb_round_trips_and_validates() {
+        let req = StorageThumb { path: "DCIM/Camera/IMG_001.jpg".into() };
+        assert!(req.is_valid());
+        assert!(!format!("{req:?}").contains("IMG_001"), "never prints the path");
+        assert!(!StorageThumb { path: String::new() }.is_valid());
+        assert!(!StorageThumb { path: "../secret.jpg".into() }.is_valid());
+        assert!(!StorageThumb { path: "/DCIM/IMG_001.jpg".into() }.is_valid());
+
+        let env = Envelope::new(types::STORAGE_THUMB, &req).unwrap().with_id(7);
+        let decoded: StorageThumb =
+            Envelope::from_cbor(&env.to_cbor()).unwrap().expect_body(types::STORAGE_THUMB).unwrap();
+        assert_eq!(decoded, req);
+
+        let jpeg = vec![0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10];
+        let resp = StorageThumbData { data: jpeg.clone() };
+        assert!(resp.is_valid());
+        assert!(!format!("{resp:?}").contains("255, 216"), "never prints thumbnail bytes");
+        assert!(!StorageThumbData { data: Vec::new() }.is_valid());
+        assert!(StorageThumbData { data: vec![0u8; storage::MAX_THUMB_BYTES] }.is_valid());
+        assert!(!StorageThumbData { data: vec![0u8; storage::MAX_THUMB_BYTES + 1] }.is_valid());
+
+        let reply = Envelope::new(types::STORAGE_THUMB_DATA, &resp).unwrap().reply_to(Some(7));
+        let back: StorageThumbData =
+            Envelope::from_cbor(&reply.to_cbor()).unwrap().expect_body(types::STORAGE_THUMB_DATA).unwrap();
+        assert_eq!(back, resp);
     }
 }

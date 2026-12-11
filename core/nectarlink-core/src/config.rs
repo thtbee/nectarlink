@@ -834,6 +834,12 @@ pub trait Platform: Send + Sync + 'static {
         Err(crate::StorageError::Unsupported)
     }
 
+    /// Return a small JPEG thumbnail (<= 32 KiB, ~256 px) for a photo or video
+    /// at `path` in this phone's shared storage (`storage.thumb`).
+    fn storage_thumb(&self, _path: &str) -> Result<Vec<u8>, crate::StorageError> {
+        Err(crate::StorageError::Unsupported)
+    }
+
     /// Where a phone's webcam video stream goes on this PC when it starts
     /// streaming (`docs/protocol/webcam.md`). `None` refuses the stream.
     fn webcam_sink(

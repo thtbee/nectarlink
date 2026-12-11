@@ -3672,6 +3672,9 @@ pub trait Platform: Send + Sync {
     /// A PC asked to delete `path` in this phone's storage (`confirmed`: the
     /// PC user confirmed permanent deletion if trash isn't available).
     fn storage_delete(&self, path: String, confirmed: bool) -> Result<(), StorageFailure>;
+    /// A PC asked for a small JPEG thumbnail (<= 32 KiB, ~256 px) of a photo or
+    /// video at `path` in this phone's storage (`storage.thumb`).
+    fn storage_thumb(&self, path: String) -> Result<Vec<u8>, StorageFailure>;
     /// A paired phone this device lets in uses it as its touchpad and
     /// keyboard target (#651). False when it couldn't take it (no Elevated).
     fn device_input(&self, peer: String, input: DeviceInput) -> bool;
@@ -4327,6 +4330,9 @@ impl core::Platform for PlatformAdapter {
     }
     fn storage_delete(&self, path: &str, confirmed: bool) -> Result<(), core::StorageError> {
         Ok(self.0.storage_delete(path.to_owned(), confirmed)?)
+    }
+    fn storage_thumb(&self, path: &str) -> Result<Vec<u8>, core::StorageError> {
+        Ok(self.0.storage_thumb(path.to_owned())?)
     }
     fn remote_input(&self, peer: &DeviceId, input: core::RemoteInput) -> Result<(), String> {
         let input = DeviceInput::from_core(input).ok_or("this device doesn't take that input")?;

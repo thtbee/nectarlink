@@ -43,6 +43,7 @@ class GuardedPlatformTest {
             override fun storageMkdir(path: String): Unit = throw error
             override fun storageRename(from: String, to: String, replace: Boolean): Unit = throw error
             override fun storageDelete(path: String, confirmed: Boolean): Unit = throw error
+            override fun storageThumb(path: String): ByteArray = throw error
         }
     }
 
@@ -142,9 +143,10 @@ class GuardedPlatformTest {
         assertTrue(runCatching { guarded.storageMkdir("dir") }.exceptionOrNull() is StorageFailure.Failed)
         assertTrue(runCatching { guarded.storageRename("a", "b", false) }.exceptionOrNull() is StorageFailure.Failed)
         assertTrue(runCatching { guarded.storageDelete("a", false) }.exceptionOrNull() is StorageFailure.Failed)
+        assertTrue(runCatching { guarded.storageThumb("a.jpg") }.exceptionOrNull() is StorageFailure.Failed)
 
         assertEquals(
-            listOf("storageList", "storageOpenRead", "storageWrite", "storageMkdir", "storageRename", "storageDelete"),
+            listOf("storageList", "storageOpenRead", "storageWrite", "storageMkdir", "storageRename", "storageDelete", "storageThumb"),
             recorded,
         )
     }
@@ -163,6 +165,7 @@ class GuardedPlatformTest {
             runCatching { guarded.storageMkdir("dir") }.exceptionOrNull(),
             runCatching { guarded.storageRename("a", "b", false) }.exceptionOrNull(),
             runCatching { guarded.storageDelete("a", false) }.exceptionOrNull(),
+            runCatching { guarded.storageThumb("a.jpg") }.exceptionOrNull(),
         )
 
         for (err in errors) {

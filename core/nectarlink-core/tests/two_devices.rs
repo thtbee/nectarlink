@@ -141,6 +141,8 @@ struct RecordingPlatform {
     pc_audio_outputs: Mutex<Vec<String>>,
     tasks: Mutex<Vec<nectarlink_core::TaskNotify>>,
     storage: Mutex<Option<nectarlink_core::FolderStorage>>,
+    storage_thumbs: Mutex<std::collections::HashMap<String, Result<Vec<u8>, nectarlink_core::StorageError>>>,
+    storage_thumb_calls: Mutex<Vec<String>>,
     pc_radio_changes: Mutex<Vec<(Option<bool>, Option<bool>)>>,
     /// What `phone_wallpaper` reads (none when unset), and how often it's read.
     wallpaper: Mutex<Option<nectarlink_core::Wallpaper>>,
@@ -1028,6 +1030,13 @@ impl Platform for RecordingPlatform {
         let guard = self.storage.lock().unwrap();
         let storage = guard.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?;
         storage.delete(path, confirmed)
+    }
+    fn storage_thumb(&self, path: &str) -> Result<Vec<u8>, nectarlink_core::StorageError> {
+        self.storage_thumb_calls.lock().unwrap().push(path.to_owned());
+        if let Some(res) = self.storage_thumbs.lock().unwrap().get(path).cloned() {
+            return res;
+        }
+        Err(nectarlink_core::StorageError::NotFound)
     }
 }
 
@@ -7266,6 +7275,65 @@ async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_se
             Err(Error::Denied | Error::NotFound)
         ));
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn storage_thumb_round_trips_and_gates_by_capability_and_toggle() {
+    use nectarlink_core::{
+        STORAGE_MAX_THUMB_BYTES, STORAGE_MOUNT, STORAGE_READ, STORAGE_THUMB, StorageError,
+    };
+
+    // 1. An older phone that offers `storage.read` without `storage.thumb` is never asked.
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_MOUNT]).await;
+    let mut old_phone = device_with("OldPhone", DeviceKind::Phone, &[STORAGE_READ]).await;
+    pair_qr(&mut pc, &mut old_phone).await;
+    let (pc_id, old_id) = (pc.node.device_id(), old_phone.node.device_id());
+    old_phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+    assert!(
+        matches!(pc.node.storage_thumb(old_id, "DCIM/IMG_1.jpg").await, Err(Error::Unsupported)),
+        "older phone without storage.thumb capability is not queried"
+    );
+    assert!(
+        old_phone.platform.storage_thumb_calls.lock().unwrap().is_empty(),
+        "no RPC should have reached the older phone"
+    );
+
+    // 2. A newer phone with `storage.read` + `storage.thumb` enforces the `storage` toggle and round-trips JPEGs.
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ, STORAGE_THUMB]).await;
+    let sample_jpeg = vec![0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, b'J', b'F', b'I', b'F', 0xFF, 0xD9];
+    {
+        let mut thumbs = phone.platform.storage_thumbs.lock().unwrap();
+        thumbs.insert("DCIM/IMG_1.jpg".into(), Ok(sample_jpeg.clone()));
+        thumbs.insert("Documents/notes.txt".into(), Err(StorageError::Unsupported));
+        thumbs.insert("DCIM/too_big.jpg".into(), Ok(vec![0xAA; STORAGE_MAX_THUMB_BYTES + 1]));
+    }
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    // `storage` toggle is OFF by default on the phone -> Denied.
+    assert!(matches!(pc.node.storage_thumb(phone_id, "DCIM/IMG_1.jpg").await, Err(Error::Denied)));
+    assert!(
+        phone.platform.storage_thumb_calls.lock().unwrap().is_empty(),
+        "platform hook is not invoked while storage toggle is off"
+    );
+
+    // Turning `storage` on allows thumbnail requests.
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+    let got = with_timeout("storage thumb", pc.node.storage_thumb(phone_id, "DCIM/IMG_1.jpg")).await.unwrap();
+    assert_eq!(got, sample_jpeg);
+
+    // Non-media files report Unsupported; missing files report NotFound; oversized replies are rejected as NotFound.
+    assert!(matches!(pc.node.storage_thumb(phone_id, "Documents/notes.txt").await, Err(Error::Unsupported)));
+    assert!(matches!(pc.node.storage_thumb(phone_id, "DCIM/missing.jpg").await, Err(Error::NotFound)));
+    assert!(matches!(pc.node.storage_thumb(phone_id, "DCIM/too_big.jpg").await, Err(Error::NotFound)));
+
+    // Invalid paths fail client-side validation before hitting the wire.
+    assert!(matches!(pc.node.storage_thumb(phone_id, "../escape.jpg").await, Err(Error::Protocol(_))));
+    assert!(matches!(pc.node.storage_thumb(phone_id, "").await, Err(Error::Protocol(_))));
+
+    // Turning the PC's own `storage` toggle off denies locally without sending.
+    pc.node.set_device_toggle(phone_id, "storage", false).unwrap();
+    assert!(matches!(pc.node.storage_thumb(phone_id, "DCIM/IMG_1.jpg").await, Err(Error::Denied)));
 }
 
 #[tokio::test(flavor = "multi_thread")]

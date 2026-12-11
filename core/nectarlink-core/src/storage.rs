@@ -18,9 +18,10 @@ use bytes::Bytes;
 use iroh::endpoint::{RecvStream, SendStream};
 pub use nectarlink_protocol::messages::{
     StorageChanged, StorageDelete, StorageEntries, StorageEntry, StorageList, StorageMkdir, StorageRead,
-    StorageReadMeta, StorageRename, StorageWriteAccept, StorageWriteDone, StorageWriteOffer,
-    is_valid_storage_dir_path, is_valid_storage_id, is_valid_storage_name, is_valid_storage_path,
-    storage::{MOUNT as STORAGE_MOUNT, READ as STORAGE_READ, WRITE as STORAGE_WRITE},
+    StorageReadMeta, StorageRename, StorageThumb, StorageThumbData, StorageWriteAccept, StorageWriteDone,
+    StorageWriteOffer, is_valid_storage_dir_path, is_valid_storage_id, is_valid_storage_name,
+    is_valid_storage_path,
+    storage::{MOUNT as STORAGE_MOUNT, READ as STORAGE_READ, THUMB as STORAGE_THUMB, WRITE as STORAGE_WRITE},
 };
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, MAX_FRAME_LEN,
@@ -493,6 +494,55 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 Ok(()) => {
                     session.send(Envelope::empty(types::OK).reply_to(env.id)).await?;
                     notify_parent_changed(shared, &req.path).await;
+                }
+                Err(err) => {
+                    let (code, msg) = err.into_code_and_msg();
+                    session.send(Envelope::error(code, msg).reply_to(env.id)).await?;
+                }
+            }
+            Ok(true)
+        }
+        types::STORAGE_THUMB => {
+            let req = match env.body::<StorageThumb>() {
+                Ok(r) if r.is_valid() => r,
+                _ => {
+                    let reply =
+                        Envelope::error(ErrorCode::BadMessage, "invalid storage.thumb path").reply_to(env.id);
+                    session.send(reply).await?;
+                    return Ok(true);
+                }
+            };
+            if !shared.we_offer(STORAGE_READ) {
+                session
+                    .send(
+                        Envelope::error(
+                            ErrorCode::Unsupported,
+                            format!("{STORAGE_READ} is not offered by this device"),
+                        )
+                        .reply_to(env.id),
+                    )
+                    .await?;
+                return Ok(true);
+            }
+            if let Err((code, msg)) = check_phone_allowed(shared, &peer, STORAGE_THUMB) {
+                session.send(Envelope::error(code, msg).reply_to(env.id)).await?;
+                return Ok(true);
+            }
+            let platform = shared.platform.clone();
+            let path = req.path;
+            let res = tokio::task::spawn_blocking(move || platform.storage_thumb(&path))
+                .await
+                .unwrap_or_else(|e| Err(StorageError::Failed(e.to_string())));
+            match res {
+                Ok(data) if !data.is_empty() && data.len() <= storage::MAX_THUMB_BYTES => {
+                    let body = StorageThumbData { data };
+                    let reply = Envelope::new(types::STORAGE_THUMB_DATA, &body)?.reply_to(env.id);
+                    session.send(reply).await?;
+                }
+                Ok(_) => {
+                    session
+                        .send(Envelope::error(ErrorCode::NotFound, "no thumbnail").reply_to(env.id))
+                        .await?;
                 }
                 Err(err) => {
                     let (code, msg) = err.into_code_and_msg();
@@ -991,6 +1041,30 @@ pub(crate) async fn delete(
     let req = Envelope::new(types::STORAGE_DELETE, &body)?;
     session.request(req, REQUEST_TIMEOUT).await?.expect(types::OK)?;
     Ok(())
+}
+
+/// Fetches a small JPEG thumbnail (<= 32 KiB, ~256 px) for a photo or video at
+/// `path` on `session` (`storage.thumb`).
+pub(crate) async fn thumb(shared: &Arc<Shared>, session: &Arc<Session>, path: String) -> Result<Vec<u8>> {
+    let body = StorageThumb { path };
+    if !body.is_valid() {
+        return Err(Error::Protocol("invalid storage thumb path".into()));
+    }
+    if !peer_offers(shared, &session.peer, STORAGE_READ)?
+        || !peer_offers(shared, &session.peer, STORAGE_THUMB)?
+    {
+        return Err(Error::Unsupported);
+    }
+    if !pc_allows(shared, &session.peer)? {
+        return Err(Error::Denied);
+    }
+    let req = Envelope::new(types::STORAGE_THUMB, &body)?;
+    let reply = session.request(req, REQUEST_TIMEOUT).await?;
+    let thumb: StorageThumbData = reply.expect_body(types::STORAGE_THUMB_DATA)?;
+    if !thumb.is_valid() {
+        return Err(Error::Protocol("invalid storage thumbnail".into()));
+    }
+    Ok(thumb.data)
 }
 
 /// Opens a ranged read stream for `path` on `session`, returning the

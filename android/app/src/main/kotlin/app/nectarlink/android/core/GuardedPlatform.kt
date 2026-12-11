@@ -327,4 +327,8 @@ internal class GuardedPlatform internal constructor(
     override fun storageDelete(path: String, confirmed: Boolean) = guardStorage("storageDelete") {
         inner.storageDelete(path, confirmed)
     }
+
+    override fun storageThumb(path: String): ByteArray = guardStorage("storageThumb") {
+        inner.storageThumb(path)
+    }
 }

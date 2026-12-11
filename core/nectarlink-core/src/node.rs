@@ -6021,6 +6021,14 @@ impl Node {
         self.storage_list(*peer, path).await
     }
 
+    /// Fetches a small JPEG thumbnail (<= 32 KiB, ~256 px) for a photo or video
+    /// at `path` on a connected phone (`storage.thumb`). Returns
+    /// [`Error::Unsupported`] when the phone does not offer `storage.thumb`.
+    pub async fn storage_thumb(&self, peer: DeviceId, path: impl Into<String>) -> Result<Vec<u8>> {
+        let session = self.connected(&peer)?;
+        crate::storage::thumb(&self.shared, &session, path.into()).await
+    }
+
     /// Reads a byte range `[offset, offset + length)` (or to end of file if
     /// `length` is `None`) from `path` on a connected phone (`storage.read`).
     pub async fn storage_read(

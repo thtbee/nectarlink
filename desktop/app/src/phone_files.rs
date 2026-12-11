@@ -37,6 +37,7 @@ use crate::{
     messages::Status,
     phone_picker::{crumbs, join},
     state::Changes,
+    storage_thumbs::{self, ThumbKey},
 };
 
 const STREAM_CHUNK: usize = 64 * 1024;
@@ -58,6 +59,11 @@ const PLACES: [&str; 6] = ["Download", "Documents", "DCIM", "Pictures", "Movies"
 const MEDIA: [&str; 19] = [
     "jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "mp4", "mov", "mkv", "webm", "avi", "mp3", "m4a",
     "aac", "wav", "flac", "ogg", "opus",
+];
+/// Photo and video extensions the phone can make a thumbnail for (`storage.thumb`).
+const THUMB_EXTENSIONS: [&str; 19] = [
+    "jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "bmp", "avif", "dng", "mp4", "mov", "mkv", "webm",
+    "avi", "3gp", "m4v", "wmv", "ts",
 ];
 /// Files that run code when opened: Open won't start them from the phone.
 const RUNS_CODE: [&str; 40] = [
@@ -164,6 +170,11 @@ pub(crate) fn kind_of(name: &str, is_dir: bool) -> Kind {
 /// Whether the phone moves the file to its trash rather than deleting it.
 pub(crate) fn is_media(name: &str) -> bool {
     MEDIA.contains(&extension(name).as_str())
+}
+
+/// Whether `storage.thumb` can produce a thumbnail for this entry (photos and videos only).
+pub(crate) fn is_thumbnailable(name: &str, is_dir: bool) -> bool {
+    !is_dir && THUMB_EXTENSIONS.contains(&extension(name).as_str())
 }
 
 /// Whether opening the file would run code on this PC.
@@ -545,6 +556,16 @@ struct State {
     typed: u64,
     /// Copies Open brought over in this run: (phone, path) -> (size, modified, copy).
     opened: HashMap<(DeviceId, String), (u64, i64, PathBuf)>,
+    /// Loaded thumbnail `file:` URLs for the folder shown: path -> (size, modified, url).
+    thumbs: HashMap<String, (u64, i64, String)>,
+    /// Bumped whenever `thumbs` changes, so delegates update without resetting the list.
+    thumb_revision: u64,
+    /// Rows currently visible in the Files view that still want a thumbnail.
+    wanted_thumbs: HashMap<String, ThumbKey>,
+    /// Subset of `wanted_thumbs` registered as active waiters in `storage_thumbs`.
+    active_thumb_keys: HashMap<String, ThumbKey>,
+    /// Keys that produced no thumbnail on the phone in this session.
+    failed_thumbs: HashSet<ThumbKey>,
 }
 
 impl State {
@@ -673,6 +694,7 @@ pub struct View {
     pub job_bytes_done: u64,
     pub untrashable: usize,
     pub path_problem: String,
+    pub thumb_revision: u64,
 }
 
 pub fn view() -> View {
@@ -706,6 +728,7 @@ pub fn view() -> View {
         job_bytes_done: s.job.as_ref().map_or(0, |j| j.bytes_done),
         untrashable: s.untrashable.len(),
         path_problem: s.path_problem.clone(),
+        thumb_revision: s.thumb_revision,
     })
 }
 
@@ -733,15 +756,17 @@ fn why(error: &Error) -> String {
 /// after that.
 pub fn open(device: DeviceId) {
     let connected = is_online(device);
-    let fresh = state(|s| {
+    let (fresh, cancelled) = state(|s| {
         s.shown = true;
         if s.device == Some(device) {
             s.connected = connected;
-            return false;
+            return (false, Vec::new());
         }
         if let Some(job) = &s.job {
             job.stop.store(true, Ordering::Relaxed);
         }
+        let cancelled: Vec<ThumbKey> = s.active_thumb_keys.drain().map(|(_, k)| k).collect();
+        let thumb_revision = s.thumb_revision.wrapping_add(1);
         *s = State {
             device: Some(device),
             generation: s.generation.wrapping_add(1),
@@ -750,11 +775,15 @@ pub fn open(device: DeviceId) {
             options: Options { query: String::new(), ..s.options.clone() },
             last_job: s.last_job,
             opened: std::mem::take(&mut s.opened),
+            thumb_revision,
             ..State::default()
         };
         s.relist();
-        true
+        (true, cancelled)
     });
+    for key in cancelled {
+        storage_thumbs::cancel(&key);
+    }
     if fresh {
         list(String::new(), false);
     } else {
@@ -764,7 +793,13 @@ pub fn open(device: DeviceId) {
 
 /// The Files view left the screen.
 pub fn hide() {
-    state(|s| s.shown = false);
+    let cancelled = state(|s| {
+        s.shown = false;
+        s.active_thumb_keys.drain().map(|(_, k)| k).collect::<Vec<_>>()
+    });
+    for key in cancelled {
+        storage_thumbs::cancel(&key);
+    }
 }
 
 /// Lists a folder of the phone ("" for its root).
@@ -801,17 +836,22 @@ fn begin_listing(path: &str, quiet: bool) -> Option<(DeviceId, u64, u64)> {
     if !nectarlink_core::is_valid_storage_dir_path(path) {
         return None;
     }
-    state(|s| {
-        let device = s.device?;
+    let (result, cancelled) = state(|s| {
+        let Some(device) = s.device else { return (None, Vec::new()) };
         s.path_problem.clear();
         s.folder.visit += 1;
         s.navigated(path, quiet);
+        let mut cancelled = Vec::new();
         if quiet && s.folder.path == path {
             s.folder.refreshing = true;
         } else {
             if s.folder.path != path {
                 s.options.query.clear();
                 s.untrashable.clear();
+                s.thumbs.clear();
+                s.wanted_thumbs.clear();
+                cancelled = s.active_thumb_keys.drain().map(|(_, k)| k).collect();
+                s.thumb_revision = s.thumb_revision.wrapping_add(1);
             }
             s.folder = Folder {
                 status: Status::Loading,
@@ -821,8 +861,12 @@ fn begin_listing(path: &str, quiet: bool) -> Option<(DeviceId, u64, u64)> {
             };
             s.relist();
         }
-        Some((device, s.generation, s.folder.visit))
-    })
+        (Some((device, s.generation, s.folder.visit)), cancelled)
+    });
+    for key in cancelled {
+        storage_thumbs::cancel(&key);
+    }
+    result
 }
 
 /// Opens a folder typed or pasted in the path bar: "" when it's asked for,
@@ -898,6 +942,14 @@ fn listed(generation: u64, visit: u64, path: &str, result: Result<Vec<StorageEnt
                 if path.is_empty() {
                     s.root = entries.clone();
                 }
+                // Drop cached thumbnail URLs for entries that left or changed size/mtime.
+                let fresh_meta: HashMap<String, (u64, i64)> =
+                    entries.iter().map(|e| (join(path, &e.name), (e.size, e.modified))).collect();
+                let before_thumbs = s.thumbs.len();
+                s.thumbs.retain(|p, (sz, mt, _)| fresh_meta.get(p) == Some(&(*sz, *mt)));
+                if s.thumbs.len() != before_thumbs {
+                    s.thumb_revision = s.thumb_revision.wrapping_add(1);
+                }
                 s.folder.entries = entries;
                 s.folder.status = Status::Ready;
                 s.connected = true;
@@ -965,8 +1017,8 @@ pub fn set_show_hidden(show: bool) {
 pub fn on_event(event: &NodeEvent) {
     let device = state(|s| s.device);
     match event {
-        NodeEvent::LinkChanged { device: d, link } if Some(*d) == device => match link {
-            LinkState::Online { .. } => {
+        NodeEvent::LinkChanged { device: d, link } => match link {
+            LinkState::Online { .. } if Some(*d) == device => {
                 let (back, shown) = state(|s| (!std::mem::replace(&mut s.connected, true), s.shown));
                 if back {
                     changed();
@@ -974,37 +1026,266 @@ pub fn on_event(event: &NodeEvent) {
                         reload();
                     }
                 }
-            }
-            LinkState::Offline { .. } => {
-                let went = state(|s| std::mem::replace(&mut s.connected, false));
-                if went {
-                    changed();
+                if storage_thumbs::link_allows_fetch(link, None) {
+                    if shown {
+                        retry_wanted_thumbs();
+                    }
+                } else {
+                    cancel_active_thumbs();
                 }
             }
-            LinkState::Connecting => {}
+            LinkState::Offline { .. } => {
+                if Some(*d) == device {
+                    let went = state(|s| std::mem::replace(&mut s.connected, false));
+                    cancel_active_thumbs();
+                    if went {
+                        changed();
+                    }
+                }
+                if crate::settings::clear_photo_thumbnails_on_disconnect() {
+                    storage_thumbs::clear_device_cache(*d);
+                    if Some(*d) == device {
+                        state(|s| {
+                            s.thumbs.clear();
+                            s.thumb_revision = s.thumb_revision.wrapping_add(1);
+                        });
+                        changed();
+                    }
+                }
+            }
+            LinkState::Connecting | LinkState::Online { .. } => {}
         },
+        NodeEvent::Proximity { device: d, view } if Some(*d) == device => {
+            if view.as_ref().is_some_and(|p| p.state == nectarlink_core::ProximityState::Away) {
+                cancel_active_thumbs();
+            } else if state(|s| s.shown) {
+                retry_wanted_thumbs();
+            }
+        }
+        NodeEvent::Capabilities(matrix) if Some(matrix.device) == device => {
+            if state(|s| s.shown) {
+                retry_wanted_thumbs();
+            }
+        }
         NodeEvent::StorageChanged { device: d, path } if Some(*d) == device => {
             let refresh = state(|s| s.shown && s.folder.path == *path && s.folder.status == Status::Ready);
             if refresh {
                 reload();
             }
         }
-        NodeEvent::DeviceRemoved(d) if Some(*d) == device => {
-            state(|s| {
-                if let Some(job) = &s.job {
-                    job.stop.store(true, Ordering::Relaxed);
+        NodeEvent::DeviceRemoved(d) => {
+            storage_thumbs::clear_device_cache(*d);
+            if Some(*d) == device {
+                let cancelled = state(|s| {
+                    if let Some(job) = &s.job {
+                        job.stop.store(true, Ordering::Relaxed);
+                    }
+                    let cancelled: Vec<ThumbKey> = s.active_thumb_keys.drain().map(|(_, k)| k).collect();
+                    let thumb_revision = s.thumb_revision.wrapping_add(1);
+                    *s = State {
+                        generation: s.generation.wrapping_add(1),
+                        options: s.options.clone(),
+                        last_job: s.last_job,
+                        thumb_revision,
+                        ..State::default()
+                    };
+                    s.relist();
+                    cancelled
+                });
+                for key in cancelled {
+                    storage_thumbs::cancel(&key);
                 }
-                *s = State {
-                    generation: s.generation.wrapping_add(1),
-                    options: s.options.clone(),
-                    last_job: s.last_job,
-                    ..State::default()
-                };
-                s.relist();
-            });
-            changed();
+                changed();
+            }
         }
         _ => {}
+    }
+}
+
+// ---- Thumbnails ----
+
+/// Returns the loaded `file:` URL for `path` in the current folder, or `""`.
+pub fn thumb_for(path: &str) -> String {
+    state(|s| s.thumbs.get(path).map(|(_, _, url)| url.clone()).unwrap_or_default())
+}
+
+/// Requests a thumbnail for a visible row at `path`. Returns its `file:` URL
+/// immediately when already cached on disk; otherwise queues a coalesced fetch
+/// (up to 4 in flight per phone, skipped while relayed/away or unsupported) and
+/// bumps `thumb_revision` once ready.
+pub fn need_thumb(path: String) -> String {
+    enum Prep {
+        Ready(String),
+        Skip,
+        Fetch(u64, u64, ThumbKey, bool),
+    }
+    let prep = state(|s| {
+        if let Some((_, _, url)) = s.thumbs.get(&path) {
+            return Prep::Ready(url.clone());
+        }
+        let Some(device) = s.device else { return Prep::Skip };
+        let Some(entry) = s.find(&path) else { return Prep::Skip };
+        if !is_thumbnailable(&entry.name, entry.is_dir) {
+            return Prep::Skip;
+        }
+        let key = ThumbKey { device, path: path.clone(), size: entry.size, mtime: entry.modified };
+        if s.failed_thumbs.contains(&key) {
+            return Prep::Skip;
+        }
+        s.wanted_thumbs.insert(path.clone(), key.clone());
+        let already_active = s.active_thumb_keys.get(&path) == Some(&key);
+        Prep::Fetch(s.generation, s.folder.visit, key, already_active)
+    });
+    let (generation, visit, key, already_active) = match prep {
+        Prep::Ready(url) => return url,
+        Prep::Skip => return String::new(),
+        Prep::Fetch(g, v, k, a) => (g, v, k, a),
+    };
+
+    if let Some(disk_path) = storage_thumbs::lookup_cached(&key) {
+        let url = crate::icons::file_url(&disk_path);
+        state(|s| {
+            if s.generation == generation && s.folder.visit == visit {
+                s.wanted_thumbs.remove(&key.path);
+                s.thumbs.insert(key.path.clone(), (key.size, key.mtime, url.clone()));
+            }
+        });
+        return url;
+    }
+
+    if already_active || !storage_thumbs::can_fetch_from(key.device) {
+        return String::new();
+    }
+
+    let on_done: storage_thumbs::ThumbCallback = Arc::new(move |done_key, saved| {
+        thumb_arrived(generation, visit, done_key, saved);
+    });
+    match storage_thumbs::request(key.clone(), on_done) {
+        storage_thumbs::RequestResult::Hit(disk_path) => {
+            let url = crate::icons::file_url(&disk_path);
+            state(|s| {
+                if s.generation == generation && s.folder.visit == visit {
+                    s.wanted_thumbs.remove(&key.path);
+                    s.thumbs.insert(key.path.clone(), (key.size, key.mtime, url.clone()));
+                }
+            });
+            url
+        }
+        storage_thumbs::RequestResult::Scheduled => {
+            let (keep, old) = state(|s| {
+                if s.generation != generation
+                    || s.folder.visit != visit
+                    || !s.wanted_thumbs.contains_key(&key.path)
+                {
+                    return (false, None);
+                }
+                (true, s.active_thumb_keys.insert(key.path.clone(), key.clone()))
+            });
+            if !keep {
+                storage_thumbs::cancel(&key);
+            } else if let Some(old_key) = old
+                && old_key != key
+            {
+                storage_thumbs::cancel(&old_key);
+            }
+            String::new()
+        }
+        storage_thumbs::RequestResult::Skipped => String::new(),
+    }
+}
+
+/// Cancels any queued or in-flight thumbnail request for a row leaving the view.
+pub fn drop_thumb(path: &str) {
+    let cancel_key = state(|s| {
+        s.wanted_thumbs.remove(path);
+        s.active_thumb_keys.remove(path)
+    });
+    if let Some(key) = cancel_key {
+        storage_thumbs::cancel(&key);
+    }
+}
+
+fn cancel_active_thumbs() {
+    let keys: Vec<ThumbKey> = state(|s| s.active_thumb_keys.drain().map(|(_, k)| k).collect());
+    for key in keys {
+        storage_thumbs::cancel(&key);
+    }
+}
+
+fn retry_wanted_thumbs() {
+    let pending: Vec<(u64, u64, ThumbKey)> = state(|s| {
+        let Some(device) = s.device else { return Vec::new() };
+        if !s.shown {
+            return Vec::new();
+        }
+        s.wanted_thumbs
+            .iter()
+            .filter(|(p, k)| {
+                k.device == device
+                    && !s.thumbs.contains_key(*p)
+                    && !s.active_thumb_keys.contains_key(*p)
+                    && !s.failed_thumbs.contains(*k)
+            })
+            .map(|(_, k)| (s.generation, s.folder.visit, k.clone()))
+            .collect()
+    });
+    for (generation, visit, key) in pending {
+        if !storage_thumbs::can_fetch_from(key.device) {
+            break;
+        }
+        let on_done: storage_thumbs::ThumbCallback = Arc::new(move |done_key, saved| {
+            thumb_arrived(generation, visit, done_key, saved);
+        });
+        match storage_thumbs::request(key.clone(), on_done) {
+            storage_thumbs::RequestResult::Hit(disk_path) => {
+                thumb_arrived(generation, visit, key, Some(disk_path));
+            }
+            storage_thumbs::RequestResult::Scheduled => {
+                let keep = state(|s| {
+                    if s.generation != generation
+                        || s.folder.visit != visit
+                        || !s.wanted_thumbs.contains_key(&key.path)
+                        || s.active_thumb_keys.contains_key(&key.path)
+                    {
+                        return false;
+                    }
+                    s.active_thumb_keys.insert(key.path.clone(), key.clone());
+                    true
+                });
+                if !keep {
+                    storage_thumbs::cancel(&key);
+                }
+            }
+            storage_thumbs::RequestResult::Skipped => break,
+        }
+    }
+}
+
+fn thumb_arrived(generation: u64, visit: u64, key: ThumbKey, saved: Option<PathBuf>) {
+    let updated = state(|s| {
+        if s.generation != generation || s.folder.visit != visit {
+            return false;
+        }
+        if s.active_thumb_keys.get(&key.path) == Some(&key) {
+            s.active_thumb_keys.remove(&key.path);
+        }
+        match saved {
+            Some(disk_path) => {
+                s.wanted_thumbs.remove(&key.path);
+                let url = crate::icons::file_url(&disk_path);
+                s.thumbs.insert(key.path, (key.size, key.mtime, url));
+                s.thumb_revision = s.thumb_revision.wrapping_add(1);
+                true
+            }
+            None => {
+                s.wanted_thumbs.remove(&key.path);
+                s.failed_thumbs.insert(key);
+                false
+            }
+        }
+    });
+    if updated {
+        changed();
     }
 }
 
@@ -1994,6 +2275,12 @@ mod tests {
         assert!(runs_code("install.msi"));
         assert!(!runs_code("photo.jpg"));
         assert!(!runs_code(".exe"), "a dot file has no extension");
+        assert!(is_thumbnailable("IMG_001.JPG", false));
+        assert!(is_thumbnailable("clip.mp4", false));
+        assert!(!is_thumbnailable("IMG_001.JPG", true), "folders never request thumbnails");
+        assert!(!is_thumbnailable("diagram.svg", false));
+        assert!(!is_thumbnailable("report.pdf", false));
+        assert!(!is_thumbnailable("song.mp3", false));
     }
 
     #[test]

@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.database.Cursor
-import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -25,7 +24,6 @@ import app.nectarlink.core.Photo
 import app.nectarlink.core.PhotoAlbum
 import app.nectarlink.core.PhotoItem
 import app.nectarlink.core.PhotoThumb
-import java.io.ByteArrayOutputStream
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 
@@ -157,8 +155,6 @@ internal class RecentPhotos(
         private const val MAX_PER_CHECK = 3
         private const val PREVIEW_PX = 512
         private const val MAX_PREVIEW_BYTES = 96 * 1024
-        private const val THUMB_PX = 256
-        private const val MAX_THUMB_BYTES = 32 * 1024
         private const val MAX_BATCH = 24
         private val IMAGES_URI: Uri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         private val VIDEOS_URI: Uri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
@@ -498,29 +494,7 @@ internal class RecentPhotos(
             // loadThumbnail only samples down by whole steps, so a screenshot or a
             // 4:3 photo can come back larger than asked; the PC refuses a preview
             // over its size limit, so fit it here.
-            val (w, h) = fitWithin(loaded.width, loaded.height, targetPx)
-            val bitmap = if (w == loaded.width && h == loaded.height) {
-                loaded
-            } else {
-                Bitmap.createScaledBitmap(loaded, w, h, true).also { loaded.recycle() }
-            }
-            try {
-                val out = ByteArrayOutputStream(maxBytes.coerceAtMost(32 * 1024))
-                var quality = 82
-                var encoded: ByteArray? = null
-                while (quality >= 35) {
-                    out.reset()
-                    bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
-                    if (out.size() <= maxBytes) {
-                        encoded = out.toByteArray()
-                        break
-                    }
-                    quality -= 15
-                }
-                encoded
-            } finally {
-                bitmap.recycle()
-            }
+            encodeJpegThumbnail(loaded, targetPx, maxBytes)
         }.getOrElse {
             Log.i(TAG, "no thumbnail for media item", it)
             null

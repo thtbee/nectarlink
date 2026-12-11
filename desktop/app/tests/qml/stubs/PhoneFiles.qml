@@ -30,6 +30,7 @@ QtObject {
     property real jobBytesDone: 0
     property int untrashable: 0
     property string pathProblem: ""
+    property int thumbRevision: 0
 
     // What was asked.
     property var opened: []
@@ -48,6 +49,9 @@ QtObject {
     property var paths: []
     property var moved: []
     property int pathProblemsCleared: 0
+    property var thumbs: ({})
+    property var neededThumbs: []
+    property var droppedThumbs: []
     // What rename and newFolder answer ("" goes ahead).
     property string nameReply: ""
     // What goToPath answers ("" goes ahead).
@@ -59,6 +63,7 @@ QtObject {
         shown = 0; total = 0; hidden = 0; sort = "name"; descending = false; query = ""; showHidden = false
         job = ""; jobName = ""; jobFiles = 0; jobFilesDone = 0; jobBytes = 0; jobBytesDone = 0; untrashable = 0
         pathProblem = ""; paths = []; moved = []; pathProblemsCleared = 0; pathReply = ""
+        thumbRevision = 0; thumbs = ({}); neededThumbs = []; droppedThumbs = []
         opened = []; hides = 0; folders = []; files = []; saved = []; uploaded = []; deleted = []
         deletedForGood = false; renamed = []; madeFolders = []; sorts = []; stops = 0; refreshes = 0; nameReply = ""
     }
@@ -121,4 +126,17 @@ QtObject {
     function deleteUntrashable() { untrashable = 0 }
     function keepUntrashable() { untrashable = 0 }
     function stop() { stops++ }
+    function thumbFor(path) { return thumbs[path] || "" }
+    function needThumb(path) {
+        if (thumbs[path]) return thumbs[path]
+        neededThumbs = neededThumbs.concat([path])
+        return ""
+    }
+    function dropThumb(path) { droppedThumbs = droppedThumbs.concat([path]) }
+    function giveThumb(path, url) {
+        const next = Object.assign({}, thumbs)
+        next[path] = url
+        thumbs = next
+        thumbRevision++
+    }
 }
