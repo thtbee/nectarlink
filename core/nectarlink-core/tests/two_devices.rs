@@ -13380,7 +13380,10 @@ async fn the_same_state_sent_over_and_over_is_held_to_a_few_copies() {
             .find(|k| k.kind == "phone.toggles")
             .map_or(0, |k| k.sent + k.received)
     };
+    // Up to four copies of the unchanged state, the change, and possibly the
+    // phone's send of its current state as the new session starts, which can
+    // land after the change on a slow runner.
     let sent = toggles_sent(&phone, pc_id);
-    assert!(sent <= 5, "40 unchanged copies and one change went as {sent} messages");
+    assert!(sent <= 6, "40 unchanged copies and one change went as {sent} messages");
     assert_eq!(toggles_sent(&pc, phone_id), sent, "what went out is what came in");
 }
