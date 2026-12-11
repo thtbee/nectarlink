@@ -18,6 +18,8 @@ ListModel {
     property string busyItem: ""
     property string downloadProgress: "{}"
     property var deleted: []
+    property int dismissedCount: 0
+    property int showFilesCount: 0
 
     function fill(n) {
         clear()
@@ -81,6 +83,13 @@ ListModel {
     function selectionLimit() { return 500 }
     function openItem(id) {}
     function chooseSaveFolder(folder) {}
+    function dismissDownload() {
+        dismissedCount++
+        downloadProgress = "{}"
+    }
+    function showDownloadedFiles() {
+        showFilesCount++
+    }
     function needThumb(id) {}
     function dropThumb(id) {}
     function startDrag(id) { return false }

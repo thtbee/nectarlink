@@ -1334,6 +1334,7 @@ Item {
 
     Rectangle {
         id: transferCard
+        objectName: "photoTransferCard"
         z: 20
         anchors.right: parent.right
         anchors.bottom: parent.bottom
@@ -1342,6 +1343,7 @@ Item {
         height: Math.max(0, Math.min(transferColumn.implicitHeight + 26,
                                     Math.max(170, page.height * 0.45), page.height - 24))
         readonly property var job: page.photoDownload
+        readonly property bool jobDone: job !== null && job.done === true
         readonly property bool hasTransfers: {
             for (let i = 0; i < transferItems.count; i++) {
                 const row = transferItems.itemAt(i)
@@ -1350,7 +1352,7 @@ Item {
             }
             return false
         }
-        visible: page.photosActive && (Photos.saving || hasTransfers)
+        visible: page.photosActive && (Photos.saving || hasTransfers || jobDone)
         radius: Theme.radiusMd
         color: Theme.menuSurface
         border.width: 1
@@ -1385,7 +1387,8 @@ Item {
                         Icon {
                             anchors.centerIn: parent
                             size: Theme.iconSm
-                            name: !transferCard.job ? Icons.folder
+                            name: transferCard.jobDone ? Icons.check
+                                : !transferCard.job ? Icons.folder
                                 : transferCard.job.moving ? Icons.send : Icons.download
                             color: Theme.graphite ? Theme.surfaceContent : Theme.secondaryContainerContent
                         }
@@ -1394,17 +1397,46 @@ Item {
                         Layout.fillWidth: true
                         spacing: 3
                         Txt {
+                            objectName: "photoTransferTitle"
                             Layout.fillWidth: true
                             role: "title"
                             size: 14
                             wrapMode: Text.Wrap
                             elide: Text.ElideNone
-                            text: transferCard.job
-                                ? (transferCard.job.total === 1
+                            text: {
+                                if (!transferCard.job)
+                                    return page.deviceName.length > 0
+                                        ? qsTr("Transfers · %1").arg(page.deviceName) : qsTr("Transfers")
+                                if (transferCard.jobDone) {
+                                    const completed = Number(transferCard.job.completed || 0)
+                                    const total = Number(transferCard.job.total || 0)
+                                    if (transferCard.job.stopped) {
+                                        if (completed > 0) {
+                                            if (transferCard.job.moving) {
+                                                return completed === 1
+                                                    ? qsTr("Moved 1 of %1 photos").arg(total)
+                                                    : qsTr("Moved %1 of %2 photos").arg(completed).arg(total)
+                                            }
+                                            return completed === 1
+                                                ? qsTr("Copied 1 of %1 photos").arg(total)
+                                                : qsTr("Copied %1 of %2 photos").arg(completed).arg(total)
+                                        }
+                                        return transferCard.job.moving ? qsTr("Move stopped") : qsTr("Copy stopped")
+                                    }
+                                    if (transferCard.job.moving) {
+                                        return completed === 1
+                                            ? qsTr("Moved 1 photo")
+                                            : qsTr("Moved %1 photos").arg(completed)
+                                    }
+                                    return completed === 1
+                                        ? qsTr("Copied 1 photo")
+                                        : qsTr("Copied %1 photos").arg(completed)
+                                }
+                                return transferCard.job.total === 1
                                     ? (transferCard.job.moving ? qsTr("Moving 1 item") : qsTr("Saving 1 item"))
                                     : transferCard.job.moving ? qsTr("Moving %1 items").arg(transferCard.job.total)
-                                                              : qsTr("Saving %1 items").arg(transferCard.job.total))
-                                : (page.deviceName.length > 0 ? qsTr("Transfers · %1").arg(page.deviceName) : qsTr("Transfers"))
+                                                              : qsTr("Saving %1 items").arg(transferCard.job.total)
+                            }
                         }
                         Txt {
                             id: destination
@@ -1441,15 +1473,51 @@ Item {
                             }
                         }
                     }
+                    IconButton {
+                        objectName: "closeTransferCard"
+                        Layout.alignment: Qt.AlignTop
+                        visible: transferCard.jobDone
+                        compact: true
+                        iconSize: 16
+                        iconPath: Icons.close
+                        label: qsTr("Close")
+                        onClicked: Photos.dismissDownload()
+                    }
                 }
                 Rectangle {
                     width: parent.width
                     height: 1
+                    visible: !transferCard.jobDone
+                        || transferCard.job.canShowFiles === true
+                        || String(transferCard.job.statusText || "").length > 0
                     color: Theme.outlineVariant
                 }
                 Txt {
+                    objectName: "photoTransferStatus"
                     width: parent.width
-                    visible: transferCard.job !== null && transferCard.job.batches > 1
+                    visible: transferCard.jobDone && String(transferCard.job.statusText || "").length > 0
+                    role: "bodySmall"
+                    muted: true
+                    wrapMode: Text.Wrap
+                    elide: Text.ElideNone
+                    text: transferCard.job ? String(transferCard.job.statusText || "") : ""
+                }
+                Row {
+                    anchors.right: parent.right
+                    visible: transferCard.jobDone && transferCard.job.canShowFiles === true
+                    spacing: 8
+                    Button {
+                        objectName: "showDownloadedFilesButton"
+                        variant: "tonal"
+                        size: "sm"
+                        iconPath: Icons.folder
+                        text: qsTr("Show files")
+                        onClicked: Photos.showDownloadedFiles()
+                    }
+                }
+                Txt {
+                    width: parent.width
+                    visible: transferCard.job !== null && !transferCard.jobDone && transferCard.job.batches > 1
                     role: "bodySmall"
                     muted: true
                     wrapMode: Text.Wrap
@@ -1460,7 +1528,7 @@ Item {
                 }
                 Txt {
                     width: parent.width
-                    visible: Photos.saving && !transferCard.hasTransfers
+                    visible: Photos.saving && !transferCard.hasTransfers && !transferCard.jobDone
                     role: "bodySmall"
                     muted: true
                     wrapMode: Text.Wrap

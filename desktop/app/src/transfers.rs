@@ -330,6 +330,30 @@ pub fn show_in_folder(path: &Path) {
     }
 }
 
+/// Shows copied files in their destination folder, selecting them where the
+/// platform allows it (Explorer `/select` on Windows, `open -R` on macOS,
+/// `FileManager1.ShowItems` or `xdg-open` of the folder on Linux), falling back
+/// to opening `folder` if none of the saved paths still exist (#1342).
+pub fn show_files_in_folder(folder: &Path, files: &[PathBuf]) {
+    let existing: Vec<&Path> = files.iter().map(PathBuf::as_path).filter(|p| p.exists()).collect();
+    if let Some(&first) = existing.first() {
+        #[cfg(target_os = "macos")]
+        if existing.len() > 1 {
+            if let Err(e) =
+                std::process::Command::new("open").arg("-R").args(existing.iter().take(64)).spawn()
+            {
+                tracing::warn!(error = %e, "can't show copied files");
+            }
+            return;
+        }
+        show_in_folder(first);
+    } else if folder.exists()
+        && let Err(e) = crate::platform::shell::open_folder(folder)
+    {
+        tracing::warn!(error = %e, "can't open destination folder");
+    }
+}
+
 /// Converts forward slashes in `path` to Windows backslashes (Explorer opens
 /// Desktop when given `/`).
 #[cfg(windows)]

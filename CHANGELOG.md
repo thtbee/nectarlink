@@ -128,6 +128,12 @@ change things that need a step from you, and its notes say so.
   only** (kept out of history on both devices while still syncing the latest copy). Password
   managers work as before and always win. Thanks to [@jed84](https://github.com/jed84) for asking
   ([#1279](https://github.com/thtbee/nectarlink/issues/1279)).
+- **Photos copy progress stays open with Show files.** When saving or moving photos on the desktop
+  **Photos** page finishes, the progress card stays on screen showing how many photos were copied
+  until you close it, with a **Show files** button to open the destination folder and select the
+  saved files where the platform allows it. Thanks to
+  [@doodoobug-dot](https://github.com/doodoobug-dot) for asking
+  ([#1342](https://github.com/thtbee/nectarlink/issues/1342)).
 - **Drop things onto the phone app to send them, and Send to PC from selected text.** In split
   screen or a floating window, drag text, a link, a picture or files from another app onto
   NectarLink's Home or a device's chat, and they go the way a share does: files start right away
