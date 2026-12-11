@@ -14,7 +14,7 @@
 
 #[cfg(not(windows))]
 use std::ffi::OsString;
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, target_os = "linux"))]
 use std::time::Duration;
 use std::{
     path::Path,
@@ -93,7 +93,7 @@ impl StopSignal {
 
 /// Sleeps up to `duration`, waking within ~10 ms if `stop` is triggered.
 /// Returns `true` when stopped early.
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, target_os = "linux"))]
 pub fn sleep_interruptible(stop: &StopSignal, duration: Duration) -> bool {
     let deadline = Instant::now() + duration;
     while !stop.is_stopped() {
@@ -418,13 +418,7 @@ fn run_video_file_windows(
             let rewound = unsafe { reader.SetCurrentPosition(&GUID::zeroed(), &zero) }.is_ok();
             if !rewound {
                 // SAFETY: Media Foundation is still initialized on this thread.
-                match unsafe { open_reader(path) } {
-                    Ok((next_reader, next_fmt)) => {
-                        reader = next_reader;
-                        fmt = next_fmt;
-                    }
-                    Err(e) => return Err(e),
-                }
+                (reader, fmt) = unsafe { open_reader(path)? };
             }
             pass_start = None;
             first_ts_hns = None;

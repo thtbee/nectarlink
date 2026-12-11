@@ -1297,11 +1297,12 @@ fn start_phone_screen(device: Option<DeviceId>, before: Option<RemoteStop>) {
     });
 }
 
+/// Where a local source's worker hands each frame: `(width, height, fps, time_us, bgrx)`.
+type FrameSink = Box<dyn FnMut(u32, u32, u32, u64, &[u8])>;
+
 fn start_local_worker<F>(source: Source, label: String, worker: F)
 where
-    F: FnOnce(Arc<StopSignal>, Box<dyn FnMut(u32, u32, u32, u64, &[u8])>) -> Result<(), String>
-        + Send
-        + 'static,
+    F: FnOnce(Arc<StopSignal>, FrameSink) -> Result<(), String> + Send + 'static,
 {
     let stop = StopSignal::new();
     let gen_id = NEXT_LOCAL_GEN.fetch_add(1, Ordering::Relaxed);
@@ -1317,24 +1318,23 @@ where
     let spawned = std::thread::Builder::new().name("webcam-source".into()).spawn(move || {
         let mut last_size = (0u32, 0u32, 0u32);
         let label_for_cb = label.clone();
-        let cb: Box<dyn FnMut(u32, u32, u32, u64, &[u8])> =
-            Box::new(move |w: u32, h: u32, fps: u32, time_us: u64, bgrx: &[u8]| {
-                if (w, h, fps) != last_size {
-                    last_size = (w, h, fps);
-                    let updated = state(|s| {
-                        if s.local_gen == gen_id {
-                            s.phase = Phase::Streaming { source, device: None, width: w, height: h, fps };
-                            true
-                        } else {
-                            false
-                        }
-                    });
-                    if updated {
-                        core_host::host().hub.changed(Changes::WEBCAM);
+        let cb: FrameSink = Box::new(move |w: u32, h: u32, fps: u32, time_us: u64, bgrx: &[u8]| {
+            if (w, h, fps) != last_size {
+                last_size = (w, h, fps);
+                let updated = state(|s| {
+                    if s.local_gen == gen_id {
+                        s.phase = Phase::Streaming { source, device: None, width: w, height: h, fps };
+                        true
+                    } else {
+                        false
                     }
+                });
+                if updated {
+                    core_host::host().hub.changed(Changes::WEBCAM);
                 }
-                publish_bgrx_frame(&label_for_cb, w, h, time_us, bgrx);
-            });
+            }
+            publish_bgrx_frame(&label_for_cb, w, h, time_us, bgrx);
+        });
         let result = worker(stop.clone(), cb);
         let stopped_by_user = stop.is_stopped();
         let changed = state(|s| {
