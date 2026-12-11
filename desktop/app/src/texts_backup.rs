@@ -431,7 +431,7 @@ pub fn start() {
         })
         .await;
         loop {
-            let wanted: HashSet<DeviceId> = state().wanted.drain().collect();
+            let wanted: HashSet<DeviceId> = std::mem::take(&mut state().wanted);
             let phones: Vec<DeviceId> = core_host::host()
                 .hub
                 .read(|s| s.devices.iter().filter(|d| !d.is_pc()).map(|d| d.id).collect());

@@ -769,7 +769,10 @@ enum RunError {
 impl RunError {
     fn describe(&self) -> String {
         match self {
-            RunError::Spawn(_) => tr!("Hdc", "Couldn't run the hdc program."),
+            RunError::Spawn(e) => {
+                tracing::debug!(kind = ?e.kind(), "hdc: couldn't run the program");
+                tr!("Hdc", "Couldn't run the hdc program.")
+            }
             RunError::TimedOut => tr!("Hdc", "HDC didn't answer in time."),
             RunError::Stopped => String::new(),
         }

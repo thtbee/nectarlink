@@ -599,7 +599,15 @@ mod tests {
         drop(command);
         assert!(lock(dir.path()).is_err(), "nor while the other one does");
         drop(another);
-        let _again = lock(dir.path()).unwrap();
+        // Other tests spawn processes: between fork and exec a child briefly
+        // shares this test's open lock file, so the lock can lag a moment.
+        let again = (0..20).find_map(|_| {
+            lock(dir.path()).ok().or_else(|| {
+                std::thread::sleep(std::time::Duration::from_millis(50));
+                None
+            })
+        });
+        assert!(again.is_some(), "the daemon gets the folder once no command holds it");
     }
 
     #[cfg(unix)]

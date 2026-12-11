@@ -143,10 +143,11 @@ bundle_private_qt_if_needed
 bash "${SCRIPT_DIR}/write-notices.sh" "${PKG_ROOT}/usr/share/doc/nectarlink" "${DEB_ARCH}" "${QT_NOTICES[@]}"
 
 # What the app and a bundled Qt load from the system: Qt itself needs EGL,
-# GLib and Kerberos (Qt Network), its X11 plugin the xcb libraries, its
+# GLib and Kerberos (Qt Network), its X11 plugin the xcb libraries (and on
+# arm64 libSM and libICE), its
 # Wayland plugin the Wayland ones. CI installs the .deb in a clean Ubuntu and
 # checks the bundled libraries and these plugins find everything.
-BASE_DEPENDS="libc6, libgcc-s1, libstdc++6, zlib1g, libzstd1, libbrotli1, libglib2.0-0t64 | libglib2.0-0, libgssapi-krb5-2, libdbus-1-3, libfontconfig1, libfreetype6, libgl1, libegl1, libxkbcommon0, libxkbcommon-x11-0, libx11-6, libx11-xcb1, libxcb1, libxcb-cursor0, libxcb-glx0, libxcb-icccm4, libxcb-image0, libxcb-keysyms1, libxcb-randr0, libxcb-render0, libxcb-render-util0, libxcb-shape0, libxcb-shm0, libxcb-sync1, libxcb-util1, libxcb-xfixes0, libxcb-xkb1, libwayland-client0, libwayland-cursor0, libwayland-egl1"
+BASE_DEPENDS="libc6, libgcc-s1, libstdc++6, zlib1g, libzstd1, libbrotli1, libglib2.0-0t64 | libglib2.0-0, libgssapi-krb5-2, libdbus-1-3, libfontconfig1, libfreetype6, libgl1, libegl1, libxkbcommon0, libxkbcommon-x11-0, libx11-6, libx11-xcb1, libxcb1, libxcb-cursor0, libxcb-glx0, libxcb-icccm4, libxcb-image0, libxcb-keysyms1, libxcb-randr0, libxcb-render0, libxcb-render-util0, libxcb-shape0, libxcb-shm0, libxcb-sync1, libxcb-util1, libxcb-xfixes0, libxcb-xkb1, libsm6, libice6, libwayland-client0, libwayland-cursor0, libwayland-egl1"
 if [[ -n "${QT_DEPENDS}" ]]; then
     # The system's Qt packages bring their own.
     BASE_DEPENDS="libc6, libgcc-s1, libstdc++6, libgl1, libx11-6, libxcb1, libxkbcommon0, libwayland-client0, libfontconfig1, libfreetype6, libdbus-1-3"
