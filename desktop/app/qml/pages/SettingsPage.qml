@@ -3102,6 +3102,14 @@ Item {
                             description: Webcam.pcWindowTitle.length > 0
                                 ? Webcam.pcWindowTitle
                                 : qsTr("Choose an open window to stream.")
+                            // Listed each time this row shows, and again every
+                            // few seconds while it stays up, so windows opened
+                            // after NectarLink started or after the source was
+                            // picked show up without Refresh (#1351).
+                            readonly property bool listWanted: visible && page.active && page.sectionShown("camera")
+                                && page.Window.window !== null && page.Window.window.visible
+                            onListWantedChanged: if (listWanted) Webcam.refreshPcWindows()
+                            Component.onCompleted: if (listWanted) Webcam.refreshPcWindows()
                             readonly property var windowEntries: {
                                 try {
                                     const parsed = JSON.parse(Webcam.pcWindows)
@@ -3113,6 +3121,13 @@ Item {
                             Column {
                                 width: webcamPcWindowRow.fullRoom
                                 spacing: 8
+                                Timer {
+                                    objectName: "webcamWindowListTimer"
+                                    interval: 3000
+                                    repeat: true
+                                    running: webcamPcWindowRow.listWanted
+                                    onTriggered: Webcam.refreshPcWindows()
+                                }
                                 Flow {
                                     width: parent.width
                                     spacing: 8
@@ -3125,6 +3140,7 @@ Item {
                                         onClicked: Webcam.refreshPcWindows()
                                     }
                                     Repeater {
+                                        objectName: "webcamPcWindowRepeater"
                                         model: webcamPcWindowRow.windowEntries
                                         delegate: Chip {
                                             required property var modelData

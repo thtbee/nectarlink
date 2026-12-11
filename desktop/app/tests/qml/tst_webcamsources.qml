@@ -123,11 +123,50 @@ Item {
 
             const refreshBtn = findChild(page, "webcamRefreshWindowsBtn")
             verify(refreshBtn)
+            const before = Webcam.refreshWindowsCalls
             refreshBtn.clicked()
-            compare(Webcam.refreshWindowsCalls, 1)
+            compare(Webcam.refreshWindowsCalls, before + 1)
 
             Webcam.selectPcWindow("win-2", "Editor")
             compare(windowRow.description, "Editor")
+        }
+
+        // #1351: the list was read once (at startup, or when the source was
+        // picked) and never again, so windows opened later never showed.
+        function test_window_list_is_read_whenever_the_row_shows() {
+            const page = makeCameraPage()
+            const seg = findChild(page, "webcamSourceSegmented")
+            const windowRow = findChild(page, "webcamPcWindowRow")
+            const repeater = findChild(page, "webcamPcWindowRepeater")
+            const timer = findChild(page, "webcamWindowListTimer")
+            verify(seg && windowRow && repeater && timer)
+            compare(Webcam.refreshWindowsCalls, 0, "not listed while another source shows")
+            verify(!timer.running)
+
+            seg.picked("pc_window")
+            verify(windowRow.visible)
+            compare(Webcam.refreshWindowsCalls, 1, "listed as the row shows")
+            verify(timer.running)
+            compare(repeater.count, 0)
+
+            // The windows Rust sends, as webcam::pc_windows_json writes them.
+            Webcam.pcWindows = '[{"id":"1a2b:3c:4d","title":"Browser"},{"id":"5e:6f:70","title":"Editor"}]'
+            compare(repeater.count, 2)
+            compare(repeater.itemAt(1).text, "Editor")
+
+            // Still open: read again on its own.
+            tryVerify(() => Webcam.refreshWindowsCalls >= 2, 4500, "read again while the row stays up")
+
+            // Away and back: read again at once.
+            seg.picked("camera")
+            verify(!timer.running)
+            const away = Webcam.refreshWindowsCalls
+            seg.picked("pc_window")
+            compare(Webcam.refreshWindowsCalls, away + 1)
+
+            // Not JSON (before the first refresh): an empty list, not an error.
+            Webcam.pcWindows = ""
+            compare(repeater.count, 0)
         }
 
         function test_start_button_tracks_readiness_and_stream_state() {

@@ -888,6 +888,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The webcam's window list shows the windows that are open.** With **Source** set to a PC
+  window, **Settings › Camera** listed the windows open when NectarLink started or when the
+  source was picked, so a window opened later never showed up. The list is now read each time
+  the section opens and keeps up while it stays open. Thanks to the person who asked in
+  [#1351](https://github.com/thtbee/nectarlink/issues/1351).
 - **Back from the Desk clock's buttons returns to the clock.** On the phone, the Deck or the remote
   opened from the Desk clock went back to Home. Back now returns to the clock, still in day or
   night as it was. Thanks to whoever sent the report

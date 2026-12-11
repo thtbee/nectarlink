@@ -154,8 +154,6 @@ struct State {
     pc_window: Option<(String, String)>,
     /// Cached list of desktop windows for the Settings picker.
     pc_windows: Vec<WindowEntry>,
-    /// Whether `pc_windows` was filled since the app started.
-    pc_windows_listed: bool,
     /// Whether `Source::PhoneScreen` started the phone's mirror stream itself
     /// (so stopping webcam sends `mirror.stop`) vs tapping an already-open mirror window.
     owns_mirror: bool,
@@ -539,34 +537,41 @@ pub fn pc_window_title() -> String {
 }
 
 pub fn pc_windows_json() -> String {
-    // After a restart with PC window chosen, Settings lists the windows the
-    // first time it looks.
-    if source() == Source::PcWindow && !state(|s| s.pc_windows_listed) {
-        list_pc_windows();
-    }
     let list = state(|s| s.pc_windows.clone());
     serde_json::to_string(&list).unwrap_or_else(|_| "[]".into())
 }
 
-/// Lists the open windows. The chosen one keeps its place while it's open;
-/// none is chosen for the user, so no window streams that they didn't pick.
-fn list_pc_windows() {
-    let list = webcam_sources::list_pc_windows();
-    state(|s| {
-        if let Some((ref cur_id, _)) = s.pc_window
-            && let Some(found) = list.iter().find(|w| &w.id == cur_id)
-        {
-            s.pc_window = Some((found.id.clone(), found.title.clone()));
-        }
-        s.pc_windows = list;
-        s.pc_windows_listed = true;
-    });
+/// Puts a fresh window list in place. The chosen window keeps its place and
+/// takes its current title while it's open; none is chosen for the user, so
+/// no window streams that they didn't pick. Says whether what Settings shows
+/// changed.
+fn take_window_list(s: &mut State, list: Vec<WindowEntry>) -> bool {
+    let mut changed = s.pc_windows != list;
+    if let Some((ref cur_id, ref cur_title)) = s.pc_window
+        && let Some(found) = list.iter().find(|w| &w.id == cur_id)
+        && &found.title != cur_title
+    {
+        s.pc_window = Some((found.id.clone(), found.title.clone()));
+        changed = true;
+    }
+    s.pc_windows = list;
+    changed
 }
 
+/// Lists the open windows again. Settings asks each time its Window row
+/// shows and every few seconds while it stays up (#1351), so this only
+/// tells it when something changed.
 pub fn refresh_pc_windows() {
-    list_pc_windows();
+    let list = webcam_sources::list_pc_windows();
+    let changed = state(|s| take_window_list(s, list));
     #[cfg(not(test))]
-    core_host::host().hub.changed(Changes::WEBCAM);
+    {
+        if changed {
+            core_host::host().hub.changed(Changes::WEBCAM);
+        }
+    }
+    #[cfg(test)]
+    let _ = changed;
 }
 
 pub fn set_pc_window(id: &str, title: &str) {
@@ -2215,6 +2220,53 @@ mod tests {
         assert_eq!(Source::resolve(Source::PhoneScreen, all), Source::PhoneScreen);
         assert_eq!(Source::resolve(Source::VideoFile, all), Source::VideoFile);
         assert_eq!(Source::resolve(Source::PcWindow, all), Source::PcWindow);
+    }
+
+    fn win(id: &str, title: &str) -> WindowEntry {
+        WindowEntry { id: id.into(), title: title.into() }
+    }
+
+    #[test]
+    fn a_fresh_window_list_replaces_the_old_one_and_says_when_it_changed() {
+        let mut s = State::default();
+        // Listed before any window was open (NectarLink started at sign-in).
+        assert!(!take_window_list(&mut s, Vec::new()));
+        assert!(s.pc_windows.is_empty());
+
+        // Windows opened since then show up the next time Settings looks (#1351).
+        let open = vec![win("a", "Browser"), win("b", "Editor")];
+        assert!(take_window_list(&mut s, open.clone()));
+        assert_eq!(s.pc_windows, open);
+
+        // The same windows again: nothing for Settings to redraw.
+        assert!(!take_window_list(&mut s, open));
+
+        // A window closed.
+        assert!(take_window_list(&mut s, vec![win("b", "Editor")]));
+        assert_eq!(s.pc_windows, vec![win("b", "Editor")]);
+        // Nothing is chosen for the user.
+        assert_eq!(s.pc_window, None);
+    }
+
+    #[test]
+    fn the_chosen_window_takes_its_new_title_and_stays_chosen_while_closed() {
+        let mut s = State { pc_window: Some(("b".into(), "Editor".into())), ..State::default() };
+        assert!(take_window_list(&mut s, vec![win("a", "Browser"), win("b", "Editor")]));
+
+        // Only its title changed: the chosen one follows it.
+        assert!(take_window_list(&mut s, vec![win("a", "Browser"), win("b", "notes.txt - Editor")]));
+        assert_eq!(s.pc_window, Some(("b".into(), "notes.txt - Editor".into())));
+
+        // Closed for now: it stays chosen, so Start says it's gone.
+        assert!(take_window_list(&mut s, vec![win("a", "Browser")]));
+        assert_eq!(s.pc_window, Some(("b".into(), "notes.txt - Editor".into())));
+    }
+
+    #[test]
+    fn the_window_list_reaches_settings_as_id_and_title() {
+        // SettingsPage reads `pcWindows` as JSON and shows `title`, picking by `id`.
+        let json = serde_json::to_string(&[win("1a2b:3c:4d", "Browser \"tab\"")]).unwrap();
+        assert_eq!(json, r#"[{"id":"1a2b:3c:4d","title":"Browser \"tab\""}]"#);
     }
 
     #[test]
