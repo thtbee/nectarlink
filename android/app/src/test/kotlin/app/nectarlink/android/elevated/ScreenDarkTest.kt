@@ -4,6 +4,7 @@ package app.nectarlink.android.elevated
 import app.nectarlink.android.elevated.ScreenDark.Way
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -164,5 +165,42 @@ class ScreenDarkTest {
         assertEquals(listOf<Any>(128), ScreenDark.temporaryArgs(ScreenDark.Temporary.INT, 0, 0.5f).toList())
         assertEquals(listOf<Any>(255), ScreenDark.temporaryArgs(ScreenDark.Temporary.INT, 0, 1.3f).toList())
         assertEquals(listOf<Any>(-1), ScreenDark.temporaryArgs(ScreenDark.Temporary.INT, 0, null).toList())
+    }
+
+    @Test
+    fun aBacklightReadsLitWhenAnyNodeIsAboveZero() {
+        assertEquals(true, ScreenDark.lit(listOf(0, 812)))
+        assertEquals(false, ScreenDark.lit(listOf(0, 0)))
+        assertNull(ScreenDark.lit(emptyList()))
+    }
+
+    @Test
+    fun aBacklightStillAtZeroAfterTheNudgeHasTheDisplayPowerCycled() {
+        // #1314, ColorOS 16: the nudge was let go and the backlight stayed at 0.
+        assertEquals(
+            ScreenDark.Relight.POWER_CYCLE,
+            ScreenDark.nextRelight(ScreenDark.Relight.NUDGE, litBefore = true, litNow = false),
+        )
+    }
+
+    @Test
+    fun aLitOrUnreadableBacklightStopsAfterTheNudge() {
+        assertNull(ScreenDark.nextRelight(ScreenDark.Relight.NUDGE, litBefore = true, litNow = true))
+        assertNull(ScreenDark.nextRelight(ScreenDark.Relight.NUDGE, litBefore = true, litNow = null))
+    }
+
+    @Test
+    fun aNodeNeverSeenLitIsNoSignTheScreenIsDark() {
+        // A node the panel doesn't use reads 0 lit or not: the display's power is left alone.
+        assertNull(ScreenDark.nextRelight(ScreenDark.Relight.NUDGE, litBefore = false, litNow = false))
+        assertNull(ScreenDark.nextRelight(ScreenDark.Relight.NUDGE, litBefore = null, litNow = false))
+    }
+
+    @Test
+    fun nothingComesAfterThePowerCycle() {
+        // Still dark: logged and left, never the phone locked and woken.
+        for (now in listOf(true, false, null)) {
+            assertNull(ScreenDark.nextRelight(ScreenDark.Relight.POWER_CYCLE, litBefore = true, litNow = now))
+        }
     }
 }
