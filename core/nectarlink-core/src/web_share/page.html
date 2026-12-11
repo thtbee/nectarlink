@@ -213,15 +213,17 @@ a.button:focus-visible, label.button:focus-within { outline: 2px solid var(--tex
         job.row.fill.style.width = Math.round(event.loaded * 100 / event.total) + "%";
       }
     };
-    function done(ok) {
-      job.row.state.textContent = ok ? text.sent : text.failed;
+    function done(ok, noRoom) {
+      job.row.state.textContent = ok ? text.sent : noRoom ? text.no_room : text.failed;
       job.row.state.className = ok ? "state" : "state failed";
       if (ok) job.row.fill.style.width = "100%";
       job.row.bar.hidden = true;
       busy = false;
       next();
     }
-    request.onload = function () { done(request.status === 200); };
+    request.onload = function () {
+      done(request.status === 200, request.status === 413 || request.status === 507);
+    };
     request.onerror = function () { done(false); };
     request.onabort = function () { done(false); };
     request.send(job.file);

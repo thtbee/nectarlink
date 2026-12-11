@@ -37,7 +37,7 @@ Item {
             WebShare.state = JSON.stringify({ state: "idle", problem: "" })
             WebShare.calls = []
             AppController.copied = ""
-            sheet.receive = true
+            AppController.doctorRuns = 0
         }
         function cleanup() {
             WebShare.state = JSON.stringify({ state: "idle", problem: "" })
@@ -53,16 +53,39 @@ Item {
             verify(shown("webShareIntro"))
             verify(!shown("webShareLink"))
             verify(shown("webShareChoose"))
-            verify(shown("webShareReceiveOnly"))
             verify(!shown("webShareProblem"))
+        }
+
+        function test_receiving_is_off_until_turned_on_each_time() {
+            sheet.open()
+            compare(sheet.receive, false)
+            verify(!shown("webShareReceiveOnly"))
+            verify(!findChild(sheet, "webShareReceive").checked)
+            sheet.receive = true
+            sheet.close()
+            sheet.open()
+            compare(sheet.receive, false, "a new share starts with receiving off again")
         }
 
         function test_only_receive_starts_without_files_and_needs_receiving_on() {
             sheet.open()
+            sheet.receive = true
             mouseClick(findChild(sheet, "webShareReceiveOnly"))
             compare(WebShare.calls, ["start:0:true"])
             sheet.receive = false
             verify(!shown("webShareReceiveOnly"))
+        }
+
+        function test_a_network_that_keeps_devices_out_points_to_the_doctor() {
+            sheet.open()
+            WebShare.state = root.liveState({})
+            verify(!shown("webShareKeptOut"))
+            WebShare.state = root.liveState({ keptOut: true })
+            verify(shown("webShareKeptOut"))
+            mouseClick(findChild(sheet, "webShareDoctor"))
+            compare(AppController.doctorRuns, 1)
+            WebShare.state = root.liveState({ state: "ended", ended: "expired", keptOut: true })
+            verify(!shown("webShareKeptOut"), "not once the link has ended")
         }
 
         function test_no_network_says_so() {

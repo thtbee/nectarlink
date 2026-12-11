@@ -9,7 +9,12 @@
 //! token, every request without it gets a 404, peers outside this device's
 //! own networks are refused, and the share ends by itself after
 //! [`LIFETIME`] or when it's stopped. Transfers already running when the
-//! link ends are finished; stopping the share ends those too.
+//! link ends are finished; stopping the share ends those too. It listens
+//! only on the addresses it shows, not on every interface.
+//!
+//! Files sent from a browser are written to a staging folder first and only
+//! taken when the drive has room for them (with a margin), and one share
+//! takes at most [`MAX_RECEIVED`] in all.
 //!
 //! The page is plain HTTP: browsers won't trust a self-signed certificate
 //! without a warning a visitor can't judge. The token keeps strangers out,
@@ -23,7 +28,7 @@ use std::{
     net::{IpAddr, Ipv4Addr, SocketAddr},
     path::{Path, PathBuf},
     sync::{
-        Arc, Mutex,
+        Arc, LazyLock, Mutex,
         atomic::{AtomicU64, Ordering},
     },
     time::{Duration, Instant, SystemTime},
@@ -39,7 +44,7 @@ use tokio::{
 };
 use tokio_util::sync::CancellationToken;
 
-use crate::transfer::{safe_file_name, save_received};
+use crate::transfer::{SPACE_MARGIN, free_space, safe_file_name, save_received, storable_name};
 
 /// How long a link works after it's made (or after [`WebShare::extend`]).
 pub const LIFETIME: Duration = Duration::from_secs(10 * 60);
@@ -57,6 +62,12 @@ const PROGRESS_EVERY: Duration = Duration::from_millis(200);
 /// Transfers remembered in [`WebShareStatus::activity`], newest first.
 const MAX_ACTIVITY: usize = 50;
 const CHUNK: usize = 256 * 1024;
+/// The most one share takes from browsers, all files together, so a link
+/// left open can't fill the drive bit by bit.
+pub const MAX_RECEIVED: u64 = 64 * 1024 * 1024 * 1024;
+/// A partial upload in the staging folder untouched this long is a leftover
+/// (the app closed mid-upload) and is removed when a share starts.
+const STALE_PART: Duration = Duration::from_secs(60);
 
 const PAGE: &str = include_str!("web_share/page.html");
 
@@ -76,6 +87,8 @@ pub struct PageText {
     pub sending: String,
     pub sent: String,
     pub failed: String,
+    /// Shown for a file the sharing device has no room for.
+    pub no_room: String,
     /// Shown when the link no longer answers.
     pub ended: String,
 }
@@ -93,6 +106,7 @@ impl Default for PageText {
             sending: "Sending…".into(),
             sent: "Sent".into(),
             failed: "Didn't go through".into(),
+            no_room: "Not enough room on this computer".into(),
             ended: "This share has ended. Ask for a new QR code.".into(),
         }
     }
@@ -105,6 +119,10 @@ pub struct WebShareConfig {
     pub files: Vec<PathBuf>,
     /// Where files sent from a browser are saved; `None` doesn't take any.
     pub receive_dir: Option<PathBuf>,
+    /// Where files sent from a browser are written until they're complete:
+    /// a folder of the app's own, used only by shares. Leftovers from an
+    /// earlier run are removed when a share starts.
+    pub staging_dir: PathBuf,
     pub text: PageText,
     /// The TCP port to listen on; 0 lets the OS pick one.
     pub port: u16,
@@ -157,8 +175,9 @@ pub enum Ended {
     Expired,
 }
 
-/// The share as the app shows it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// The share as the app shows it. Its `Debug` leaves out the links: they
+/// carry the token, and logs get shared.
+#[derive(Clone, PartialEq, Eq)]
 pub struct WebShareStatus {
     /// The link on each of this device's local networks, best first.
     pub urls: Vec<String>,
@@ -197,9 +216,23 @@ pub struct WebShare {
     inner: Arc<Inner>,
 }
 
+impl fmt::Debug for WebShareStatus {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("WebShareStatus")
+            .field("urls", &self.urls.len())
+            .field("expires_at", &self.expires_at)
+            .field("files", &self.files.len())
+            .field("accepts_uploads", &self.accepts_uploads)
+            .field("activity", &self.activity.len())
+            .field("ended", &self.ended)
+            .finish()
+    }
+}
+
+/// Without the links or the token, like [`WebShareStatus`]'s.
 impl fmt::Debug for WebShare {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("WebShare").field("status", &self.status()).finish_non_exhaustive()
+        fmt::Debug::fmt(&self.status(), f)
     }
 }
 
@@ -207,6 +240,7 @@ struct Inner {
     token: String,
     text: PageText,
     receive_dir: Option<PathBuf>,
+    staging_dir: PathBuf,
     own_nets: Vec<netdev::ipnet::IpNet>,
     state: Mutex<State>,
     notify: Notify,
@@ -225,12 +259,31 @@ struct State {
     next_file: u32,
     activity: VecDeque<Activity>,
     ended: Option<Ended>,
+    /// Bytes of uploads under way, set aside when each began.
+    in_flight: u64,
+    /// Bytes of uploads saved so far, counted against [`MAX_RECEIVED`].
+    received: u64,
+}
+
+impl State {
+    fn new(urls: Vec<String>, expires_at: Instant) -> Self {
+        Self {
+            urls,
+            expires_at,
+            files: Vec::new(),
+            next_file: 1,
+            activity: VecDeque::new(),
+            ended: None,
+            in_flight: 0,
+            received: 0,
+        }
+    }
 }
 
 impl WebShare {
-    /// Starts serving on every local network, on `config.port`. `notify` is
-    /// called (from the runtime's threads) whenever [`status`](Self::status)
-    /// changes; progress at most every 200 ms.
+    /// Starts serving on this device's local network addresses, on
+    /// `config.port`. `notify` is called (from the runtime's threads) whenever
+    /// [`status`](Self::status) changes; progress at most every 200 ms.
     pub async fn start(config: WebShareConfig, notify: Notify) -> Result<Self, StartError> {
         let interfaces = netdev::get_interfaces();
         let addresses = share_addresses(&interfaces, default_route_ipv4());
@@ -245,24 +298,20 @@ impl WebShare {
                 v4.chain(nic.ipv6.iter().map(|n| netdev::ipnet::IpNet::V6(*n))).collect::<Vec<_>>()
             })
             .collect();
-        let listener =
-            TcpListener::bind((Ipv4Addr::UNSPECIFIED, config.port)).await.map_err(StartError::Io)?;
-        let port = listener.local_addr().map_err(StartError::Io)?.port();
+        let (listeners, port) = bind_each(&addresses, config.port).await?;
+        if config.receive_dir.is_some() {
+            let staging = config.staging_dir.clone();
+            let _ = tokio::task::spawn_blocking(move || sweep_staging(&staging)).await;
+        }
         let token = data_encoding::HEXLOWER.encode(&rand::random::<[u8; 16]>());
-        let urls = addresses.iter().map(|ip| format!("http://{ip}:{port}/{token}/")).collect();
-        let mut state = State {
-            urls,
-            expires_at: Instant::now() + LIFETIME,
-            files: Vec::new(),
-            next_file: 1,
-            activity: VecDeque::new(),
-            ended: None,
-        };
+        let urls = listeners.iter().map(|(ip, _)| format!("http://{ip}:{port}/{token}/")).collect();
+        let mut state = State::new(urls, Instant::now() + LIFETIME);
         add_files(&mut state, &config.files);
         let inner = Arc::new(Inner {
             token,
             text: config.text,
             receive_dir: config.receive_dir,
+            staging_dir: config.staging_dir,
             own_nets,
             state: Mutex::new(state),
             notify,
@@ -271,7 +320,10 @@ impl WebShare {
             closed: CancellationToken::new(),
             next_activity: AtomicU64::new(1),
         });
-        tokio::spawn(accept_loop(inner.clone(), listener));
+        let slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));
+        for (_, listener) in listeners {
+            tokio::spawn(accept_loop(inner.clone(), listener, slots.clone()));
+        }
         tokio::spawn(expire_when_due(inner.clone()));
         tracing::info!(port, "share by QR code started");
         Ok(Self { inner })
@@ -411,10 +463,141 @@ impl Inner {
 
     /// Whether a browser at `ip` may use the link: on a local network, or on
     /// one of this device's own (an office numbered from a public range).
+    /// `100.64.0.0/10` only when this device has an address there too (it's
+    /// on a tailnet): otherwise it's a carrier's shared range, and those
+    /// aren't neighbours.
     fn admits(&self, ip: IpAddr) -> bool {
         let ip = ip.to_canonical();
-        !ip.is_loopback()
-            && (crate::session::is_lan_ip(ip) || crate::session::is_on_own_link(ip, &self.own_nets))
+        if ip.is_loopback() {
+            return false;
+        }
+        if ip.is_ipv4() && crate::session::is_tailnet_ip(ip) {
+            return self
+                .own_nets
+                .iter()
+                .any(|net| net.addr().is_ipv4() && crate::session::is_tailnet_ip(net.addr()));
+        }
+        crate::session::is_lan_ip(ip) || crate::session::is_on_own_link(ip, &self.own_nets)
+    }
+
+    /// Sets `len` bytes aside for an upload, if this share may take that
+    /// many more and the drives it's written to have room for them.
+    async fn reserve(&self, dir: &Path, len: u64) -> Result<Reservation<'_>, Refused> {
+        let places = [self.staging_dir.clone(), dir.to_path_buf()];
+        let free = tokio::task::spawn_blocking(move || {
+            places
+                .iter()
+                .map(|place| {
+                    let _ = std::fs::create_dir_all(place);
+                    free_space(place)
+                })
+                .collect::<Vec<_>>()
+        })
+        .await
+        .unwrap_or_default();
+        let mut state = self.lock();
+        room_for(state.received, state.in_flight, len, &free)?;
+        state.in_flight += len;
+        Ok(Reservation { inner: self, len, kept: false })
+    }
+}
+
+/// Whether an upload of `len` bytes fits: the share has taken `received`
+/// and has `in_flight` set aside for uploads under way, and `free` is what
+/// each drive it's written to has free (`None` when that can't be told,
+/// which doesn't refuse it).
+fn room_for(received: u64, in_flight: u64, len: u64, free: &[Option<u64>]) -> Result<(), Refused> {
+    if received.saturating_add(in_flight).saturating_add(len) > MAX_RECEIVED {
+        return Err(Refused::TooBig);
+    }
+    let needed = in_flight.saturating_add(len).saturating_add(SPACE_MARGIN);
+    if free.iter().flatten().any(|free| *free < needed) {
+        return Err(Refused::NoRoom);
+    }
+    Ok(())
+}
+
+/// Why an upload wasn't taken.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Refused {
+    /// Past what one share takes ([`MAX_RECEIVED`]).
+    TooBig,
+    /// The drive would be left with less than [`SPACE_MARGIN`].
+    NoRoom,
+}
+
+/// Bytes set aside for an upload under way. Given back when dropped, and
+/// counted as received when [kept](Self::keep).
+struct Reservation<'a> {
+    inner: &'a Inner,
+    len: u64,
+    kept: bool,
+}
+
+impl Reservation<'_> {
+    fn keep(mut self) {
+        self.kept = true;
+    }
+}
+
+impl Drop for Reservation<'_> {
+    fn drop(&mut self) {
+        let mut state = self.inner.lock();
+        state.in_flight = state.in_flight.saturating_sub(self.len);
+        if self.kept {
+            state.received = state.received.saturating_add(self.len);
+        }
+    }
+}
+
+/// Listens on each of `addresses` on one port: `port`, or one the OS picks
+/// for the first and the rest then share. An address that can't be listened
+/// on is left out; none at all is an error.
+async fn bind_each(
+    addresses: &[Ipv4Addr],
+    mut port: u16,
+) -> Result<(Vec<(Ipv4Addr, TcpListener)>, u16), StartError> {
+    let mut listeners = Vec::new();
+    let mut last_error = None;
+    for ip in addresses {
+        match TcpListener::bind((*ip, port)).await {
+            Ok(listener) => {
+                if port == 0 {
+                    port = listener.local_addr().map_err(StartError::Io)?.port();
+                }
+                listeners.push((*ip, listener));
+            }
+            Err(e) => {
+                tracing::info!(
+                    error = %e,
+                    kind = crate::session::address_kind(IpAddr::V4(*ip)),
+                    "can't share by QR code on one address"
+                );
+                last_error = Some(e);
+            }
+        }
+    }
+    match (listeners.is_empty(), last_error) {
+        (true, Some(e)) => Err(StartError::Io(e)),
+        (true, None) => Err(StartError::NoNetwork),
+        (false, _) => Ok((listeners, port)),
+    }
+}
+
+/// Removes partial uploads an earlier run left in `dir` (the app closed
+/// mid-upload). Recent ones may still be written by a share that's ending,
+/// which removes its own.
+fn sweep_staging(dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let stale = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .is_ok_and(|t| t.elapsed().unwrap_or_default() > STALE_PART);
+        let part = entry.file_name().to_string_lossy().ends_with(".part");
+        if part && stale && entry.file_type().is_ok_and(|t| t.is_file()) {
+            let _ = std::fs::remove_file(entry.path());
+        }
     }
 }
 
@@ -508,8 +691,9 @@ async fn expire_when_due(inner: Arc<Inner>) {
     }
 }
 
-async fn accept_loop(inner: Arc<Inner>, listener: TcpListener) {
-    let slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));
+/// Takes connections on one of the share's addresses until the link ends;
+/// the listener closes when it returns. `slots` is shared by all of them.
+async fn accept_loop(inner: Arc<Inner>, listener: TcpListener, slots: Arc<Semaphore>) {
     loop {
         let permit = tokio::select! {
             _ = inner.closed.cancelled() => return,
@@ -536,13 +720,19 @@ async fn accept_loop(inner: Arc<Inner>, listener: TcpListener) {
         let _ = stream.set_nodelay(true);
         let inner = inner.clone();
         tokio::spawn(async move {
-            let stop = inner.stop.clone();
-            tokio::select! {
-                _ = stop.cancelled() => {}
-                _ = serve(&inner, stream, peer.ip()) => {}
-            }
+            serve_until_stopped(inner, stream, peer.ip()).await;
             drop(permit);
         });
+    }
+}
+
+/// Serves one connection, cut off when the share is stopped. Dropping the
+/// transfer halfway removes a partial upload ([`Partial`]).
+async fn serve_until_stopped(inner: Arc<Inner>, stream: TcpStream, peer: IpAddr) {
+    let stop = inner.stop.clone();
+    tokio::select! {
+        _ = stop.cancelled() => {}
+        _ = serve(&inner, stream, peer) => {}
     }
 }
 
@@ -645,7 +835,7 @@ async fn serve(inner: &Inner, mut stream: TcpStream, peer: IpAddr) {
                 200,
                 "OK",
                 "text/html; charset=utf-8",
-                &[("Content-Security-Policy", CSP)],
+                &[("Content-Security-Policy", CSP.as_str())],
                 page,
                 head_only,
             )
@@ -681,10 +871,26 @@ async fn serve(inner: &Inner, mut stream: TcpStream, peer: IpAddr) {
     let _ = tokio::time::timeout(STALL_TIMEOUT, stream.shutdown()).await;
 }
 
-/// The page runs only its own inline script and talks only to this device.
-const CSP: &str = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; \
-                   connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; \
-                   frame-ancestors 'none'";
+/// The page runs only its own inline script, named by its hash, and talks
+/// only to this device.
+static CSP: LazyLock<String> = LazyLock::new(|| {
+    format!(
+        "default-src 'none'; script-src 'sha256-{}'; style-src 'unsafe-inline'; connect-src 'self'; \
+         img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        script_hash(PAGE)
+    )
+});
+
+/// The base64 SHA-256 of the page's one inline script, as CSP wants it: the
+/// exact text between `<script>` and `</script>`.
+fn script_hash(page: &str) -> String {
+    use sha2::Digest;
+    let script = page
+        .split_once("<script>")
+        .and_then(|(_, rest)| rest.split_once("</script>"))
+        .map_or("", |(script, _)| script);
+    data_encoding::BASE64.encode(&sha2::Sha256::digest(script.as_bytes()))
+}
 
 fn list_json(inner: &Inner) -> serde_json::Value {
     let state = inner.lock();
@@ -850,12 +1056,22 @@ async fn receive_file(
     let Some(len) = head.headers.get("content-length").and_then(|v| v.parse::<u64>().ok()) else {
         return respond(stream, 411, "Length Required", "text/plain", &[], b"", false).await;
     };
-    let name = safe_file_name(name);
+    let reservation = match inner.reserve(&dir, len).await {
+        Ok(reservation) => reservation,
+        Err(Refused::TooBig) => {
+            return respond(stream, 413, "Content Too Large", "text/plain", &[], b"", false).await;
+        }
+        Err(Refused::NoRoom) => {
+            return respond(stream, 507, "Insufficient Storage", "text/plain", &[], b"", false).await;
+        }
+    };
+    let name = storable_name(&safe_file_name(name));
     let id = inner.begin(Way::FromBrowser, &name, peer, len);
     let saved = receive_into(inner, stream, &head.rest, len, &dir, &name, id).await;
     let ok = saved.is_ok();
-    if let Err(e) = &saved {
-        tracing::info!(error = %e, "a file sent through the QR code link didn't arrive");
+    match &saved {
+        Ok(_) => reservation.keep(),
+        Err(e) => tracing::info!(error = %e, "a file sent through the QR code link didn't arrive"),
     }
     inner.finish(id, ok, saved.ok());
     if ok {
@@ -865,8 +1081,8 @@ async fn receive_file(
     }
 }
 
-/// Writes the body to a hidden file beside where it goes, then saves it under
-/// its own name the way received files are (a free name, marked as from
+/// Writes the body to a file in the staging folder, then saves it under its
+/// own name the way received files are (a free name, marked as from
 /// elsewhere). The partial file is removed if anything goes wrong.
 async fn receive_into(
     inner: &Inner,
@@ -877,9 +1093,11 @@ async fn receive_into(
     name: &str,
     id: u64,
 ) -> std::io::Result<PathBuf> {
-    tokio::fs::create_dir_all(dir).await?;
+    tokio::fs::create_dir_all(&inner.staging_dir).await?;
     let partial = Partial(
-        dir.join(format!(".nectarlink-{}.part", data_encoding::HEXLOWER.encode(&rand::random::<[u8; 8]>()))),
+        inner
+            .staging_dir
+            .join(format!("{}.part", data_encoding::HEXLOWER.encode(&rand::random::<[u8; 8]>()))),
     );
     let mut out = File::create(&partial.0).await?;
     let first = &already[..already.len().min(usize::try_from(len).unwrap_or(usize::MAX))];
@@ -1018,6 +1236,49 @@ mod tests {
         assert_eq!(err.kind(), ErrorKind::UnexpectedEof);
     }
 
+    fn test_inner(
+        receive_dir: Option<PathBuf>,
+        staging_dir: PathBuf,
+        own_nets: Vec<netdev::ipnet::IpNet>,
+        notify: Notify,
+    ) -> Inner {
+        Inner {
+            token: TOKEN.into(),
+            text: PageText::default(),
+            receive_dir,
+            staging_dir,
+            own_nets,
+            state: Mutex::new(State::new(
+                vec![format!("http://192.168.1.2:1/{TOKEN}/")],
+                Instant::now() + LIFETIME,
+            )),
+            notify,
+            last_notify: Mutex::new(Instant::now()),
+            stop: CancellationToken::new(),
+            closed: CancellationToken::new(),
+            next_activity: AtomicU64::new(1),
+        }
+    }
+
+    /// Where a test share saves files sent to it.
+    fn received_dir(dir: &Path) -> PathBuf {
+        dir.join("received")
+    }
+
+    /// Where a test share writes files while they arrive.
+    fn staging_dir(dir: &Path) -> PathBuf {
+        dir.join("staging")
+    }
+
+    /// The names in `dir` (none when it doesn't exist).
+    fn names_in(dir: &Path) -> Vec<String> {
+        std::fs::read_dir(dir)
+            .map(|entries| {
+                entries.filter_map(Result::ok).map(|e| e.file_name().to_string_lossy().into_owned()).collect()
+            })
+            .unwrap_or_default()
+    }
+
     /// A share on loopback can't be reached from loopback (it's for other
     /// devices), so these tests drive [`serve`] over a socket pair.
     fn share(dir: &Path, files: Vec<PathBuf>) -> (WebShare, Arc<AtomicUsize>) {
@@ -1026,27 +1287,19 @@ mod tests {
         let notify: Notify = Arc::new(move || {
             counter.fetch_add(1, Ordering::Relaxed);
         });
-        let inner = Arc::new(Inner {
-            token: TOKEN.into(),
-            text: PageText::default(),
-            receive_dir: Some(dir.to_path_buf()),
-            own_nets: Vec::new(),
-            state: Mutex::new(State {
-                urls: vec![format!("http://192.168.1.2:1/{TOKEN}/")],
-                expires_at: Instant::now() + LIFETIME,
-                files: Vec::new(),
-                next_file: 1,
-                activity: VecDeque::new(),
-                ended: None,
-            }),
-            notify,
-            last_notify: Mutex::new(Instant::now()),
-            stop: CancellationToken::new(),
-            closed: CancellationToken::new(),
-            next_activity: AtomicU64::new(1),
-        });
+        let inner = Arc::new(test_inner(Some(received_dir(dir)), staging_dir(dir), Vec::new(), notify));
         add_files(&mut inner.lock(), &files);
         (WebShare { inner }, calls)
+    }
+
+    fn upload_request(name: &str, body: &[u8]) -> Vec<u8> {
+        let mut request = format!(
+            "PUT /{TOKEN}/upload?name={name} HTTP/1.1\r\nHost: 192.168.1.2:1\r\nOrigin: http://192.168.1.2:1\r\nContent-Length: {}\r\n\r\n",
+            body.len()
+        )
+        .into_bytes();
+        request.extend_from_slice(body);
+        request
     }
 
     async fn exchange(share: &WebShare, request: Vec<u8>) -> String {
@@ -1094,30 +1347,77 @@ mod tests {
     #[tokio::test]
     async fn a_browser_sends_a_file_here() {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("photo.jpg"), b"older").unwrap();
+        let received = received_dir(dir.path());
+        std::fs::create_dir_all(&received).unwrap();
+        std::fs::write(received.join("photo.jpg"), b"older").unwrap();
         let (share, calls) = share(dir.path(), Vec::new());
         let body = b"0123456789";
-        let mut request = format!(
-            "PUT /{TOKEN}/upload?name=..%2Fphoto.jpg HTTP/1.1\r\nHost: 192.168.1.2:1\r\nOrigin: http://192.168.1.2:1\r\nContent-Length: {}\r\n\r\n",
-            body.len()
-        )
-        .into_bytes();
-        request.extend_from_slice(body);
-        let answer = exchange(&share, request).await;
+        let answer = exchange(&share, upload_request("..%2Fphoto.jpg", body)).await;
         assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
 
         let activity = share.status().activity[0].clone();
         assert_eq!((activity.way, activity.state), (Way::FromBrowser, ActivityState::Done));
         let saved = activity.saved.unwrap();
-        assert_eq!(saved, dir.path().join("photo (2).jpg"), "kept inside the folder, under a free name");
+        assert_eq!(saved, received.join("photo (2).jpg"), "kept inside the folder, under a free name");
         assert_eq!(std::fs::read(&saved).unwrap(), body);
         assert!(calls.load(Ordering::Relaxed) >= 2);
-        let leftovers: Vec<_> = std::fs::read_dir(dir.path())
-            .unwrap()
-            .filter_map(Result::ok)
-            .filter(|e| e.file_name().to_string_lossy().ends_with(".part"))
-            .collect();
-        assert!(leftovers.is_empty());
+        assert!(names_in(&staging_dir(dir.path())).is_empty(), "nothing left in the staging folder");
+        let state = share.inner.lock();
+        assert_eq!((state.received, state.in_flight), (body.len() as u64, 0));
+    }
+
+    #[tokio::test]
+    async fn names_windows_cant_store_are_saved_under_ones_it_can() {
+        let dir = tempfile::tempdir().unwrap();
+        let (share, _) = share(dir.path(), Vec::new());
+        for (sent, stored) in [
+            ("a%3Ab.txt", "a_b.txt"),
+            ("CON.txt", "_CON.txt"),
+            ("aux", "_aux"),
+            ("notes.txt...", "notes.txt"),
+            ("report.%20.%20.", "report"),
+        ] {
+            let answer = exchange(&share, upload_request(sent, b"x")).await;
+            assert!(answer.starts_with("HTTP/1.1 200"), "{sent}: {answer}");
+            let activity = share.status().activity[0].clone();
+            assert_eq!(activity.name, stored, "{sent}");
+            assert_eq!(activity.saved, Some(received_dir(dir.path()).join(stored)), "{sent}");
+        }
+    }
+
+    #[test]
+    fn uploads_fit_the_share_and_the_drive() {
+        let gib = 1024 * 1024 * 1024;
+        assert_eq!(room_for(0, 0, 10, &[Some(10 * gib), None]), Ok(()));
+        assert_eq!(room_for(0, 0, 10, &[None, None]), Ok(()), "unknown free space doesn't refuse");
+        assert_eq!(room_for(MAX_RECEIVED - 5, 0, 10, &[None]), Err(Refused::TooBig));
+        assert_eq!(
+            room_for(0, MAX_RECEIVED - 5, 10, &[None]),
+            Err(Refused::TooBig),
+            "uploads under way count"
+        );
+        assert_eq!(
+            room_for(0, 0, gib, &[Some(10 * gib), Some(gib)]),
+            Err(Refused::NoRoom),
+            "the margin stays free"
+        );
+        assert_eq!(
+            room_for(0, 5 * gib, 5 * gib, &[Some(10 * gib)]),
+            Err(Refused::NoRoom),
+            "nor set-aside bytes"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_share_takes_no_more_than_its_cap() {
+        let dir = tempfile::tempdir().unwrap();
+        let (share, _) = share(dir.path(), Vec::new());
+        share.inner.lock().received = MAX_RECEIVED - 5;
+        let answer = exchange(&share, upload_request("big.bin", b"0123456789")).await;
+        assert!(answer.starts_with("HTTP/1.1 413"), "{answer}");
+        assert!(share.status().activity.is_empty());
+        assert!(names_in(&staging_dir(dir.path())).is_empty());
+        assert_eq!(share.inner.lock().in_flight, 0);
     }
 
     #[tokio::test]
@@ -1139,7 +1439,116 @@ mod tests {
         client.await.unwrap();
         serve(&share.inner, stream, "192.168.1.9".parse().unwrap()).await;
         assert_eq!(share.status().activity[0].state, ActivityState::Failed);
-        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+        assert!(names_in(&staging_dir(dir.path())).is_empty());
+        assert!(names_in(&received_dir(dir.path())).is_empty());
+        let state = share.inner.lock();
+        assert_eq!((state.received, state.in_flight), (0, 0), "a failed upload gives its room back");
+    }
+
+    #[tokio::test]
+    async fn stopping_mid_upload_removes_the_partial_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let (share, _) = share(dir.path(), Vec::new());
+        let request = format!(
+            "PUT /{TOKEN}/upload?name=big.bin HTTP/1.1\r\nHost: h\r\nContent-Length: 100000\r\n\r\nfirst-part"
+        )
+        .into_bytes();
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let client = tokio::spawn(async move {
+            let mut s = TcpStream::connect(addr).await.unwrap();
+            s.write_all(&request).await.unwrap();
+            // Stays connected without sending the rest, until the share cuts it off.
+            let mut answer = Vec::new();
+            let _ = s.read_to_end(&mut answer).await;
+        });
+        let (stream, _) = listener.accept().await.unwrap();
+        let server =
+            tokio::spawn(serve_until_stopped(share.inner.clone(), stream, "192.168.1.9".parse().unwrap()));
+        let staging = staging_dir(dir.path());
+        let started = Instant::now();
+        while !share.status().activity.first().is_some_and(|a| a.done > 0) {
+            assert!(started.elapsed() < Duration::from_secs(5), "the upload never started");
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert!(
+            names_in(&staging).iter().any(|n| n.ends_with(".part")),
+            "it's written to the staging folder"
+        );
+
+        share.stop();
+        tokio::time::timeout(Duration::from_secs(5), server).await.expect("a stop ends the upload").unwrap();
+        tokio::time::timeout(Duration::from_secs(5), client).await.expect("the browser is cut off").unwrap();
+        assert!(names_in(&staging).is_empty(), "the partial file is gone");
+        assert!(names_in(&received_dir(dir.path())).is_empty());
+        assert_eq!(share.status().activity[0].state, ActivityState::Failed);
+        assert_eq!(share.inner.lock().in_flight, 0);
+    }
+
+    #[test]
+    fn leftover_partial_files_are_swept() {
+        let dir = tempfile::tempdir().unwrap();
+        let old = dir.path().join("0011223344556677.part");
+        std::fs::write(&old, b"half").unwrap();
+        std::fs::File::options()
+            .write(true)
+            .open(&old)
+            .unwrap()
+            .set_modified(SystemTime::now() - Duration::from_secs(3600))
+            .unwrap();
+        let fresh = dir.path().join("8899aabbccddeeff.part");
+        std::fs::write(&fresh, b"being written").unwrap();
+        let other = dir.path().join("keep.txt");
+        std::fs::write(&other, b"not ours").unwrap();
+        sweep_staging(dir.path());
+        assert!(!old.exists(), "a leftover goes");
+        assert!(fresh.exists(), "one still being written stays");
+        assert!(other.exists(), "only partial files are touched");
+        sweep_staging(&dir.path().join("missing"));
+    }
+
+    #[tokio::test]
+    async fn expiry_closes_the_listener() {
+        let dir = tempfile::tempdir().unwrap();
+        let (share, _) = share(dir.path(), Vec::new());
+        share.inner.lock().expires_at = Instant::now() + Duration::from_millis(100);
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));
+        let accepting = tokio::spawn(accept_loop(share.inner.clone(), listener, slots));
+        tokio::spawn(expire_when_due(share.inner.clone()));
+        tokio::time::timeout(Duration::from_secs(5), accepting)
+            .await
+            .expect("the listener closes when the link expires")
+            .unwrap();
+        assert_eq!(share.status().ended, Some(Ended::Expired));
+        assert!(TcpStream::connect(addr).await.is_err(), "nothing listens on the port any more");
+    }
+
+    #[tokio::test]
+    async fn the_accept_path_turns_away_browsers_it_doesnt_admit() {
+        let dir = tempfile::tempdir().unwrap();
+        let (share, _) = share(dir.path(), Vec::new());
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));
+        tokio::spawn(accept_loop(share.inner.clone(), listener, slots));
+        let mut s = TcpStream::connect(addr).await.unwrap();
+        let _ = s.write_all(format!("GET /{TOKEN}/list HTTP/1.1\r\nHost: h\r\n\r\n").as_bytes()).await;
+        let mut answer = Vec::new();
+        let read = tokio::time::timeout(Duration::from_secs(5), s.read_to_end(&mut answer)).await;
+        assert!(read.is_ok(), "the connection is closed at once");
+        assert!(answer.is_empty(), "loopback isn't a nearby device, so it gets no answer");
+    }
+
+    #[tokio::test]
+    async fn it_listens_only_on_the_addresses_it_can() {
+        let unreachable: Ipv4Addr = "192.0.2.1".parse().unwrap();
+        let (listeners, port) = bind_each(&[Ipv4Addr::LOCALHOST, unreachable], 0).await.unwrap();
+        assert_ne!(port, 0);
+        assert_eq!(listeners.len(), 1, "an address this device doesn't have is left out");
+        assert_eq!(listeners[0].1.local_addr().unwrap(), SocketAddr::from((Ipv4Addr::LOCALHOST, port)));
+        assert!(matches!(bind_each(&[unreachable], 0).await, Err(StartError::Io(_))));
     }
 
     #[tokio::test]
@@ -1165,9 +1574,30 @@ mod tests {
         let page = exchange(&share, format!("GET /{TOKEN}/ HTTP/1.1\r\nHost: h\r\n\r\n").into_bytes()).await;
         assert!(page.starts_with("HTTP/1.1 200"));
         assert!(page.contains("Content-Security-Policy: default-src 'none'"));
+        let csp = page.lines().find(|l| l.starts_with("Content-Security-Policy:")).unwrap();
+        assert!(csp.contains(&format!("script-src 'sha256-{}';", script_hash(PAGE))), "{csp}");
+        assert!(!csp.contains("script-src 'unsafe-inline'"), "{csp}");
         assert!(page.contains("Referrer-Policy: no-referrer"));
         let wrong = exchange(&share, b"GET /nope/ HTTP/1.1\r\nHost: h\r\n\r\n".to_vec()).await;
         assert!(wrong.starts_with("HTTP/1.1 404"));
+    }
+
+    #[test]
+    fn the_script_is_named_by_its_hash() {
+        // SHA-256 of "abc", base64.
+        assert_eq!(
+            script_hash("<p><script>abc</script></p>"),
+            "ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0="
+        );
+        assert_eq!(PAGE.matches("<script>").count(), 1, "the CSP names one inline script");
+    }
+
+    #[test]
+    fn debug_output_leaves_out_the_link() {
+        let dir = tempfile::tempdir().unwrap();
+        let (share, _) = share(dir.path(), Vec::new());
+        let shown = format!("{share:?} {:?}", share.status());
+        assert!(!shown.contains(TOKEN) && !shown.contains("http://"), "{shown}");
     }
 
     #[tokio::test]
@@ -1188,26 +1618,7 @@ mod tests {
 
     #[test]
     fn finished_activity_makes_room_but_running_stays() {
-        let calls: Notify = Arc::new(|| {});
-        let inner = Inner {
-            token: TOKEN.into(),
-            text: PageText::default(),
-            receive_dir: None,
-            own_nets: Vec::new(),
-            state: Mutex::new(State {
-                urls: Vec::new(),
-                expires_at: Instant::now(),
-                files: Vec::new(),
-                next_file: 1,
-                activity: VecDeque::new(),
-                ended: None,
-            }),
-            notify: calls,
-            last_notify: Mutex::new(Instant::now()),
-            stop: CancellationToken::new(),
-            closed: CancellationToken::new(),
-            next_activity: AtomicU64::new(1),
-        };
+        let inner = test_inner(None, PathBuf::new(), Vec::new(), Arc::new(|| {}));
         let peer: IpAddr = "10.0.0.2".parse().unwrap();
         let running = inner.begin(Way::FromBrowser, "keep", peer, 1);
         for _ in 0..MAX_ACTIVITY + 5 {
@@ -1221,29 +1632,16 @@ mod tests {
 
     #[test]
     fn only_nearby_browsers_are_admitted() {
-        let calls: Notify = Arc::new(|| {});
-        let inner = Inner {
-            token: TOKEN.into(),
-            text: PageText::default(),
-            receive_dir: None,
-            own_nets: vec!["203.0.113.10/24".parse().unwrap()],
-            state: Mutex::new(State {
-                urls: Vec::new(),
-                expires_at: Instant::now(),
-                files: Vec::new(),
-                next_file: 1,
-                activity: VecDeque::new(),
-                ended: None,
-            }),
-            notify: calls,
-            last_notify: Mutex::new(Instant::now()),
-            stop: CancellationToken::new(),
-            closed: CancellationToken::new(),
-            next_activity: AtomicU64::new(1),
-        };
+        let own = vec!["203.0.113.10/24".parse().unwrap()];
+        let inner = test_inner(None, PathBuf::new(), own, Arc::new(|| {}));
         assert!(inner.admits("192.168.1.9".parse().unwrap()));
         assert!(inner.admits("203.0.113.77".parse().unwrap()), "an office numbered from a public range");
         assert!(!inner.admits("8.8.8.8".parse().unwrap()));
         assert!(!inner.admits("127.0.0.1".parse().unwrap()));
+        assert!(!inner.admits("100.101.102.103".parse().unwrap()), "a carrier's shared range isn't nearby");
+
+        let tailnet = vec!["192.168.1.20/24".parse().unwrap(), "100.64.1.2/32".parse().unwrap()];
+        let on_tailnet = test_inner(None, PathBuf::new(), tailnet, Arc::new(|| {}));
+        assert!(on_tailnet.admits("100.101.102.103".parse().unwrap()), "another device on this tailnet");
     }
 }

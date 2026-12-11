@@ -6,6 +6,11 @@
 //!
 //! One share at a time. It runs while its sheet is open: closing the sheet
 //! stops it, and it ends by itself after ten minutes unless given more time.
+//!
+//! On Windows the sheet also says when other devices may be kept out: the
+//! network is Public (the installer lets NectarLink in on Private and domain
+//! networks only) or the firewall doesn't let NectarLink in (a portable copy
+//! has no rule of its own), and points to the Connection Doctor.
 
 use std::{
     path::PathBuf,
@@ -36,6 +41,8 @@ struct Slot {
     code: Option<(String, qr::QrPath)>,
     /// Where files sent back are saved, while the share takes them.
     receive_dir: Option<PathBuf>,
+    /// Other devices may be kept out of the link (see the module's notes).
+    kept_out: bool,
 }
 
 static SLOT: Mutex<Option<Slot>> = Mutex::new(None);
@@ -63,6 +70,7 @@ fn page_text() -> PageText {
         sending: tr!("WebShare", "Sending…"),
         sent: tr!("WebShare", "Sent"),
         failed: tr!("WebShare", "Didn't go through"),
+        no_room: tr!("WebShare", "Not enough room on %1", name),
         ended: tr!("WebShare", "This share has ended. Ask for a new QR code."),
     }
 }
@@ -71,36 +79,93 @@ fn page_text() -> PageText {
 /// replacing any share already running.
 pub fn start(files: Vec<PathBuf>, receive: bool) {
     let receive_dir = receive.then(core_host::downloads_dir);
-    let generation = with_slot(|slot| {
-        slot.share = None;
+    let (generation, previous) = with_slot(|slot| {
+        let previous = slot.share.take();
         slot.receive_dir = receive_dir.clone();
         slot.generation += 1;
         slot.starting = true;
         slot.problem = "";
         slot.address = 0;
         slot.code = None;
-        slot.generation
+        slot.kept_out = false;
+        (slot.generation, previous)
     });
+    // Ended outside the lock: ending reports the change, which reads the slot.
+    drop(previous);
     changed();
-    let config = WebShareConfig { files, receive_dir, text: page_text(), port: 0 };
+    let config =
+        WebShareConfig { files, receive_dir, staging_dir: staging_dir(), text: page_text(), port: 0 };
     core_host::spawn(async move {
-        let started = WebShare::start(config, Arc::new(changed)).await;
-        with_slot(|slot| {
+        let (started, kept_out) = tokio::join!(
+            WebShare::start(config, Arc::new(changed)),
+            tokio::task::spawn_blocking(may_be_kept_out)
+        );
+        let unused = with_slot(|slot| {
             if slot.generation != generation {
-                return; // stopped or restarted meanwhile; dropping it ends it
+                return started.ok(); // stopped or restarted meanwhile; dropping it ends it
             }
             slot.starting = false;
+            slot.kept_out = kept_out.unwrap_or(false);
             match started {
-                Ok(share) => slot.share = Some(share),
-                Err(StartError::NoNetwork) => slot.problem = "noNetwork",
+                Ok(share) => slot.share.replace(share),
+                Err(StartError::NoNetwork) => {
+                    slot.problem = "noNetwork";
+                    None
+                }
                 Err(StartError::Io(e)) => {
                     tracing::warn!(error = %e, "can't start sharing by QR code");
                     slot.problem = "other";
+                    None
                 }
             }
         });
+        drop(unused);
         changed();
     });
+}
+
+/// Where files sent from a browser wait until they're complete: a folder of
+/// the app's own, beside the node's other partial transfers.
+fn staging_dir() -> PathBuf {
+    core_host::host().data_dir.join("incoming").join("web-share")
+}
+
+/// Whether devices nearby may be kept out of the link (asks Windows; call
+/// on a worker thread).
+#[cfg(windows)]
+fn may_be_kept_out() -> bool {
+    use crate::platform::doctor;
+    let trusted: Vec<bool> =
+        doctor::networks().map(|list| list.iter().map(|n| n.trusted).collect()).unwrap_or_default();
+    let firewall = std::env::current_exe()
+        .ok()
+        .and_then(|exe| doctor::firewall(&exe).ok())
+        .map(|f| FirewallView { on: f.on, allowed: f.allowed, blocked: f.blocked });
+    kept_out(&trusted, firewall)
+}
+
+#[cfg(not(windows))]
+fn may_be_kept_out() -> bool {
+    false
+}
+
+/// What the firewall says about NectarLink, for [`kept_out`].
+#[derive(Debug, Clone, Copy)]
+#[cfg_attr(not(windows), allow(dead_code))]
+struct FirewallView {
+    on: bool,
+    allowed: bool,
+    blocked: bool,
+}
+
+/// Whether other devices may be kept out: one of the networks this PC is on
+/// is Public (`trusted` lists each one's answer), or the firewall is on and
+/// doesn't let NectarLink in. What can't be read says nothing.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn kept_out(trusted: &[bool], firewall: Option<FirewallView>) -> bool {
+    let public = trusted.iter().any(|t| !t);
+    let shut = firewall.is_some_and(|f| f.on && (f.blocked || !f.allowed));
+    public || shut
 }
 
 /// Starts a new link with the files and choice of the one that ended.
@@ -171,7 +236,7 @@ pub fn received_path(activity: u64) -> Option<PathBuf> {
 
 /// Everything the sheet shows, as JSON:
 /// `{ state, problem, url, urls, address, qrPath, qrSize, expiresAt, ended,
-///    accepts, receiveDir, files, activity }`.
+///    accepts, receiveDir, keptOut, files, activity }`.
 pub fn json() -> Value {
     with_slot(|slot| {
         let status = slot.share.as_ref().map(WebShare::status);
@@ -199,7 +264,7 @@ pub fn json() -> Value {
         let (qr_path, qr_size) =
             slot.code.as_ref().map_or((String::new(), 0), |(_, c)| (c.path.clone(), c.size));
         let receive_dir = slot.receive_dir.as_ref().map(|d| d.display().to_string()).unwrap_or_default();
-        status_json(&status, state, &url, address, (&qr_path, qr_size), &receive_dir)
+        status_json(&status, state, &url, address, (&qr_path, qr_size), &receive_dir, slot.kept_out)
     })
 }
 
@@ -210,6 +275,7 @@ fn status_json(
     address: usize,
     (qr_path, qr_size): (&str, usize),
     receive_dir: &str,
+    kept_out: bool,
 ) -> Value {
     let expires_at = status.expires_at.duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as f64;
     let ended = match status.ended {
@@ -232,6 +298,7 @@ fn status_json(
         "ended": ended,
         "accepts": status.accepts_uploads,
         "receiveDir": receive_dir,
+        "keptOut": kept_out,
         "files": files,
         "activity": activity,
     })
@@ -285,8 +352,15 @@ mod tests {
             }],
             ended: Some(Ended::Expired),
         };
-        let v =
-            status_json(&status, "ended", &status.urls[1], 1, ("M0 0h1v1h-1z", 21), "/home/bee/Downloads");
+        let v = status_json(
+            &status,
+            "ended",
+            &status.urls[1],
+            1,
+            ("M0 0h1v1h-1z", 21),
+            "/home/bee/Downloads",
+            true,
+        );
         assert_eq!(v["state"], "ended");
         assert_eq!(v["ended"], "expired");
         assert_eq!(v["url"], "http://10.0.0.4:5000/t/");
@@ -298,5 +372,20 @@ mod tests {
         assert_eq!(v["activity"][0]["saved"], false);
         assert_eq!(v["receiveDir"], "/home/bee/Downloads");
         assert_eq!(v["qrSize"], 21);
+        assert_eq!(v["keptOut"], true);
+    }
+
+    #[test]
+    fn public_networks_and_a_closed_firewall_keep_devices_out() {
+        let open = FirewallView { on: true, allowed: true, blocked: false };
+        assert!(!kept_out(&[true], Some(open)));
+        assert!(kept_out(&[true, false], Some(open)), "a Public network");
+        assert!(
+            kept_out(&[true], Some(FirewallView { allowed: false, ..open })),
+            "no rule, as for a portable copy"
+        );
+        assert!(kept_out(&[true], Some(FirewallView { blocked: true, ..open })), "a blocking rule");
+        assert!(!kept_out(&[true], Some(FirewallView { on: false, allowed: false, blocked: false })));
+        assert!(!kept_out(&[], None), "what can't be read says nothing");
     }
 }

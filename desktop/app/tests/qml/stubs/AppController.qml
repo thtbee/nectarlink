@@ -143,7 +143,9 @@ QtObject {
     property string copied: ""
     function copyText(text) { copied = text }
     function checkForUpdates() {}
-    function runDoctor() {}
+    // How many times the Connection Doctor was opened.
+    property int doctorRuns: 0
+    function runDoctor() { doctorRuns += 1 }
     function doctorFix(id) {}
     function testConnection() {}
     // Quitting (#814): what's live, as quit.rs gathers it, and what was asked.

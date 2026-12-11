@@ -22,14 +22,20 @@ Sheet {
     readonly property var files: share.files || []
     readonly property var activity: share.activity || []
     readonly property var urls: share.urls || []
-    // Whether a browser may send files back; asked before the link is made.
-    property bool receive: true
+    // Whether a browser may send files back; asked before the link is made,
+    // and off until someone turns it on (each time the sheet opens).
+    property bool receive: false
     property real now: Date.now()
 
     // While the link works, only Stop sharing ends it: a stray click
     // outside shouldn't cut off someone's download.
     dismissable: !live && phase !== "starting"
-    onOpenedChanged: if (!opened) WebShare.stop()
+    onOpenedChanged: {
+        if (opened)
+            receive = false
+        else
+            WebShare.stop()
+    }
 
     function bytesText(bytes) {
         if (bytes < 1024) return qsTr("%1 B").arg(Math.round(bytes))
@@ -255,6 +261,35 @@ Sheet {
             text: sheet.share.accepts
                   ? qsTr("Anyone on this network with the link can use it until it ends, so share it on networks you trust. Files sent here go to %1.").arg(sheet.share.receiveDir || "")
                   : qsTr("Anyone on this network with the link can use it until it ends, so share it on networks you trust.")
+        }
+        // Windows: a Public network, or a firewall that doesn't let
+        // NectarLink in, keeps other devices from opening the link.
+        Item {
+            objectName: "webShareKeptOut"
+            width: parent.width
+            height: Math.max(keptOutWords.height, doctorButton.height)
+            visible: sheet.live && sheet.share.keptOut === true
+            Txt {
+                id: keptOutWords
+                anchors.left: parent.left
+                anchors.right: doctorButton.left
+                anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                role: "bodySmall"
+                color: Theme.error
+                wrapMode: Text.Wrap
+                text: qsTr("Other devices may not be able to open the link: Windows treats this network as public, or its firewall doesn't let NectarLink in.")
+            }
+            Button {
+                id: doctorButton
+                objectName: "webShareDoctor"
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                variant: "tonal"
+                size: "sm"
+                text: qsTr("Connection Doctor")
+                onClicked: AppController.runDoctor()
+            }
         }
 
         // ---- Files and transfers ----
