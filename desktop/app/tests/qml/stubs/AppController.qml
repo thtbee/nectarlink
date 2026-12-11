@@ -343,7 +343,7 @@ QtObject {
     function refreshShelf() {}
     function setShelfDevice(device) { recordShelfCall("setShelfDevice", [device]) }
     function dropToShelf(device, urls, text) { recordShelfCall("dropToShelf", [device, urls, text]) }
-    function startShelfDrag(kind, id, text) { return false }
+    function startShelfDrag(kind, id, text) { recordShelfCall("startShelfDrag", [kind, id, text]); return false }
     function activateShelfItem(kind, action, idOrPath) {}
     function movePinnedClipboardHistory(id, beforeId) { recordShelfCall("movePinned", [id, beforeId]) }
     function editClipboardHistoryText(id, text) { recordShelfCall("editText", [id, text]) }

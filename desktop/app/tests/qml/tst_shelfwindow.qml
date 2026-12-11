@@ -572,5 +572,27 @@ Item {
             verify(shelf.autoClosePending)
             tryVerify(() => root.calls("closeShelf").length === 1, 1000)
         }
+
+        // External drags unwind pointer delivery via Qt.callLater before running the nested OS
+        // drag loop, refuse re-entrant drags, and skip starting if the Shelf closes first (#1354).
+        function test_native_drag_defers_past_pointer_delivery() {
+            shelf.nativeDrag("clip", "r1", "a plain note")
+            verify(shelf.nativeDragActive, "marks drag active before unwinding")
+            compare(root.calls("startShelfDrag").length, 0, "does not enter OS drag synchronously")
+
+            // A second drag queued while the first is pending is ignored.
+            shelf.nativeDrag("clip", "r2", "https://example.com/page")
+            tryVerify(() => root.calls("startShelfDrag").length === 1, 1000)
+            compare(root.calls("startShelfDrag")[0].args, ["clip", "r1", "a plain note"])
+            verify(!shelf.nativeDragActive, "clears active flag after drag ends")
+
+            // Closing before the deferred callback runs cancels the drag cleanly.
+            AppController.shelfCalls = []
+            shelf.nativeDrag("file", "/tmp/a.txt", "a.txt")
+            verify(shelf.nativeDragActive)
+            shelf.dismiss()
+            tryVerify(() => !shelf.nativeDragActive, 1000)
+            compare(root.calls("startShelfDrag").length, 0)
+        }
     }
 }

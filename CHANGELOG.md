@@ -900,6 +900,18 @@ change things that need a step from you, and its notes say so.
   Mode), the phone showed a black screen with only the cursor. The PC now shares what Gamescope
   shows, straight from PipeWire. Desktop Mode is as before. Thanks to Salme Bale on Discord for the
   report.
+- **Fewer sudden closes on Windows when closing to the tray, resizing a mirror, or dragging out of the Shelf.**
+  Trimming memory after closing to the tray now compacts only the default process heap instead of
+  walking every private heap in the process, which could corrupt memory or fault inside Windows'
+  own code ([#1178](https://github.com/thtbee/nectarlink/issues/1178),
+  [#1259](https://github.com/thtbee/nectarlink/issues/1259)). Mirror windows now guard texture
+  creation, resize events and teardown against missing textures or closing handles
+  ([#1050](https://github.com/thtbee/nectarlink/issues/1050)). Dragging items out of the Shelf now
+  waits until the pointer handler finishes before starting the system drag loop, matching Photos
+  and the mirror drag tray ([#1354](https://github.com/thtbee/nectarlink/issues/1354)). Windows
+  crash reports also now capture the stack for heap corruption, user-callback crashes and Qt fatal
+  aborts, and repeat crash reports with new stack frames are no longer dropped when an older issue
+  is already open. Thanks to everyone who sent crash reports.
 - **Back from the Desk clock's buttons returns to the clock.** On the phone, the Deck or the remote
   opened from the Desk clock went back to Home. Back now returns to the clock, still in day or
   night as it was. Thanks to whoever sent the report

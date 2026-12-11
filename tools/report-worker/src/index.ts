@@ -18,10 +18,12 @@ import {
   MAX_REPLY,
   MAX_REQUEST,
   type Report,
+  crashDetails,
   issueBody,
   labels,
   merge,
   parse,
+  repeatCrashBody,
   replyBody,
   tally,
   title,
@@ -52,6 +54,8 @@ const QUEUE_DAYS = 7;
 const KEEP_DAYS = 90;
 /** Replies a day on one report. */
 const REPLIES_DAILY = 10;
+/** Most repeat detail comments posted on one open crash issue. */
+const MAX_DETAIL_COMMENTS = 5;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -183,6 +187,7 @@ async function file(
     if ((today?.issues ?? 0) >= Number(env.DAILY_ISSUES)) return undefined;
 
     const issue = await github.createIssue(title(report), issueBody(report), labels(report));
+    const initialDetail = await detailHash(report);
     await env.DB.batch([
       env.DB.prepare(
         "INSERT INTO days (day, issues) VALUES (?1, 1) ON CONFLICT (day) DO UPDATE SET issues = issues + 1",
@@ -193,8 +198,15 @@ async function file(
       ...(report.sig
         ? [
             env.DB.prepare(
-              "INSERT OR IGNORE INTO sigs (sig, issue, count, versions, platforms, at) VALUES (?1, ?2, 1, ?3, ?4, ?5)",
-            ).bind(report.sig, issue, JSON.stringify(report.versions), JSON.stringify(report.platforms), now),
+              "INSERT OR IGNORE INTO sigs (sig, issue, count, versions, platforms, at, detail_hashes) VALUES (?1, ?2, 1, ?3, ?4, ?5, ?6)",
+            ).bind(
+              report.sig,
+              issue,
+              JSON.stringify(report.versions),
+              JSON.stringify(report.platforms),
+              now,
+              JSON.stringify(initialDetail ? [initialDetail] : []),
+            ),
           ]
         : []),
     ]);
@@ -212,21 +224,39 @@ interface SigRow {
   comment: number | null;
   versions: string;
   platforms: string;
+  detail_hashes: string;
 }
 
-/** Adds a report to a crash's tally comment. */
+async function detailHash(report: Report): Promise<string | null> {
+  if (!report.sig) return null;
+  const details = crashDetails(report.body, report.sig);
+  if (details === null) return null;
+  return hex(await sha256(details)).slice(0, 12);
+}
+
+/**
+ * Adds a report to a crash's tally comment, and posts the report as a comment
+ * when it carries stack or diagnostic details not yet seen on this issue
+ * (deduped by hash and capped at `MAX_DETAIL_COMMENTS`) (#1259).
+ */
 async function count(sig: SigRow, report: Report, env: Env, github: GitHub, now: number): Promise<void> {
   const n = sig.count + 1;
   const versions = merge(JSON.parse(sig.versions) as string[], report.versions);
   const platforms = merge(JSON.parse(sig.platforms) as string[], report.platforms);
+  const hashes = JSON.parse(sig.detail_hashes || "[]") as string[];
+  const hash = await detailHash(report);
   const text = tally(n, versions, platforms);
   let comment = sig.comment;
   if (comment === null) comment = await github.createComment(sig.issue, text);
   else await github.updateComment(comment, text);
+  if (hash !== null && !hashes.includes(hash) && hashes.length < MAX_DETAIL_COMMENTS) {
+    await github.createComment(sig.issue, repeatCrashBody(report));
+    hashes.push(hash);
+  }
   await env.DB.prepare(
-    "UPDATE sigs SET count = ?2, comment = ?3, versions = ?4, platforms = ?5, at = ?6 WHERE sig = ?1",
+    "UPDATE sigs SET count = ?2, comment = ?3, versions = ?4, platforms = ?5, at = ?6, detail_hashes = ?7 WHERE sig = ?1",
   )
-    .bind(sig.sig, n, comment, JSON.stringify(versions), JSON.stringify(platforms), now)
+    .bind(sig.sig, n, comment, JSON.stringify(versions), JSON.stringify(platforms), now, JSON.stringify(hashes))
     .run();
 }
 

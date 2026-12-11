@@ -94,7 +94,11 @@ deleted the next day.
   is a crash signature.
 - A crash sent from the crash card whose signature already has an open
   issue is counted on that issue in one comment, edited in place, instead
-  of opening another. A report someone wrote always gets its own issue.
+  of opening another. If a repeat carries stack or diagnostic lines
+  (`frames:`, `cause:`, `thread:`, `memory:`) not yet seen on that issue,
+  the worker also posts it as a fenced comment (up to five per issue,
+  deduplicated in D1 by hash only, never report text). A report someone
+  wrote always gets its own issue.
 
 When GitHub fails, the report waits in the queue, and a sweep every 15
 minutes files what's waiting.

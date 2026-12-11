@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { GitHubError, type GitHub, appJwt, pkcs8 } from "../src/github";
 import { handle, sweep } from "../src/index";
 import { hex, leadingZeros, sha256, solve, verify } from "../src/pow";
-import { issueBody, merge, parse, replyBody, title, titleText } from "../src/report";
+import { crashDetails, issueBody, merge, parse, repeatCrashBody, replyBody, title, titleText } from "../src/report";
 
 const NOW = 1_795_000_000;
 const BITS = Number(env.POW_BITS);
@@ -251,6 +251,111 @@ describe("crashes", () => {
     await post(github, report({ kind: "crash", sig: "b3af6c6e31db", summary: "" }));
     const res = await post(github, report({ sig: "b3af6c6e31db" }));
     expect(await res.json()).toMatchObject({ issue: 101 });
+  });
+
+  it("posts a repeat crash's stack details when an open issue lacks them, deduped by stack (#1259)", async () => {
+    const github = new FakeGitHub();
+    const sig = "44cab6bcc121";
+    const oldBody = [
+      "NectarLink problem report (format 1, id old1)",
+      "## Crashes on the pc",
+      "",
+      `- ${sig} native at ntdll.dll+0: exception c0000005 (version 0.1.6, 2026-12-05 18:50 UTC)`,
+    ].join("\n");
+    const stackABody = (id: string, ver: string) =>
+      [
+        `NectarLink problem report (format 1, id ${id})`,
+        "## Crashes on the pc",
+        "",
+        `- ${sig} native at ntdll.dll+0x4a2b0: exception c0000005 (read null+0x18) (version ${ver}, 2026-12-08 18:50 UTC)`,
+        "  - thread: main",
+        "  - frames: ntdll.dll+0x4a2b0, nectarlink-desktop.exe+0x12345",
+      ].join("\n");
+    const stackBBody = [
+      "NectarLink problem report (format 1, id n7b)",
+      "## Crashes on the pc",
+      "",
+      `- ${sig} native at ntdll.dll+0x99990: exception c0000005 (write elsewhere) (version 0.1.7-nightly.7, 2026-12-09 10:00 UTC)`,
+      "  - thread: nectarlink-core",
+      "  - frames: ntdll.dll+0x99990, nectarlink-desktop.exe+0x54321",
+    ].join("\n");
+
+    // 1. Old build opens the issue without frames.
+    await post(github, report({ kind: "crash", sig, summary: "", versions: ["0.1.6"], body: oldBody }));
+    expect(github.issues).toHaveLength(1);
+    expect(github.comments.size).toBe(0);
+
+    // 2. Nightly repeat brings frames: tally comment + fenced detail comment.
+    await post(
+      github,
+      report({ kind: "crash", sig, summary: "", versions: ["0.1.7-nightly.6"], body: stackABody("n6a", "0.1.7-nightly.6") }),
+    );
+    expect(github.issues).toHaveLength(1);
+    expect(github.comments.size).toBe(2);
+    const comments1 = [...github.comments.values()];
+    expect(comments1[0].body).toContain("**2** times");
+    expect(comments1[1].body).toContain("Another report of this crash arrived with new details:");
+    expect(comments1[1].body).toContain("frames: ntdll.dll+0x4a2b0, nectarlink-desktop.exe+0x12345");
+
+    // 3. Another repeat with the same stack only bumps the tally (no duplicate detail comment).
+    await post(
+      github,
+      report({ kind: "crash", sig, summary: "", versions: ["0.1.7-nightly.7"], body: stackABody("n7a", "0.1.7-nightly.7") }),
+    );
+    expect(github.comments.size).toBe(2);
+    expect([...github.comments.values()][0].body).toContain("**3** times");
+
+    // 4. A different stack under the same signature posts one more detail comment.
+    await post(
+      github,
+      report({ kind: "crash", sig, summary: "", versions: ["0.1.7-nightly.7"], body: stackBBody }),
+    );
+    expect(github.comments.size).toBe(3);
+    expect([...github.comments.values()][2].body).toContain("frames: ntdll.dll+0x99990, nectarlink-desktop.exe+0x54321");
+
+    // 5. Never stores report text in D1 (only 12-hex hashes).
+    const row = await env.DB.prepare("SELECT detail_hashes FROM sigs WHERE sig = ?1")
+      .bind(sig)
+      .first<{ detail_hashes: string }>();
+    const hashes = JSON.parse(row?.detail_hashes ?? "[]") as string[];
+    expect(hashes).toHaveLength(2);
+    for (const h of hashes) expect(h).toMatch(/^[0-9a-f]{12}$/);
+    expect(row?.detail_hashes).not.toContain("ntdll");
+
+    // 6. An issue opened with frames already does not duplicate those frames on a repeat.
+    const sig2 = "90ae54591124";
+    const body2 = (id: string) =>
+      [
+        `NectarLink problem report (format 1, id ${id})`,
+        `- ${sig2} native at Qt6Core.dll+0x1ce68: exception c0000409 (version 0.1.7-nightly.7, 2026-12-12 01:00 UTC)`,
+        "  - thread: main",
+        "  - frames: Qt6Core.dll+0x1ce68, nectarlink-desktop.exe+0x5555",
+      ].join("\n");
+    await post(github, report({ kind: "crash", sig: sig2, summary: "", versions: ["0.1.7-nightly.7"], body: body2("a1") }), {
+      ip: "203.0.113.10",
+    });
+    await post(github, report({ kind: "crash", sig: sig2, summary: "", versions: ["0.1.7-nightly.7"], body: body2("a2") }), {
+      ip: "203.0.113.10",
+    });
+    const sig2Comments = [...github.comments.values()].filter((c) => c.issue === 101);
+    expect(sig2Comments).toHaveLength(1);
+    expect(sig2Comments[0].body).toContain("**2** times");
+  });
+
+  it("extracts crash details only for the matching signature", () => {
+    const body = [
+      "- 90ae54591124 native at Qt6Core.dll+0x1ce68: exception c0000409 (version 0.1.7-nightly.6, 2026-12-11 09:32 UTC)",
+      "- fb12b5e6490e native at nectarlink-desktop.exe+0x1: exception c0000005 (version 0.1.7-nightly.4, 2026-12-06 15:45 UTC)",
+      "  - thread: nectarlink-core",
+      "  - frames: nectarlink-desktop.exe+0x1",
+    ].join("\n");
+    expect(crashDetails(body, "90ae54591124")).toBeNull();
+    expect(crashDetails(body, "fb12b5e6490e")).toBe(
+      "- fb12b5e6490e native at nectarlink-desktop.exe+0x1: exception c0000005\n- thread: nectarlink-core\n- frames: nectarlink-desktop.exe+0x1",
+    );
+    const r = parse(report({ kind: "crash", sig: "fb12b5e6490e", body: "a ``` b" }));
+    if (typeof r === "string") throw new Error(r);
+    expect(repeatCrashBody(r)).toContain("````text\n");
   });
 });
 

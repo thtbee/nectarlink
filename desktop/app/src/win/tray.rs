@@ -138,6 +138,7 @@ const WM_UPDATE_TRAY_MODE: u32 = WM_APP + 3;
 pub(super) const WM_TRAY_WHEEL: u32 = WM_APP + 4;
 pub(super) const WM_FLYOUT_DISMISS: u32 = WM_APP + 5;
 pub(super) const WM_SHELF_DISMISS: u32 = WM_APP + 6;
+const WM_REFRESH_ICON: u32 = WM_APP + 7;
 const WM_PASTE_MSG: u32 = 0x0302;
 const TIMER_MOUSE_HOOK: usize = 1;
 /// A click waiting to see if it's the start of a double-click.
@@ -985,10 +986,18 @@ fn add_icon(hwnd: HWND) {
 /// coloured tile.
 static ONE_COLOUR: AtomicBool = AtomicBool::new(false);
 
-/// Picks the coloured or the one-colour icon, and redraws it if the tray is up.
+/// Picks the coloured or the one-colour icon, and redraws it on the tray
+/// thread if the tray is up.
 pub fn set_one_colour(on: bool) {
     ONE_COLOUR.store(on, Ordering::Release);
-    refresh_icon();
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    if raw != 0 {
+        // SAFETY: posting to the tray window wakes the tray thread, which owns
+        // `ICON`, `ICON_LOOK` and `Shell_NotifyIconW`.
+        unsafe {
+            let _ = PostMessageW(Some(HWND(raw as *mut _)), WM_REFRESH_ICON, WPARAM(0), LPARAM(0));
+        }
+    }
 }
 
 /// What the tray icon looks like: its size in pixels, and the ink of the
@@ -1547,6 +1556,10 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
         WM_UPDATE_HOTKEYS => {
             // SAFETY: `hwnd` is owned by this thread.
             unsafe { apply_hotkeys_on_window(hwnd) };
+            LRESULT(0)
+        }
+        WM_REFRESH_ICON => {
+            refresh_icon();
             LRESULT(0)
         }
         WM_HOTKEY => {

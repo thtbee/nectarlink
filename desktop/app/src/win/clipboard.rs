@@ -990,15 +990,14 @@ pub fn read_files() -> Option<Vec<PathBuf>> {
     }
     let _open = Opened::open(None)?;
     // SAFETY: the clipboard is open; `GetClipboardData(CF_HDROP)` returns an HDROP
-    // backed by global memory that stays valid until `CloseClipboard`.
+    // handle (`HGLOBAL`) directly, which `DragQueryFileW` locks and unlocks itself
+    // and which stays valid until `CloseClipboard`.
     unsafe {
         let handle = GetClipboardData(CF_HDROP).ok()?;
-        let block = HGLOBAL(handle.0);
-        let ptr = GlobalLock(block);
-        if ptr.is_null() {
+        if handle.0.is_null() {
             return None;
         }
-        let hdrop = HDROP(ptr);
+        let hdrop = HDROP(handle.0);
         let count = DragQueryFileW(hdrop, 0xFFFF_FFFF, None);
         let mut paths = Vec::with_capacity(count as usize);
         for i in 0..count {
@@ -1015,7 +1014,6 @@ pub fn read_files() -> Option<Vec<PathBuf>> {
                 }
             }
         }
-        let _ = GlobalUnlock(block);
         (!paths.is_empty()).then_some(paths)
     }
 }

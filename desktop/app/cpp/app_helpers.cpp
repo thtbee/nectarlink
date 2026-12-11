@@ -277,6 +277,8 @@ void register_qml_app_engine(QQmlApplicationEngine &engine)
 #include <utility>
 #include <vector>
 
+extern "C" void nectarlink_note_qt_fatal(const char *msg, std::size_t len);
+
 namespace {
 // QSG_RENDER_TIMING, QSG_INFO or NECTARLINK_QT_DEBUG: Qt's debug messages about
 // rendering (qt.scenegraph.*) and windows (qt.qpa.*) are kept, so frame
@@ -351,6 +353,13 @@ QString &qmlLogDir()
 
 void qtLogMessageHandler(QtMsgType type, const QMessageLogContext &ctx, const QString &msg)
 {
+    // Qt calls qAbort() (`c0000409` on Windows, bypassing exception filters)
+    // right after this handler returns for QtFatalMsg; capture the redacted
+    // reason and live stack first (#1354).
+    if (type == QtFatalMsg) {
+        const QByteArray utf8 = msg.toUtf8();
+        nectarlink_note_qt_fatal(utf8.constData(), static_cast<std::size_t>(utf8.size()));
+    }
     if (type == QtDebugMsg && !isKeptDebug(type, ctx))
         return;
     const QString &dirPath = qmlLogDir();
@@ -941,11 +950,13 @@ void trim_memory_caches()
     }
 #ifdef _WIN32
     _heapmin();
-    HANDLE heaps[64];
-    const DWORD count = GetProcessHeaps(64, heaps);
-    for (DWORD i = 0; i < count && i < 64; ++i) {
-        HeapCompact(heaps[i], 0);
-    }
+    // Only compact the default process heap: `GetProcessHeaps` also returns
+    // private heaps owned by Windows, drivers and libraries (some created with
+    // `HEAP_NO_SERIALIZE` or destroyed concurrently by another thread), so
+    // compacting them here can corrupt the heap (`c0000374`) or fault in
+    // `ntdll.dll` (`c0000005`) (#1178, #1259).
+    if (HANDLE processHeap = GetProcessHeap())
+        HeapCompact(processHeap, 0);
     SetProcessWorkingSetSize(GetCurrentProcess(), static_cast<SIZE_T>(-1), static_cast<SIZE_T>(-1));
 #endif
 }
