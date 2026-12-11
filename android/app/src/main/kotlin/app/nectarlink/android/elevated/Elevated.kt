@@ -2236,6 +2236,58 @@ object Elevated {
         else -> ManageReply.FAILED
     }
 
+    /** One of the main user's apps as the helper lists them for a PC's System apps (#762). */
+    data class AllApp(
+        val pkg: String,
+        val label: String,
+        val system: Boolean,
+        val removed: Boolean,
+        val off: Boolean,
+        val noLauncher: Boolean,
+    )
+
+    /** An `ALLAPPS` line ([InputServer.allAppLine]), or null when it isn't one. */
+    internal fun parseAllAppLine(line: String): AllApp? {
+        val parts = line.split('\t', limit = 3)
+        if (parts.size < 2) return null
+        val pkg = parts[0].takeIf { PACKAGE.matches(it) } ?: return null
+        val marks = parts[1].takeIf { it == "-" || it.all { c -> c in "sron" } } ?: return null
+        return AllApp(
+            pkg = pkg,
+            label = parts.getOrNull(2)?.trim().orEmpty(),
+            system = 's' in marks,
+            removed = 'r' in marks,
+            off = 'o' in marks,
+            noLauncher = 'n' in marks,
+        )
+    }
+
+    /**
+     * Every app of the phone's main user, through the shell helper (#762):
+     * preinstalled ones, ones without an icon, turned off and removed ones.
+     * Null when the helper isn't running or didn't answer.
+     */
+    fun listAllApps(): List<AllApp>? {
+        val (port, token) = helper ?: return null
+        return runCatching {
+            HelperProof.open(port, token, "ALLAPPS", PROOF_MS)
+                .apply { soTimeout = ALL_APPS_TIMEOUT_MS }
+                .use { socket ->
+                    val out = ArrayList<AllApp>()
+                    val seen = HashSet<String>()
+                    val reader = socket.getInputStream().bufferedReader(Charsets.UTF_8)
+                    while (out.size < InputServer.MAX_ALL_APPS) {
+                        val line = reader.readLine() ?: break
+                        parseAllAppLine(line)?.takeIf { seen.add(it.pkg) }?.let(out::add)
+                    }
+                    out
+                }
+        }.onFailure {
+            // Never a package: which apps a phone has is the user's business.
+            Log.w(TAG, "can't list every app: ${it.javaClass.simpleName}")
+        }.getOrNull()
+    }
+
     /** Monotonic counter incremented each time a helper process connects. */
     val helperGeneration: Long get() = _helperGeneration.get()
 
@@ -2384,6 +2436,8 @@ object Elevated {
     private const val POINTER_START_MS = 5_000L
     private const val POINTER_WHERE_MS = 2_000L
     private const val SECONDARY_APPS_TIMEOUT_MS = 5_000
+    /** How long the helper gets to list and name every app (#762); the PC waits 30 s. */
+    private const val ALL_APPS_TIMEOUT_MS = 25_000
     private const val MAX_APP_USER = 100_000
     private const val MAX_SECONDARY_APPS_LINES = 4096
     /** Changing the phone's messages is a few shell commands, and a long conversation takes a while. */

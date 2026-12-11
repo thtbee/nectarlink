@@ -75,6 +75,9 @@ const APPS_FRAME_MARGIN: usize = 16 * 1024;
 /// How long a PC waits for a phone to do something to one of its apps: it
 /// checks the result before it answers.
 pub(crate) const APP_MANAGE_TIMEOUT: Duration = Duration::from_secs(20);
+/// How long a PC waits for every app of a phone (`AppsQuery::all`): the
+/// phone reads each one's name, hundreds of them.
+const ALL_APPS_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Why a phone didn't do what a PC asked of one of its apps
 /// (`mirror.apps.manage`, #762), as its platform says.
@@ -471,6 +474,8 @@ pub(crate) async fn apps(shared: &Shared, session: &Session, with_off: bool) -> 
     if !with_off {
         apps.retain(|a| !a.off);
     }
+    // Only the full list holds apps that can't open (#762).
+    apps.retain(|a| !a.removed && !a.no_launcher);
     if !peer_offers(shared, &session.peer, mirror::APP_PROFILES) {
         apps.retain(|a| a.user_id.is_none());
     }
@@ -482,6 +487,31 @@ pub(crate) async fn apps(shared: &Shared, session: &Session, with_off: bool) -> 
         }
     }
     apps.sort_by_cached_key(|a| (a.label.to_lowercase(), a.user_id.unwrap_or(0)));
+    Ok(apps)
+}
+
+/// Every app of a phone's main user (#762): preinstalled ones and ones
+/// without an icon too, turned off and removed ones, each marked, without
+/// icons (the usual list has those). Only from a phone that offers
+/// `mirror.apps.all`.
+pub(crate) async fn all_apps(shared: &Shared, session: &Session) -> Result<Vec<PhoneApp>> {
+    if !shared.toggle_on(&session.peer, TOGGLE) {
+        return Err(Error::Denied);
+    }
+    if !peer_offers(shared, &session.peer, mirror::APP_LIST_ALL) {
+        return Err(Error::Unsupported);
+    }
+    let env = Envelope::new(types::MIRROR_APPS, &AppsQuery { off: true, all: true })?;
+    let PhoneApps { mut apps } =
+        session.request(env, ALL_APPS_TIMEOUT).await?.expect_body(types::MIRROR_APPS)?;
+    sanitize_apps(&mut apps);
+    apps.retain(|a| a.user_id.is_none());
+    apps.truncate(mirror::MAX_ALL_APPS);
+    for app in &mut apps {
+        app.label = app.label.chars().take(100).collect();
+        app.icon = None;
+    }
+    apps.sort_by_cached_key(|a| a.label.to_lowercase());
     Ok(apps)
 }
 
@@ -986,7 +1016,9 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 Envelope::error(ErrorCode::Unsupported, "this phone doesn't look after its apps for a PC")
             } else if !request.is_valid() {
                 Envelope::error(ErrorCode::BadMessage, "not an app")
-            } else if !app_manage::is_action(&request.action) {
+            } else if !app_manage::is_action(&request.action)
+                || (app_manage::needs_all(&request.action) && !shared.we_offer(mirror::APP_LIST_ALL))
+            {
                 Envelope::error(ErrorCode::Unsupported, "this phone doesn't do that to its apps")
             } else {
                 let AppManage { pkg, action } = request;
@@ -1070,12 +1102,21 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 Envelope::error(ErrorCode::Unsupported, "this device doesn't open apps in windows")
             } else {
                 let peer_profiles = peer_offers(shared, &peer, mirror::APP_PROFILES);
+                let query = env.body::<AppsQuery>().unwrap_or_default();
+                // Every app only for a PC that asked, from a phone that lists them (#762).
+                let all = query.all && manages && shared.we_offer(mirror::APP_LIST_ALL);
                 // Turned-off apps only for a PC that asked: older ones would offer to open them.
-                let with_off = manages && env.body::<AppsQuery>().unwrap_or_default().off;
-                match tokio::task::spawn_blocking(move || platform.phone_apps(with_off))
-                    .await
-                    .unwrap_or_else(|e| Err(e.to_string()))
-                {
+                let with_off = manages && query.off;
+                let listed = if all {
+                    tokio::task::spawn_blocking(move || platform.all_phone_apps().map(fit_all_apps)).await
+                } else {
+                    tokio::task::spawn_blocking(move || platform.phone_apps(with_off)).await
+                };
+                match listed.unwrap_or_else(|e| Err(e.to_string())) {
+                    Ok(apps) if all => {
+                        tracing::info!(apps = apps.len(), "listed every app for a PC");
+                        Envelope::new(types::MIRROR_APPS, &PhoneApps { apps })?
+                    }
                     Ok(mut apps) => {
                         if !peer_profiles {
                             apps.retain(|a| a.user_id.is_none() || a.user_id == Some(0));
@@ -1083,6 +1124,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                         if !with_off {
                             apps.retain(|a| !a.off);
                         }
+                        apps.retain(|a| !a.removed && !a.no_launcher);
                         Envelope::new(types::MIRROR_APPS, &PhoneApps { apps: fit_apps(apps) })?
                     }
                     Err(reason) => {
@@ -1152,10 +1194,14 @@ fn sanitize_apps(apps: &mut Vec<PhoneApp>) {
         if a.user_id.is_none() || !a.profile_kind.as_deref().is_some_and(mirror::is_profile_kind) {
             a.profile_kind = None;
         }
-        // Turned off is for the main user's apps only (#762).
+        // Turned off, removed and the rest are for the main user's apps only (#762).
+        if a.user_id.is_some() {
+            a.system = false;
+            a.no_launcher = false;
+        }
         nectarlink_protocol::messages::is_package_name(&a.pkg)
             && a.user_id.is_none_or(|u| (1..=mirror::MAX_APP_USER).contains(&u))
-            && !(a.off && a.user_id.is_some())
+            && !((a.off || a.removed) && a.user_id.is_some())
             && seen.insert((a.pkg.clone(), a.user_id))
     });
 }
@@ -1163,9 +1209,28 @@ fn sanitize_apps(apps: &mut Vec<PhoneApp>) {
 /// Apps within the limits: at most [`mirror::MAX_APPS`], icons small and
 /// within [`ICONS_BUDGET`] all together, and the whole answer inside one
 /// frame ([`MAX_FRAME_LEN`]): icons go first, last ones first, then apps.
-fn fit_apps(mut apps: Vec<PhoneApp>) -> Vec<PhoneApp> {
+fn fit_apps(apps: Vec<PhoneApp>) -> Vec<PhoneApp> {
+    fit_within(apps, mirror::MAX_APPS)
+}
+
+/// Every app of the phone's main user for a PC that asked for them all
+/// (#762): no icons (the usual list has those), at most
+/// [`mirror::MAX_ALL_APPS`], inside one frame.
+fn fit_all_apps(mut apps: Vec<PhoneApp>) -> Vec<PhoneApp> {
+    for app in &mut apps {
+        if app.user_id == Some(0) {
+            app.user_id = None;
+        }
+        app.icon = None;
+    }
+    apps.retain(|a| a.user_id.is_none());
+    fit_within(apps, mirror::MAX_ALL_APPS)
+}
+
+/// At most `max` of `apps`, as [`fit_apps`] says.
+fn fit_within(mut apps: Vec<PhoneApp>, max: usize) -> Vec<PhoneApp> {
     sanitize_apps(&mut apps);
-    apps.truncate(mirror::MAX_APPS);
+    apps.truncate(max);
     let mut budget = ICONS_BUDGET;
     for app in &mut apps {
         app.label = app.label.chars().take(100).collect();
@@ -1193,7 +1258,8 @@ fn fit_apps(mut apps: Vec<PhoneApp>) -> Vec<PhoneApp> {
         }
         if !dropped {
             // No icons left: names alone, fewer of them. Can't happen
-            // within MAX_APPS, but the frame's limit holds regardless.
+            // within MAX_APPS or MAX_ALL_APPS, but the frame's limit holds
+            // regardless.
             let keep = apps.len().saturating_mul(limit) / size.max(1);
             apps.truncate(keep.min(apps.len().saturating_sub(1)));
         }
@@ -2072,6 +2138,9 @@ mod tests {
             user_id: None,
             profile_kind: None,
             off: false,
+            system: false,
+            removed: false,
+            no_launcher: false,
         }
     }
 

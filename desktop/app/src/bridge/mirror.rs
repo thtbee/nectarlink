@@ -13,7 +13,7 @@ use nectarlink_core::{
 
 use crate::{
     i18n::tr,
-    mirror::{self, Apps, Phase, Window},
+    mirror::{self, AllApps, Apps, Phase, Window},
     state::Changes,
 };
 
@@ -52,6 +52,14 @@ pub mod qobject {
         #[qproperty(QString, apps_state, cxx_name = "appsState")]
         /// Why they couldn't be loaded.
         #[qproperty(QString, apps_error, cxx_name = "appsError")]
+        /// Every app of `appsDevice`'s main user, once System apps loaded
+        /// them (#762), as JSON: `[{ key, pkg, label, icon, off, system,
+        /// removed, noLauncher }]`.
+        #[qproperty(QString, all_apps, cxx_name = "allApps")]
+        /// "", "loading", "ready" or "failed", for `allApps`.
+        #[qproperty(QString, all_apps_state, cxx_name = "allAppsState")]
+        /// Why `allApps` couldn't be loaded.
+        #[qproperty(QString, all_apps_error, cxx_name = "allAppsError")]
         /// Device ID currently receiving PC keyboard input without screen mirroring, or "".
         #[qproperty(QString, keyboard_device, cxx_name = "keyboardDevice")]
         type Mirror = super::MirrorRust;
@@ -104,8 +112,10 @@ pub mod qobject {
         #[cxx_name = "uninstallApp"]
         fn uninstall_app(self: &Mirror, device: &QString, pkg: &QString, label: &QString);
         /// Does one thing to a phone app (#762): `action` is "info",
-        /// "force_stop", "clear_data", "off" or "on". The result shows as a
-        /// message; the list reloads after an app is turned off or on.
+        /// "force_stop", "clear_data", "off", "on", "remove",
+        /// "remove_keep_data" or "restore". The result shows as a message;
+        /// the lists reload after an app is turned off or on, removed or
+        /// restored.
         #[qinvokable]
         #[cxx_name = "manageApp"]
         fn manage_app(self: &Mirror, device: &QString, pkg: &QString, label: &QString, action: &QString);
@@ -150,6 +160,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "loadApps"]
         fn load_apps(self: Pin<&mut Mirror>, device: &QString);
+        /// Loads every app of a phone's main user (into `allApps`), for
+        /// System apps (#762).
+        #[qinvokable]
+        #[cxx_name = "loadAllApps"]
+        fn load_all_apps(self: Pin<&mut Mirror>, device: &QString);
         /// A finger on a window's screen: "down", "move" or "up", at a
         /// fraction of its width and height.
         #[qinvokable]
@@ -259,6 +274,9 @@ pub struct MirrorRust {
     recent_apps: QString,
     apps_state: QString,
     apps_error: QString,
+    all_apps: QString,
+    all_apps_state: QString,
+    all_apps_error: QString,
     keyboard_device: QString,
 }
 
@@ -445,6 +463,34 @@ impl qobject::Mirror {
         }
         self.as_mut().set_apps_error(QString::from(&error));
         self.as_mut().set_apps_state(QString::from(state));
+
+        let (all_state, all, all_error) = match mirror::all_apps(&device) {
+            None => ("", Vec::new(), String::new()),
+            Some(AllApps::Loading) => ("loading", Vec::new(), String::new()),
+            Some(AllApps::Failed(why)) => ("failed", Vec::new(), why),
+            Some(AllApps::Ready(apps)) => ("ready", apps, String::new()),
+        };
+        let all: Vec<serde_json::Value> = all
+            .into_iter()
+            .map(|a| {
+                serde_json::json!({
+                    "key": a.app.key(),
+                    "pkg": a.app.pkg,
+                    "label": a.app.label,
+                    "icon": a.app.icon.as_deref().map(crate::icons::file_url).unwrap_or_default(),
+                    "off": a.app.off,
+                    "system": a.system,
+                    "removed": a.removed,
+                    "noLauncher": a.no_launcher,
+                })
+            })
+            .collect();
+        let all_qstr = QString::from(&serde_json::Value::Array(all).to_string());
+        if *self.all_apps() != all_qstr {
+            self.as_mut().set_all_apps(all_qstr);
+        }
+        self.as_mut().set_all_apps_error(QString::from(&all_error));
+        self.as_mut().set_all_apps_state(QString::from(all_state));
     }
 
     pub fn start(&self, device: &QString) {
@@ -514,7 +560,7 @@ impl qobject::Mirror {
             match node.uninstall_phone_app(device, pkg).await {
                 Ok(()) => {
                     crate::bridge::app::show_message(tr!("Apps", "Uninstalled %1.", label));
-                    mirror::load_apps(device);
+                    mirror::reload_apps_after_change(device);
                 }
                 Err(error) => {
                     tracing::info!(%error, "a phone app wasn't uninstalled");
@@ -542,8 +588,15 @@ impl qobject::Mirror {
             match node.manage_phone_app(device, pkg, action).await {
                 Ok(()) => {
                     crate::bridge::app::show_message(app_done(action, &label, &phone));
-                    if matches!(action, app_manage::OFF | app_manage::ON) {
-                        mirror::load_apps(device);
+                    if matches!(
+                        action,
+                        app_manage::OFF
+                            | app_manage::ON
+                            | app_manage::REMOVE
+                            | app_manage::REMOVE_KEEP_DATA
+                            | app_manage::RESTORE
+                    ) {
+                        mirror::reload_apps_after_change(device);
                     }
                 }
                 Err(error) => {
@@ -657,6 +710,17 @@ impl qobject::Mirror {
         let Some(id) = super::parse_device(device) else { return };
         self.as_mut().set_apps_device(device.clone());
         mirror::load_apps(id);
+        self.refresh();
+    }
+
+    pub fn load_all_apps(mut self: Pin<&mut Self>, device: &QString) {
+        let Some(id) = super::parse_device(device) else { return };
+        if *self.apps_device() != *device {
+            // The full list borrows the usual one's icons: that one first.
+            self.as_mut().set_apps_device(device.clone());
+            mirror::load_apps(id);
+        }
+        mirror::load_all_apps(id);
         self.refresh();
     }
 
@@ -835,6 +899,9 @@ fn app_done(action: &str, label: &str, phone: &str) -> String {
         app_manage::FORCE_STOP => tr!("Apps", "Stopped %1.", label),
         app_manage::CLEAR_DATA => tr!("Apps", "Cleared %1's storage.", label),
         app_manage::OFF => tr!("Apps", "Turned off %1.", label),
+        app_manage::REMOVE => tr!("Apps", "Removed %1 from %2.", label, phone),
+        app_manage::REMOVE_KEEP_DATA => tr!("Apps", "Uninstalled %1. Its data stays on %2.", label, phone),
+        app_manage::RESTORE => tr!("Apps", "Restored %1.", label),
         _ => tr!("Apps", "Turned on %1.", label),
     }
 }
@@ -847,6 +914,9 @@ fn app_failed(action: &str, label: &str, error: &AppManageError) -> String {
         app_manage::FORCE_STOP => tr!("Apps", "Couldn't stop %1.", label),
         app_manage::CLEAR_DATA => tr!("Apps", "Couldn't clear %1's storage.", label),
         app_manage::OFF => tr!("Apps", "Couldn't turn off %1.", label),
+        app_manage::REMOVE => tr!("Apps", "Couldn't remove %1.", label),
+        app_manage::REMOVE_KEEP_DATA => tr!("Apps", "Couldn't uninstall %1.", label),
+        app_manage::RESTORE => tr!("Apps", "Couldn't restore %1.", label),
         _ => tr!("Apps", "Couldn't turn on %1.", label),
     };
     let why = match error {
@@ -878,6 +948,20 @@ mod tests {
         assert_eq!(app_done(app_manage::CLEAR_DATA, "Chat", "Pixel 9"), "Cleared Chat's storage.");
         assert_eq!(app_done(app_manage::OFF, "Chat", "Pixel 9"), "Turned off Chat.");
         assert_eq!(app_done(app_manage::ON, "Chat", "Pixel 9"), "Turned on Chat.");
+        assert_eq!(app_done(app_manage::REMOVE, "Bloat", "Pixel 9"), "Removed Bloat from Pixel 9.");
+        assert_eq!(
+            app_done(app_manage::REMOVE_KEEP_DATA, "Chat", "Pixel 9"),
+            "Uninstalled Chat. Its data stays on Pixel 9."
+        );
+        assert_eq!(app_done(app_manage::RESTORE, "Bloat", "Pixel 9"), "Restored Bloat.");
+        assert_eq!(
+            app_failed(app_manage::RESTORE, "Bloat", &AppManageError::SwitchOff),
+            "Couldn't restore Bloat. Turn on Manage apps from this PC on the phone first."
+        );
+        assert_eq!(
+            app_failed(app_manage::REMOVE_KEEP_DATA, "Chat", &AppManageError::Other(Error::Unsupported)),
+            "Couldn't uninstall Chat."
+        );
 
         assert_eq!(
             app_failed(app_manage::OFF, "Chat", &AppManageError::SwitchOff),

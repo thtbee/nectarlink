@@ -8,7 +8,9 @@ import app.nectarlink
 // opens the first match. Apps already open here are marked. With Elevated,
 // the same page looks after the phone's apps (#762): App info, Force stop,
 // Clear storage, Turn off and on, even on phones that can't open apps in
-// windows (Android Go). Dropping .apk files on it installs them.
+// windows (Android Go). Dropping .apk files on it installs them. System apps
+// lists every app on the phone, preinstalled ones too, to remove (keeping
+// their data or not) and restore them.
 Item {
     id: page
     property bool active: false
@@ -24,11 +26,29 @@ Item {
     // Looking after the phone's apps (#762).
     readonly property bool canManage: manageFeature.state === "available"
     readonly property bool available: canOpen || canManage
+    readonly property var listAllFeature: AppController.capsRevision >= 0 && deviceId.length > 0
+        ? AppController.featureState(deviceId, "mirroring.app_list_all") : ({})
+    // Every app on the phone, and removing and restoring them (#762).
+    readonly property bool canListAll: canManage && listAllFeature.state === "available"
+    // System apps: the page lists every app instead. For this visit only, never saved.
+    property bool showAll: false
+    readonly property bool listingAll: showAll && canListAll
 
     readonly property var apps: {
         if (Mirror.appsDevice !== deviceId)
             return []
         try { return JSON.parse(Mirror.apps) } catch (e) { return [] }
+    }
+    readonly property var allApps: {
+        if (Mirror.appsDevice !== deviceId)
+            return []
+        try { return JSON.parse(Mirror.allApps) } catch (e) { return [] }
+    }
+    // What the full list says of each of the main user's apps, once it's loaded.
+    readonly property var allByPkg: {
+        const byPkg = {}
+        allApps.forEach(a => byPkg[a.pkg] = a)
+        return byPkg
     }
     readonly property var recent: {
         if (Mirror.appsDevice !== deviceId)
@@ -59,12 +79,23 @@ Item {
     function isPinned(app) { return app && pinnedPkgs.indexOf(appKey(app)) >= 0 }
     // Chinese names also match their pinyin (search.rs).
     readonly property string query: search.text.trim()
-    readonly property var shown: query.length === 0 ? apps
-        : apps.filter(a => AppController.textMatches(query, a.pkg, a.label))
-    readonly property string loadState: Mirror.appsDevice === deviceId ? Mirror.appsState : ""
+    readonly property var listed: listingAll ? allApps : apps
+    readonly property var shown: query.length === 0 ? listed
+        : listed.filter(a => AppController.textMatches(query, a.pkg, a.label))
+    readonly property string loadState: Mirror.appsDevice !== deviceId ? ""
+        : (listingAll ? Mirror.allAppsState : Mirror.appsState)
+    function reload() {
+        if (listingAll)
+            Mirror.loadAllApps(deviceId)
+        else
+            Mirror.loadApps(deviceId)
+    }
 
-    // Whether `app` opens in a window: not where the phone can't, and not while it's turned off.
-    function opens(app) { return canOpen && !!app && app.off !== true }
+    // Whether `app` opens in a window: not where the phone can't, not while
+    // it's turned off or removed, and not without an icon on the phone.
+    function opens(app) {
+        return canOpen && !!app && app.off !== true && app.removed !== true && app.noLauncher !== true
+    }
     function launch(app) {
         Mirror.startApp(deviceId, appKey(app), app.label)
     }
@@ -90,7 +121,7 @@ Item {
             return
         if (opens(app))
             launch(app)
-        else if (app.off === true && canManage)
+        else if (canManage && (app.off === true || app.removed === true || app.noLauncher === true || listingAll))
             showActions(app)
         else if (!canOpen)
             windowsNoteNudges++
@@ -100,18 +131,26 @@ Item {
     property var actionApp: null
     // Whether that app already has a shortcut: then the menu takes it away (#370).
     property bool actionHasShortcut: false
-    // The action waiting for its second press: "uninstall", "clear_data" or "off".
+    // The action waiting for its second press: "uninstall", "remove", "clear_data" or "off".
     property string confirming: ""
+    // Uninstalling or removing the app in the sheet keeps its data on the phone (#762).
+    property bool keepData: false
     readonly property var uninstallFeature: AppController.capsRevision >= 0 && deviceId.length > 0
         ? AppController.featureState(deviceId, "mirroring.app_uninstall") : ({})
     readonly property bool canUninstall: uninstallFeature.state === "available"
     // Looking after an app is for the phone's main user, like uninstalling.
     readonly property bool actionManageable: canManage && !!actionApp && !(actionApp.userId > 0)
-    readonly property bool actionOff: !!actionApp && actionApp.off === true
+    // The app in the sheet as the full list knows it, where it's loaded: whether it came with the phone.
+    readonly property var actionInfo: !actionApp ? null
+        : (actionApp.userId > 0 ? actionApp : (allByPkg[actionApp.pkg] || actionApp))
+    readonly property bool actionSystem: !!actionInfo && actionInfo.system === true
+    readonly property bool actionRemoved: !!actionInfo && actionInfo.removed === true
+    readonly property bool actionOff: !!actionApp && actionApp.off === true && !actionRemoved
     function showActions(app) {
         actionApp = app
         actionHasShortcut = canOpen && Mirror.appShortcutsSupported() && Mirror.hasAppShortcut(deviceId, appKey(app))
         confirming = ""
+        keepData = false
         appActions.open()
     }
     // Does `action` to the app in the sheet; one that loses something waits for a second press.
@@ -155,7 +194,9 @@ Item {
             Mirror.loadApps(deviceId)
     }
     onActiveChanged: if (active) { loadIfNeeded(); search.forceActiveFocus() }
-    onDeviceIdChanged: { search.text = ""; loadIfNeeded() }
+    onDeviceIdChanged: { search.text = ""; showAll = false; loadIfNeeded() }
+    // The full list loads when System apps turns on, and again on Refresh.
+    onListingAllChanged: if (listingAll && active) Mirror.loadAllApps(deviceId)
     onAvailableChanged: loadIfNeeded()
     Component.onCompleted: loadIfNeeded()
 
@@ -225,6 +266,7 @@ Item {
 
             Rectangle {
                 width: parent.width - refresh.width - installApk.width - parent.spacing * 2
+                    - (allChip.visible ? allChip.width + parent.spacing : 0)
                 height: parent.height
                 radius: Theme.graphite ? Theme.radiusSm : height / 2
                 color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
@@ -267,6 +309,21 @@ Item {
                     }
                 }
             }
+            // Every app on the phone, preinstalled ones too (#762).
+            Chip {
+                id: allChip
+                objectName: "systemAppsChip"
+                anchors.verticalCenter: parent.verticalCenter
+                visible: page.canListAll
+                interactive: true
+                selected: page.showAll
+                iconPath: Icons.apps
+                text: qsTr("System apps")
+                description: qsTr("Lists every app on %1, preinstalled ones too").arg(page.deviceName)
+                Accessible.checkable: true
+                Accessible.checked: page.showAll
+                onClicked: page.showAll = !page.showAll
+            }
             IconButton {
                 id: installApk
                 anchors.verticalCenter: parent.verticalCenter
@@ -280,7 +337,7 @@ Item {
                 iconPath: Icons.refresh
                 label: qsTr("Refresh")
                 enabled: page.loadState !== "loading"
-                onClicked: Mirror.loadApps(page.deviceId)
+                onClicked: page.reload()
             }
         }
 
@@ -364,8 +421,9 @@ Item {
                 wrapMode: Text.WordWrap
                 role: "body"
                 muted: true
-                text: page.loadState === "failed" ? Mirror.appsError
-                    : page.loadState === "ready" ? (page.query.length > 0 ? qsTr("No apps match.") : qsTr("No apps to open."))
+                text: page.loadState === "failed" ? (page.listingAll ? Mirror.allAppsError : Mirror.appsError)
+                    : page.loadState === "ready" ? (page.query.length > 0 ? qsTr("No apps match.")
+                        : (page.listingAll ? qsTr("The phone listed no apps.") : qsTr("No apps to open.")))
                     : qsTr("Getting the phone's apps…")
             }
             Button {
@@ -374,7 +432,7 @@ Item {
                 variant: "tonal"
                 size: "sm"
                 text: qsTr("Try again")
-                onClicked: Mirror.loadApps(page.deviceId)
+                onClicked: page.reload()
             }
         }
 
@@ -385,9 +443,9 @@ Item {
             anchors.topMargin: 12
             anchors.bottom: parent.bottom
             width: parent.width
-            visible: page.loadState === "ready" && page.shown.length > 0
+            visible: !page.listingAll && page.loadState === "ready" && page.shown.length > 0
             clip: true
-            model: page.shown
+            model: page.listingAll ? [] : page.shown
             cellWidth: Math.floor(width / Math.max(1, Math.floor(width / 120)))
             cellHeight: 116
             boundsBehavior: Flickable.StopAtBounds
@@ -453,6 +511,29 @@ Item {
                 required property var modelData
                 app: modelData
                 width: grid.cellWidth
+            }
+        }
+
+        // System apps: every app on the phone, one a row, with its package
+        // name and what state it's in (#762).
+        ScrollRail { flick: allList }
+        ListView {
+            id: allList
+            objectName: "allAppsList"
+            anchors.top: windowsNote.bottom
+            anchors.topMargin: 12
+            anchors.bottom: parent.bottom
+            width: parent.width
+            visible: page.listingAll && page.loadState === "ready" && page.shown.length > 0
+            clip: true
+            model: page.listingAll ? page.shown : []
+            boundsBehavior: Flickable.StopAtBounds
+            reuseItems: true
+            cacheBuffer: 600
+            delegate: AppRow {
+                required property var modelData
+                app: modelData
+                width: allList.width
             }
         }
 
@@ -617,6 +698,104 @@ Item {
         TapHandler { acceptedButtons: Qt.RightButton; onTapped: page.showActions(cell.app) }
     }
 
+    // One app of the full list (#762): its icon or initial, its name and
+    // package, and a word for its state.
+    component AppRow: Item {
+        id: row
+        property var app: ({})
+        readonly property bool faded: app.off === true || app.removed === true
+        readonly property string tag: app.removed === true
+            ? (app.system === true ? qsTr("Removed") : qsTr("Data kept"))
+            : (app.off === true ? qsTr("Off") : (app.system === true ? qsTr("Preinstalled") : ""))
+        height: 56
+        activeFocusOnTab: true
+        Accessible.role: Accessible.Button
+        Accessible.name: tag.length > 0 ? qsTr("%1, %2").arg(app.label || "").arg(tag) : (app.label || "")
+        Accessible.description: app.pkg || ""
+        Accessible.onPressAction: page.activate(app)
+        Keys.onReturnPressed: page.activate(app)
+        Keys.onEnterPressed: page.activate(app)
+        Keys.onSpacePressed: page.activate(app)
+        Keys.onMenuPressed: page.showActions(app)
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.topMargin: 2
+            anchors.bottomMargin: 2
+            radius: Theme.radiusMd
+            color: Theme.surfaceContent
+            opacity: rowTap.pressed ? 0.12 : (rowHover.hovered ? 0.06 : 0)
+        }
+        Rectangle {
+            anchors.fill: parent
+            anchors.topMargin: 2
+            anchors.bottomMargin: 2
+            radius: Theme.radiusMd
+            color: "transparent"
+            border.width: Theme.focusVisible(row) ? 2 : 0
+            border.color: Theme.primary
+        }
+        Item {
+            id: rowIcon
+            anchors.left: parent.left
+            anchors.leftMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+            width: 32; height: 32
+            opacity: row.faded ? 0.45 : 1
+            Image {
+                id: rowImage
+                anchors.fill: parent
+                source: row.app.icon || ""
+                sourceSize: Qt.size(64, 64)
+                asynchronous: true
+                smooth: true
+                mipmap: true
+                visible: status === Image.Ready
+            }
+            Avatar {
+                anchors.fill: parent
+                visible: rowImage.status !== Image.Ready
+                name: row.app.label || ""
+            }
+        }
+        Column {
+            anchors.left: rowIcon.right
+            anchors.leftMargin: 14
+            anchors.right: rowTag.left
+            anchors.rightMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
+            Txt {
+                width: parent.width
+                role: "body"
+                text: row.app.label || ""
+                elide: Text.ElideRight
+                muted: row.faded
+            }
+            Txt {
+                width: parent.width
+                role: "caption"
+                muted: true
+                text: row.app.pkg || ""
+                elide: Text.ElideMiddle
+            }
+        }
+        Txt {
+            id: rowTag
+            objectName: "stateTag"
+            anchors.right: parent.right
+            anchors.rightMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+            visible: text.length > 0
+            role: "caption"
+            muted: true
+            text: row.tag
+        }
+        HoverHandler { id: rowHover; cursorShape: Qt.PointingHandCursor }
+        TapHandler { id: rowTap; onTapped: page.activate(row.app); onLongPressed: page.showActions(row.app) }
+        TapHandler { acceptedButtons: Qt.RightButton; onTapped: page.showActions(row.app) }
+    }
+
     Sheet {
         id: appActions
         objectName: "appActions"
@@ -639,6 +818,17 @@ Item {
                 wrapMode: Text.WordWrap
                 text: qsTr("Turned off on %1. Turn it on to open it.").arg(page.deviceName)
             }
+            Txt {
+                objectName: "removedNote"
+                width: parent.width
+                visible: page.actionRemoved
+                role: "bodySmall"
+                muted: true
+                wrapMode: Text.WordWrap
+                text: page.actionSystem
+                    ? qsTr("Removed from %1. Restore it to use it again.").arg(page.deviceName)
+                    : qsTr("Uninstalled with its data kept. Install it again to get it back as it was.")
+            }
             Button {
                 objectName: "openButton"
                 width: parent.width
@@ -654,7 +844,7 @@ Item {
             Button {
                 objectName: "pinButton"
                 width: parent.width
-                visible: page.canOpen
+                visible: page.canOpen && !page.actionRemoved && !(page.actionInfo && page.actionInfo.noLauncher === true)
                 variant: "tonal"
                 iconPath: Icons.pin
                 text: page.isPinned(page.actionApp) ? qsTr("Unpin") : qsTr("Pin to the top")
@@ -687,7 +877,7 @@ Item {
             Button {
                 objectName: "infoButton"
                 width: parent.width
-                visible: page.actionManageable
+                visible: page.actionManageable && !page.actionRemoved
                 variant: "tonal"
                 iconPath: Icons.info
                 text: qsTr("App info on the phone")
@@ -696,7 +886,7 @@ Item {
             Button {
                 objectName: "forceStopButton"
                 width: parent.width
-                visible: page.actionManageable && !page.actionOff
+                visible: page.actionManageable && !page.actionOff && !page.actionRemoved
                 variant: "tonal"
                 iconPath: Icons.stopSquare
                 text: qsTr("Force stop")
@@ -714,7 +904,7 @@ Item {
             Button {
                 objectName: "clearButton"
                 width: parent.width
-                visible: page.actionManageable
+                visible: page.actionManageable && !page.actionRemoved
                 variant: page.confirming === "clear_data" ? "fill" : "outline"
                 iconPath: Icons.backspace
                 text: page.confirming === "clear_data"
@@ -733,7 +923,7 @@ Item {
             Button {
                 objectName: "turnOffButton"
                 width: parent.width
-                visible: page.actionManageable && !page.actionOff
+                visible: page.actionManageable && !page.actionOff && !page.actionRemoved
                 variant: page.confirming === "off" ? "fill" : "outline"
                 iconPath: Icons.toggleOff
                 text: page.confirming === "off"
@@ -753,7 +943,8 @@ Item {
             Txt {
                 objectName: "reliedOnWarning"
                 width: parent.width
-                visible: (page.confirming === "clear_data" || page.confirming === "off") && page.othersRelyOn(page.actionApp)
+                visible: (page.confirming === "clear_data" || page.confirming === "off" || page.confirming === "remove")
+                    && page.othersRelyOn(page.actionApp)
                 role: "bodySmall"
                 color: Theme.error
                 wrapMode: Text.WordWrap
@@ -764,7 +955,9 @@ Item {
             Button {
                 objectName: "uninstallButton"
                 width: parent.width
+                // Not for an app that came with the phone: Android only takes its updates away. Remove is for those.
                 visible: page.canUninstall && !!page.actionApp && !(page.actionApp.userId > 0)
+                    && !page.actionSystem && !page.actionRemoved
                 variant: page.confirming === "uninstall" ? "fill" : "outline"
                 iconPath: Icons.trash
                 text: page.confirming === "uninstall"
@@ -775,9 +968,64 @@ Item {
                         page.confirming = "uninstall"
                         return
                     }
+                    if (page.keepData && page.canListAll) {
+                        page.manage("remove_keep_data", false)
+                        return
+                    }
                     appActions.close()
                     Mirror.uninstallApp(page.deviceId, page.actionApp.pkg, page.actionApp.label)
                 }
+            }
+            // Removes an app that came with the phone for its user; Android keeps a copy (#762).
+            Button {
+                objectName: "removeButton"
+                width: parent.width
+                visible: page.canListAll && page.actionManageable && page.actionSystem && !page.actionRemoved
+                variant: page.confirming === "remove" ? "fill" : "outline"
+                iconPath: Icons.trash
+                text: page.confirming === "remove"
+                    ? qsTr("Remove %1 from %2").arg(page.actionApp ? page.actionApp.label : "").arg(page.deviceName)
+                    : qsTr("Remove")
+                onClicked: {
+                    if (page.confirming !== "remove") {
+                        page.confirming = "remove"
+                        return
+                    }
+                    page.manage(page.keepData ? "remove_keep_data" : "remove", false)
+                }
+            }
+            Txt {
+                width: parent.width
+                visible: page.confirming === "remove"
+                role: "bodySmall"
+                muted: true
+                wrapMode: Text.WordWrap
+                text: qsTr("Android keeps a copy, so you can restore it from System apps.")
+            }
+            // Uninstalling or removing can leave the app's data on the phone (pm uninstall -k).
+            ListRow {
+                objectName: "keepDataRow"
+                width: parent.width
+                visible: page.canListAll && page.actionManageable
+                    && (page.confirming === "uninstall" || page.confirming === "remove")
+                title: qsTr("Keep its data")
+                description: qsTr("Its settings and files stay on the phone, for when it comes back.")
+                Toggle {
+                    objectName: "keepDataToggle"
+                    checked: page.keepData
+                    label: qsTr("Keep its data")
+                    confirmTimeout: 0
+                    onToggled: (on) => page.keepData = on
+                }
+            }
+            Button {
+                objectName: "restoreButton"
+                width: parent.width
+                visible: page.canListAll && page.actionManageable && page.actionSystem && page.actionRemoved
+                variant: "tonal"
+                iconPath: Icons.refresh
+                text: qsTr("Restore")
+                onClicked: page.manage("restore", false)
             }
         }
     }

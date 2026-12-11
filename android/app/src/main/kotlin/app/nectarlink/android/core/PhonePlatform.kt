@@ -543,6 +543,10 @@ internal class PhonePlatform(
     override fun phoneApps(withOff: Boolean): List<PhoneApp> =
         if (app.nectarlink.android.ui.Disclosures.appsShared(context)) AppWindows.list(context, withOff) else emptyList()
 
+    /** Every app of the main user, for a PC's System apps (#762), through the Elevated helper. */
+    override fun allPhoneApps(): List<PhoneApp> =
+        if (app.nectarlink.android.ui.Disclosures.appsShared(context)) AppManage.allApps(context) else emptyList()
+
     override fun smsThreads(limit: UInt): List<SmsThread> = sms().threads(limit.toInt())
 
     override fun smsMessages(thread: String, before: Long?, limit: UInt): List<SmsMessage> =

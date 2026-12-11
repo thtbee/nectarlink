@@ -93,7 +93,7 @@
     <string name="mirror_ask_toggle">Tanya sebelum membagikan layar saya</string>
     <string name="mirror_ask_hint">Setiap kali PC ini ingin melihat layar Anda, ia menunggu ketukan Anda. Tanpa ini, Elevated langsung membagikannya.</string>
     <string name="manage_apps_toggle">Kelola aplikasi dari PC ini</string>
-    <string name="manage_apps_hint">Memungkinkan PC ini menghapus penyimpanan aplikasi serta menonaktifkan atau mengaktifkan aplikasi. Perlu Elevated. Info aplikasi dan Paksa berhenti tetap bisa tanpa ini.</string>
+    <string name="manage_apps_hint">Memungkinkan PC ini menghapus penyimpanan aplikasi, menonaktifkan atau mengaktifkan aplikasi, serta menghapus atau memulihkannya. Perlu Elevated. Info aplikasi dan Paksa berhenti tetap bisa tanpa ini.</string>
     <string name="clip_share_toggle">Bagikan papan klip saya kepadanya</string>
     <string name="clip_share_hint">Apa yang Anda salin terkirim ke sana secara otomatis selama Elevated aktif. Mengirim secara manual tetap berfungsi.</string>
     <string name="clip_accept_toggle">Terima papan kliknya</string>

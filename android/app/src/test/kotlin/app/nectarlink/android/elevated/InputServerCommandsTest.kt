@@ -636,7 +636,9 @@ class InputServerCommandsTest {
             "MANAGE off com.android.shell",
             "MANAGE clear_data app.nectarlink.android",
             "MANAGE off sn.nectarlink.services",
-            "MANAGE remove com.example.chat",
+            "MANAGE clear_cache com.example.chat",
+            "MANAGE remove com.android.systemui",
+            "MANAGE remove_keep_data app.nectarlink.android",
             "MANAGE off com.example.chat --user 10",
             "MANAGE off com.example.chat;reboot",
             "MANAGE off",
@@ -648,6 +650,27 @@ class InputServerCommandsTest {
         assertTrue(ran.isEmpty())
         // App info opens for a protected app too: it changes nothing.
         assertEquals(InputServer.MANAGE_DONE, answer("MANAGE info com.android.settings"))
+
+        // Removing, keeping the data or not, and restoring (#762): each its one command.
+        ran.clear()
+        assertEquals(InputServer.MANAGE_DONE, answer("MANAGE remove com.example.bloat", output = "Success\n"))
+        assertEquals(InputServer.MANAGE_DONE, answer("MANAGE remove_keep_data com.example.chat", output = "Success\n"))
+        assertEquals(
+            InputServer.MANAGE_DONE,
+            answer("MANAGE restore com.example.bloat", output = "Package com.example.bloat installed for user: 0\n"),
+        )
+        assertEquals(
+            listOf(
+                listOf("pm", "uninstall", "--user", "0", "com.example.bloat"),
+                listOf("pm", "uninstall", "-k", "--user", "0", "com.example.chat"),
+                listOf("cmd", "package", "install-existing", "--user", "0", "com.example.bloat"),
+            ),
+            ran,
+        )
+        assertEquals(
+            InputServer.MANAGE_FAILED,
+            answer("MANAGE remove com.example.bloat", exitCode = 1, output = "Failure [DELETE_FAILED_INTERNAL_ERROR]\n"),
+        )
     }
 
     /** The Play build: a PC doesn't stop, clear or turn off other apps (#762 is GitHub and F-Droid only). */

@@ -23,6 +23,11 @@ QtObject {
     property string appsError: ""
     property string recentApps: "[]"
     property var loadedApps: []
+    // System apps (#762): every app on the phone, and the loads asked for.
+    property string allApps: "[]"
+    property string allAppsState: ""
+    property string allAppsError: ""
+    property var loadedAllApps: []
     property var managed: []
     property var installs: []
     property var uninstalled: []
@@ -35,6 +40,10 @@ QtObject {
         appsError = ""
         recentApps = "[]"
         loadedApps = []
+        allApps = "[]"
+        allAppsState = ""
+        allAppsError = ""
+        loadedAllApps = []
         managed = []
         installs = []
         uninstalled = []
@@ -44,6 +53,7 @@ QtObject {
         startedApps = startedApps.concat([{ device: device, app: app, label: label, notificationKey: "" }])
     }
     function loadApps(device) { loadedApps = loadedApps.concat([device]) }
+    function loadAllApps(device) { loadedAllApps = loadedAllApps.concat([device]) }
     function manageApp(device, pkg, label, action) {
         managed = managed.concat([{ device: device, pkg: pkg, label: label, action: action }])
     }

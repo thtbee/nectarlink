@@ -258,6 +258,31 @@ pub struct App {
     pub off: bool,
 }
 
+/// Every app of a phone's main user, for System apps on the Apps page
+/// (#762). Kept in memory only, never saved: the whole list says a lot about
+/// the phone's user.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AllApps {
+    Loading,
+    Ready(Vec<ListedApp>),
+    Failed(String),
+}
+
+/// One app of a phone's full list (`mirror.apps.all`), with what the
+/// phone says about it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListedApp {
+    /// The app, with the icon saved for it by the usual list, if any.
+    pub app: App,
+    /// Came with the phone: removed for the user and restored, never uninstalled.
+    pub system: bool,
+    /// Removed for the phone's user: a preinstalled app the phone keeps a
+    /// copy of, or an app uninstalled with its data kept.
+    pub removed: bool,
+    /// No icon on the phone's home screen: it doesn't open in a window.
+    pub no_launcher: bool,
+}
+
 impl App {
     /// Canonical key identifying this app (and profile when cloned).
     pub fn key(&self) -> String {
@@ -342,6 +367,8 @@ struct State {
     /// Why the phone ended a window (`NodeEvent::MirrorEnded`), shown once it ends.
     end_reasons: HashMap<Window, String>,
     apps: HashMap<DeviceId, Apps>,
+    /// Every app of a phone, once System apps was turned on for it (#762).
+    all_apps: HashMap<DeviceId, AllApps>,
     saved: SavedWindows,
 }
 
@@ -397,6 +424,7 @@ impl Default for State {
             notices: HashMap::new(),
             end_reasons: HashMap::new(),
             apps: HashMap::new(),
+            all_apps: HashMap::new(),
             saved: SavedWindows::load(),
         }
     }
@@ -1983,6 +2011,7 @@ pub fn on_event(event: &NodeEvent) {
         NodeEvent::LinkChanged { device, link: nectarlink_core::LinkState::Offline { .. } } => {
             let cleared_kb = state(|s| {
                 s.apps.remove(device);
+                s.all_apps.remove(device);
                 s.screen_off.remove(device);
                 if s.keyboard_device == Some(*device) {
                     s.keyboard_device = None;
@@ -1998,6 +2027,7 @@ pub fn on_event(event: &NodeEvent) {
         NodeEvent::DeviceRemoved(id) => {
             let cleared_kb = state(|s| {
                 s.apps.remove(id);
+                s.all_apps.remove(id);
                 s.screen_off.remove(id);
                 if s.keyboard_device == Some(*id) {
                     s.keyboard_device = None;
@@ -2098,6 +2128,93 @@ pub fn load_apps(device: DeviceId) {
         state(|s| s.apps.insert(device, loaded));
         core_host::host().hub.changed(Changes::MIRROR);
     });
+}
+
+/// Every app of a phone's main user, as last loaded (#762).
+pub fn all_apps(device: &DeviceId) -> Option<AllApps> {
+    state(|s| s.all_apps.get(device).cloned())
+}
+
+/// Loads (or reloads) every app of a phone's main user, for System apps
+/// (#762): preinstalled ones and ones without an icon too, turned off and
+/// removed ones. Icons come from the usual list, saved already; the rest
+/// show their initial. A list on screen stays while a fresh one comes.
+pub fn load_all_apps(device: DeviceId) {
+    let shown = state(|s| match s.all_apps.get(&device) {
+        Some(AllApps::Ready(_)) => true,
+        _ => {
+            s.all_apps.insert(device, AllApps::Loading);
+            false
+        }
+    });
+    core_host::host().hub.changed(Changes::MIRROR);
+    let Some(node) = core_host::node() else { return };
+    let data_dir = core_host::host().data_dir.clone();
+    core_host::spawn(async move {
+        let started = Instant::now();
+        let loaded = match node.mirror_all_apps(device).await {
+            Ok(apps) => {
+                let apps = tokio::task::spawn_blocking(move || listed_apps(&data_dir, apps))
+                    .await
+                    .unwrap_or_default();
+                // Counts only: which apps a phone has is its user's business.
+                tracing::info!(
+                    apps = apps.len(),
+                    system = apps.iter().filter(|a| a.system).count(),
+                    removed = apps.iter().filter(|a| a.removed).count(),
+                    ms = started.elapsed().as_millis() as u64,
+                    "loaded every app of a phone"
+                );
+                AllApps::Ready(apps)
+            }
+            Err(e) if shown => {
+                tracing::info!(error = %e, "can't refresh a phone's full app list; keeping the last one");
+                return;
+            }
+            Err(Error::Unsupported) => AllApps::Failed(tr!(
+                "Apps",
+                "The phone lists all its apps here while Elevated runs on it, with NectarLink up to date."
+            )),
+            Err(e) => AllApps::Failed(describe(&e)),
+        };
+        state(|s| s.all_apps.insert(device, loaded));
+        core_host::host().hub.changed(Changes::MIRROR);
+    });
+}
+
+/// Reloads what shows of a phone's apps after one of them changed (turned
+/// off or on, removed, restored, uninstalled): the usual list, and the full
+/// one where System apps loaded it.
+pub fn reload_apps_after_change(device: DeviceId) {
+    load_apps(device);
+    if state(|s| s.all_apps.contains_key(&device)) {
+        load_all_apps(device);
+    }
+}
+
+/// A phone's full list as the Apps page shows it: main-user apps, by name,
+/// each with the icon the usual list saved for it.
+fn listed_apps(data_dir: &Path, apps: Vec<nectarlink_core::PhoneApp>) -> Vec<ListedApp> {
+    let mut listed: Vec<ListedApp> = apps
+        .into_iter()
+        .filter(|a| a.user_id.is_none_or(|u| u == 0) && nectarlink_core::is_package_name(&a.pkg))
+        .map(|a| ListedApp {
+            app: App {
+                icon: crate::icons::existing(data_dir, &nectarlink_core::app_key(&a.pkg, None)),
+                label: if a.label.trim().is_empty() { a.pkg.clone() } else { a.label },
+                pkg: a.pkg,
+                user_id: None,
+                profile_kind: None,
+                // A removed app is neither on nor off: it isn't there.
+                off: a.off && !a.removed,
+            },
+            system: a.system,
+            removed: a.removed,
+            no_launcher: a.no_launcher,
+        })
+        .collect();
+    listed.sort_by_cached_key(|a| (crate::search::sort_key(&a.app.label), a.app.pkg.clone()));
+    listed
 }
 
 /// Puts a phone's apps in name order, Chinese names by their pinyin among
@@ -3999,6 +4116,59 @@ Error type 3
                 ("支付宝", None),
             ]
         );
+    }
+
+    #[test]
+    fn a_phones_full_list_keeps_its_marks_and_borrows_the_usual_icons() {
+        let dir = tempfile::tempdir().unwrap();
+        let png = b"\x89PNG\r\n\x1a\nicon";
+        let icon = crate::icons::save(dir.path(), "org.example.maps", png).unwrap();
+        let app = |pkg: &str, label: &str| nectarlink_core::PhoneApp {
+            pkg: pkg.into(),
+            label: label.into(),
+            icon: None,
+            user_id: None,
+            profile_kind: None,
+            off: false,
+            system: false,
+            removed: false,
+            no_launcher: false,
+        };
+        let listed = listed_apps(
+            dir.path(),
+            vec![
+                app("org.example.maps", "Maps"),
+                nectarlink_core::PhoneApp {
+                    system: true,
+                    removed: true,
+                    off: true,
+                    ..app("org.example.bloat", "Bloat")
+                },
+                nectarlink_core::PhoneApp {
+                    system: true,
+                    no_launcher: true,
+                    ..app("org.example.carrier", " ")
+                },
+                // Another profile's, or not a package: not on this list.
+                nectarlink_core::PhoneApp { user_id: Some(10), ..app("org.example.mail", "Mail") },
+                app("not a package", "Odd"),
+            ],
+        );
+        let seen: Vec<_> = listed
+            .iter()
+            .map(|a| (a.app.label.as_str(), a.app.off, a.system, a.removed, a.no_launcher))
+            .collect();
+        assert_eq!(
+            seen,
+            [
+                ("Bloat", false, true, true, false),
+                ("Maps", false, false, false, false),
+                // No name: its package says which it is.
+                ("org.example.carrier", false, true, false, true),
+            ]
+        );
+        assert_eq!(listed[1].app.icon, Some(icon));
+        assert!(listed[0].app.icon.is_none());
     }
 
     #[test]

@@ -1717,6 +1717,16 @@ pub mod mirror {
     /// #762): `mirror.apps.manage`, and turned-off apps in `mirror.apps`
     /// when a PC asks for them (`AppsQuery::off`).
     pub const APP_MANAGE: &str = "mirror.apps.manage";
+    /// Offered with [`APP_MANAGE`] by phones that list every app of their
+    /// main user when a PC asks (`AppsQuery::all`): preinstalled ones and
+    /// ones without an icon too, and ones removed for the user. They also
+    /// take the [`super::app_manage::NEEDS_ALL`] actions: removing an app
+    /// for the user, with or without its data, and restoring a preinstalled
+    /// one (#762).
+    pub const APP_LIST_ALL: &str = "mirror.apps.all";
+    /// Apps in a `mirror.apps` answer to a PC that asked for all of them
+    /// (`AppsQuery::all`), at most.
+    pub const MAX_ALL_APPS: usize = 2000;
     /// Offered by phones that hold several of the PC's fingers down at once
     /// (`pointer` on a `mirror.input` touch, #739): only with the Elevated
     /// shell helper, which injects them as one multi-touch gesture.
@@ -1794,8 +1804,19 @@ pub mod app_manage {
     pub const OFF: &str = "off";
     /// Turns a turned-off app on again.
     pub const ON: &str = "on";
+    /// Removes the app for the phone's user and its data with it. A
+    /// preinstalled app stays on the phone, so [`RESTORE`] brings it back.
+    pub const REMOVE: &str = "remove";
+    /// Uninstalls the app but keeps its data on the phone: installing it
+    /// again (or [`RESTORE`] for a preinstalled one) brings it back as it was.
+    pub const REMOVE_KEEP_DATA: &str = "remove_keep_data";
+    /// Puts a preinstalled app removed for the phone's user back.
+    pub const RESTORE: &str = "restore";
     /// Every action this version knows. A phone answers others `UNSUPPORTED`.
-    pub const ACTIONS: [&str; 5] = [INFO, FORCE_STOP, CLEAR_DATA, OFF, ON];
+    pub const ACTIONS: [&str; 8] = [INFO, FORCE_STOP, CLEAR_DATA, OFF, ON, REMOVE, REMOVE_KEEP_DATA, RESTORE];
+    /// The actions only phones offering [`super::mirror::APP_LIST_ALL`] take;
+    /// phones before it answer them `UNSUPPORTED`.
+    pub const NEEDS_ALL: [&str; 3] = [REMOVE, REMOVE_KEEP_DATA, RESTORE];
 
     /// Error code: the phone's "Manage apps from this PC" switch is off for
     /// that PC (it's needed for every action but [`INFO`] and [`FORCE_STOP`]).
@@ -1813,6 +1834,12 @@ pub mod app_manage {
     /// all but opening App info and stopping the app, which lose nothing.
     pub fn needs_switch(action: &str) -> bool {
         !matches!(action, INFO | FORCE_STOP)
+    }
+
+    /// Whether `action` is one only phones offering
+    /// [`super::mirror::APP_LIST_ALL`] take.
+    pub fn needs_all(action: &str) -> bool {
+        NEEDS_ALL.contains(&action)
     }
 }
 
@@ -2203,6 +2230,21 @@ pub struct PhoneApp {
     /// in answers to a PC that asked for them (`AppsQuery::off`, #762).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub off: bool,
+    /// Came with the phone (a system app): it can't be uninstalled, only
+    /// removed for the user and restored. Only in answers to a PC that asked
+    /// for all apps (`AppsQuery::all`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub system: bool,
+    /// Removed for the phone's user: a preinstalled app the phone keeps a
+    /// copy of, or an app uninstalled with its data kept. It can't open or be
+    /// turned on. Only with `AppsQuery::all`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub removed: bool,
+    /// Has no icon on the phone's home screen, so it doesn't open in a
+    /// window. Only with `AppsQuery::all`: the other lists hold only apps
+    /// with one.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_launcher: bool,
 }
 
 impl std::fmt::Debug for PhoneApp {
@@ -2212,6 +2254,9 @@ impl std::fmt::Debug for PhoneApp {
             .field("user_id", &self.user_id)
             .field("profile_kind", &self.profile_kind)
             .field("off", &self.off)
+            .field("system", &self.system)
+            .field("removed", &self.removed)
+            .field("no_launcher", &self.no_launcher)
             .field("icon", &self.icon.as_ref().map(Vec::len))
             .finish_non_exhaustive()
     }
@@ -2258,6 +2303,12 @@ pub struct AppsQuery {
     /// [`mirror::APP_MANAGE`] do.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub off: bool,
+    /// List every app of the phone's main user instead, without icons, up
+    /// to [`mirror::MAX_ALL_APPS`]: preinstalled ones, ones without an icon,
+    /// turned off and removed ones, each marked. Only phones offering
+    /// [`mirror::APP_LIST_ALL`] do; others answer the usual list.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub all: bool,
 }
 
 /// Body of a `mirror.apps` answer: the phone's apps, by name.
@@ -9234,6 +9285,9 @@ name"
                     user_id: None,
                     profile_kind: None,
                     off: false,
+                    system: false,
+                    removed: false,
+                    no_launcher: false,
                 },
                 PhoneApp {
                     pkg: "com.example.chat".into(),
@@ -9242,6 +9296,9 @@ name"
                     user_id: Some(10),
                     profile_kind: Some("work".into()),
                     off: false,
+                    system: false,
+                    removed: false,
+                    no_launcher: false,
                 },
                 PhoneApp {
                     pkg: "com.example.chat".into(),
@@ -9250,6 +9307,9 @@ name"
                     user_id: Some(999),
                     profile_kind: Some("clone".into()),
                     off: false,
+                    system: false,
+                    removed: false,
+                    no_launcher: false,
                 },
             ],
         };
@@ -9306,7 +9366,7 @@ name"
         assert_eq!(back, ask);
 
         // A newer PC's action is still a message: the phone says UNSUPPORTED.
-        let newer = AppManage { pkg: "com.example.chat".into(), action: "remove".into() };
+        let newer = AppManage { pkg: "com.example.chat".into(), action: "clear_cache".into() };
         assert!(newer.is_valid());
         assert!(!app_manage::is_action(&newer.action));
         for action in app_manage::ACTIONS {
@@ -9328,7 +9388,7 @@ name"
         // Only opening App info and stopping an app go without the phone's switch.
         assert!(!app_manage::needs_switch(app_manage::INFO));
         assert!(!app_manage::needs_switch(app_manage::FORCE_STOP));
-        for action in [app_manage::CLEAR_DATA, app_manage::OFF, app_manage::ON, "remove"] {
+        for action in [app_manage::CLEAR_DATA, app_manage::OFF, app_manage::ON, "clear_cache"] {
             assert!(app_manage::needs_switch(action), "{action}");
         }
 
@@ -9348,6 +9408,9 @@ name"
             user_id: None,
             profile_kind: None,
             off: false,
+            system: false,
+            removed: false,
+            no_launcher: false,
         };
         let turned_off = PhoneApp { off: true, ..on.clone() };
         let env =
@@ -9359,7 +9422,26 @@ name"
         ciborium::into_writer(&on, &mut bytes).unwrap();
         let fields: ciborium::Value = ciborium::from_reader(bytes.as_slice()).unwrap();
         let keys: Vec<_> = fields.as_map().unwrap().iter().filter_map(|(k, _)| k.as_text()).collect();
-        assert!(!keys.contains(&"off"), "{keys:?}");
+        for field in ["off", "system", "removed", "no_launcher"] {
+            assert!(!keys.contains(&field), "{keys:?}");
+        }
+
+        // Removing and restoring (#762 phase 2) need the switch, and a phone
+        // offering the full list: older phones answer them UNSUPPORTED.
+        for action in app_manage::NEEDS_ALL {
+            assert!(app_manage::is_action(action), "{action}");
+            assert!(app_manage::needs_switch(action), "{action}");
+            assert!(app_manage::needs_all(action), "{action}");
+        }
+        for action in [
+            app_manage::INFO,
+            app_manage::FORCE_STOP,
+            app_manage::CLEAR_DATA,
+            app_manage::OFF,
+            app_manage::ON,
+        ] {
+            assert!(!app_manage::needs_all(action), "{action}");
+        }
 
         // The refusals are codes a PC can tell apart, not prose.
         for code in [app_manage::SWITCH_OFF, app_manage::PROTECTED] {
@@ -9367,6 +9449,50 @@ name"
             let body: ErrorBody = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
             assert_eq!(body.code.as_str(), code);
         }
+    }
+
+    #[test]
+    fn the_full_app_list_is_asked_for_and_marked_without_troubling_older_peers() {
+        // Asking for every app: `all` travels only when set.
+        let all = AppsQuery { all: true, ..AppsQuery::default() };
+        let env = Envelope::new(types::MIRROR_APPS, &all).unwrap();
+        assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<AppsQuery>().unwrap(), all);
+        let off_only = Envelope::new(types::MIRROR_APPS, &AppsQuery { off: true, all: false }).unwrap();
+        let ciborium::Value::Map(fields) = off_only.body_value().unwrap().unwrap() else { panic!("a map") };
+        assert_eq!(fields.len(), 1, "only `off`");
+
+        // An app of the full list, marked, reads back as itself...
+        let removed = PhoneApp {
+            pkg: "com.example.bloat".into(),
+            label: "Bloat".into(),
+            icon: None,
+            user_id: None,
+            profile_kind: None,
+            off: false,
+            system: true,
+            removed: true,
+            no_launcher: true,
+        };
+        let env = Envelope::new(types::MIRROR_APPS, &PhoneApps { apps: vec![removed.clone()] }).unwrap();
+        let back: PhoneApps = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back.apps, vec![removed.clone()]);
+
+        // ...and a PC before it reads the same answer without the marks.
+        #[derive(Deserialize)]
+        struct OlderApp {
+            pkg: String,
+            #[allow(dead_code)]
+            label: String,
+            #[serde(default)]
+            off: bool,
+        }
+        #[derive(Deserialize)]
+        struct OlderApps {
+            apps: Vec<OlderApp>,
+        }
+        let older: OlderApps = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(older.apps[0].pkg, "com.example.bloat");
+        assert!(!older.apps[0].off);
     }
 
     #[test]

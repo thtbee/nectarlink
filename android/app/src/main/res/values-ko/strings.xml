@@ -587,7 +587,7 @@
     <string name="mirror_ask_toggle">화면 공유 전에 확인</string>
     <string name="mirror_ask_hint">이 PC에서 화면을 보려고 할 때마다 탭을 기다립니다. 이 설정을 끄면 Elevated가 바로 공유합니다.</string>
     <string name="manage_apps_toggle">이 PC에서 앱 관리</string>
-    <string name="manage_apps_hint">이 PC에서 앱의 저장공간을 지우고 앱을 끄거나 켤 수 있습니다. Elevated가 필요합니다. 앱 정보와 강제 중지는 이 설정 없이도 작동합니다.</string>
+    <string name="manage_apps_hint">이 PC에서 앱의 저장공간을 지우고, 앱을 끄거나 켜고, 앱을 제거하거나 복원할 수 있습니다. Elevated가 필요합니다. 앱 정보와 강제 중지는 이 설정 없이도 작동합니다.</string>
     <string name="clip_share_toggle">내 클립보드 공유</string>
     <string name="clip_share_hint">Elevated가 켜져 있는 동안 복사한 내용이 자동으로 전송됩니다. 직접 보내기도 계속 사용할 수 있습니다.</string>
     <string name="clip_accept_toggle">상대 기기의 클립보드 받기</string>

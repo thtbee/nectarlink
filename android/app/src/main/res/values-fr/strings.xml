@@ -550,7 +550,7 @@
     <string name="mirror_ask_toggle">Demander avant de partager mon écran</string>
     <string name="mirror_ask_hint">Chaque fois que ce PC souhaite voir votre écran, il attend votre validation. Sans cette option, Elevated le partage aussitôt.</string>
     <string name="manage_apps_toggle">Gérer les applis depuis ce PC</string>
-    <string name="manage_apps_hint">Permet à ce PC d\'effacer le stockage d\'une appli et d\'activer ou désactiver des applis. Nécessite Elevated. Infos sur l\'appli et Forcer l\'arrêt fonctionnent sans.</string>
+    <string name="manage_apps_hint">Permet à ce PC d\'effacer le stockage d\'une appli, d\'activer ou désactiver des applis, et de les retirer ou les restaurer. Nécessite Elevated. Infos sur l\'appli et Forcer l\'arrêt fonctionnent sans.</string>
     <string name="clip_share_toggle">Partager mon presse-papiers avec lui</string>
     <string name="clip_share_hint">Ce que vous copiez y est envoyé automatiquement lorsque Elevated est actif. L\'envoi manuel reste disponible.</string>
     <string name="clip_accept_toggle">Accepter son presse-papiers</string>

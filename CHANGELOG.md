@@ -74,6 +74,13 @@ change things that need a step from you, and its notes say so.
   shown. **Small pill** keeps the Island small on Windows, macOS and Linux, without words or
   buttons, until you point at it. Thanks to [@jed84](https://github.com/jed84) for asking
   ([#1310](https://github.com/thtbee/nectarlink/issues/1310)).
+- **See every app on the phone, and remove preinstalled ones.** With Elevated, **System apps** on
+  the PC's **Apps** page lists every app on the phone, including the ones it came with and ones
+  without an icon, each with its package name and whether it's off or removed. **Remove** takes a
+  preinstalled app away for you and **Restore** brings it back, and **Uninstall** can now keep an
+  app's data on the phone, so installing it again picks up where you left off. These need **Manage
+  apps from this PC** on the phone. Thanks to [@mdziczkowski](https://github.com/mdziczkowski)
+  ([#762](https://github.com/thtbee/nectarlink/issues/762)).
 - **Choose how often synced folders check for changes.** In **Settings › Files**, **Check synced
   folders every** lets you pick 15 s, 30 s, 1 min (the default), 5 min or 15 min on the PC.
   Shorter intervals slow down to every 10 minutes while nothing changes so they don't drain the

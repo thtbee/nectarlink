@@ -1187,6 +1187,15 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[phone("mirror.apps.manage", ELEVATED), DeviceToggle("mirroring")],
         partial: None,
     },
+    // Every app on the phone, preinstalled ones too, and removing an app for
+    // the phone's user (keeping its data or not) and restoring it (#762).
+    // The same switch on the phone guards removing and restoring.
+    FeatureDef {
+        id: "mirroring.app_list_all",
+        group: FeatureGroup::Mirroring,
+        requires: &[phone("mirror.apps.all", ELEVATED), DeviceToggle("mirroring")],
+        partial: None,
+    },
     // Keys and mouse buttons as fingers on a mirrored game (#739): several at
     // once, which only the Elevated shell helper can hold down.
     FeatureDef {
@@ -1623,6 +1632,25 @@ mod tests {
         // system service) gets nothing new.
         let older = facts(DeviceKind::Phone, "android", "16", PowerLevel::Elevated, BASIC_PHONE);
         assert_ne!(matrix(&older).state("mirroring.app_manage"), Some(FeatureState::Available));
+    }
+
+    #[test]
+    fn the_full_app_list_needs_the_phones_offer_and_mirroring() {
+        let mut caps = BASIC_PHONE.to_vec();
+        caps.push("mirror.apps.manage");
+        // A phone from before #762's second part: management, no full list.
+        let first = facts(DeviceKind::Phone, "android", "14", PowerLevel::Elevated, &caps);
+        assert_eq!(matrix(&first).state("mirroring.app_manage"), Some(FeatureState::Available));
+        assert_ne!(matrix(&first).state("mirroring.app_list_all"), Some(FeatureState::Available));
+
+        caps.push("mirror.apps.all");
+        let phone = facts(DeviceKind::Phone, "android", "9", PowerLevel::Elevated, &caps);
+        assert_eq!(matrix(&phone).state("mirroring.app_list_all"), Some(FeatureState::Available));
+        let off = HashMap::from([("mirroring".to_owned(), false)]);
+        assert_eq!(
+            matrix_with(&phone, &pc(), &off).state("mirroring.app_list_all"),
+            Some(locked(UpgradeAction::EnableDeviceToggle("mirroring"), Effort::Instant))
+        );
     }
 
     #[test]
