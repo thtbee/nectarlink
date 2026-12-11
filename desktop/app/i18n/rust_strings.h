@@ -711,13 +711,14 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Notifications", "Code copied"), // desktop/app/src/notifications.rs
     QT_TRANSLATE_NOOP("Notifications", "Copied"), // desktop/app/src/notifications.rs
     QT_TRANSLATE_NOOP("Notifications", "Copy code"), // desktop/app/src/notifications.rs
+    QT_TRANSLATE_NOOP("Notifications", "Dismiss"), // desktop/app/src/win/toast.rs
     QT_TRANSLATE_NOOP("Notifications", "Dismissed %1 from %2"), // desktop/app/src/bridge/notifications.rs
     QT_TRANSLATE_NOOP("Notifications", "Dismissed %1 notifications"), // desktop/app/src/bridge/notifications.rs
     QT_TRANSLATE_NOOP("Notifications", "Dismissed from %1"), // desktop/app/src/bridge/notifications.rs
     QT_TRANSLATE_NOOP("Notifications", "Let go of the shortcut's keys to type the code."), // desktop/app/src/otp.rs
     QT_TRANSLATE_NOOP("Notifications", "No code from the last 2 minutes."), // desktop/app/src/otp.rs
     QT_TRANSLATE_NOOP("Notifications", "Notification dismissed"), // desktop/app/src/bridge/notifications.rs
-    QT_TRANSLATE_NOOP("Notifications", "Open"), // desktop/app/src/linux/toast.rs
+    QT_TRANSLATE_NOOP("Notifications", "Open"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Notifications", "Reply"), // desktop/app/src/linux/toast.rs
     QT_TRANSLATE_NOOP("Notifications", "Send"), // desktop/app/src/mac/toast.rs
     QT_TRANSLATE_NOOP("Notifications", "That notification is gone from the phone."), // desktop/app/src/notifications.rs

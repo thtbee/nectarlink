@@ -35,6 +35,9 @@ pub struct Toast {
     pub silent: bool,
     pub progress: Option<Progress>,
     pub call: bool,
+    /// Stays on screen (no expiry timeout) until the user acts or the app
+    /// removes it.
+    pub persistent: bool,
 }
 
 impl fmt::Debug for Toast {
@@ -54,6 +57,7 @@ impl fmt::Debug for Toast {
             .field("silent", &self.silent)
             .field("progress", &self.progress)
             .field("call", &self.call)
+            .field("persistent", &self.persistent)
             .finish()
     }
 }
@@ -83,6 +87,7 @@ struct ToastSnapshot {
     reply: Option<(String, String)>,
     silent: bool,
     call: bool,
+    persistent: bool,
 }
 
 impl fmt::Debug for ToastSnapshot {
@@ -99,6 +104,7 @@ impl fmt::Debug for ToastSnapshot {
             .field("reply", &self.reply.is_some())
             .field("silent", &self.silent)
             .field("call", &self.call)
+            .field("persistent", &self.persistent)
             .finish()
     }
 }
@@ -510,6 +516,7 @@ fn execute_show(toast: Toast) {
             toast.progress.as_ref(),
             toast.silent,
             toast.call,
+            toast.persistent,
         );
         return;
     };
@@ -536,6 +543,7 @@ fn execute_show(toast: Toast) {
         toast.progress.as_ref(),
         toast.silent,
         toast.call,
+        toast.persistent,
     );
 
     let id = notified_id.unwrap_or_else(|| {
@@ -556,6 +564,7 @@ fn execute_show(toast: Toast) {
         reply: toast.reply,
         silent: toast.silent,
         call: toast.call,
+        persistent: toast.persistent,
     };
     guard.record_shown(toast.device, toast.key, id, snapshot);
 }
@@ -594,6 +603,7 @@ fn execute_update_progress(device: &str, key: &str, progress: Progress) {
         Some(&progress),
         true,
         snapshot.call,
+        snapshot.persistent,
     );
 
     if let Some(id) = new_id
@@ -773,6 +783,7 @@ fn build_hints_map(
     progress: Option<&Progress>,
     silent: bool,
     call: bool,
+    persistent: bool,
     image_path: Option<&str>,
 ) -> HashMap<&'static str, zbus::zvariant::Value<'static>> {
     let mut hints = HashMap::new();
@@ -782,7 +793,16 @@ fn build_hints_map(
         hints.insert("urgency", zbus::zvariant::Value::U8(2));
         hints.insert("resident", zbus::zvariant::Value::Bool(true));
     } else {
-        let urgency: u8 = if silent { 0 } else { 1 };
+        // GNOME keeps only critical notifications on screen; a persistent one
+        // waits for an answer, so it's critical, but not resident: acting on
+        // it closes it.
+        let urgency: u8 = if persistent {
+            2
+        } else if silent {
+            0
+        } else {
+            1
+        };
         hints.insert("urgency", zbus::zvariant::Value::U8(urgency));
         if silent || !SOUND.load(Ordering::Relaxed) {
             hints.insert("suppress-sound", zbus::zvariant::Value::Bool(true));
@@ -798,6 +818,12 @@ fn build_hints_map(
     hints
 }
 
+/// Freedesktop `expire_timeout` (ms): `0` means never expire, `-1` uses the
+/// notification server's default timeout.
+fn expire_timeout(call: bool, persistent: bool) -> i32 {
+    if call || persistent { 0 } else { -1 }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn send_notification(
     replaces_id: u32,
@@ -810,14 +836,15 @@ fn send_notification(
     progress: Option<&Progress>,
     silent: bool,
     call: bool,
+    persistent: bool,
 ) -> Option<u32> {
     if cfg!(test) {
         return None;
     }
 
     let actions_list = build_actions_list(actions, reply, capabilities());
-    let hints_map = build_hints_map(progress, silent, call, image_path);
-    let expire_timeout: i32 = if call { 0 } else { -1 };
+    let hints_map = build_hints_map(progress, silent, call, persistent, image_path);
+    let timeout = expire_timeout(call, persistent);
 
     with_session_connection(|conn| {
         let reply_msg = conn.call_method(
@@ -825,7 +852,7 @@ fn send_notification(
             "/org/freedesktop/Notifications",
             Some("org.freedesktop.Notifications"),
             "Notify",
-            &("NectarLink", replaces_id, icon_path, summary, body, &actions_list, &hints_map, expire_timeout),
+            &("NectarLink", replaces_id, icon_path, summary, body, &actions_list, &hints_map, timeout),
         )?;
         let msg_body = reply_msg.body();
         msg_body.deserialize::<u32>().or_else(|_| msg_body.deserialize::<(u32,)>().map(|(id,)| id))
@@ -950,18 +977,23 @@ mod tests {
         );
 
         let prog = Progress { status: "Transferring".to_string(), value: Some(0.42), label: String::new() };
-        let hints = build_hints_map(Some(&prog), true, false, Some("/tmp/photo.jpg"));
+        let hints = build_hints_map(Some(&prog), true, false, false, Some("/tmp/photo.jpg"));
         assert_eq!(hints.get("desktop-entry"), Some(&zbus::zvariant::Value::from("nectarlink")));
         assert_eq!(hints.get("urgency"), Some(&zbus::zvariant::Value::U8(0)));
         assert_eq!(hints.get("suppress-sound"), Some(&zbus::zvariant::Value::Bool(true)));
         assert_eq!(hints.get("value"), Some(&zbus::zvariant::Value::I32(42)));
         assert_eq!(hints.get("image-path"), Some(&zbus::zvariant::Value::from("/tmp/photo.jpg")));
 
-        let call_hints = build_hints_map(None, false, true, None);
+        let call_hints = build_hints_map(None, false, true, false, None);
         assert_eq!(call_hints.get("desktop-entry"), Some(&zbus::zvariant::Value::from("nectarlink")));
         assert_eq!(call_hints.get("category"), Some(&zbus::zvariant::Value::from("call.incoming")));
         assert_eq!(call_hints.get("urgency"), Some(&zbus::zvariant::Value::U8(2)));
         assert_eq!(call_hints.get("resident"), Some(&zbus::zvariant::Value::Bool(true)));
+
+        // Waits for an answer: critical, so GNOME keeps it up, but not resident.
+        let waiting = build_hints_map(None, false, false, true, None);
+        assert_eq!(waiting.get("urgency"), Some(&zbus::zvariant::Value::U8(2)));
+        assert_eq!(waiting.get("resident"), None);
     }
 
     #[test]
@@ -995,6 +1027,7 @@ mod tests {
             silent: false,
             progress: None,
             call: false,
+            persistent: false,
         };
         let debug_str = format!("{toast:?}");
         assert!(!debug_str.contains("Secret Sender Name"), "raw title leaked: {debug_str}");
@@ -1013,6 +1046,7 @@ mod tests {
             reply: None,
             silent: false,
             call: false,
+            persistent: false,
         };
         let snap_debug = format!("{snapshot:?}");
         assert!(!snap_debug.contains("Private Title"), "raw snapshot title leaked: {snap_debug}");
@@ -1078,6 +1112,7 @@ mod tests {
             reply: Some(("direct_reply".to_string(), "Type a message".to_string())),
             silent: false,
             call: false,
+            persistent: false,
         };
 
         toaster.record_shown("phone-1".to_string(), "notif-a".to_string(), 77, snap.clone());
@@ -1122,5 +1157,13 @@ mod tests {
         assert!(toaster.active_ids.is_empty());
         assert!(toaster.id_to_target.is_empty());
         assert!(toaster.acted_ids.is_empty());
+    }
+
+    #[test]
+    fn persistent_and_call_toasts_never_expire() {
+        assert_eq!(expire_timeout(false, false), -1);
+        assert_eq!(expire_timeout(false, true), 0);
+        assert_eq!(expire_timeout(true, false), 0);
+        assert_eq!(expire_timeout(true, true), 0);
     }
 }

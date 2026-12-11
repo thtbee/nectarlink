@@ -83,6 +83,9 @@ pub struct Toast {
     /// An incoming call: stays up and rings until answered or removed, with
     /// the icon (the caller's photo) in a circle.
     pub call: bool,
+    /// Stays on screen until the user acts on it or the app removes it (a
+    /// reminder toast, with a system Dismiss button).
+    pub persistent: bool,
 }
 
 /// A toast's progress bar.
@@ -418,13 +421,16 @@ fn ends_call(toast: &Toast) -> bool {
 /// The toast's XML (Windows toast schema). Without `sound`, it pops up
 /// without one; a call still rings.
 fn toast_xml(toast: &Toast, sound: bool) -> String {
+    let reminder = toast.persistent && !toast.call;
     let mut xml = String::from(if toast.call {
         r#"<toast launch="open" scenario="incomingCall" useButtonStyle="true"><visual><binding template="ToastGeneric">"#
+    } else if ends_call(toast) && reminder {
+        r#"<toast launch="open" scenario="reminder" useButtonStyle="true"><visual><binding template="ToastGeneric">"#
     } else if ends_call(toast) {
         r#"<toast launch="open" useButtonStyle="true"><visual><binding template="ToastGeneric">"#
-    } else if toast.device == crate::agents::TOAST_GROUP {
-        // An agent waits for the answer: stay up about 25 s, not 7.
-        r#"<toast launch="open" duration="long"><visual><binding template="ToastGeneric">"#
+    } else if reminder {
+        // Stays on screen until the user acts on it or the app removes it.
+        r#"<toast launch="open" scenario="reminder"><visual><binding template="ToastGeneric">"#
     } else {
         r#"<toast launch="open"><visual><binding template="ToastGeneric">"#
     });
@@ -449,7 +455,7 @@ fn toast_xml(toast: &Toast, sound: bool) -> String {
         ));
     }
     xml.push_str("</binding></visual>");
-    if toast.reply.is_some() || !toast.actions.is_empty() {
+    if toast.reply.is_some() || !toast.actions.is_empty() || reminder {
         xml.push_str("<actions>");
         if let Some((action, placeholder)) = &toast.reply {
             xml.push_str(&format!(
@@ -462,8 +468,8 @@ fn toast_xml(toast: &Toast, sound: bool) -> String {
                 escape(action)
             ));
         }
-        // Windows shows at most five buttons, the send button included.
-        let room = 5 - usize::from(toast.reply.is_some());
+        // Windows shows at most five buttons, the send and dismiss buttons included.
+        let room = 5 - usize::from(toast.reply.is_some()) - usize::from(reminder);
         for (id, label) in toast.actions.iter().take(room) {
             // On a call: Answer green, Decline and End red.
             let style = match (toast.call, id.as_str()) {
@@ -475,6 +481,15 @@ fn toast_xml(toast: &Toast, sound: bool) -> String {
                 r#"<action content="{}" arguments="a:{}"{style}/>"#,
                 escape(label),
                 escape(id)
+            ));
+        }
+        if reminder {
+            // Windows requires at least one button on a reminder toast or it
+            // falls back to a normal toast; system dismiss closes it without
+            // activating the app.
+            xml.push_str(&format!(
+                r#"<action content="{}" activationType="system" arguments="dismiss"/>"#,
+                escape(&crate::i18n::tr!("Notifications", "Dismiss")),
             ));
         }
         xml.push_str("</actions>");
@@ -506,17 +521,70 @@ mod tests {
             silent: true,
             progress: None,
             call: false,
+            persistent: false,
         }
     }
 
     #[test]
-    fn an_agent_asking_stays_up_longer() {
-        let mut t = toast();
-        assert!(!toast_xml(&t, true).contains("duration="));
-        t.device = crate::agents::TOAST_GROUP.into();
-        let xml = toast_xml(&t, true);
-        assert!(xml.starts_with(r#"<toast launch="open" duration="long">"#), "{xml}");
+    fn persistent_toasts_stay_up_as_reminders_with_buttons() {
+        let normal = toast_xml(&toast(), true);
+        assert!(normal.starts_with(r#"<toast launch="open"><visual>"#), "{normal}");
+        assert!(!normal.contains("scenario="), "{normal}");
+        assert!(!normal.contains("duration="), "{normal}");
+        assert!(!normal.contains(r#"activationType="system""#), "{normal}");
+
+        let agent = Toast {
+            device: crate::agents::TOAST_GROUP.into(),
+            key: "confirm:cf_1".into(),
+            title: "Claude is asking".into(),
+            body: "Lock the PC. Open NectarLink to allow or deny it.".into(),
+            attribution: "NectarLink".into(),
+            icon: None,
+            image: None,
+            actions: vec![(crate::agents::ACTION_OPEN.into(), "Open".into())],
+            reply: None,
+            silent: false,
+            progress: None,
+            call: false,
+            persistent: true,
+        };
+        let xml = toast_xml(&agent, true);
+        assert!(xml.starts_with(r#"<toast launch="open" scenario="reminder"><visual>"#), "{xml}");
+        assert!(xml.contains(r#"<action content="Open" arguments="a:open"/>"#), "{xml}");
+        assert!(
+            xml.contains(r#"<action content="Dismiss" activationType="system" arguments="dismiss"/>"#),
+            "{xml}"
+        );
+        assert_eq!(xml.matches("<action ").count(), 2, "{xml}");
         XmlDocument::new().unwrap().LoadXml(&HSTRING::from(xml)).expect("well-formed XML");
+
+        // Even with no caller actions, a persistent toast still gets Dismiss so
+        // Windows never downgrades scenario="reminder" to a normal toast.
+        let bare = Toast { actions: Vec::new(), reply: None, persistent: true, ..toast() };
+        let bare_xml = toast_xml(&bare, true);
+        assert!(bare_xml.starts_with(r#"<toast launch="open" scenario="reminder"><visual>"#), "{bare_xml}");
+        assert!(
+            bare_xml.contains(
+                r#"<actions><action content="Dismiss" activationType="system" arguments="dismiss"/></actions>"#
+            ),
+            "{bare_xml}"
+        );
+        XmlDocument::new().unwrap().LoadXml(&HSTRING::from(bare_xml)).expect("well-formed XML");
+
+        // With many actions and a reply, the Dismiss button still fits within
+        // Windows' five-button limit.
+        let crowded = Toast { persistent: true, ..toast() };
+        let crowded_xml = toast_xml(&crowded, true);
+        assert_eq!(crowded_xml.matches("<action ").count(), 5, "five buttons at most: {crowded_xml}");
+        assert!(crowded_xml.contains(r#"activationType="system" arguments="dismiss""#), "{crowded_xml}");
+        XmlDocument::new().unwrap().LoadXml(&HSTRING::from(crowded_xml)).expect("well-formed XML");
+
+        // Incoming calls keep their own scenario and never get a system dismiss.
+        let call = Toast { call: true, persistent: true, reply: None, actions: Vec::new(), ..toast() };
+        let call_xml = toast_xml(&call, true);
+        assert!(call_xml.contains(r#"scenario="incomingCall""#), "{call_xml}");
+        assert!(!call_xml.contains(r#"activationType="system""#), "{call_xml}");
+        XmlDocument::new().unwrap().LoadXml(&HSTRING::from(call_xml)).expect("well-formed XML");
     }
 
     /// #1347: Windows refuses an empty group, so a toast without a device

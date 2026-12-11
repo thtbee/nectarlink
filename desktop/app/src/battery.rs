@@ -132,6 +132,7 @@ pub fn on_event(event: &NodeEvent) {
         silent: false,
         progress: None,
         call: false,
+        persistent: false,
     });
 }
 

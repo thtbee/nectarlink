@@ -678,6 +678,10 @@ impl ActionHost for DesktopHost {
 /// it can't be one.
 pub const TOAST_GROUP: &str = "agents";
 
+/// Action button on a confirmation toast: opens NectarLink to the confirmation
+/// window. Allowing and denying stay in the app, never on the toast.
+pub const ACTION_OPEN: &str = "open";
+
 /// The toast key of confirmation `id`: one toast per request, so each goes
 /// when its own request ends.
 fn confirm_toast_key(id: &str) -> String {
@@ -695,11 +699,18 @@ fn confirm_toast(id: &str, client: &str, title: &str) -> crate::platform::toast:
         attribution: "NectarLink".into(),
         icon: None,
         image: None,
-        actions: Vec::new(),
+        // Linux servers already offer an "Open" default action for every
+        // notification; a second one would show twice.
+        actions: if cfg!(target_os = "linux") {
+            Vec::new()
+        } else {
+            vec![(ACTION_OPEN.into(), crate::i18n::tr!("Notifications", "Open"))]
+        },
         reply: None,
         silent: false,
         progress: None,
         call: false,
+        persistent: true,
     }
 }
 
@@ -930,12 +941,13 @@ mod tests {
     use crate::state::{AppRule, AppState};
 
     use super::{
-        Gate, HiddenKeys, TOAST_GROUP, agent_may_run, bind, confirm_toast, filter_event, tile_details,
-        visible_notification_history, visible_notifications,
+        ACTION_OPEN, Gate, HiddenKeys, TOAST_GROUP, agent_may_run, bind, confirm_toast, filter_event,
+        tile_details, visible_notification_history, visible_notifications,
     };
 
     /// #1347: the toast had no group, so Linux dropped it, and nothing took
-    /// it down once the request ended.
+    /// it down once the request ended. It now stays on screen until answered
+    /// or ended, with only an Open button pointing back to the app.
     #[test]
     fn confirmation_toast_has_its_own_group_and_key() {
         let first = confirm_toast("cf_1", "Claude", "Lock the PC");
@@ -944,7 +956,20 @@ mod tests {
         assert!(!first.device.trim().is_empty() && !first.key.trim().is_empty());
         assert!(first.device.parse::<DeviceId>().is_err(), "can't be taken for a device");
         assert_ne!(first.key, second.key, "each request has its own toast");
-        assert!(first.actions.is_empty() && first.reply.is_none(), "allowing stays in the app");
+        assert!(first.persistent, "stays on screen until answered or ended");
+        assert!(!first.call);
+        if cfg!(target_os = "linux") {
+            assert!(first.actions.is_empty(), "the server's default action opens the app");
+        } else {
+            assert_eq!(
+                first.actions.len(),
+                1,
+                "only opens the app; allowing stays in the confirmation window"
+            );
+            assert_eq!(first.actions[0].0, ACTION_OPEN);
+            assert!(!first.actions[0].1.is_empty());
+        }
+        assert!(first.reply.is_none(), "allowing stays in the app");
     }
 
     /// #1277: Windows can hold 53321 for Hyper-V, WSL or Docker, or another

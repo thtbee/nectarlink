@@ -682,6 +682,7 @@ fn show(device: DeviceId, n: &Notification) {
         silent: n.silent,
         progress: progress.clone(),
         call: false,
+        persistent: false,
     };
     toasted(|t| t.entry(device).or_default().insert(n.key.clone()));
     if progress.is_some() {
@@ -779,8 +780,14 @@ pub fn on_toast(event: ToastEvent) {
         ToastEvent::Opened { device, key } if device == crate::report_requests::TOAST_GROUP => {
             return crate::report_requests::on_opened(key);
         }
-        // An agent asking: opening shows the app and its confirmation.
+        // An agent asking: opening the toast or its Open button shows the app
+        // and its confirmation. Allowing or denying stays in the app.
         ToastEvent::Opened { device, .. } if device == crate::agents::TOAST_GROUP => {
+            return crate::bridge::app::request_activation();
+        }
+        ToastEvent::Action { device, action, .. }
+            if device == crate::agents::TOAST_GROUP && action == crate::agents::ACTION_OPEN =>
+        {
             return crate::bridge::app::request_activation();
         }
         ToastEvent::Dismissed { device, .. }

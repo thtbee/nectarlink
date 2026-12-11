@@ -1131,6 +1131,7 @@ mod imp {
             silent: false,
             progress: None,
             call: false,
+            persistent: false,
         });
     }
 

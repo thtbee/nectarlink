@@ -789,6 +789,7 @@ pub fn screenshot_file(window: Window) {
         silent: false,
         progress: None,
         call: false,
+        persistent: false,
     });
     set_notice(window, tr!("Mirror", "Saved %1", file_name));
     let saved_msg = if cfg!(windows) {
@@ -955,6 +956,7 @@ pub fn stop_recording(window: Window) {
                     silent: false,
                     progress: None,
                     call: false,
+                    persistent: false,
                 });
                 set_notice(window, tr!("Mirror", "Saved %1", file_name));
                 let saved_msg = if cfg!(windows) {

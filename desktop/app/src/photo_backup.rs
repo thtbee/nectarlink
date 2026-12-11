@@ -502,6 +502,7 @@ fn tell_some_not_saved(device: DeviceId) {
         silent: true,
         progress: None,
         call: false,
+        persistent: false,
     });
 }
 
