@@ -57,6 +57,12 @@ Item {
         return list
     }
 
+    // An item by its objectName, also one a Repeater made: findChild walks
+    // the QObject tree, which doesn't hold a Repeater's delegates.
+    function named(item, name) {
+        return findAll(item.contentItem || item, it => it.objectName === name)[0] || null
+    }
+
     Window {
         id: other
         width: 80
@@ -105,6 +111,18 @@ Item {
             Preferences.theme = "bloom"
             Preferences.colorMode = "light"
             Preferences.seed = ""
+        }
+
+        // Two quick taps on an item, so its TapHandler sees a double tap. Not
+        // mouseDoubleClickSequence: QtTest moves its mouse clock on by 500 ms
+        // after every release, past the double-click interval, so a TapHandler
+        // never counts a second mouse tap (it ignores the synthetic DblClick).
+        // Touch events carry real timestamps.
+        function doubleTap(item) {
+            for (let i = 0; i < 2; i++) {
+                touchEvent(item).press(0, item, item.width / 2, item.height / 2).commit()
+                touchEvent(item).release(0, item, item.width / 2, item.height / 2).commit()
+            }
         }
 
         function lastWatch() {
@@ -601,8 +619,8 @@ Item {
         // Double-clicking a clipboard history item copies it (text, link, image and live clip),
         // while single-clicking leaves it alone (#1285).
         function test_double_click_copies_clipboard_history_item() {
-            const pinnedRow = findChild(shelf, "shelfClipPreview_p1")
-            const textRow = findChild(shelf, "shelfClipPreview_r1")
+            const pinnedRow = root.named(shelf, "shelfClipPreview_p1")
+            const textRow = root.named(shelf, "shelfClipPreview_r1")
             verify(pinnedRow && textRow)
             waitForRendering(textRow)
 
@@ -611,25 +629,25 @@ Item {
             compare(root.calls("copyClip").length, 0)
 
             // Double-click copies a text clip.
-            mouseDoubleClickSequence(textRow)
+            doubleTap(textRow)
             compare(root.calls("copyClip").map(call => call.args), [["r1"]])
 
             // Filter to images so the image clip sits at the top of the viewport, then double-click it.
             shelf.filter = "images"
-            const imageRow = findChild(shelf, "shelfClipPreview_r3")
+            const imageRow = root.named(shelf, "shelfClipPreview_r3")
             verify(imageRow)
             waitForRendering(imageRow)
-            mouseDoubleClickSequence(imageRow)
+            doubleTap(imageRow)
             compare(root.calls("copyClip").map(call => call.args), [["r1"], ["r3"]])
 
             // Respects closeOnCopy when the Shelf is not pinned open.
             shelf.filter = "all"
-            const closeRow = findChild(shelf, "shelfClipPreview_p1")
+            const closeRow = root.named(shelf, "shelfClipPreview_p1")
             verify(closeRow)
             waitForRendering(closeRow)
             Preferences.shelfControls = '{"closeOnCopy":true}'
             shelf.keepOpen = false
-            mouseDoubleClickSequence(closeRow)
+            doubleTap(closeRow)
             compare(root.calls("closeShelf").length, 1)
 
             // With history empty, double-clicking the live clipboard item copies it too.
@@ -643,17 +661,17 @@ Item {
             loader.active = true
             tryVerify(() => loader.item && loader.item.visible)
             shelf.keepOpen = true
-            const liveRow = findChild(shelf, "shelfClipPreview_live")
+            const liveRow = root.named(shelf, "shelfClipPreview_live")
             verify(liveRow)
             waitForRendering(liveRow)
-            mouseDoubleClickSequence(liveRow)
+            doubleTap(liveRow)
             compare(root.calls("activateShelfItem").map(call => call.args), [["clip", "copy", ""]])
         }
 
         // The active filter pill has a clear selected look on every theme (#1296).
         function test_active_filter_pill_shows_selected_state_across_themes() {
-            const allChip = findChild(shelf, "shelfFilterChip_all")
-            const textChip = findChild(shelf, "shelfFilterChip_text")
+            const allChip = root.named(shelf, "shelfFilterChip_all")
+            const textChip = root.named(shelf, "shelfFilterChip_text")
             verify(allChip && textChip)
 
             const cases = [

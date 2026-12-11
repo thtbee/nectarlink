@@ -371,7 +371,7 @@ Item {
             const player = find(device, "devicePlayer")
             verify(actions && chip && button && info && divider && player)
             tryVerify(() => actions.visible && chip.visible && button.visible)
-            tryVerify(() => player.height > 0, "Now playing shows")
+            tryVerify(() => player.height > 0, 2000, "Now playing shows")
             compare(chip.text, "Stop reconnecting")
             compare(button.text, "Troubleshoot")
             verify(chip.width > 0 && button.width > 0)
@@ -497,6 +497,18 @@ Item {
             }
         }
 
+        // Two quick taps on an item, so its TapHandler sees a double tap. Not
+        // mouseDoubleClickSequence: QtTest moves its mouse clock on by 500 ms
+        // after every release, past the double-click interval, so a TapHandler
+        // never counts a second mouse tap (it ignores the synthetic DblClick).
+        // Touch events carry real timestamps.
+        function doubleTap(item) {
+            for (let i = 0; i < 2; i++) {
+                touchEvent(item).press(0, item, item.width / 2, item.height / 2).commit()
+                touchEvent(item).release(0, item, item.width / 2, item.height / 2).commit()
+            }
+        }
+
         // #1285: double-clicking an item in Home's clipboard history sheet copies it,
         // while single-clicking leaves it alone.
         function test_double_click_copies_clipboard_history_sheet_item() {
@@ -519,8 +531,8 @@ Item {
                 mouseClick(imgArea)
                 compare(AppController.shelfCalls.length, 0)
 
-                mouseDoubleClickSequence(textArea)
-                mouseDoubleClickSequence(imgArea)
+                doubleTap(textArea)
+                doubleTap(imgArea)
                 compare(
                     AppController.shelfCalls.filter(c => c.name === "copyClip").map(c => c.args),
                     [["c1"], ["c2"]]

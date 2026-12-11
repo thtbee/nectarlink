@@ -593,8 +593,9 @@ Item {
             addPhone()
             const page = make()
             const parts = onDemandParts(page)
-            // 14 sheets, 4 folder pickers, the ring sound picker and the webcam video picker.
-            compare(parts.length, 20)
+            // 14 sheets, 4 folder pickers, the ring sound picker, the webcam video picker
+            // and the texts and calls backup's save dialog (#755).
+            compare(parts.length, 21)
             for (let i = 0; i < parts.length; i++)
                 compare(parts[i].item, null, "nothing built when Settings opens")
             for (let i = 0; i < parts.length; i++) {

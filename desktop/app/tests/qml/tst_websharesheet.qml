@@ -43,6 +43,15 @@ Item {
             WebShare.state = JSON.stringify({ state: "idle", problem: "" })
             sheet.close()
         }
+        // Clicks a part of the sheet once it has laid out: a new state moves
+        // the parts in the card on the next frame, and a click aimed before
+        // that lands where the part was.
+        function click(name) {
+            const item = findChild(sheet, name)
+            verify(item && item.visible, name + " shows")
+            waitForRendering(sheet)
+            mouseClick(item)
+        }
         function shown(name) {
             const item = findChild(sheet, name)
             return item && item.visible
@@ -70,7 +79,7 @@ Item {
         function test_only_receive_starts_without_files_and_needs_receiving_on() {
             sheet.open()
             sheet.receive = true
-            mouseClick(findChild(sheet, "webShareReceiveOnly"))
+            click("webShareReceiveOnly")
             compare(WebShare.calls, ["start:0:true"])
             sheet.receive = false
             verify(!shown("webShareReceiveOnly"))
@@ -82,7 +91,7 @@ Item {
             verify(!shown("webShareKeptOut"))
             WebShare.state = root.liveState({ keptOut: true })
             verify(shown("webShareKeptOut"))
-            mouseClick(findChild(sheet, "webShareDoctor"))
+            click("webShareDoctor")
             compare(AppController.doctorRuns, 1)
             WebShare.state = root.liveState({ state: "ended", ended: "expired", keptOut: true })
             verify(!shown("webShareKeptOut"), "not once the link has ended")
@@ -111,10 +120,10 @@ Item {
         function test_copy_more_time_and_another_address() {
             sheet.open()
             WebShare.state = root.liveState({})
-            mouseClick(findChild(sheet, "webShareCopy"))
+            click("webShareCopy")
             compare(AppController.copied, "http://192.168.1.20:5000/abc/")
-            mouseClick(findChild(sheet, "webShareMoreTime"))
-            mouseClick(findChild(sheet, "webShareOtherAddress"))
+            click("webShareMoreTime")
+            click("webShareOtherAddress")
             compare(WebShare.calls, ["extend", "address:1"])
         }
 
@@ -127,9 +136,8 @@ Item {
         function test_stop_sharing_closes_and_stops() {
             sheet.open()
             WebShare.state = root.liveState({})
-            const stop = findChild(sheet, "webShareStop")
-            compare(stop.text, "Stop sharing")
-            mouseClick(stop)
+            compare(findChild(sheet, "webShareStop").text, "Stop sharing")
+            click("webShareStop")
             verify(!sheet.opened)
             compare(WebShare.calls, ["stop"])
         }
@@ -141,7 +149,7 @@ Item {
             verify(shown("webShareShareAgain"))
             verify(!shown("webShareUrl"))
             compare(findChild(sheet, "webShareStop").text, "Done")
-            mouseClick(findChild(sheet, "webShareShareAgain"))
+            click("webShareShareAgain")
             compare(WebShare.calls, ["restart"])
         }
     }
