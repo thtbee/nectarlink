@@ -699,7 +699,13 @@ fn confirm_toast(id: &str, client: &str, title: &str) -> crate::platform::toast:
         attribution: "NectarLink".into(),
         icon: None,
         image: None,
-        actions: vec![(ACTION_OPEN.into(), crate::i18n::tr!("Agents", "Open"))],
+        // Linux servers already offer an "Open" default action for every
+        // notification; a second one would show twice.
+        actions: if cfg!(target_os = "linux") {
+            Vec::new()
+        } else {
+            vec![(ACTION_OPEN.into(), crate::i18n::tr!("Notifications", "Open"))]
+        },
         reply: None,
         silent: false,
         progress: None,
@@ -952,9 +958,17 @@ mod tests {
         assert_ne!(first.key, second.key, "each request has its own toast");
         assert!(first.persistent, "stays on screen until answered or ended");
         assert!(!first.call);
-        assert_eq!(first.actions.len(), 1, "only opens the app; allowing stays in the confirmation window");
-        assert_eq!(first.actions[0].0, ACTION_OPEN);
-        assert!(!first.actions[0].1.is_empty());
+        if cfg!(target_os = "linux") {
+            assert!(first.actions.is_empty(), "the server's default action opens the app");
+        } else {
+            assert_eq!(
+                first.actions.len(),
+                1,
+                "only opens the app; allowing stays in the confirmation window"
+            );
+            assert_eq!(first.actions[0].0, ACTION_OPEN);
+            assert!(!first.actions[0].1.is_empty());
+        }
         assert!(first.reply.is_none(), "allowing stays in the app");
     }
 

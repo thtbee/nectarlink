@@ -783,6 +783,7 @@ fn build_hints_map(
     progress: Option<&Progress>,
     silent: bool,
     call: bool,
+    persistent: bool,
     image_path: Option<&str>,
 ) -> HashMap<&'static str, zbus::zvariant::Value<'static>> {
     let mut hints = HashMap::new();
@@ -792,7 +793,16 @@ fn build_hints_map(
         hints.insert("urgency", zbus::zvariant::Value::U8(2));
         hints.insert("resident", zbus::zvariant::Value::Bool(true));
     } else {
-        let urgency: u8 = if silent { 0 } else { 1 };
+        // GNOME keeps only critical notifications on screen; a persistent one
+        // waits for an answer, so it's critical, but not resident: acting on
+        // it closes it.
+        let urgency: u8 = if persistent {
+            2
+        } else if silent {
+            0
+        } else {
+            1
+        };
         hints.insert("urgency", zbus::zvariant::Value::U8(urgency));
         if silent || !SOUND.load(Ordering::Relaxed) {
             hints.insert("suppress-sound", zbus::zvariant::Value::Bool(true));
@@ -833,7 +843,7 @@ fn send_notification(
     }
 
     let actions_list = build_actions_list(actions, reply, capabilities());
-    let hints_map = build_hints_map(progress, silent, call, image_path);
+    let hints_map = build_hints_map(progress, silent, call, persistent, image_path);
     let timeout = expire_timeout(call, persistent);
 
     with_session_connection(|conn| {
@@ -967,18 +977,23 @@ mod tests {
         );
 
         let prog = Progress { status: "Transferring".to_string(), value: Some(0.42), label: String::new() };
-        let hints = build_hints_map(Some(&prog), true, false, Some("/tmp/photo.jpg"));
+        let hints = build_hints_map(Some(&prog), true, false, false, Some("/tmp/photo.jpg"));
         assert_eq!(hints.get("desktop-entry"), Some(&zbus::zvariant::Value::from("nectarlink")));
         assert_eq!(hints.get("urgency"), Some(&zbus::zvariant::Value::U8(0)));
         assert_eq!(hints.get("suppress-sound"), Some(&zbus::zvariant::Value::Bool(true)));
         assert_eq!(hints.get("value"), Some(&zbus::zvariant::Value::I32(42)));
         assert_eq!(hints.get("image-path"), Some(&zbus::zvariant::Value::from("/tmp/photo.jpg")));
 
-        let call_hints = build_hints_map(None, false, true, None);
+        let call_hints = build_hints_map(None, false, true, false, None);
         assert_eq!(call_hints.get("desktop-entry"), Some(&zbus::zvariant::Value::from("nectarlink")));
         assert_eq!(call_hints.get("category"), Some(&zbus::zvariant::Value::from("call.incoming")));
         assert_eq!(call_hints.get("urgency"), Some(&zbus::zvariant::Value::U8(2)));
         assert_eq!(call_hints.get("resident"), Some(&zbus::zvariant::Value::Bool(true)));
+
+        // Waits for an answer: critical, so GNOME keeps it up, but not resident.
+        let waiting = build_hints_map(None, false, false, true, None);
+        assert_eq!(waiting.get("urgency"), Some(&zbus::zvariant::Value::U8(2)));
+        assert_eq!(waiting.get("resident"), None);
     }
 
     #[test]
