@@ -1613,6 +1613,13 @@
     <string name="desk_limits_both">%1$d%% で外す、%2$d%% で充電</string>
     <string name="desk_limits_upper">%1$d%% で外す</string>
     <string name="desk_limits_lower">%1$d%% で充電</string>
+    <string name="desk_auto_return">時計に戻るまでの時間</string>
+    <string name="desk_auto_return_off">オフ</string>
+    <string name="desk_auto_return_45s">45秒</string>
+    <string name="desk_auto_return_90s">90秒</string>
+    <string name="desk_auto_return_3m">3分</string>
+    <string name="desk_auto_return_note">操作がないとDeckやリモートから時計に戻ります。昼・夜モードはそのまま保たれます。</string>
+    <string name="desk_unlocking">ロック解除中…</string>
     <string name="queue_kind_clipboard">クリップボード</string>
     <string name="queue_kind_clipboard_image">クリップボードの画像</string>
     <string name="queue_kind_files">ファイル</string>

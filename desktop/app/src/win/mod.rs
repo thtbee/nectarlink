@@ -208,6 +208,12 @@ pub fn pipe_bytes_waiting(pipe: &std::fs::File) -> std::io::Result<u32> {
     if ok == 0 { Err(std::io::Error::last_os_error()) } else { Ok(available) }
 }
 
+/// Whether Windows says this session is locked (`Some(true)`), unlocked
+/// (`Some(false)`), or unknown (`None`), without counting a UAC prompt as locked.
+pub fn session_lock_state() -> Option<bool> {
+    unlock::this_session_lock_state()
+}
+
 /// Whether the session is locked: another desktop takes the input then.
 #[allow(unsafe_code)]
 pub fn session_locked() -> bool {

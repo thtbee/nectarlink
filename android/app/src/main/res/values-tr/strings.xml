@@ -1620,6 +1620,13 @@
     <string name="desk_limits_both">Çıkarma: %%%1$d, takma: %%%2$d</string>
     <string name="desk_limits_upper">Çıkarma: %%%1$d</string>
     <string name="desk_limits_lower">Takma: %%%1$d</string>
+    <string name="desk_auto_return">Saate geri dönme süresi</string>
+    <string name="desk_auto_return_off">Kapalı</string>
+    <string name="desk_auto_return_45s">45 sn</string>
+    <string name="desk_auto_return_90s">90 sn</string>
+    <string name="desk_auto_return_3m">3 dk</string>
+    <string name="desk_auto_return_note">Dokunulmadığında Deck veya Uzaktan sayfasından gündüz ya da gece halini koruyarak geri kayar.</string>
+    <string name="desk_unlocking">Kilit açılıyor…</string>
     <string name="queue_kind_clipboard">Pano</string>
     <string name="queue_kind_clipboard_image">Pano görüntüsü</string>
     <string name="queue_kind_files">Dosyalar</string>

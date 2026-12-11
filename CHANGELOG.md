@@ -8,15 +8,23 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
-- **Photos and videos show real thumbnails in Windows File Explorer.** When browsing your phone's
-  storage in File Explorer with a standard install (in Program Files or another admin-protected
-  folder) and NectarLink running normally (not as administrator), photo and video placeholders now
-  show thumbnails on demand without downloading the full files, over a direct Wi-Fi or USB
-  connection and sharing NectarLink's disk cache with the Files view (Windows may also keep its own
-  copies in its thumbnail cache, like it does for any folder). File Explorer falls back quickly to
-  file icons when NectarLink isn't running, and shows icons if the phone doesn't answer in a few
-  seconds. Thanks to [@liuyixin0302](https://github.com/liuyixin0302) for asking
+- **Photos and videos show thumbnails in Windows File Explorer.** Your phone's photos and videos
+  in File Explorer now show thumbnails without downloading the whole file, using the same cache as
+  the Files view. If NectarLink isn't running, or the phone doesn't answer within a few seconds,
+  Explorer shows plain file icons. This needs the normal install (in Program Files), with
+  NectarLink not running as administrator. Thanks to
+  [@liuyixin0302](https://github.com/liuyixin0302) for asking
   ([#1333](https://github.com/thtbee/nectarlink/issues/1333)).
+- **Swipe between the Desk clock, Deck and Remote.** On the phone, the Desk clock now has three
+  pages you can swipe between, with small dots at the top. The tray's **Deck** and **Remote**
+  buttons jump to those pages and Back returns to the clock. Under **Customize**, **Go back to the
+  clock after** (Off, 45 s, 90 s or 3 min) slides back to the clock when you leave another page
+  alone. It waits while you're typing, dragging or using the air mouse. Thanks to whoever sent the
+  report ([#1356](https://github.com/thtbee/nectarlink/issues/1356)).
+- **Lock or unlock your PC from the Desk clock.** The Desk clock's button now shows **Unlock PC**
+  while the PC is locked, with the same fingerprint check as Unlock PC elsewhere, and **Lock PC**
+  otherwise. With an older PC it stays **Lock PC**. Thanks to the person who asked in
+  [#1341](https://github.com/thtbee/nectarlink/issues/1341).
 - **Choose how often synced folders check for changes.** In **Settings › Files**, **Check synced
   folders every** lets you pick 15 s, 30 s, 1 min (the default), 5 min or 15 min on the PC.
   Shorter intervals slow down to every 10 minutes while nothing changes so they don't drain the

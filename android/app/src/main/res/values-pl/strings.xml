@@ -1634,6 +1634,13 @@
     <string name="desk_limits_both">Odłącz przy %1$d%%, podłącz przy %2$d%%</string>
     <string name="desk_limits_upper">Odłącz przy %1$d%%</string>
     <string name="desk_limits_lower">Podłącz przy %1$d%%</string>
+    <string name="desk_auto_return">Wróć do zegara po</string>
+    <string name="desk_auto_return_off">Wył.</string>
+    <string name="desk_auto_return_45s">45 s</string>
+    <string name="desk_auto_return_90s">90 s</string>
+    <string name="desk_auto_return_3m">3 min</string>
+    <string name="desk_auto_return_note">Wraca z Decka lub Zdalnie bez dotyku, zachowując tryb dzienny lub nocny.</string>
+    <string name="desk_unlocking">Odblokowywanie…</string>
     <string name="queue_kind_clipboard">Schowek</string>
     <string name="queue_kind_clipboard_image">Obraz ze schowka</string>
     <string name="queue_kind_files">Pliki</string>

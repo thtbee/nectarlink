@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.desk
 
+import app.nectarlink.android.core.Device
+import app.nectarlink.core.DeckState
+import app.nectarlink.core.DeviceKind
+import app.nectarlink.core.Feature
+import app.nectarlink.core.FeatureStatus
+import app.nectarlink.core.Link
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -128,5 +134,257 @@ class DeskLayoutTest {
         assertEquals(DeskStyle.Face.Sans, style.face(graphite = false))
         assertEquals(DeskStyle.Face.Serif, style.face(graphite = true))
         assertEquals(DeskStyle.Face.Mono, style.copy(font = DeskStyle.Font.Mono).face(graphite = true))
+        assertEquals(DeskStyle.AutoReturn.Off, style.autoReturn)
+        assertNull(DeskStyle.AutoReturn.Off.seconds)
+        assertEquals(45, DeskStyle.AutoReturn.Seconds45.seconds)
+        assertEquals(90, DeskStyle.AutoReturn.Seconds90.seconds)
+        assertEquals(180, DeskStyle.AutoReturn.Minutes3.seconds)
+    }
+
+    @Test
+    fun autoReturnWaitsForConfiguredTimeoutOnNonClockPages() {
+        assertEquals(
+            45_000L,
+            DeskAutoReturn.remaining(nowMs = 10_000L, lastTouchMs = 10_000L, timeoutSeconds = 45, onClock = false, busy = false),
+        )
+        assertEquals(
+            15_000L,
+            DeskAutoReturn.remaining(nowMs = 40_000L, lastTouchMs = 10_000L, timeoutSeconds = 45, onClock = false, busy = false),
+        )
+        assertEquals(
+            0L,
+            DeskAutoReturn.remaining(nowMs = 60_000L, lastTouchMs = 10_000L, timeoutSeconds = 45, onClock = false, busy = false),
+        )
+        assertEquals(
+            90_000L,
+            DeskAutoReturn.remaining(nowMs = 5_000L, lastTouchMs = 5_000L, timeoutSeconds = 90, onClock = false, busy = false),
+        )
+    }
+
+    @Test
+    fun autoReturnPausesWhenOffOnClockOrBusy() {
+        assertNull(DeskAutoReturn.remaining(nowMs = 100_000L, lastTouchMs = 1_000L, timeoutSeconds = null, onClock = false, busy = false))
+        assertNull(DeskAutoReturn.remaining(nowMs = 100_000L, lastTouchMs = 1_000L, timeoutSeconds = 0, onClock = false, busy = false))
+        assertNull(DeskAutoReturn.remaining(nowMs = 100_000L, lastTouchMs = 1_000L, timeoutSeconds = 45, onClock = true, busy = false))
+        assertNull(DeskAutoReturn.remaining(nowMs = 100_000L, lastTouchMs = 1_000L, timeoutSeconds = 45, onClock = false, busy = true))
+    }
+
+    @Test
+    fun autoReturnBusyStaysTrueWhileReturningThroughDeck() {
+        assertFalse(
+            DeskAutoReturn.isBusy(
+                pointerDown = false,
+                scrollInProgress = false,
+                returningToClock = false,
+                pageBusy = false,
+                imeVisible = false,
+            ),
+        )
+        assertTrue(
+            DeskAutoReturn.isBusy(
+                pointerDown = false,
+                scrollInProgress = false,
+                returningToClock = true,
+                pageBusy = false,
+                imeVisible = false,
+            ),
+        )
+        assertTrue(
+            DeskAutoReturn.isBusy(
+                pointerDown = false,
+                scrollInProgress = true,
+                returningToClock = false,
+                pageBusy = false,
+                imeVisible = false,
+            ),
+        )
+        assertTrue(
+            DeskAutoReturn.isBusy(
+                pointerDown = true,
+                scrollInProgress = false,
+                returningToClock = false,
+                pageBusy = false,
+                imeVisible = false,
+            ),
+        )
+        assertTrue(
+            DeskAutoReturn.isBusy(
+                pointerDown = false,
+                scrollInProgress = false,
+                returningToClock = false,
+                pageBusy = true,
+                imeVisible = false,
+            ),
+        )
+        assertTrue(
+            DeskAutoReturn.isBusy(
+                pointerDown = false,
+                scrollInProgress = false,
+                returningToClock = false,
+                pageBusy = false,
+                imeVisible = true,
+            ),
+        )
+    }
+
+    @Test
+    fun interruptedScrollSettlesToNearestPage() {
+        assertFalse(DeskPages.needsSettle(0f))
+        assertFalse(DeskPages.needsSettle(0.0005f))
+        assertFalse(DeskPages.needsSettle(-0.0005f))
+        assertTrue(DeskPages.needsSettle(0.2f))
+        assertTrue(DeskPages.needsSettle(-0.35f))
+
+        assertEquals(0, DeskPages.nearestIndex(currentPage = 0, offsetFraction = 0.25f, pageCount = 3))
+        assertEquals(1, DeskPages.nearestIndex(currentPage = 1, offsetFraction = -0.3f, pageCount = 3))
+        assertEquals(2, DeskPages.nearestIndex(currentPage = 1, offsetFraction = 0.6f, pageCount = 3))
+        assertEquals(0, DeskPages.nearestIndex(currentPage = 0, offsetFraction = -0.8f, pageCount = 3))
+        assertEquals(2, DeskPages.nearestIndex(currentPage = 2, offsetFraction = 0.8f, pageCount = 3))
+        assertEquals(0, DeskPages.nearestIndex(currentPage = 1, offsetFraction = 0.4f, pageCount = 1))
+    }
+
+    @Test
+    fun swipeLockUsesSettledPageAndNeverTriggersMidDrag() {
+        // Settled on Deck while Remote is locked (landscape touchpad-only): dragging toward Remote stays enabled.
+        assertFalse(
+            DeskPages.swipeLocked(
+                settledPage = DeskPage.Deck,
+                scrollInProgress = false,
+                deckSwipeLock = false,
+                remoteSwipeLock = true,
+            ),
+        )
+        // Mid-drag from Remote or Deck stays unlocked until the drag settles.
+        assertFalse(
+            DeskPages.swipeLocked(
+                settledPage = DeskPage.Remote,
+                scrollInProgress = true,
+                deckSwipeLock = true,
+                remoteSwipeLock = true,
+            ),
+        )
+        // Once settled on Remote with touchpad-only, swiping is locked.
+        assertTrue(
+            DeskPages.swipeLocked(
+                settledPage = DeskPage.Remote,
+                scrollInProgress = false,
+                deckSwipeLock = false,
+                remoteSwipeLock = true,
+            ),
+        )
+        // Once settled on Deck while dragging volume, swiping is locked.
+        assertTrue(
+            DeskPages.swipeLocked(
+                settledPage = DeskPage.Deck,
+                scrollInProgress = false,
+                deckSwipeLock = true,
+                remoteSwipeLock = false,
+            ),
+        )
+        // Clock never locks swiping.
+        assertFalse(
+            DeskPages.swipeLocked(
+                settledPage = DeskPage.Clock,
+                scrollInProgress = false,
+                deckSwipeLock = true,
+                remoteSwipeLock = true,
+            ),
+        )
+    }
+
+    @Test
+    fun offlineGraceKeepsPagesThroughBriefDisconnectThenShrinks() {
+        assertEquals(5_000L, DeskPages.OFFLINE_GRACE_MS)
+        assertNull(DeskPages.offlineGraceRemaining(online = true, offlineSinceMs = 1_000L, nowMs = 2_000L))
+        assertNull(DeskPages.offlineGraceRemaining(online = false, offlineSinceMs = null, nowMs = 2_000L))
+        assertEquals(5_000L, DeskPages.offlineGraceRemaining(online = false, offlineSinceMs = 1_000L, nowMs = 1_000L))
+        assertEquals(2_000L, DeskPages.offlineGraceRemaining(online = false, offlineSinceMs = 1_000L, nowMs = 4_000L))
+        assertEquals(0L, DeskPages.offlineGraceRemaining(online = false, offlineSinceMs = 1_000L, nowMs = 6_000L))
+        assertEquals(0L, DeskPages.offlineGraceRemaining(online = false, offlineSinceMs = 1_000L, nowMs = 20_000L))
+    }
+
+    @Test
+    fun deskPagesMapOnlineAndOfflineDevicesAndBackActions() {
+        val online = DeskPages.forDevice(online = true)
+        assertEquals(listOf(DeskPage.Clock, DeskPage.Deck, DeskPage.Remote), online)
+        assertEquals(0, DeskPages.indexOf(online, DeskPage.Clock))
+        assertEquals(1, DeskPages.indexOf(online, DeskPage.Deck))
+        assertEquals(2, DeskPages.indexOf(online, DeskPage.Remote))
+        assertEquals(DeskPage.Remote, DeskPages.at(online, 2))
+        assertEquals(DeskPage.Clock, DeskPages.at(online, 99))
+
+        val offline = DeskPages.forDevice(online = false)
+        assertEquals(listOf(DeskPage.Clock), offline)
+        assertEquals(0, DeskPages.indexOf(offline, DeskPage.Remote))
+        assertEquals(DeskPage.Clock, DeskPages.at(offline, 1))
+
+        assertEquals(DeskPages.BackAction.ReturnToClock, DeskPages.backAction(DeskPage.Deck, customizing = false, awake = false))
+        assertEquals(DeskPages.BackAction.ReturnToClock, DeskPages.backAction(DeskPage.Remote, customizing = true, awake = true))
+        assertEquals(DeskPages.BackAction.CloseCustomize, DeskPages.backAction(DeskPage.Clock, customizing = true, awake = true))
+        assertEquals(DeskPages.BackAction.HideTray, DeskPages.backAction(DeskPage.Clock, customizing = false, awake = true))
+        assertEquals(DeskPages.BackAction.ExitDesk, DeskPages.backAction(DeskPage.Clock, customizing = false, awake = false))
+    }
+
+    private fun testPc(
+        online: Boolean = true,
+        locked: Boolean? = false,
+        features: List<String> = listOf(DeskLock.PC_ACTIONS, DeskLock.UNLOCK_FROM_PHONE),
+        unlockEnabled: Boolean = true,
+    ) = Device(
+        id = "pc",
+        name = "Desk",
+        kind = DeviceKind.DESKTOP,
+        os = "windows",
+        model = null,
+        pairedAt = 0L,
+        link = if (online) Link.Online(relayed = false, usb = false, rttMs = 4u) else Link.Offline(null),
+        features = features.map { Feature(it, FeatureStatus.Available) },
+        deckState = locked?.let {
+            DeckState(
+                playing = false,
+                volume = 50u,
+                muted = false,
+                micMuted = null,
+                outputDevices = emptyList(),
+                togglesOn = emptyList(),
+                wifi = null,
+                bluetooth = null,
+                locked = it,
+            )
+        },
+        unlockEnabled = unlockEnabled,
+    )
+
+    @Test
+    fun lockActionFollowsConnectionLockStateAndCapabilities() {
+        // Offline PC: always hidden.
+        assertEquals(DeskLockAction.Hidden, DeskLock.action(testPc(online = false, locked = false)))
+        assertEquals(DeskLockAction.Hidden, DeskLock.action(testPc(online = false, locked = true)))
+
+        // Unlocked PC: Lock PC when pc_actions is available, hidden otherwise.
+        assertEquals(DeskLockAction.Lock, DeskLock.action(testPc(locked = false)))
+        assertEquals(
+            DeskLockAction.Hidden,
+            DeskLock.action(testPc(locked = false, features = listOf(DeskLock.UNLOCK_FROM_PHONE))),
+        )
+
+        // Locked PC: Unlock PC only when unlock_from_phone is available AND turned on for this PC.
+        assertEquals(DeskLockAction.Unlock, DeskLock.action(testPc(locked = true, unlockEnabled = true)))
+        assertEquals(DeskLockAction.Hidden, DeskLock.action(testPc(locked = true, unlockEnabled = false)))
+        assertEquals(
+            DeskLockAction.Hidden,
+            DeskLock.action(testPc(locked = true, features = listOf(DeskLock.PC_ACTIONS), unlockEnabled = true)),
+        )
+
+        // Older PC without lock state: falls back to Lock PC when supported, Unlock when only unlock is ready, else hidden.
+        assertEquals(DeskLockAction.Lock, DeskLock.action(testPc(locked = null)))
+        assertEquals(
+            DeskLockAction.Unlock,
+            DeskLock.action(testPc(locked = null, features = listOf(DeskLock.UNLOCK_FROM_PHONE), unlockEnabled = true)),
+        )
+        assertEquals(
+            DeskLockAction.Hidden,
+            DeskLock.action(testPc(locked = null, features = emptyList(), unlockEnabled = false)),
+        )
     }
 }

@@ -89,6 +89,7 @@ DeckState = {
   toggles_on?:     [text],               // IDs of the "toggle" tiles that are on (0..=192); omitted when none are
   wifi?:           bool,                 // the PC's Wi-Fi is on; omitted when it has none or can't tell
   bluetooth?:      bool,                 // the PC's Bluetooth is on; omitted when it has none or can't tell
+  locked?:         bool,                 // the PC's session is locked; omitted when the PC can't tell (#1341)
 }
 
 AudioOutputDevice = {

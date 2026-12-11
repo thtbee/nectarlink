@@ -5427,6 +5427,9 @@ pub struct DeckState {
     /// Whether the PC's Bluetooth is on; left out when it has none or can't tell (#636).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bluetooth: Option<bool>,
+    /// Whether the PC's session is locked; left out when the PC can't tell (#1341).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locked: Option<bool>,
 }
 
 impl DeckState {
@@ -8907,6 +8910,7 @@ name"
             toggles_on: vec!["mon".into()],
             wifi: None,
             bluetooth: None,
+            locked: Some(false),
         };
         assert!(state.is_valid());
         assert_eq!(state.default_output_name(), Some("Speakers (Realtek Audio)"));
@@ -8918,6 +8922,15 @@ name"
         let env = Envelope::new(types::DECK_STATE, &state).unwrap();
         let back: DeckState = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
         assert_eq!(back, state);
+
+        // Lock state is optional on the wire: older PCs omit it and deserialize as None.
+        let locked_state = DeckState { locked: Some(true), ..DeckState::default() };
+        let env = Envelope::new(types::DECK_STATE, &locked_state).unwrap();
+        let back: DeckState = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back.locked, Some(true));
+        let omitted = Envelope::new(types::DECK_STATE, &DeckState::default()).unwrap();
+        let back_default: DeckState = Envelope::from_cbor(&omitted.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back_default.locked, None);
 
         // PC audio set validation and round-trip.
         let audio_set = PcAudioSet { volume: Some(65), muted: Some(false), output: None, keys: false };

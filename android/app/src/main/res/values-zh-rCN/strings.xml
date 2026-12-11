@@ -1482,6 +1482,13 @@
     <string name="desk_limits_both">%1$d%% 时拔掉，%2$d%% 时接上</string>
     <string name="desk_limits_upper">%1$d%% 时拔掉</string>
     <string name="desk_limits_lower">%1$d%% 时接上</string>
+    <string name="desk_auto_return">自动回到时钟</string>
+    <string name="desk_auto_return_off">关闭</string>
+    <string name="desk_auto_return_45s">45 秒</string>
+    <string name="desk_auto_return_90s">90 秒</string>
+    <string name="desk_auto_return_3m">3 分钟</string>
+    <string name="desk_auto_return_note">无操作时会从 Deck 或远程控制滑回时钟，并保持白天或夜间状态。</string>
+    <string name="desk_unlocking">正在解锁…</string>
     <string name="queue_kind_clipboard">剪贴板</string>
     <string name="queue_kind_clipboard_image">剪贴板图片</string>
     <string name="queue_kind_files">文件</string>

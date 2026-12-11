@@ -39,7 +39,13 @@ pub fn open_here(url: &str) -> Result<(), String> {
 pub fn power(action: PowerAction) -> Result<(), String> {
     tracing::info!(action = action.as_str(), "a phone asked");
     match action {
-        PowerAction::Lock => shell::lock(),
+        PowerAction::Lock => {
+            let res = shell::lock();
+            if res.is_ok() {
+                crate::deck::session_lock_changed();
+            }
+            res
+        }
         PowerAction::Sleep => shell::sleep(),
         PowerAction::Hibernate => shell::hibernate(),
         PowerAction::Shutdown => shell::shutdown(),
