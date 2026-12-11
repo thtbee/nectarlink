@@ -134,12 +134,12 @@ pub struct DeviceView {
 }
 
 impl DeviceView {
-    /// Whether it's another PC (a desktop or laptop) rather than a phone or
+    /// Whether it's another PC (a desktop, laptop or headless server) rather than a phone or
     /// tablet. A kind this version doesn't know goes by its OS, as on Home.
     pub fn is_pc(&self) -> bool {
         use nectarlink_core::DeviceKind;
         match self.info.kind {
-            DeviceKind::Desktop | DeviceKind::Laptop => true,
+            DeviceKind::Desktop | DeviceKind::Laptop | DeviceKind::Server => true,
             DeviceKind::Phone | DeviceKind::Tablet => false,
             DeviceKind::Unknown => matches!(self.info.os.as_str(), "windows" | "macos" | "linux"),
         }
@@ -1375,6 +1375,7 @@ mod tests {
         };
         assert!(view(DeviceKind::Desktop, "windows").is_pc());
         assert!(view(DeviceKind::Laptop, "macos").is_pc());
+        assert!(view(DeviceKind::Server, "linux").is_pc());
         assert!(!view(DeviceKind::Phone, "android").is_pc());
         assert!(!view(DeviceKind::Tablet, "android").is_pc());
         // A kind from a newer version: by its OS.

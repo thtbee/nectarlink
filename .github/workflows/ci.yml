@@ -554,7 +554,7 @@ jobs:
           arch: ${{ matrix.arch == 'arm64' && 'linux_gcc_arm64' || 'linux_gcc_64' }}
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Release build
-        run: cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov
+        run: cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-cli
       # The packages bundle only the Qt the app loads (qt-bundle.sh, which
       # also checks the QML modules): each library and plugin they ship must
       # find what it links in a clean system. Releases check the same (build.yml).
@@ -568,12 +568,18 @@ jobs:
           tar -tzf dist/*.tar.gz | grep -E '^Nectarlink-[^/]+/THIRD-PARTY-NOTICES.txt$'
           # Typing through IBus and Fcitx 5 (qt-bundle.sh).
           dpkg-deb -c dist/*.deb | grep -F ./usr/lib/nectarlink/plugins/platforminputcontexts/libibusplatforminputcontextplugin.so
+          # The CLI and the headless node's units (#731).
+          dpkg-deb -c dist/*.deb | grep -F ./usr/bin/nectarlink
+          dpkg-deb -c dist/*.deb | grep -F ./usr/lib/systemd/user/nectarlink-node.service
+          dpkg-deb -c dist/*.deb | grep -F ./usr/lib/systemd/system/nectarlink-node.service
       - name: Check every library and plugin in them finds what it links
         run: |
           docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/desktop/packaging/linux:/scripts:ro" ubuntu:24.04 bash -euc '
             apt-get update -qq
             DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends /dist/*.deb >/dev/null
             nectarlink-desktop --version
+            nectarlink --version
+            nectarlink daemon --check >/dev/null
             du -sk /usr/lib/nectarlink /usr/share/nectarlink
             bash /scripts/check-libraries.sh /usr/lib/nectarlink
             mkdir /tarball && tar -xzf /dist/*.tar.gz -C /tarball

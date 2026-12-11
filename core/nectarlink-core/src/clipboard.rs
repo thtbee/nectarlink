@@ -54,6 +54,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     tokio::task::spawn_blocking(move || {
                         if sensitive {
                             platform.set_clipboard_private(&text)
+                        } else if no_history {
+                            platform.set_clipboard_no_history(&text, html.as_deref(), rtf.as_deref())
                         } else {
                             platform.set_clipboard_rich(&text, html.as_deref(), rtf.as_deref())
                         }

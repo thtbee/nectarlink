@@ -6277,6 +6277,14 @@ impl Node {
         self.shared.refresh_all_capabilities();
     }
 
+    /// Tests only (the `test-support` feature): sends `env` to a connected
+    /// `peer` as it is, the way an older or misbehaving device would.
+    #[cfg(feature = "test-support")]
+    pub async fn send_raw(&self, peer: &DeviceId, env: Envelope) -> Result<()> {
+        let session = self.shared.session(peer).ok_or(Error::NotFound)?;
+        session.send(env).await
+    }
+
     /// Updates this device's Material You seed color (`accent`, ARGB) and
     /// broadcasts it to connected peers (`hello.update`).
     pub async fn update_accent(&self, accent: Option<u32>) {

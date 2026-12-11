@@ -93,7 +93,8 @@ change things that need a step from you, and its notes say so.
   Linux server, NAS or Raspberry Pi, online as a NectarLink device. Pair it from your phone or PC
   with `nectarlink pair`, send it files, and have it keep the text you send in a file or hand it
   to a command of yours. `nectarlink status`, `send`, `clip` and `ring` go through the running
-  daemon. Your phone and PCs show it as a server with only what it can do. Settings live in
+  daemon. Your phone and PCs show it as a server with only what it can do, and phones never send
+  it their notifications. Settings live in
   `node.toml`, and the `.deb` and `.rpm` now include the `nectarlink` command with systemd units
   for it; an x86_64 CLI archive joins the ARM64 one. See
   [NectarLink on a Server](docs/guide/headless.md). Thanks to

@@ -28,7 +28,12 @@ const PAIRING_WAIT: Duration = Duration::from_secs(5 * 60);
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "cmd", rename_all = "snake_case")]
 enum Request {
-    Status,
+    Status {
+        /// Also this server's direct addresses (`nectarlink id`). An older
+        /// daemon leaves them out.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        addresses: bool,
+    },
     Ring {
         device: String,
         off: bool,
@@ -100,6 +105,9 @@ struct Status {
     folder: PathBuf,
     clipboard: String,
     devices: Vec<DeviceRow>,
+    /// When asked for: the addresses it can be reached at directly.
+    #[serde(default)]
+    addresses: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -142,7 +150,13 @@ where
     W: tokio::io::AsyncWrite + Unpin,
 {
     Ok(match request {
-        Request::Status => Reply::Status(status(node, &state.config)?),
+        Request::Status { addresses } => {
+            let mut status = status(node, &state.config)?;
+            if addresses {
+                status.addresses = node.direct_addrs().await.iter().map(ToString::to_string).collect();
+            }
+            Reply::Status(status)
+        }
         Request::Ring { device, off } => {
             let id = crate::resolve(node, &device)?;
             crate::wait_until_online(node, id).await?;
@@ -164,7 +178,15 @@ where
             };
             let mut shown = None;
             loop {
-                match events.recv().await {
+                let event = tokio::select! {
+                    event = events.recv() => event,
+                    // The command was stopped (Ctrl+C): so is the transfer.
+                    () = caller_gone(lines) => {
+                        node.cancel_transfer(&transfer);
+                        bail!("the command stopped waiting, so the transfer was cancelled");
+                    }
+                };
+                match event {
                     Ok(NodeEvent::Transfer(t)) if t.id == transfer => {
                         let message = match t.state {
                             TransferState::Done { .. } => {
@@ -249,7 +271,12 @@ where
     let link = node.pairing_start_qr().await?;
     send(write, &Reply::PairLink { link: link.to_uri() }).await?;
     loop {
-        match events.recv().await {
+        // Ending the command (Ctrl+C) ends pairing: the caller ends it.
+        let event = tokio::select! {
+            event = events.recv() => event,
+            () = caller_gone(lines) => bail!("the command stopped waiting"),
+        };
+        match event {
             Ok(NodeEvent::Pairing(PairingEvent::Paired(d))) => {
                 // Let the first session connect so both sides know each other.
                 let _ =
@@ -309,6 +336,14 @@ async fn send<W: tokio::io::AsyncWrite + Unpin, T: Serialize>(write: &mut W, val
     Ok(())
 }
 
+/// Returns once the caller has closed its side, or sent something while
+/// it should only be waiting (which ends the exchange too). Reads nothing,
+/// so it can be dropped and polled again.
+async fn caller_gone<R: tokio::io::AsyncBufRead + Unpin>(lines: &mut R) {
+    // Whatever is waiting there, or the end: both mean stop.
+    let _ = lines.fill_buf().await;
+}
+
 /// The next line as `T`; `None` at the end.
 async fn read_line<T: serde::de::DeserializeOwned, R: tokio::io::AsyncBufRead + Unpin>(
     lines: &mut R,
@@ -326,9 +361,14 @@ async fn read_line<T: serde::de::DeserializeOwned, R: tokio::io::AsyncBufRead + 
 /// The caller's side: sends `command`, prints what comes back, and returns
 /// the exit code.
 pub(super) async fn call(stream: Box<dyn Stream>, command: Forward) -> Result<i32> {
-    let devices_only = matches!(command, Forward::Devices);
+    let shown = match command {
+        Forward::Devices => Shown::Devices,
+        Forward::Id => Shown::Id,
+        _ => Shown::All,
+    };
     let request = match command {
-        Forward::Status | Forward::Devices => Request::Status,
+        Forward::Status | Forward::Devices => Request::Status { addresses: false },
+        Forward::Id => Request::Status { addresses: true },
         Forward::Ring { device, off } => Request::Ring { device, off },
         Forward::Send { device, files, open } => {
             let paths = files
@@ -371,7 +411,7 @@ pub(super) async fn call(stream: Box<dyn Stream>, command: Forward) -> Result<i3
                 send(&mut write, &Request::Confirm { matches }).await?;
             }
             Reply::Status(status) => {
-                print_status(&status, devices_only);
+                print_status(&status, shown);
                 return Ok(0);
             }
             Reply::Toggles { toggles } => {
@@ -389,8 +429,26 @@ pub(super) async fn call(stream: Box<dyn Stream>, command: Forward) -> Result<i3
     }
 }
 
-fn print_status(status: &Status, devices_only: bool) {
-    if !devices_only {
+/// What of a daemon's status a command prints.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Shown {
+    /// `nectarlink status`.
+    All,
+    /// `nectarlink devices`.
+    Devices,
+    /// `nectarlink id`: as it prints without a daemon.
+    Id,
+}
+
+fn print_status(status: &Status, shown: Shown) {
+    if shown == Shown::Id {
+        println!("Device ID: {}", status.id);
+        for addr in &status.addresses {
+            println!("Address:   {addr}");
+        }
+        return;
+    }
+    if shown == Shown::All {
         println!("NectarLink daemon {} ({})", status.name, status.version);
         println!("Device ID:      {}", status.id);
         println!("Data folder:    {}", status.data_dir.display());
@@ -413,7 +471,8 @@ mod tests {
     #[test]
     fn requests_and_replies_read_back() {
         for request in [
-            Request::Status,
+            Request::Status { addresses: false },
+            Request::Status { addresses: true },
             Request::Ring { device: "pixel".into(), off: true },
             Request::Send { device: "pc".into(), paths: vec![PathBuf::from("/srv/a.txt")], open: false },
             Request::Clip { device: "pc".into(), text: "two\nlines".into() },
@@ -427,11 +486,32 @@ mod tests {
             assert!(!line.contains('\n'), "one line: {line}");
             assert_eq!(serde_json::from_str::<Request>(&line).unwrap(), request);
         }
-        assert_eq!(serde_json::to_string(&Request::Status).unwrap(), r#"{"cmd":"status"}"#);
+        // As older daemons read it.
+        assert_eq!(
+            serde_json::to_string(&Request::Status { addresses: false }).unwrap(),
+            r#"{"cmd":"status"}"#
+        );
+        assert_eq!(
+            serde_json::from_str::<Request>(r#"{"cmd":"status"}"#).unwrap(),
+            Request::Status { addresses: false }
+        );
         assert!(!Reply::Progress { message: "x".into() }.is_last());
         assert!(!Reply::PairCode { code: "123456".into() }.is_last());
         assert!(Reply::Done { message: "x".into() }.is_last());
         assert!(Reply::Error { message: "x".into() }.is_last());
+    }
+
+    #[tokio::test]
+    async fn a_caller_that_hangs_up_is_noticed() {
+        let (client, server) = tokio::io::duplex(64);
+        let mut lines = BufReader::new(server);
+        // Still there: nothing yet.
+        assert!(
+            tokio::time::timeout(Duration::from_millis(100), caller_gone(&mut lines)).await.is_err(),
+            "the caller is still waiting"
+        );
+        drop(client);
+        tokio::time::timeout(Duration::from_secs(5), caller_gone(&mut lines)).await.expect("noticed");
     }
 
     #[tokio::test]

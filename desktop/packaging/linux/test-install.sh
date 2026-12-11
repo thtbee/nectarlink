@@ -20,6 +20,8 @@ mkdir -p "${DIST}" "${WORK}/qt"/{lib,plugins,qml}
 
 # A private Qt that's empty, so the packages need no Qt from the system.
 cp /bin/true "${WORK}/nectarlink-desktop"
+# The CLI beside it, which build-deb.sh packages with the node's units (#731).
+cp /bin/true "${WORK}/nectarlink"
 printf '%s\n' 'stale catalogue' > "${WORK}/nectarlink_xx.qm"
 cat > "${WORK}/qmake" <<EOF
 #!/bin/sh
@@ -67,6 +69,11 @@ done
 rpm -qlp "${DIST}/nectarlink-9.9.9-1.$(uname -m).rpm" > "${WORK}/rpm-content"
 grep -qx /usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt "${WORK}/rpm-content"
 grep -qx "/usr/lib/nectarlink/${IBUS_PLUGIN}" "${WORK}/rpm-content"
+# The CLI and the headless node's units, in both packages (#731).
+for f in /usr/bin/nectarlink /usr/lib/systemd/user/nectarlink-node.service /usr/lib/systemd/system/nectarlink-node.service; do
+    test -f "${WORK}/deb-content${f}"
+    grep -qx "${f}" "${WORK}/rpm-content"
+done
 tar -tzf "${DIST}/Nectarlink-9.9.9-linux-$(uname -m).tar.gz" > "${WORK}/tar-content"
 grep -q '^Nectarlink-9.9.9-linux-[^/]*/nectarlink_pt_BR.qm$' "${WORK}/tar-content"
 grep -q '^Nectarlink-9.9.9-linux-[^/]*/THIRD-PARTY-NOTICES.txt$' "${WORK}/tar-content"

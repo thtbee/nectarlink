@@ -227,6 +227,19 @@ pub trait Platform: Send + Sync + 'static {
         self.set_clipboard(text)
     }
 
+    /// Put text the sender keeps out of clipboard history
+    /// (`ClipSet::no_history`) on this device's clipboard. Defaults to
+    /// [`Platform::set_clipboard_rich`]; a device whose clipboard is itself a
+    /// record (a server's clipboard file) refuses it.
+    fn set_clipboard_no_history(
+        &self,
+        text: &str,
+        html: Option<&str>,
+        rtf: Option<&str>,
+    ) -> Result<(), String> {
+        self.set_clipboard_rich(text, html, rtf)
+    }
+
     /// Put a password or the like on this device's clipboard, marked private so
     /// clipboard tools leave it alone. Defaults to [`Platform::set_clipboard`].
     fn set_clipboard_private(&self, text: &str) -> Result<(), String> {

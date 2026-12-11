@@ -2912,6 +2912,80 @@ async fn notification_toggles_are_honored_on_both_devices() {
     wait_for(&mut pc, "synced again", snapshot(1)).await;
 }
 
+/// A server without a screen (#731) gets no phone's notifications: a phone
+/// sends them only to its PC, and what a phone too old to know a server (it
+/// takes one for a PC) sends anyway is dropped there, chats never stored.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_gets_and_keeps_no_phone_notifications() {
+    use nectarlink_core::{NotificationChatMessage, NotificationConversation};
+    use nectarlink_protocol::{
+        Envelope,
+        messages::{NotifyKey, NotifySnapshot, types},
+    };
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut server = device("Server", DeviceKind::Server).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    pair_qr(&mut server, &mut phone).await;
+    let (server_id, phone_id) = (server.node.device_id(), phone.node.device_id());
+    grant_notification_access(&phone).await;
+
+    let mut chat = note("sig|sam", "org.thoughtcrime.securesms", "Sam Rivera", false);
+    chat.conversation = Some(NotificationConversation {
+        v: 1,
+        title: "Sam Rivera".into(),
+        group: false,
+        avatar: None,
+        messages: vec![NotificationChatMessage {
+            sender: Some("Sam Rivera".into()),
+            text: "Dinner at 7?".into(),
+            time: 1_760_000_000_000,
+            self_sent: false,
+            avatar: None,
+        }],
+    });
+
+    // The PC gets the chat; the server, nothing.
+    phone.node.notifications_reset(vec![note("a", "com.chat", "Alex", false)]).await;
+    phone.node.notification_posted(chat.clone()).await;
+    wait_for(&mut pc, "posted on the PC", |e| match e {
+        NodeEvent::NotificationPosted { device, notification } if *device == phone_id => {
+            (notification.key == "sig|sam").then_some(())
+        }
+        _ => None,
+    })
+    .await;
+
+    // What an older phone sends a server it takes for a PC.
+    let sent = [
+        Envelope::new(types::NOTIFY_SNAPSHOT, &NotifySnapshot { items: vec![chat.clone()] }).unwrap(),
+        Envelope::new(types::NOTIFY_POSTED, &chat).unwrap(),
+        Envelope::new(types::NOTIFY_POSTED_SAME_PICTURES, &chat).unwrap(),
+        Envelope::new(types::NOTIFY_REMOVED, &NotifyKey { key: "sig|sam".into() }).unwrap(),
+    ];
+    for env in sent {
+        with_timeout("raw send", phone.node.send_raw(&server_id, env)).await.expect("sent");
+    }
+    // A round trip after them on the same session: the server has read them.
+    with_timeout("ring", phone.node.ring(server_id, true)).await.expect("ring succeeds");
+
+    while let Ok(event) = server.events.try_recv() {
+        assert!(
+            !matches!(
+                event,
+                NodeEvent::NotificationsReset { .. }
+                    | NodeEvent::NotificationPosted { .. }
+                    | NodeEvent::NotificationRemoved { .. }
+                    | NodeEvent::SmsChanged { .. }
+            ),
+            "the server took a notification: {event:?}"
+        );
+    }
+    assert!(server.node.chat_threads(phone_id).is_empty(), "no chat kept on the server");
+    assert_eq!(server.node.data_retention_counts().chat_messages, 0);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn clipboard_text_goes_both_ways_with_consent() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;

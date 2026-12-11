@@ -15,7 +15,10 @@ use std::{
     collections::HashMap,
     io::Write as _,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
     time::Duration,
 };
 
@@ -41,8 +44,7 @@ pub(crate) async fn run(config_flag: Option<&Path>, data_dir: Option<&Path>, che
         return Ok(());
     }
 
-    std::fs::create_dir_all(&config.data_dir)
-        .with_context(|| format!("can't create {}", config.data_dir.display()))?;
+    prepare_data_dir(&config.data_dir)?;
     let _lock = lock(&config.data_dir)?;
     std::fs::create_dir_all(&config.folder)
         .with_context(|| format!("can't create {}", config.folder.display()))?;
@@ -137,41 +139,100 @@ async fn shutdown_signal() {
     }
 }
 
-/// Locks `data_dir` for this daemon: a second one (or a one-shot command)
-/// on the same identity refuses to start.
-fn lock(data_dir: &Path) -> Result<std::fs::File> {
+/// Makes `data_dir` if it's missing, private to this user (0700 on Unix),
+/// and refuses one that belongs to another user: files written there would
+/// be theirs to read, or theirs to lose.
+fn prepare_data_dir(data_dir: &Path) -> Result<()> {
+    let mut builder = std::fs::DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    builder.create(data_dir).with_context(|| format!("can't create {}", data_dir.display()))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let folder =
+            std::fs::metadata(data_dir).with_context(|| format!("can't read {}", data_dir.display()))?;
+        if folder.uid() != effective_uid() {
+            bail!(
+                "{} belongs to another user; run NectarLink as that user, or pass --data-dir for a folder of your own",
+                data_dir.display()
+            );
+        }
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+#[allow(unsafe_code)]
+fn effective_uid() -> u32 {
+    // SAFETY: geteuid has no preconditions and can't fail.
+    unsafe { libc::geteuid() }
+}
+
+/// Opens the lock file in `data_dir`, which the daemon and commands lock.
+fn open_lock(data_dir: &Path) -> Result<(std::fs::File, PathBuf)> {
     let path = data_dir.join(LOCK_FILE);
-    let file = std::fs::OpenOptions::new()
-        .create(true)
-        .write(true)
-        .truncate(false)
-        .open(&path)
-        .with_context(|| format!("can't open {}", path.display()))?;
+    let mut options = std::fs::OpenOptions::new();
+    options.create(true).write(true).truncate(false);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let file = options.open(&path).with_context(|| format!("can't open {}", path.display()))?;
+    Ok((file, path))
+}
+
+/// Why a lock couldn't be taken, when it's not that someone holds it. A
+/// filesystem without locks is refused rather than trusted.
+fn lock_failed(e: std::io::Error, path: &Path) -> anyhow::Error {
+    anyhow::Error::new(e).context(format!(
+        "can't lock {}; the data folder must be on a filesystem that supports file locks",
+        path.display()
+    ))
+}
+
+/// Locks `data_dir` for this daemon: a second one, or a one-shot command
+/// running a node of its own, on the same identity means it can't start.
+fn lock(data_dir: &Path) -> Result<std::fs::File> {
+    let (file, path) = open_lock(data_dir)?;
     match file.try_lock() {
         Ok(()) => Ok(file),
         Err(std::fs::TryLockError::WouldBlock) => {
-            bail!("a NectarLink daemon is already running for {}", data_dir.display())
+            bail!("a NectarLink daemon or command is already using {}; stop it first", data_dir.display())
         }
-        Err(std::fs::TryLockError::Error(e)) => {
-            Err(e).with_context(|| format!("can't lock {}", path.display()))
-        }
+        Err(std::fs::TryLockError::Error(e)) => Err(lock_failed(e, &path)),
     }
 }
 
-/// Fails when a daemon holds `data_dir`, so a one-shot command doesn't run
-/// a second node on its identity.
-pub(crate) fn ensure_no_daemon(data_dir: &Path) -> Result<()> {
-    let Ok(file) = std::fs::OpenOptions::new().write(true).open(data_dir.join(LOCK_FILE)) else {
-        return Ok(());
-    };
-    match file.try_lock() {
+/// Shares `data_dir` with other one-shot commands, never with a daemon.
+fn lock_shared(data_dir: &Path) -> Result<std::fs::File> {
+    let (file, path) = open_lock(data_dir)?;
+    match file.try_lock_shared() {
+        Ok(()) => Ok(file),
         Err(std::fs::TryLockError::WouldBlock) => bail!(
             "`nectarlink daemon` is using {}; stop it first, or pass --data-dir for another identity",
             data_dir.display()
         ),
-        // Unlocked when `file` closes.
-        Ok(()) | Err(std::fs::TryLockError::Error(_)) => Ok(()),
+        Err(std::fs::TryLockError::Error(e)) => Err(lock_failed(e, &path)),
     }
+}
+
+/// The locks a one-shot command holds until it exits.
+static HELD: Mutex<Vec<std::fs::File>> = Mutex::new(Vec::new());
+
+/// Before a one-shot command starts a node of its own on `data_dir`: fails
+/// when a daemon holds it, and otherwise keeps it from starting one until
+/// this command exits.
+pub(crate) fn hold_for_command(data_dir: &Path) -> Result<()> {
+    prepare_data_dir(data_dir)?;
+    let file = lock_shared(data_dir)?;
+    HELD.lock().unwrap_or_else(|e| e.into_inner()).push(file);
+    Ok(())
 }
 
 /// The data folder a command means: `--data-dir` (or `NECTARLINK_DATA_DIR`),
@@ -188,12 +249,30 @@ fn daemon_data_dir(data_dir: Option<&Path>) -> Option<PathBuf> {
 #[derive(Debug)]
 pub(crate) enum Forward {
     Status,
+    /// `nectarlink id`.
+    Id,
     Devices,
-    Ring { device: String, off: bool },
-    Send { device: String, files: Vec<PathBuf>, open: bool },
-    Clip { device: String, text: String },
-    Toggle { device: String, name: Option<String>, on: Option<bool> },
-    Unpair { device: String },
+    Ring {
+        device: String,
+        off: bool,
+    },
+    Send {
+        device: String,
+        files: Vec<PathBuf>,
+        open: bool,
+    },
+    Clip {
+        device: String,
+        text: String,
+    },
+    Toggle {
+        device: String,
+        name: Option<String>,
+        on: Option<bool>,
+    },
+    Unpair {
+        device: String,
+    },
     Pair,
     Stop,
 }
@@ -236,14 +315,20 @@ struct HeadlessPlatform {
     clipboard: ClipboardMode,
     /// One text at a time into the clipboard file.
     writing: Mutex<()>,
+    /// Clipboard commands still running.
+    commands: Arc<AtomicUsize>,
 }
 
 /// How long the clipboard command may run before it's stopped.
 const CLIPBOARD_COMMAND_LIMIT: Duration = Duration::from_secs(60);
 
+/// How many clipboard commands may run at once. More are refused, so a
+/// command that hangs can't pile up processes.
+const CLIPBOARD_COMMANDS_AT_ONCE: usize = 4;
+
 impl HeadlessPlatform {
     fn new(clipboard: ClipboardMode) -> Self {
-        HeadlessPlatform { clipboard, writing: Mutex::new(()) }
+        HeadlessPlatform { clipboard, writing: Mutex::new(()), commands: Arc::new(AtomicUsize::new(0)) }
     }
 }
 
@@ -256,8 +341,21 @@ impl Platform for HeadlessPlatform {
                 append_clip(path, text, now_secs())
                     .map_err(|e| format!("can't write the clipboard file: {e}"))
             }
-            ClipboardMode::Command(argv) => run_clip_command(argv, text),
+            ClipboardMode::Command(argv) => {
+                run_clip_command(argv, text, &self.commands, CLIPBOARD_COMMAND_LIMIT)
+            }
         }
+    }
+
+    /// Text its sender keeps out of clipboard history is never written to
+    /// the clipboard file (a record) or given to a command on a server.
+    fn set_clipboard_no_history(
+        &self,
+        _text: &str,
+        _html: Option<&str>,
+        _rtf: Option<&str>,
+    ) -> Result<(), String> {
+        Err("this server doesn't keep text its sender keeps out of history".into())
     }
 
     /// Passwords and the like are never written to a file or given to a
@@ -291,46 +389,84 @@ fn append_clip(path: &Path, text: &str, at: u64) -> std::io::Result<()> {
     file.write_all(entry.as_bytes())
 }
 
+/// One running clipboard command, counted in [`HeadlessPlatform::commands`]
+/// until it's dropped.
+struct RunningCommand(Arc<AtomicUsize>);
+
+impl RunningCommand {
+    /// Counts one more, or `None` when [`CLIPBOARD_COMMANDS_AT_ONCE`] run already.
+    fn start(running: &Arc<AtomicUsize>) -> Option<Self> {
+        running
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+                (n < CLIPBOARD_COMMANDS_AT_ONCE).then_some(n + 1)
+            })
+            .ok()
+            .map(|_| RunningCommand(running.clone()))
+    }
+}
+
+impl Drop for RunningCommand {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
 /// Starts the clipboard command with `text` on its input. It runs on its
-/// own; the sender doesn't wait for it.
-fn run_clip_command(argv: &[String], text: &str) -> Result<(), String> {
+/// own; the sender doesn't wait for it. The text is written on a thread of
+/// its own, so a command that never reads it is still stopped after `limit`
+/// ([`CLIPBOARD_COMMAND_LIMIT`]).
+fn run_clip_command(
+    argv: &[String],
+    text: &str,
+    running: &Arc<AtomicUsize>,
+    limit: Duration,
+) -> Result<(), String> {
     let (program, args) = argv.split_first().ok_or("no clipboard command")?;
+    let slot = RunningCommand::start(running).ok_or("too many clipboard commands are still running")?;
     let mut child = std::process::Command::new(program)
         .args(args)
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::null())
         .spawn()
         .map_err(|e| format!("can't run the clipboard command: {e}"))?;
-    let mut stdin = child.stdin.take();
+    let stdin = child.stdin.take();
     let text = text.to_owned();
-    std::thread::Builder::new()
-        .name("clipboard-command".into())
-        .spawn(move || {
-            if let Some(stdin) = stdin.as_mut() {
+    let waiter = std::thread::Builder::new().name("clipboard-command".into()).spawn(move || {
+        let _slot = slot;
+        // Ends by itself once the text is in, or with an error when the
+        // command exits (or is stopped) without reading it all. Not waited
+        // for: something the command started could keep the pipe open.
+        if let Some(mut stdin) = stdin {
+            let _ = std::thread::Builder::new().name("clipboard-command-input".into()).spawn(move || {
                 let _ = stdin.write_all(text.as_bytes());
-            }
-            drop(stdin);
-            let started = std::time::Instant::now();
-            loop {
-                match child.try_wait() {
-                    Ok(Some(status)) if !status.success() => {
+            });
+        }
+        let started = std::time::Instant::now();
+        loop {
+            match child.try_wait() {
+                Ok(Some(status)) => {
+                    if !status.success() {
                         eprintln!("The clipboard command ended with {status}.");
-                        return;
                     }
-                    Ok(Some(_)) => return,
-                    Ok(None) if started.elapsed() >= CLIPBOARD_COMMAND_LIMIT => {
-                        let _ = child.kill();
-                        let _ = child.wait();
-                        eprintln!("The clipboard command took over a minute and was stopped.");
-                        return;
-                    }
-                    Ok(None) => std::thread::sleep(Duration::from_millis(100)),
-                    Err(_) => return,
+                    break;
+                }
+                Ok(None) if started.elapsed() >= limit => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    eprintln!("The clipboard command took too long and was stopped.");
+                    break;
+                }
+                Ok(None) => std::thread::sleep(Duration::from_millis(100)),
+                Err(_) => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    break;
                 }
             }
-        })
-        .map_err(|e| format!("can't wait for the clipboard command: {e}"))?;
-    Ok(())
+        }
+    });
+    // Not joined: it ends with the command.
+    waiter.map(drop).map_err(|e| format!("can't wait for the clipboard command: {e}"))
 }
 
 /// `secs` since 1970 as `YYYY-MM-DD HH:MM:SS UTC`.
@@ -431,20 +567,51 @@ mod tests {
         // A password is never written.
         assert!(platform.set_clipboard_private("hunter2").is_err());
         assert!(!std::fs::read_to_string(&path).unwrap().contains("hunter2"));
+        // Nor is text its sender keeps out of history.
+        assert!(platform.set_clipboard_no_history("not for the record", None, None).is_err());
+        assert!(!std::fs::read_to_string(&path).unwrap().contains("not for the record"));
         // Off: refused, not dropped quietly.
         assert!(HeadlessPlatform::new(ClipboardMode::Off).set_clipboard("x").is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_clipboard_command_never_gets_text_kept_out_of_history() {
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join("out.txt");
+        let argv = vec!["/bin/sh".to_owned(), "-c".to_owned(), format!("cat > '{}'", out.display())];
+        let platform = HeadlessPlatform::new(ClipboardMode::Command(argv));
+        assert!(platform.set_clipboard_no_history("not for the record", None, None).is_err());
+        assert!(!out.exists(), "the command never ran");
     }
 
     #[test]
     fn one_daemon_per_data_folder() {
         let dir = tempfile::tempdir().unwrap();
-        ensure_no_daemon(dir.path()).unwrap();
         let held = lock(dir.path()).unwrap();
         assert!(lock(dir.path()).is_err());
-        assert!(ensure_no_daemon(dir.path()).is_err());
+        assert!(lock_shared(dir.path()).is_err(), "no command beside the daemon");
         drop(held);
-        ensure_no_daemon(dir.path()).unwrap();
+        // Commands share it, and keep a daemon out while they run.
+        let command = lock_shared(dir.path()).unwrap();
+        let another = lock_shared(dir.path()).unwrap();
+        assert!(lock(dir.path()).is_err(), "no daemon while a command runs");
+        drop(command);
+        assert!(lock(dir.path()).is_err(), "nor while the other one does");
+        drop(another);
         let _again = lock(dir.path()).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_new_data_folder_is_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path().join("a").join("data");
+        prepare_data_dir(&data).unwrap();
+        assert_eq!(std::fs::metadata(&data).unwrap().permissions().mode() & 0o777, 0o700);
+        // Already there is fine too.
+        prepare_data_dir(&data).unwrap();
     }
 
     #[cfg(unix)]
@@ -453,12 +620,57 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let out = dir.path().join("out.txt");
         let argv = vec!["/bin/sh".to_owned(), "-c".to_owned(), format!("cat > '{}'", out.display())];
-        run_clip_command(&argv, "hello from the phone").unwrap();
+        let running = Arc::new(AtomicUsize::new(0));
+        run_clip_command(&argv, "hello from the phone", &running, CLIPBOARD_COMMAND_LIMIT).unwrap();
         let deadline = std::time::Instant::now() + Duration::from_secs(10);
         while std::fs::read_to_string(&out).unwrap_or_default() != "hello from the phone" {
             assert!(std::time::Instant::now() < deadline, "the command never got the text");
             std::thread::sleep(Duration::from_millis(50));
         }
-        assert!(run_clip_command(&["/no/such/program".to_owned()], "x").is_err());
+        assert!(
+            run_clip_command(&["/no/such/program".to_owned()], "x", &running, CLIPBOARD_COMMAND_LIMIT)
+                .is_err()
+        );
+        wait_until_none_run(&running);
+    }
+
+    /// Waits until no clipboard command is counted as running.
+    #[cfg(unix)]
+    fn wait_until_none_run(running: &AtomicUsize) {
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        while running.load(Ordering::Acquire) != 0 {
+            assert!(std::time::Instant::now() < deadline, "a clipboard command is still counted");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+
+    /// A command that never reads its input is still stopped at the limit,
+    /// with more text waiting than the pipe holds.
+    #[cfg(unix)]
+    #[test]
+    fn a_command_that_never_reads_is_stopped_in_time() {
+        let running = Arc::new(AtomicUsize::new(0));
+        let argv = vec!["/bin/sh".to_owned(), "-c".to_owned(), "exec sleep 30".to_owned()];
+        let text = "x".repeat(4 << 20);
+        let started = std::time::Instant::now();
+        run_clip_command(&argv, &text, &running, Duration::from_millis(300)).unwrap();
+        wait_until_none_run(&running);
+        assert!(started.elapsed() < Duration::from_secs(10), "{:?}", started.elapsed());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn only_a_few_clipboard_commands_run_at_once() {
+        let running = Arc::new(AtomicUsize::new(0));
+        let argv = vec!["/bin/sh".to_owned(), "-c".to_owned(), "exec sleep 30".to_owned()];
+        let limit = Duration::from_secs(2);
+        for _ in 0..CLIPBOARD_COMMANDS_AT_ONCE {
+            run_clip_command(&argv, "x", &running, limit).unwrap();
+        }
+        assert!(run_clip_command(&argv, "x", &running, limit).is_err(), "one too many");
+        // Once they're stopped, another may run.
+        wait_until_none_run(&running);
+        run_clip_command(&argv, "x", &running, Duration::from_millis(100)).unwrap();
+        wait_until_none_run(&running);
     }
 }

@@ -16,7 +16,7 @@ use std::{
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode,
     messages::{
-        Notification, NotifyAction, NotifyHide, NotifyHold, NotifyKey, NotifySnapshot,
+        DeviceKind, Notification, NotifyAction, NotifyHide, NotifyHold, NotifyKey, NotifySnapshot,
         notify_limits::SNAPSHOT_ITEMS, types,
     },
 };
@@ -482,13 +482,19 @@ impl Shared {
     }
 
     /// Whether `peer` shows this device's notifications: a PC does, and a
-    /// phone or tablet that offers `notify.show`.
+    /// phone or tablet that offers `notify.show`. A server without a screen
+    /// (#731) never does: nobody would read them there.
     pub(crate) fn shows_notifications(&self, peer: &DeviceId) -> bool {
-        self.store
-            .peer(peer)
-            .ok()
-            .flatten()
-            .is_some_and(|p| role_of(&p.info) == Some(Role::Desktop) || p.caps.contains(SHOW))
+        self.store.peer(peer).ok().flatten().is_some_and(|p| {
+            p.info.kind != DeviceKind::Server
+                && (role_of(&p.info) == Some(Role::Desktop) || p.caps.contains(SHOW))
+        })
+    }
+
+    /// Whether this device is a server without a screen (#731), which keeps
+    /// no phone's notifications, even from a phone too old to know it.
+    fn is_headless(&self) -> bool {
+        self.local.read().unwrap_or_else(|e| e.into_inner()).device.kind == DeviceKind::Server
     }
 
     /// On a phone: the apps `peer` hides, whose notifications stay here.
@@ -659,6 +665,18 @@ async fn on_store(
 /// Handles a `notify.*` message on a session. Returns false for other types.
 pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> Result<bool> {
     let peer = session.peer;
+    // A server without a screen (#731) shows nothing and keeps nothing: an
+    // older phone that takes it for a PC still sends, so it is dropped here.
+    if matches!(
+        env.t.as_str(),
+        types::NOTIFY_SNAPSHOT
+            | types::NOTIFY_POSTED
+            | types::NOTIFY_POSTED_SAME_PICTURES
+            | types::NOTIFY_REMOVED
+    ) && shared.is_headless()
+    {
+        return Ok(true);
+    }
     match env.t.as_str() {
         // ---- On the PC ----
         types::NOTIFY_SNAPSHOT => {

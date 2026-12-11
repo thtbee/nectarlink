@@ -14,6 +14,8 @@ ExecStart=/usr/bin/nectarlink daemon
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=yes
+# What it writes (received files, the clipboard file) is yours only.
+UMask=0077
 
 [Install]
 WantedBy=default.target

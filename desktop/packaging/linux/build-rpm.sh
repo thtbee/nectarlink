@@ -76,6 +76,15 @@ if [[ -n "${GLIBC}" ]]; then
     REQUIRES+="Requires: libc.so.6(${GLIBC})(64bit)"$'\n'
 fi
 
+# The command-line client and the headless node's systemd units (#731), when
+# the .deb carries them (build-deb.sh adds them once the CLI is built).
+CLI_FILES=""
+if [[ -f "${TREE}/usr/bin/nectarlink" ]]; then
+    CLI_FILES="/usr/bin/nectarlink
+/usr/lib/systemd/user/nectarlink-node.service
+/usr/lib/systemd/system/nectarlink-node.service"
+fi
+
 cat > "${STAGE_DIR}/rpmbuild/SPECS/nectarlink.spec" <<EOF
 Name:           nectarlink
 Version:        ${PKG_VERSION}
@@ -128,6 +137,7 @@ cp -a "${TREE}/usr" "%{buildroot}/"
 /usr/share/metainfo/org.nectarlink.desktop.metainfo.xml
 /usr/share/icons/hicolor/*/apps/nectarlink.*
 /usr/share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg
+${CLI_FILES}
 
 %post
 update-desktop-database -q /usr/share/applications >/dev/null 2>&1 || :

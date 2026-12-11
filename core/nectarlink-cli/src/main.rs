@@ -2763,7 +2763,8 @@ fn main() -> Result<()> {
 fn forwardable(command: &Command) -> (Option<daemon::Forward>, String) {
     use daemon::Forward;
     let forward = match command {
-        Command::Status | Command::Id => Some(Forward::Status),
+        Command::Status => Some(Forward::Status),
+        Command::Id => Some(Forward::Id),
         Command::Stop => Some(Forward::Stop),
         Command::Devices { .. } => Some(Forward::Devices),
         Command::Ring { device, off } => Some(Forward::Ring { device: device.clone(), off: *off }),
@@ -2803,7 +2804,7 @@ async fn start_node(cli: &Cli) -> Result<Node> {
         Some(dir) => dir.clone(),
         None => dirs::data_local_dir().context("no local data directory")?.join("Nectarlink").join("cli"),
     };
-    daemon::ensure_no_daemon(&data_dir)?;
+    daemon::hold_for_command(&data_dir)?;
     let name = cli.name.clone().unwrap_or_else(|| {
         hostname::get().ok().and_then(|h| h.into_string().ok()).unwrap_or_else(|| "NectarLink CLI".into())
     });

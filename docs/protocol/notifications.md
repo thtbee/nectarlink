@@ -8,6 +8,10 @@ and in a feed) and can dismiss them, reply to them and run their actions,
 and to paired phones and tablets that offer `notify.show`, which show them
 in their own notification shade and dismiss them there.
 
+A server without a screen (device kind `server`) is never sent them. A
+server drops `notify.snapshot`, `notify.posted` and `notify.removed` from a
+phone too old to know that kind, and keeps nothing of them.
+
 All messages travel on the **control stream** (v0 §4). Notifications are
 small, latency matters more than throughput, and their order must be kept:
 a `notify.removed` must never overtake the `notify.posted` it removes.

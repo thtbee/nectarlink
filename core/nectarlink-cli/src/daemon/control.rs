@@ -7,7 +7,9 @@
 //!   (0700); each caller's user is checked again when it connects.
 //! - Windows: a named pipe only that user can open, local callers only,
 //!   under a random name kept in `<data dir>/control.pipe` (the data folder
-//!   is the user's own), so nobody else can take the name first.
+//!   is the user's own), so nobody else can take the name first. A caller
+//!   checks the pipe's server runs as its own user (or SYSTEM) before it
+//!   sends anything.
 
 use std::path::{Path, PathBuf};
 
@@ -191,11 +193,122 @@ pub(crate) async fn connect(data_dir: &Path) -> Option<Box<dyn Stream>> {
     let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(2);
     loop {
         match tokio::net::windows::named_pipe::ClientOptions::new().open(name) {
-            Ok(client) => return Some(Box::new(client)),
+            Ok(client) => {
+                if !win::server_is_trusted(&client) {
+                    tracing::warn!("the control pipe isn't served by this user's daemon; not using it");
+                    return None;
+                }
+                return Some(Box::new(client));
+            }
             Err(e) if e.raw_os_error() == Some(ERROR_PIPE_BUSY) && tokio::time::Instant::now() < deadline => {
                 tokio::time::sleep(std::time::Duration::from_millis(50)).await;
             }
             Err(_) => return None,
+        }
+    }
+}
+
+/// Who serves a control pipe a caller opened.
+#[cfg(windows)]
+#[allow(unsafe_code)]
+mod win {
+    use std::os::windows::io::AsRawHandle;
+
+    use windows::{
+        Win32::{
+            Foundation::{CloseHandle, HANDLE, HLOCAL, LocalFree},
+            Security::{
+                Authorization::ConvertSidToStringSidW, GetTokenInformation, TOKEN_QUERY, TOKEN_USER,
+                TokenUser,
+            },
+            System::{
+                Pipes::GetNamedPipeServerProcessId,
+                Threading::{
+                    GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
+                },
+            },
+        },
+        core::PWSTR,
+    };
+
+    /// The SYSTEM account, which a daemon run as a service uses.
+    const SYSTEM: &str = "S-1-5-18";
+
+    /// Closes the handle when dropped.
+    struct Owned(HANDLE);
+
+    impl Drop for Owned {
+        fn drop(&mut self) {
+            // SAFETY: a handle this module opened and nothing else closes.
+            let _ = unsafe { CloseHandle(self.0) };
+        }
+    }
+
+    /// Whether the process serving `pipe` runs as this caller's user or as
+    /// SYSTEM. Anything that can't be checked counts as not.
+    pub(super) fn server_is_trusted(pipe: &tokio::net::windows::named_pipe::NamedPipeClient) -> bool {
+        let handle = HANDLE(pipe.as_raw_handle());
+        let mut pid = 0u32;
+        // SAFETY: `handle` is the connected client end of the pipe, alive while `pipe` is.
+        if unsafe { GetNamedPipeServerProcessId(handle, &mut pid) }.is_err() {
+            return false;
+        }
+        let (Some(server), Some(me)) = (process_user(pid), current_user()) else {
+            return false;
+        };
+        server == me || server == SYSTEM
+    }
+
+    /// The account a process runs as, as a SID string.
+    fn process_user(pid: u32) -> Option<String> {
+        // SAFETY: a query-only open, closed by `Owned`.
+        let process = Owned(unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok()?);
+        let mut token = HANDLE::default();
+        // SAFETY: `process.0` is valid; `token` is closed by `Owned`.
+        unsafe { OpenProcessToken(process.0, TOKEN_QUERY, &mut token) }.ok()?;
+        token_user(&Owned(token))
+    }
+
+    /// The account this process runs as, as a SID string.
+    fn current_user() -> Option<String> {
+        let mut token = HANDLE::default();
+        // SAFETY: the current process's pseudo-handle; `token` is closed by `Owned`.
+        unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) }.ok()?;
+        token_user(&Owned(token))
+    }
+
+    fn token_user(token: &Owned) -> Option<String> {
+        let mut buf = [0u64; 64];
+        let mut len = 0u32;
+        // SAFETY: `buf` is aligned and large enough for a TOKEN_USER and its SID.
+        unsafe {
+            GetTokenInformation(
+                token.0,
+                TokenUser,
+                Some(buf.as_mut_ptr().cast()),
+                std::mem::size_of_val(&buf) as u32,
+                &mut len,
+            )
+        }
+        .ok()?;
+        // SAFETY: Windows wrote a TOKEN_USER at the start of `buf`.
+        let user = unsafe { &*buf.as_ptr().cast::<TOKEN_USER>() };
+        let mut text = PWSTR::null();
+        // SAFETY: the SID lives inside `buf`; `text` is freed below.
+        unsafe { ConvertSidToStringSidW(user.User.Sid, &mut text) }.ok()?;
+        // SAFETY: a NUL-terminated UTF-16 string from Windows.
+        let sid = unsafe { text.to_string() }.ok();
+        // SAFETY: allocated with LocalAlloc by ConvertSidToStringSidW.
+        unsafe { LocalFree(Some(HLOCAL(text.0.cast()))) };
+        sid
+    }
+
+    #[cfg(test)]
+    mod tests {
+        #[test]
+        fn this_process_has_a_user() {
+            let me = super::current_user().expect("a user");
+            assert!(me.starts_with("S-1-"), "{me}");
         }
     }
 }
