@@ -289,7 +289,7 @@ mod imp {
         let (resolution, fps) = crate::settings::pc_screen_quality();
         apply_screen_quality(&mut options, resolution, fps);
         #[cfg(target_os = "linux")]
-        let use_portal = options.watch.is_none() && wayland_session();
+        let use_portal = options.watch.is_none() && pipewire_screen();
         let (previous, stop, force_keyframe) = {
             let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
             #[cfg(target_os = "linux")]
@@ -355,10 +355,16 @@ mod imp {
         }
 
         let stop_on_failure = Arc::clone(&stop);
-        if let Err(e) = std::thread::Builder::new()
-            .name("nectarlink-pc-mirror".into())
-            .spawn(move || run_capture_loop(peer, options, stop, force_keyframe))
-        {
+        if let Err(e) = std::thread::Builder::new().name("nectarlink-pc-mirror".into()).spawn(move || {
+            run_capture_loop(
+                peer,
+                options,
+                stop,
+                force_keyframe,
+                #[cfg(target_os = "linux")]
+                use_portal,
+            )
+        }) {
             // Not a session that claims to share with nothing behind it.
             tracing::warn!(error = %e, "can't start sharing this PC's screen");
             cleanup_session(&stop_on_failure);
@@ -3265,6 +3271,14 @@ mod imp {
         std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty())
     }
 
+    /// Whether the screen is shared from PipeWire rather than X11: through the
+    /// portal on Wayland, or from Gamescope's own node in its session (Steam's
+    /// Game Mode), where the X11 root is black but for the cursor.
+    #[cfg(target_os = "linux")]
+    fn pipewire_screen() -> bool {
+        wayland_session() || platform::gamescope::screen_source().is_some()
+    }
+
     #[cfg(target_os = "linux")]
     type LatestFrame = Arc<Mutex<Option<WaylandFrame>>>;
 
@@ -3723,6 +3737,7 @@ mod imp {
         options: MirrorStart,
         stop: Arc<AtomicBool>,
         force_keyframe: Arc<AtomicBool>,
+        #[cfg(target_os = "linux")] pipewire: bool,
     ) {
         let Some(node) = core_host::node() else {
             cleanup_session(&stop);
@@ -3735,7 +3750,7 @@ mod imp {
         #[cfg(target_os = "linux")]
         let _runtime_guard = runtime.enter();
         #[cfg(target_os = "linux")]
-        if options.watch.is_none() && wayland_session() {
+        if pipewire {
             if let Err(error) = run_wayland_session(runtime, &node, peer, options, &stop, &force_keyframe) {
                 finish_failed_capture(peer, &stop, &error);
             } else {
@@ -3780,11 +3795,18 @@ mod imp {
             pipewire_capture_installed(),
             "sharing the screen on Wayland needs GStreamer's PipeWire plugin (gst-launch-1.0 and pipewiresrc)"
         );
-        let mut portal = runtime.block_on(ScreenPortal::open(
-            remote_input_allowed(peer),
-            &core_host::host().data_dir,
-            || stop.load(Ordering::Acquire),
-        ))?;
+        let mut portal = match platform::gamescope::screen_source() {
+            Some(source) => {
+                tracing::info!(node = source.node_id, serial = ?source.serial, size = ?source.size,
+                    "sharing Gamescope's screen");
+                ScreenPortal::gamescope(source)
+            }
+            None => runtime.block_on(ScreenPortal::open(
+                remote_input_allowed(peer),
+                &core_host::host().data_dir,
+                || stop.load(Ordering::Acquire),
+            ))?,
+        };
         let result = share_wayland(node, peer, options, stop, force_keyframe, &mut portal);
         runtime.block_on(portal.close());
         result

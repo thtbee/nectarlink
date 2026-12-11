@@ -13,6 +13,7 @@ pub mod clipboard;
 pub mod data_control;
 pub mod doctor;
 pub mod elevated;
+pub(crate) mod gamescope;
 #[cfg(linux_gst_nvenc)]
 pub(crate) mod gst_nvenc;
 pub mod h264;

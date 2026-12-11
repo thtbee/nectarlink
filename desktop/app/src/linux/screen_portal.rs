@@ -48,7 +48,6 @@ pub(crate) struct ScreenSource {
 /// Keep the portal's order (the first stream was already shared by default).
 /// Returns the sources and whether the only granted stream is view-only.
 fn screen_sources(streams: Vec<(u32, Response)>) -> (Vec<ScreenSource>, bool) {
-    static NEXT_ID: OnceLock<AtomicU32> = OnceLock::new();
     let single_stream = streams.len() == 1;
     let mut screens = Vec::new();
     let mut view_only = false;
@@ -69,25 +68,26 @@ fn screen_sources(streams: Vec<(u32, Response)>) -> (Vec<ScreenSource>, bool) {
             .map(|(w, h)| (w as u32, h as u32));
         let serial =
             props.get("pipewire-serial").and_then(|v| u64::try_from(v).ok()).filter(|&serial| serial != 0);
-        // Don't start reissuing the same IDs after restarting the PC app.
-        // Keep them positive: the Android caller passes them through an Int.
-        let sequence = NEXT_ID.get_or_init(|| AtomicU32::new(rand::random())).fetch_add(1, Ordering::Relaxed);
-        let id = 0x4000_0000 | (sequence & 0x3fff_ffff);
-        screens.push(ScreenSource { id, node_id, serial, size });
+        screens.push(ScreenSource { id: next_source_id(), node_id, serial, size });
         view_only = non_monitor; // An explicit non-monitor is only accepted on its own.
     }
     (screens, view_only)
 }
 
+/// A new ID for a shared screen, for one grant.
+pub(super) fn next_source_id() -> u32 {
+    static NEXT_ID: OnceLock<AtomicU32> = OnceLock::new();
+    // Don't start reissuing the same IDs after restarting the PC app.
+    // Keep them positive: the Android caller passes them through an Int.
+    let sequence = NEXT_ID.get_or_init(|| AtomicU32::new(rand::random())).fetch_add(1, Ordering::Relaxed);
+    0x4000_0000 | (sequence & 0x3fff_ffff)
+}
+
+/// The screens shared for one sharing: through the XDG portal, or straight
+/// from Gamescope's own PipeWire node in its session (Steam's Game Mode).
 pub(crate) struct ScreenPortal {
-    conn: Connection,
-    path: OwnedObjectPath,
-    /// `None` once the session is closed or dropping has begun.
-    closed: Option<MessageStream>,
-    /// The runtime the portal was opened on. Dropping a zbus signal stream
-    /// schedules a Tokio task to remove its match rule, which panics on a
-    /// thread with no runtime (#933), so `Drop` hands the stream to this one.
-    runtime: tokio::runtime::Handle,
+    /// `None` for Gamescope's screen, which needs no portal.
+    session: Option<PortalSession>,
     pub(crate) sources: Vec<ScreenSource>,
     /// Number of streams granted by the portal, including ones we don't list.
     pub(crate) stream_count: usize,
@@ -96,7 +96,31 @@ pub(crate) struct ScreenPortal {
     screencast_pointer: Option<Arc<RemoteDesktopPortal>>,
 }
 
+struct PortalSession {
+    conn: Connection,
+    path: OwnedObjectPath,
+    /// `None` once the session is closed or dropping has begun.
+    closed: Option<MessageStream>,
+    /// The runtime the portal was opened on. Dropping a zbus signal stream
+    /// schedules a Tokio task to remove its match rule, which panics on a
+    /// thread with no runtime (#933), so `Drop` hands the stream to this one.
+    runtime: tokio::runtime::Handle,
+}
+
 impl ScreenPortal {
+    /// Gamescope's screen, read from its PipeWire node without a portal.
+    /// Input goes the way it does on X11: there's no RemoteDesktop grant.
+    pub(crate) fn gamescope(source: ScreenSource) -> Self {
+        ScreenPortal {
+            session: None,
+            sources: vec![source],
+            stream_count: 1,
+            view_only: false,
+            input: false,
+            screencast_pointer: None,
+        }
+    }
+
     pub(crate) async fn open(
         input: bool,
         token_dir: &std::path::Path,
@@ -121,20 +145,22 @@ impl ScreenPortal {
     }
 
     pub(crate) fn is_closed(&mut self) -> bool {
-        let Some(closed) = self.closed.as_mut() else { return true };
+        let Some(session) = self.session.as_mut() else { return false };
+        let Some(closed) = session.closed.as_mut() else { return true };
         !matches!(Pin::new(closed).poll_next(&mut TaskContext::from_waker(Waker::noop())), Poll::Pending)
     }
 
     /// Each GStreamer process needs its own PipeWire connection to this session.
     pub(crate) async fn open_remote(&self) -> Result<OwnedFd> {
-        let reply = self
+        let Some(session) = self.session.as_ref() else { return super::gamescope::connect_pipewire() };
+        let reply = session
             .conn
             .call_method(
                 Some(PORTAL),
                 DESKTOP,
                 Some(SCREEN_CAST),
                 "OpenPipeWireRemote",
-                &(&self.path, Options::new()),
+                &(&session.path, Options::new()),
             )
             .await
             .context("open the portal's PipeWire connection")?;
@@ -145,21 +171,19 @@ impl ScreenPortal {
     /// Closes the session and waits for the portal to let go of it, so the
     /// next request can use the restore token.
     pub(crate) async fn close(mut self) {
-        let closed = self.closed.take();
-        close(&self.conn, SESSION, &self.path).await;
-        drop(closed);
+        if let Some(session) = self.session.take() {
+            session.close().await;
+        }
     }
 
     pub(crate) fn input_portal(&mut self, source: ScreenSource) -> Option<Arc<RemoteDesktopPortal>> {
-        if !self.input || self.view_only {
-            return None;
-        }
+        let session = self.session.as_ref().filter(|_| self.input && !self.view_only)?;
         let multiple = self.sources.len() > 1;
         // Keep the existing single-stream fallback. Never guess a multi-stream target's size.
         let size = if multiple { source.size } else { Some(source.size.unwrap_or((1920, 1080))) };
         let portal = Arc::new(RemoteDesktopPortal::for_screencast(
-            self.conn.clone().into(),
-            self.path.clone(),
+            session.conn.clone().into(),
+            session.path.clone(),
             size.map(|size| (source.node_id, size)),
         ));
         if multiple {
@@ -173,9 +197,17 @@ impl ScreenPortal {
     }
 }
 
+impl PortalSession {
+    async fn close(mut self) {
+        let closed = self.closed.take();
+        close(&self.conn, SESSION, &self.path).await;
+        drop(closed);
+    }
+}
+
 /// Safe on any thread: the session is closed and the signal stream dropped on
 /// the portal's own runtime. A session already closed with `close` is left alone.
-impl Drop for ScreenPortal {
+impl Drop for PortalSession {
     fn drop(&mut self) {
         let Some(closed) = self.closed.take() else { return };
         let conn = self.conn.clone();
@@ -307,10 +339,12 @@ impl PortalRequest {
         }
         remove_legacy_restore_token(&token_dir.join(legacy_token_name), token_saved);
         Ok(ScreenPortal {
-            conn: self.conn.clone(),
-            path,
-            closed: Some(closed),
-            runtime: tokio::runtime::Handle::current(),
+            session: Some(PortalSession {
+                conn: self.conn.clone(),
+                path,
+                closed: Some(closed),
+                runtime: tokio::runtime::Handle::current(),
+            }),
             sources,
             stream_count,
             view_only,
@@ -484,10 +518,12 @@ mod tests {
                 .build();
             let closed = MessageStream::for_match_rule(rule, &conn, None).await.unwrap();
             let portal = ScreenPortal {
-                conn,
-                path: path.clone(),
-                closed: Some(closed),
-                runtime: tokio::runtime::Handle::current(),
+                session: Some(PortalSession {
+                    conn,
+                    path: path.clone(),
+                    closed: Some(closed),
+                    runtime: tokio::runtime::Handle::current(),
+                }),
                 sources: Vec::new(),
                 stream_count: 1,
                 view_only: false,

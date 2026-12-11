@@ -236,7 +236,8 @@ impl Platform for DesktopPlatform {
     }
     #[cfg(target_os = "linux")]
     fn ordered_pc_mirror_control(&self) -> bool {
-        pc_mirror::wayland_session()
+        // Screen sharing from PipeWire keeps one session open across switches.
+        pc_mirror::wayland_session() || platform::gamescope::session()
     }
     fn mirror_requested(
         &self,

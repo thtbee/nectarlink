@@ -896,6 +896,10 @@ change things that need a step from you, and its notes say so.
   source was picked, so a window opened later never showed up. The list is now read each time
   the section opens and keeps up while it stays open. Thanks to the person who asked in
   [#1351](https://github.com/thtbee/nectarlink/issues/1351).
+- **Control PC › Screen works in Game Mode.** On Bazzite and other Gamescope sessions (Steam's Game
+  Mode), the phone showed a black screen with only the cursor. The PC now shares what Gamescope
+  shows, straight from PipeWire. Desktop Mode is as before. Thanks to Salme Bale on Discord for the
+  report.
 - **Back from the Desk clock's buttons returns to the clock.** On the phone, the Deck or the remote
   opened from the Desk clock went back to Home. Back now returns to the clock, still in day or
   night as it was. Thanks to whoever sent the report
