@@ -572,6 +572,7 @@ mod tests {
             controls: None,
             app: None,
             quiet: Some(false),
+            silenced: false,
         }
     }
 

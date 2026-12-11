@@ -4646,6 +4646,7 @@ async fn a_call_whose_end_was_lost_ends_on_the_pc() {
         controls: None,
         app: None,
         quiet: None,
+        silenced: false,
     };
     async fn next_call(pc: &mut TestDevice, phone_id: nectarlink_core::DeviceId, state: &str) -> CallState {
         wait_for(pc, state, |e| match e {
