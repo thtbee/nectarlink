@@ -192,9 +192,15 @@ check_system() {
     ARCH="$(uname -m)"
     case "$ARCH" in
         x86_64|amd64) ARCH="x86_64"; DEB_ARCH="amd64" ;;
-        aarch64|arm64) fail "NectarLink for Linux is built for 64-bit Intel and AMD PCs so far, not ARM." ;;
-        *) fail "NectarLink for Linux needs a 64-bit Intel or AMD PC (this is $ARCH)." ;;
+        aarch64|arm64) ARCH="aarch64"; DEB_ARCH="arm64" ;;
+        *) fail "NectarLink for Linux needs a 64-bit PC: Intel, AMD or ARM (this is $ARCH)." ;;
     esac
+    # A 64-bit processor can run a 32-bit system (Raspberry Pi OS's 32-bit
+    # edition, say), whose programs can't run the 64-bit app.
+    if [ "$(getconf LONG_BIT 2>/dev/null)" = "32" ]; then
+        fail "this is a 32-bit system, and NectarLink needs a 64-bit one." \
+            "The processor is 64-bit ($ARCH): a 64-bit edition of the system runs NectarLink."
+    fi
 
     OS_NAME="Linux"
     if [ -r /etc/os-release ]; then
@@ -261,10 +267,10 @@ find_release() {
     if [ -n "$WANT_VERSION" ]; then
         VERSION="$WANT_VERSION"
     elif [ -n "${NECTARLINK_ASSETS_DIR:-}" ]; then
-        for f in "$NECTARLINK_ASSETS_DIR"/Nectarlink-*-linux-x86_64.tar.gz; do
+        for f in "$NECTARLINK_ASSETS_DIR"/Nectarlink-*-linux-"$ARCH".tar.gz; do
             [ -f "$f" ] || continue
             VERSION="${f##*/Nectarlink-}"
-            VERSION="${VERSION%-linux-x86_64.tar.gz}"
+            VERSION="${VERSION%-linux-"$ARCH".tar.gz}"
         done
     else
         fetch "https://api.github.com/repos/$REPO/releases/latest" "$WORK/release.json" \
@@ -284,8 +290,13 @@ find_release() {
 download() {
     step "Downloading $ASSET"
     say "From $BASE_URL"
-    fetch "$BASE_URL/$ASSET" "$WORK/$ASSET" || fail "couldn't download $ASSET." \
-        "If this release has no such file yet, try --package tarball."
+    if [ "$ARCH" = "aarch64" ]; then
+        # 64-bit ARM packages start with 0.1.7; an older release has none.
+        hint="Releases before 0.1.7 have no packages for 64-bit ARM; leave out --version to get the latest."
+    else
+        hint="If this release has no such file yet, try --package tarball."
+    fi
+    fetch "$BASE_URL/$ASSET" "$WORK/$ASSET" || fail "couldn't download $ASSET." "$hint"
     fetch "$BASE_URL/SHA256SUMS.txt" "$WORK/SHA256SUMS.txt" || fail "couldn't download SHA256SUMS.txt to check the download."
     size="$(du -h "$WORK/$ASSET" | cut -f1)"
     say "Downloaded $size"

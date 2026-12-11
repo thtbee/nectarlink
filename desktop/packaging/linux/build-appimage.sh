@@ -19,11 +19,16 @@ fi
 ARCH="${ARCH:-$(uname -m)}"
 
 # Locate Qt 6 qmake if available so we can bundle the matching Qt 6.12+ runtime.
+# Qt's folder for this architecture, as aqtinstall names it.
+case "${ARCH}" in
+    aarch64|arm64) QT_ARCH_DIR=gcc_arm64 ;;
+    *) QT_ARCH_DIR=gcc_64 ;;
+esac
 if [[ -z "${QMAKE:-}" ]]; then
     if [[ -n "${QT_ROOT_DIR:-}" && -x "${QT_ROOT_DIR}/bin/qmake" ]]; then
         export QMAKE="${QT_ROOT_DIR}/bin/qmake"
-    elif [[ -x "${REPO_ROOT}/.qt6-sysroot/6.12.0/gcc_64/bin/qmake" ]]; then
-        export QMAKE="${REPO_ROOT}/.qt6-sysroot/6.12.0/gcc_64/bin/qmake"
+    elif [[ -x "${REPO_ROOT}/.qt6-sysroot/6.12.0/${QT_ARCH_DIR}/bin/qmake" ]]; then
+        export QMAKE="${REPO_ROOT}/.qt6-sysroot/6.12.0/${QT_ARCH_DIR}/bin/qmake"
     elif command -v qmake6 >/dev/null 2>&1; then
         export QMAKE="$(command -v qmake6)"
     elif command -v qmake >/dev/null 2>&1; then

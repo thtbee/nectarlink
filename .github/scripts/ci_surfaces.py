@@ -76,9 +76,9 @@ LINUX_DESKTOP = re.compile(
     r"^desktop/(app/src/linux/|app/cpp/linux_|app/tests/linux_|pam-unlock/"
     r"|packaging/linux/nectarlink-symbolic\.svg$)"
 )
-# What the Linux release build (x64) packages the real app with: the copy of
-# Qt, its notices and the check that every library finds what it links. Not
-# Linux code, so no ARM64 build.
+# What the Linux release builds (x64 and arm64) package the real app with: the
+# copy of Qt, its notices and the check that every library finds what it links.
+# Not Linux code, so no ARM64 debug build and tests.
 LINUX_BUNDLE = re.compile(
     r"^(desktop/packaging/linux/(qt-bundle|write-notices|check-libraries|build-deb|build-tarball)\.sh$"
     r"|tools/xtask/src/(notices|qt_sbom)\.rs$)"
