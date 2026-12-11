@@ -845,6 +845,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **No more large grey window after a restart.** With the Shelf's edge indicator on, a large empty
+  grey window could appear after the PC or NectarLink restarted and stay until NectarLink quit.
+  It was the indicator's line, which could end up the wrong size and never put itself back. The
+  line now shows only once it sits exactly over the edge trigger on a screen, and if anything
+  changes its size or place it hides and goes back. Thanks to [@jed84](https://github.com/jed84)
+  for telling us ([#1353](https://github.com/thtbee/nectarlink/issues/1353)).
 - **Pasting a copied phone photo on Linux sends far less data.** Copy on the Photos page turned a
   JPEG photo into a full-size PNG, often tens of megabytes, and some apps froze pulling it through
   the clipboard. The clipboard now also offers the original JPEG, so apps that take JPEG get the
