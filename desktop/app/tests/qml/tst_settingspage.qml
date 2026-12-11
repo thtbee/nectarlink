@@ -110,6 +110,7 @@ Item {
             Preferences.colorMode = "light"
             Preferences.recordingsFolder = ""
             Preferences.textSize = 100
+            Preferences.shelfControls = '{"closeOnCopy":false,"autoCloseSeconds":0,"showClipDevice":true,"edgeEnabled":false,"edgeLeft":false,"edgeOffset":50,"edgeHeight":25,"edgeThickness":4,"edgeIndicator":"off"}'
             NotificationList.apps = "[]"
             NotificationList.reset()
         }
@@ -858,6 +859,31 @@ Item {
                    "without the Mica row")
             Preferences.colorMode = "light"
             tryVerify(() => !pureBlack().item.visible, 3000, "and not for Wax")
+        }
+
+        // Shelf auto-close delay (#1344) and clip device label (#1280) live under Clipboard › Shelf.
+        function test_shelf_delay_and_device_label_settings() {
+            Preferences.shelfControls = "{}"
+            const page = make()
+            page.showSection("clipboard")
+            const delay = findChild(page, "shelfAutoCloseDelay")
+            verify(delay, "auto-close delay choice is in Clipboard")
+            compare(delay.value, "0")
+            compare(delay.options.map((o) => o.value), ["0", "5", "15", "30", "60", "300", "900"])
+            compare(delay.options.map((o) => o.label), [
+                "Immediately", "5 seconds", "15 seconds", "30 seconds", "1 minute", "5 minutes", "15 minutes"
+            ])
+            delay.picked("30")
+            compare(JSON.parse(Preferences.shelfControls).autoCloseSeconds, 30)
+            compare(delay.value, "30")
+
+            const showDevice = findChild(page, "shelfShowClipDevice")
+            verify(showDevice, "clip device label switch is in Clipboard")
+            verify(showDevice.checked, "on by default")
+            showDevice.toggled(false)
+            compare(JSON.parse(Preferences.shelfControls).showClipDevice, false)
+            verify(!showDevice.checked)
+            compare(JSON.parse(Preferences.shelfControls).autoCloseSeconds, 30, "keeps sibling options")
         }
 
         function test_links_open_their_section_and_row() {

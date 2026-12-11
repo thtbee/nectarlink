@@ -69,7 +69,8 @@ private:
     bool wantsGrab() const
     {
         return window_->isVisible() && !window_->property("keepOpen").toBool()
-            && !window_->property("nativeDragActive").toBool() && !window_->property("closing").toBool();
+            && !window_->property("nativeDragActive").toBool() && !window_->property("closing").toBool()
+            && !window_->property("autoClosePending").toBool();
     }
 
     void release()
@@ -115,7 +116,7 @@ private:
         QTimer::singleShot(0, self, [self] {
             self->dismissPending_ = false;
             if (self->wantsGrab())
-                QMetaObject::invokeMethod(self->window_, "dismiss");
+                QMetaObject::invokeMethod(self->window_, "closeOnFocusLoss");
         });
     }
 

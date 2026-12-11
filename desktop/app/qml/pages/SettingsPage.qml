@@ -2499,11 +2499,13 @@ Item {
                     }
                 }
 
-                // How the Shelf opens and closes (#1239).
+                // How the Shelf opens, closes and labels clips (#1239, #1344, #1280).
                 Card {
                     id: shelfControls
                     width: parent.width
                     readonly property var controls: JSON.parse(Preferences.shelfControls || "{}")
+                    readonly property int autoCloseDelay: [0, 5, 15, 30, 60, 300, 900].indexOf(Number(controls.autoCloseSeconds)) >= 0
+                        ? Number(controls.autoCloseSeconds) : 0
 
                     function setOption(key, value) {
                         const next = Object.assign({}, controls)
@@ -2523,6 +2525,41 @@ Item {
                                 label: qsTr("Close Shelf after copying")
                                 checked: Boolean(shelfControls.controls.closeOnCopy)
                                 onToggled: (on) => shelfControls.setOption("closeOnCopy", on)
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            stackBelow: true
+                            iconPath: StrokeIcons.history
+                            title: qsTr("Close Shelf after leaving it")
+                            description: qsTr("How long an unpinned Shelf waits before closing when you click away. Coming back cancels the countdown.")
+                            Segmented {
+                                objectName: "shelfAutoCloseDelay"
+                                options: [
+                                    { value: "0", label: qsTr("Immediately") },
+                                    { value: "5", label: qsTr("5 seconds") },
+                                    { value: "15", label: qsTr("15 seconds") },
+                                    { value: "30", label: qsTr("30 seconds") },
+                                    { value: "60", label: qsTr("1 minute") },
+                                    { value: "300", label: qsTr("5 minutes") },
+                                    { value: "900", label: qsTr("15 minutes") }
+                                ]
+                                value: String(shelfControls.autoCloseDelay)
+                                onPicked: (seconds) => shelfControls.setOption("autoCloseSeconds", Number(seconds))
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: StrokeIcons.settingsPhone
+                            title: qsTr("Show which device each clip came from")
+                            description: qsTr("Lists the device name under each clip in the Shelf.")
+                            Toggle {
+                                objectName: "shelfShowClipDevice"
+                                label: qsTr("Show which device each clip came from")
+                                checked: shelfControls.controls.showClipDevice !== false
+                                onToggled: (on) => shelfControls.setOption("showClipDevice", on)
                             }
                         }
                         Divider { width: parent.width; visible: Qt.platform.os === "windows" }

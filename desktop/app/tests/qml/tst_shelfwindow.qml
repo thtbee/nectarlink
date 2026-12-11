@@ -437,5 +437,140 @@ Item {
             AppController.pointerHeld = false
             tryVerify(() => root.calls("closeShelf").length === 1)
         }
+
+        // Turning off the device label hides it under clips while keeping the time (#1280).
+        function test_device_label_setting_hides_device_but_keeps_time() {
+            const expectedTime = new Date(1765000000 * 1000).toLocaleString(Qt.locale(), Locale.ShortFormat)
+            verify(shelf.showClipDevice, "shown by default")
+            let details = root.findAll(shelf.contentItem, item => item.objectName === "shelfClipDetails" && item.visible)
+            compare(details.length, 6)
+            verify(details.every(item => item.text.indexOf("From Pixel") === 0 && item.text.indexOf(expectedTime) >= 0))
+
+            Preferences.shelfControls = '{"showClipDevice":false}'
+            verify(!shelf.showClipDevice)
+            details = root.findAll(shelf.contentItem, item => item.objectName === "shelfClipDetails" && item.visible)
+            compare(details.length, 6, "timestamp keeps every row visible")
+            for (let i = 0; i < details.length; i++)
+                compare(details[i].text, expectedTime)
+
+            const field = root.findAll(shelf.contentItem, item => item.objectName === "shelfSearch")[0]
+            field.text = "Pixel"
+            compare(shelf.historyRows.length, 0, "hidden device names don't match search")
+            Preferences.shelfControls = '{"showClipDevice":true}'
+            verify(shelf.historyRows.length > 0)
+            field.text = ""
+        }
+
+        // The configured delay maps to milliseconds; 0 (default) closes immediately (#1344).
+        function test_auto_close_delay_reads_configured_seconds() {
+            compare(shelf.autoCloseMs, 0)
+            const offered = [0, 5, 15, 30, 60, 300, 900]
+            for (let i = 0; i < offered.length; i++) {
+                Preferences.shelfControls = JSON.stringify({ autoCloseSeconds: offered[i] })
+                compare(shelf.autoCloseMs, offered[i] * 1000)
+            }
+        }
+
+        // During the auto-close delay the Shelf stays open and usable; coming back cancels it (#1344).
+        function test_auto_close_delay_waits_and_cancels_when_returning() {
+            shelf.keepOpen = false
+            shelf.autoCloseMs = 150
+            shelf.requestActivate()
+            tryVerify(() => shelf.active)
+
+            other.requestActivate()
+            tryVerify(() => other.active && !shelf.active)
+            tryVerify(() => shelf.autoClosePending)
+            compare(root.calls("closeShelf").length, 0, "stays open during the delay")
+
+            // Returning focus cancels the countdown.
+            shelf.requestActivate()
+            tryVerify(() => shelf.active)
+            verify(!shelf.autoClosePending)
+            wait(220)
+            compare(root.calls("closeShelf").length, 0)
+
+            // Leaving again restarts it and closes once it runs out.
+            other.requestActivate()
+            tryVerify(() => other.active && !shelf.active)
+            tryVerify(() => shelf.autoClosePending)
+            tryVerify(() => root.calls("closeShelf").length === 1, 1000)
+        }
+
+        // A pinned Shelf ignores the auto-close delay, and pinning during a countdown cancels it (#1344).
+        function test_pinned_shelf_ignores_auto_close_delay() {
+            shelf.keepOpen = true
+            shelf.autoCloseMs = 100
+            shelf.requestActivate()
+            tryVerify(() => shelf.active)
+            other.requestActivate()
+            tryVerify(() => other.active && !shelf.active)
+            wait(180)
+            verify(!shelf.autoClosePending)
+            compare(root.calls("closeShelf").length, 0)
+
+            shelf.keepOpen = false
+            shelf.requestActivate()
+            tryVerify(() => shelf.active)
+            other.requestActivate()
+            tryVerify(() => shelf.autoClosePending)
+            shelf.keepOpen = true
+            verify(!shelf.autoClosePending)
+            wait(180)
+            compare(root.calls("closeShelf").length, 0)
+        }
+
+        // Esc and the Close button still close the Shelf at once even with a long delay (#1344).
+        function test_close_button_and_esc_close_immediately_during_delay() {
+            shelf.keepOpen = false
+            Preferences.shelfControls = '{"autoCloseSeconds":900}'
+            compare(shelf.autoCloseMs, 900000)
+            const closeBtn = findChild(shelf, "shelfClose")
+            verify(closeBtn)
+            closeBtn.clicked()
+            compare(root.calls("closeShelf").length, 1)
+
+            loader.active = false
+            AppController.shelfCalls = []
+            loader.active = true
+            tryVerify(() => loader.item && loader.item.visible)
+            shelf.keepOpen = false
+            compare(shelf.autoCloseMs, 900000)
+            const cancel = findChild(shelf, "shelfCancelShortcut")
+            verify(cancel && cancel.enabled)
+            cancel.activated()
+            compare(root.calls("closeShelf").length, 1)
+        }
+
+        // Over a full-screen app (noActivate), clicking outside starts the delay without
+        // restarting it on later outside clicks; interacting cancels it and resumes watching (#1344).
+        function test_no_activate_shelf_uses_auto_close_delay() {
+            loader.active = false
+            AppController.shelfCalls = []
+            AppController.shelfNoActivate = true
+            loader.active = true
+            tryVerify(() => loader.item && loader.item.visible)
+            leaveShelfUnfocused()
+            shelf.autoCloseMs = 150
+            shelf.keepOpen = false
+            tryVerify(() => lastWatch() === true)
+
+            AppController.shelfPressedAway()
+            verify(shelf.autoClosePending)
+            tryVerify(() => lastWatch() === false, 500, "stops watching outside clicks during countdown")
+            compare(root.calls("closeShelf").length, 0)
+
+            // Using the Shelf cancels the countdown and resumes watching.
+            shelf.copyHistoryClip("r1")
+            verify(!shelf.autoClosePending)
+            tryVerify(() => lastWatch() === true)
+            wait(220)
+            compare(root.calls("closeShelf").length, 0)
+
+            // A later click outside runs the delay to completion.
+            AppController.shelfPressedAway()
+            verify(shelf.autoClosePending)
+            tryVerify(() => root.calls("closeShelf").length === 1, 1000)
+        }
     }
 }

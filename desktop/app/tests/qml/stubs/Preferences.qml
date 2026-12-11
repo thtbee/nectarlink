@@ -446,7 +446,7 @@ QtObject {
     function setNickname(deviceId, nickname) {}
     property bool sharePcStorage: false
     property string shelfHotkey: ""
-    property string shelfControls: "{}"
+    property string shelfControls: '{"closeOnCopy":false,"autoCloseSeconds":0,"showClipDevice":true,"edgeEnabled":false,"edgeLeft":false,"edgeOffset":50,"edgeHeight":25,"edgeThickness":4,"edgeIndicator":"off"}'
     property string shelfGeometry: "null"
     function saveShelfControls(controls) { shelfControls = controls }
     function saveShelfGeometry(x, y, width, height) {

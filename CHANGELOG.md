@@ -20,6 +20,16 @@ change things that need a step from you, and its notes say so.
   original JPEG offer untouched for apps that take JPEG. Thanks to
   [@UmarAlMukhtar](https://github.com/UmarAlMukhtar)
   ([#1352](https://github.com/thtbee/nectarlink/issues/1352)).
+- **Wait before closing an unpinned Shelf.** Under **Settings › Clipboard › Shelf**, **Close Shelf
+  after leaving it** lets an unpinned Shelf stay open for 5, 15 or 30 seconds, or 1, 5 or 15
+  minutes after you click away, instead of closing right away (the default). Coming back to the
+  Shelf cancels the countdown, a pinned Shelf ignores it, and Esc and Close still hide it at once.
+  Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#1344](https://github.com/thtbee/nectarlink/issues/1344)).
+- **Hide the device name under clips in the Shelf.** Under **Settings › Clipboard › Shelf**, turn
+  off **Show which device each clip came from** (on by default) to drop the device label under
+  clips in the Shelf while keeping the time. Thanks to [@jed84](https://github.com/jed84) for
+  asking ([#1280](https://github.com/thtbee/nectarlink/issues/1280)).
 - **Pure black for Hive.** In Dark mode, Hive now offers **Pure black (AMOLED)** in
   **Settings › Appearance** on both apps, with its own warm blacks under the honey. Cards get a
   thin honey edge, the comb is quieter and nothing glows. Hive Dark and Wax look as before.
