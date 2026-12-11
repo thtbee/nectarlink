@@ -345,6 +345,7 @@ fn role_value(device: &Row, role: &str) -> QVariant {
             DeviceKind::Tablet => "tablet",
             DeviceKind::Desktop => "desktop",
             DeviceKind::Laptop => "laptop",
+            DeviceKind::Server => "server",
             DeviceKind::Unknown => "unknown",
         }),
         "os" => text(&device.info.os),

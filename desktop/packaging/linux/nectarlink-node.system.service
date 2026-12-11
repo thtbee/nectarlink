@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# NectarLink on a server, as a system service with a user of its own (#731):
+#   sudo systemctl enable --now nectarlink-node
+# Settings: /etc/nectarlink/node.toml. Its identity and received files are in
+# /var/lib/nectarlink; to save files elsewhere, set files.folder and allow the
+# folder with `sudo systemctl edit nectarlink-node`:
+#   [Service]
+#   ReadWritePaths=/srv/inbox
+# Commands reach it while it runs with:
+#   sudo nectarlink status --data-dir /var/lib/nectarlink
+[Unit]
+Description=NectarLink headless node
+Documentation=https://github.com/thtbee/nectarlink/blob/main/docs/guide/headless.md
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/nectarlink daemon
+# Its config is /etc/nectarlink/node.toml (<config dir>/nectarlink/node.toml).
+Environment=XDG_CONFIG_HOME=/etc
+Environment=NECTARLINK_DATA_DIR=/var/lib/nectarlink
+Environment=HOME=/var/lib/nectarlink
+DynamicUser=yes
+StateDirectory=nectarlink
+StateDirectoryMode=0700
+ConfigurationDirectory=nectarlink
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -23,6 +23,7 @@ Separating task-oriented workflows from implementation internals keeps everyday 
 - [Linux Phone Unlock](linux-phone-unlock.md) covers biometric enrollment and setup for Linux-PAM screen lockers.
 - [Niri and Noctalia](niri-and-noctalia.md): what works on the Niri compositor and what to set up, and the community plugin for the Noctalia shell.
 - [Two PCs Together](pc-to-pc.md): Pairing two PCs with each other and what they do without a phone: files, the clipboard, links, ringing, Send to and one mouse and keyboard.
+- [NectarLink on a Server](headless.md): Running `nectarlink daemon` on a server or NAS without a screen: pairing it, sending it files and text, its settings file, and systemd units.
 
 ### Everyday Features
 

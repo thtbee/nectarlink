@@ -251,6 +251,10 @@ pub enum DeviceKind {
     Tablet,
     Desktop,
     Laptop,
+    /// A computer without a screen running `nectarlink daemon` (#731): it
+    /// offers only what it really does. Apps before 0.1.7 read it as
+    /// `Unknown` and, by its `os`, treat it as a PC.
+    Server,
     #[serde(other)]
     Unknown,
 }
@@ -7553,6 +7557,36 @@ name"
         let parsed: Parsed = env.body().unwrap();
         assert_eq!(parsed.kind, DeviceKind::Unknown);
         assert_eq!(parsed.power.effective(), PowerLevel::Basic);
+    }
+
+    #[test]
+    fn a_server_round_trips_and_older_apps_read_it_as_unknown() {
+        #[derive(Serialize, Deserialize)]
+        struct Raw {
+            kind: DeviceKind,
+        }
+        let env = Envelope::new("x", &Raw { kind: DeviceKind::Server }).unwrap();
+        let back: Raw = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back.kind, DeviceKind::Server);
+
+        // What a 0.1.6 app has: the same enum without `Server`.
+        #[allow(dead_code)]
+        #[derive(Deserialize, Debug, PartialEq)]
+        #[serde(rename_all = "lowercase")]
+        enum OldKind {
+            Phone,
+            Tablet,
+            Desktop,
+            Laptop,
+            #[serde(other)]
+            Unknown,
+        }
+        #[derive(Deserialize)]
+        struct Old {
+            kind: OldKind,
+        }
+        let old: Old = env.body().unwrap();
+        assert_eq!(old.kind, OldKind::Unknown);
     }
 
     fn notification() -> Notification {

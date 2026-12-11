@@ -29,7 +29,7 @@ Item {
     function roleOf(kind, os) {
         if (kind === "phone") return "phone"
         if (kind === "tablet") return "tablet"
-        if (kind === "desktop" || kind === "laptop") return "pc"
+        if (kind === "desktop" || kind === "laptop" || kind === "server") return "pc"
         if (os === "android") return "phone"
         if (os === "windows" || os === "macos" || os === "linux") return "pc"
         return "phone"
@@ -151,6 +151,9 @@ Item {
         // HarmonyOS 5 and later won't let Android apps control the screen (#541).
         if (r === "harmonyos")
             return qsTr("Not on %1: HarmonyOS doesn't allow it").arg(deviceName)
+        // A server without a screen (#731) does only what it offers.
+        if (r === "headless")
+            return qsTr("Not on %1: it's a server without a screen").arg(deviceName)
         return qsTr("Not on %1").arg(deviceName)
     }
 

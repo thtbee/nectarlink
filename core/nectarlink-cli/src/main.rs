@@ -19,6 +19,8 @@ use nectarlink_core::{
 };
 use tokio::sync::broadcast::error::RecvError;
 
+mod daemon;
+
 #[derive(Parser, Debug)]
 #[command(name = "nectarlink", version, about = "NectarLink command-line client")]
 struct Cli {
@@ -157,6 +159,21 @@ enum Command {
     },
     /// Stay online and print events until Ctrl+C.
     Run,
+    /// Keep this computer online as a NectarLink server without a screen,
+    /// until Ctrl+C or `nectarlink stop`. Other commands then go through it.
+    Daemon {
+        /// The config file (default: $NECTARLINK_CONFIG, then
+        /// <config dir>/nectarlink/node.toml).
+        #[arg(long)]
+        config: Option<PathBuf>,
+        /// Check the config, print the settings it gives and exit.
+        #[arg(long)]
+        check: bool,
+    },
+    /// Show the running daemon: its name, folders and paired devices.
+    Status,
+    /// Stop the running daemon.
+    Stop,
     /// Send files to a paired device and wait until they've arrived.
     Send {
         device: String,
@@ -2705,6 +2722,25 @@ fn main() -> Result<()> {
                         .await;
                 }
 
+                if let Command::Daemon { config, check } = &cli.command {
+                    return daemon::run(config.as_deref(), cli.data_dir.as_deref(), *check).await.map(|()| 0);
+                }
+                // With a daemon running, these go through it (#731). The
+                // testing options configure a node of the command's own.
+                let testing = cli.as_phone
+                    || cli.localsend
+                    || !cli.offers.is_empty()
+                    || cli.battery.is_some()
+                    || cli.storage_root.is_some()
+                    || cli.usb_port.is_some()
+                    || cli.adb_server.is_some();
+                let (forward, name) = forwardable(&cli.command);
+                if (!testing || matches!(cli.command, Command::Status | Command::Stop))
+                    && let Some(code) = daemon::forward(cli.data_dir.as_deref(), forward, &name).await?
+                {
+                    return Ok(code);
+                }
+
                 let node = Box::pin(start_node(&cli)).await?;
                 let result = Box::pin(run(&cli, &node)).await;
                 node.shutdown().await;
@@ -2719,11 +2755,52 @@ fn main() -> Result<()> {
     Ok(())
 }
 
+/// What a running daemon does for `command`, and the command's name for
+/// saying it doesn't.
+fn forwardable(command: &Command) -> (Option<daemon::Forward>, String) {
+    use daemon::Forward;
+    let forward = match command {
+        Command::Status | Command::Id => Some(Forward::Status),
+        Command::Stop => Some(Forward::Stop),
+        Command::Devices { .. } => Some(Forward::Devices),
+        Command::Ring { device, off } => Some(Forward::Ring { device: device.clone(), off: *off }),
+        Command::Send { device, files, open } => {
+            Some(Forward::Send { device: device.clone(), files: files.clone(), open: *open })
+        }
+        Command::Clip { device, text: Some(text), image: None } => {
+            Some(Forward::Clip { device: device.clone(), text: text.clone() })
+        }
+        Command::Toggle { device, name, state } => Some(Forward::Toggle {
+            device: device.clone(),
+            name: name.clone(),
+            on: state.map(|s| matches!(s, OnOff::On)),
+        }),
+        Command::Unpair { device } => Some(Forward::Unpair { device: device.clone() }),
+        Command::Pair => Some(Forward::Pair),
+        _ => None,
+    };
+    (forward, command_name(command))
+}
+
+/// `LinkTest { .. }` → `link-test`, as typed on the command line.
+fn command_name(command: &Command) -> String {
+    let debug = format!("{command:?}");
+    let mut name = String::new();
+    for c in debug.chars().take_while(char::is_ascii_alphanumeric) {
+        if c.is_ascii_uppercase() && !name.is_empty() {
+            name.push('-');
+        }
+        name.push(c.to_ascii_lowercase());
+    }
+    name
+}
+
 async fn start_node(cli: &Cli) -> Result<Node> {
     let data_dir = match &cli.data_dir {
         Some(dir) => dir.clone(),
         None => dirs::data_local_dir().context("no local data directory")?.join("Nectarlink").join("cli"),
     };
+    daemon::ensure_no_daemon(&data_dir)?;
     let name = cli.name.clone().unwrap_or_else(|| {
         hostname::get().ok().and_then(|h| h.into_string().ok()).unwrap_or_else(|| "NectarLink CLI".into())
     });
@@ -4490,9 +4567,13 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
             println!("Notification sent to connected PCs (and to others when they connect).");
             watch(node, false).await?;
         }
-        Command::NotifyWhen { .. } | Command::Mcp { .. } | Command::Do { .. } | Command::Actions { .. } => {
-            unreachable!("handled in main")
-        }
+        Command::NotifyWhen { .. }
+        | Command::Mcp { .. }
+        | Command::Do { .. }
+        | Command::Actions { .. }
+        | Command::Daemon { .. }
+        | Command::Status
+        | Command::Stop => unreachable!("handled in main"),
     }
     Ok(())
 }
@@ -5411,6 +5492,7 @@ fn describe_reason(reason: &UnsupportedReason) -> String {
         }
         UnsupportedReason::NotOnThisDevice => "not available on this phone".into(),
         UnsupportedReason::HarmonyOs => "HarmonyOS doesn't allow it on this phone".into(),
+        UnsupportedReason::Headless => "not on a server without a screen".into(),
     }
 }
 
@@ -6467,6 +6549,36 @@ mod linux_watch {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_daemon_takes_the_commands_it_can_run() {
+        let parse =
+            |args: &[&str]| Cli::try_parse_from([&["nectarlink"][..], args].concat()).unwrap().command;
+        for args in [
+            &["status"][..],
+            &["stop"],
+            &["id"],
+            &["devices"],
+            &["ring", "pixel"],
+            &["send", "pixel", "a.txt"],
+            &["clip", "pixel", "hello"],
+            &["toggle", "pixel", "files", "off"],
+            &["unpair", "pixel"],
+            &["pair"],
+        ] {
+            assert!(forwardable(&parse(args)).0.is_some(), "{args:?}");
+        }
+        let (forward, name) = forwardable(&parse(&["link-test", "pixel"]));
+        assert!(forward.is_none());
+        assert_eq!(name, "link-test");
+        let (forward, name) = forwardable(&parse(&["clip", "pixel", "--image", "a.png"]));
+        assert!(forward.is_none());
+        assert_eq!(name, "clip");
+        assert!(matches!(
+            forwardable(&parse(&["toggle", "pixel", "files", "on"])).0,
+            Some(daemon::Forward::Toggle { on: Some(true), .. })
+        ));
+    }
 
     #[test]
     fn parses_live_notification_flags() {

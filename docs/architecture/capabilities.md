@@ -93,6 +93,7 @@ pub enum UnsupportedReason {
     WindowsTooOld { needs_build: u32 },
     NotOnThisDevice,                   // right power level, still not offered (hardware/OEM)
     HarmonyOs,                         // Assist needed, and the phone says its system won't run it
+    Headless,                          // the PC is a server without a screen (#731)
 }
 ```
 
@@ -104,6 +105,9 @@ pub enum UnsupportedReason {
   upgrade. `Power(Assist)` on a phone that announces
   `input.assist_blocked` (HarmonyOS 5 and later, #541) is impossible:
   `HarmonyOs`.
+- `Cap`, `Peer`, `Here` on a server (`DeviceKind::Server`, #731): what it
+  doesn't announce is impossible, `Headless`. Nothing installs or turns it
+  on there, so the apps hide it instead of offering an update or an add-on.
 - `AndroidAtLeast` / `WindowsBuildAtLeast`: an older OS can't be fixed, so the
   requirement is impossible. An unparseable version doesn't block anything.
 - `Path`, `DeviceToggle`, `PowerAtLeast`: give the matching upgrade.
@@ -131,7 +135,15 @@ pub enum UnsupportedReason {
 
 A pair that isn't one phone (or tablet) and one desktop (or laptop) has every
 feature Unsupported (`DeviceKinds`). An `Unknown` device kind falls back to
-the OS (`android` → phone, `windows`/`macos` → desktop).
+the OS (`android` → phone, `windows`/`macos`/`linux` → desktop).
+
+A server (`nectarlink daemon`, #731) counts as a desktop. With a phone, only
+the features in `HEADLESS_FEATURES` apply: `device.find_phone`,
+`device.battery`, `device.links_to_phone`, `clipboard.pc_to_phone`,
+`files.send`, and `clipboard.auto_phone_to_pc` when the server announces
+`clip.write`. Every other phone and PC feature is Unsupported (`Headless`),
+whatever is announced. Apps before 0.1.7 read `server` as `Unknown` and so
+treat it as a PC, gated by what it announces.
 
 Two Android devices (a phone and a tablet, or two phones) get the features
 of `ANDROID_PAIR_FEATURES` instead, from this device's side: `pair.battery`

@@ -26,7 +26,7 @@ Rectangle {
         default: return s.state === "unsupported" ? unsupportedLabel(s.reason || "") : ""
         }
     }
-    // The core's UnsupportedReason, e.g. "windows:22000", "android:11" or "harmonyos".
+    // The core's UnsupportedReason, e.g. "windows:22000", "android:11", "harmonyos" or "headless".
     function unsupportedLabel(reason) {
         const [kind, needs] = reason.split(":")
         if (kind === "windows")
@@ -35,6 +35,8 @@ Rectangle {
             return qsTr("Needs Android %1").arg(needs)
         if (kind === "harmonyos")
             return qsTr("Not on HarmonyOS")
+        if (kind === "headless")
+            return qsTr("Not on a server")
         return qsTr("Unavailable")
     }
     readonly property string label: shortLabel

@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Settings for `nectarlink daemon` (docs/guide/headless.md). Every key is
+# optional; a key the daemon doesn't know stops it with the key's name.
+# Check a file with: nectarlink daemon --check
+
+# The name other devices show (default: the computer's name).
+# name = "Attic NAS"
+
+# Where the node keeps its identity and paired devices.
+# data_dir = "~/.local/share/Nectarlink/node"
+
+# A fixed UDP port, for a firewall rule (0: any).
+# port = 41641
+
+# Find devices on this network (mDNS).
+# lan = true
+
+# Reach devices away from home through relay servers.
+# away = false
+
+[files]
+# Where received files go.
+# folder = "~/NectarLink"
+
+[clipboard]
+# Text other devices put on this one's clipboard:
+#   "off"     not taken (other devices don't offer to send it)
+#   "file"    added to clipboard.txt in the files folder
+#   "command" given to the command below on its input
+# Passwords are never kept.
+# receive = "off"
+# The program and its arguments; no shell reads them.
+# command = ["/usr/local/bin/keep-text", "--from", "nectarlink"]

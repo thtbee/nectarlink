@@ -50,7 +50,14 @@ fn enums_round_trip_every_variant() {
         T::Message,
     ]);
     use DeviceKind as D;
-    assert_round_trips::<_, core::DeviceKind>([D::Phone, D::Tablet, D::Desktop, D::Laptop, D::Unknown]);
+    assert_round_trips::<_, core::DeviceKind>([
+        D::Phone,
+        D::Tablet,
+        D::Desktop,
+        D::Laptop,
+        D::Server,
+        D::Unknown,
+    ]);
     use PowerLevel as L;
     assert_round_trips::<_, core::PowerLevel>([L::Basic, L::Assist, L::Elevated, L::NotApplicable]);
 }

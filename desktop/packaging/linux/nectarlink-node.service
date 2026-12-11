@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# NectarLink on a computer without a screen, as your own user (#731):
+#   systemctl --user enable --now nectarlink-node
+# To keep it running while you're logged out: loginctl enable-linger "$USER"
+# Settings: ~/.config/nectarlink/node.toml (docs/guide/headless.md).
+[Unit]
+Description=NectarLink headless node
+Documentation=https://github.com/thtbee/nectarlink/blob/main/docs/guide/headless.md
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/nectarlink daemon
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

@@ -3574,6 +3574,7 @@ fn kind_to_str(kind: DeviceKind) -> &'static str {
         DeviceKind::Tablet => "tablet",
         DeviceKind::Desktop => "desktop",
         DeviceKind::Laptop => "laptop",
+        DeviceKind::Server => "server",
         DeviceKind::Unknown => "unknown",
     }
 }
@@ -3584,6 +3585,7 @@ fn kind_from_str(kind: &str) -> DeviceKind {
         "tablet" => DeviceKind::Tablet,
         "desktop" => DeviceKind::Desktop,
         "laptop" => DeviceKind::Laptop,
+        "server" => DeviceKind::Server,
         _ => DeviceKind::Unknown,
     }
 }

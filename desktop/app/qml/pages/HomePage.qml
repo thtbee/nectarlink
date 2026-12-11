@@ -3229,9 +3229,9 @@ Item {
     }
 
     // A quick action. Unavailable actions are dimmed and say what unlocks them.
-    /** A paired PC rather than a phone or tablet. */
+    /** A paired PC (or a server, #731) rather than a phone or tablet. */
     function isPc(kind, os) {
-        return kind === "desktop" || kind === "laptop"
+        return kind === "desktop" || kind === "laptop" || kind === "server"
             || (kind === "unknown" && (os === "windows" || os === "macos" || os === "linux"))
     }
 

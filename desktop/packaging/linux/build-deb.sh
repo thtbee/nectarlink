@@ -39,7 +39,7 @@ fi
 BIN_PATH="${BIN_PATH:-${REPO_ROOT}/target/release/nectarlink-desktop}"
 if [[ ! -f "${BIN_PATH}" ]]; then
     echo "Building nectarlink-desktop (release)..."
-    (cd "${REPO_ROOT}" && cargo build --release -p nectarlink-desktop -p nectarlink-mcp)
+    (cd "${REPO_ROOT}" && cargo build --release -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-cli)
 fi
 
 STAGE_DIR="$(mktemp -d -t nectarlink-deb-XXXXXX)"
@@ -60,6 +60,15 @@ install -m 0755 "${BIN_PATH}" "${PKG_ROOT}/usr/lib/nectarlink/nectarlink-desktop
 # What AI agents run (Settings > AI agents), next to the app so its setup lines find it.
 AGENT_PATH="${AGENT_PATH:-$(dirname "${BIN_PATH}")/nectarlink-agent}"
 [[ ! -f "${AGENT_PATH}" ]] || install -m 0755 "${AGENT_PATH}" "${PKG_ROOT}/usr/lib/nectarlink/nectarlink-agent"
+# The command-line client, which also runs NectarLink on a computer without a
+# screen (`nectarlink daemon`, #731), and its systemd units (not enabled).
+CLI_PATH="${CLI_PATH:-$(dirname "${BIN_PATH}")/nectarlink}"
+if [[ -f "${CLI_PATH}" ]]; then
+    install -m 0755 "${CLI_PATH}" "${PKG_ROOT}/usr/bin/nectarlink"
+    install -Dm 0644 "${SCRIPT_DIR}/nectarlink-node.service" "${PKG_ROOT}/usr/lib/systemd/user/nectarlink-node.service"
+    install -Dm 0644 "${SCRIPT_DIR}/nectarlink-node.system.service" "${PKG_ROOT}/usr/lib/systemd/system/nectarlink-node.service"
+    install -Dm 0644 "${SCRIPT_DIR}/node.toml.example" "${PKG_ROOT}/usr/share/doc/nectarlink/node.toml.example"
+fi
 for adapter in "$(dirname "${BIN_PATH}")"/libnectarlink-video-ffmpeg*.so; do
     [[ ! -f "${adapter}" ]] || install -m 0755 "${adapter}" "${PKG_ROOT}/usr/lib/nectarlink/"
 done

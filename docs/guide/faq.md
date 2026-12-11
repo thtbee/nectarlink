@@ -38,7 +38,7 @@ Yes. You can pair two or more phones (for example, a personal phone and a work p
 
 ### Does NectarLink only work between a phone and a PC?
 
-No. Two PCs pair with each other and send files, the clipboard and links, ring each other, and share one mouse and keyboard, with no phone needed. See [Two PCs Together](pc-to-pc.md).
+No. Two PCs pair with each other and send files, the clipboard and links, ring each other, and share one mouse and keyboard, with no phone needed. See [Two PCs Together](pc-to-pc.md). A Linux server or NAS without a screen can join too, to take files and text from your phone and PCs: see [NectarLink on a Server](headless.md).
 
 ## Power Levels and Permissions
 
