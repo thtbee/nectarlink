@@ -3793,7 +3793,7 @@ impl qobject::AppController {
         let s = String::from(id_or_path).trim().to_owned();
         let t = String::from(text);
 
-        if !s.is_empty() && std::path::Path::new(&s).exists() {
+        if kind_str != "clip" && !s.is_empty() && std::path::Path::new(&s).exists() {
             return super::native::ffi::start_external_drag(&s, &t);
         }
         if (kind_str == "photo" || kind_str == "screenshot")
@@ -3822,7 +3822,7 @@ impl qobject::AppController {
             && !s.is_empty()
             && t.is_empty()
             && let Some(node) = core_host::node()
-            && let Some((_, bytes)) = node.clipboard_history_image(&s)
+            && let Some((mime, bytes)) = node.clipboard_history_image(&s)
         {
             // A file per drag: the app it's dropped on may read it later, after
             // another drag. Ones from more than an hour ago go.
@@ -3840,7 +3840,8 @@ impl qobject::AppController {
             let nanos = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| d.as_nanos());
-            let tmp = cache.join(format!("shelf-clip-{nanos}.png"));
+            let ext = shelf_clip_image_extension(&mime);
+            let tmp = cache.join(format!("shelf-clip-{nanos}.{ext}"));
             if std::fs::write(&tmp, &bytes).is_ok() {
                 return super::native::ffi::start_external_drag(&tmp.to_string_lossy(), "");
             }
@@ -4718,6 +4719,16 @@ fn shelf_transfers_changed() -> bool {
     });
     let now = hasher.finish();
     SEEN.swap(now, Ordering::Relaxed) != now
+}
+
+/// File extension for a temporary clipboard image dragged out of the Shelf (#1295).
+fn shelf_clip_image_extension(mime: &str) -> &'static str {
+    let base = mime.split(';').next().unwrap_or(mime).trim();
+    if base.eq_ignore_ascii_case("image/jpeg") || base.eq_ignore_ascii_case("image/jpg") {
+        "jpg"
+    } else {
+        "png"
+    }
 }
 
 fn compute_shelf_items_json(current_device_idx: i32) -> String {
@@ -6111,5 +6122,13 @@ mod tests {
                 { "url": url, "rtt_ms": null, "timed_out": true },
             ])
         );
+    }
+
+    #[test]
+    fn shelf_clip_image_extension_picks_jpg_for_jpeg_and_png_otherwise() {
+        assert_eq!(shelf_clip_image_extension("image/jpeg"), "jpg");
+        assert_eq!(shelf_clip_image_extension("IMAGE/JPEG; charset=binary"), "jpg");
+        assert_eq!(shelf_clip_image_extension("image/png"), "png");
+        assert_eq!(shelf_clip_image_extension(""), "png");
     }
 }

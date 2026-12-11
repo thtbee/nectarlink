@@ -90,6 +90,8 @@ pub mod qobject {
         #[qproperty(bool, auto_clipboard)]
         /// Keep the last 50 synced clips in encrypted local history.
         #[qproperty(bool, clipboard_history)]
+        /// Move an item already in clipboard history to the top when copied again (#1293).
+        #[qproperty(bool, clipboard_move_to_top, cxx_name = "clipboardMoveToTop")]
         /// Suggest context chips (Open, Open in Maps, Call, Track, Email) for copied text.
         #[qproperty(bool, suggest_clipboard_actions)]
         /// Copy one-time codes from phone notifications and SMS automatically.
@@ -749,6 +751,7 @@ pub struct PreferencesRust {
     local_contacts_system: bool,
     auto_clipboard: bool,
     clipboard_history: bool,
+    clipboard_move_to_top: bool,
     suggest_clipboard_actions: bool,
     auto_copy_otp: bool,
     clear_copied_otp: bool,
@@ -953,6 +956,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
         crate::clipboard::set_auto_send(settings.auto_clipboard);
         self.as_mut().set_clipboard_history(settings.clipboard_history);
         crate::clipboard::set_history_enabled(settings.clipboard_history);
+        self.as_mut().set_clipboard_move_to_top(settings.clipboard_move_to_top);
+        crate::clipboard::set_move_to_top(settings.clipboard_move_to_top);
         self.as_mut().set_suggest_clipboard_actions(settings.suggest_clipboard_actions);
         crate::clipboard::set_suggest_actions(settings.suggest_clipboard_actions);
         self.as_mut().set_auto_copy_otp(settings.auto_copy_otp);
@@ -1280,6 +1285,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_clipboard_history_changed(|p| {
                 crate::clipboard::set_history_enabled(p.clipboard_history);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_clipboard_move_to_top_changed(|p| {
+                crate::clipboard::set_move_to_top(p.clipboard_move_to_top);
                 p.save();
             })
             .release();
@@ -2735,6 +2746,7 @@ impl qobject::Preferences {
             local_contacts_system: p.local_contacts_system,
             auto_clipboard: p.auto_clipboard,
             clipboard_history: p.clipboard_history,
+            clipboard_move_to_top: p.clipboard_move_to_top,
             suggest_clipboard_actions: p.suggest_clipboard_actions,
             auto_copy_otp: p.auto_copy_otp,
             clear_copied_otp: p.clear_copied_otp,

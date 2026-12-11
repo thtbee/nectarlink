@@ -376,6 +376,7 @@ QtObject {
     property bool clearCopiedOtp: false
     property bool clipboardAutoCopyReceivedFiles: false
     property bool clipboardHistory: false
+    property bool clipboardMoveToTop: true
     property string continuityPhotoHotkey: ""
     property string continuityScanHotkey: ""
     property bool dailyCount: false

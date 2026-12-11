@@ -21,14 +21,20 @@ Rectangle {
     radius: Theme.pill(height)
     color: Theme.graphite
         ? (selected ? Theme.surfaceContent : "transparent")
-        : (Theme.glass
-            ? (selected
-                ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.16 : 0.78), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.28 : 0.16))
-                : Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.54))
-            : (selected ? Theme.secondaryContainer : Theme.surfaceContainerHigh))
+        : (Theme.fluent
+            ? (selected ? Theme.primaryContainer : Theme.controlFill)
+            : (Theme.glass
+                ? (selected
+                    ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.16 : 0.78), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.28 : 0.16))
+                    : Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.54))
+                : (selected ? Theme.primaryContainer : Theme.surfaceContainerHigh)))
     Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
-    border.width: Theme.graphite ? 1 : 0
-    border.color: selected ? Theme.surfaceContent : Theme.outlineVariant
+    border.width: Theme.graphite || Theme.fluent ? 1 : (!Theme.glass && selected ? 1 : 0)
+    border.color: Theme.graphite
+        ? (selected ? Theme.surfaceContent : Theme.outlineVariant)
+        : (Theme.fluent
+            ? (selected ? Theme.primary : Theme.controlStroke)
+            : (selected ? Theme.primary : Theme.outlineVariant))
     scale: chip.interactive && mouse.pressed && !Theme.reduceMotion ? Theme.pressScale : 1.0
     Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
@@ -93,7 +99,7 @@ Rectangle {
             role: "label"
             color: Theme.graphite ? (chip.selected ? Theme.surface : Theme.surfaceContent)
                                   : (Theme.glass ? Theme.surfaceContent
-                                      : (chip.selected ? Theme.secondaryContainerContent : Theme.surfaceContent))
+                                      : (chip.selected ? Theme.primaryContainerContent : Theme.surfaceContent))
         }
     }
 
@@ -102,7 +108,7 @@ Rectangle {
         anchors.fill: parent
         enabled: chip.interactive
         hoverEnabled: chip.interactive
-        cursorShape: chip.interactive ? Qt.PointingHandCursor : Qt.ArrowCursor
+        cursorShape: chip.interactive ? Theme.controlCursor : Qt.ArrowCursor
         onClicked: chip.clicked()
     }
 }

@@ -680,6 +680,7 @@ Window {
             DropArea {
                 id: shelfDropArea
                 anchors.fill: parent
+                enabled: !shelfWin.nativeDragActive
                 onDropped: (drop) => {
                     const urls = []
                     if (drop.urls) {
@@ -918,6 +919,7 @@ Window {
                         ]
                         delegate: Chip {
                             required property var modelData
+                            objectName: "shelfFilterChip_" + modelData.key
                             text: modelData.label
                             selected: shelfWin.filter === modelData.key
                             interactive: true
@@ -1345,6 +1347,9 @@ Window {
 
                                         Item {
                                             id: clipPreview
+                                            objectName: historyRow.clip
+                                                ? ("shelfClipPreview_" + (historyRow.clip.id || "live"))
+                                                : ""
                                             anchors.left: reorderHandle.right
                                             anchors.leftMargin: reorderHandle.visible ? 0 : 10
                                             anchors.right: clipActions.left
@@ -1399,6 +1404,17 @@ Window {
                                                 }
                                             }
 
+                                            TapHandler {
+                                                enabled: Boolean(historyRow.clip)
+                                                onDoubleTapped: {
+                                                    if (!historyRow.clip)
+                                                        return
+                                                    if (historyRow.clip.id)
+                                                        shelfWin.copyHistoryClip(historyRow.clip.id)
+                                                    else
+                                                        AppController.activateShelfItem("clip", "copy", "")
+                                                }
+                                            }
                                             DragHandler {
                                                 target: null
                                                 grabPermissions: PointerHandler.CanTakeOverFromItems

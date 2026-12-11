@@ -2477,6 +2477,21 @@ Item {
                         ListRow {
                             width: parent.width
                             opacity: clipboardHistoryControls.historyOn ? 1.0 : 0.5
+                            iconPath: StrokeIcons.history
+                            title: qsTr("Move a copied item to the top")
+                            description: qsTr("Copying something already in history moves it to the top of recent clips. Pinned clips stay where they are.")
+                            Toggle {
+                                objectName: "clipboardMoveToTop"
+                                label: qsTr("Move a copied item to the top")
+                                enabled: clipboardHistoryControls.historyOn
+                                checked: Preferences.clipboardMoveToTop
+                                onToggled: (on) => Preferences.clipboardMoveToTop = on
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            opacity: clipboardHistoryControls.historyOn ? 1.0 : 0.5
                             iconPath: StrokeIcons.clipboard
                             title: qsTr("Maximum saved clips")
                             description: qsTr("The oldest clips go first. Pinned clips don't count.")

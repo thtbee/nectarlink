@@ -1957,6 +1957,10 @@ pub struct Settings {
     /// Keep the last 50 synced clips in encrypted local clipboard history.
     #[serde(alias = "clipboard_history")]
     pub clipboard_history: bool,
+    /// Move an item already in clipboard history to the top of recent clips when
+    /// it is copied again (default on; pinned clips stay where they are, #1293).
+    #[serde(default = "default_true", alias = "clipboard_move_to_top")]
+    pub clipboard_move_to_top: bool,
     /// Suggest context chips (Open, Open in Maps, Call, Track, Email) for copied text.
     #[serde(alias = "suggest_clipboard_actions")]
     pub suggest_clipboard_actions: bool,
@@ -2531,6 +2535,7 @@ impl Default for Settings {
             local_contacts_system: false,
             auto_clipboard: true,
             clipboard_history: true,
+            clipboard_move_to_top: true,
             suggest_clipboard_actions: true,
             auto_copy_otp: false,
             clear_copied_otp: true,
@@ -3192,6 +3197,7 @@ mod tests {
             local_contacts_system: true,
             auto_clipboard: false,
             clipboard_history: false,
+            clipboard_move_to_top: false,
             suggest_clipboard_actions: false,
             auto_copy_otp: true,
             clear_copied_otp: false,
@@ -3417,6 +3423,18 @@ mod tests {
         let settings = Settings { smaller_copied_photo_png: true, ..Settings::default() };
         settings.save(dir.path()).unwrap();
         assert!(Settings::load(dir.path()).smaller_copied_photo_png);
+    }
+
+    #[test]
+    fn clipboard_move_to_top_defaults_to_true_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(Settings::default().clipboard_move_to_top);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert!(Settings::load(dir.path()).clipboard_move_to_top);
+
+        let settings = Settings { clipboard_move_to_top: false, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        assert!(!Settings::load(dir.path()).clipboard_move_to_top);
     }
 
     #[test]

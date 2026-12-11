@@ -4296,6 +4296,18 @@ impl Node {
         self.shared.clipboard_history.set_enabled(enabled)
     }
 
+    /// Whether copying something already in clipboard history moves it to the
+    /// top of recent clips (#1293).
+    pub fn clipboard_history_move_to_top(&self) -> bool {
+        self.shared.clipboard_history.move_to_top()
+    }
+
+    /// Sets whether copying something already in clipboard history moves it to
+    /// the top of recent clips (#1293).
+    pub fn set_clipboard_history_move_to_top(&self, move_to_top: bool) -> Result<()> {
+        self.shared.clipboard_history.set_move_to_top(move_to_top)
+    }
+
     /// Lists the local clipboard history (pinned in display order, then newest first),
     /// optionally filtered by `query`.
     pub fn clipboard_history(&self, query: Option<&str>) -> Vec<crate::ClipboardHistoryEntry> {
@@ -4336,7 +4348,10 @@ impl Node {
     /// no copy of the text (it's read from history), so the Timeline shows
     /// and searches the edited text once it reloads.
     pub fn edit_clipboard_history_text(&self, id: &str, text: &str) -> Result<()> {
-        self.shared.clipboard_history.edit_text(id, text)?;
+        let removed = self.shared.clipboard_history.edit_text(id, text)?;
+        for duplicate in removed {
+            let _ = self.shared.store.delete_timeline_by_ref(&duplicate);
+        }
         self.shared.emit(NodeEvent::ClipboardHistoryChanged);
         self.shared.emit(NodeEvent::TimelineChanged);
         Ok(())
@@ -4410,16 +4425,23 @@ impl Node {
         let entry = self.shared.clipboard_history.entry(id).ok_or(Error::NotFound)?;
         match entry.kind {
             crate::ClipboardItemKind::Text => {
-                self.shared.platform.set_clipboard(&entry.text).map_err(|e| Error::Internal(e.to_string()))
+                self.shared
+                    .platform
+                    .set_clipboard(&entry.text)
+                    .map_err(|e| Error::Internal(e.to_string()))?;
             }
             crate::ClipboardItemKind::Image => {
                 let (mime, bytes) = self.shared.clipboard_history.image_bytes(id).ok_or(Error::NotFound)?;
                 self.shared
                     .platform
                     .set_clipboard_image(&mime, &bytes)
-                    .map_err(|e| Error::Internal(e.to_string()))
+                    .map_err(|e| Error::Internal(e.to_string()))?;
             }
         }
+        if self.shared.clipboard_history.touch_copied(id) {
+            self.shared.emit(NodeEvent::ClipboardHistoryChanged);
+        }
+        Ok(())
     }
 
     /// Sends a clipboard history entry to `peer` again.

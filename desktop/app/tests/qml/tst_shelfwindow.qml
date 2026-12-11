@@ -102,6 +102,9 @@ Item {
             loader.active = false
             AppController.shelfNoActivate = false
             AppController.pointerHeld = false
+            Preferences.theme = "bloom"
+            Preferences.colorMode = "light"
+            Preferences.seed = ""
         }
 
         function lastWatch() {
@@ -571,6 +574,98 @@ Item {
             AppController.shelfPressedAway()
             verify(shelf.autoClosePending)
             tryVerify(() => root.calls("closeShelf").length === 1, 1000)
+        }
+
+        // Double-clicking a clipboard history item copies it (text, link, image and live clip),
+        // while single-clicking leaves it alone (#1285).
+        function test_double_click_copies_clipboard_history_item() {
+            const pinnedRow = findChild(shelf, "shelfClipPreview_p1")
+            const textRow = findChild(shelf, "shelfClipPreview_r1")
+            verify(pinnedRow && textRow)
+            waitForRendering(textRow)
+
+            // Single click does not copy (click a different row so the next double-click stays separate).
+            mouseClick(pinnedRow)
+            compare(root.calls("copyClip").length, 0)
+
+            // Double-click copies a text clip.
+            mouseDoubleClickSequence(textRow)
+            compare(root.calls("copyClip").map(call => call.args), [["r1"]])
+
+            // Filter to images so the image clip sits at the top of the viewport, then double-click it.
+            shelf.filter = "images"
+            const imageRow = findChild(shelf, "shelfClipPreview_r3")
+            verify(imageRow)
+            waitForRendering(imageRow)
+            mouseDoubleClickSequence(imageRow)
+            compare(root.calls("copyClip").map(call => call.args), [["r1"], ["r3"]])
+
+            // Respects closeOnCopy when the Shelf is not pinned open.
+            shelf.filter = "all"
+            const closeRow = findChild(shelf, "shelfClipPreview_p1")
+            verify(closeRow)
+            waitForRendering(closeRow)
+            Preferences.shelfControls = '{"closeOnCopy":true}'
+            shelf.keepOpen = false
+            mouseDoubleClickSequence(closeRow)
+            compare(root.calls("closeShelf").length, 1)
+
+            // With history empty, double-clicking the live clipboard item copies it too.
+            loader.active = false
+            AppController.shelfCalls = []
+            Preferences.shelfControls = "{}"
+            AppController.clipboardHistory = "[]"
+            const live = JSON.parse(root.shelfJson("d1"))
+            live.currentClip = { id: "", kind: "text", text: "live clip", imageDataUrl: "", deviceName: "This PC" }
+            AppController.shelfItems = JSON.stringify(live)
+            loader.active = true
+            tryVerify(() => loader.item && loader.item.visible)
+            shelf.keepOpen = true
+            const liveRow = findChild(shelf, "shelfClipPreview_live")
+            verify(liveRow)
+            waitForRendering(liveRow)
+            mouseDoubleClickSequence(liveRow)
+            compare(root.calls("activateShelfItem").map(call => call.args), [["clip", "copy", ""]])
+        }
+
+        // The active filter pill has a clear selected look on every theme (#1296).
+        function test_active_filter_pill_shows_selected_state_across_themes() {
+            const allChip = findChild(shelf, "shelfFilterChip_all")
+            const textChip = findChild(shelf, "shelfFilterChip_text")
+            verify(allChip && textChip)
+
+            const cases = [
+                { theme: "bloom", mode: "light", seed: "honey" },
+                { theme: "bloom", mode: "dark", seed: "honey" },
+                { theme: "bloom", mode: "light", seed: "black" },
+                { theme: "bloom", mode: "dark", seed: "black" },
+                { theme: "hive", mode: "light", seed: "" },
+                { theme: "hive", mode: "dark", seed: "" },
+                { theme: "fluent", mode: "light", seed: "" },
+                { theme: "fluent", mode: "dark", seed: "" },
+                { theme: "graphite", mode: "light", seed: "" },
+                { theme: "graphite", mode: "dark", seed: "" },
+                { theme: "glass", mode: "dark", seed: "" }
+            ]
+            for (const c of cases) {
+                Preferences.theme = c.theme
+                Preferences.colorMode = c.mode
+                Preferences.seed = c.seed
+                shelf.filter = "all"
+                verify(allChip.selected && !textChip.selected)
+                verify(!Qt.colorEqual(allChip.color, textChip.color),
+                    c.theme + " " + c.mode + " " + c.seed + ": selected chip fill differs from unselected")
+                if (c.theme !== "glass") {
+                    verify(allChip.border.width > 0,
+                        c.theme + " " + c.mode + ": selected chip has a visible border")
+                }
+
+                // Clicking another filter pill moves the selected look to it.
+                textChip.clicked()
+                compare(shelf.filter, "text")
+                verify(textChip.selected && !allChip.selected)
+                verify(!Qt.colorEqual(textChip.color, allChip.color))
+            }
         }
     }
 }

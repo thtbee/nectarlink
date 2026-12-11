@@ -402,5 +402,40 @@ Item {
                 AppController.shelfCalls = []
             }
         }
+
+        // #1285: double-clicking an item in Home's clipboard history sheet copies it,
+        // while single-clicking leaves it alone.
+        function test_double_click_copies_clipboard_history_sheet_item() {
+            addPhone()
+            const page = make()
+            const sheet = findChild(page, "homeClipboardSheet")
+            verify(sheet !== null)
+            const textClip = { id: "c1", kind: "text", text: "copy me", pinned: false, timestamp: 1, incoming: true }
+            const imgClip = { id: "c2", kind: "image", text: "", imageDataUrl: "", pinned: false, timestamp: 2, incoming: false }
+            AppController.shelfCalls = []
+            try {
+                AppController.clipboardHistory = JSON.stringify([textClip, imgClip])
+                sheet.open()
+                tryVerify(() => sheet.opened, 2000, "the sheet opens")
+                const textArea = findChild(sheet, "homeClipCopyArea_c1")
+                const imgArea = findChild(sheet, "homeClipCopyArea_c2")
+                verify(textArea !== null && imgArea !== null)
+                waitForRendering(textArea)
+
+                mouseClick(imgArea)
+                compare(AppController.shelfCalls.length, 0)
+
+                mouseDoubleClickSequence(textArea)
+                mouseDoubleClickSequence(imgArea)
+                compare(
+                    AppController.shelfCalls.filter(c => c.name === "copyClip").map(c => c.args),
+                    [["c1"], ["c2"]]
+                )
+            } finally {
+                sheet.close()
+                AppController.clipboardHistory = "[]"
+                AppController.shelfCalls = []
+            }
+        }
     }
 }

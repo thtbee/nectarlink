@@ -1125,6 +1125,7 @@ fn main() -> ExitCode {
     settings.apply_runtime();
     clipboard::set_auto_send(settings.auto_clipboard);
     clipboard::set_history_enabled(settings.clipboard_history);
+    clipboard::set_move_to_top(settings.clipboard_move_to_top);
     clipboard::set_suggest_actions(settings.suggest_clipboard_actions);
     notifications::set_auto_copy_otp(settings.auto_copy_otp);
     otp::set_clear_copied(settings.clear_copied_otp);
