@@ -424,6 +424,10 @@ jobs:
             libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0 \
             libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb1 libxkbcommon-x11-0 \
             libxcb-xkb-dev libxcb-cursor0
+          # cxx-qt links with mold, lld or gold, whichever it finds; on arm64
+          # gold hits an internal error with the Cortex-A53 erratum fix, so
+          # give it lld there.
+          if [ "$(uname -m)" = aarch64 ]; then sudo apt-get install -y --no-install-recommends lld; fi
           pkg-config --exists gstreamer-app-1.0 gstreamer-video-1.0
           # Drop what the mirror no longer has, so the cache doesn't grow.
           sudo apt-get autoclean -o Dir::Cache::Archives="$HOME/apt-archives"
@@ -536,6 +540,10 @@ jobs:
             libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0 \
             libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb1 libxkbcommon-x11-0 \
             libxcb-xkb-dev libxcb-cursor0
+          # cxx-qt links with mold, lld or gold, whichever it finds; on arm64
+          # gold hits an internal error with the Cortex-A53 erratum fix, so
+          # give it lld there.
+          if [ "$(uname -m)" = aarch64 ]; then sudo apt-get install -y --no-install-recommends lld; fi
           pkg-config --exists gstreamer-app-1.0 gstreamer-video-1.0
           # Drop what the mirror no longer has, so the cache doesn't grow.
           sudo apt-get autoclean -o Dir::Cache::Archives="$HOME/apt-archives"
