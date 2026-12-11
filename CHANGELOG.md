@@ -916,8 +916,8 @@ change things that need a step from you, and its notes say so.
 - **Turn phone screen off keeps the mirror moving on rooted ColorOS phones.** On an OPPO Find X9
   Pro the picture froze while the phone's screen was off, and the panel's power call could end
   Elevated altogether. Elevated now tries that call in a separate process first, never turns the
-  whole display off while the screen is mirrored, and when it runs as root turns the backlight off
-  instead, putting it back when the screen comes on or the mirror ends. Thanks to
+  whole display off while the screen is mirrored, and where it can write the backlight turns that
+  off instead, putting it back when the screen comes on or the mirror ends. Thanks to
   [@CeChang256](https://github.com/CeChang256)
   ([#1314](https://github.com/thtbee/nectarlink/issues/1314)).
 - **Notify phone in the mirror window now shows up on the phone.** It posts a notification that
