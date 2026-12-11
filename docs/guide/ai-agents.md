@@ -40,6 +40,14 @@ putting a file on the phone, opening a phone app on the PC, changing a quick
 setting, pressing a Deck tile, waking a PC and locking this PC ask the first
 time; you can choose **Always allow for this agent**.
 
+While NectarLink is in the background, a desktop notification also appears so you
+don't miss the request. On Windows and Linux it stays on screen until you open
+NectarLink, dismiss it, or the request ends, and it disappears on its own once
+you answer or the request times out. Clicking it or its **Open** button brings up
+the confirmation window; allowing and denying always stay in NectarLink. On macOS,
+whether notifications stay on screen is controlled in System Settings ›
+Notifications › NectarLink.
+
 ## What agents can never do
 
 Pair or unpair devices, change permissions, read keys or passwords, update or

@@ -919,8 +919,10 @@ change things that need a step from you, and its notes say so.
   ([#1349](https://github.com/thtbee/nectarlink/issues/1349)).
 - **You see when an AI agent asks for your OK.** The notification that an agent is waiting for
   you to allow or deny something never showed on Windows or Linux, so the request could time out
-  unseen. It now shows, stays up longer on Windows, and goes away once you answer or the request
-  ends. Thanks to [@Masterlovsky](https://github.com/Masterlovsky) for telling us
+  unseen. It now shows and stays on screen on Windows (with **Open** and **Dismiss** buttons) and
+  Linux until you act on it, and goes away on its own once you answer or the request ends. Allowing
+  and denying stay in NectarLink's confirmation window. Thanks to
+  [@Masterlovsky](https://github.com/Masterlovsky) for telling us
   ([Discussion #1347](https://github.com/thtbee/nectarlink/discussions/1347)).
 - **The Shelf's edge indicator shows on screen.** With **Open Shelf at screen edge** on, picking
   Neutral or Accent under **Edge indicator** now draws a thin bar where the pointer opens the

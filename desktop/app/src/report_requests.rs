@@ -52,6 +52,7 @@ fn ask(device: DeviceId) {
         silent: false,
         progress: None,
         call: false,
+        persistent: false,
     });
 }
 
@@ -79,6 +80,7 @@ pub fn notice(notice: send::Notice, rid: &str, latest: Option<send::ThreadEntry>
         silent: false,
         progress: None,
         call: false,
+        persistent: false,
     });
 }
 
@@ -142,6 +144,7 @@ pub fn on_reply(key: &str, text: &str) {
                 silent: true,
                 progress: None,
                 call: false,
+                persistent: false,
             });
         }
     });
