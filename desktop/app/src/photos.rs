@@ -3455,9 +3455,8 @@ mod tests {
             saved_paths: saved.clone(),
         };
 
-        let mut state = GalleryState::default();
         // While running, the download is active and cannot be dismissed.
-        state.download = Some(job.progress("tx-1"));
+        let mut state = GalleryState { download: Some(job.progress("tx-1")), ..GalleryState::default() };
         assert!(state.has_active_download());
         assert_eq!(state.download.as_ref().unwrap()["done"], false);
         assert!(!dismiss_finished_download(&mut state));
