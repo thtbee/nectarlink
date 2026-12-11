@@ -969,6 +969,9 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **NectarLink's Quick Settings tiles carry its mark.** The NectarLink, Send clipboard and USB only
+  tiles now show the NectarLink mark together with what each does, instead of a plain power,
+  clipboard or USB symbol. Thanks to the person on Discord who asked.
 - **The phone's sound on the PC uses a tenth of the data.** With **Phone sound** on, or while
   mirroring, the phone now sends its sound as Opus, about 16 KB/s instead of 190 KB/s, so it
   stays smooth over a slow connection or the relay. It needs Android 10 or later and both apps
