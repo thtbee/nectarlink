@@ -274,20 +274,70 @@ pub(crate) fn parse_system_dark_sources(
     true
 }
 
+/// The system bus kept between `session_lock_state()` reads, so the 5 s lock
+/// poller and `sample_live_state()` reuse one connection instead of opening a
+/// new D-Bus connection each time. Dropped and recreated only when the bus
+/// connection itself fails.
+static LOCK_BUS: std::sync::Mutex<Option<zbus::blocking::Connection>> = std::sync::Mutex::new(None);
+
+fn dbus_connection_broke(e: &zbus::Error) -> bool {
+    matches!(
+        e,
+        zbus::Error::InputOutput(_)
+            | zbus::Error::Connection(..)
+            | zbus::Error::Handshake(_)
+            | zbus::Error::Address(_)
+    )
+}
+
+/// Runs `read` on a lazily created cached connection, dropping and recreating
+/// it once when `read` fails with a transport error (`should_drop`).
+fn with_cached<C, T, E>(
+    slot: &std::sync::Mutex<Option<C>>,
+    mut connect: impl FnMut() -> Result<C, E>,
+    mut read: impl FnMut(&C) -> Result<T, E>,
+    should_drop: impl Fn(&E) -> bool,
+) -> Option<T> {
+    let mut guard = slot.lock().unwrap_or_else(|e| e.into_inner());
+    for attempt in 0..2 {
+        if guard.is_none() {
+            match connect() {
+                Ok(conn) => *guard = Some(conn),
+                Err(_) => return None,
+            }
+        }
+        let conn = guard.as_ref()?;
+        match read(conn) {
+            Ok(val) => return Some(val),
+            Err(e) if should_drop(&e) => {
+                *guard = None;
+                if attempt == 1 {
+                    return None;
+                }
+            }
+            Err(_) => return None,
+        }
+    }
+    None
+}
+
+fn read_lock_hint(conn: &zbus::blocking::Connection) -> zbus::Result<Option<bool>> {
+    let reply = conn.call_method(
+        Some("org.freedesktop.login1"),
+        "/org/freedesktop/login1/session/auto",
+        Some("org.freedesktop.DBus.Properties"),
+        "Get",
+        &("org.freedesktop.login1.Session", "LockedHint"),
+    )?;
+    let value: Option<zbus::zvariant::OwnedValue> = reply.body().deserialize().ok();
+    Ok(value.and_then(|v| bool::try_from(v).ok()))
+}
+
 /// Whether logind says this session is locked, or `None` when logind can't say.
 pub fn session_lock_state() -> Option<bool> {
     non_tokio(|| {
-        let locked = || -> zbus::Result<bool> {
-            let conn = zbus::blocking::Connection::system()?;
-            let session = zbus::blocking::Proxy::new(
-                &conn,
-                "org.freedesktop.login1",
-                "/org/freedesktop/login1/session/auto",
-                "org.freedesktop.login1.Session",
-            )?;
-            session.get_property("LockedHint")
-        };
-        locked().ok()
+        with_cached(&LOCK_BUS, zbus::blocking::Connection::system, read_lock_hint, dbus_connection_broke)
+            .flatten()
     })
 }
 
@@ -618,5 +668,76 @@ mod tests {
         let temp = std::env::temp_dir();
         assert!(free_space(&temp).is_some());
         assert!(free_space(std::path::Path::new("/nonexistent/nectarlink/path/xyz")).is_none());
+    }
+
+    #[test]
+    fn cached_bus_reuses_connection_and_reconnects_on_transport_error() {
+        #[derive(Debug, PartialEq, Eq)]
+        enum ErrKind {
+            Service,
+            Transport,
+        }
+
+        let slot = std::sync::Mutex::new(None::<u32>);
+        let mut connects = 0u32;
+        let next_conn = |connects: &mut u32| -> Result<u32, ErrKind> {
+            *connects += 1;
+            Ok(*connects)
+        };
+
+        // First two reads reuse connection #1.
+        assert_eq!(
+            with_cached(&slot, || next_conn(&mut connects), |&c| Ok((c, true)), |e| *e == ErrKind::Transport),
+            Some((1, true))
+        );
+        assert_eq!(
+            with_cached(
+                &slot,
+                || next_conn(&mut connects),
+                |&c| Ok((c, false)),
+                |e| *e == ErrKind::Transport
+            ),
+            Some((1, false))
+        );
+        assert_eq!(connects, 1);
+
+        // Service error keeps connection #1 cached instead of churning connections.
+        assert_eq!(
+            with_cached(
+                &slot,
+                || next_conn(&mut connects),
+                |_| Err::<u32, _>(ErrKind::Service),
+                |e| *e == ErrKind::Transport
+            ),
+            None
+        );
+        assert_eq!(connects, 1);
+        assert_eq!(*slot.lock().unwrap(), Some(1));
+
+        // Transport error drops connection #1, reconnects (#2), and retries once.
+        assert_eq!(
+            with_cached(
+                &slot,
+                || next_conn(&mut connects),
+                |&c| if c == 1 { Err(ErrKind::Transport) } else { Ok((c, true)) },
+                |e| *e == ErrKind::Transport,
+            ),
+            Some((2, true))
+        );
+        assert_eq!(connects, 2);
+        assert_eq!(*slot.lock().unwrap(), Some(2));
+
+        // Persistent transport error leaves the slot empty for a later retry.
+        assert_eq!(
+            with_cached(
+                &slot,
+                || next_conn(&mut connects),
+                |_| Err::<bool, _>(ErrKind::Transport),
+                |e| *e == ErrKind::Transport,
+            ),
+            None
+        );
+        assert_eq!(connects, 3);
+        assert_eq!(*slot.lock().unwrap(), None);
     }
 }

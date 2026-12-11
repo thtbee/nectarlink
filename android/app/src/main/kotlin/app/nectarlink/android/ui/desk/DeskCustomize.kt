@@ -229,7 +229,7 @@ private fun ColumnScope.CustomizeBody(
     SectionLabel(stringResource(R.string.desk_auto_return))
     DeskSegmented(
         options = listOf(
-            DeskStyle.AutoReturn.Off to stringResource(R.string.desk_limits_off),
+            DeskStyle.AutoReturn.Off to stringResource(R.string.desk_auto_return_off),
             DeskStyle.AutoReturn.Seconds45 to stringResource(R.string.desk_auto_return_45s),
             DeskStyle.AutoReturn.Seconds90 to stringResource(R.string.desk_auto_return_90s),
             DeskStyle.AutoReturn.Minutes3 to stringResource(R.string.desk_auto_return_3m),

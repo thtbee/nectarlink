@@ -142,6 +142,7 @@ import app.nectarlink.core.Battery
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -276,10 +277,12 @@ private fun DeskContent(
     val powered = battery != null && (battery.charging || battery.plugged != null)
     val reached = battery?.let { limits.reached(it.level.toInt(), powered) }
 
-    val pages = remember(device.online) { DeskPages.forDevice(device.online) }
+    var pagesOnline by remember(device.id) { mutableStateOf(device.online) }
+    val pages = remember(pagesOnline) { DeskPages.forDevice(pagesOnline) }
     val initialPageIndex = remember { DeskPages.indexOf(pages, session.page) }
     val pagerState = rememberPagerState(initialPage = initialPageIndex, pageCount = { pages.size })
     val currentPage = DeskPages.at(pages, pagerState.currentPage)
+    val settledPage = DeskPages.at(pages, pagerState.settledPage)
 
     var awake by remember { mutableStateOf(false) }
     var customizing by remember { mutableStateOf(false) }
@@ -295,33 +298,95 @@ private fun DeskContent(
     var remoteBusy by remember { mutableStateOf(false) }
     var remoteSwipeLock by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
+    var scrollJob by remember { mutableStateOf<Job?>(null) }
+    var scrollToken by remember { mutableLongStateOf(0L) }
+    var returningToClock by remember { mutableStateOf(false) }
+
+    fun launchPageScroll(index: Int, durationMs: Int, toClock: Boolean = false) {
+        val targetIndex = index.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
+        val token = scrollToken + 1L
+        scrollToken = token
+        val previous = scrollJob
+        returningToClock = toClock
+        scrollJob = scope.launch {
+            previous?.cancel()
+            try {
+                if (reduced) {
+                    pagerState.scrollToPage(targetIndex)
+                } else {
+                    pagerState.animateScrollToPage(
+                        targetIndex,
+                        animationSpec = tween(durationMs, easing = FastOutSlowInEasing),
+                    )
+                }
+            } finally {
+                if (scrollToken == token) {
+                    returningToClock = false
+                }
+            }
+        }
+    }
 
     fun goToPage(target: DeskPage) {
         val index = DeskPages.indexOf(pages, target)
         awake = false
         customizing = false
         lastPageTouch = SystemClock.uptimeMillis()
-        scope.launch {
-            if (reduced) {
-                pagerState.scrollToPage(index)
-            } else {
-                pagerState.animateScrollToPage(index, animationSpec = tween(280, easing = FastOutSlowInEasing))
-            }
-        }
+        launchPageScroll(index, durationMs = 280, toClock = target == DeskPage.Clock)
     }
 
+    // Keep Deck and Remote alive through a short disconnect (e.g. Wi-Fi roam) before shrinking to Clock only.
+    LaunchedEffect(device.id, device.online) {
+        if (device.online) {
+            pagesOnline = true
+        } else if (pagesOnline) {
+            val offlineSince = SystemClock.uptimeMillis()
+            val wait = DeskPages.offlineGraceRemaining(
+                online = false,
+                offlineSinceMs = offlineSince,
+                nowMs = SystemClock.uptimeMillis(),
+            ) ?: 0L
+            delay(wait)
+            if (pagerState.currentPage != 0 || DeskPages.needsSettle(pagerState.currentPageOffsetFraction)) {
+                scrollJob?.cancel()
+                pagerState.scrollToPage(0)
+            }
+            pagesOnline = false
+        }
+    }
     LaunchedEffect(pages.size) {
         if (pagerState.currentPage >= pages.size) {
+            scrollJob?.cancel()
             pagerState.scrollToPage(0)
         }
     }
+    // If a programmatic scroll was cancelled mid-way without a drag taking over, settle to the nearest page.
+    LaunchedEffect(pagerState.isScrollInProgress, pointerDown, pages.size) {
+        if (!pagerState.isScrollInProgress && !pointerDown &&
+            DeskPages.needsSettle(pagerState.currentPageOffsetFraction)
+        ) {
+            val nearest = DeskPages.nearestIndex(
+                currentPage = pagerState.currentPage,
+                offsetFraction = pagerState.currentPageOffsetFraction,
+                pageCount = pages.size,
+            )
+            launchPageScroll(nearest, durationMs = 200, toClock = nearest == 0)
+        }
+    }
+    LaunchedEffect(settledPage) {
+        session.page = settledPage
+        if (settledPage != DeskPage.Clock) {
+            lastPageTouch = SystemClock.uptimeMillis()
+        }
+    }
     LaunchedEffect(currentPage) {
-        session.page = currentPage
-        lastPageTouch = SystemClock.uptimeMillis()
         if (currentPage != DeskPage.Clock) {
             awake = false
             customizing = false
         }
+    }
+    LaunchedEffect(settled) {
+        if (settled) lastPageTouch = SystemClock.uptimeMillis()
     }
     LaunchedEffect(currentPage, device.online) {
         onActiveRemotePageChanged(device.online && currentPage == DeskPage.Remote)
@@ -348,28 +413,38 @@ private fun DeskContent(
     }
 
     // Auto-return to the clock page after the chosen idle time, never interrupting an active task.
+    // The scroll itself runs in [scope] so changing pager state can't cancel its own animation.
     val imeVisible = WindowInsets.isImeVisible
-    val pageBusy = when (currentPage) {
+    val pageBusy = when (settledPage) {
         DeskPage.Clock -> false
         DeskPage.Deck -> deckBusy
         DeskPage.Remote -> remoteBusy
     }
-    val pageLocksSwipe = when (currentPage) {
-        DeskPage.Clock -> false
-        DeskPage.Deck -> deckSwipeLock
-        DeskPage.Remote -> remoteSwipeLock
-    }
-    val autoReturnBusy = pointerDown || pagerState.isScrollInProgress || pageBusy || imeVisible
+    val pageLocksSwipe = DeskPages.swipeLocked(
+        settledPage = settledPage,
+        scrollInProgress = pagerState.isScrollInProgress,
+        deckSwipeLock = deckSwipeLock,
+        remoteSwipeLock = remoteSwipeLock,
+    )
+    val autoReturnBusy = DeskAutoReturn.isBusy(
+        pointerDown = pointerDown,
+        scrollInProgress = pagerState.isScrollInProgress,
+        returningToClock = returningToClock,
+        pageBusy = pageBusy,
+        imeVisible = imeVisible,
+    )
     LaunchedEffect(autoReturnBusy) {
-        if (!autoReturnBusy) lastPageTouch = SystemClock.uptimeMillis()
+        if (!autoReturnBusy && settledPage != DeskPage.Clock) {
+            lastPageTouch = SystemClock.uptimeMillis()
+        }
     }
-    LaunchedEffect(lifecycle, currentPage, lastPageTouch, style.autoReturn, autoReturnBusy, settled) {
+    LaunchedEffect(lifecycle, settledPage, lastPageTouch, style.autoReturn, autoReturnBusy, settled) {
         if (!settled) return@LaunchedEffect
         if (DeskAutoReturn.remaining(
                 nowMs = SystemClock.uptimeMillis(),
                 lastTouchMs = lastPageTouch,
                 timeoutSeconds = style.autoReturn.seconds,
-                onClock = currentPage == DeskPage.Clock,
+                onClock = settledPage == DeskPage.Clock,
                 busy = autoReturnBusy,
             ) == null
         ) {
@@ -380,16 +455,12 @@ private fun DeskContent(
                 nowMs = SystemClock.uptimeMillis(),
                 lastTouchMs = lastPageTouch,
                 timeoutSeconds = style.autoReturn.seconds,
-                onClock = currentPage == DeskPage.Clock,
+                onClock = settledPage == DeskPage.Clock,
                 busy = autoReturnBusy,
             ) ?: return@repeatOnLifecycle
             delay(remaining)
-            if (pagerState.currentPage != 0) {
-                if (reduced) {
-                    pagerState.scrollToPage(0)
-                } else {
-                    pagerState.animateScrollToPage(0, animationSpec = tween(360, easing = FastOutSlowInEasing))
-                }
+            if (pagerState.currentPage != 0 || DeskPages.needsSettle(pagerState.currentPageOffsetFraction)) {
+                launchPageScroll(index = 0, durationMs = 360, toClock = true)
             }
         }
     }
@@ -472,6 +543,7 @@ private fun DeskContent(
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    if (returningToClock) scrollJob?.cancel()
                     pointerDown = true
                     lastPageTouch = SystemClock.uptimeMillis()
                     try {

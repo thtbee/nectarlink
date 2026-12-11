@@ -1497,6 +1497,7 @@
     <string name="desk_limits_upper">Отключить при %1$d%%</string>
     <string name="desk_limits_lower">Подключить при %1$d%%</string>
     <string name="desk_auto_return">Возвращаться к часам через</string>
+    <string name="desk_auto_return_off">Выкл.</string>
     <string name="desk_auto_return_45s">45 с</string>
     <string name="desk_auto_return_90s">90 с</string>
     <string name="desk_auto_return_3m">3 мин</string>

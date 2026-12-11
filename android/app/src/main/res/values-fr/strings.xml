@@ -1435,6 +1435,7 @@
     <string name="desk_limits_upper">Débrancher à %1$d%%</string>
     <string name="desk_limits_lower">Brancher à %1$d%%</string>
     <string name="desk_auto_return">Revenir à l\'horloge après</string>
+    <string name="desk_auto_return_off">Désactivé</string>
     <string name="desk_auto_return_45s">45 s</string>
     <string name="desk_auto_return_90s">90 s</string>
     <string name="desk_auto_return_3m">3 min</string>

@@ -3,6 +3,7 @@ package app.nectarlink.android.ui.desk
 
 import app.nectarlink.android.core.Device
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -96,8 +97,18 @@ internal object DeskClockSize {
 /** The pages in the Desk clock's horizontal pager (#1356): the clock is always first. */
 enum class DeskPage { Clock, Deck, Remote }
 
-/** Page list, index mapping, and Back handling for the Desk clock pager (#1356). */
+/** Page list, index mapping, gesture arbitration, and Back handling for the Desk clock pager (#1356). */
 internal object DeskPages {
+    /**
+     * How long the pager keeps Deck and Remote after the PC drops offline before
+     * shrinking back to Clock only, so a brief Wi-Fi roam doesn't dispose the
+     * Remote page and its keyboard text.
+     */
+    const val OFFLINE_GRACE_MS = 5_000L
+
+    /** Fractional page offset beyond which a stopped pager is considered between pages. */
+    private const val SETTLE_EPSILON = 0.001f
+
     /** Pages the pager shows for a PC: Clock only while offline, Clock -> Deck -> Remote while online. */
     fun forDevice(online: Boolean): List<DeskPage> =
         if (online) listOf(DeskPage.Clock, DeskPage.Deck, DeskPage.Remote) else listOf(DeskPage.Clock)
@@ -109,6 +120,43 @@ internal object DeskPages {
     /** Page at [index] within [pages], falling back to Clock. */
     fun at(pages: List<DeskPage>, index: Int): DeskPage =
         pages.getOrElse(index) { DeskPage.Clock }
+
+    /**
+     * How long in ms until the full page set should shrink to Clock only at [nowMs],
+     * or null when [online] or not currently holding the full pages open offline.
+     */
+    fun offlineGraceRemaining(online: Boolean, offlineSinceMs: Long?, nowMs: Long): Long? {
+        if (online || offlineSinceMs == null) return null
+        return max(0L, offlineSinceMs + OFFLINE_GRACE_MS - nowMs)
+    }
+
+    /**
+     * Whether horizontal pager swiping is locked by the settled page.
+     * Always false while a scroll is already in progress, so crossing a page
+     * midpoint mid-drag never disables `userScrollEnabled` under the finger.
+     */
+    fun swipeLocked(
+        settledPage: DeskPage,
+        scrollInProgress: Boolean,
+        deckSwipeLock: Boolean,
+        remoteSwipeLock: Boolean,
+    ): Boolean {
+        if (scrollInProgress) return false
+        return when (settledPage) {
+            DeskPage.Clock -> false
+            DeskPage.Deck -> deckSwipeLock
+            DeskPage.Remote -> remoteSwipeLock
+        }
+    }
+
+    /** Whether a stopped pager with [offsetFraction] was left between pages and needs to settle. */
+    fun needsSettle(offsetFraction: Float): Boolean = abs(offsetFraction) > SETTLE_EPSILON
+
+    /** Nearest valid page index for a pager stopped at [currentPage] + [offsetFraction]. */
+    fun nearestIndex(currentPage: Int, offsetFraction: Float, pageCount: Int): Int {
+        if (pageCount <= 1) return 0
+        return (currentPage + offsetFraction).roundToInt().coerceIn(0, pageCount - 1)
+    }
 
     enum class BackAction { CloseCustomize, HideTray, ReturnToClock, ExitDesk }
 
@@ -129,6 +177,19 @@ internal object DeskPages {
  * the chosen idle time, never while something on that page is in use.
  */
 internal object DeskAutoReturn {
+    /**
+     * Whether auto-return must stay paused: while a finger is down, the pager is
+     * scrolling or sliding back to the clock (including passing over Deck from
+     * Remote), the settled page is busy, or the keyboard is open.
+     */
+    fun isBusy(
+        pointerDown: Boolean,
+        scrollInProgress: Boolean,
+        returningToClock: Boolean,
+        pageBusy: Boolean,
+        imeVisible: Boolean,
+    ): Boolean = pointerDown || scrollInProgress || returningToClock || pageBusy || imeVisible
+
     /**
      * How long in ms until the pager should slide back to the clock, or null when
      * it shouldn't (already on the clock, setting is Off, or something is busy).

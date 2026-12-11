@@ -1624,6 +1624,7 @@
     <string name="desk_limits_upper">Від’єднати при %1$d%%</string>
     <string name="desk_limits_lower">Під’єднати при %1$d%%</string>
     <string name="desk_auto_return">Повертатися до годинника через</string>
+    <string name="desk_auto_return_off">Вимк.</string>
     <string name="desk_auto_return_45s">45 с</string>
     <string name="desk_auto_return_90s">90 с</string>
     <string name="desk_auto_return_3m">3 хв</string>

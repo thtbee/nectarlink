@@ -1483,6 +1483,7 @@
     <string name="desk_limits_upper">%1$d%% 時拔掉</string>
     <string name="desk_limits_lower">%1$d%% 時接上</string>
     <string name="desk_auto_return">自動回到時鐘</string>
+    <string name="desk_auto_return_off">關閉</string>
     <string name="desk_auto_return_45s">45 秒</string>
     <string name="desk_auto_return_90s">90 秒</string>
     <string name="desk_auto_return_3m">3 分鐘</string>
