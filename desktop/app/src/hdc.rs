@@ -640,7 +640,7 @@ impl Finger {
 
 // ---- The queue ----
 
-/// Most commands waiting for one phone; past it the oldest go.
+/// Most commands waiting for one phone; past it the oldest that isn't text goes.
 pub const MAX_QUEUED: usize = 16;
 
 /// Commands waiting for one phone, in order. Wheel notches at the same spot
@@ -670,8 +670,13 @@ impl Queue {
             _ => {}
         }
         if self.items.len() >= MAX_QUEUED {
-            self.items.pop_front();
-            self.dropped += 1;
+            // Typed or pasted text is never lost: the oldest other command
+            // makes room. Text alone can run past the limit, bounded by what
+            // was pasted.
+            if let Some(i) = self.items.iter().position(|c| !matches!(c, Command::Text(_))) {
+                self.items.remove(i);
+                self.dropped += 1;
+            }
         }
         self.items.push_back(command);
     }
@@ -1421,6 +1426,26 @@ mod tests {
         assert_eq!(q.take_dropped(), 3);
         assert_eq!(q.take_dropped(), 0);
         assert_eq!(q.pop(), Some(Command::Key(3)));
+    }
+
+    #[test]
+    fn a_long_paste_reaches_the_phone_whole() {
+        let mut q = Queue::default();
+        // Something already waiting, then a paste far over the limit in pieces.
+        q.push(Command::Key(1));
+        let text: String = (0..4_000).map(|i| char::from(b'a' + (i % 26) as u8)).collect();
+        for piece in text_commands(&text) {
+            q.push(piece);
+        }
+        let mut typed = String::new();
+        while let Some(c) = q.pop() {
+            if let Command::Text(t) = c {
+                typed.push_str(&t);
+            }
+        }
+        assert_eq!(typed, text);
+        // Only the key made room.
+        assert_eq!(q.take_dropped(), 1);
     }
 
     #[test]
