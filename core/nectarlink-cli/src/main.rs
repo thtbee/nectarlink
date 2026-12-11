@@ -2806,6 +2806,7 @@ async fn start_node(cli: &Cli) -> Result<Node> {
                 toggles_on: Vec::new(),
                 wifi: None,
                 bluetooth: None,
+                locked: None,
             })
             .await;
     }

@@ -20,6 +20,7 @@ class WhereItPlaysTest {
         togglesOn = emptyList(),
         wifi = null,
         bluetooth = null,
+        locked = null,
     )
 
     private val speakers = AudioOutputDevice("spk", "Built-in Audio", true)

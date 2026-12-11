@@ -274,8 +274,8 @@ pub(crate) fn parse_system_dark_sources(
     true
 }
 
-/// Whether logind says this session is locked. False where it can't say.
-pub fn session_locked() -> bool {
+/// Whether logind says this session is locked, or `None` when logind can't say.
+pub fn session_lock_state() -> Option<bool> {
     non_tokio(|| {
         let locked = || -> zbus::Result<bool> {
             let conn = zbus::blocking::Connection::system()?;
@@ -287,8 +287,13 @@ pub fn session_locked() -> bool {
             )?;
             session.get_property("LockedHint")
         };
-        locked().unwrap_or(false)
+        locked().ok()
     })
+}
+
+/// Whether logind says this session is locked. False where it can't say.
+pub fn session_locked() -> bool {
+    session_lock_state().unwrap_or(false)
 }
 
 /// Runs `f` outside any active Tokio runtime context so `zbus::blocking` calls

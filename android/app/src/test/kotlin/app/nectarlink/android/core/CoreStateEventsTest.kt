@@ -79,6 +79,7 @@ class CoreStateEventsTest {
         togglesOn = emptyList(),
         wifi = null,
         bluetooth = null,
+        locked = null,
     )
 
     private fun transfer(id: String, status: TransferStatus) = Transfer(
