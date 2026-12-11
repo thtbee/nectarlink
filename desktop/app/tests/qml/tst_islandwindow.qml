@@ -91,6 +91,10 @@ Item {
             Preferences.nectarIslandSize = 100
             Preferences.textSize = 100
             Preferences.nectarIslandStepAside = true
+            Preferences.nectarIslandShow = "activity"
+            Preferences.nectarIslandSmall = false
+            island.briefMs = 5000
+            island.briefShown = false
             AppController.workAreaForTest = null
             island.workArea = AppController.workArea()
             AppController.islandAwareForTest = false
@@ -1472,6 +1476,129 @@ Item {
                 Preferences.nectarIslandEdge = "top"
                 Preferences.nectarIslandPosition = "center"
             }
+        }
+        // #1310: when it shows. "Always" waits with the phone's name and takes
+        // clicks; back on "while something's on" it goes with nothing on.
+        function test_set_to_always_it_waits_with_nothing_on() {
+            compare(island.mode, "idle")
+            verify(!island.visible)
+            Preferences.nectarIslandShow = "always"
+            compare(island.mode, "ready")
+            tryCompare(island, "visible", true)
+            verify(!passesClicks(), "a click on it opens NectarLink")
+            compare(island.peeking, false, "waiting isn't news")
+            player("phone", "spotify", "Song")
+            island.recomputeMedia()
+            compare(island.mode, "media", "what's on comes first")
+            MediaList.clear()
+            island.pausedKeepMs = 0
+            island.recomputeMedia()
+            tryCompare(island, "mode", "ready")
+            Preferences.nectarIslandShow = "activity"
+            compare(island.mode, "idle")
+            tryCompare(island, "visible", false)
+        }
+
+        // In the menu bar the card opens on its own terms: never "ready".
+        function test_always_doesnt_apply_in_the_menu_bar() {
+            inTheMenuBar()
+            Preferences.nectarIslandShow = "always"
+            compare(island.showWhen, "activity")
+            compare(island.mode, "idle")
+        }
+
+        // "Briefly": a new song shows it for a moment, then it's out of sight
+        // until the next one.
+        function test_briefly_shows_a_new_song_for_a_moment() {
+            island.briefMs = 150
+            Preferences.nectarIslandShow = "brief"
+            tryCompare(island, "briefHidden", false)
+            tryCompare(island, "briefHidden", true, 2000)
+            player("phone", "spotify", "Song")
+            island.recomputeMedia()
+            compare(island.mode, "media")
+            compare(island.briefHidden, false, "a song starting shows it")
+            tryCompare(island, "visible", true)
+            verify(!passesClicks())
+            tryCompare(island, "briefHidden", true, 2000)
+            verify(passesClicks(), "out of sight, it lets clicks through")
+            if (!island.keepsPlace)
+                tryCompare(island, "visible", false)
+            MediaList.setProperty(0, "title", "Next Song")
+            island.recomputeMedia()
+            compare(island.briefHidden, false, "the next song shows it again")
+            tryCompare(island, "visible", true)
+            tryCompare(island, "briefHidden", true, 2000)
+            // Playing again after a pause shows it too.
+            MediaList.setProperty(0, "playing", false)
+            island.recomputeMedia()
+            MediaList.setProperty(0, "playing", true)
+            island.recomputeMedia()
+            compare(island.briefHidden, false, "playing again shows it")
+        }
+
+        function test_briefly_keeps_a_call_shown() {
+            island.briefMs = 100
+            Preferences.nectarIslandShow = "brief"
+            tryCompare(island, "briefHidden", true, 2000)
+            ring(true)
+            try {
+                compare(island.mode, "call")
+                compare(island.briefHidden, false)
+                tryCompare(island, "visible", true)
+                PhoneCall.ringing = false
+                wait(300)
+                compare(island.briefHidden, false, "an answered call stays shown")
+                verify(island.visible)
+            } finally {
+                ring(false)
+            }
+        }
+
+        function test_briefly_waits_for_the_pointer_to_leave() {
+            island.briefMs = 100
+            Preferences.nectarIslandShow = "brief"
+            player("phone", "spotify", "Song")
+            island.recomputeMedia()
+            // Claimed with the pointer on it, as over a window (#949).
+            island.claimed = true
+            island.awayMs = 0
+            verify(island.pointerOnPill)
+            wait(400)
+            compare(island.briefHidden, false, "not taken away while in use")
+            island.claimed = false
+            tryCompare(island, "briefHidden", true, 2000)
+        }
+
+        // "Small pill": small on any system, taking clicks where the small pill
+        // is; something new shows it whole for a moment.
+        function test_small_pill_all_the_time() {
+            Preferences.nectarIslandSmall = true
+            island.peekMs = 200
+            player("phone", "spotify", "Song")
+            island.recomputeMedia()
+            tryCompare(island, "peeking", false, 2000)
+            verify(island.small)
+            compare(island.cover, 0, "nothing under it")
+            verify(!passesClicks(), "it takes clicks")
+            const pill = root.findByObjectName(island.contentItem, "islandPill")
+            tryCompare(pill, "width", island.smallPill.width)
+            compare(island.inputRect, island.toWindow(island.pillInputRect("center", 400, 104, false, false, true)),
+                    "clicks only where the small pill is")
+            MediaList.setProperty(0, "title", "Next Song")
+            island.recomputeMedia()
+            compare(island.peeking, true)
+            verify(!island.small, "a new song shows it whole")
+            tryCompare(island, "small", true, 2000)
+            ring(true)
+            try {
+                verify(!island.small, "a ringing call is whole")
+                verify(island.expanded)
+            } finally {
+                ring(false)
+            }
+            Preferences.nectarIslandSmall = false
+            verify(!island.small)
         }
     }
 }

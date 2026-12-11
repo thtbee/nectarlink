@@ -67,6 +67,13 @@ change things that need a step from you, and its notes say so.
   and click **Use this folder**, instead of typing its path. The one-tap folders and the path box
   are still there. Thanks to [@SharafatKarim](https://github.com/SharafatKarim) for asking
   ([#1358](https://github.com/thtbee/nectarlink/issues/1358)).
+- **Choose when Nectar Island shows, and keep it small.** In **Settings › General**, **Island
+  shows** picks **Always** (with nothing on, the pill shows your phone's name), **While
+  something's on** (the default, as before) or **Briefly**, which shows it for a few seconds
+  when a song, transfer or notification starts and then hides it until the next one; calls stay
+  shown. **Small pill** keeps the Island small on Windows, macOS and Linux, without words or
+  buttons, until you point at it. Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#1310](https://github.com/thtbee/nectarlink/issues/1310)).
 - **Choose how often synced folders check for changes.** In **Settings › Files**, **Check synced
   folders every** lets you pick 15 s, 30 s, 1 min (the default), 5 min or 15 min on the PC.
   Shorter intervals slow down to every 10 minutes while nothing changes so they don't drain the
