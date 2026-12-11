@@ -791,6 +791,11 @@ change things that need a step from you, and its notes say so.
   Neutral or Accent under **Edge indicator** now draws a thin bar where the pointer opens the
   Shelf. It was made but never shown. Thanks to [@jed84](https://github.com/jed84) for telling us
   ([#1239](https://github.com/thtbee/nectarlink/issues/1239)).
+- **The Shelf opens with the pointer pushed all the way to the screen edge.** With **Open Shelf
+  at screen edge** on, the outermost column of pixels, where a flung pointer stops, missed the
+  trigger on screens scaled to 175%, 200% and some other sizes. It now opens there too. Thanks to
+  [@jed84](https://github.com/jed84) for telling us
+  ([#1346](https://github.com/thtbee/nectarlink/issues/1346)).
 - **A device stops sending the same update over and over.** When now playing, quick settings,
   the wallpaper or the notification list goes out to a device unchanged more than four times in
   ten seconds, further copies wait until something changes, so a loop between devices can't keep

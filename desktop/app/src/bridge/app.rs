@@ -3551,7 +3551,8 @@ impl qobject::AppController {
     pub fn shelf_edge_sample(&self) -> QString {
         #[cfg(windows)]
         if !platform::edge_drop::shelf_edge_guarded() {
-            let sample = super::native::ffi::shelf_edge_sample();
+            let sample =
+                platform::edge_drop::shelf_edge_pointer_on_screen(super::native::ffi::shelf_edge_sample());
             return QString::from(&serde_json::to_string(&sample).unwrap_or_default());
         }
         QString::default()

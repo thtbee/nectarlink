@@ -24,8 +24,8 @@ use windows::{
             COLORREF, DRAGDROP_E_INVALIDHWND, HWND, LPARAM, LRESULT, POINT, POINTL, RECT, S_OK, WPARAM,
         },
         Graphics::Gdi::{
-            EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITOR_DEFAULTTONEAREST, MONITORINFO,
-            MonitorFromPoint, MonitorFromWindow,
+            EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITOR_DEFAULTTONEAREST,
+            MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint, MonitorFromWindow,
         },
         System::{
             Com::{DVASPECT_CONTENT, FORMATETC, IDataObject, STGMEDIUM, TYMED_HGLOBAL},
@@ -51,8 +51,8 @@ use windows::{
             WindowsAndMessaging::{
                 CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
                 EVENT_SYSTEM_CAPTURESTART, GUITHREADINFO, GW_HWNDNEXT, GWL_EXSTYLE, GWL_STYLE, GetClassNameW,
-                GetDesktopWindow, GetForegroundWindow, GetGUIThreadInfo, GetMessageW, GetShellWindow,
-                GetTopWindow, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
+                GetCursorPos, GetDesktopWindow, GetForegroundWindow, GetGUIThreadInfo, GetMessageW,
+                GetShellWindow, GetTopWindow, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
                 GetWindowThreadProcessId, HWND_TOPMOST, IsIconic, IsZoomed, KillTimer, LWA_ALPHA, MSG,
                 PostMessageW, PostThreadMessageW, RegisterClassExW, SW_HIDE, SW_SHOWNOACTIVATE,
                 SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetLayeredWindowAttributes,
@@ -637,6 +637,50 @@ pub(crate) fn shelf_edge_guarded() -> bool {
         && foreground_is_fullscreen(info.rcMonitor)
 }
 
+/// The Shelf trigger's sample (`[x, y, width, height, pointer x, pointer y]`
+/// in Qt's logical pixels) with the pointer moved onto the screen's own
+/// columns. Qt rounds the cursor and the screen's width from physical pixels
+/// separately, so at 200% the outermost column, 1919 of 1920, came back as
+/// 960 on a screen 960 wide: one past the trigger, right where a flung
+/// pointer stops (#1346).
+pub(crate) fn shelf_edge_pointer_on_screen(mut sample: Vec<i32>) -> Vec<i32> {
+    if sample.len() != 6 {
+        return sample;
+    }
+    let mut cursor = POINT::default();
+    let mut info = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+    // SAFETY: GetCursorPos writes the given POINT; MonitorFromPoint takes the
+    // point by value; the info buffer is writable and sized for GetMonitorInfoW.
+    let found = unsafe {
+        GetCursorPos(&mut cursor).is_ok() && {
+            // Qt's primary screen is the one Windows puts at the origin.
+            let primary = MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY);
+            !primary.is_invalid() && GetMonitorInfoW(primary, &mut info).as_bool()
+        }
+    };
+    let monitor = info.rcMonitor;
+    if found
+        && (monitor.top..monitor.bottom).contains(&cursor.y)
+        && let Some(x) = logical_column(cursor.x, monitor.left, monitor.right, sample[0], sample[2])
+    {
+        sample[4] = x;
+    }
+    sample
+}
+
+/// The logical column of physical column `x` on a monitor spanning
+/// `left..right`, whose logical columns are `logical_x..logical_x + logical_width`;
+/// None when `x` is off that monitor. It rounds down, so every physical column
+/// lands on one of the screen's own logical columns, the last one included.
+fn logical_column(x: i32, left: i32, right: i32, logical_x: i32, logical_width: i32) -> Option<i32> {
+    let physical = i64::from(right) - i64::from(left);
+    if physical <= 0 || logical_width <= 0 || !(left..right).contains(&x) {
+        return None;
+    }
+    let offset = (i64::from(x) - i64::from(left)) * i64::from(logical_width) / physical;
+    i32::try_from(i64::from(logical_x) + offset).ok()
+}
+
 fn foreground_is_fullscreen(monitor: RECT) -> bool {
     // SAFETY: these functions query window-manager state and write to local buffers.
     unsafe {
@@ -1207,6 +1251,48 @@ mod tests {
 
     fn rect(left: i32, top: i32, right: i32, bottom: i32) -> RECT {
         RECT { left, top, right, bottom }
+    }
+
+    /// Qt's own physical to logical step: divide, then round to nearest.
+    fn qt_logical(physical: i32, scale: f64) -> i32 {
+        (f64::from(physical) / scale).round() as i32
+    }
+
+    #[test]
+    fn shelf_edge_outermost_column_is_in_the_trigger() {
+        // Qt put 200%'s outermost column, 1919, one past a 960 wide screen.
+        assert_eq!(qt_logical(1919, 2.0), 960);
+        assert_eq!(qt_logical(1920, 2.0), 960);
+        for (left, width, scale) in [
+            (0, 1920, 1.0),
+            (0, 1920, 1.5),
+            (0, 2560, 1.5),
+            (0, 1920, 1.75),
+            (0, 3840, 2.0),
+            (0, 3840, 2.5),
+            (-2560, 2560, 1.25),
+        ] {
+            let logical_x = qt_logical(left, scale);
+            let logical_width = qt_logical(width, scale);
+            let right = left + width;
+            let last = logical_column(right - 1, left, right, logical_x, logical_width).unwrap();
+            let first = logical_column(left, left, right, logical_x, logical_width).unwrap();
+            for thickness in [2, 4, 8] {
+                let right_zone = logical_x + logical_width - thickness..logical_x + logical_width;
+                assert!(right_zone.contains(&last), "{width}px at {scale}: {last} not in {right_zone:?}");
+                let left_zone = logical_x..logical_x + thickness;
+                assert!(left_zone.contains(&first), "{width}px at {scale}: {first} not in {left_zone:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn shelf_edge_pointer_off_the_monitor_keeps_qts_value() {
+        assert_eq!(logical_column(1920, 0, 1920, 0, 960), None);
+        assert_eq!(logical_column(-1, 0, 1920, 0, 960), None);
+        assert_eq!(logical_column(5, 0, 0, 0, 960), None);
+        assert_eq!(logical_column(5, 0, 1920, 0, 0), None);
+        assert_eq!(logical_column(960, 0, 1920, 0, 1280), Some(640));
     }
 
     #[test]
