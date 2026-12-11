@@ -27,6 +27,7 @@ class SystemPowerItemsTest {
         togglesOn = emptyList(),
         wifi = wifi,
         bluetooth = bluetooth,
+        locked = null,
     )
 
     private fun pc(

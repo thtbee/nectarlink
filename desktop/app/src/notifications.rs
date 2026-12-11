@@ -157,6 +157,7 @@ pub fn session_lock_changed() {
     SESSION_LOCK_CHANGED.store(true, Ordering::Release);
     LOCK_WATCH_WAKE.notify_one();
     crate::discord_presence::session_lock_changed();
+    crate::deck::session_lock_changed();
 }
 
 /// How long the lock watch waits before its next look: `poll_every`, or

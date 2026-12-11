@@ -10,7 +10,7 @@ use std::{
         Mutex, MutexGuard,
         atomic::{AtomicBool, Ordering},
     },
-    time::{Duration, SystemTime},
+    time::{Duration, Instant, SystemTime},
 };
 
 use nectarlink_core::{
@@ -24,6 +24,12 @@ const FILE_NAME: &str = "deck.json";
 /// How often Wi-Fi and Bluetooth are looked at for a change made on the PC.
 #[cfg(not(target_os = "macos"))]
 const RADIO_CHECK: Duration = Duration::from_secs(5);
+/// How often the session's lock state is looked at while a phone is connected.
+const LOCK_CHECK: Duration = Duration::from_secs(5);
+/// Follow-up interval after a lock/unlock notification or lock command.
+const LOCK_FOLLOW_UP_EVERY: Duration = Duration::from_millis(400);
+/// How long to follow up after a reported lock or unlock before settling back to [`LOCK_CHECK`].
+const LOCK_FOLLOW_UP_FOR: Duration = Duration::from_secs(4);
 
 struct RuntimeState {
     config: DeckConfig,
@@ -37,6 +43,8 @@ static MEDIA_PLAYING: AtomicBool = AtomicBool::new(false);
 static HAS_MEDIA_SESSION: AtomicBool = AtomicBool::new(false);
 static PAGE_ACTIVE: AtomicBool = AtomicBool::new(false);
 static PAGE_WAKE: tokio::sync::Notify = tokio::sync::Notify::const_new();
+static LOCK_CHANGED: AtomicBool = AtomicBool::new(false);
+static LOCK_WAKE: tokio::sync::Notify = tokio::sync::Notify::const_new();
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
@@ -51,6 +59,7 @@ fn sample_live_state() -> DeckState {
     let mic_muted = platform::audio::mic_muted();
     let playing = MEDIA_PLAYING.load(Ordering::Relaxed);
     let (wifi, bluetooth) = platform::radios::read();
+    let locked = platform::session_lock_state();
     let mut output_devices = platform::audio::output_devices();
     if crate::pc_audio_stream::is_enabled() {
         output_devices.push(nectarlink_core::AudioOutputDevice {
@@ -59,7 +68,31 @@ fn sample_live_state() -> DeckState {
             is_default: false,
         });
     }
-    DeckState { volume, muted, mic_muted, playing, output_devices, toggles_on: Vec::new(), wifi, bluetooth }
+    DeckState {
+        volume,
+        muted,
+        mic_muted,
+        playing,
+        output_devices,
+        toggles_on: Vec::new(),
+        wifi,
+        bluetooth,
+        locked,
+    }
+}
+
+/// Notes that this PC's session was locked or unlocked so connected phones get
+/// the updated `deck.state` right away (#1341).
+pub fn session_lock_changed() {
+    LOCK_CHANGED.store(true, Ordering::Release);
+    LOCK_WAKE.notify_one();
+}
+
+fn next_lock_check(follow_up_until: Option<Instant>, now: Instant) -> Duration {
+    match follow_up_until {
+        Some(until) if now < until => LOCK_CHECK.min(LOCK_FOLLOW_UP_EVERY),
+        _ => LOCK_CHECK,
+    }
 }
 
 /// Immediately re-samples and broadcasts `deck.state` to connected phones when
@@ -105,6 +138,7 @@ pub fn init(data_dir: &Path) {
         toggles_on: config.toggles_on_list(),
         wifi: None,
         bluetooth: None,
+        locked: None,
     };
     let wire_layout = config.to_wire_layout();
     {
@@ -123,6 +157,7 @@ pub fn init(data_dir: &Path) {
             toggles_on: Vec::new(),
             wifi: None,
             bluetooth: None,
+            locked: None,
         });
         {
             let mut guard = lock(&DECK);
@@ -167,6 +202,39 @@ pub fn init(data_dir: &Path) {
                 tokio::select! {
                     () = tokio::time::sleep(RADIO_CHECK) => {}
                     () = &mut page_wake => {}
+                }
+            }
+        });
+        // Session lock state (#1341): wakes immediately on Windows session events or
+        // a lock command, and checks periodically while a phone is connected.
+        core_host::spawn(async {
+            let mut follow_up_until = None;
+            loop {
+                let wake = LOCK_WAKE.notified();
+                tokio::pin!(wake);
+                wake.as_mut().enable();
+                if !core_host::has_online_device() {
+                    follow_up_until = None;
+                    tokio::select! {
+                        () = &mut wake => {}
+                        () = core_host::wait_for_online_device() => {}
+                    }
+                    continue;
+                }
+                if LOCK_CHANGED.swap(false, Ordering::AcqRel) {
+                    follow_up_until = Some(Instant::now() + LOCK_FOLLOW_UP_FOR);
+                }
+                if let Ok(now_locked) = tokio::task::spawn_blocking(platform::session_lock_state).await {
+                    let known = lock(&DECK).as_ref().map(|rt| rt.state.locked);
+                    if known.is_some_and(|known| known != now_locked) {
+                        refresh_live_state().await;
+                        follow_up_until = None;
+                    }
+                }
+                let wait = next_lock_check(follow_up_until, Instant::now());
+                tokio::select! {
+                    () = tokio::time::sleep(wait) => {}
+                    () = &mut wake => {}
                 }
             }
         });
@@ -1164,5 +1232,13 @@ mod tests {
         assert!(update_local_media_playing(&[player(false)]));
         assert!(!update_local_media_playing(&[]));
         assert!(!HAS_MEDIA_SESSION.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn lock_check_follows_up_briefly_then_settles() {
+        let now = Instant::now();
+        assert_eq!(next_lock_check(None, now), LOCK_CHECK);
+        assert_eq!(next_lock_check(Some(now + Duration::from_secs(2)), now), LOCK_FOLLOW_UP_EVERY);
+        assert_eq!(next_lock_check(Some(now), now), LOCK_CHECK);
     }
 }

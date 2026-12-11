@@ -999,6 +999,8 @@ pub struct DeckState {
     pub wifi: Option<bool>,
     /// Whether the PC's Bluetooth is on; `None` when it has none or can't tell (#636).
     pub bluetooth: Option<bool>,
+    /// Whether the PC's session is locked; `None` when the PC can't tell (#1341).
+    pub locked: Option<bool>,
 }
 
 impl From<core::DeckState> for DeckState {
@@ -1012,6 +1014,7 @@ impl From<core::DeckState> for DeckState {
             toggles_on: s.toggles_on,
             wifi: s.wifi,
             bluetooth: s.bluetooth,
+            locked: s.locked,
         }
     }
 }

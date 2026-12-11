@@ -83,24 +83,31 @@ pub fn on_battery() -> bool {
 /// Whether the session is locked, so nothing the phone sends should pop up on
 /// this Mac.
 ///
+/// Whether CoreGraphics says this session is locked, or `None` when the
+/// session dictionary can't be read.
+///
 /// `CGSessionCopyCurrentDictionary` is the public CoreGraphics view of the
 /// current login session. Measured on macOS 26.6: while the screen is locked the
 /// dictionary carries `CGSSessionScreenIsLocked = true`; when it is unlocked the
 /// key is absent entirely, and `kCGSSessionOnConsoleKey` stays true throughout,
 /// so only the screen-lock key can answer this.
-///
-/// A dictionary that can't be read counts as unlocked, like Linux when
-/// `LockedHint` is missing: better to show a notification than to hide every one.
 #[allow(unsafe_code)]
-pub fn session_locked() -> bool {
+pub fn session_lock_state() -> Option<bool> {
     let dictionary = unsafe { CGSessionCopyCurrentDictionary() };
     if dictionary.is_null() {
-        return false;
+        return None;
     }
     let screen_locked = dictionary_bool(dictionary, "CGSSessionScreenIsLocked");
     // SAFETY: CGSessionCopyCurrentDictionary returns one reference we own.
     unsafe { CFRelease(dictionary) };
-    is_locked(screen_locked)
+    Some(is_locked(screen_locked))
+}
+
+/// Whether the session is locked. A dictionary that can't be read counts as
+/// unlocked, like Linux when `LockedHint` is missing: better to show a
+/// notification than to hide every one.
+pub fn session_locked() -> bool {
+    session_lock_state().unwrap_or(false)
 }
 
 /// The lock decision on its own, so it can be tested without CoreFoundation.
