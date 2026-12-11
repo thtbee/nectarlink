@@ -453,6 +453,12 @@ mod com {
             with_com(|| {
                 let unique = format!("nectarlink-thumbprov-test-{}", std::process::id());
                 let base = std::env::temp_dir().join(unique);
+                std::fs::create_dir_all(&base).unwrap();
+                // The shell names items by their long path; TEMP can be a short 8.3
+                // one (`C:\Users\RUNNER~1\...` on CI), so the root takes the long form.
+                let long = std::fs::canonicalize(&base).unwrap();
+                let long = long.to_string_lossy();
+                let base = std::path::PathBuf::from(long.strip_prefix(r"\\?\").unwrap_or(&long));
                 let root = base.join("Nectarlink").join("Pixel 9");
                 let outside = base.join("Other");
                 let folder_jpg = root.join("folder.jpg");
