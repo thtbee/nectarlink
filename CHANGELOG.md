@@ -877,6 +877,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Event Viewer shows NectarLink Unlock entries cleanly.** `nectarlink_credprov.dll` now carries
+  an event message table for Event ID 1000 and the Windows installer registers the
+  **NectarLink Unlock** event source with it (and removes it on uninstall), so Event Viewer shows
+  each line directly instead of the "description cannot be found" prefix. Thanks to
+  [@DDOneApps](https://github.com/DDOneApps) for the report
+  ([#1357](https://github.com/thtbee/nectarlink/issues/1357)).
 - **Back from the Desk clock's buttons returns to the clock.** On the phone, the Deck or the remote
   opened from the Desk clock went back to Home. Back now returns to the clock, still in day or
   night as it was. Thanks to whoever sent the report

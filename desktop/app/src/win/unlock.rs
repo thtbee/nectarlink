@@ -57,9 +57,9 @@ use windows::{
             },
             Registry::{
                 HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_WRITE, REG_CREATE_KEY_DISPOSITION,
-                REG_CREATED_NEW_KEY, REG_OPEN_CREATE_OPTIONS, REG_OPTION_NON_VOLATILE, REG_OPTION_VOLATILE,
-                REG_SZ, RRF_RT_REG_SZ, RegCloseKey, RegCreateKeyExW, RegDeleteTreeW, RegGetValueW,
-                RegSetValueExW,
+                REG_CREATED_NEW_KEY, REG_DWORD, REG_EXPAND_SZ, REG_OPEN_CREATE_OPTIONS,
+                REG_OPTION_NON_VOLATILE, REG_OPTION_VOLATILE, REG_SZ, RRF_RT_REG_SZ, RegCloseKey,
+                RegCreateKeyExW, RegDeleteTreeW, RegGetValueW, RegSetValueExW,
             },
             RemoteDesktop::{
                 ProcessIdToSessionId, WTS_CURRENT_SERVER_HANDLE, WTS_INFO_CLASS, WTSDomainName,
@@ -87,6 +87,10 @@ mod system_seal;
 /// Where registering publishes the machine key's public half, under the provider's
 /// class key (so removing the provider removes it too).
 const PUBLIC_KEY_VALUE: &str = "UnlockKey";
+/// Application event log source for `nectarlink_credprov.dll`'s `%1` message table.
+const EVENT_LOG_KEY: &str = r"SYSTEM\CurrentControlSet\Services\EventLog\Application\NectarLink Unlock";
+/// `EVENTLOG_ERROR_TYPE | EVENTLOG_WARNING_TYPE | EVENTLOG_INFORMATION_TYPE`.
+const EVENT_LOG_TYPES_SUPPORTED: u32 = 7;
 
 pub const REGISTER_ARG: &str = "--register-unlock";
 pub const UNREGISTER_ARG: &str = "--unregister-unlock";
@@ -572,7 +576,59 @@ pub fn register_hklm() -> Result<(), SetupError> {
         &format!(r"{PROVIDERS}\{CLSID_TEXT}"),
         &[(None, "NectarLink")],
     )
-    .map_err(registry)
+    .map_err(registry)?;
+    register_event_source(dll.as_ref()).map_err(registry)
+}
+
+/// Points Event Viewer's "NectarLink Unlock" source at `dll`'s message table so
+/// log entries show our text without the "description cannot be found" prefix.
+/// Setup writes this too; doing it here keeps it registered even when the
+/// provider is enabled without re-running the installer. Left in place on
+/// `unregister_hklm` so past Event Viewer entries stay readable until uninstall.
+fn register_event_source(dll: &str) -> Result<(), String> {
+    let mut hkey = HKEY::default();
+    // SAFETY: creates or opens the HKLM event source key; closed below.
+    let status = unsafe {
+        RegCreateKeyExW(
+            HKEY_LOCAL_MACHINE,
+            &HSTRING::from(EVENT_LOG_KEY),
+            Some(0),
+            PCWSTR::null(),
+            REG_OPTION_NON_VOLATILE,
+            KEY_WRITE,
+            None,
+            &mut hkey,
+            None,
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return Err(format!("RegCreateKeyExW({EVENT_LOG_KEY}) failed: {}", status.0));
+    }
+    let res = (|| {
+        let bytes: Vec<u8> =
+            dll.encode_utf16().chain(std::iter::once(0)).flat_map(u16::to_le_bytes).collect();
+        // SAFETY: `hkey` is open; `bytes` is a NUL-terminated UTF-16LE string for REG_EXPAND_SZ.
+        let status = unsafe {
+            RegSetValueExW(hkey, &HSTRING::from("EventMessageFile"), Some(0), REG_EXPAND_SZ, Some(&bytes))
+        };
+        if status != ERROR_SUCCESS {
+            return Err(format!("RegSetValueExW(EventMessageFile) failed: {}", status.0));
+        }
+        let types = EVENT_LOG_TYPES_SUPPORTED.to_le_bytes();
+        // SAFETY: `hkey` is open; `types` is a 4-byte little-endian REG_DWORD.
+        let status = unsafe {
+            RegSetValueExW(hkey, &HSTRING::from("TypesSupported"), Some(0), REG_DWORD, Some(&types))
+        };
+        if status != ERROR_SUCCESS {
+            return Err(format!("RegSetValueExW(TypesSupported) failed: {}", status.0));
+        }
+        Ok(())
+    })();
+    // SAFETY: `hkey` was opened above.
+    unsafe {
+        let _ = RegCloseKey(hkey);
+    }
+    res
 }
 
 /// A local, paired phone requested a fresh biometric prompt. No credential is held here.
