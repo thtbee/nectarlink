@@ -325,6 +325,7 @@ fn status(node: &Node, config: &DaemonConfig) -> Result<Status> {
         folder: config.folder.clone(),
         clipboard,
         devices,
+        addresses: Vec::new(),
     })
 }
 

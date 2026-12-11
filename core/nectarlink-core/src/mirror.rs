@@ -464,7 +464,7 @@ pub(crate) async fn apps(shared: &Shared, session: &Session, with_off: bool) -> 
     let with_off = with_off && peer_offers(shared, &session.peer, mirror::APP_MANAGE);
     // Phones before 0.1.7 ignore the body; the same goes without one.
     let env = if with_off {
-        Envelope::new(types::MIRROR_APPS, &AppsQuery { off: true })?
+        Envelope::new(types::MIRROR_APPS, &AppsQuery { off: true, all: false })?
     } else {
         Envelope::empty(types::MIRROR_APPS)
     };
@@ -2030,7 +2030,7 @@ mod tests {
             assert!(packet.len() < 1_000, "{} bytes", packet.len());
             let pcm = played(decoder.decode(packet));
             assert_eq!(pcm.len(), 960 * 2 * 2);
-            let peak = pcm.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]]).saturating_abs()).max();
+            let peak = pcm.as_chunks::<2>().0.iter().map(|b| i16::from_le_bytes(*b).saturating_abs()).max();
             loudest = loudest.max(peak.unwrap_or(0));
         }
         // The tone comes through at about its level (half of full scale).

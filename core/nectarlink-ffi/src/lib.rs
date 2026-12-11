@@ -1908,6 +1908,39 @@ pub struct BackupPartChunk {
     pub data: Vec<u8>,
 }
 
+// Rows carry message content: their Debug output names sizes only.
+impl std::fmt::Debug for BackupPartRow {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("BackupPartRow").field("id", &self.id).field("cols", &self.cols.len()).finish()
+    }
+}
+
+impl std::fmt::Debug for BackupRow {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("BackupRow")
+            .field("id", &self.id)
+            .field("cols", &self.cols.len())
+            .field("addrs", &self.addrs.len())
+            .field("parts", &self.parts.len())
+            .finish()
+    }
+}
+
+impl std::fmt::Debug for BackupPage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("BackupPage")
+            .field("readable", &self.readable)
+            .field("rows", &self.rows.len())
+            .finish()
+    }
+}
+
+impl std::fmt::Debug for BackupPartChunk {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("BackupPartChunk").field("size", &self.size).field("data", &self.data.len()).finish()
+    }
+}
+
 /// An outgoing MMS image attachment (`image/jpeg` or `image/png`).
 #[derive(Clone, PartialEq, Eq, uniffi::Record)]
 pub struct SmsAttachment {

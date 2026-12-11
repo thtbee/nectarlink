@@ -69,12 +69,12 @@ LANGUAGE 0x9, 0x1
     let rc_path = out.join("nectarlink_credprov.rc");
     write_if_changed(&rc_path, rc.as_bytes());
 
-    embed_resource::compile_for_cdylib(&rc_path, embed_resource::NONE)
+    // Every target of this crate: the DLL, and the unit-test binary whose
+    // test reads the message table back (the crate has no integration tests,
+    // so `compile_for_tests` would be refused).
+    embed_resource::compile_for_everything(&rc_path, embed_resource::NONE)
         .manifest_required()
-        .expect("compile resources for cdylib");
-    embed_resource::compile_for_tests(&rc_path, embed_resource::NONE)
-        .manifest_required()
-        .expect("compile resources for tests");
+        .expect("compile resources");
 }
 
 /// Builds a binary `MESSAGE_RESOURCE_DATA` (`RT_MESSAGETABLE`, `winnt.h`)

@@ -9677,7 +9677,7 @@ name"
 
         // A request without a body (a PC before 0.1.7) asks for no turned-off apps.
         assert_eq!(Envelope::empty(types::MIRROR_APPS).body::<AppsQuery>().unwrap(), AppsQuery::default());
-        let with_off = Envelope::new(types::MIRROR_APPS, &AppsQuery { off: true }).unwrap();
+        let with_off = Envelope::new(types::MIRROR_APPS, &AppsQuery { off: true, all: false }).unwrap();
         assert!(Envelope::from_cbor(&with_off.to_cbor()).unwrap().body::<AppsQuery>().unwrap().off);
         // ...and an empty query stays an empty map on the wire.
         let plain = Envelope::new(types::MIRROR_APPS, &AppsQuery::default()).unwrap();

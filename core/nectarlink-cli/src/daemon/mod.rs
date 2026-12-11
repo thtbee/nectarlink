@@ -397,7 +397,7 @@ impl RunningCommand {
     /// Counts one more, or `None` when [`CLIPBOARD_COMMANDS_AT_ONCE`] run already.
     fn start(running: &Arc<AtomicUsize>) -> Option<Self> {
         running
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |n| {
                 (n < CLIPBOARD_COMMANDS_AT_ONCE).then_some(n + 1)
             })
             .ok()
