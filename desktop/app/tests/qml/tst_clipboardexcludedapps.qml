@@ -136,12 +136,13 @@ Item {
         }
 
         function test_per_app_mode_toggle_between_excluded_and_history_only() {
-            Preferences.addClipboardExcludedApp("KeePassXC.exe")
-            Preferences.addClipboardExcludedApp("chrome.exe")
-
+            // Open first: adding apps rewords the row, which moves its button.
             const manageBtn = findChild(rowLoader, "manageExcludedAppsButton")
+            verify(manageBtn !== null)
             mouseClick(manageBtn)
             verify(sheet.opened)
+            Preferences.addClipboardExcludedApp("KeePassXC.exe")
+            Preferences.addClipboardExcludedApp("chrome.exe")
             compare(sheet.excludedApps.length, 2)
             compare(sheet.excludedApps[0].mode, "excluded")
             compare(sheet.excludedApps[1].mode, "excluded")

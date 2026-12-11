@@ -106,7 +106,10 @@ Item {
             verify(closeBtn.visible)
 
             // Clicking "Show files" invokes Photos.showDownloadedFiles() without closing the card.
-            waitForPolish(card)
+            // The card grows to fit its new rows first; a click before that misses.
+            waitForRendering(card)
+            tryVerify(() => showBtn.width > 0
+                && showBtn.mapToItem(card, 0, showBtn.height).y <= card.height)
             mouseClick(showBtn)
             compare(Photos.showFilesCount, 1)
             verify(card.visible)
