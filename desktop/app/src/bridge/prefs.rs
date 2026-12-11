@@ -314,6 +314,8 @@ pub mod qobject {
         #[qproperty(QString, phone_beside)]
         /// Which side it's on: "left" or "right".
         #[qproperty(QString, phone_beside_side)]
+        /// Hide the PC's cursor while its mouse is on the device beside it (#1329).
+        #[qproperty(bool, hide_cursor_on_phone, cxx_name = "hideCursorOnPhone")]
         /// Stay connected over mobile data (LTE/5G) or relay when away from Wi-Fi.
         #[qproperty(bool, away_mode)]
         #[qproperty(QString, network_interface)]
@@ -862,6 +864,7 @@ pub struct PreferencesRust {
     forward_pc_notifications_to_phone: bool,
     phone_beside: QString,
     phone_beside_side: QString,
+    hide_cursor_on_phone: bool,
     away_mode: bool,
     network_interface: QString,
     walkthrough_completed: bool,
@@ -1091,6 +1094,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_forward_pc_notifications_to_phone(settings.forward_pc_notifications_to_phone);
         self.as_mut().set_phone_beside(QString::from(&settings.phone_beside));
         self.as_mut().set_phone_beside_side(QString::from(&settings.phone_beside_side));
+        self.as_mut().set_hide_cursor_on_phone(settings.hide_cursor_on_phone);
         self.as_mut().set_away_mode(settings.away_mode);
         self.as_mut().set_network_interface(QString::from(&settings.network_interface));
         self.as_mut().set_walkthrough_completed(settings.walkthrough_completed);
@@ -1780,6 +1784,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
                     &p.phone_beside.to_string(),
                     &p.phone_beside_side.to_string(),
                 );
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_hide_cursor_on_phone_changed(|p| {
+                crate::settings::set_hide_cursor_on_phone(p.hide_cursor_on_phone);
                 p.save();
             })
             .release();
@@ -2799,6 +2809,7 @@ impl qobject::Preferences {
             forward_pc_notifications_to_phone: p.forward_pc_notifications_to_phone,
             phone_beside: p.phone_beside.to_string(),
             phone_beside_side: p.phone_beside_side.to_string(),
+            hide_cursor_on_phone: p.hide_cursor_on_phone,
             away_mode: p.away_mode,
             network_interface: p.network_interface.to_string(),
             walkthrough_completed: p.walkthrough_completed,

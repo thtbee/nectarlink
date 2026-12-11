@@ -104,7 +104,9 @@ With the phone on a stand beside your monitor, the PC's mouse can go over the ed
 3. Push the mouse past that edge of the screen. The phone shows a pointer where it came in, and the mouse and keyboard work there: click, scroll (with the wheel or a laptop's touchpad), type, Ctrl+C, Ctrl+X, Ctrl+A, and Ctrl+V types what's on the PC's clipboard. Esc is Back, the Windows key is Home, and a mouse's back button is Back.
 4. Move the pointer back past the phone's edge facing the PC to return. The PC's cursor comes back on its own edge, at the same height. **Ctrl+Alt+Esc** brings the mouse back from anywhere, and it comes back by itself if the phone disconnects.
 
-While it's on the phone, Android's pointer acceleration is off on Android 16 and newer (it's given back after), and on Android 15 the phone evens it out itself, so the PC can follow the pointer. Android 14 and older speed the pointer up with fast moves, and Android 13 and older can't tell the PC where it is, so there the mouse comes back only once the pointer can't be anywhere but the edge facing the PC: if it doesn't come back at once, push a little more. The PC's cursor waits in the middle of the screen it left.
+While it's on the phone, Android's pointer acceleration is off on Android 16 and newer (it's given back after), and on Android 15 the phone evens it out itself, so the PC can follow the pointer. Android 14 and older speed the pointer up with fast moves, and Android 13 and older can't tell the PC where it is, so there the mouse comes back only once the pointer can't be anywhere but the edge facing the PC: if it doesn't come back at once, push a little more.
+
+While the mouse is on the phone, the PC's cursor is out of sight, so only the phone's pointer shows. It's held still in the middle of the screen it left, so Windows never stops a move at the edge, and when you return it shows again at the edge you came back from, at the same height. To keep it showing in the middle instead, turn off **Hide the PC pointer while it's on the phone** on the phone's card in **Settings › Control**. Only NectarLink's own small window under the held cursor hides it, so it shows again whatever happens: the mouse coming back, the phone disconnecting, the lock screen or Ctrl+Alt+Del, or NectarLink closing or crashing.
 
 While a mouse button is held, or the move comes from a pen or touch screen, the mouse stays on the PC, so dragging a window or a selection to that edge doesn't take it over.
 
@@ -119,7 +121,7 @@ The same works between two paired PCs, with no phone needed: your mouse goes ove
 3. The mouse moves, clicks, drags and scrolls on the other PC's main screen. Keys go with your modifiers and keyboard layout: Shift+arrows, Ctrl+C and other shortcuts, Alt+F4, the function keys, and the Windows key on its own opens Start there. A mouse's back button is Alt+Left.
 4. Move the mouse back past the other PC's edge facing this one to return, or press **Ctrl+Alt+Esc**.
 
-The other PC can be on Windows or Linux; a Mac can't take another PC's mouse yet. One device at a time can be beside a PC, a phone or another PC. Keys are sent as they're pressed, not held, so it's for working across two PCs rather than for games.
+The other PC can be on Windows or Linux; a Mac can't take another PC's mouse yet. One device at a time can be beside a PC, a phone or another PC. This PC's cursor is out of sight while the mouse is over there, as with a phone. Keys are sent as they're pressed, not held, so it's for working across two PCs rather than for games.
 
 #### The phone as a touchpad and keyboard for a tablet
 
@@ -237,6 +239,7 @@ How it's kept: the PC stores your password encrypted, and the key to it lives on
 - **Phone controls** (`Settings › Control` on PC, default: **On**): Allows the PC to view and change the phone's volume, ringer, DND, flashlight, brightness, Wi-Fi, and Bluetooth.
 - **Lock, sleep & wake PC** (`Settings › Lock, unlock and wake` on PC, default: **On**): Allows the selected phone to lock or sleep the PC and learn its MAC address for Wake-on-LAN.
 - **Beside this PC** (`Settings › Control` on PC, Windows, default: **Off**): Which side of the PC the phone sits on, for the mouse to go over that edge of the screen onto it. One phone at a time.
+- **Hide the PC pointer while it's on the phone** (`Settings › Control` on PC, on the card of the device beside it, Windows, default: **On**): Keeps the PC's cursor out of sight while the mouse is on the phone or the other PC, until it comes back at the edge.
 - **Touchpad speed** (`Settings › Screen and control` on Android, default: `1.0x`): Adjusts pointer sensitivity from `0.5x` to `2.5x`.
 - **Show PC media in notifications** (`Settings › Sound and media` on Android, default: **On**): Shows what plays on your PCs in the phone's notifications and media controls. Off also turns off **Volume buttons control your PC**.
 - **Hide the phone's keyboard while typing from your PC** (`Settings › Power and permissions` on Android, default: **On**): Uses `Assist` to keep Android's on-screen keyboard hidden while a PC is typing on the phone's screen, restoring it as soon as typing stops, mirroring ends, the connection drops, or after 30 seconds idle.

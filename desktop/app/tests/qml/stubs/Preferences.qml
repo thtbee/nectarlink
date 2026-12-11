@@ -412,6 +412,7 @@ QtObject {
     property int pcScreenResolution: 1080
     property string phoneBeside: ""
     property string phoneBesideSide: ""
+    property bool hideCursorOnPhone: true
     property int phoneSoundBufferMs: 100
     function previewRingSound() {}
     property string receivedFolder: ""

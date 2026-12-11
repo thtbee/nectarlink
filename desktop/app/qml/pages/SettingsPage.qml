@@ -6137,6 +6137,24 @@ Item {
                     }
                 }
             }
+            // The PC's cursor out of sight while the mouse is over there (#1329).
+            Divider { width: parent.width; visible: Preferences.phoneBeside === deviceCard.deviceId }
+            ListRow {
+                width: parent.width
+                visible: Preferences.phoneBeside === deviceCard.deviceId
+                iconPath: StrokeIcons.eyeOff
+                title: deviceCard.isPc
+                    ? qsTr("Hide this PC's pointer while it's on that PC")
+                    : qsTr("Hide the PC pointer while it's on the phone")
+                description: qsTr("It comes back at the edge you return from, at the same height.")
+                Toggle {
+                    label: deviceCard.isPc
+                        ? qsTr("Hide this PC's pointer while it's on that PC")
+                        : qsTr("Hide the PC pointer while it's on the phone")
+                    checked: Preferences.hideCursorOnPhone
+                    onToggled: (on) => Preferences.hideCursorOnPhone = on
+                }
+            }
         }
     }
 

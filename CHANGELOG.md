@@ -772,6 +772,14 @@ change things that need a step from you, and its notes say so.
   **Save to folder…** is under **More** next to them. Thanks to
   [@yiriyangguang](https://github.com/yiriyangguang) for asking
   ([#1104](https://github.com/thtbee/nectarlink/issues/1104)).
+- **The PC's cursor hides while the mouse is on the phone.** With a phone set **Beside this PC**
+  on Windows, the PC's cursor no longer sits in the middle of the screen while you use the
+  phone: it's out of sight, and when you come back it shows at the edge you return from, at the
+  same height, instead of jumping there from the middle. The same goes for another PC beside
+  this one. Turn off **Hide the PC pointer while it's on the phone** on the device's card in
+  **Settings › Control** to keep it showing. Thanks to
+  [@Masterlovsky](https://github.com/Masterlovsky) for asking
+  ([Discussion #1329](https://github.com/thtbee/nectarlink/discussions/1329)).
 
 ### Changed
 

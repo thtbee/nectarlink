@@ -727,6 +727,8 @@ static SHARE_PC_STORAGE: std::sync::atomic::AtomicBool = std::sync::atomic::Atom
 static FORWARD_PC_NOTIFICATIONS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static AWAY_MODE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static FLOW_FOLLOW_CLIPBOARD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+/// The PC's cursor is hidden while its mouse is on the phone beside it (#1329).
+static HIDE_CURSOR_ON_PHONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static MIRROR_QUALITY: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 static MIRROR_FPS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(60);
 static PC_SCREEN_QUALITY: std::sync::Mutex<(i32, i32)> = std::sync::Mutex::new((0, 0));
@@ -1109,6 +1111,18 @@ pub fn flow_follow_clipboard() -> bool {
 
 pub fn set_flow_follow_clipboard(on: bool) {
     FLOW_FOLLOW_CLIPBOARD.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// "Hide the PC pointer while it's on the phone": the cursor held on the PC
+/// while its mouse is on the phone beside it (#107) isn't shown (#1329).
+/// Only Windows has the phone beside it so far.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn hide_cursor_on_phone() -> bool {
+    HIDE_CURSOR_ON_PHONE.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_hide_cursor_on_phone(on: bool) {
+    HIDE_CURSOR_ON_PHONE.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// Sets the phone beside the PC (#107): the mouse goes over to it at that
@@ -2050,6 +2064,9 @@ pub struct Settings {
     /// Which side of the PC it's on: "left" or "right".
     #[serde(default, skip_serializing_if = "String::is_empty", alias = "phone_beside_side")]
     pub phone_beside_side: String,
+    /// Hide the PC's cursor while its mouse is on the phone (or PC) beside it (#1329).
+    #[serde(default = "default_true", alias = "hide_cursor_on_phone")]
+    pub hide_cursor_on_phone: bool,
     /// Configured one-way / two-way folder synchronization rules.
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "folder_sync_rules")]
     pub folder_sync_rules: Vec<crate::folder_sync::FolderSyncRule>,
@@ -2370,6 +2387,7 @@ impl Default for Settings {
             flow_follow_clipboard: true,
             phone_beside: String::new(),
             phone_beside_side: String::new(),
+            hide_cursor_on_phone: true,
             folder_sync_rules: Vec::new(),
             nectar_island: false,
             nectar_island_calls: true,
@@ -2537,6 +2555,7 @@ impl Settings {
         set_mirror_fps(self.mirror_fps);
         set_pc_screen_quality(self.pc_screen_resolution, self.pc_screen_fps);
         set_flow_follow_clipboard(self.flow_follow_clipboard);
+        set_hide_cursor_on_phone(self.hide_cursor_on_phone);
         set_phone_beside(&self.phone_beside, &self.phone_beside_side);
         set_folder_sync_rules(self.folder_sync_rules.clone());
         set_obs_settings(
@@ -2874,6 +2893,7 @@ mod tests {
         assert!(!def.hide_from_screen_capture);
         def.apply_runtime();
         assert!(flow_follow_clipboard());
+        assert!(hide_cursor_on_phone(), "the PC's cursor hides while the mouse is on the phone");
         assert!(!nectar_island());
         assert!(!stream_pc_audio_to_phone());
 
@@ -3021,6 +3041,7 @@ mod tests {
             flow_follow_clipboard: false,
             phone_beside: String::new(),
             phone_beside_side: String::new(),
+            hide_cursor_on_phone: false,
             folder_sync_rules: Vec::new(),
             nectar_island: true,
             nectar_island_calls: true,

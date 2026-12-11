@@ -131,6 +131,33 @@ pub fn at_fraction(fraction: f32, top: i32, bottom: i32) -> i32 {
     top + (fraction.clamp(0.0, 1.0) * span).round() as i32
 }
 
+/// Where the PC's cursor comes back from the phone: on the edge it went over
+/// at (`edge`, a point on the PC's screens), `fraction` of the way down
+/// `screen`, the screen it went over from, so it's as far down that edge as
+/// the phone's pointer was down its own (#1329). Without a height (the phone
+/// was lost), where it went over.
+pub fn return_point(edge: (i32, i32), fraction: Option<f32>, screen: Bounds) -> (i32, i32) {
+    match fraction {
+        Some(f) => (edge.0, at_fraction(f, screen.top, screen.bottom)),
+        None => edge,
+    }
+}
+
+/// Whether the window under the PC's held cursor hides it (#1329): only
+/// while the mouse is on the phone and "Hide the PC pointer while it's on
+/// the phone" is on.
+///
+/// Nothing system-wide changes for it. The cursor is hidden only while it's
+/// over that window of ours, so it shows again whenever that's no longer
+/// so: the mouse coming back (the cursor goes to the edge first, then the
+/// window goes), the phone going away, the hook thread ending, NectarLink
+/// quitting or crashing (the window goes with it), Windows dropping a
+/// hook that was slow to answer (the mouse moves the cursor off the window
+/// again), and the secure desktop or the lock screen, which draw their own.
+pub fn hides_cursor(on_phone: bool, setting: bool) -> bool {
+    on_phone && setting
+}
+
 /// How long after the mouse comes back from the phone, in ms, a move Windows
 /// worked out from where the cursor was held is still caught.
 pub const RETURN_GUARD_MS: u32 = 250;
@@ -829,6 +856,35 @@ mod tests {
         assert_eq!(at_fraction(0.5, 0, 1001), 500);
         assert_eq!(at_fraction(fraction(720, 0, 1441), 0, 1441), 720);
         assert_eq!(at_fraction(2.0, 100, 200), 199, "never past the screen");
+    }
+
+    #[test]
+    fn the_cursor_comes_back_on_the_edge_it_left_at_the_height_it_left_the_phone_at() {
+        let main = Bounds { left: 0, top: 0, right: 1920, bottom: 1080 };
+        // Over the left edge, a third of the way down; back at the top of
+        // the phone's edge, and at the bottom.
+        assert_eq!(return_point((0, 360), Some(0.0), main), (0, 0));
+        assert_eq!(return_point((0, 360), Some(1.0), main), (0, 1079));
+        assert_eq!(return_point((0, 360), Some(0.5), main), (0, 540));
+        // Over the right edge of the right-hand screen of two.
+        let right = Bounds { left: 1920, top: -200, right: 4480, bottom: 1240 };
+        assert_eq!(return_point((4479, 100), Some(0.25), right), (4479, 160));
+        // Never past the screen, whatever the phone said.
+        assert_eq!(return_point((4479, 100), Some(1.5), right), (4479, 1239));
+        assert_eq!(return_point((4479, 100), Some(-0.5), right), (4479, -200));
+        // The phone went away: where it went over.
+        assert_eq!(return_point((0, 360), None, main), (0, 360));
+    }
+
+    #[test]
+    fn the_cursor_hides_only_while_the_mouse_is_on_the_phone_and_the_setting_is_on() {
+        // The mouse goes over: hidden, unless the setting is off.
+        assert!(hides_cursor(true, true));
+        assert!(!hides_cursor(true, false));
+        // Every way back to the PC (at the edge, Ctrl+Alt+Esc, the phone
+        // lost, stopped) clears "on the phone": shown again, whatever the setting.
+        assert!(!hides_cursor(false, true));
+        assert!(!hides_cursor(false, false));
     }
 
     #[test]
