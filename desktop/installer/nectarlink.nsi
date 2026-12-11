@@ -63,6 +63,7 @@ SetCompressorDictSize 32
 !define TEL_PROGID "NectarLink.Tel"
 !define THUMBPROV_CLSID "{256B36F7-F365-48E4-BF7D-070585F2E415}"
 !define SYNC_ROOT_MANAGER_KEY "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\SyncRootManager"
+!define EVENT_LOG_KEY "SYSTEM\CurrentControlSet\Services\EventLog\Application\NectarLink Unlock"
 
 Name "${DISPLAY}"
 OutFile "${OUTFILE}"
@@ -524,6 +525,11 @@ Section "Install"
 
   WriteRegStr HKLM "Software\${APP}" "InstallDir" "$INSTDIR"
   WriteRegDWORD HKLM "Software\${APP}" "AdminOnlyFolder" $AdminOnly
+  ; Application event log source for the unlock credential provider: points
+  ; Event Viewer at nectarlink_credprov.dll's message table so entries show
+  ; our text without the "description cannot be found" prefix.
+  WriteRegExpandStr HKLM "${EVENT_LOG_KEY}" "EventMessageFile" "$INSTDIR\nectarlink_credprov.dll"
+  WriteRegDWORD HKLM "${EVENT_LOG_KEY}" "TypesSupported" 7
   ; Offer NectarLink in the Windows tel: picker without selecting a default.
   WriteRegStr HKLM "Software\Classes\${TEL_PROGID}" "" "${DISPLAY}"
   WriteRegStr HKLM "Software\Classes\${TEL_PROGID}" "URL Protocol" ""
@@ -649,5 +655,6 @@ Section "Uninstall"
   ; Unlock with phone: the lock screen stops offering it with the app gone.
   DeleteRegKey HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\Credential Providers\{BC7B4BCF-B24C-4C5B-9E55-CB09E19A8799}"
   DeleteRegKey HKLM "SOFTWARE\Classes\CLSID\{BC7B4BCF-B24C-4C5B-9E55-CB09E19A8799}"
+  DeleteRegKey HKLM "${EVENT_LOG_KEY}"
   !insertmacro Progress "done"
 SectionEnd

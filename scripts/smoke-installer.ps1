@@ -24,6 +24,7 @@ $dir = Join-Path $env:ProgramFiles 'Nectarlink'
 $exe = Join-Path $dir 'nectarlink-desktop.exe'
 $uninstallKey = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Nectarlink'
 $thumbClsidKey = 'HKLM:\SOFTWARE\Classes\CLSID\{256B36F7-F365-48E4-BF7D-070585F2E415}'
+$eventLogKey = 'HKLM:\SYSTEM\CurrentControlSet\Services\EventLog\Application\NectarLink Unlock'
 $shortcut = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Nectarlink.lnk'
 $desktopShortcut = Join-Path $env:PUBLIC 'Desktop\NectarLink.lnk'
 $data = if ($env:RUNNER_TEMP) { Join-Path $env:RUNNER_TEMP 'nectarlink-smoke' } else { Join-Path $env:TEMP 'nectarlink-smoke' }
@@ -89,6 +90,11 @@ Check "the agent command is installed next to the app" (Test-Path $agent)
 & $agent --help | Out-Null
 Check "the agent command runs" ($LASTEXITCODE -eq 0)
 Check "it's in Apps (uninstall entry)" (Test-Path $uninstallKey)
+$eventLog = Get-ItemProperty $eventLogKey -ErrorAction SilentlyContinue
+Check "the unlock event log source points to nectarlink_credprov.dll" (
+    $null -ne $eventLog -and
+    $eventLog.EventMessageFile -eq (Join-Path $dir 'nectarlink_credprov.dll') -and
+    $eventLog.TypesSupported -eq 7)
 Check "it's in the Start menu" (Test-Path $shortcut)
 Check "a first install adds a desktop shortcut" (Test-Path $desktopShortcut)
 Check "the firewall lets phones in" ([bool](FirewallRule))
@@ -152,6 +158,7 @@ while ((Test-Path $dir) -and (Get-Date) -lt $deadline) { Start-Sleep 1 }
 Check "the app folder is gone" (-not (Test-Path $dir))
 Check "the uninstall entry is gone" (-not (Test-Path $uninstallKey))
 Check "the thumbnail provider CLSID is gone" (-not (Test-Path $thumbClsidKey))
+Check "the unlock event log source is gone" (-not (Test-Path $eventLogKey))
 Check "the Start menu shortcut is gone" (-not (Test-Path $shortcut))
 Check "the desktop shortcut is gone" (-not (Test-Path $desktopShortcut))
 Check "the firewall rule is gone" ((FirewallRules 'NectarLink phone connections').Count -eq 0)
@@ -179,6 +186,11 @@ Check "the folder setup created above it is locked too" (Test-Locked $top)
 Check "an admin-only folder gets the update task" (
     $null -ne ($task = UpdateTask) -and $task.Definition.Actions.Item(1).Path.Trim('"') -eq $customExe)
 Check "the chosen folder is remembered" ((Get-ItemProperty $reg).InstallDir -eq $custom -and (Get-ItemProperty $reg).AdminOnlyFolder -eq 1)
+$customEventLog = Get-ItemProperty $eventLogKey -ErrorAction SilentlyContinue
+Check "the unlock event log source points to the chosen folder" (
+    $null -ne $customEventLog -and
+    $customEventLog.EventMessageFile -eq (Join-Path $custom 'nectarlink_credprov.dll') -and
+    $customEventLog.TypesSupported -eq 7)
 Start-Process $Setup -ArgumentList '/S' -Wait
 Check "an update goes to the chosen folder" ((Test-Path $customExe) -and -not (Test-Path $dir))
 Check "an update keeps the update task" ($null -ne (UpdateTask))
@@ -187,6 +199,7 @@ $deadline = (Get-Date).AddSeconds(60)
 while ((Test-Path $custom) -and (Get-Date) -lt $deadline) { Start-Sleep 1 }
 Check "uninstalling removes the chosen folder" (-not (Test-Path $custom))
 Check "uninstalling removes the update task" ($null -eq (UpdateTask))
+Check "uninstalling removes the unlock event log source" (-not (Test-Path $eventLogKey))
 
 # Where folders above it aren't admin-only: no task running it as SYSTEM.
 Start-Process $Setup -ArgumentList "/S /ADMINONLY=0 /D=$custom" -Wait

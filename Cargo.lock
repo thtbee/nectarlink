@@ -2600,6 +2600,7 @@ dependencies = [
 name = "nectarlink-credprov"
 version = "0.1.6"
 dependencies = [
+ "embed-resource",
  "windows 0.101.0",
  "windows-core 0.101.0",
 ]

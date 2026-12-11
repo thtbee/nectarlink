@@ -37,5 +37,11 @@ windows = { workspace = true, features = [
 ] }
 windows-core.workspace = true
 
+[build-dependencies]
+embed-resource.workspace = true
+
+[target.'cfg(windows)'.dev-dependencies]
+windows = { workspace = true, features = ["Win32_System_Diagnostics_Debug"] }
+
 [lints]
 workspace = true

@@ -25,6 +25,12 @@ change things that need a step from you, and its notes say so.
   while the PC is locked, with the same fingerprint check as Unlock PC elsewhere, and **Lock PC**
   otherwise. With an older PC it stays **Lock PC**. Thanks to the person who asked in
   [#1341](https://github.com/thtbee/nectarlink/issues/1341).
+- **Help page for Wake when PC is nearby.** Added a dedicated guide page
+  ([Wake when PC is nearby](docs/guide/wake-when-nearby.md)) covering what the Android Companion
+  Device setting wakes, what the phone and PC need, battery and privacy details, how to turn it
+  off, and troubleshooting, linked from the Settings reference and the guide. Thanks to
+  [@jed84](https://github.com/jed84) for asking
+  ([#1311](https://github.com/thtbee/nectarlink/issues/1311)).
 - **Choose how often synced folders check for changes.** In **Settings › Files**, **Check synced
   folders every** lets you pick 15 s, 30 s, 1 min (the default), 5 min or 15 min on the PC.
   Shorter intervals slow down to every 10 minutes while nothing changes so they don't drain the
@@ -927,6 +933,12 @@ change things that need a step from you, and its notes say so.
   `PendingIntent` and `NotificationManager` calls, and background event tasks in `Core.handle`
   record unexpected exceptions under their event name instead of closing the app. Thanks to whoever
   sent the report ([#1116](https://github.com/thtbee/nectarlink/issues/1116)).
+- **Event Viewer shows NectarLink Unlock entries cleanly.** `nectarlink_credprov.dll` now carries
+  an event message table for Event ID 1000 and the Windows installer registers the
+  **NectarLink Unlock** event source with it (and removes it on uninstall), so Event Viewer shows
+  each line directly instead of the "description cannot be found" prefix. Thanks to
+  [@DDOneApps](https://github.com/DDOneApps) for the report
+  ([#1357](https://github.com/thtbee/nectarlink/issues/1357)).
 - **Back from the Desk clock's buttons returns to the clock.** On the phone, the Deck or the remote
   opened from the Desk clock went back to Home. Back now returns to the clock, still in day or
   night as it was. Thanks to whoever sent the report
