@@ -670,7 +670,7 @@ Item {
                 : home.path === "usb" || home.path === "usbnet" ? Icons.usb
                 : home.path === "bluetooth" ? Icons.bluetooth
                 : home.path === "relay" ? Icons.globe
-                : (home.wifiBars < 0 && home.cellBars >= 0 ? Icons.signal : Icons.wifi)
+                : Icons.wifi
         }
         function linkText() {
             return home.online
@@ -683,9 +683,10 @@ Item {
                       ? (home.rttMs >= 1 ? qsTr("USB · %1 ms").arg(home.rttMs) : qsTr("USB"))
                       : (home.wifiBars >= 0
                          ? (home.rttMs >= 1 ? qsTr("Wi‑Fi · %1 ms").arg(home.rttMs) : qsTr("Wi‑Fi"))
+                         // A direct link while the phone isn't on Wi-Fi but has mobile
+                         // data: the PC is on the phone's hotspot (#1351).
                          : (home.cellBars >= 0
-                            ? ((home.cellType.length > 0 ? home.cellType : qsTr("Cellular"))
-                               + (home.rttMs >= 1 ? qsTr(" · %1 ms").arg(home.rttMs) : ""))
+                            ? qsTr("Hotspot") + (home.rttMs >= 1 ? qsTr(" · %1 ms").arg(home.rttMs) : "")
                             : (home.rttMs >= 1 ? qsTr("Wi‑Fi · %1 ms").arg(home.rttMs) : qsTr("Wi‑Fi"))))))
                 : !home.reconnect ? qsTr("Not reconnecting")
                 : (home.lastSeen > 0 ? qsTr("Offline · %1").arg(page.relativeTime(home.lastSeen))

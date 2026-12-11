@@ -888,6 +888,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Home says Hotspot when the PC is on the phone's hotspot.** The link showed the phone's own
+  mobile network, such as 5G, though the PC was connected directly over the phone's hotspot.
+  Thanks to the person who asked in [#1351](https://github.com/thtbee/nectarlink/issues/1351).
 - **The webcam's window list shows the windows that are open.** With **Source** set to a PC
   window, **Settings › Camera** listed the windows open when NectarLink started or when the
   source was picked, so a window opened later never showed up. The list is now read each time
