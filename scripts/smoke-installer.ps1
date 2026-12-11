@@ -23,6 +23,7 @@ if (-not $Setup -or -not (Test-Path $Setup)) { throw "no setup installer found t
 $dir = Join-Path $env:ProgramFiles 'Nectarlink'
 $exe = Join-Path $dir 'nectarlink-desktop.exe'
 $uninstallKey = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Nectarlink'
+$thumbClsidKey = 'HKLM:\SOFTWARE\Classes\CLSID\{256B36F7-F365-48E4-BF7D-070585F2E415}'
 $shortcut = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Nectarlink.lnk'
 $desktopShortcut = Join-Path $env:PUBLIC 'Desktop\NectarLink.lnk'
 $data = if ($env:RUNNER_TEMP) { Join-Path $env:RUNNER_TEMP 'nectarlink-smoke' } else { Join-Path $env:TEMP 'nectarlink-smoke' }
@@ -76,6 +77,13 @@ Write-Host "Installing $Setup"
 Start-Process $Setup -ArgumentList '/S' -Wait
 Check "the app is installed" (Test-Path $exe)
 Check "an uninstaller is installed" (Test-Path (Join-Path $dir 'uninstall.exe'))
+$thumbDll = Join-Path $dir 'nectarlink_thumbprov.dll'
+Check "the thumbnail provider DLL is installed" (Test-Path $thumbDll)
+Check "the thumbnail provider CLSID is registered" (
+    (Test-Path $thumbClsidKey) -and
+    (Get-ItemProperty $thumbClsidKey).DisableProcessIsolation -eq 1 -and
+    (Get-ItemProperty (Join-Path $thumbClsidKey 'InprocServer32')).'(default)' -eq $thumbDll -and
+    (Get-ItemProperty (Join-Path $thumbClsidKey 'InprocServer32')).ThreadingModel -eq 'Both')
 $agent = Join-Path $dir 'nectarlink-agent.exe'
 Check "the agent command is installed next to the app" (Test-Path $agent)
 & $agent --help | Out-Null
@@ -143,6 +151,7 @@ $deadline = (Get-Date).AddSeconds(60)
 while ((Test-Path $dir) -and (Get-Date) -lt $deadline) { Start-Sleep 1 }
 Check "the app folder is gone" (-not (Test-Path $dir))
 Check "the uninstall entry is gone" (-not (Test-Path $uninstallKey))
+Check "the thumbnail provider CLSID is gone" (-not (Test-Path $thumbClsidKey))
 Check "the Start menu shortcut is gone" (-not (Test-Path $shortcut))
 Check "the desktop shortcut is gone" (-not (Test-Path $desktopShortcut))
 Check "the firewall rule is gone" ((FirewallRules 'NectarLink phone connections').Count -eq 0)
@@ -183,6 +192,7 @@ Check "uninstalling removes the update task" ($null -eq (UpdateTask))
 Start-Process $Setup -ArgumentList "/S /ADMINONLY=0 /D=$custom" -Wait
 Check "the app is installed there" (Test-Path $customExe)
 Check "a folder others could swap gets no update task" ($null -eq (UpdateTask))
+Check "a folder others could swap does not register the global thumbnail provider" (-not (Test-Path $thumbClsidKey))
 Check "updates there will ask" ((Get-ItemProperty $reg).AdminOnlyFolder -eq 0)
 Start-Process $Setup -ArgumentList '/S' -Wait
 Check "an update there still adds no update task" ($null -eq (UpdateTask))

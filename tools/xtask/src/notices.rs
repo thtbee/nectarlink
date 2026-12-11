@@ -77,6 +77,7 @@ impl Os {
                 "nectarlink-vcam",
                 "nectarlink-credprov",
                 "nectarlink-shellmenu",
+                "nectarlink-thumbprov",
             ],
             Os::Linux | Os::Mac => &["nectarlink-desktop", "nectarlink-mcp"],
         }

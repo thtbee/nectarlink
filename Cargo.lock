@@ -2726,6 +2726,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "nectarlink-thumbprov"
+version = "0.1.6"
+dependencies = [
+ "windows 0.101.0",
+ "windows-core 0.101.0",
+]
+
+[[package]]
 name = "nectarlink-vcam"
 version = "0.1.6"
 dependencies = [
