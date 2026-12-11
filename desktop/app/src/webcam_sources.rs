@@ -1,31 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Local PC sources for the virtual webcam (#1351):
 //! - **Video file**: decodes a local video file and loops it into the virtual
-//!   camera (Windows Media Foundation `IMFSourceReader`, or `ffmpeg` on
-//!   Linux and macOS when installed).
+//!   camera (Windows only, Media Foundation `IMFSourceReader`).
 //! - **PC window**: captures a chosen desktop window (Windows Graphics Capture
 //!   via `win/window_capture.rs`, or X11 via `linux/window_capture.rs`).
-//! - **PC screen**: captures the primary desktop monitor on Windows via DXGI
-//!   Desktop Duplication (`win/screen_capture.rs`).
 //!
 //! None of these allocate resources or run threads until started by the user.
 
 #![cfg_attr(windows, allow(unsafe_code))]
 
-#[cfg(not(windows))]
-use std::ffi::OsString;
-#[cfg(any(windows, target_os = "linux"))]
-use std::time::Duration;
-use std::{
-    path::Path,
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
-    time::Instant,
+#[cfg(windows)]
+use std::path::Path;
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
 };
-#[cfg(not(windows))]
-use std::{path::PathBuf, process::Child, sync::Mutex};
+#[cfg(any(windows, target_os = "linux"))]
+use std::time::{Duration, Instant};
 
 use nectarlink_vcam::{MAX_HEIGHT, MAX_WIDTH};
 use serde::Serialize;
@@ -41,8 +32,6 @@ pub struct WindowEntry {
 #[derive(Default)]
 pub struct StopSignal {
     stopped: AtomicBool,
-    #[cfg(not(windows))]
-    child: Mutex<Option<Child>>,
 }
 
 impl std::fmt::Debug for StopSignal {
@@ -62,32 +51,6 @@ impl StopSignal {
 
     pub fn stop(&self) {
         self.stopped.store(true, Ordering::Release);
-        #[cfg(not(windows))]
-        if let Some(mut child) = self.child.lock().unwrap_or_else(|e| e.into_inner()).take() {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
-    }
-
-    #[cfg(not(windows))]
-    fn set_child(&self, child: Child) -> bool {
-        let mut slot = self.child.lock().unwrap_or_else(|e| e.into_inner());
-        if self.is_stopped() {
-            let mut child = child;
-            let _ = child.kill();
-            let _ = child.wait();
-            return false;
-        }
-        *slot = Some(child);
-        true
-    }
-
-    #[cfg(not(windows))]
-    fn clear_child(&self) {
-        if let Some(mut child) = self.child.lock().unwrap_or_else(|e| e.into_inner()).take() {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
     }
 }
 
@@ -193,7 +156,7 @@ pub fn copy_strided_bgrx(src: &[u8], width: u32, height: u32, stride: i32, dst: 
 // Capability / availability probes
 // ============================================================================
 
-/// Whether decoding a local video file is supported on this PC.
+/// Whether decoding a local video file is supported on this PC (Windows only).
 pub fn video_file_supported() -> bool {
     #[cfg(windows)]
     {
@@ -201,7 +164,7 @@ pub fn video_file_supported() -> bool {
     }
     #[cfg(not(windows))]
     {
-        find_ffmpeg().is_some()
+        false
     }
 }
 
@@ -216,18 +179,6 @@ pub fn pc_window_supported() -> bool {
         crate::platform::window_capture::is_available()
     }
     #[cfg(target_os = "macos")]
-    {
-        false
-    }
-}
-
-/// Whether capturing the PC's screen is supported on this PC.
-pub fn pc_screen_supported() -> bool {
-    #[cfg(windows)]
-    {
-        true
-    }
-    #[cfg(not(windows))]
     {
         false
     }
@@ -266,32 +217,13 @@ pub fn list_pc_windows() -> Vec<WindowEntry> {
 }
 
 // ============================================================================
-// Video file source (Windows Media Foundation / Unix ffmpeg)
+// Video file source (Windows Media Foundation)
 // ============================================================================
 
 /// Decodes `path` in a loop and invokes `on_frame(width, height, fps, time_us, bgrx)`
 /// until `stop` is signaled or an unrecoverable error occurs.
-pub fn run_video_file(
-    path: &Path,
-    stop: &StopSignal,
-    target_dims: impl Fn() -> (u32, u32),
-    on_frame: impl FnMut(u32, u32, u32, u64, &[u8]),
-) -> Result<(), String> {
-    if !path.is_file() {
-        return Err(crate::i18n::tr!("Webcam", "The selected video file couldn't be found."));
-    }
-    #[cfg(windows)]
-    {
-        run_video_file_windows(path, stop, target_dims, on_frame)
-    }
-    #[cfg(not(windows))]
-    {
-        run_video_file_unix(path, stop, target_dims, on_frame)
-    }
-}
-
 #[cfg(windows)]
-fn run_video_file_windows(
+pub fn run_video_file(
     path: &Path,
     stop: &StopSignal,
     target_dims: impl Fn() -> (u32, u32),
@@ -311,6 +243,10 @@ fn run_video_file_windows(
         },
         core::{GUID, HSTRING, Interface},
     };
+
+    if !path.is_file() {
+        return Err(crate::i18n::tr!("Webcam", "The selected video file couldn't be found."));
+    }
 
     crate::platform::h264::ensure_mf_started().map_err(|_| {
         crate::i18n::tr!(
@@ -512,125 +448,6 @@ fn run_video_file_windows(
     Ok(())
 }
 
-/// Where `ffmpeg` is, looked up once: Settings asks on every refresh.
-#[cfg(not(windows))]
-fn find_ffmpeg() -> Option<PathBuf> {
-    static FOUND: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
-    FOUND.get_or_init(look_for_ffmpeg).clone()
-}
-
-#[cfg(not(windows))]
-fn look_for_ffmpeg() -> Option<PathBuf> {
-    if let Some(path_var) = std::env::var_os("PATH") {
-        for dir in std::env::split_paths(&path_var) {
-            let candidate = dir.join("ffmpeg");
-            if candidate.is_file() {
-                return Some(candidate);
-            }
-        }
-    }
-    for fallback in ["/usr/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/opt/homebrew/bin/ffmpeg"] {
-        let candidate = PathBuf::from(fallback);
-        if candidate.is_file() {
-            return Some(candidate);
-        }
-    }
-    None
-}
-
-/// Builds `ffmpeg` arguments to decode and loop `path` as paced raw BGRA frames.
-#[cfg(not(windows))]
-pub(crate) fn ffmpeg_video_args(path: &Path, width: u32, height: u32, fps: u32) -> Vec<OsString> {
-    let w = (width.clamp(2, MAX_WIDTH)) & !1;
-    let h = (height.clamp(2, MAX_HEIGHT)) & !1;
-    let fps = fps.clamp(1, 60);
-    let safe_path: OsString =
-        if path.to_string_lossy().starts_with('-') { Path::new(".").join(path).into() } else { path.into() };
-    let filter = format!(
-        "scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=#101216"
-    );
-    vec![
-        "-hide_banner".into(),
-        "-loglevel".into(),
-        "error".into(),
-        "-nostdin".into(),
-        "-re".into(),
-        "-stream_loop".into(),
-        "-1".into(),
-        "-i".into(),
-        safe_path,
-        "-an".into(),
-        "-sn".into(),
-        "-dn".into(),
-        "-vf".into(),
-        filter.into(),
-        "-r".into(),
-        fps.to_string().into(),
-        "-f".into(),
-        "rawvideo".into(),
-        "-pix_fmt".into(),
-        "bgra".into(),
-        "pipe:1".into(),
-    ]
-}
-
-#[cfg(not(windows))]
-fn run_video_file_unix(
-    path: &Path,
-    stop: &StopSignal,
-    target_dims: impl Fn() -> (u32, u32),
-    mut on_frame: impl FnMut(u32, u32, u32, u64, &[u8]),
-) -> Result<(), String> {
-    use std::{
-        io::Read,
-        process::{Command, Stdio},
-    };
-
-    let Some(ffmpeg) = find_ffmpeg() else {
-        return Err(crate::i18n::tr!("Webcam", "Playing a video file needs ffmpeg installed."));
-    };
-    let (max_w, max_h) = target_dims();
-    let w = (max_w.clamp(2, MAX_WIDTH)) & !1;
-    let h = (max_h.clamp(2, MAX_HEIGHT)) & !1;
-    let fps = 30u32;
-
-    let mut child = Command::new(&ffmpeg)
-        .args(ffmpeg_video_args(path, w, h, fps))
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|_| crate::i18n::tr!("Webcam", "Couldn't start ffmpeg to read that video file."))?;
-
-    let mut stdout =
-        child.stdout.take().ok_or_else(|| crate::i18n::tr!("Webcam", "Couldn't read frames from ffmpeg."))?;
-    if !stop.set_child(child) {
-        return Ok(());
-    }
-
-    let frame_bytes = (w as usize) * (h as usize) * 4;
-    let mut bgrx = vec![0u8; frame_bytes];
-    let started = Instant::now();
-    let mut frames = 0u64;
-
-    while !stop.is_stopped() {
-        match stdout.read_exact(&mut bgrx) {
-            Ok(()) => {
-                let time_us = started.elapsed().as_micros() as u64;
-                on_frame(w, h, fps, time_us, &bgrx);
-                frames = frames.saturating_add(1);
-            }
-            Err(_) => break,
-        }
-    }
-
-    stop.clear_child();
-    if !stop.is_stopped() && frames == 0 {
-        return Err(crate::i18n::tr!("Webcam", "Couldn't decode that video file."));
-    }
-    Ok(())
-}
-
 // ============================================================================
 // PC window source (Windows WGC / Linux X11)
 // ============================================================================
@@ -745,148 +562,6 @@ fn run_pc_window_linux(
     Ok(())
 }
 
-// ============================================================================
-// PC screen source (Windows DXGI Desktop Duplication)
-// ============================================================================
-
-/// Captures the primary PC monitor at 30 fps until `stop` is signaled.
-pub fn run_pc_screen(
-    stop: &StopSignal,
-    target_dims: impl Fn() -> (u32, u32),
-    on_frame: impl FnMut(u32, u32, u32, u64, &[u8]),
-) -> Result<(), String> {
-    #[cfg(windows)]
-    {
-        run_pc_screen_windows(stop, target_dims, on_frame)
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = (stop, target_dims, on_frame);
-        Err(crate::i18n::tr!("Webcam", "PC screen capture for the webcam is available on Windows."))
-    }
-}
-
-#[cfg(windows)]
-fn run_pc_screen_windows(
-    stop: &StopSignal,
-    target_dims: impl Fn() -> (u32, u32),
-    mut on_frame: impl FnMut(u32, u32, u32, u64, &[u8]),
-) -> Result<(), String> {
-    use windows::Win32::Graphics::{
-        Direct3D11::{
-            D3D11_CPU_ACCESS_READ, D3D11_MAP_READ, D3D11_MAPPED_SUBRESOURCE, D3D11_TEXTURE2D_DESC,
-            D3D11_USAGE_STAGING, ID3D11Texture2D,
-        },
-        Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC},
-    };
-
-    let mut capture = crate::platform::screen_capture::DxgiScreenCapture::new(None)
-        .map_err(|_| crate::i18n::tr!("Webcam", "Couldn't start capturing this PC's screen."))?;
-    let mut device = capture.device().clone();
-    let mut context = capture.context().clone();
-    let mut staging: Option<(ID3D11Texture2D, u32, u32)> = None;
-    let mut raw_bgrx = Vec::new();
-    let mut scaled_bgrx = Vec::new();
-    let started = Instant::now();
-    let frame_period = Duration::from_millis(33);
-
-    while !stop.is_stopped() {
-        let tick = Instant::now();
-        let acquired = match capture.acquire_texture() {
-            Ok(Some(tex)) => {
-                // SAFETY: `tex` is a live D3D11 texture owned by `capture`,
-                // and `device`/`context` are COM clones from the same D3D11 device.
-                unsafe {
-                    let mut desc = D3D11_TEXTURE2D_DESC::default();
-                    tex.GetDesc(&mut desc);
-                    let (w, h) = (desc.Width, desc.Height);
-                    // Desktop duplication hands out 8-bit BGRA; anything else
-                    // would be read as the wrong pixels.
-                    if desc.Format != DXGI_FORMAT_B8G8R8A8_UNORM {
-                        return Err(crate::i18n::tr!("Webcam", "Couldn't start capturing this PC's screen."));
-                    }
-                    let need_new = staging.as_ref().is_none_or(|(_, sw, sh)| (*sw, *sh) != (w, h));
-                    if need_new {
-                        let s_desc = D3D11_TEXTURE2D_DESC {
-                            Width: w,
-                            Height: h,
-                            MipLevels: 1,
-                            ArraySize: 1,
-                            Format: desc.Format,
-                            SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
-                            Usage: D3D11_USAGE_STAGING,
-                            BindFlags: 0,
-                            CPUAccessFlags: D3D11_CPU_ACCESS_READ.0 as u32,
-                            MiscFlags: 0,
-                        };
-                        let mut out = None;
-                        device.CreateTexture2D(&s_desc, None, Some(&mut out)).map_err(|e| e.to_string())?;
-                        staging = out.map(|t| (t, w, h));
-                    }
-                    if let Some((ref st, sw, sh)) = staging {
-                        context.CopyResource(st, tex);
-                        let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
-                        context
-                            .Map(st, 0, D3D11_MAP_READ, 0, Some(&mut mapped))
-                            .map_err(|e| e.to_string())?;
-                        let row_bytes = (sw as usize) * 4;
-                        let pitch = mapped.RowPitch as usize;
-                        if !mapped.pData.is_null() && pitch >= row_bytes {
-                            raw_bgrx.resize(row_bytes * (sh as usize), 0);
-                            let src =
-                                std::slice::from_raw_parts(mapped.pData.cast::<u8>(), pitch * (sh as usize));
-                            for y in 0..sh as usize {
-                                raw_bgrx[y * row_bytes..(y + 1) * row_bytes]
-                                    .copy_from_slice(&src[y * pitch..y * pitch + row_bytes]);
-                            }
-                            context.Unmap(st, 0);
-                            Ok(Some((sw, sh)))
-                        } else {
-                            context.Unmap(st, 0);
-                            Ok(None)
-                        }
-                    } else {
-                        Ok(None)
-                    }
-                }
-            }
-            Ok(None) => Ok(None),
-            Err(e) => {
-                tracing::debug!(error = %e, "DXGI screen capture interrupted; retrying");
-                staging = None;
-                match crate::platform::screen_capture::DxgiScreenCapture::new(None) {
-                    Ok(reopened) => {
-                        capture = reopened;
-                        device = capture.device().clone();
-                        context = capture.context().clone();
-                        Ok(None)
-                    }
-                    Err(_) => Err(crate::i18n::tr!("Webcam", "Screen capture stopped.")),
-                }
-            }
-        };
-
-        match acquired {
-            Ok(Some((src_w, src_h))) => {
-                let (max_w, max_h) = target_dims();
-                let (out_w, out_h) = scale_bgrx_fit(&raw_bgrx, src_w, src_h, max_w, max_h, &mut scaled_bgrx);
-                if out_w > 0 && out_h > 0 {
-                    let time_us = started.elapsed().as_micros() as u64;
-                    on_frame(out_w, out_h, 30, time_us, &scaled_bgrx);
-                }
-            }
-            Ok(None) => {}
-            Err(reason) => return Err(reason),
-        }
-
-        let elapsed = tick.elapsed();
-        if elapsed < frame_period && sleep_interruptible(stop, frame_period - elapsed) {
-            break;
-        }
-    }
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -932,16 +607,5 @@ mod tests {
         assert_eq!(scale_bgrx_fit(&src, 4, 4, 2, 2, &mut dst), (2, 2));
         assert_eq!(dst.len(), 2 * 2 * 4);
         assert!(dst.iter().all(|&b| b == 0x42));
-    }
-
-    #[cfg(not(windows))]
-    #[test]
-    fn ffmpeg_video_args_prefixes_leading_dash_and_loops() {
-        let args = ffmpeg_video_args(Path::new("-clip.mp4"), 1280, 720, 30);
-        let strings: Vec<String> = args.iter().map(|a| a.to_string_lossy().into_owned()).collect();
-        assert!(strings.contains(&"-stream_loop".to_owned()));
-        assert!(strings.contains(&"-1".to_owned()));
-        assert!(strings.contains(&"./-clip.mp4".to_owned()));
-        assert!(strings.contains(&"bgra".to_owned()));
     }
 }

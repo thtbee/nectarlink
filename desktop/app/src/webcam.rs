@@ -5,9 +5,9 @@
 //! - **Phone screen** (`screen`): a paired phone's screen mirroring stream
 //!   (reusing an open mirror window or starting a background screen share),
 //!   gated by the `camera.screen` capability on both sides (#1351).
-//! - **Video file** (`file`): a local video file decoded and looped on the PC.
+//! - **Video file** (`file`): a local video file decoded and looped on the PC
+//!   (Windows).
 //! - **PC window** (`pc_window`): an open desktop window (Windows / Linux X11).
-//! - **PC screen** (`pc_screen`): the primary desktop monitor (Windows).
 //!
 //! The transport supports up to 3840×2160 in 8-bit SDR. HDR would require
 //! P010 surfaces, BT.2020 color handling, and HDR metadata throughout the pipeline.
@@ -62,7 +62,6 @@ pub enum Source {
     PhoneScreen,
     VideoFile,
     PcWindow,
-    PcScreen,
 }
 
 /// Which optional webcam sources are currently supported by this PC and the
@@ -72,16 +71,16 @@ pub struct SourceSupport {
     pub phone_screen: bool,
     pub video_file: bool,
     pub pc_window: bool,
-    pub pc_screen: bool,
 }
 
 impl Source {
     pub fn parse(name: &str) -> Source {
         match name.trim().to_ascii_lowercase().as_str() {
             "screen" | "phone_screen" => Source::PhoneScreen,
-            "file" | "video_file" => Source::VideoFile,
+            // Video file plays on Windows only; a choice saved elsewhere is the camera.
+            "file" | "video_file" if cfg!(windows) => Source::VideoFile,
             "pc_window" => Source::PcWindow,
-            "pc_screen" => Source::PcScreen,
+            // `pc_screen` from test builds, and anything unknown, is the camera.
             _ => Source::Camera,
         }
     }
@@ -92,7 +91,6 @@ impl Source {
             Source::PhoneScreen => "screen",
             Source::VideoFile => "file",
             Source::PcWindow => "pc_window",
-            Source::PcScreen => "pc_screen",
         }
     }
 
@@ -110,7 +108,6 @@ impl Source {
             Source::PhoneScreen if support.phone_screen => Source::PhoneScreen,
             Source::VideoFile if support.video_file => Source::VideoFile,
             Source::PcWindow if support.pc_window => Source::PcWindow,
-            Source::PcScreen if support.pc_screen => Source::PcScreen,
             _ => Source::Camera,
         }
     }
@@ -122,7 +119,6 @@ impl Source {
             Source::PhoneScreen => tr!("Webcam", "Phone screen"),
             Source::VideoFile => tr!("Webcam", "Video file"),
             Source::PcWindow => tr!("Webcam", "PC window"),
-            Source::PcScreen => tr!("Webcam", "PC screen"),
         }
     }
 }
@@ -163,7 +159,7 @@ struct State {
     /// Whether `Source::PhoneScreen` started the phone's mirror stream itself
     /// (so stopping webcam sends `mirror.stop`) vs tapping an already-open mirror window.
     owns_mirror: bool,
-    /// Stop handle for a running local source worker (video file / PC window / PC screen).
+    /// Stop handle for a running local source worker (video file / PC window).
     local_stop: Option<Arc<StopSignal>>,
     /// Generation counter for local source workers so an old worker cannot clear a newer session.
     local_gen: u64,
@@ -441,16 +437,11 @@ pub fn pc_window_supported() -> bool {
     webcam_sources::pc_window_supported()
 }
 
-pub fn pc_screen_supported() -> bool {
-    webcam_sources::pc_screen_supported()
-}
-
 pub fn source_support() -> SourceSupport {
     SourceSupport {
         phone_screen: phone_screen_supported(),
         video_file: video_file_supported(),
         pc_window: pc_window_supported(),
-        pc_screen: pc_screen_supported(),
     }
 }
 
@@ -618,7 +609,6 @@ pub fn can_start() -> bool {
         Source::Camera | Source::PhoneScreen => selected_phone().is_some(),
         Source::VideoFile => video_file().is_some(),
         Source::PcWindow => !pc_window_id().is_empty(),
-        Source::PcScreen => pc_screen_supported(),
     }
 }
 
@@ -930,7 +920,6 @@ fn refresh_idle_frame() {
             let title = pc_window_title();
             if title.is_empty() { Source::PcWindow.quit_label() } else { title }
         }
-        Source::PcScreen => Source::PcScreen.quit_label(),
     };
     if let Some(mapping) = idle_mapping() {
         mapping.set_idle(&name);
@@ -1166,15 +1155,13 @@ pub fn start(device: Option<DeviceId>) {
         Source::PhoneScreen => start_phone_screen(target, remote),
         Source::VideoFile => {
             spawn_remote_stop(remote);
+            // Never chosen off Windows: `Source::resolve` falls back to the camera.
+            #[cfg(windows)]
             start_video_file();
         }
         Source::PcWindow => {
             spawn_remote_stop(remote);
             start_pc_window();
-        }
-        Source::PcScreen => {
-            spawn_remote_stop(remote);
-            start_pc_screen();
         }
     }
 }
@@ -1386,6 +1373,7 @@ where
     }
 }
 
+#[cfg(windows)]
 fn start_video_file() {
     let Some(path_str) = video_file() else {
         state(|s| {
@@ -1418,15 +1406,6 @@ fn start_pc_window() {
     let label = pc_window_title();
     start_local_worker(Source::PcWindow, label, move |stop, mut on_frame| {
         webcam_sources::run_pc_window(&id, &stop, current_target_dims, |w, h, fps, ts, bgrx| {
-            on_frame(w, h, fps, ts, bgrx);
-        })
-    });
-}
-
-fn start_pc_screen() {
-    let label = Source::PcScreen.quit_label();
-    start_local_worker(Source::PcScreen, label, move |stop, mut on_frame| {
-        webcam_sources::run_pc_screen(&stop, current_target_dims, |w, h, fps, ts, bgrx| {
             on_frame(w, h, fps, ts, bgrx);
         })
     });
@@ -2214,29 +2193,28 @@ mod tests {
         assert_eq!(Source::parse("camera"), Source::Camera);
         assert_eq!(Source::parse("screen"), Source::PhoneScreen);
         assert_eq!(Source::parse("phone_screen"), Source::PhoneScreen);
-        assert_eq!(Source::parse("file"), Source::VideoFile);
-        assert_eq!(Source::parse("video_file"), Source::VideoFile);
+        let file = if cfg!(windows) { Source::VideoFile } else { Source::Camera };
+        assert_eq!(Source::parse("file"), file);
+        assert_eq!(Source::parse("video_file"), file);
         assert_eq!(Source::parse("pc_window"), Source::PcWindow);
-        assert_eq!(Source::parse("pc_screen"), Source::PcScreen);
+        // A `pc_screen` saved by a test build loads as the camera.
+        assert_eq!(Source::parse("pc_screen"), Source::Camera);
         assert_eq!(Source::parse("bogus"), Source::Camera);
 
         assert!(Source::Camera.uses_phone());
         assert!(Source::PhoneScreen.uses_phone());
         assert!(!Source::VideoFile.uses_phone());
         assert!(!Source::PcWindow.uses_phone());
-        assert!(!Source::PcScreen.uses_phone());
 
         let none = SourceSupport::default();
         assert_eq!(Source::resolve(Source::PhoneScreen, none), Source::Camera);
         assert_eq!(Source::resolve(Source::VideoFile, none), Source::Camera);
         assert_eq!(Source::resolve(Source::PcWindow, none), Source::Camera);
-        assert_eq!(Source::resolve(Source::PcScreen, none), Source::Camera);
 
-        let all = SourceSupport { phone_screen: true, video_file: true, pc_window: true, pc_screen: true };
+        let all = SourceSupport { phone_screen: true, video_file: true, pc_window: true };
         assert_eq!(Source::resolve(Source::PhoneScreen, all), Source::PhoneScreen);
         assert_eq!(Source::resolve(Source::VideoFile, all), Source::VideoFile);
         assert_eq!(Source::resolve(Source::PcWindow, all), Source::PcWindow);
-        assert_eq!(Source::resolve(Source::PcScreen, all), Source::PcScreen);
     }
 
     #[test]
@@ -2320,7 +2298,7 @@ mod tests {
 
         let worker = StopSignal::new();
         let mut s =
-            State { phase: streaming(Source::PcScreen, None), local_stop: Some(worker), ..State::default() };
+            State { phase: streaming(Source::PcWindow, None), local_stop: Some(worker), ..State::default() };
         let (screen, local) = yield_to_camera(&mut s);
         assert_eq!(screen, None);
         assert!(local.is_some());

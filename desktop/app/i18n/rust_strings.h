@@ -1009,33 +1009,23 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Webcam", "Allow NectarLink Webcam in System Settings › General › Login Items & Extensions › Camera Extensions, then try again."), // desktop/app/src/mac/vcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Choose a video file before starting the webcam."), // desktop/app/src/webcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Choose a window before starting the webcam."), // desktop/app/src/webcam.rs
-    QT_TRANSLATE_NOOP("Webcam", "Couldn't decode that video file."), // desktop/app/src/webcam_sources.rs
     QT_TRANSLATE_NOOP("Webcam", "Couldn't open that video file. Try an MP4, MOV, or WMV video."), // desktop/app/src/webcam_sources.rs
-    QT_TRANSLATE_NOOP("Webcam", "Couldn't read frames from ffmpeg."), // desktop/app/src/webcam_sources.rs
     QT_TRANSLATE_NOOP("Webcam", "Couldn't start capturing that window."), // desktop/app/src/webcam_sources.rs
-    QT_TRANSLATE_NOOP("Webcam", "Couldn't start capturing this PC's screen."), // desktop/app/src/webcam_sources.rs
-    QT_TRANSLATE_NOOP("Webcam", "Couldn't start ffmpeg to read that video file."), // desktop/app/src/webcam_sources.rs
     QT_TRANSLATE_NOOP("Webcam", "Couldn't start that webcam source."), // desktop/app/src/webcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Looping %1 · %2 × %3 · %4 fps"), // desktop/app/src/bridge/webcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Move NectarLink.app to the Applications folder, then try again."), // desktop/app/src/mac/vcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Opening video file…"), // desktop/app/src/bridge/webcam.rs
-    QT_TRANSLATE_NOOP("Webcam", "PC screen"), // desktop/app/src/webcam.rs
-    QT_TRANSLATE_NOOP("Webcam", "PC screen capture for the webcam is available on Windows."), // desktop/app/src/webcam_sources.rs
     QT_TRANSLATE_NOOP("Webcam", "PC window"), // desktop/app/src/webcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Phone camera"), // desktop/app/src/webcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Phone screen"), // desktop/app/src/webcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Playing a video file needs Windows' Media Feature Pack. Add it in Settings › System › Optional features."), // desktop/app/src/webcam_sources.rs
-    QT_TRANSLATE_NOOP("Webcam", "Playing a video file needs ffmpeg installed."), // desktop/app/src/webcam_sources.rs
-    QT_TRANSLATE_NOOP("Webcam", "Screen capture stopped."), // desktop/app/src/webcam_sources.rs
     QT_TRANSLATE_NOOP("Webcam", "Screen mirroring is turned off for this phone."), // desktop/app/src/webcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Starting camera on %1…"), // desktop/app/src/bridge/webcam.rs
-    QT_TRANSLATE_NOOP("Webcam", "Starting screen capture…"), // desktop/app/src/bridge/webcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Starting window capture…"), // desktop/app/src/bridge/webcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Stopped reading the video file."), // desktop/app/src/webcam_sources.rs
     QT_TRANSLATE_NOOP("Webcam", "Streaming %1 · %2 × %3 · %4 fps"), // desktop/app/src/bridge/webcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Streaming %1 × %2 · %3 fps from %4"), // desktop/app/src/bridge/webcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Streaming %1's screen · %2 × %3 · %4 fps"), // desktop/app/src/bridge/webcam.rs
-    QT_TRANSLATE_NOOP("Webcam", "Streaming PC screen · %1 × %2 · %3 fps"), // desktop/app/src/bridge/webcam.rs
     QT_TRANSLATE_NOOP("Webcam", "That file didn't produce any video frames."), // desktop/app/src/webcam_sources.rs
     QT_TRANSLATE_NOOP("Webcam", "That file doesn't have a video track this PC can read."), // desktop/app/src/webcam_sources.rs
     QT_TRANSLATE_NOOP("Webcam", "That window is no longer open."), // desktop/app/src/webcam_sources.rs

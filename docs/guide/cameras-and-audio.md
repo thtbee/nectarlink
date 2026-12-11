@@ -10,7 +10,7 @@ NectarLink lets your PC use your phone's cameras and audio hardware in five ways
 
 | Feature | Requirements |
 | :--- | :--- |
-| **Phone as webcam** | `Standard` power level. Android **Camera** permission (`CAMERA`, requested when you start the webcam) for the phone's camera, or **Screen mirroring** on for **Phone screen**. **Webcam** switch on the phone's card in PC **Settings › Camera** (on by default). Local PC sources (**Video file**, **PC window**, **PC screen**) work without a phone. To use the camera in other apps, click **Set up** next to **Virtual camera add-on** in PC **Settings › Camera** and approve the administrator prompt. |
+| **Phone as webcam** | `Standard` power level. Android **Camera** permission (`CAMERA`, requested when you start the webcam) for the phone's camera, or **Screen mirroring** on for **Phone screen**. **Webcam** switch on the phone's card in PC **Settings › Camera** (on by default). Local PC sources (**Video file**, **PC window**) work without a phone. To use the camera in other apps, click **Set up** next to **Virtual camera add-on** in PC **Settings › Camera** and approve the administrator prompt. |
 | **Continuity Camera (Take photo / Scan document)** | `Standard` power level. Android **Camera** permission. **Webcam** toggle enabled. |
 | **Phone as speaker (Stream PC audio to phone)** | `Standard` power level. **Media controls** switch on the phone's card in PC **Settings › Sound and media** (on by default). |
 | **Phone as microphone** | `Standard` power level. Android **Microphone** permission (`RECORD_AUDIO`, requested the first time). **Phone as microphone** switch on the phone's card in PC **Settings › Sound and media** (on by default). On Windows, a virtual audio cable such as VB-CABLE, so other apps can pick it as a microphone. |
@@ -43,9 +43,8 @@ On a Mac, the add-on is the **NectarLink Webcam** camera extension inside Nectar
    - **Source** (`Settings › Camera` on PC): Choose what feeds **NectarLink Webcam**:
      - **Camera**: Your phone's back or front camera (default).
      - **Phone screen**: Your phone's screen, as screen mirroring shows it (shown when **Webcam** and **Screen mirroring** are both on for that phone). If a mirror window is already open for that phone, the webcam uses it without asking on the phone again, and stopping the webcam leaves the window open. Otherwise the phone asks you to share its screen, as it does for mirroring. Opening a mirror window later moves the webcam onto that window.
-     - **Video file**: Loops a local video file from your PC (uses Windows Media Foundation on Windows, or `ffmpeg` on Linux and macOS when installed).
+     - **Video file**: Loops a local video file from your PC (Windows).
      - **PC window**: Captures an open desktop window (Windows, and Linux under X11). Pick a window from the list and click **Refresh** if you opened a new one.
-     - **PC screen**: Captures your primary monitor (Windows).
    - **Camera lens** (**Camera** source only): Switch between **Back** and **Front** cameras.
    - **Resolution**: Choose **720p** (`1280 x 720`), **1080p** (`1920 x 1080`), or **4K** (`3840 x 2160` on phones whose camera sensor supports 4K at 30 fps, or for non-camera sources).
    - **Zoom** (**Camera** source only): Tap `1x` or `2x` presets or drag the continuous zoom slider on your phone.
@@ -141,7 +140,7 @@ Use your phone's microphone to record voice notes, interviews, or meeting memos 
 - **Phone as microphone** (`Settings › Sound and media` on PC): **Start** asks the phone for its microphone. **Output** picks where its sound plays: a virtual audio cable's input (picked by itself when there is one), or speakers to listen in.
 - **Microphone volume** (`Settings › Sound and media` on PC): How loud the phone's microphone plays. Phones come in quieter than a headset, so it starts at 150%.
 - **Virtual camera add-on** (`Settings › Camera` on PC): Registers or removes the `NectarLink Webcam` virtual camera on Windows (Media Foundation on Windows 11, DirectShow on Windows 10), or on a Mac installs or removes the `NectarLink Webcam` camera extension (needs a signed copy of NectarLink).
-- **Source** (`Settings › Camera` on PC, default: **Camera**): Picks what streams to `NectarLink Webcam`: **Camera**, **Phone screen** (when **Screen mirroring** is on for the selected phone), **Video file**, **PC window** (Windows and Linux X11), or **PC screen** (Windows).
+- **Source** (`Settings › Camera` on PC, default: **Camera**): Picks what streams to `NectarLink Webcam`: **Camera**, **Phone screen** (when **Screen mirroring** is on for the selected phone), **Video file** (Windows), or **PC window** (Windows and Linux X11).
 - **Phone** (`Settings › Camera` on PC, shown when multiple phones are paired and a phone source is selected): Selects which paired phone is used for the webcam.
 - **Camera** (`Settings › Camera` on PC, default: **Back**, shown for **Camera** source): Selects the **Back** or **Front** phone lens.
 - **Video file** (`Settings › Camera` on PC, shown for **Video file** source): Picks the local video file to loop into the webcam.
@@ -161,6 +160,6 @@ Use your phone's microphone to record voice notes, interviews, or meeting memos 
 
 - **4K Webcam Hardware Support**: 4K (`3840 x 2160`) webcam streaming requires a phone camera sensor and hardware encoder that support 4K 30 fps output, plus sufficient Wi-Fi or USB bandwidth. If a phone camera only supports up to 1080p, it streams at its highest supported resolution.
 - **8-Bit SDR Webcam Pipeline**: The webcam pipeline uses 8-bit SDR color (`NV12` / `RGB32` Media Foundation media types) for broad compatibility across Zoom, Teams, Meet, Chrome, and OBS; 10-bit HDR video is not used.
-- **Platform availability for local webcam sources**: **Video file** works out of the box on Windows (via Media Foundation) and on Linux or macOS when `ffmpeg` is installed on `PATH`. **PC window** works on Windows and Linux X11 sessions (not Wayland or macOS yet). **PC screen** works on Windows (not Linux or macOS yet). Individual browser tab capture is not built in; share the browser window with **PC window** instead.
+- **Platform availability for local webcam sources**: **Video file** works on Windows (via Media Foundation), not on Linux or macOS. **PC window** works on Windows and Linux X11 sessions (not Wayland or macOS yet). Individual browser tab capture is not built in; share the browser window with **PC window** instead.
 - Windows asks for administrator approval when you register or remove the virtual camera add-on. The preview inside NectarLink runs with standard user permissions.
 - **Continuity Camera Request Expiry**: If you trigger **Take photo** or **Scan document** while your phone is offline, the queued request expires after **2 minutes** so your phone does not unexpectedly prompt for a photo hours later.

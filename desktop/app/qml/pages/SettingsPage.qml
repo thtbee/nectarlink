@@ -3009,7 +3009,6 @@ Item {
                                 ].concat(Webcam.phoneScreenSupported ? [{ value: "screen", label: qsTr("Phone screen") }] : [])
                                  .concat(Webcam.videoFileSupported ? [{ value: "file", label: qsTr("Video file") }] : [])
                                  .concat(Webcam.pcWindowSupported ? [{ value: "pc_window", label: qsTr("PC window") }] : [])
-                                 .concat(Webcam.pcScreenSupported ? [{ value: "pc_screen", label: qsTr("PC screen") }] : [])
                                 value: Webcam.source
                                 onPicked: (value) => Webcam.selectSource(value)
                             }
@@ -3217,8 +3216,6 @@ Item {
                                         ? (Webcam.pcWindowTitle.length > 0
                                            ? qsTr("Preview · %1").arg(Webcam.pcWindowTitle)
                                            : qsTr("Choose a window to stream as a webcam"))
-                                        : Webcam.source === "pc_screen"
-                                        ? qsTr("Preview · PC screen")
                                         : (Webcam.selectedPhoneName.length > 0
                                            ? qsTr("Preview · %1").arg(Webcam.selectedPhoneName)
                                            : qsTr("Pair a phone to use its camera as a webcam"))

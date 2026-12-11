@@ -727,9 +727,8 @@ fn normalize_webcam_camera(cam: &str) -> String {
 pub fn normalize_webcam_source(src: &str) -> String {
     match src.trim().to_ascii_lowercase().as_str() {
         "screen" | "phone_screen" => "screen".to_owned(),
-        "file" | "video_file" => "file".to_owned(),
+        "file" | "video_file" if cfg!(windows) => "file".to_owned(),
         "pc_window" => "pc_window".to_owned(),
-        "pc_screen" => "pc_screen".to_owned(),
         _ => "camera".to_owned(),
     }
 }
@@ -2196,7 +2195,7 @@ pub struct Settings {
     /// Which phone camera lens to stream (`"back"` or `"front"`).
     #[serde(default = "default_webcam_camera", alias = "webcam_camera")]
     pub webcam_camera: String,
-    /// Webcam input source (`"camera"`, `"screen"`, `"file"`, `"pc_window"`, `"pc_screen"`).
+    /// Webcam input source (`"camera"`, `"screen"`, `"file"` (Windows), `"pc_window"`).
     #[serde(default = "default_webcam_source")]
     pub webcam_source: String,
     /// Local video file path when `webcam_source == "file"`.

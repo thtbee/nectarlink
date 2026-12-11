@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! `Webcam`: QML singleton exposing the virtual camera add-on status,
-//! webcam source & preferences (camera, phone screen, video file, PC window,
-//! PC screen; phone, 720p/1080p/4K, mirror, torch), live stream state, and
-//! the camera window (Discussion 941, #1351).
+//! webcam source & preferences (camera, phone screen, video file, PC window;
+//! phone, 720p/1080p/4K, mirror, torch), live stream state, and the camera
+//! window (Discussion 941, #1351).
 
 use crate::i18n::tr;
 use std::pin::Pin;
@@ -40,7 +40,6 @@ pub mod qobject {
         #[qproperty(bool, phone_screen_supported, cxx_name = "phoneScreenSupported")]
         #[qproperty(bool, video_file_supported, cxx_name = "videoFileSupported")]
         #[qproperty(bool, pc_window_supported, cxx_name = "pcWindowSupported")]
-        #[qproperty(bool, pc_screen_supported, cxx_name = "pcScreenSupported")]
         #[qproperty(bool, can_start, cxx_name = "canStart")]
         #[qproperty(QString, video_file, cxx_name = "videoFile")]
         #[qproperty(QString, video_file_name, cxx_name = "videoFileName")]
@@ -145,7 +144,6 @@ pub struct WebcamRust {
     phone_screen_supported: bool,
     video_file_supported: bool,
     pc_window_supported: bool,
-    pc_screen_supported: bool,
     can_start: bool,
     video_file: QString,
     video_file_name: QString,
@@ -201,7 +199,6 @@ impl qobject::Webcam {
         self.as_mut().set_phone_screen_supported(support.phone_screen);
         self.as_mut().set_video_file_supported(support.video_file);
         self.as_mut().set_pc_window_supported(support.pc_window);
-        self.as_mut().set_pc_screen_supported(support.pc_screen);
         self.as_mut().set_can_start(webcam::can_start());
         self.as_mut().set_video_file(QString::from(&webcam::video_file().unwrap_or_default()));
         self.as_mut().set_video_file_name(QString::from(&webcam::video_file_name()));
@@ -231,7 +228,6 @@ impl qobject::Webcam {
                     Source::PhoneScreen => tr!("Webcam", "Waiting for %1 to share its screen…", name),
                     Source::VideoFile => tr!("Webcam", "Opening video file…"),
                     Source::PcWindow => tr!("Webcam", "Starting window capture…"),
-                    Source::PcScreen => tr!("Webcam", "Starting screen capture…"),
                 };
                 ("asking", dev_str, text)
             }
@@ -254,9 +250,6 @@ impl qobject::Webcam {
                         let win = webcam::pc_window_title();
                         let label = if win.is_empty() { tr!("Webcam", "window") } else { win };
                         tr!("Webcam", "Streaming %1 · %2 × %3 · %4 fps", label, width, height, fps)
-                    }
-                    Source::PcScreen => {
-                        tr!("Webcam", "Streaming PC screen · %1 × %2 · %3 fps", width, height, fps)
                     }
                 };
                 ("streaming", dev_str, text)

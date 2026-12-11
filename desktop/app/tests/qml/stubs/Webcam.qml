@@ -23,7 +23,6 @@ QtObject {
     property bool phoneScreenSupported: true
     property bool videoFileSupported: true
     property bool pcWindowSupported: true
-    property bool pcScreenSupported: true
     property bool canStart: true
     property string videoFile: ""
     property string videoFileName: ""
@@ -86,7 +85,6 @@ QtObject {
         phoneScreenSupported = true
         videoFileSupported = true
         pcWindowSupported = true
-        pcScreenSupported = true
         canStart = true
         videoFile = ""
         videoFileName = ""

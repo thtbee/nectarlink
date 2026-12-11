@@ -50,7 +50,6 @@ Item {
             Webcam.phoneScreenSupported = false
             Webcam.videoFileSupported = false
             Webcam.pcWindowSupported = false
-            Webcam.pcScreenSupported = false
 
             const page = makeCameraPage()
             const seg = findChild(page, "webcamSourceSegmented")
@@ -64,8 +63,11 @@ Item {
             // Local PC sources appear when supported on this PC.
             Webcam.videoFileSupported = true
             Webcam.pcWindowSupported = true
-            Webcam.pcScreenSupported = true
-            compare(seg.options.map((o) => o.value), ["camera", "screen", "file", "pc_window", "pc_screen"])
+            compare(seg.options.map((o) => o.value), ["camera", "screen", "file", "pc_window"])
+
+            // Video file is Windows only: off Linux and macOS it isn't offered.
+            Webcam.videoFileSupported = false
+            compare(seg.options.map((o) => o.value), ["camera", "screen", "pc_window"])
         }
 
         function test_selecting_sources_toggles_source_specific_rows() {
@@ -126,14 +128,6 @@ Item {
 
             Webcam.selectPcWindow("win-2", "Editor")
             compare(windowRow.description, "Editor")
-
-            // PC screen hides file and window pickers too.
-            seg.picked("pc_screen")
-            compare(Webcam.source, "pc_screen")
-            verify(!lensRow.visible)
-            verify(!torchRow.visible)
-            verify(!fileRow.visible)
-            verify(!windowRow.visible)
         }
 
         function test_start_button_tracks_readiness_and_stream_state() {
