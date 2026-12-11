@@ -187,27 +187,15 @@ fn default_folder_sync_interval_secs() -> u32 {
 
 /// A frame rate the phone is asked for: 30, 60, 90 or 120 (60 otherwise).
 pub fn sane_mirror_fps(fps: u32) -> u32 {
-    if matches!(fps, 30 | 60 | 90 | 120) {
-        fps
-    } else {
-        60
-    }
+    if matches!(fps, 30 | 60 | 90 | 120) { fps } else { 60 }
 }
 
 pub fn sane_pc_screen_resolution(resolution: i32) -> i32 {
-    if matches!(resolution, 480 | 720 | 1080) {
-        resolution
-    } else {
-        0
-    }
+    if matches!(resolution, 480 | 720 | 1080) { resolution } else { 0 }
 }
 
 pub fn sane_pc_screen_fps(fps: i32) -> i32 {
-    if matches!(fps, 15 | 30 | 60) {
-        fps
-    } else {
-        0
-    }
+    if matches!(fps, 15 | 30 | 60) { fps } else { 0 }
 }
 
 fn default_island_edge() -> String {
@@ -216,11 +204,7 @@ fn default_island_edge() -> String {
 
 /// Which edge of the screen Nectar Island sits on (`top` or `bottom`).
 pub fn normalize_island_edge(value: &str) -> String {
-    if value == "bottom" {
-        "bottom".into()
-    } else {
-        default_island_edge()
-    }
+    if value == "bottom" { "bottom".into() } else { default_island_edge() }
 }
 
 fn default_island_position() -> String {
@@ -243,11 +227,7 @@ fn default_fluent_backdrop() -> String {
 
 /// One of [`FLUENT_BACKDROPS`]; anything else is Mica.
 pub fn normalize_fluent_backdrop(value: &str) -> String {
-    if FLUENT_BACKDROPS.contains(&value) {
-        value.into()
-    } else {
-        default_fluent_backdrop()
-    }
+    if FLUENT_BACKDROPS.contains(&value) { value.into() } else { default_fluent_backdrop() }
 }
 
 fn default_edge_drop_side() -> String {
@@ -255,11 +235,7 @@ fn default_edge_drop_side() -> String {
 }
 
 fn normalize_edge_drop_side(side: &str) -> String {
-    if side.trim().eq_ignore_ascii_case("left") {
-        "left".into()
-    } else {
-        "right".into()
-    }
+    if side.trim().eq_ignore_ascii_case("left") { "left".into() } else { "right".into() }
 }
 
 fn default_true() -> bool {
@@ -741,11 +717,7 @@ fn default_media_layout() -> String {
 }
 
 fn normalize_webcam_camera(cam: &str) -> String {
-    if cam.trim().eq_ignore_ascii_case("front") {
-        "front".to_owned()
-    } else {
-        "back".to_owned()
-    }
+    if cam.trim().eq_ignore_ascii_case("front") { "front".to_owned() } else { "back".to_owned() }
 }
 
 static CLIPBOARD_AUTO_COPY_FILES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
@@ -1234,11 +1206,7 @@ fn default_text_rendering() -> String {
 
 /// One of [`TEXT_RENDERINGS`]; anything else is `auto`.
 pub fn normalize_text_rendering(value: &str) -> String {
-    if TEXT_RENDERINGS.contains(&value) {
-        value.into()
-    } else {
-        default_text_rendering()
-    }
+    if TEXT_RENDERINGS.contains(&value) { value.into() } else { default_text_rendering() }
 }
 
 /// What the phone picture on Home shows (Settings › Appearance): the
@@ -1252,11 +1220,7 @@ fn default_phone_picture() -> String {
 
 /// One of [`PHONE_PICTURES`]; anything else is `theme`.
 pub fn normalize_phone_picture(value: &str) -> String {
-    if PHONE_PICTURES.contains(&value) {
-        value.into()
-    } else {
-        default_phone_picture()
-    }
+    if PHONE_PICTURES.contains(&value) { value.into() } else { default_phone_picture() }
 }
 
 /// The longest font family name kept: real ones are far shorter.
@@ -2864,7 +2828,7 @@ mod tests {
     fn a_home_layout_is_the_same_after_every_restart() {
         // #1196: cards moved to the first column went back to the default's
         // column each time the settings were read, on every phone.
-        use crate::home_layout::{Catalog, Op, DEFAULT_PHONE};
+        use crate::home_layout::{Catalog, DEFAULT_PHONE, Op};
         let dir = tempfile::tempdir().unwrap();
         let catalog = Catalog::phone();
         let place = |card: &str, index: usize, x: usize, w: usize| Op::Place {
@@ -3342,9 +3306,9 @@ mod tests {
         let settings = Settings { media_solid_colour: true, ..Settings::default() };
         settings.save(dir.path()).unwrap();
         assert!(Settings::load(dir.path()).media_solid_colour);
-        assert!(fs::read_to_string(dir.path().join(FILE_NAME))
-            .unwrap()
-            .contains("\"mediaSolidColour\": true"));
+        assert!(
+            fs::read_to_string(dir.path().join(FILE_NAME)).unwrap().contains("\"mediaSolidColour\": true")
+        );
     }
 
     #[test]
