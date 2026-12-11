@@ -72,6 +72,10 @@ mod com {
     /// Live COM objects and server locks from this DLL, for [`DllCanUnloadNow`].
     static ACTIVE_OBJECTS: AtomicU32 = AtomicU32::new(0);
 
+    fn dec_active_objects() {
+        let _ = ACTIVE_OBJECTS.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1));
+    }
+
     #[derive(Debug)]
     struct ObjectGuard;
 
@@ -84,7 +88,7 @@ mod com {
 
     impl Drop for ObjectGuard {
         fn drop(&mut self) {
-            ACTIVE_OBJECTS.fetch_sub(1, Ordering::Relaxed);
+            dec_active_objects();
         }
     }
 
@@ -292,7 +296,7 @@ mod com {
                 if lock.as_bool() {
                     ACTIVE_OBJECTS.fetch_add(1, Ordering::Relaxed);
                 } else {
-                    ACTIVE_OBJECTS.fetch_sub(1, Ordering::Relaxed);
+                    dec_active_objects();
                 }
                 Ok(())
             }))
@@ -411,6 +415,33 @@ mod com {
             assert_eq!(err.code(), E_INVALIDARG);
 
             drop(provider);
+            drop(factory);
+            assert_eq!(DllCanUnloadNow(), S_OK);
+        }
+
+        #[test]
+        fn lock_server_unlock_saturates_at_zero() {
+            let _lock = OBJECT_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            let mut raw = std::ptr::null_mut();
+            // SAFETY: valid local pointers.
+            let hr =
+                unsafe { DllGetClassObject(&CLSID_NECTARLINK_THUMB_PROVIDER, &IClassFactory::IID, &mut raw) };
+            assert_eq!(hr, S_OK);
+            // SAFETY: `raw` is the IClassFactory just returned.
+            let factory = unsafe { IClassFactory::from_raw(raw) };
+
+            // Balanced lock/unlock keeps the factory counted.
+            // SAFETY: plain COM calls.
+            unsafe { factory.LockServer(true) }.unwrap();
+            // SAFETY: plain COM calls.
+            unsafe { factory.LockServer(false) }.unwrap();
+            assert_eq!(DllCanUnloadNow(), S_FALSE);
+
+            // Unbalanced unlocks saturate at 0 instead of underflowing to u32::MAX.
+            for _ in 0..4 {
+                // SAFETY: plain COM calls.
+                unsafe { factory.LockServer(false) }.unwrap();
+            }
             drop(factory);
             assert_eq!(DllCanUnloadNow(), S_OK);
         }

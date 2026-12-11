@@ -600,13 +600,17 @@ mod imp {
     }
 
     /// Converts a Unix timestamp in milliseconds to Windows FILETIME 100ns ticks
-    /// since 1601-01-01.
+    /// since 1601-01-01. Negative (pre-1970) timestamps clamp to 1970-01-01 so
+    /// Cloud Files placeholders never get zero or negative `FILE_BASIC_INFO` times.
     #[cfg_attr(not(windows), allow(dead_code))]
     pub fn unix_ms_to_filetime_ticks(unix_ms: i64) -> i64 {
         EPOCH_DIFF_100NS.saturating_add(unix_ms.max(0).saturating_mul(10_000))
     }
 
     /// Converts Windows FILETIME 100ns ticks since 1601-01-01 to Unix milliseconds.
+    /// Pre-1970 ticks clamp to `0`, matching [`unix_ms_to_filetime_ticks`] and
+    /// [`crate::storage_thumbs::normalize_mtime`] so File Explorer and the Files
+    /// view produce the same cache key.
     #[cfg_attr(not(windows), allow(dead_code))]
     pub fn filetime_ticks_to_unix_ms(ticks: i64) -> i64 {
         ticks.saturating_sub(EPOCH_DIFF_100NS).max(0) / 10_000
@@ -2527,6 +2531,12 @@ mod imp {
             assert_eq!(ticks, EPOCH_DIFF_100NS + unix_ms * 10_000);
             assert_eq!(filetime_ticks_to_unix_ms(ticks), unix_ms);
             assert_eq!(unix_ms_to_filetime_ticks(-500), EPOCH_DIFF_100NS);
+            assert_eq!(
+                filetime_ticks_to_unix_ms(unix_ms_to_filetime_ticks(-500)),
+                crate::storage_thumbs::normalize_mtime(-500)
+            );
+            assert_eq!(filetime_ticks_to_unix_ms(EPOCH_DIFF_100NS - 500 * 10_000), 0);
+            assert_eq!(filetime_ticks_to_unix_ms(0), 0);
         }
 
         #[cfg(windows)]
@@ -2835,11 +2845,11 @@ mod imp {
     }
 
     pub fn unix_ms_to_filetime_ticks(unix_ms: i64) -> i64 {
-        unix_ms * 10_000 + 116_444_736_000_000_000
+        116_444_736_000_000_000i64.saturating_add(unix_ms.max(0).saturating_mul(10_000))
     }
 
     pub fn filetime_ticks_to_unix_ms(ticks: i64) -> i64 {
-        (ticks - 116_444_736_000_000_000) / 10_000
+        ticks.saturating_sub(116_444_736_000_000_000).max(0) / 10_000
     }
 
     pub fn relative_path_under_root(root_path: &Path, full_path: &Path) -> Option<String> {
