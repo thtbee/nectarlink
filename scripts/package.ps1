@@ -103,10 +103,10 @@ if (-not $SkipBuild) {
     if ($isArm64) {
         $env:QMAKE = Join-Path $arm64ToolDir "qmake6.exe"
         if (-not (Test-Path $env:QMAKE)) { $env:QMAKE = Join-Path $arm64ToolDir "qmake.exe" }
-        Invoke-Native "the build" { cargo build --locked --release --target aarch64-pc-windows-msvc -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu }
+        Invoke-Native "the build" { cargo build --locked --release --target aarch64-pc-windows-msvc -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov }
     } else {
         $env:PATH = "$(Join-Path $targetKit 'bin');$env:PATH"
-        Invoke-Native "the build" { cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu }
+        Invoke-Native "the build" { cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov }
     }
 }
 $exe = Join-Path $targetDir 'nectarlink-desktop.exe'
@@ -119,6 +119,9 @@ if (-not (Test-Path $credprovDll)) { throw "no release build at $credprovDll" }
 # "Send with NectarLink" in File Explorer's menu, declared in the sparse package (#451).
 $shellMenuDll = Join-Path $targetDir 'nectarlink_shellmenu.dll'
 if (-not (Test-Path $shellMenuDll)) { throw "no release build at $shellMenuDll" }
+# File Explorer thumbnail provider for phone storage placeholders (#1333).
+$thumbProvDll = Join-Path $targetDir 'nectarlink_thumbprov.dll'
+if (-not (Test-Path $thumbProvDll)) { throw "no release build at $thumbProvDll" }
 
 # ---- Stage ----
 Step "Stage"
@@ -149,6 +152,7 @@ Copy-Item $agentExe $stage
 Copy-Item $vcamDll $stage
 Copy-Item $credprovDll $stage
 Copy-Item $shellMenuDll $stage
+Copy-Item $thumbProvDll $stage
 
 # Only the languages Settings offers (i18n::LANGUAGES) ship: a catalogue still being
 # translated stays out, so "System" never switches to a half-translated language.
