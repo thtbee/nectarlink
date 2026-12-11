@@ -51,6 +51,10 @@ change things that need a step from you, and its notes say so.
   tap asks which one it's for. It says when the PC isn't connected or unlocking is off, and why
   the PC won't unlock. Thanks to the person who asked in
   [#1341](https://github.com/thtbee/nectarlink/issues/1341).
+- **French.** The phone and the PC apps speak French (Français). It's picked for you on a phone or
+  PC set to French, or under Settings › Appearance › Language. Thanks to
+  [@Marigo001](https://github.com/Marigo001) for asking
+  ([#1335](https://github.com/thtbee/nectarlink/issues/1335)).
 - **Pure black for Hive.** In Dark mode, Hive now offers **Pure black (AMOLED)** in
   **Settings › Appearance** on both apps, with its own warm blacks under the honey. Cards get a
   thin honey edge, the comb is quieter and nothing glows. Hive Dark and Wax look as before.
