@@ -1434,6 +1434,12 @@
     <string name="desk_limits_both">Débrancher à %1$d%%, brancher à %2$d%%</string>
     <string name="desk_limits_upper">Débrancher à %1$d%%</string>
     <string name="desk_limits_lower">Brancher à %1$d%%</string>
+    <string name="desk_auto_return">Revenir à l\'horloge après</string>
+    <string name="desk_auto_return_45s">45 s</string>
+    <string name="desk_auto_return_90s">90 s</string>
+    <string name="desk_auto_return_3m">3 min</string>
+    <string name="desk_auto_return_note">Revient de Deck ou Télécommande sans contact, en gardant le mode jour ou nuit.</string>
+    <string name="desk_unlocking">Déverrouillage…</string>
     <string name="queue_kind_clipboard">Presse-papiers</string>
     <string name="queue_kind_clipboard_image">Image du presse-papiers</string>
     <string name="queue_kind_files">Fichiers</string>

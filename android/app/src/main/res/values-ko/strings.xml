@@ -1617,6 +1617,12 @@
     <string name="desk_limits_both">%1$d%%에서 분리, %2$d%%에서 연결</string>
     <string name="desk_limits_upper">%1$d%%에서 분리</string>
     <string name="desk_limits_lower">%1$d%%에서 연결</string>
+    <string name="desk_auto_return">시계로 돌아가기까지</string>
+    <string name="desk_auto_return_45s">45초</string>
+    <string name="desk_auto_return_90s">90초</string>
+    <string name="desk_auto_return_3m">3분</string>
+    <string name="desk_auto_return_note">터치가 없으면 Deck이나 원격에서 시계로 돌아가며 주간 또는 야간 상태를 유지합니다.</string>
+    <string name="desk_unlocking">잠금 해제 중…</string>
     <string name="queue_kind_clipboard">클립보드</string>
     <string name="queue_kind_clipboard_image">클립보드 이미지</string>
     <string name="queue_kind_files">파일</string>

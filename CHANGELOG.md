@@ -17,6 +17,21 @@ change things that need a step from you, and its notes say so.
   file icons when NectarLink isn't running, and shows icons if the phone doesn't answer in a few
   seconds. Thanks to [@liuyixin0302](https://github.com/liuyixin0302) for asking
   ([#1333](https://github.com/thtbee/nectarlink/issues/1333)).
+- **Swipe between pages on the Desk clock, and return to the clock automatically.** On Android,
+  Desk clock now puts the clock, **Deck**, and **Remote** (Touchpad, Air mouse, and Presentation)
+  in a horizontal pager with calm page dots at the top, keeping day or night brightness across
+  pages. The tray's **Deck** and **Remote** buttons jump straight to those pages, Back returns to
+  the clock, and full-screen **Screen** mirror and **Gamepad** still open over it. Under
+  **Customize**, **Go back to the clock after** (Off by default, or 45 s, 90 s, or 3 min) slides
+  back to the clock once another page is left untouched, pausing while a drag, keyboard,
+  dictation, air mouse, laser, or dialog is in use. Thanks to whoever sent the report
+  ([#1356](https://github.com/thtbee/nectarlink/issues/1356)).
+- **Lock or unlock your PC from the Desk clock.** The PC now reports whether its session is
+  locked in `deck.state`, and the Desk clock's button follows it: **Lock PC** while unlocked,
+  **Unlock PC** while locked (going through the same checks and fingerprint prompt as Unlock PC
+  elsewhere in the app), and hidden when offline or unsupported. Older PCs keep showing
+  **Lock PC** as before. Thanks to the person who asked in
+  [#1341](https://github.com/thtbee/nectarlink/issues/1341).
 - **Choose how often synced folders check for changes.** In **Settings › Files**, **Check synced
   folders every** lets you pick 15 s, 30 s, 1 min (the default), 5 min or 15 min on the PC.
   Shorter intervals slow down to every 10 minutes while nothing changes so they don't drain the

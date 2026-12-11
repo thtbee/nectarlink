@@ -1623,6 +1623,12 @@
     <string name="desk_limits_both">Від’єднати при %1$d%%, під’єднати при %2$d%%</string>
     <string name="desk_limits_upper">Від’єднати при %1$d%%</string>
     <string name="desk_limits_lower">Під’єднати при %1$d%%</string>
+    <string name="desk_auto_return">Повертатися до годинника через</string>
+    <string name="desk_auto_return_45s">45 с</string>
+    <string name="desk_auto_return_90s">90 с</string>
+    <string name="desk_auto_return_3m">3 хв</string>
+    <string name="desk_auto_return_note">Повертається з Deck або Керування без дотиків, зберігаючи денний або нічний вигляд.</string>
+    <string name="desk_unlocking">Розблокування…</string>
     <string name="queue_kind_clipboard">Буфер обміну</string>
     <string name="queue_kind_clipboard_image">Зображення з буфера обміну</string>
     <string name="queue_kind_files">Файли</string>

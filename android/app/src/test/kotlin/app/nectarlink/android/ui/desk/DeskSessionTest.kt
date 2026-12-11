@@ -57,5 +57,21 @@ class DeskSessionTest {
         // The restored session still knows the sensor was on, so the same reading keeps the pick.
         back.sensor(roomDark = true, autoNight = true)
         assertEquals(false, back.nightByHand)
+        assertEquals(DeskPage.Clock, back.page)
+    }
+
+    @Test
+    fun saved_session_keeps_active_page_and_restores_legacy_state() {
+        val session = DeskSession(nightByHand = true, page = DeskPage.Remote)
+        val saved = with(DeskSession.Saver) { SaverScope { true }.save(session) }!!
+        val back = DeskSession.Saver.restore(saved)!!
+        assertEquals(true, back.nightByHand)
+        assertEquals(DeskPage.Remote, back.page)
+
+        // Legacy 3-item saved state (before pager) restores safely to Clock.
+        val legacy = DeskSession.Saver.restore(listOf(1, 1, 1))!!
+        assertEquals(true, legacy.nightByHand)
+        assertTrue(legacy.roomDark)
+        assertEquals(DeskPage.Clock, legacy.page)
     }
 }

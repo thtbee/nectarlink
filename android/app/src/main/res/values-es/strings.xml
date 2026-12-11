@@ -1630,6 +1630,12 @@
     <string name="desk_limits_both">Desconectar al %1$d%%, conectar al %2$d%%</string>
     <string name="desk_limits_upper">Desconectar al %1$d%%</string>
     <string name="desk_limits_lower">Conectar al %1$d%%</string>
+    <string name="desk_auto_return">Volver al reloj tras</string>
+    <string name="desk_auto_return_45s">45 s</string>
+    <string name="desk_auto_return_90s">90 s</string>
+    <string name="desk_auto_return_3m">3 min</string>
+    <string name="desk_auto_return_note">Vuelve desde Deck o Control remoto si no tocas la pantalla, manteniendo día o noche.</string>
+    <string name="desk_unlocking">Desbloqueando…</string>
     <string name="queue_kind_clipboard">Portapapeles</string>
     <string name="queue_kind_clipboard_image">Imagen del portapapeles</string>
     <string name="queue_kind_files">Archivos</string>

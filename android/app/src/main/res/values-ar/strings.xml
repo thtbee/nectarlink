@@ -1973,6 +1973,12 @@
     <string name="desk_limits_both">افصل عند %1$d%%، واشحن عند %2$d%%</string>
     <string name="desk_limits_upper">افصل عند %1$d%%</string>
     <string name="desk_limits_lower">اشحن عند %1$d%%</string>
+    <string name="desk_auto_return">العودة إلى الساعة بعد</string>
+    <string name="desk_auto_return_45s">45 ث</string>
+    <string name="desk_auto_return_90s">90 ث</string>
+    <string name="desk_auto_return_3m">3 د</string>
+    <string name="desk_auto_return_note">يعود تلقائياً من Deck أو التحكم عن بُعد عند عدم اللمس، مع الإبقاء على النهار أو الليل.</string>
+    <string name="desk_unlocking">جارٍ فتح القفل…</string>
     <string name="battery_limits_title">تنبيهات حدود البطارية</string>
     <string name="battery_limits_hint">يذكّرك بفصل الشاحن أو توصيله. لا يسمح Android للتطبيقات بإيقاف الشحن.</string>
     <string name="battery_limits_upper">تنبيه فصل الشاحن</string>

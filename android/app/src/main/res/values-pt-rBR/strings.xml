@@ -1621,6 +1621,12 @@
     <string name="desk_limits_both">Desconectar em %1$d%%, conectar em %2$d%%</string>
     <string name="desk_limits_upper">Desconectar em %1$d%%</string>
     <string name="desk_limits_lower">Conectar em %1$d%%</string>
+    <string name="desk_auto_return">Voltar ao relógio após</string>
+    <string name="desk_auto_return_45s">45 s</string>
+    <string name="desk_auto_return_90s">90 s</string>
+    <string name="desk_auto_return_3m">3 min</string>
+    <string name="desk_auto_return_note">Retorna do Deck ou Remoto sem toque, mantendo o modo dia ou noite.</string>
+    <string name="desk_unlocking">Desbloqueando…</string>
     <string name="queue_kind_clipboard">Área de transferência</string>
     <string name="queue_kind_clipboard_image">Imagem da área de transferência</string>
     <string name="queue_kind_files">Arquivos</string>

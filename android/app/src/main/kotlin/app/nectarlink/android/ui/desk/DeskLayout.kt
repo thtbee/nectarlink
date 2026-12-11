@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.desk
 
+import app.nectarlink.android.core.Device
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
@@ -90,4 +91,94 @@ internal object DeskClockSize {
         if (!landscape) return min(w / ems, heightDp * 0.17f)
         return min((if (media) w * 0.58f else w) / ems, h * 0.42f)
     }
+}
+
+/** The pages in the Desk clock's horizontal pager (#1356): the clock is always first. */
+enum class DeskPage { Clock, Deck, Remote }
+
+/** Page list, index mapping, and Back handling for the Desk clock pager (#1356). */
+internal object DeskPages {
+    /** Pages the pager shows for a PC: Clock only while offline, Clock -> Deck -> Remote while online. */
+    fun forDevice(online: Boolean): List<DeskPage> =
+        if (online) listOf(DeskPage.Clock, DeskPage.Deck, DeskPage.Remote) else listOf(DeskPage.Clock)
+
+    /** Index of [page] within [pages], or 0 (Clock) when it isn't present. */
+    fun indexOf(pages: List<DeskPage>, page: DeskPage): Int =
+        pages.indexOf(page).takeIf { it >= 0 } ?: 0
+
+    /** Page at [index] within [pages], falling back to Clock. */
+    fun at(pages: List<DeskPage>, index: Int): DeskPage =
+        pages.getOrElse(index) { DeskPage.Clock }
+
+    enum class BackAction { CloseCustomize, HideTray, ReturnToClock, ExitDesk }
+
+    /**
+     * What Back does inside the Desk pager: returns to Clock from any other page;
+     * on Clock closes Customize, then hides the tray, then leaves Desk clock.
+     */
+    fun backAction(page: DeskPage, customizing: Boolean, awake: Boolean): BackAction = when {
+        page != DeskPage.Clock -> BackAction.ReturnToClock
+        customizing -> BackAction.CloseCustomize
+        awake -> BackAction.HideTray
+        else -> BackAction.ExitDesk
+    }
+}
+
+/**
+ * Auto-return to the clock page (#1356): slides back from another page after
+ * the chosen idle time, never while something on that page is in use.
+ */
+internal object DeskAutoReturn {
+    /**
+     * How long in ms until the pager should slide back to the clock, or null when
+     * it shouldn't (already on the clock, setting is Off, or something is busy).
+     */
+    fun remaining(
+        nowMs: Long,
+        lastTouchMs: Long,
+        timeoutSeconds: Int?,
+        onClock: Boolean,
+        busy: Boolean,
+    ): Long? {
+        if (onClock || busy || timeoutSeconds == null || timeoutSeconds <= 0) return null
+        return max(0L, lastTouchMs + timeoutSeconds * 1_000L - nowMs)
+    }
+}
+
+/** What the Desk clock's lock/unlock button shows (#1341). */
+internal enum class DeskLockAction { Hidden, Lock, Unlock }
+
+/**
+ * Picks Lock PC, Unlock PC, or Hidden from the PC's connection, lock state, and
+ * capabilities (#1341). Uses the same rules as the app's Lock PC and Unlock PC
+ * widget (`device.pc_actions`, `device.unlock_from_phone` + `unlockEnabled`).
+ */
+internal object DeskLock {
+    const val PC_ACTIONS = "device.pc_actions"
+    const val UNLOCK_FROM_PHONE = "device.unlock_from_phone"
+
+    fun action(
+        online: Boolean,
+        locked: Boolean?,
+        canLock: Boolean,
+        canUnlock: Boolean,
+    ): DeskLockAction {
+        if (!online) return DeskLockAction.Hidden
+        return when (locked) {
+            true -> if (canUnlock) DeskLockAction.Unlock else DeskLockAction.Hidden
+            false -> if (canLock) DeskLockAction.Lock else DeskLockAction.Hidden
+            null -> when {
+                canLock -> DeskLockAction.Lock
+                canUnlock -> DeskLockAction.Unlock
+                else -> DeskLockAction.Hidden
+            }
+        }
+    }
+
+    fun action(device: Device): DeskLockAction = action(
+        online = device.online,
+        locked = device.deckState?.locked,
+        canLock = device.has(PC_ACTIONS),
+        canUnlock = device.has(UNLOCK_FROM_PHONE) && device.unlockEnabled,
+    )
 }
