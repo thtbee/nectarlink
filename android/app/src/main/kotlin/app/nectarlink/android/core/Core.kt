@@ -1542,6 +1542,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         return node.mirrorOpen(pcId)
     }
 
+    /** Whether [pcId] plays this phone's sound sent as Opus (#1043), from what it offered when it last connected. */
+    fun pcPlaysOpus(pcId: String): Boolean =
+        runCatching { node?.peerOffers(pcId, MIRROR_AUDIO_OPUS) }.getOrNull() == true
+
     /** Opens this phone's sound stream to a PC that asked for it with the screen. */
     suspend fun mirrorOpenAudio(pcId: String): MirrorStream {
         startJob?.join()
@@ -4497,6 +4501,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         const val RECONNECT_CHECK_EVERY_MS = 30_000L
         /** What a device that takes notes offers (`chat.messages` in the protocol). */
         const val CHAT_CAPABILITY = "chat.messages"
+        /** What a PC that plays the phone's sound sent as Opus offers (#1043). */
+        const val MIRROR_AUDIO_OPUS = "mirror.audio.opus"
         /** Offered while notification access is granted (docs/protocol/capabilities.md). */
         val NOTIFICATION_CAPABILITIES = listOf("notify.mirror", "notify.reply", "notify.live")
         /** Sharing this phone's players, which also needs notification access. */

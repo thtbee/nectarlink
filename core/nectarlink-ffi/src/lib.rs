@@ -1744,6 +1744,14 @@ pub fn mirror_audio_config(rate: u32, channels: u8) -> Vec<u8> {
     core::MirrorAudioConfig { codec: core::MIRROR_PCM.into(), rate, channels }.to_cbor()
 }
 
+/// The bytes of a config packet for Opus sound at 48 kHz, for a PC that
+/// offers `mirror.audio.opus` (#1043): each frame packet is then one Opus packet.
+#[uniffi::export]
+pub fn mirror_opus_config(channels: u8) -> Vec<u8> {
+    core::MirrorAudioConfig { codec: core::MIRROR_OPUS.into(), rate: core::MIRROR_OPUS_RATE, channels }
+        .to_cbor()
+}
+
 /// The bytes of a config packet for an H.264 webcam stream
 /// (`docs/protocol/webcam.md`); `max_height` is 2160 when the camera in use
 /// can stream 4K, else 1080.
@@ -7272,6 +7280,15 @@ mod tests {
         drop(tx);
         thread.join().unwrap();
         assert_eq!(*recorder.seen.lock().unwrap(), vec![sms("a"), Event::QueueChanged, sms("b"), sms("c")]);
+    }
+
+    #[test]
+    fn sound_configs_name_their_codec() {
+        let pcm = core::MirrorAudioConfig::from_cbor(&mirror_audio_config(48_000, 2)).unwrap();
+        assert!(pcm.is_valid());
+        let opus = core::MirrorAudioConfig::from_cbor(&mirror_opus_config(2)).unwrap();
+        assert!(opus.is_opus());
+        assert_eq!((opus.rate, opus.channels), (48_000, 2));
     }
 
     #[test]

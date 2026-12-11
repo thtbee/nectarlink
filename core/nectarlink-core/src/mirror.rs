@@ -684,20 +684,33 @@ pub(crate) async fn receive_audio(
     let mut recv = tokio::io::BufReader::with_capacity(16 * 1024, recv);
     let stopped = shared.new_mirror_stop(&peer, mirror::SCREEN, mirror::OP_AUDIO);
     let started_at = std::time::Instant::now();
+    let mut decoder = SoundDecoder::Pcm;
     let end = loop {
         let packet = tokio::select! {
             _ = stopped.notified() => break ShowEnd::Here,
             packet = read_video_packet(&mut recv) => packet,
         };
         match packet {
-            Ok(Some(p)) if p.kind == PacketKind::Config => match MirrorAudioConfig::from_cbor(&p.data) {
-                Ok(config) if config.is_valid() => sink.audio_config(config),
-                _ => {
-                    tracing::warn!("a phone sent a sound format this PC can't play");
-                    break ShowEnd::BadFormat;
+            Ok(Some(p)) if p.kind == PacketKind::Config => {
+                let format = MirrorAudioConfig::from_cbor(&p.data).ok().and_then(|config| {
+                    SoundDecoder::for_config(&config, shared.we_offer(mirror::AUDIO_OPUS))
+                });
+                match format {
+                    Some((next, plays)) => {
+                        decoder = next;
+                        sink.audio_config(plays);
+                    }
+                    None => {
+                        tracing::warn!("a phone sent a sound format this PC can't play");
+                        break ShowEnd::BadFormat;
+                    }
                 }
-            },
-            Ok(Some(p)) => sink.audio(p.time_us, p.data),
+            }
+            Ok(Some(p)) => {
+                if let Some(pcm) = decoder.decode(p.data) {
+                    sink.audio(p.time_us, pcm);
+                }
+            }
             Ok(None) => break ShowEnd::SenderEnded,
             Err(e) => break ShowEnd::Failed(e.to_string()),
         }
@@ -708,6 +721,100 @@ pub(crate) async fn receive_audio(
     if shared.clear_mirror_stop(&peer, mirror::SCREEN, mirror::OP_AUDIO, &stopped) {
         sink.audio_ended();
     }
+}
+
+/// Turns a phone's sound into the PCM the app plays: as it came, or decoded
+/// from Opus (#1043).
+enum SoundDecoder {
+    Pcm,
+    #[cfg(feature = "opus")]
+    Opus(Box<OpusSound>),
+}
+
+#[cfg(feature = "opus")]
+struct OpusSound {
+    decoder: rusty_opus::OpusDecoder,
+    channels: usize,
+    /// One packet's sound, at most 120 ms (Opus' longest).
+    out: Vec<f32>,
+    /// Packets that wouldn't decode, so only the first is logged.
+    failed: u64,
+}
+
+/// The most sample frames one Opus packet holds: 120 ms at 48 kHz.
+#[cfg(feature = "opus")]
+const OPUS_MAX_FRAMES: usize = 5760;
+
+impl SoundDecoder {
+    /// For a config packet: how to read the frames that follow, and the format
+    /// the app gets (always PCM). `None` for a format this PC can't play;
+    /// Opus only when this PC offers it (`opus`).
+    fn for_config(config: &MirrorAudioConfig, opus: bool) -> Option<(SoundDecoder, MirrorAudioConfig)> {
+        if config.is_valid() {
+            return Some((SoundDecoder::Pcm, config.clone()));
+        }
+        #[cfg(feature = "opus")]
+        if opus && config.is_opus() {
+            let channels = usize::from(config.channels);
+            let rate = i32::try_from(mirror::OPUS_RATE).ok()?;
+            let decoder = rusty_opus::OpusDecoder::new(rate, channels).ok()?;
+            let plays = MirrorAudioConfig {
+                codec: mirror::PCM.into(),
+                rate: mirror::OPUS_RATE,
+                channels: config.channels,
+            };
+            let sound =
+                OpusSound { decoder, channels, out: vec![0.0; OPUS_MAX_FRAMES * channels], failed: 0 };
+            return Some((SoundDecoder::Opus(Box::new(sound)), plays));
+        }
+        #[cfg(not(feature = "opus"))]
+        let _ = opus;
+        None
+    }
+
+    /// One frame packet as PCM bytes, or `None` for an Opus packet that
+    /// doesn't decode (skipped: the next one plays).
+    fn decode(&mut self, data: Vec<u8>) -> Option<Vec<u8>> {
+        match self {
+            SoundDecoder::Pcm => Some(data),
+            #[cfg(feature = "opus")]
+            SoundDecoder::Opus(sound) => sound.decode(&data),
+        }
+    }
+}
+
+#[cfg(feature = "opus")]
+impl OpusSound {
+    fn decode(&mut self, packet: &[u8]) -> Option<Vec<u8>> {
+        // An empty packet would ask the decoder to make up a lost one.
+        if packet.is_empty() {
+            return None;
+        }
+        match self.decoder.decode(packet, OPUS_MAX_FRAMES, &mut self.out) {
+            Ok(frames) => {
+                let samples = &self.out[..frames.min(OPUS_MAX_FRAMES) * self.channels];
+                let mut pcm = Vec::with_capacity(samples.len() * 2);
+                for &sample in samples {
+                    pcm.extend_from_slice(&pcm_sample(sample).to_le_bytes());
+                }
+                Some(pcm)
+            }
+            Err(e) => {
+                if self.failed == 0 {
+                    tracing::warn!(error = %e, "a phone's Opus sound packet didn't decode; skipping it");
+                }
+                self.failed += 1;
+                None
+            }
+        }
+    }
+}
+
+/// A decoded sample (nominally -1 to 1) as 16-bit PCM, clipped.
+#[cfg(feature = "opus")]
+fn pcm_sample(sample: f32) -> i16 {
+    // `as` saturates, and NaN becomes 0.
+    (sample * 32768.0).round().clamp(-32768.0, 32767.0) as i16
 }
 
 // ---- The phone ----
@@ -1833,6 +1940,104 @@ impl Shared {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "opus")]
+    fn opus_config(channels: u8) -> MirrorAudioConfig {
+        MirrorAudioConfig { codec: mirror::OPUS.into(), rate: mirror::OPUS_RATE, channels }
+    }
+
+    #[cfg(feature = "opus")]
+    /// 20 ms of a 440 Hz tone, stereo, encoded the way a phone would send it.
+    fn opus_tone_packets(count: usize) -> Vec<Vec<u8>> {
+        let mut encoder = rusty_opus::OpusEncoder::new(48_000, 2, rusty_opus::Application::Audio).unwrap();
+        (0..count)
+            .map(|n| {
+                let pcm: Vec<f32> = (0..960)
+                    .flat_map(|i| {
+                        let t = (n * 960 + i) as f32 / 48_000.0;
+                        let v = 0.5 * (2.0 * std::f32::consts::PI * 440.0 * t).sin();
+                        [v, v]
+                    })
+                    .collect();
+                let mut packet = vec![0u8; 1500];
+                let len = encoder.encode(&pcm, 960, &mut packet).unwrap();
+                packet.truncate(len);
+                packet
+            })
+            .collect()
+    }
+
+    #[test]
+    fn pcm_sound_passes_through_as_it_came() {
+        let pcm = MirrorAudioConfig { codec: mirror::PCM.into(), rate: 44_100, channels: 1 };
+        let (mut decoder, plays) = SoundDecoder::for_config(&pcm, true).unwrap();
+        assert_eq!(plays, pcm);
+        assert_eq!(decoder.decode(vec![1, 2, 3, 4]), Some(vec![1, 2, 3, 4]));
+    }
+
+    #[cfg(feature = "opus")]
+    #[test]
+    fn opus_sound_plays_as_pcm_on_a_pc_that_offers_it() {
+        let (mut decoder, plays) = SoundDecoder::for_config(&opus_config(2), true).unwrap();
+        assert_eq!(plays, MirrorAudioConfig { codec: mirror::PCM.into(), rate: 48_000, channels: 2 });
+        let mut loudest = 0i16;
+        for packet in opus_tone_packets(10) {
+            // Much smaller than the 3,840 bytes of the same 20 ms as PCM.
+            assert!(packet.len() < 1_000, "{} bytes", packet.len());
+            let pcm = decoder.decode(packet).unwrap();
+            assert_eq!(pcm.len(), 960 * 2 * 2);
+            let peak = pcm.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]]).saturating_abs()).max();
+            loudest = loudest.max(peak.unwrap_or(0));
+        }
+        // The tone comes through at about its level (half of full scale).
+        assert!((8_000..=24_000).contains(&loudest), "peak {loudest}");
+    }
+
+    #[cfg(feature = "opus")]
+    #[test]
+    fn opus_mono_plays_as_mono() {
+        let (_, plays) = SoundDecoder::for_config(&opus_config(1), true).unwrap();
+        assert_eq!(plays.channels, 1);
+        assert_eq!(plays.rate, 48_000);
+    }
+
+    #[cfg(feature = "opus")]
+    #[test]
+    fn opus_is_refused_where_it_isnt_offered() {
+        // A PC that doesn't offer mirror.audio.opus ends the stream, as before.
+        assert!(SoundDecoder::for_config(&opus_config(2), false).is_none());
+        assert!(
+            SoundDecoder::for_config(&MirrorAudioConfig { rate: 44_100, ..opus_config(2) }, true).is_none()
+        );
+        assert!(
+            SoundDecoder::for_config(&MirrorAudioConfig { codec: "aac".into(), ..opus_config(2) }, true)
+                .is_none()
+        );
+    }
+
+    #[cfg(feature = "opus")]
+    #[test]
+    fn a_bad_opus_packet_is_skipped_and_the_next_one_plays() {
+        let (mut decoder, _) = SoundDecoder::for_config(&opus_config(2), true).unwrap();
+        let packets = opus_tone_packets(2);
+        assert!(decoder.decode(packets[0].clone()).is_some());
+        assert_eq!(decoder.decode(Vec::new()), None);
+        // A code 3 packet that claims frames it doesn't carry.
+        assert_eq!(decoder.decode(vec![0xFF]), None);
+        assert_eq!(decoder.decode(packets[1].clone()).map(|pcm| pcm.len()), Some(960 * 2 * 2));
+    }
+
+    #[cfg(feature = "opus")]
+    #[test]
+    fn decoded_samples_clip_to_16_bits() {
+        assert_eq!(pcm_sample(0.0), 0);
+        assert_eq!(pcm_sample(0.5), 16_384);
+        assert_eq!(pcm_sample(1.0), 32_767);
+        assert_eq!(pcm_sample(-1.0), -32_768);
+        assert_eq!(pcm_sample(3.0), 32_767);
+        assert_eq!(pcm_sample(-3.0), -32_768);
+        assert_eq!(pcm_sample(f32::NAN), 0);
+    }
 
     const fn ms(n: u64) -> Duration {
         Duration::from_millis(n)

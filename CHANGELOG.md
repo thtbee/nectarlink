@@ -933,6 +933,12 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **The phone's sound on the PC uses a tenth of the data.** With **Phone sound** on, or while
+  mirroring, the phone now sends its sound as Opus, about 16 KB/s instead of 190 KB/s, so it
+  stays smooth over a slow connection or the relay. It needs Android 10 or later and both apps
+  updated; with an older app on either side the sound goes uncompressed as before. Thanks to
+  [@liqianlong441](https://github.com/liqianlong441) for reporting the stutter
+  ([#1043](https://github.com/thtbee/nectarlink/issues/1043)).
 - **Bluetooth when there's no network is simpler to set up.** On each device it's one switch:
   turning it on asks for the Nearby devices permission on the phone and turns Bluetooth on, and
   the line under it says where the link stands: waiting for the other device, connected, or

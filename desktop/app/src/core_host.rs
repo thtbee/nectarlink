@@ -217,6 +217,8 @@ pub fn compute_capabilities(
         nectarlink_core::MIRROR_VIEW.into(),
         nectarlink_core::MIRROR_APP_PROFILES.into(),
         nectarlink_core::MIRROR_LISTEN.into(),
+        // The phone's sound may come as Opus, about a tenth of PCM's data (#1043).
+        nectarlink_core::MIRROR_AUDIO_OPUS.into(),
         nectarlink_core::MIRROR_LISTEN_ASK.into(),
         nectarlink_core::MIRROR_VOLUME.into(),
         nectarlink_core::MIC_LISTEN.into(),
@@ -1155,6 +1157,10 @@ mod tests {
         // Ensure unsupported features on macOS are never advertised
         assert!(caps.contains(&nectarlink_core::MIRROR_VIEW.into()), "macOS must advertise mirror.view");
         assert!(caps.contains(&nectarlink_core::MIRROR_LISTEN.into()), "macOS must advertise mirror.listen");
+        assert!(
+            caps.contains(&nectarlink_core::MIRROR_AUDIO_OPUS.into()),
+            "macOS plays the phone's sound as Opus too"
+        );
         assert!(!caps.contains(&"media.control".into()), "macOS must not advertise media.control");
         assert_eq!(
             caps.contains(&nectarlink_core::WEBCAM_VIRTUAL.into()),
