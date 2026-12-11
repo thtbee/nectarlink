@@ -79,6 +79,10 @@ pub const PC_SHUTDOWN: &str = nectarlink_protocol::messages::pc_power::SHUTDOWN;
 pub const PC_RESTART: &str = nectarlink_protocol::messages::pc_power::RESTART;
 /// A PC can turn its screens off on a paired phone's request.
 pub const PC_SCREEN_OFF: &str = nectarlink_protocol::messages::pc_power::SCREEN_OFF;
+/// Whether this build plays a phone's sound sent as Opus: the `opus` feature,
+/// which brings the decoder (#1043). An app offers [`MIRROR_AUDIO_OPUS`] only
+/// when it does, or the phone's Opus sound would end as a format it can't play.
+pub const PLAYS_OPUS: bool = cfg!(feature = "opus");
 pub use calls::CallCommand;
 pub use clip_kind::{
     ClipKind, ClipSuggestion, classify_clip, maps_web_url, percent_encode, tracking_search_url,

@@ -198,6 +198,11 @@ pub fn start(data_dir: PathBuf, platform: Arc<dyn Platform>) -> std::io::Result<
     Ok(host)
 }
 
+// The capabilities below offer the phone's sound as Opus (#1043): the core
+// must be built with its decoder (the `opus` feature in Cargo.toml).
+const _: () =
+    assert!(nectarlink_core::PLAYS_OPUS, "the desktop app offers mirror.audio.opus without the decoder");
+
 /// Computes the PC's advertised capabilities, advertising capture (`mirror.capture`)
 /// and input injection (`mirror.input`, `input.inject`) only when enabled for at
 /// least one paired device (or actively sharing).
@@ -219,7 +224,8 @@ pub fn compute_capabilities(
         nectarlink_core::MIRROR_VIEW.into(),
         nectarlink_core::MIRROR_APP_PROFILES.into(),
         nectarlink_core::MIRROR_LISTEN.into(),
-        // The phone's sound may come as Opus, about a tenth of PCM's data (#1043).
+        // The phone's sound may come as Opus, about a tenth of PCM's data (#1043);
+        // the core's decoder is built in (PLAYS_OPUS, checked above).
         nectarlink_core::MIRROR_AUDIO_OPUS.into(),
         nectarlink_core::MIRROR_LISTEN_ASK.into(),
         nectarlink_core::MIRROR_VOLUME.into(),

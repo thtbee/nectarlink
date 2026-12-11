@@ -188,6 +188,7 @@ pub fn run(args: &[&str]) -> Result<()> {
             writeln!(text, "{}", line.trim_start())?;
         }
     }
+    write_libopus(&mut text)?;
     write_fonts(&mut text, &root)?;
     write_icons(&mut text, &root)?;
     if os == Os::Windows {
@@ -523,6 +524,21 @@ fn write_ffmpeg(text: &mut String, root: &Path) -> Result<()> {
     Ok(())
 }
 
+/// The phone's sound is decoded with libopus (#1043), which the
+/// audiopus_sys crate builds from its own copy of the source and links into
+/// the app: the crate's license files don't carry libopus' own, so it's here.
+fn write_libopus(text: &mut String) -> Result<()> {
+    let copying = include_str!("../../../third_party/libopus/COPYING");
+    writeln!(text, "\nlibopus\n-------")?;
+    writeln!(
+        text,
+        "The phone's sound is decoded with libopus (https://opus-codec.org), version\n\
+         1.3, built into the app, under the license below.\n"
+    )?;
+    writeln!(text, "{}\n", normalized(copying))?;
+    Ok(())
+}
+
 fn write_fonts(text: &mut String, root: &Path) -> Result<()> {
     writeln!(text, "\nFonts\n-----")?;
     writeln!(text, "Figtree, Instrument Serif and Space Mono, under the SIL Open Font License 1.1:")?;
@@ -588,6 +604,14 @@ mod tests {
         assert!(text.contains("libicu*.so") && text.contains("UNICODE, INC. LICENSE AGREEMENT"));
         assert!(text.contains("ICU License - ICU 1.8.1 to ICU 57.1"));
         assert!(text.contains("libnectarlink-video-ffmpeg") && text.contains("Version 2.1, February 1999"));
+    }
+
+    #[test]
+    fn every_package_carries_the_libopus_license() {
+        let mut text = String::new();
+        write_libopus(&mut text).unwrap();
+        assert!(text.contains("libopus") && text.contains("Xiph.Org, Skype Limited"));
+        assert!(text.contains("Redistributions in binary form must reproduce the above copyright"));
     }
 
     #[test]

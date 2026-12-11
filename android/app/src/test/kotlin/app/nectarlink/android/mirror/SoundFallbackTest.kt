@@ -127,4 +127,20 @@ class SoundFallbackTest {
         assertFalse(SoundCapture.retryHelper(attempt = 0, sentSound = true, helperEnded = true))
         assertFalse(SoundCapture.retryHelper(attempt = 0, sentSound = false, helperEnded = false))
     }
+
+    @Test
+    fun `an encoder failure stops the sound without counting against the helper`() {
+        var failure: Exception? = null
+        val sent = SoundCapture.encodeOrStop({ failure = it }) { throw IllegalStateException("the Opus encoder stopped taking sound") }
+        // False, as when this side stops: the Elevated path then doesn't take
+        // it for the helper ending, and doesn't ask the helper again.
+        assertFalse(sent)
+        assertEquals("the Opus encoder stopped taking sound", failure?.message)
+        assertFalse(SoundCapture.retryHelper(attempt = 0, sentSound = false, helperEnded = sent))
+        // A working encoder's answer passes through, and nothing is reported.
+        failure = null
+        assertTrue(SoundCapture.encodeOrStop({ failure = it }) { true })
+        assertFalse(SoundCapture.encodeOrStop({ failure = it }) { false })
+        assertEquals(null, failure)
+    }
 }

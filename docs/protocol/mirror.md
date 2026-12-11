@@ -389,8 +389,11 @@ send Opus instead: the config is `{ codec: "opus", rate: 48000, channels:
 1 or 2 }`, and each frame is one Opus packet (RFC 6716, no Ogg framing).
 Android encodes 20 ms packets at 128 kbit/s, about 16 KB/s against PCM's
 190 KB/s, with its own Opus encoder (Android 10 and later). A phone without
-one, and any PC that doesn't offer `mirror.audio.opus`, keeps PCM. The PC
-decodes Opus and plays it like PCM; a packet it can't decode is skipped. The
+one, and any PC that doesn't offer `mirror.audio.opus`, keeps PCM. Each
+packet's time is when its first sample was captured, as with PCM, so the
+silences the phone leaves out still show as gaps. The PC decodes Opus with
+libopus and plays it like PCM; a packet it can't decode is skipped. A PC that
+gets an Opus config without offering `mirror.audio.opus` ends the stream. The
 microphone and calls always stay PCM.
 
 A PC that doesn't offer `mirror.listen` resets the stream. The stream ends

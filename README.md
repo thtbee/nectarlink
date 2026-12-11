@@ -292,10 +292,13 @@ docs/                    Guide, technical docs, protocol, design system    (CC B
 | Part | Needs |
 |---|---|
 | Core and CLI | [Rust](https://rustup.rs) (stable, pinned in `rust-toolchain.toml`) |
-| Windows app | Windows 11, Visual Studio 2022 Build Tools (C++), [Qt 6.12](https://www.qt.io/download-open-source) for MSVC 2022 x64 |
-| Linux app | Ubuntu 24.04 or newer (glibc 2.39), a C++17 compiler, pkg-config, the X11, Wayland and D-Bus development packages, [Qt 6.12](https://www.qt.io/download-open-source) (`gcc_64`, with Qt Shader Tools and Qt Wayland Compositor) |
-| macOS app | macOS 14.4+, Xcode Command Line Tools, [Qt 6.12](https://www.qt.io/download-open-source) (or Homebrew Qt 6, for your Mac's own chip only: `ARCH=arm64`) |
+| Windows app | Windows 11, Visual Studio 2022 Build Tools (C++, with its CMake tools), [Qt 6.12](https://www.qt.io/download-open-source) for MSVC 2022 x64 |
+| Linux app | Ubuntu 24.04 or newer (glibc 2.39), a C++17 compiler, CMake, pkg-config, the X11, Wayland and D-Bus development packages, [Qt 6.12](https://www.qt.io/download-open-source) (`gcc_64`, with Qt Shader Tools and Qt Wayland Compositor) |
+| macOS app | macOS 14.4+, Xcode Command Line Tools, CMake, [Qt 6.12](https://www.qt.io/download-open-source) (or Homebrew Qt 6, for your Mac's own chip only: `ARCH=arm64`) |
 | Android app | Android SDK (platform 37, NDK 30.0.16248370), JDK 17 or newer, `cargo-ndk` (see [android/README.md](android/README.md)) |
+
+CMake builds libopus, which the desktop app links in to play a phone's sound
+sent as Opus.
 
 For Linux hardware video encoding and decoding, install `libavcodec-dev` and
 `libavutil-dev` before building. The backend loads the matching FFmpeg runtime

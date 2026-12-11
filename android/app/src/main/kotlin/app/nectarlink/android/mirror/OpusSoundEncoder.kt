@@ -11,12 +11,14 @@ import android.util.Log
  * Compresses the phone's sound to Opus with Android's own encoder (Android 10
  * and later) for a PC that plays it (`mirror.audio.opus`, #1043): about
  * 16 KB/s instead of PCM's 190 KB/s, which matters most over the relay. Each
- * output buffer is one Opus packet, sent as one frame packet.
+ * output buffer is one Opus packet, sent as one frame packet, with the time
+ * its sound was captured ([CaptureTimes]).
  *
  * Used from the capture thread only.
  */
 class OpusSoundEncoder private constructor(private val codec: MediaCodec, private val bytesPerFrame: Int) {
     private val info = MediaCodec.BufferInfo()
+    private val times = CaptureTimes()
 
     /**
      * Feeds the first [length] bytes of [pcm] (16-bit, interleaved) captured
@@ -24,6 +26,7 @@ class OpusSoundEncoder private constructor(private val codec: MediaCodec, privat
      * Returns false once [send] does (the PC stopped listening).
      */
     fun encode(pcm: ByteArray, length: Int, timeUs: Long, send: (ByteArray, Long) -> Boolean): Boolean {
+        times.fed(length / bytesPerFrame, timeUs)
         var offset = 0
         var waits = 0
         while (offset < length) {
@@ -54,7 +57,6 @@ class OpusSoundEncoder private constructor(private val codec: MediaCodec, privat
             if (index == MediaCodec.INFO_TRY_AGAIN_LATER) return true
             // Format or buffer changes: nothing to send.
             if (index < 0) continue
-            val time = info.presentationTimeUs
             val packet = if (isSoundPacket(info.flags, info.size)) {
                 val buffer = checkNotNull(codec.getOutputBuffer(index)) { "no output buffer" }
                 buffer.position(info.offset)
@@ -64,7 +66,9 @@ class OpusSoundEncoder private constructor(private val codec: MediaCodec, privat
                 null
             }
             codec.releaseOutputBuffer(index, false)
-            if (packet != null && !send(packet, time)) return false
+            // Not the encoder's own time: it counts on through the silences the
+            // gate leaves out, and the PC's recorder needs those gaps.
+            if (packet != null && !send(packet, times.next(packetFrames(packet)))) return false
         }
     }
 
@@ -107,6 +111,34 @@ class OpusSoundEncoder private constructor(private val codec: MediaCodec, privat
         /** The rate the sound is captured at and sent at. */
         const val RATE = 48_000
 
+        /** What Android's Opus encoder makes when a packet can't be read: 20 ms. */
+        private const val DEFAULT_PACKET_FRAMES = 960
+
+        /**
+         * How many sample frames (at 48 kHz) an Opus packet holds, from its
+         * table-of-contents byte (RFC 6716 §3.1): the frame length its config
+         * gives, times its frame count. 20 ms for one that can't be read.
+         */
+        fun packetFrames(packet: ByteArray): Int {
+            if (packet.isEmpty()) return DEFAULT_PACKET_FRAMES
+            val toc = packet[0].toInt() and 0xFF
+            val config = toc shr 3
+            val frameLength = when {
+                // SILK: 10, 20, 40 or 60 ms.
+                config < 12 -> intArrayOf(480, 960, 1920, 2880)[config % 4]
+                // Hybrid: 10 or 20 ms.
+                config < 16 -> intArrayOf(480, 960)[config % 2]
+                // CELT: 2.5, 5, 10 or 20 ms.
+                else -> intArrayOf(120, 240, 480, 960)[config % 4]
+            }
+            val count = when (toc and 0x3) {
+                0 -> 1
+                1, 2 -> 2
+                else -> if (packet.size < 2) 0 else packet[1].toInt() and 0x3F
+            }
+            return if (count == 0) DEFAULT_PACKET_FRAMES else frameLength * count
+        }
+
         /** An encoder for [channels] of 16-bit sound at [RATE], or null where the phone has none. */
         fun create(channels: Int): OpusSoundEncoder? {
             if (!wanted(pcPlaysOpus = true)) return null
@@ -131,5 +163,45 @@ class OpusSoundEncoder private constructor(private val codec: MediaCodec, privat
                 null
             }
         }
+    }
+}
+
+/**
+ * Maps the encoder's packets back to when their sound was captured. The
+ * encoder sees one unbroken run of sound, since the silences [SilenceGate]
+ * leaves out never reach it; each packet takes the capture time of its first
+ * sample instead, from a queue of what was fed in and when.
+ */
+internal class CaptureTimes(private val rate: Int = OpusSoundEncoder.RATE) {
+    /** A run of sound fed in at once: its first sample's place, and its capture time. */
+    private class Fed(val start: Long, val timeUs: Long)
+
+    private val runs = ArrayDeque<Fed>()
+
+    /** Sample frames fed in so far. */
+    private var fedFrames = 0L
+
+    /** Sample frames the packets handed out so far hold. */
+    private var sentFrames = 0L
+
+    /** [frames] sample frames captured at [timeUs] went into the encoder. */
+    fun fed(frames: Int, timeUs: Long) {
+        if (frames <= 0) return
+        runs.addLast(Fed(fedFrames, timeUs))
+        fedFrames += frames
+    }
+
+    /** The capture time of the next packet out, which holds [frames] sample frames. */
+    fun next(frames: Int): Long {
+        // Runs that ended before this packet starts are done with.
+        while (runs.size > 1 && runs[1].start <= sentFrames) runs.removeFirst()
+        val run = runs.firstOrNull()
+        val time = if (run == null) {
+            sentFrames * 1_000_000L / rate
+        } else {
+            run.timeUs + (sentFrames - run.start) * 1_000_000L / rate
+        }
+        sentFrames += frames.coerceAtLeast(0)
+        return time
     }
 }

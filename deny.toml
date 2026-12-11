@@ -17,6 +17,9 @@ allow = [
     "Apache-2.0",
     "Apache-2.0 WITH LLVM-exception",
     "BSD-2-Clause",
+    # Also libopus, which audiopus_sys (ISC) carries and builds into the desktop
+    # app (#1043): cargo-deny sees only the crate's own ISC, so its notice is
+    # added by `cargo xtask notices` from third_party/libopus.
     "BSD-3-Clause",
     "BSL-1.0",
     "CC0-1.0",

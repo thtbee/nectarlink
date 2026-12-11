@@ -236,11 +236,17 @@ class SoundCapture(
             return stream.send(VideoPacketKind.CONFIG, 0u, format) != MirrorSendResult.CLOSED
         }
 
-        /** Sends one packet of PCM captured [timeUs] in; false once the PC stopped listening. */
+        /**
+         * Sends one packet of PCM captured [timeUs] in; false once the PC
+         * stopped listening or the encoder failed. An encoder failure is
+         * caught here, so the Elevated path never takes it for the helper's.
+         */
         fun send(packet: ByteArray, timeUs: Long): Boolean {
             val opus = encoder ?: return stream.send(VideoPacketKind.FRAME, timeUs.toULong(), packet.copyOf()) != MirrorSendResult.CLOSED
-            return opus.encode(packet, packet.size, timeUs) { bytes, time ->
-                stream.send(VideoPacketKind.FRAME, time.coerceAtLeast(0L).toULong(), bytes) != MirrorSendResult.CLOSED
+            return encodeOrStop({ Log.w(TAG, "the Opus encoder failed; the sound stops", it) }) {
+                opus.encode(packet, packet.size, timeUs) { bytes, time ->
+                    stream.send(VideoPacketKind.FRAME, time.coerceAtLeast(0L).toULong(), bytes) != MirrorSendResult.CLOSED
+                }
             }
         }
 
@@ -275,6 +281,19 @@ class SoundCapture(
          */
         internal fun retryHelper(attempt: Int, sentSound: Boolean, helperEnded: Boolean): Boolean =
             helperEnded && !sentSound && attempt + 1 < HELPER_TRIES
+
+        /**
+         * Runs [encode]; an exception from it (the encoder stuck or broken)
+         * goes to [failed] and counts as this side stopping the sound: false,
+         * as when the PC stops listening, not as the helper ending it.
+         */
+        internal inline fun encodeOrStop(failed: (Exception) -> Unit, encode: () -> Boolean): Boolean =
+            try {
+                encode()
+            } catch (e: Exception) {
+                failed(e)
+                false
+            }
 
         /** Whether this phone can share its sound (Elevated helper or Android 10+ with RECORD_AUDIO). */
         fun canCapture(context: Context): Boolean =

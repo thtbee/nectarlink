@@ -1209,6 +1209,71 @@ async fn the_phone_sound_sent_as_opus_plays_as_pcm() {
     pc.node.mirror_stop(phone_id, 0).await;
 }
 
+/// A PC that doesn't offer mirror.audio.opus (an older app, or a build
+/// without the decoder) and gets an Opus config anyway ends the sound as a
+/// format it can't play: its app hears the sound ended, and gets no format.
+#[tokio::test(flavor = "multi_thread")]
+async fn opus_sound_to_a_pc_that_doesnt_offer_it_ends_as_bad_format() {
+    use nectarlink_core::PacketKind;
+    let sound_only = nectarlink_core::MirrorStart {
+        max_size: 0,
+        fps: 0,
+        bitrate: 0,
+        audio: true,
+        session: 0,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: true,
+        display: None,
+        app_user: None,
+        window: None,
+        no_prompt: false,
+        notification_key: None,
+    };
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_LISTEN]).await;
+    let mut phone = device_with(
+        "Pixel",
+        DeviceKind::Phone,
+        &[
+            nectarlink_core::MIRROR_CAPTURE,
+            nectarlink_core::MIRROR_AUDIO_PLAYBACK,
+            nectarlink_core::MIRROR_SOUND,
+        ],
+    )
+    .await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    assert!(!phone.node.peer_offers(pc_id, nectarlink_core::MIRROR_AUDIO_OPUS), "this PC doesn't take Opus");
+    with_timeout("start", pc.node.mirror_start(phone_id, sound_only)).await.unwrap();
+
+    let sound = Arc::new(with_timeout("open sound", phone.node.mirror_open_audio(pc_id)).await.unwrap());
+    let format = nectarlink_core::MirrorAudioConfig {
+        codec: nectarlink_core::MIRROR_OPUS.into(),
+        rate: 48_000,
+        channels: 2,
+    };
+    let sender = sound.clone();
+    tokio::task::spawn_blocking(move || {
+        let _ = sender.send(PacketKind::Config, 0, format.to_cbor());
+        // Whether this one is still queued depends on how soon the PC ends it.
+        let _ = sender.send(PacketKind::Frame, 20_000, vec![0xFC, 0xFF, 0xFE]);
+    })
+    .await
+    .unwrap();
+    let screen = pc.platform.screen.clone();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while screen.got.lock().unwrap().is_empty() && tokio::time::Instant::now() < deadline {
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    // Give a wrongly played packet time to show up, then check none did.
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    let got = screen.got.lock().unwrap().clone();
+    assert_eq!(got.first().map(String::as_str), Some("sound ended"), "{got:?}");
+    assert!(got.iter().all(|g| !g.starts_with("sound ") || g == "sound ended"), "{got:?}");
+}
+
 #[derive(Debug, Default)]
 struct ScreenSink {
     got: Mutex<Vec<String>>,
