@@ -1,0 +1,453 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtQuick.Dialogs
+import app.nectarlink
+
+// Share by QR code (#1229): a phone or computer on the same network, with
+// no NectarLink on it, scans the code and opens a page this PC serves. It
+// can download the files picked here and send files back. Nothing leaves
+// the local network. Sharing runs while this sheet is open; Stop sharing
+// (or closing the sheet once the link has ended) ends it.
+Sheet {
+    id: sheet
+    objectName: "webShareSheet"
+    cardWidth: 560
+
+    readonly property var share: {
+        try { return JSON.parse(WebShare.state) } catch (e) { return ({ state: "idle" }) }
+    }
+    readonly property string phase: share.state || "idle"
+    readonly property bool live: phase === "live"
+    readonly property bool shown: phase === "live" || phase === "ended"
+    readonly property var files: share.files || []
+    readonly property var activity: share.activity || []
+    readonly property var urls: share.urls || []
+    // Whether a browser may send files back; asked before the link is made.
+    property bool receive: true
+    property real now: Date.now()
+
+    // While the link works, only Stop sharing ends it: a stray click
+    // outside shouldn't cut off someone's download.
+    dismissable: !live && phase !== "starting"
+    onOpenedChanged: if (!opened) WebShare.stop()
+
+    function bytesText(bytes) {
+        if (bytes < 1024) return qsTr("%1 B").arg(Math.round(bytes))
+        if (bytes < 1024 * 1024) return qsTr("%1 KB").arg(Math.max(1, Math.round(bytes / 1024)))
+        if (bytes < 1024 * 1024 * 1024) return qsTr("%1 MB").arg((bytes / (1024 * 1024)).toFixed(1))
+        return qsTr("%1 GB").arg((bytes / (1024 * 1024 * 1024)).toFixed(1))
+    }
+    function timeLeftText() {
+        const left = (share.expiresAt || 0) - now
+        if (left < 60000)
+            return qsTr("Ends in less than a minute")
+        return qsTr("Ends in %n min", "", Math.ceil(left / 60000))
+    }
+    function activityText(item) {
+        if (item.state === "running")
+            return qsTr("%1 of %2").arg(bytesText(item.done)).arg(bytesText(item.total))
+        if (item.state === "failed")
+            return qsTr("Didn't finish")
+        return item.way === "in" ? qsTr("Received") : qsTr("Downloaded")
+    }
+    function urlsOf(dialog) {
+        return dialog.selectedFiles.map(url => url.toString())
+    }
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: sheet.opened && sheet.live
+        triggeredOnStart: true
+        onTriggered: sheet.now = Date.now()
+    }
+
+    FileDialog {
+        id: startPicker
+        title: qsTr("Choose files to share")
+        fileMode: FileDialog.OpenFiles
+        onAccepted: WebShare.start(sheet.urlsOf(startPicker), sheet.receive)
+    }
+    FileDialog {
+        id: addPicker
+        title: qsTr("Add files to share")
+        fileMode: FileDialog.OpenFiles
+        onAccepted: WebShare.addFiles(sheet.urlsOf(addPicker))
+    }
+
+    Column {
+        width: parent.width
+        spacing: 16
+
+        Txt {
+            width: parent.width
+            role: "headline"
+            wrapMode: Text.Wrap
+            text: qsTr("Share by QR code")
+        }
+
+        // ---- Before a link: what it does, and the files to share ----
+        Column {
+            objectName: "webShareIntro"
+            width: parent.width
+            spacing: 16
+            visible: !sheet.shown
+
+            Txt {
+                width: parent.width
+                role: "body"
+                muted: true
+                wrapMode: Text.Wrap
+                text: qsTr("A phone or computer on the same network scans the code and opens a page in its browser, with no app needed. It can download the files you pick, and send files back to this PC.")
+            }
+            Item {
+                width: parent.width
+                height: Math.max(receiveWords.height, receiveToggle.height)
+                Txt {
+                    id: receiveWords
+                    anchors.left: parent.left
+                    anchors.right: receiveToggle.left
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    wrapMode: Text.Wrap
+                    text: qsTr("Let them send files to this PC")
+                }
+                Toggle {
+                    id: receiveToggle
+                    objectName: "webShareReceive"
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    label: receiveWords.text
+                    checked: sheet.receive
+                    onToggled: (on) => sheet.receive = on
+                }
+            }
+            Txt {
+                objectName: "webShareProblem"
+                width: parent.width
+                role: "bodySmall"
+                wrapMode: Text.Wrap
+                color: Theme.error
+                visible: sheet.phase === "failed"
+                text: sheet.share.problem === "noNetwork"
+                      ? qsTr("This PC isn't on a network another device could reach. Connect it to Wi-Fi or a network cable, then try again.")
+                      : qsTr("Couldn't start sharing. Try again.")
+            }
+            Row {
+                anchors.right: parent.right
+                spacing: 8
+                Spinner {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: sheet.phase === "starting"
+                }
+                Button {
+                    variant: "text"
+                    text: qsTr("Cancel")
+                    onClicked: sheet.close()
+                }
+                Button {
+                    objectName: "webShareReceiveOnly"
+                    variant: "tonal"
+                    visible: sheet.receive
+                    enabled: sheet.phase !== "starting"
+                    text: qsTr("Only receive")
+                    onClicked: WebShare.start([], true)
+                }
+                Button {
+                    objectName: "webShareChoose"
+                    enabled: sheet.phase !== "starting"
+                    text: qsTr("Choose files")
+                    onClicked: startPicker.open()
+                }
+            }
+        }
+
+        // ---- The link ----
+        Item {
+            objectName: "webShareLink"
+            width: parent.width
+            height: Math.max(code.height, linkColumn.height)
+            visible: sheet.shown
+
+            QrCode {
+                id: code
+                width: 184
+                height: 184
+                path: sheet.share.qrPath || ""
+                modules: sheet.share.qrSize || 21
+                opacity: sheet.live ? 1 : 0.25
+                Behavior on opacity { NumberAnimation { duration: Theme.fadeNormal } }
+                Accessible.role: Accessible.Graphic
+                Accessible.name: qsTr("QR code for the link")
+            }
+            Column {
+                id: linkColumn
+                anchors.left: code.right
+                anchors.leftMargin: 20
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 10
+
+                Txt {
+                    width: parent.width
+                    role: "body"
+                    wrapMode: Text.Wrap
+                    text: sheet.live
+                          ? qsTr("Scan it with a phone's camera, or open this link in a browser on the same network:")
+                          : qsTr("This link has ended.")
+                }
+                Txt {
+                    objectName: "webShareUrl"
+                    width: parent.width
+                    visible: sheet.live
+                    role: "code"
+                    wrapMode: Text.WrapAnywhere
+                    text: sheet.share.url || ""
+                }
+                Flow {
+                    width: parent.width
+                    spacing: 8
+                    visible: sheet.live
+                    Button {
+                        objectName: "webShareCopy"
+                        variant: "tonal"
+                        size: "sm"
+                        iconPath: Icons.copy
+                        text: qsTr("Copy link")
+                        onClicked: AppController.copyText(sheet.share.url)
+                    }
+                    Button {
+                        objectName: "webShareOtherAddress"
+                        variant: "text"
+                        size: "sm"
+                        visible: sheet.urls.length > 1
+                        text: qsTr("Try another address")
+                        onClicked: WebShare.useAddress(((sheet.share.address || 0) + 1) % sheet.urls.length)
+                    }
+                }
+                Row {
+                    spacing: 8
+                    visible: sheet.live
+                    Txt {
+                        objectName: "webShareTimeLeft"
+                        anchors.verticalCenter: parent.verticalCenter
+                        role: "bodySmall"
+                        muted: true
+                        text: sheet.timeLeftText()
+                    }
+                    Button {
+                        objectName: "webShareMoreTime"
+                        anchors.verticalCenter: parent.verticalCenter
+                        variant: "text"
+                        size: "sm"
+                        text: qsTr("More time")
+                        onClicked: WebShare.extend()
+                    }
+                }
+            }
+        }
+        Txt {
+            width: parent.width
+            visible: sheet.live
+            role: "bodySmall"
+            muted: true
+            wrapMode: Text.Wrap
+            text: sheet.share.accepts
+                  ? qsTr("Anyone on this network with the link can use it until it ends, so share it on networks you trust. Files sent here go to %1.").arg(sheet.share.receiveDir || "")
+                  : qsTr("Anyone on this network with the link can use it until it ends, so share it on networks you trust.")
+        }
+
+        // ---- Files and transfers ----
+        Flickable {
+            width: parent.width
+            height: Math.min(lists.height, 260)
+            visible: sheet.shown
+            contentWidth: width
+            contentHeight: lists.height
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+
+            Column {
+                id: lists
+                width: parent.width
+                spacing: 4
+
+                Item {
+                    width: parent.width
+                    height: Math.max(filesTitle.height, addButton.height)
+                    Txt {
+                        id: filesTitle
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        role: "title"
+                        size: 14
+                        text: qsTr("Shared files")
+                    }
+                    Button {
+                        id: addButton
+                        objectName: "webShareAdd"
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: sheet.live
+                        variant: "text"
+                        size: "sm"
+                        iconPath: Icons.plus
+                        text: qsTr("Add files")
+                        onClicked: addPicker.open()
+                    }
+                }
+                Txt {
+                    width: parent.width
+                    visible: sheet.files.length === 0
+                    role: "bodySmall"
+                    muted: true
+                    wrapMode: Text.Wrap
+                    text: qsTr("None. The other device can still send files here.")
+                }
+                Repeater {
+                    model: sheet.files
+                    delegate: Item {
+                        id: fileRow
+                        required property var modelData
+                        width: lists.width
+                        height: 40
+                        Icon {
+                            id: fileIcon
+                            anchors.left: parent.left
+                            anchors.leftMargin: 4
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: Icons.file
+                            color: Theme.surfaceContentVariant
+                        }
+                        Txt {
+                            anchors.left: fileIcon.right
+                            anchors.leftMargin: 10
+                            anchors.right: fileSize.left
+                            anchors.rightMargin: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            elide: Text.ElideMiddle
+                            text: fileRow.modelData.name
+                        }
+                        Txt {
+                            id: fileSize
+                            anchors.right: removeFile.left
+                            anchors.rightMargin: 6
+                            anchors.verticalCenter: parent.verticalCenter
+                            role: "bodySmall"
+                            muted: true
+                            text: sheet.bytesText(fileRow.modelData.size)
+                        }
+                        IconButton {
+                            id: removeFile
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: sheet.live
+                            compact: true
+                            iconPath: Icons.close
+                            label: qsTr("Stop sharing %1").arg(fileRow.modelData.name)
+                            onClicked: WebShare.removeFile(fileRow.modelData.id)
+                        }
+                    }
+                }
+
+                Txt {
+                    topPadding: 12
+                    visible: sheet.activity.length > 0
+                    role: "title"
+                    size: 14
+                    text: qsTr("Transfers")
+                }
+                Repeater {
+                    model: sheet.activity
+                    delegate: Item {
+                        id: activityRow
+                        required property var modelData
+                        readonly property bool received: modelData.way === "in" && modelData.state === "done" && modelData.saved
+                        width: lists.width
+                        height: 48
+                        Icon {
+                            id: wayIcon
+                            anchors.left: parent.left
+                            anchors.leftMargin: 4
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: activityRow.modelData.way === "in" ? Icons.download : Icons.send
+                            color: activityRow.modelData.state === "failed" ? Theme.error : Theme.surfaceContentVariant
+                        }
+                        Column {
+                            anchors.left: wayIcon.right
+                            anchors.leftMargin: 10
+                            anchors.right: actions.left
+                            anchors.rightMargin: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 3
+                            Txt {
+                                width: parent.width
+                                elide: Text.ElideMiddle
+                                text: activityRow.modelData.name
+                            }
+                            Txt {
+                                width: parent.width
+                                role: "bodySmall"
+                                color: activityRow.modelData.state === "failed" ? Theme.error : Theme.surfaceContentVariant
+                                elide: Text.ElideRight
+                                text: sheet.activityText(activityRow.modelData)
+                            }
+                            Rectangle {
+                                width: parent.width
+                                height: 3
+                                radius: 1.5
+                                visible: activityRow.modelData.state === "running"
+                                color: Theme.surfaceContainerHigh
+                                Rectangle {
+                                    width: activityRow.modelData.total > 0
+                                           ? parent.width * Math.min(1, activityRow.modelData.done / activityRow.modelData.total) : 0
+                                    height: parent.height
+                                    radius: parent.radius
+                                    color: Theme.primary
+                                    Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                }
+                            }
+                        }
+                        Row {
+                            id: actions
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 4
+                            visible: activityRow.received
+                            Button {
+                                variant: "text"
+                                size: "sm"
+                                text: qsTr("Open")
+                                onClicked: WebShare.openReceived(activityRow.modelData.id)
+                            }
+                            Button {
+                                variant: "text"
+                                size: "sm"
+                                text: qsTr("Show in folder")
+                                onClicked: WebShare.showReceived(activityRow.modelData.id)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Row {
+            anchors.right: parent.right
+            spacing: 8
+            visible: sheet.shown
+            Button {
+                objectName: "webShareShareAgain"
+                variant: "tonal"
+                visible: sheet.phase === "ended"
+                text: qsTr("Share again")
+                onClicked: WebShare.restart()
+            }
+            Button {
+                objectName: "webShareStop"
+                text: sheet.live ? qsTr("Stop sharing") : qsTr("Done")
+                onClicked: sheet.close()
+            }
+        }
+    }
+}

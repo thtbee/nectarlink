@@ -16,6 +16,7 @@ NectarLink transfers files and folders between your phone and PC at full local W
 | **Browse PC files from phone ("Your PC in your pocket")** | **Your PC in your pocket** turned on in PC **Settings › Files** (off by default) and per-device **Show the phone in File Explorer** (`storage`) enabled. If connected over **Connect over mobile data** (relay), **Remote PC file access** (`remote_files`, off by default) must also be enabled for that phone. |
 | **Synced folders (One-way or Two-way)** | Same storage access on the phone (`All files access` or selected folders) plus a configured folder sync rule in PC **Settings › Files › Synced folders**. |
 | **LocalSend compatibility** | **LocalSend on local network** turned on in PC **Settings › Files** or Android **Settings › Files and photos › LocalSend** (off by default). Requires both devices to be on the same Wi-Fi LAN. |
+| **Share by QR code** | The PC app on Windows, Linux or macOS. The other device needs only a browser and the same network as the PC. Nothing to turn on, and no pairing. |
 
 ## Step-by-Step Use
 
@@ -161,6 +162,18 @@ NectarLink includes a built-in LocalSend v2.1 client and server so you can excha
 2. Nearby LocalSend devices on the same Wi-Fi network (UDP multicast `224.0.0.167:53317` and TCP port `53317`) appear automatically in NectarLink's LocalSend list, and your device appears in theirs.
 3. Because LocalSend is an unauthenticated LAN protocol, **every incoming LocalSend transfer requires your explicit approval** (`Accept` or `Decline`) before a single byte is written to disk.
 
+### Share by QR Code
+
+To swap files with a phone or computer that doesn't have NectarLink, such as a friend's phone, share them by QR code. The other device opens a page in its browser; it needs no app and no pairing.
+
+1. On the PC, open the device list in the sidebar and pick **Share by QR code**, or search for it in the command palette.
+2. Leave **Let them send files to this PC** on if the other device may send files back, then click **Choose files**. To only take files, click **Only receive**.
+3. Scan the code with the other device's camera, or open the link under it in a browser on the same network. **Copy link** copies it. If the PC is on more than one network, **Try another address** shows the link for the next one.
+4. The page lists the files to download, and has **Choose files** (or drop files on it) to send files to the PC. Files sent to the PC are saved in the folder for received files (**Save received files in**), under a new name if one is taken. The sheet shows each download and upload as it goes, with **Open** and **Show in folder** for what arrived.
+5. **Add files** shares more, and the cross next to a file stops sharing it. **Stop sharing** ends the link and anything still moving through it.
+
+The link works for 10 minutes; **More time** gives it another 10 minutes from then. When it ends, downloads and uploads already under way finish, the page says the share has ended, and **Share again** makes a new link for the same files.
+
 ## What the Options Do
 
 - **File Explorer Send to** (**File manager Send to** on Linux; `Settings › Files` on PC, default: **On**): Adds paired phones and PCs to the right-click `Send to` menu in Windows File Explorer, and to the menu's first level where NectarLink's package is registered, or to the right-click menu of GNOME Files, Dolphin, Nemo, Thunar and Caja on Linux.
@@ -181,6 +194,8 @@ NectarLink includes a built-in LocalSend v2.1 client and server so you can excha
 - **Path sandboxing**: Both NectarLink's paired storage provider and the LocalSend receiver strictly sanitize all file paths and filenames, rejecting `..` parent traversal, drive prefixes, reserved Windows device names (`CON`, `NUL`, `COM1`), and symlink escapes outside the shared root.
 - **Where data stays**: Received files stay in `Downloads\Nectarlink` (or the folder you chose) on Windows and `Download/Nectarlink` on Android. Clearing **Transfer history** or **Timeline** only removes the log entries; your downloaded files on disk are never touched.
 
+- **Share by QR code**: The PC serves the page itself, on your local network only: there's no outside website and no relay, and only devices on one of the PC's own networks can open it. The link holds a random 128-bit code, so a device on the network can't guess it, and it stops working after 10 minutes or when you stop sharing. The page uses plain HTTP, because browsers would warn about the certificate a PC can make for itself. Someone on the same network who can watch its traffic could see the files, so share this way on networks you trust.
+
 ## Limits
 
 - **Windows Share Sheet Target (`windows.shareTarget`)**: Sending files via drag-and-drop, File Explorer's right-click **Send to** menu, the Explorer context menu, the `Shelf`, and `nectarlink --share` works on all standard Windows installs. Appearances inside the system-wide Windows 11 `Win+Share` popup sheet, and the **Send with NectarLink** entry in the first level of File Explorer's right-click menu, require NectarLink's sparse package manifest to be registered with a trusted code-signing certificate or Windows Developer Mode enabled.
@@ -188,4 +203,5 @@ NectarLink includes a built-in LocalSend v2.1 client and server so you can excha
 - **Queue Bounds**: The offline `Waiting to send` queue holds up to **200 items** per device. A file sent from its place on disk can be any size; only copies NectarLink keeps while they wait (files shared from the phone's share menu, clipboard images) count toward a **10 GiB** limit. Live interactive features (screen mirroring, webcam, remote input, and ringing a device) are never queued because they only make sense while the device is online.
 - **Screen-edge drop**: Windows only. It waits for a phone to be connected and goes to the phone you have open in NectarLink, or another connected one. It stays hidden while something is fullscreen on any screen (a game, a video, a presentation), so leave fullscreen first.
 - **Speed with the phone's screen off**: While a file moves over Wi-Fi, the phone keeps its Wi-Fi out of power save. Android 14 and later allow that only while NectarLink is open on the phone's screen. With the screen off, or another app in front, the phone's Wi-Fi can go into power save, round trips grow to 100 ms or more, and a big transfer can slow to a few MB/s. For the fastest transfer of a big file, keep NectarLink open on the phone, or use a USB cable.
+- **Share by QR code**: One share at a time, and it lasts while its sheet is open. Files only, not folders. Windows Firewall lets the other device in on private networks; on a network Windows calls public, it blocks the link.
 - **Folder Sync Depth**: Recursive folder sync traverses up to 3 levels of subdirectories inside each configured folder pair.

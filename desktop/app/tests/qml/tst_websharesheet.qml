@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtTest
+import app.nectarlink
+
+// Share by QR code (#1229): the sheet asks what to share, shows the link
+// while it works, can't be clicked away mid-share, and stops the share when
+// it closes.
+Item {
+    id: root
+    width: 900
+    height: 800
+
+    WebShareSheet { id: sheet }
+
+    function liveState(extra) {
+        const s = {
+            state: "live", problem: "", url: "http://192.168.1.20:5000/abc/",
+            urls: ["http://192.168.1.20:5000/abc/", "http://10.0.0.4:5000/abc/"], address: 0,
+            qrPath: "M0 0h1v1h-1z", qrSize: 21, expiresAt: Date.now() + 9.5 * 60000, ended: "",
+            accepts: true, receiveDir: "C:/Users/me/Downloads/Nectarlink",
+            files: [{ id: 1, name: "notes.pdf", size: 2048 }],
+            activity: [
+                { id: "7", way: "in", name: "photo.jpg", peer: "192.168.1.9", done: 10, total: 10, state: "done", saved: true },
+                { id: "6", way: "out", name: "notes.pdf", peer: "192.168.1.9", done: 1024, total: 2048, state: "running", saved: false }
+            ]
+        }
+        for (const k in extra) s[k] = extra[k]
+        return JSON.stringify(s)
+    }
+
+    TestCase {
+        name: "WebShareSheet"
+        when: windowShown
+
+        function init() {
+            WebShare.state = JSON.stringify({ state: "idle", problem: "" })
+            WebShare.calls = []
+            AppController.copied = ""
+            sheet.receive = true
+        }
+        function cleanup() {
+            WebShare.state = JSON.stringify({ state: "idle", problem: "" })
+            sheet.close()
+        }
+        function shown(name) {
+            const item = findChild(sheet, name)
+            return item && item.visible
+        }
+
+        function test_before_a_link_it_asks_what_to_share() {
+            sheet.open()
+            verify(shown("webShareIntro"))
+            verify(!shown("webShareLink"))
+            verify(shown("webShareChoose"))
+            verify(shown("webShareReceiveOnly"))
+            verify(!shown("webShareProblem"))
+        }
+
+        function test_only_receive_starts_without_files_and_needs_receiving_on() {
+            sheet.open()
+            mouseClick(findChild(sheet, "webShareReceiveOnly"))
+            compare(WebShare.calls, ["start:0:true"])
+            sheet.receive = false
+            verify(!shown("webShareReceiveOnly"))
+        }
+
+        function test_no_network_says_so() {
+            sheet.open()
+            WebShare.state = JSON.stringify({ state: "failed", problem: "noNetwork" })
+            verify(shown("webShareProblem"))
+            verify(findChild(sheet, "webShareProblem").text.indexOf("network") >= 0)
+        }
+
+        function test_a_live_link_shows_its_code_and_cant_be_clicked_away() {
+            sheet.open()
+            WebShare.state = root.liveState({})
+            verify(shown("webShareLink"))
+            verify(!shown("webShareIntro"))
+            compare(findChild(sheet, "webShareUrl").text, "http://192.168.1.20:5000/abc/")
+            compare(findChild(sheet, "webShareTimeLeft").text, "Ends in 10 min")
+            verify(!sheet.dismissable)
+            mouseClick(sheet, 5, 5)
+            verify(sheet.opened, "a click outside doesn't end the share")
+            compare(WebShare.calls, [])
+        }
+
+        function test_copy_more_time_and_another_address() {
+            sheet.open()
+            WebShare.state = root.liveState({})
+            mouseClick(findChild(sheet, "webShareCopy"))
+            compare(AppController.copied, "http://192.168.1.20:5000/abc/")
+            mouseClick(findChild(sheet, "webShareMoreTime"))
+            mouseClick(findChild(sheet, "webShareOtherAddress"))
+            compare(WebShare.calls, ["extend", "address:1"])
+        }
+
+        function test_one_address_offers_no_other() {
+            sheet.open()
+            WebShare.state = root.liveState({ urls: ["http://192.168.1.20:5000/abc/"] })
+            verify(!shown("webShareOtherAddress"))
+        }
+
+        function test_stop_sharing_closes_and_stops() {
+            sheet.open()
+            WebShare.state = root.liveState({})
+            const stop = findChild(sheet, "webShareStop")
+            compare(stop.text, "Stop sharing")
+            mouseClick(stop)
+            verify(!sheet.opened)
+            compare(WebShare.calls, ["stop"])
+        }
+
+        function test_an_ended_link_offers_to_share_again() {
+            sheet.open()
+            WebShare.state = root.liveState({ state: "ended", ended: "expired" })
+            verify(sheet.dismissable)
+            verify(shown("webShareShareAgain"))
+            verify(!shown("webShareUrl"))
+            compare(findChild(sheet, "webShareStop").text, "Done")
+            mouseClick(findChild(sheet, "webShareShareAgain"))
+            compare(WebShare.calls, ["restart"])
+        }
+    }
+}

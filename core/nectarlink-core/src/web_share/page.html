@@ -1,0 +1,258 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<!-- The page a browser opens from NectarLink's Share by QR code (web_share.rs).
+     Served by the sharing device itself; it talks only to that device. Text
+     comes from `list` in the sharing device's language, and every name is set
+     as text, never as markup. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>NectarLink</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f7f4ef;
+  --card: #ffffff;
+  --text: #1f1c18;
+  --muted: #6b645a;
+  --line: #e4ddd2;
+  --accent: #9a5b00;
+  --accent-text: #ffffff;
+  --track: #ece5da;
+  --error: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #171512;
+    --card: #221f1b;
+    --text: #efe9e1;
+    --muted: #a89f93;
+    --line: #36312a;
+    --accent: #f0b24a;
+    --accent-text: #2a1a00;
+    --track: #36312a;
+    --error: #f2b8b5;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+main { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 22px; font-weight: 600; margin: 8px 0 20px; overflow-wrap: anywhere; }
+h2 { font-size: 15px; font-weight: 600; color: var(--muted); margin: 24px 0 8px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.size, .state { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.state.failed { color: var(--error); }
+.empty { padding: 14px; color: var(--muted); }
+a.button, label.button {
+  display: inline-block;
+  background: var(--accent);
+  color: var(--accent-text);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-weight: 600;
+  font-size: 15px;
+  text-decoration: none;
+  cursor: pointer;
+}
+a.button:focus-visible, label.button:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
+.drop { padding: 24px 14px; text-align: center; border: 1.5px dashed var(--line); border-radius: 14px; background: var(--card); }
+.drop.over { border-color: var(--accent); }
+.drop p { margin: 10px 0 0; color: var(--muted); }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.bar { height: 4px; border-radius: 2px; background: var(--track); margin-top: 6px; overflow: hidden; }
+.bar > div { height: 100%; width: 0; background: var(--accent); transition: width 0.2s ease; }
+.ended { padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title"></h1>
+  <div id="ended" class="ended" hidden></div>
+  <section id="files-section" hidden>
+    <h2 id="files-heading"></h2>
+    <div id="files" class="card"></div>
+  </section>
+  <section id="send-section" hidden>
+    <h2 id="send-heading"></h2>
+    <div id="drop" class="drop">
+      <label class="button"><span id="choose"></span><input id="picker" type="file" multiple></label>
+      <p id="drop-hint"></p>
+    </div>
+    <div id="sent" class="card" style="margin-top: 12px" hidden></div>
+  </section>
+</main>
+<script>
+"use strict";
+(function () {
+  var text = null;
+  var shownFiles = "";
+  var queue = [];
+  var busy = false;
+
+  function el(id) { return document.getElementById(id); }
+
+  function size(bytes) {
+    var units = ["B", "KB", "MB", "GB", "TB"];
+    var i = 0;
+    var n = bytes;
+    while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
+    return (i === 0 ? n : n.toFixed(n < 10 ? 1 : 0)) + " " + units[i];
+  }
+
+  function ended() {
+    if (!text) return;
+    el("ended").textContent = text.ended;
+    el("ended").hidden = false;
+    el("send-section").hidden = true;
+    el("files-section").hidden = true;
+  }
+
+  function renderFiles(files) {
+    var key = JSON.stringify(files);
+    if (key === shownFiles) return;
+    shownFiles = key;
+    var box = el("files");
+    box.textContent = "";
+    if (files.length === 0) {
+      var none = document.createElement("div");
+      none.className = "empty";
+      none.textContent = text.no_files;
+      box.appendChild(none);
+      return;
+    }
+    files.forEach(function (file) {
+      var row = document.createElement("div");
+      row.className = "row";
+      var name = document.createElement("div");
+      name.className = "name";
+      name.textContent = file.name;
+      var bytes = document.createElement("div");
+      bytes.className = "size";
+      bytes.textContent = size(file.size);
+      var link = document.createElement("a");
+      link.className = "button";
+      link.href = "f/" + file.id;
+      link.setAttribute("download", file.name);
+      link.textContent = text.download;
+      link.setAttribute("aria-label", text.download + " " + file.name);
+      row.appendChild(name);
+      row.appendChild(bytes);
+      row.appendChild(link);
+      box.appendChild(row);
+    });
+  }
+
+  function load(first) {
+    var request = new XMLHttpRequest();
+    request.open("GET", "list");
+    request.responseType = "json";
+    request.onload = function () {
+      var data = request.response;
+      if (request.status !== 200 || !data) { ended(); return; }
+      if (first) {
+        text = data.text;
+        document.title = text.title;
+        el("title").textContent = text.title;
+        el("files-heading").textContent = text.files_heading;
+        el("send-heading").textContent = text.send_heading;
+        el("choose").textContent = text.choose;
+        el("drop-hint").textContent = text.drop;
+        el("files-section").hidden = false;
+        el("send-section").hidden = !data.upload;
+      }
+      renderFiles(data.files);
+      setTimeout(load, 4000);
+    };
+    request.onerror = ended;
+    request.send();
+  }
+
+  function addRow(file) {
+    var box = el("sent");
+    box.hidden = false;
+    var row = document.createElement("div");
+    row.className = "row";
+    var main = document.createElement("div");
+    main.className = "name";
+    var name = document.createElement("div");
+    name.textContent = file.name;
+    var bar = document.createElement("div");
+    bar.className = "bar";
+    var fill = document.createElement("div");
+    bar.appendChild(fill);
+    main.appendChild(name);
+    main.appendChild(bar);
+    var state = document.createElement("div");
+    state.className = "state";
+    state.textContent = text.sending;
+    row.appendChild(main);
+    row.appendChild(state);
+    box.insertBefore(row, box.firstChild);
+    return { fill: fill, bar: bar, state: state };
+  }
+
+  function next() {
+    if (busy || queue.length === 0) return;
+    busy = true;
+    var job = queue.shift();
+    var request = new XMLHttpRequest();
+    request.open("PUT", "upload?name=" + encodeURIComponent(job.file.name));
+    request.upload.onprogress = function (event) {
+      if (event.lengthComputable && event.total > 0) {
+        job.row.fill.style.width = Math.round(event.loaded * 100 / event.total) + "%";
+      }
+    };
+    function done(ok) {
+      job.row.state.textContent = ok ? text.sent : text.failed;
+      job.row.state.className = ok ? "state" : "state failed";
+      if (ok) job.row.fill.style.width = "100%";
+      job.row.bar.hidden = true;
+      busy = false;
+      next();
+    }
+    request.onload = function () { done(request.status === 200); };
+    request.onerror = function () { done(false); };
+    request.onabort = function () { done(false); };
+    request.send(job.file);
+  }
+
+  function send(files) {
+    if (!text) return;
+    for (var i = 0; i < files.length; i++) {
+      queue.push({ file: files[i], row: addRow(files[i]) });
+    }
+    next();
+  }
+
+  el("picker").addEventListener("change", function (event) {
+    send(event.target.files);
+    event.target.value = "";
+  });
+  var drop = el("drop");
+  drop.addEventListener("dragover", function (event) {
+    event.preventDefault();
+    drop.classList.add("over");
+  });
+  drop.addEventListener("dragleave", function () { drop.classList.remove("over"); });
+  drop.addEventListener("drop", function (event) {
+    event.preventDefault();
+    drop.classList.remove("over");
+    if (event.dataTransfer && event.dataTransfer.files) send(event.dataTransfer.files);
+  });
+
+  load(true);
+})();
+</script>
+</body>
+</html>

@@ -19,6 +19,7 @@ Item {
     }
 
     SignalSpy { id: pickedSpy; target: menu; signalName: "picked" }
+    SignalSpy { id: shareSpy; target: menu; signalName: "shareRequested" }
 
     // The row for a device that's showing: a hidden one stays in the list
     // (as a pinned one does in the device list's own copy).
@@ -67,6 +68,7 @@ Item {
             menu.folded = []
             menu.current = 0
             pickedSpy.clear()
+            shareSpy.clear()
         }
 
         function test_nothing_pinned_lists_every_device() {
@@ -150,6 +152,20 @@ Item {
             verify(!root.find(root.row("i"), "devicePin").enabled)
             verify(root.find(root.row("a"), "devicePin").enabled, "unpinning still works")
             verify(root.find(menu, "pinsFullNote").visible)
+        }
+
+        // Share by QR code (#1229) works without a paired device, so it sits
+        // under Pair a new device.
+        function test_share_by_qr_code_closes_the_list_and_asks_for_the_sheet() {
+            menu.open()
+            waitForRendering(menu)
+            const share = root.findShown(menu, "deviceMenuShareRow")
+            verify(share)
+            verify(share.y > root.findShown(menu, "deviceMenuPairRow").y)
+            mouseClick(share)
+            compare(shareSpy.count, 1)
+            compare(pickedSpy.count, 0)
+            verify(!menu.opened)
         }
     }
 }

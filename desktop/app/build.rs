@@ -54,6 +54,7 @@ const QML: &[&str] = &[
     "qml/components/HdcControl.qml",
     "qml/components/PageHost.qml",
     "qml/components/DoctorSheet.qml",
+    "qml/components/WebShareSheet.qml",
     "qml/components/WhatsNewPanel.qml",
     "qml/components/HistoryItem.qml",
     "qml/components/HomeCardFrame.qml",
@@ -768,6 +769,7 @@ fn main() {
             "src/bridge/setup.rs",
             "src/bridge/timeline.rs",
             "src/bridge/transfers.rs",
+            "src/bridge/web_share.rs",
             "src/bridge/webcam.rs",
         ])
         .build();

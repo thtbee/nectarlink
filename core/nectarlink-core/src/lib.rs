@@ -65,6 +65,7 @@ pub mod unlock;
 pub mod usb;
 mod usb_net;
 pub mod wallpaper;
+pub mod web_share;
 pub mod webcam;
 pub mod whats_new;
 
