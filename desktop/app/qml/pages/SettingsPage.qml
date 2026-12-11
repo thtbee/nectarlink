@@ -6540,6 +6540,7 @@ Item {
     // Synced folders: which phone folder, where on this PC, and which way.
     OnDemand {
         id: folderSyncSheet
+        objectName: "folderSyncSheet"
         Sheet {
             id: sheet
         property string phoneId
@@ -6557,6 +6558,13 @@ Item {
         property string mode: "one_way_phone_to_pc"
         property bool removeDeleted: false
         readonly property var common: ["DCIM/Camera", "Pictures/Screenshots", "Download", "Documents", "Music", "Movies", "Recordings"]
+        // The chips: the common folders, then any other picked (browsed to,
+        // or the rule's own when editing), so each picked folder shows.
+        readonly property var chips: common.concat(picked.filter(f => common.indexOf(f) < 0))
+        // The phone's folders are browsed in the sheet (#1358).
+        property bool browsing: false
+        readonly property bool canBrowse: AppController.capsRevision >= 0 && phoneId.length > 0
+            && AppController.featureState(phoneId, "files.browse_phone").state === "available"
         function tidy(folder) {
             return folder.split(/[\/\\]/).map(p => p.trim()).filter(p => p.length > 0 && p !== ".").join("/")
         }
@@ -6578,6 +6586,7 @@ Item {
         cardWidth: 480
 
         function openFor(id) {
+            stopBrowsing()
             phoneId = id
             editId = ""
             mode = "one_way_phone_to_pc"
@@ -6590,6 +6599,7 @@ Item {
             open()
         }
         function openToEdit(rule) {
+            stopBrowsing()
             phoneId = rule.phoneId
             editId = rule.id
             mode = rule.mode
@@ -6601,6 +6611,30 @@ Item {
             pcBase = rule.pcFolder
             keepNames = false
             open()
+        }
+        function startBrowsing() {
+            browsing = true
+            phoneFolderBrowser.start()
+        }
+        function stopBrowsing() {
+            if (!browsing) return
+            browsing = false
+            phoneFolderBrowser.stop()
+        }
+        onOpenedChanged: if (!opened) stopBrowsing()
+        // A folder picked in the phone's folders: added to the ones picked,
+        // or in place of the rule's folder when editing.
+        function choosePhoneFolder(path) {
+            const folder = tidy(path)
+            if (!folderOk(folder)) return
+            if (editId.length > 0) {
+                picked = [folder]
+                typed = ""
+                phoneFolderInput.text = ""
+                stopBrowsing()
+            } else if (picked.indexOf(folder) < 0) {
+                picked = picked.concat([folder])
+            }
         }
         function togglePhoneFolder(folder) {
             const at = picked.indexOf(folder)
@@ -6635,7 +6669,7 @@ Item {
                 width: parent.width
                 spacing: 6
                 Repeater {
-                        model: sheet.common
+                        model: sheet.chips
                     delegate: Chip {
                         required property string modelData
                         text: modelData
@@ -6679,6 +6713,25 @@ Item {
                         text: qsTr("Another folder, like WhatsApp/Media")
                     }
                 }
+            }
+            Button {
+                objectName: "folderSyncBrowse"
+                visible: sheet.canBrowse
+                variant: "text"
+                size: "sm"
+                iconPath: Icons.folder
+                text: sheet.browsing ? qsTr("Hide the phone's folders") : qsTr("Browse the phone's folders")
+                onClicked: sheet.browsing ? sheet.stopBrowsing() : sheet.startBrowsing()
+            }
+            PhoneFolderBrowser {
+                id: phoneFolderBrowser
+                objectName: "folderSyncPhoneBrowser"
+                width: parent.width
+                height: implicitHeight
+                visible: sheet.browsing && sheet.canBrowse
+                deviceId: sheet.phoneId
+                picked: sheet.phoneFolders
+                onChosen: (path) => sheet.choosePhoneFolder(path)
             }
 
             Txt { text: qsTr("Folder on this PC"); role: "label" }

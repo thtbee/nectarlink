@@ -88,6 +88,7 @@ const QML: &[&str] = &[
     "qml/components/NowPlayingSelection.qml",
     "qml/components/OpenLinkSheet.qml",
     "qml/components/PhoneFilesPane.qml",
+    "qml/components/PhoneFolderBrowser.qml",
     "qml/components/PhoneFront.qml",
     "qml/components/PhonePictureRow.qml",
     "qml/components/PhoneInstallPane.qml",

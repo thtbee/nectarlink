@@ -143,7 +143,7 @@ If the folder opens but listing it fails with **Permission denied**, the phone h
 To keep a phone folder (such as `DCIM/Camera` or a notes directory) synchronized with a folder on your PC:
 
 1. On your PC, open **Settings › Files** and scroll to the **Synced folders** card.
-2. Click **Add folder** and pick one or more folders on the phone (DCIM/Camera, Screenshots, Download and others are one tap away, or type any path such as `WhatsApp/Media`). Then choose where they go on the PC. If you pick a folder there, **Keep each folder's name** puts each phone folder in a folder of its own name inside it.
+2. Click **Add folder** and pick one or more folders on the phone. DCIM/Camera, Screenshots, Download and others are one tap away. For any other folder, click **Browse the phone's folders**, open the folder you want and click **Use this folder** (you can pick several this way), or type its path, such as `WhatsApp/Media`. Browsing needs **Phone storage** on for that phone and the phone connected. Then choose where they go on the PC. If you pick a folder there, **Keep each folder's name** puts each phone folder in a folder of its own name inside it.
 3. Choose which way it goes. Subfolders up to 3 levels deep are included.
    - **Phone to PC**: New and changed files on the phone are copied to the PC. Nothing on the PC goes to the phone.
    - **PC to phone**: New and changed files on the PC are copied to the phone. Nothing on the phone comes to the PC, and nothing is deleted.

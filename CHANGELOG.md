@@ -62,6 +62,11 @@ change things that need a step from you, and its notes say so.
   deleting a single note. Files in Chat also open their actions on right-click. Thanks to
   [@jed84](https://github.com/jed84)
   ([#1302](https://github.com/thtbee/nectarlink/issues/1302)).
+- **Browse the phone's folders when adding a synced folder.** In **Settings › Files › Synced
+  folders**, **Add folder** now has **Browse the phone's folders**: open any folder on the phone
+  and click **Use this folder**, instead of typing its path. The one-tap folders and the path box
+  are still there. Thanks to [@SharafatKarim](https://github.com/SharafatKarim) for asking
+  ([#1358](https://github.com/thtbee/nectarlink/issues/1358)).
 - **Choose how often synced folders check for changes.** In **Settings › Files**, **Check synced
   folders every** lets you pick 15 s, 30 s, 1 min (the default), 5 min or 15 min on the PC.
   Shorter intervals slow down to every 10 minutes while nothing changes so they don't drain the

@@ -651,6 +651,55 @@ Item {
             Preferences.folderSyncRulesJson = "[]"
         }
 
+        // The phone side of a synced folder, picked by browsing the phone (#1358).
+        function test_folder_sync_sheet_browses_the_phone_for_its_folder() {
+            PhonePicker.reset()
+            AppController.featureStates = { "files.browse_phone": { state: "available" } }
+            AppController.capsRevision++
+            const page = make()
+            const sheet = findChild(page, "folderSyncSheet").load()
+            sheet.openFor("phone-1")
+            compare(sheet.picked, ["DCIM/Camera"])
+            const browse = findChild(sheet, "folderSyncBrowse")
+            const browser = findChild(sheet, "folderSyncPhoneBrowser")
+            verify(browse.visible)
+            verify(!browser.visible)
+            browse.clicked()
+            verify(browser.visible)
+            compare(PhonePicker.opened, ["phone-1"])
+            compare(PhonePicker.listed, [""])
+            PhonePicker.fill("Android/media/com.whatsapp/WhatsApp", ["Media"])
+            browser.choose()
+            compare(sheet.picked, ["DCIM/Camera", "Android/media/com.whatsapp/WhatsApp"])
+            verify(sheet.chips.indexOf("Android/media/com.whatsapp/WhatsApp") >= 0, "a browsed folder shows as a chip")
+            compare(sheet.phoneFolders.length, 2)
+            verify(browser.visible, "adding keeps the folders open for another")
+            // Closing lets the listing go.
+            sheet.close()
+            compare(PhonePicker.closes, 1)
+            verify(!sheet.browsing)
+
+            // Editing has one folder: the browsed one takes the rule's place.
+            sheet.openToEdit({ id: "sync-1", phoneId: "phone-1", phoneFolder: "Download", pcFolder: "C:/Down",
+                               mode: "one_way_phone_to_pc", removeDeleted: false })
+            browse.clicked()
+            PhonePicker.fill("Documents/Notes", [])
+            browser.choose()
+            compare(sheet.picked, ["Documents/Notes"])
+            verify(!sheet.browsing, "editing closes the folders once one is picked")
+            sheet.close()
+
+            // Without phone files there's no browsing, only the chips and the box.
+            AppController.featureStates = { "files.browse_phone": { state: "locked" } }
+            AppController.capsRevision++
+            sheet.openFor("phone-1")
+            verify(!browse.visible)
+            sheet.close()
+            AppController.featureStates = ({})
+            AppController.capsRevision++
+            PhonePicker.reset()
+        }
+
         function test_folder_sync_interval_segmented_updates_preference() {
             Preferences.folderSyncIntervalSecs = 60
             const page = make()
