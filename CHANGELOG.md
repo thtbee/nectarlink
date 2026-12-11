@@ -8,6 +8,15 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Photos and videos show real thumbnails in Windows File Explorer.** When browsing your phone's
+  storage in File Explorer with a standard install (in Program Files or another admin-protected
+  folder) and NectarLink running normally (not as administrator), photo and video placeholders now
+  show thumbnails on demand without downloading the full files, over a direct Wi-Fi or USB
+  connection and sharing NectarLink's disk cache with the Files view (Windows may also keep its own
+  copies in its thumbnail cache, like it does for any folder). File Explorer falls back quickly to
+  file icons when NectarLink isn't running, and shows icons if the phone doesn't answer in a few
+  seconds. Thanks to [@liuyixin0302](https://github.com/liuyixin0302) for asking
+  ([#1333](https://github.com/thtbee/nectarlink/issues/1333)).
 - **Choose how often synced folders check for changes.** In **Settings › Files**, **Check synced
   folders every** lets you pick 15 s, 30 s, 1 min (the default), 5 min or 15 min on the PC.
   Shorter intervals slow down to every 10 minutes while nothing changes so they don't drain the
@@ -60,9 +69,9 @@ change things that need a step from you, and its notes say so.
 - **Photos and videos show thumbnails in the phone's Files view.** When browsing your phone's
   storage in NectarLink on a direct Wi-Fi or USB connection, photo and video rows now load small
   thumbnails as they scroll into view and cache them on disk, cancelling requests for rows that
-  leave the screen. Older phone versions keep showing the usual file icons. Thumbnails inside
-  Windows File Explorer come later. Thanks to [@liuyixin0302](https://github.com/liuyixin0302) for
-  asking ([#1333](https://github.com/thtbee/nectarlink/issues/1333)).
+  leave the screen. Older phone versions keep showing the usual file icons. Thanks to
+  [@liuyixin0302](https://github.com/liuyixin0302) for asking
+  ([#1333](https://github.com/thtbee/nectarlink/issues/1333)).
 - **More sources for the webcam.** In PC **Settings › Camera**, **Source** picks what
   **NectarLink Webcam** shows: the phone's camera as before, the phone's screen (from an open mirror
   window, or a screen share of its own; any phone that can be mirrored works), a video file on the

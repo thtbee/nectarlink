@@ -61,6 +61,8 @@ SetCompressorDictSize 32
 !define FIREWALL_RULE "NectarLink phone connections"
 !define CAPABILITIES_KEY "Software\${APP}\Capabilities"
 !define TEL_PROGID "NectarLink.Tel"
+!define THUMBPROV_CLSID "{256B36F7-F365-48E4-BF7D-070585F2E415}"
+!define SYNC_ROOT_MANAGER_KEY "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\SyncRootManager"
 
 Name "${DISPLAY}"
 OutFile "${OUTFILE}"
@@ -252,6 +254,7 @@ FunctionEnd
   ; LogonUI keeps the unlock credential provider loaded once it has used it.
   !insertmacro MoveAsideInUse "nectarlink_credprov.dll"
   !insertmacro MoveAsideInUse "nectarlink_shellmenu.dll"
+  !insertmacro MoveAsideInUse "nectarlink_thumbprov.dll"
   !insertmacro MoveAsideInUse "vcruntime140.dll"
   !insertmacro MoveAsideInUse "vcruntime140_1.dll"
   !insertmacro MoveAsideInUse "msvcp140.dll"
@@ -530,6 +533,17 @@ Section "Install"
   WriteRegStr HKLM "${CAPABILITIES_KEY}" "ApplicationDescription" "Open telephone links in the NectarLink dialer."
   WriteRegStr HKLM "${CAPABILITIES_KEY}\UrlAssociations" "tel" "${TEL_PROGID}"
   WriteRegStr HKLM "Software\RegisteredApplications" "${DISPLAY}" "${CAPABILITIES_KEY}"
+  ; Cloud Files thumbnail provider for phone storage in File Explorer (#1333).
+  ; Registered globally only when the install folder and its parents are admin-only,
+  ; since Explorer loads this DLL for every signed-in user.
+  ${If} $AdminOnly == 1
+    WriteRegStr HKLM "SOFTWARE\Classes\CLSID\${THUMBPROV_CLSID}" "" "NectarLink Phone Storage Thumbnail Provider"
+    WriteRegDWORD HKLM "SOFTWARE\Classes\CLSID\${THUMBPROV_CLSID}" "DisableProcessIsolation" 1
+    WriteRegStr HKLM "SOFTWARE\Classes\CLSID\${THUMBPROV_CLSID}\InprocServer32" "" "$INSTDIR\nectarlink_thumbprov.dll"
+    WriteRegStr HKLM "SOFTWARE\Classes\CLSID\${THUMBPROV_CLSID}\InprocServer32" "ThreadingModel" "Both"
+  ${Else}
+    DeleteRegKey HKLM "SOFTWARE\Classes\CLSID\${THUMBPROV_CLSID}"
+  ${EndIf}
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 
   WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayName" "${DISPLAY}"
@@ -601,6 +615,7 @@ Section "Uninstall"
     !insertmacro MoveAsideInUse "nectarlink_vcam.dll"
     !insertmacro MoveAsideInUse "nectarlink_credprov.dll"
     !insertmacro MoveAsideInUse "nectarlink_shellmenu.dll"
+    !insertmacro MoveAsideInUse "nectarlink_thumbprov.dll"
     Delete "$INSTDIR\AppxManifest.xml"
     RMDir /r "$INSTDIR\Assets"
     Delete "$INSTDIR\sparse-package.log"
@@ -610,6 +625,24 @@ Section "Uninstall"
 
   DeleteRegValue HKLM "Software\RegisteredApplications" "${DISPLAY}"
   DeleteRegKey HKLM "Software\Classes\${TEL_PROGID}"
+  ; File Explorer thumbnail provider: remove its COM class and any leftover
+  ; ThumbnailProvider value on NectarLink sync roots (even for other users).
+  DeleteRegKey HKLM "SOFTWARE\Classes\CLSID\${THUMBPROV_CLSID}"
+  StrCpy $0 0
+  ${Do}
+    EnumRegKey $1 HKLM "${SYNC_ROOT_MANAGER_KEY}" $0
+    ${If} $1 == ""
+      ${Break}
+    ${EndIf}
+    StrCpy $2 $1 11
+    ${If} $2 == "Nectarlink!"
+      ReadRegStr $3 HKLM "${SYNC_ROOT_MANAGER_KEY}\$1" "ThumbnailProvider"
+      ${If} $3 == "${THUMBPROV_CLSID}"
+        DeleteRegValue HKLM "${SYNC_ROOT_MANAGER_KEY}\$1" "ThumbnailProvider"
+      ${EndIf}
+    ${EndIf}
+    IntOp $0 $0 + 1
+  ${Loop}
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
   DeleteRegKey HKLM "${UNINSTALL_KEY}"
   DeleteRegKey HKLM "Software\${APP}"

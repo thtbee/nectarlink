@@ -13,6 +13,7 @@ members = [
     "desktop/credprov",
     "desktop/pam-unlock",
     "desktop/shellmenu",
+    "desktop/thumbprov",
     "desktop/vcam",
     "tools/xtask",
 ]

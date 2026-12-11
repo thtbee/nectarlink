@@ -39,6 +39,7 @@ exceptions = [
     { crate = "nectarlink-vcam", allow = ["GPL-3.0-or-later"] },
     { crate = "nectarlink-credprov", allow = ["GPL-3.0-or-later"] },
     { crate = "nectarlink-shellmenu", allow = ["GPL-3.0-or-later"] },
+    { crate = "nectarlink-thumbprov", allow = ["GPL-3.0-or-later"] },
     { crate = "nectarlink-pam-unlock", allow = ["GPL-3.0-or-later"] },
     { crate = "xtask", allow = ["GPL-3.0-or-later"] },
 ]

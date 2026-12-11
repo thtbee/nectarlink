@@ -38,6 +38,7 @@ nectarlink/
 │   ├── credprov/               Windows credential provider DLL for unlocking with a phone
 │   ├── pam-unlock/             Linux-PAM verifier and enrollment tool for phone unlock
 │   ├── shellmenu/              Windows Explorer right-click menu handler for sending files
+│   ├── thumbprov/              Windows Explorer Cloud Files thumbnail provider for phone photos and videos
 │   ├── installer/              NSIS installer script (nectarlink.nsi) and Windows Sparse Package manifest (AppxManifest.xml)
 │   └── packaging/              Linux packages, macOS DMG script, and the Linux install script
 ├── android/
