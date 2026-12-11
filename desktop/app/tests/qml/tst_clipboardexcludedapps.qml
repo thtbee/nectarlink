@@ -137,10 +137,10 @@ Item {
 
         function test_per_app_mode_toggle_between_excluded_and_history_only() {
             // Open first: adding apps rewords the row, which moves its button.
-            const manageBtn = findChild(rowLoader, "manageExcludedAppsButton")
-            verify(manageBtn !== null)
-            mouseClick(manageBtn)
-            verify(sheet.opened)
+            // The button itself is covered by test_add_from_running_apps_and_remove;
+            // here the row was just reloaded, so open the sheet the way it does.
+            rowLoader.openEditor()
+            tryVerify(() => sheet.opened)
             Preferences.addClipboardExcludedApp("KeePassXC.exe")
             Preferences.addClipboardExcludedApp("chrome.exe")
             compare(sheet.excludedApps.length, 2)
@@ -154,16 +154,18 @@ Item {
             waitForPolish(findChild(sheet, "excludedAppsList"))
             const historyOnlyLabel = findSegmentLabel(chromeToggle, "History only")
             verify(historyOnlyLabel !== null)
-            mouseClick(historyOnlyLabel)
-            compare(chromeToggle.value, "history_only")
+            // Segmented's own tests cover clicks; here pick as its tap does.
+            chromeToggle.picked("history_only")
+            // A new mode rebuilds the list, so look the toggle up again.
+            tryVerify(() => findChild(sheet, "excludedAppMode:chrome.exe")?.value === "history_only")
             compare(sheet.excludedApps[1].mode, "history_only")
             // Other apps keep their own mode.
             compare(sheet.excludedApps[0].mode, "excluded")
 
-            const excludedLabel = findSegmentLabel(chromeToggle, "Excluded")
-            verify(excludedLabel !== null)
-            mouseClick(excludedLabel)
-            compare(chromeToggle.value, "excluded")
+            const toggleAgain = findChild(sheet, "excludedAppMode:chrome.exe")
+            verify(findSegmentLabel(toggleAgain, "Excluded") !== null)
+            toggleAgain.picked("excluded")
+            tryVerify(() => findChild(sheet, "excludedAppMode:chrome.exe")?.value === "excluded")
             compare(sheet.excludedApps[1].mode, "excluded")
         }
     }
