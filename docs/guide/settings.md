@@ -343,6 +343,8 @@ Language, startup, the tray and Nectar Island.
 | **Island position** *(Windows, macOS, Linux X11 and Wayland with layer-shell, shown when the pill is on)* | **Center** | Where the pill sits along that edge: **Left**, **Center** or **Right**. |
 | **Keep out of the way** *(Windows, shown when Nectar Island is On)* | **On** | With a window under it, the pill gets small and clicks go through to the window; rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls. |
 | **Island size** *(shown when Nectar Island is On)* | `Small`, `Normal` (default), `Large` | How big the Island is, on top of App size. |
+| **Island shows** *(shown when the pill is on)* | **While something's on** | **Always** keeps the pill up with nothing on, showing your phone's name; a click opens NectarLink. **While something's on** shows it during a call, a transfer, a song or a notification. **Briefly** shows it for a few seconds when something starts or ends, then hides it until the next thing; calls stay shown all through. To never show it, turn off **Nectar Island**. |
+| **Small pill** *(shown when the pill is on)* | **Off** | Keeps the Island small on any system, showing only what's on (the album art, a transfer's progress, a call's time) without words or buttons. Point at it to open it whole. A new song, call, transfer or notification shows it whole for a few seconds. |
 
 **Quit NectarLink** sits in its own card at the foot of **General**. It asks first only when quitting would stop something, such as a file still sending, a call or screen sharing, and says what. `Ctrl+Q` (`Cmd+Q` on a Mac), the tray menu, a right-click on Nectar Island and the Command Palette quit the same way.
 

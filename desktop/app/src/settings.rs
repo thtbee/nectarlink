@@ -211,6 +211,20 @@ fn default_island_position() -> String {
     "center".into()
 }
 
+fn default_island_show() -> String {
+    "activity".into()
+}
+
+/// When Nectar Island shows (#1310): `always`, even with nothing on;
+/// `activity`, while something's on; or `brief`, a few seconds when something
+/// starts, with calls shown throughout.
+pub fn normalize_island_show(value: &str) -> String {
+    match value {
+        "always" | "brief" => value.to_owned(),
+        _ => default_island_show(),
+    }
+}
+
 fn default_island_look() -> String {
     "dark".into()
 }
@@ -2350,6 +2364,14 @@ pub struct Settings {
     /// while a window is under it, hidden behind full-screen apps.
     #[serde(default = "default_true", alias = "nectar_island_step_aside")]
     pub nectar_island_step_aside: bool,
+    /// When the Island shows (#1310): `always`, `activity` or `brief`
+    /// ([`normalize_island_show`]).
+    #[serde(default = "default_island_show", alias = "nectar_island_show")]
+    pub nectar_island_show: String,
+    /// The Island stays the small pill, on any system, until the pointer
+    /// rests on it (#1310).
+    #[serde(default, alias = "nectar_island_small")]
+    pub nectar_island_small: bool,
     /// How big the Island draws, in percent ([`ISLAND_SIZES`]), on top of `ui_scale`.
     #[serde(default = "default_percent")]
     pub nectar_island_size: u16,
@@ -2652,6 +2674,8 @@ impl Default for Settings {
             nectar_island_look: default_island_look(),
             nectar_island_pc_media: false,
             nectar_island_step_aside: true,
+            nectar_island_show: default_island_show(),
+            nectar_island_small: false,
             nectar_island_size: default_percent(),
             menu_bar_status: true,
             automation_rules: Vec::new(),
@@ -2718,6 +2742,7 @@ impl Settings {
         }
         self.fluent_backdrop = normalize_fluent_backdrop(&self.fluent_backdrop);
         self.nectar_island_edge = normalize_island_edge(&self.nectar_island_edge);
+        self.nectar_island_show = normalize_island_show(&self.nectar_island_show);
         if self.tray_double_click.trim().is_empty() {
             self.tray_double_click = legacy_tray_double_click(&self.tray_left_click);
         }
@@ -3329,6 +3354,8 @@ mod tests {
             nectar_island_look: "theme".into(),
             nectar_island_pc_media: true,
             nectar_island_step_aside: false,
+            nectar_island_show: "brief".into(),
+            nectar_island_small: true,
             nectar_island_size: 125,
             menu_bar_status: false,
             automation_rules: Vec::new(),
@@ -4588,6 +4615,37 @@ mod tests {
         assert_eq!(normalize_island_edge("top"), "top");
         assert_eq!(normalize_island_edge("left"), "top");
         assert_eq!(normalize_island_edge(""), "top");
+    }
+
+    #[test]
+    fn nectar_island_show_and_small_default_round_trip_and_sanitize() {
+        let dir = tempfile::tempdir().unwrap();
+        let fresh = Settings::default();
+        assert_eq!((fresh.nectar_island_show.as_str(), fresh.nectar_island_small), ("activity", false));
+
+        // An older settings file without the fields shows the Island while something's on, whole.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        let old = Settings::load(dir.path());
+        assert_eq!((old.nectar_island_show.as_str(), old.nectar_island_small), ("activity", false));
+
+        for show in ["always", "activity", "brief"] {
+            let chosen = Settings {
+                nectar_island_show: show.into(),
+                nectar_island_small: true,
+                ..Settings::default()
+            };
+            chosen.save(dir.path()).unwrap();
+            let loaded = Settings::load(dir.path());
+            assert_eq!(loaded.nectar_island_show, show);
+            assert!(loaded.nectar_island_small);
+        }
+
+        // An unknown value from a newer build or a bad QML write falls back to while something's on.
+        let odd = Settings { nectar_island_show: "never".into(), ..Settings::default() };
+        assert_eq!(odd.sanitized().nectar_island_show, "activity");
+        assert_eq!(normalize_island_show("always"), "always");
+        assert_eq!(normalize_island_show("brief"), "brief");
+        assert_eq!(normalize_island_show(""), "activity");
     }
 
     #[test]

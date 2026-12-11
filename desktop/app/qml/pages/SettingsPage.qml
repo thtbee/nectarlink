@@ -4649,6 +4649,30 @@ Item {
                                 }
                             }
 
+                            Divider { width: parent.width; visible: islandShowRow.visible }
+
+                            // #1310: always, while something's on, or only a moment.
+                            // Turning Nectar Island off above is "never".
+                            ListRow {
+                                id: islandShowRow
+                                visible: !page.islandInMenuBar
+                                width: parent.width
+                                title: qsTr("Island shows")
+                                newKey: "island-show"
+                                description: qsTr("Always, while something's on, or for a few seconds when something starts. Calls stay shown.")
+                                Segmented {
+                                    maxWidth: Math.max(180, islandShowRow.width - 32)
+                                    options: [
+                                        { value: "always", label: qsTr("Always") },
+                                        { value: "activity", label: qsTr("While something's on") },
+                                        { value: "brief", label: qsTr("Briefly") }
+                                    ]
+                                    value: Preferences.nectarIslandShow === "always" || Preferences.nectarIslandShow === "brief"
+                                        ? Preferences.nectarIslandShow : "activity"
+                                    onPicked: (val) => Preferences.nectarIslandShow = val
+                                }
+                            }
+
                             Divider { width: parent.width }
 
                             ListRow {
@@ -4854,6 +4878,23 @@ Item {
                                     ]
                                     value: Preferences.nectarIslandSize
                                     onPicked: (val) => Preferences.nectarIslandSize = Number(val)
+                                }
+                            }
+
+                            Divider { width: parent.width; visible: islandSmallRow.visible }
+
+                            // #1310: the small pill all the time, not only over a window.
+                            ListRow {
+                                id: islandSmallRow
+                                visible: !page.islandInMenuBar
+                                width: parent.width
+                                title: qsTr("Small pill")
+                                newKey: "island-small"
+                                description: qsTr("Keep the Island small, without words or buttons. Point at it to open it. Something new shows it whole for a few seconds.")
+                                Toggle {
+                                    label: qsTr("Small pill")
+                                    checked: Preferences.nectarIslandSmall
+                                    onToggled: (on) => Preferences.nectarIslandSmall = on
                                 }
                             }
 

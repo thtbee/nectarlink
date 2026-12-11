@@ -304,6 +304,10 @@ pub mod qobject {
         #[qproperty(bool, nectar_island_pc_media, cxx_name = "nectarIslandPcMedia")]
         /// The Island keeps out of the way of windows under it (#949).
         #[qproperty(bool, nectar_island_step_aside, cxx_name = "nectarIslandStepAside")]
+        /// When the Island shows: "always", "activity" or "brief" (#1310).
+        #[qproperty(QString, nectar_island_show, cxx_name = "nectarIslandShow")]
+        /// The Island stays the small pill until the pointer rests on it (#1310).
+        #[qproperty(bool, nectar_island_small, cxx_name = "nectarIslandSmall")]
         /// How big the Island draws, in percent, on top of `ui_scale` (#785): 85, 100 or 125.
         #[qproperty(i32, nectar_island_size, cxx_name = "nectarIslandSize")]
         /// On a Mac, the Island in the menu bar (on unless the floating pill is).
@@ -867,6 +871,8 @@ pub struct PreferencesRust {
     nectar_island_look: QString,
     nectar_island_pc_media: bool,
     nectar_island_step_aside: bool,
+    nectar_island_show: QString,
+    nectar_island_small: bool,
     nectar_island_size: i32,
     menu_bar_status: bool,
     stream_pc_audio_to_phone: bool,
@@ -1102,6 +1108,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_nectar_island_look(QString::from(&settings.nectar_island_look));
         self.as_mut().set_nectar_island_pc_media(settings.nectar_island_pc_media);
         self.as_mut().set_nectar_island_step_aside(settings.nectar_island_step_aside);
+        self.as_mut().set_nectar_island_show(QString::from(&settings.nectar_island_show));
+        self.as_mut().set_nectar_island_small(settings.nectar_island_small);
         self.as_mut().set_nectar_island_size(i32::from(settings.nectar_island_size));
         self.as_mut().set_menu_bar_status(settings.menu_bar_status);
         self.as_mut().set_stream_pc_audio_to_phone(settings.stream_pc_audio_to_phone);
@@ -1775,6 +1783,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_nectar_island_look_changed(|p| p.save()).release();
         self.as_mut().on_nectar_island_pc_media_changed(|p| p.save()).release();
         self.as_mut().on_nectar_island_step_aside_changed(|p| p.save()).release();
+        self.as_mut().on_nectar_island_show_changed(|p| p.save()).release();
+        self.as_mut().on_nectar_island_small_changed(|p| p.save()).release();
         self.as_mut().on_nectar_island_size_changed(|p| p.save()).release();
         self.as_mut()
             .on_menu_bar_status_changed(|p| {
@@ -2881,6 +2891,8 @@ impl qobject::Preferences {
                 .to_owned(),
             nectar_island_pc_media: p.nectar_island_pc_media,
             nectar_island_step_aside: p.nectar_island_step_aside,
+            nectar_island_show: crate::settings::normalize_island_show(&String::from(&p.nectar_island_show)),
+            nectar_island_small: p.nectar_island_small,
             nectar_island_size: u16::try_from(p.nectar_island_size).unwrap_or(100),
             menu_bar_status: p.menu_bar_status,
             automation_rules: crate::settings::automation_rules(),

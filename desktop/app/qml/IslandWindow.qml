@@ -6,7 +6,7 @@ import app.nectarlink
 
 // Dynamic Island-style floating pill anchored at the top or bottom of the primary
 // monitor (340×40px compact, expanding smoothly to 380×88px on hover or incoming call).
-// Stays hidden when idle and surfaces live activity:
+// Stays hidden when idle (unless set to show always, #1310) and surfaces live activity:
 //   1. Incoming / active phone call (caller name + Answer / Mute / On PC / Hang up)
 //   2. File transfer in progress (circular progress ring + transfer title & speed)
 //   3. Active media playback on Phone or PC (album art + scrolling song title + Play/Pause & Next)
@@ -25,7 +25,7 @@ Window {
     // Clicks pass through while it's waiting with nothing to show (see keptForMinutes),
     // and while it makes way for a window under it (see yielding).
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
-        | (hasActivity && !yielding ? 0 : Qt.WindowTransparentForInput)
+        | (hasActivity && !yielding && !briefHidden ? 0 : Qt.WindowTransparentForInput)
     color: "transparent"
 
     readonly property int availW: Screen.desktopAvailableWidth > 0 ? Screen.desktopAvailableWidth : 1920
@@ -570,6 +570,8 @@ Window {
         // In the menu bar notifications stay banners.
         if (Preferences.nectarIslandNotifications && !inMenuBar && notificationToastActive && NotificationList.alertCount > 0) return "notification"
         if (Preferences.nectarIslandTransfers && TransferList.waitingCount > 0) return "waiting"
+        // Set to show always (#1310): the pill waits with the phone's name.
+        if (showWhen === "always") return "ready"
         return "idle"
     }
 
@@ -582,7 +584,7 @@ Window {
     // come first, so then the banner still shows.
     readonly property bool takesAlerts: onMac && Preferences.nectarIsland
         && Preferences.nectarIslandNotifications
-        && (mode === "idle" || mode === "notification" || mode === "waiting")
+        && (mode === "idle" || mode === "ready" || mode === "notification" || mode === "waiting")
     onTakesAlertsChanged: AppController.setIslandTakesAlerts(takesAlerts)
     Component.onDestruction: {
         AppController.setIslandTakesAlerts(false)
@@ -603,6 +605,45 @@ Window {
     // On in either style, the pill or the menu bar item: it follows transfers
     // and media either way.
     readonly property bool following: Preferences.nectarIsland || inMenuBar
+
+    // ---- When it shows (#1310) ----
+    // "always": with nothing on, it waits with the phone's name (mode "ready").
+    // "activity": while something's on, as it always did.
+    // "brief": for a few seconds when something starts (a call, a song, a
+    // transfer, a notification) or ends, then out of sight until the next
+    // thing; a call stays shown all through. The pointer resting on it keeps
+    // it until the pointer leaves. The menu bar card opens on its own terms.
+    readonly property string showWhen: inMenuBar ? "activity"
+        : (Preferences.nectarIslandShow === "always" || Preferences.nectarIslandShow === "brief"
+            ? Preferences.nectarIslandShow : "activity")
+    property bool briefShown: false
+    property int briefMs: 5000
+    readonly property bool briefHidden: showWhen === "brief" && !briefShown && mode !== "call"
+    function showBriefly() {
+        if (showWhen !== "brief")
+            return
+        briefShown = true
+        briefTimer.restart()
+    }
+    Timer {
+        id: briefTimer
+        interval: islandWin.briefMs
+        onTriggered: {
+            // Not while it's in use: looked at again once the pointer has gone.
+            if (islandWin.pointerOnPill)
+                restart()
+            else
+                islandWin.briefShown = false
+        }
+    }
+    // Picking "Briefly" shows it once, so the choice is seen to take.
+    onShowWhenChanged: {
+        briefTimer.stop()
+        briefShown = false
+        showBriefly()
+    }
+    // A song starting again after a pause shows it too.
+    onMediaPlayingChanged: if (mediaPlaying && Preferences.nectarIslandMedia) showBriefly()
     // Opened from the item, and opened for a ringing call.
     property bool panelOpen: false
     property bool panelForRing: false
@@ -706,9 +747,14 @@ Window {
         interval: 10 * 60 * 1000
         onTriggered: islandWin.keptForMinutes = false
     }
+    // Plain Wayland puts a window that shows again wherever it likes, so while
+    // "brief" keeps it out of sight it stays up there, empty and letting clicks
+    // through, like keptForMinutes.
+    readonly property bool keepsPlace: onWayland && !AppController.onNiri && !layerShellActive
     visible: inMenuBar
         ? hasActivity && (panelOpen || panelForRing)
         : Preferences.nectarIsland && (hasActivity || keptForMinutes) && !behindFullScreen
+            && (!briefHidden || keepsPlace)
 
     onVisibleChanged: {
         if (!visible) {
@@ -765,7 +811,10 @@ Window {
     readonly property bool ringing: Preferences.nectarIslandCalls && PhoneCall.active && PhoneCall.ringing
     readonly property bool behindFullScreen: stepAside && cover === 2 && mode !== "call"
     readonly property bool yielding: stepAside && cover === 1 && !claimed && !ringing
-    readonly property bool small: yielding && !peeking
+    // Small all the time (#1310), on any system: what's on, without the words
+    // and buttons, taking clicks as usual; the pointer on it opens it whole.
+    readonly property bool smallAlways: Preferences.nectarIslandSmall && !inMenuBar && !ringing
+    readonly property bool small: (yielding || smallAlways) && !peeking
     onSmallChanged: {
         if (visible && hasActivity && !Theme.reduceMotion)
             transitionSettle.restart()
@@ -844,7 +893,8 @@ Window {
     }
 
     function peek() {
-        if (!stepAside || cover !== 1)
+        showBriefly()
+        if (!smallAlways && (!stepAside || cover !== 1))
             return
         peeking = true
         peekTimer.restart()
@@ -854,7 +904,7 @@ Window {
         interval: islandWin.peekMs
         onTriggered: islandWin.peeking = false
     }
-    onModeChanged: if (mode !== "idle") peek()
+    onModeChanged: if (mode !== "idle" && mode !== "ready") peek()
     onMediaTitleChanged: if (mode === "media" && mediaTitle.length > 0) peek()
     onTransferJustFinishedChanged: if (transferJustFinished) peek()
     onNotificationToastActiveChanged: {
@@ -931,14 +981,17 @@ Window {
         interval: 260
         onTriggered: islandWin.inputOpen = islandWin.expanded
     }
-    readonly property rect inputRect: toWindow(pillInputRect(position, baseSize.width, baseSize.height, inputOpen, atBottom))
+    readonly property rect inputRect: toWindow(pillInputRect(position, baseSize.width, baseSize.height, inputOpen, atBottom,
+                                                             small && !yielding && !inputOpen))
 
     // Where the pill and its halo are, closed or open, at the top or the
     // bottom, in the content at its design size (baseSize; toWindow scales
     // it). Open, it also has room for the bounce as the pill grows past its size.
-    function pillInputRect(where, winW, winH, open, bottom) {
-        const w = open ? openPill.width : closedPill.width
-        const h = open ? openPill.height : closedPill.height
+    // `shrunk` is the small pill, closed, kept small by the Small pill setting
+    // (#1310); while it makes way it lets every click through anyway.
+    function pillInputRect(where, winW, winH, open, bottom, shrunk) {
+        const w = open ? openPill.width : (shrunk ? smallPill.width : closedPill.width)
+        const h = open ? openPill.height : (shrunk ? smallPill.height : closedPill.height)
         // The pill's margins in the window (pillBg's x and y).
         const left = where === "left" ? 10 : (where === "right" ? winW - 10 - w : (winW - w) / 2)
         const top = bottom ? winH - 2 - h : 2
@@ -1066,7 +1119,7 @@ Window {
         // transform below).
         width: islandWin.baseSize.width
         height: islandWin.baseSize.height
-        visible: islandWin.hasActivity
+        visible: islandWin.hasActivity && !islandWin.briefHidden
 
         // Hidden repeaters inside Item scope so QtQuick instantiates delegates cleanly
         Repeater {

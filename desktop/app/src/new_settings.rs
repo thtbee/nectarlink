@@ -32,6 +32,8 @@ pub const NEW: &[(&str, &str)] = &[
     ("media-tray-hover", "general"),
     ("call-media", "calls"),
     ("island-edge", "general"),
+    ("island-show", "general"),
+    ("island-small", "general"),
     ("play-one-at-a-time", "sound"),
     ("media-solid-colour", "sound"),
     ("media-player-order", "sound"),
