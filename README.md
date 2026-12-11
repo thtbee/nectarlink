@@ -275,6 +275,7 @@ desktop/
   credprov/              Windows credential provider for phone unlock      (GPL)
   pam-unlock/            Linux-PAM verifier and enrollment for phone unlock (GPL)
   shellmenu/             Windows Explorer context-menu send handler        (GPL)
+  thumbprov/             Windows Explorer thumbnail provider for phone files (GPL)
   installer/             NSIS installer script and Sparse Package manifest (GPL)
   packaging/             Linux packages, macOS DMG script, install script  (GPL)
 android/                 Android app: Kotlin and Jetpack Compose (API 26+) (GPL)
