@@ -158,6 +158,8 @@ struct State {
     pc_window: Option<(String, String)>,
     /// Cached list of desktop windows for the Settings picker.
     pc_windows: Vec<WindowEntry>,
+    /// Whether `pc_windows` was filled since the app started.
+    pc_windows_listed: bool,
     /// Whether `Source::PhoneScreen` started the phone's mirror stream itself
     /// (so stopping webcam sends `mirror.stop`) vs tapping an already-open mirror window.
     owns_mirror: bool,
@@ -546,22 +548,32 @@ pub fn pc_window_title() -> String {
 }
 
 pub fn pc_windows_json() -> String {
+    // After a restart with PC window chosen, Settings lists the windows the
+    // first time it looks.
+    if source() == Source::PcWindow && !state(|s| s.pc_windows_listed) {
+        list_pc_windows();
+    }
     let list = state(|s| s.pc_windows.clone());
     serde_json::to_string(&list).unwrap_or_else(|_| "[]".into())
 }
 
-pub fn refresh_pc_windows() {
+/// Lists the open windows. The chosen one keeps its place while it's open;
+/// none is chosen for the user, so no window streams that they didn't pick.
+fn list_pc_windows() {
     let list = webcam_sources::list_pc_windows();
     state(|s| {
-        if let Some((ref cur_id, _)) = s.pc_window {
-            if let Some(found) = list.iter().find(|w| &w.id == cur_id) {
-                s.pc_window = Some((found.id.clone(), found.title.clone()));
-            }
-        } else if let Some(first) = list.first() {
-            s.pc_window = Some((first.id.clone(), first.title.clone()));
+        if let Some((ref cur_id, _)) = s.pc_window
+            && let Some(found) = list.iter().find(|w| &w.id == cur_id)
+        {
+            s.pc_window = Some((found.id.clone(), found.title.clone()));
         }
         s.pc_windows = list;
+        s.pc_windows_listed = true;
     });
+}
+
+pub fn refresh_pc_windows() {
+    list_pc_windows();
     #[cfg(not(test))]
     core_host::host().hub.changed(Changes::WEBCAM);
 }
@@ -1119,9 +1131,14 @@ fn spawn_remote_stop(remote: Option<RemoteStop>) {
 }
 
 /// Starts the webcam using the currently selected source (for phone sources,
-/// targeting `device` or [`selected_phone`]).
+/// targeting `device` or [`selected_phone`]). Started for a named phone (its
+/// Home card, the camera window, the command palette or the local API) while
+/// a PC source is chosen, it uses that phone's camera.
 pub fn start(device: Option<DeviceId>) {
-    let source = effective_source();
+    let source = match effective_source() {
+        chosen if device.is_some() && !chosen.uses_phone() => Source::Camera,
+        chosen => chosen,
+    };
     let target = if source.uses_phone() { device.or_else(selected_phone) } else { None };
     // Already running from there: the camera asks again with the current
     // options, as it always did; the phone's screen keeps going.
