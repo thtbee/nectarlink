@@ -388,9 +388,9 @@ Item {
         function test_photo_and_video_rows_request_and_cancel_thumbnails() {
             PhoneFiles.neededThumbs = []
             PhoneFiles.droppedThumbs = []
+            PhoneFiles.folder = "DCIM"
             const video = PhoneFiles.row("clip.mp4", false, true)
             video.kind = "video"
-            PhoneFiles.folder = "DCIM"
             PhoneFiles.fill("DCIM", [
                 PhoneFiles.row("Albums", true, false),
                 PhoneFiles.row("IMG_1.jpg", false, true),
@@ -411,6 +411,7 @@ Item {
             compare(imgRow.thumbUrl, "file:///tmp/img1.jpg", "ready thumbnail updates row in place")
 
             // Leaving the folder cancels the still-pending video thumbnail without cancelling the ready photo.
+            PhoneFiles.folder = "Documents"
             PhoneFiles.fill("Documents", [PhoneFiles.row("notes.txt", false, false)])
             waitForRendering(pane)
             verify(PhoneFiles.droppedThumbs.indexOf("DCIM/clip.mp4") >= 0,
