@@ -1621,6 +1621,12 @@
     <string name="desk_limits_both">Ausstecken bei %1$d%%, einstecken bei %2$d%%</string>
     <string name="desk_limits_upper">Ausstecken bei %1$d%%</string>
     <string name="desk_limits_lower">Einstecken bei %1$d%%</string>
+    <string name="desk_auto_return">Zurück zur Uhr nach</string>
+    <string name="desk_auto_return_45s">45 s</string>
+    <string name="desk_auto_return_90s">90 s</string>
+    <string name="desk_auto_return_3m">3 Min.</string>
+    <string name="desk_auto_return_note">Gleitet von Deck oder Fernsteuerung zurück, wenn nichts berührt wird, und behält Tag oder Nacht bei.</string>
+    <string name="desk_unlocking">Wird entsperrt…</string>
     <string name="queue_kind_clipboard">Zwischenablage</string>
     <string name="queue_kind_clipboard_image">Zwischenablage-Bild</string>
     <string name="queue_kind_files">Dateien</string>

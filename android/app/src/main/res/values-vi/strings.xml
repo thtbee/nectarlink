@@ -1548,6 +1548,12 @@
     <string name="desk_limits_both">Rút ở %1$d%%, cắm ở %2$d%%</string>
     <string name="desk_limits_upper">Rút ở %1$d%%</string>
     <string name="desk_limits_lower">Cắm ở %1$d%%</string>
+    <string name="desk_auto_return">Quay lại đồng hồ sau</string>
+    <string name="desk_auto_return_45s">45 giây</string>
+    <string name="desk_auto_return_90s">90 giây</string>
+    <string name="desk_auto_return_3m">3 phút</string>
+    <string name="desk_auto_return_note">Tự trượt về từ Deck hoặc Điều khiển khi không chạm, giữ nguyên chế độ ngày hay đêm.</string>
+    <string name="desk_unlocking">Đang mở khóa…</string>
 <string name="queue_kind_clipboard">Bảng nhớ tạm</string>
 <string name="queue_kind_clipboard_image">Ảnh bảng nhớ tạm</string>
 <string name="queue_kind_files">Tệp</string>

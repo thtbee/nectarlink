@@ -226,6 +226,19 @@ private fun ColumnScope.CustomizeBody(
         hint = stringResource(R.string.desk_night_auto_hint),
     ) { onStyle(style.copy(autoNight = it)) }
 
+    SectionLabel(stringResource(R.string.desk_auto_return))
+    DeskSegmented(
+        options = listOf(
+            DeskStyle.AutoReturn.Off to stringResource(R.string.desk_limits_off),
+            DeskStyle.AutoReturn.Seconds45 to stringResource(R.string.desk_auto_return_45s),
+            DeskStyle.AutoReturn.Seconds90 to stringResource(R.string.desk_auto_return_90s),
+            DeskStyle.AutoReturn.Minutes3 to stringResource(R.string.desk_auto_return_3m),
+        ),
+        selected = style.autoReturn,
+        onSelect = { onStyle(style.copy(autoReturn = it)) },
+    )
+    Note(stringResource(R.string.desk_auto_return_note))
+
     SectionLabel(stringResource(R.string.desk_section_battery))
     var open by remember { mutableStateOf(false) }
     val summary = when {

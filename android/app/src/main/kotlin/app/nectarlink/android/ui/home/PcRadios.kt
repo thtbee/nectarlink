@@ -8,6 +8,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,11 +36,14 @@ internal fun PcRadioSwitches(
     state: DeckState?,
     onSet: (wifi: Boolean?, bluetooth: Boolean?) -> Unit,
     modifier: Modifier = Modifier,
+    onDialogOpenChange: (Boolean) -> Unit = {},
 ) {
     val wifi = state?.wifi
     val bluetooth = state?.bluetooth
     if (wifi == null && bluetooth == null) return
     var askWifiOff by remember { mutableStateOf(false) }
+    LaunchedEffect(askWifiOff) { onDialogOpenChange(askWifiOff) }
+    DisposableEffect(Unit) { onDispose { onDialogOpenChange(false) } }
     val on = stringResource(R.string.deck_on)
     val off = stringResource(R.string.deck_off)
     Row(

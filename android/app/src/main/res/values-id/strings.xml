@@ -984,6 +984,12 @@
     <string name="desk_limits_both">Cabut di %1$d%%, colokkan di %2$d%%</string>
     <string name="desk_limits_upper">Cabut di %1$d%%</string>
     <string name="desk_limits_lower">Colokkan di %1$d%%</string>
+    <string name="desk_auto_return">Kembali ke jam setelah</string>
+    <string name="desk_auto_return_45s">45 dtk</string>
+    <string name="desk_auto_return_90s">90 dtk</string>
+    <string name="desk_auto_return_3m">3 mnt</string>
+    <string name="desk_auto_return_note">Bergeser kembali dari Deck atau Remote saat tidak disentuh, tetap dalam mode siang atau malam.</string>
+    <string name="desk_unlocking">Membuka kunci…</string>
     <!-- Data and storage -->
     <string name="data_action_clear">Hapus</string>
     <string name="data_notifications_title">Riwayat notifikasi</string>

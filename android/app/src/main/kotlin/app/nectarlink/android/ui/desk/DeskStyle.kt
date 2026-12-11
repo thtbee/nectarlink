@@ -24,6 +24,8 @@ data class DeskStyle(
     val battery: Boolean = true,
     /** Night by itself when the light sensor says the room is dark. */
     val autoNight: Boolean = true,
+    /** Slide back to the clock page after this long untouched on another page (#1356). */
+    val autoReturn: AutoReturn = AutoReturn.Off,
 ) {
     enum class Background { Black, Graphite, Accent }
 
@@ -35,6 +37,14 @@ data class DeskStyle(
 
     /** Wide: "07:42" on one line. Stacked: the hours above the minutes, in portrait. */
     enum class Layout { Wide, Stacked }
+
+    /** How long an untouched non-clock page waits before sliding back to the clock (#1356). */
+    enum class AutoReturn(val seconds: Int?) {
+        Off(null),
+        Seconds45(45),
+        Seconds90(90),
+        Minutes3(180),
+    }
 
     /** The face for [font]: Theme is Figtree in Bloom, Instrument Serif in Graphite. */
     fun face(graphite: Boolean): Face = when (font) {
@@ -63,6 +73,7 @@ data class DeskStyle(
             .putBoolean(MEDIA, media)
             .putBoolean(BATTERY, battery)
             .putBoolean(AUTO_NIGHT, autoNight)
+            .putString(AUTO_RETURN, autoReturn.name)
             .apply()
     }
 
@@ -76,6 +87,7 @@ data class DeskStyle(
         private const val MEDIA = "media"
         private const val BATTERY = "battery"
         private const val AUTO_NIGHT = "auto_night"
+        private const val AUTO_RETURN = "auto_return"
 
         private fun prefs(context: Context) =
             context.applicationContext.getSharedPreferences("desk", Context.MODE_PRIVATE)
@@ -95,6 +107,8 @@ data class DeskStyle(
                 media = p.getBoolean(MEDIA, default.media),
                 battery = p.getBoolean(BATTERY, default.battery),
                 autoNight = p.getBoolean(AUTO_NIGHT, default.autoNight),
+                autoReturn = p.getString(AUTO_RETURN, null)
+                    ?.let { name -> AutoReturn.entries.firstOrNull { it.name == name } } ?: default.autoReturn,
             )
         }
     }

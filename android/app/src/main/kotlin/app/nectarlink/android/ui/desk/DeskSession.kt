@@ -19,6 +19,7 @@ class DeskSession(
     nightByHand: Boolean? = null,
     roomDark: Boolean = false,
     sensorOn: Boolean? = null,
+    page: DeskPage = DeskPage.Clock,
 ) {
     /** Night or day picked from the tray; null follows the sensor. */
     var nightByHand by mutableStateOf(nightByHand)
@@ -26,6 +27,9 @@ class DeskSession(
     /** Whether the room was dark when the sensor last settled. */
     var roomDark by mutableStateOf(roomDark)
         private set
+
+    /** The Desk pager page currently shown; preserved across rotation and full-screen overlays. */
+    var page by mutableStateOf(page)
 
     /** Whether "Dim in the dark" was on when last seen; null before the clock first showed. */
     private var sensorOn: Boolean? = sensorOn
@@ -57,8 +61,15 @@ class DeskSession(
 
         /** Keeps it across a rotation or the app being put away. */
         val Saver: Saver<DeskSession, Any> = listSaver(
-            save = { listOf(code(it.nightByHand), code(it.roomDark), code(it.sensorOn)) },
-            restore = { DeskSession(flag(it[0]), flag(it[1]) == true, flag(it[2])) },
+            save = { listOf(code(it.nightByHand), code(it.roomDark), code(it.sensorOn), it.page.ordinal) },
+            restore = {
+                DeskSession(
+                    nightByHand = flag(it[0]),
+                    roomDark = flag(it[1]) == true,
+                    sensorOn = flag(it[2]),
+                    page = it.getOrNull(3)?.let { idx -> DeskPage.entries.getOrNull(idx) } ?: DeskPage.Clock,
+                )
+            },
         )
     }
 }

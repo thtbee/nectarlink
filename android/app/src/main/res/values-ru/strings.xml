@@ -1496,6 +1496,12 @@
     <string name="desk_limits_both">Отключить при %1$d%%, подключить при %2$d%%</string>
     <string name="desk_limits_upper">Отключить при %1$d%%</string>
     <string name="desk_limits_lower">Подключить при %1$d%%</string>
+    <string name="desk_auto_return">Возвращаться к часам через</string>
+    <string name="desk_auto_return_45s">45 с</string>
+    <string name="desk_auto_return_90s">90 с</string>
+    <string name="desk_auto_return_3m">3 мин</string>
+    <string name="desk_auto_return_note">Плавно возвращается с Deck или Управления без касаний, сохраняя день или ночь.</string>
+    <string name="desk_unlocking">Разблокировка…</string>
     <string name="queue_kind_clipboard">Буфер обмена</string>
     <string name="queue_kind_clipboard_image">Изображение из буфера обмена</string>
     <string name="queue_kind_files">Файлы</string>

@@ -119,6 +119,7 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     @Volatile
     private var activeRemotePcId: String? = null
+    private var slideKeyTick by mutableIntStateOf(0)
     private var requestedRemotePc by mutableStateOf<String?>(null)
     private var requestedRemoteMode by mutableStateOf(RemoteMode.Touchpad)
     private var requestedDeckPc by mutableStateOf<String?>(null)
@@ -244,6 +245,7 @@ class MainActivity : ComponentActivity() {
                             requestedWebcamCamera = null
                         },
                         onActiveRemoteChanged = { activeRemotePcId = it },
+                        slideKeyTick = slideKeyTick,
                     )
                     // What's shared, before Android's own prompt for it (Google Play build).
                     DisclosureHost()
@@ -370,12 +372,14 @@ class MainActivity : ComponentActivity() {
                 KeyEvent.KEYCODE_VOLUME_DOWN -> {
                     if (event?.repeatCount == 0) {
                         (application as NectarlinkApplication).core.remoteSlide(pcId, "next")
+                        slideKeyTick++
                     }
                     return true
                 }
                 KeyEvent.KEYCODE_VOLUME_UP -> {
                     if (event?.repeatCount == 0) {
                         (application as NectarlinkApplication).core.remoteSlide(pcId, "previous")
+                        slideKeyTick++
                     }
                     return true
                 }
@@ -506,6 +510,7 @@ private fun App(
     requestedWebcamCamera: String?,
     onWebcamConsumed: () -> Unit,
     onActiveRemoteChanged: (String?) -> Unit,
+    slideKeyTick: Int,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     var pairing by rememberSaveable { mutableStateOf(false) }
@@ -571,8 +576,10 @@ private fun App(
     }
     var remotePcId by rememberSaveable { mutableStateOf<String?>(null) }
     var remoteInitialMode by rememberSaveable { mutableStateOf(RemoteMode.Touchpad) }
+    var remoteInitialGamepad by rememberSaveable { mutableStateOf(false) }
     var deckPcId by rememberSaveable { mutableStateOf<String?>(null) }
     var deskPcId by rememberSaveable { mutableStateOf<String?>(null) }
+    var deskRemotePagePcId by remember { mutableStateOf<String?>(null) }
     // What the Desk clock keeps while the Deck or the remote is over it; fresh each time it opens.
     val deskSession = rememberSaveable(deskPcId, saver = app.nectarlink.android.ui.desk.DeskSession.Saver) {
         app.nectarlink.android.ui.desk.DeskSession()
@@ -661,6 +668,7 @@ private fun App(
             deskPcId = null
             webcamPcId = null
             remoteInitialMode = requestedRemoteMode
+            remoteInitialGamepad = false
             remotePcId = target
             onRemoteConsumed()
         }
@@ -714,8 +722,8 @@ private fun App(
     val recordDevice = recordPcId?.let { state.device(it) }
     val webcamDevice = webcamPcId?.let { state.device(it) }
     val chatDevice = chatDeviceId?.let { state.device(it) }
-    LaunchedEffect(remoteDevice?.id) {
-        onActiveRemoteChanged(remoteDevice?.id)
+    LaunchedEffect(remoteDevice?.id, deskRemotePagePcId) {
+        onActiveRemoteChanged(remoteDevice?.id ?: deskRemotePagePcId)
     }
 
     val actions = remember(core) {
@@ -986,6 +994,9 @@ private fun App(
             is ScreenRoute.Desk -> {
                 val dev = state.device(route.pcId) ?: return@AnimatedContent
                 BackHandler { deskPcId = null }
+                val sensitivity by preferences.touchpadSensitivity.collectAsStateWithLifecycle()
+                val screenResolution by preferences.screenResolution.collectAsStateWithLifecycle()
+                val screenFrameRate by preferences.screenFrameRate.collectAsStateWithLifecycle()
                 // The screen it opened can show the bars as it slides away; the clock hides them again once it's in.
                 @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)
                 val settled = transition.currentState == androidx.compose.animation.EnterExitState.Visible &&
@@ -996,19 +1007,35 @@ private fun App(
                     appearance = appearance,
                     session = deskSession,
                     settled = settled,
+                    touchpadSensitivity = sensitivity,
+                    defaultScreenResolution = screenResolution,
+                    defaultScreenFrameRate = screenFrameRate,
+                    slideKeyTick = slideKeyTick,
                     onBack = { deskPcId = null },
-                    // The clock stays open underneath, so Back comes back to it (#1356).
+                    // Full-screen Screen mirror and Gamepad open over Desk clock, so Back returns to it (#1356).
                     onOpenRemote = { mode ->
+                        remoteInitialGamepad = false
                         remoteInitialMode = mode
                         remotePcId = dev.id
                     },
-                    onOpenDeck = { deckPcId = dev.id },
+                    onOpenGamepad = {
+                        remoteInitialGamepad = true
+                        remoteInitialMode = RemoteMode.Touchpad
+                        remotePcId = dev.id
+                    },
+                    onActiveRemotePageChanged = { active ->
+                        deskRemotePagePcId = if (active) dev.id else null
+                    },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
             is ScreenRoute.Remote -> {
                 val dev = state.device(route.pcId) ?: return@AnimatedContent
-                BackHandler { remotePcId = null }
+                val closeRemote = {
+                    remoteInitialGamepad = false
+                    remotePcId = null
+                }
+                BackHandler(onBack = closeRemote)
                 val sensitivity by preferences.touchpadSensitivity.collectAsStateWithLifecycle()
                 val screenResolution by preferences.screenResolution.collectAsStateWithLifecycle()
                 val screenFrameRate by preferences.screenFrameRate.collectAsStateWithLifecycle()
@@ -1021,9 +1048,10 @@ private fun App(
                         core = core,
                         sensitivity = sensitivity,
                         initialMode = remoteInitialMode,
+                        initialGamepad = remoteInitialGamepad,
                         defaultResolution = screenResolution,
                         defaultFrameRate = screenFrameRate,
-                        onBack = { remotePcId = null },
+                        onBack = closeRemote,
                         modifier = Modifier.fillMaxSize().padding(padding),
                     )
                 }
@@ -1216,6 +1244,7 @@ private fun App(
                                         onWake = core::wake,
                                         onSetReconnect = core::setReconnect,
                                         onRemote = { id ->
+                                            remoteInitialGamepad = false
                                             remoteInitialMode = RemoteMode.Touchpad
                                             remotePcId = id
                                         },

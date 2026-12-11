@@ -115,6 +115,8 @@ internal fun DeskTrayHost(
     onExit: () -> Unit,
     onRemote: () -> Unit,
     onDeck: () -> Unit,
+    lockAction: DeskLockAction,
+    onUnlock: () -> Unit,
     onLocked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -184,13 +186,22 @@ internal fun DeskTrayHost(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             ActionTile(NectarIcons.Desktop, stringResource(R.string.desk_remote), onRemote)
                             ActionTile(NectarIcons.Dashboard, stringResource(R.string.action_deck_pc), onDeck)
-                            HoldToLock(
-                                onLock = {
-                                    core.pcPower(device.id, sleep = false)
-                                },
-                                onLocked = onLocked,
-                                onHolding = onHolding,
-                            )
+                            when (lockAction) {
+                                DeskLockAction.Lock -> HoldToLock(
+                                    onLock = {
+                                        core.pcPower(device.id, sleep = false)
+                                    },
+                                    onLocked = onLocked,
+                                    onHolding = onHolding,
+                                )
+                                DeskLockAction.Unlock -> UnlockTile(
+                                    onUnlock = {
+                                        onTouch()
+                                        onUnlock()
+                                    },
+                                )
+                                DeskLockAction.Hidden -> Unit
+                            }
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -596,6 +607,58 @@ private fun RowScope.HoldToLock(onLock: () -> Unit, onLocked: () -> Unit, onHold
             .padding(horizontal = 4.dp, vertical = 6.dp),
     ) {
         Icon(painterResource(NectarIcons.Lock), contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+        Text(look.caps(label, locale), style = look.label(12.5.sp).copy(color = ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * Unlock PC (#1341): shown in place of Lock PC while the PC's session is locked
+ * and unlocking with this phone is ready. A tap asks the PC to start its normal
+ * fingerprint prompt.
+ */
+@Composable
+private fun RowScope.UnlockTile(onUnlock: () -> Unit) {
+    val look = LocalDeskLook.current
+    val colors = MaterialTheme.colorScheme
+    val locale = LocalLocale.current.platformLocale
+    val shape = if (look.graphite) RoundedCornerShape(3.dp) else RoundedCornerShape(18.dp)
+    var unlocking by remember { mutableStateOf(false) }
+    LaunchedEffect(unlocking) {
+        if (unlocking) {
+            delay(1_500)
+            unlocking = false
+        }
+    }
+    val label = stringResource(if (unlocking) R.string.desk_unlocking else R.string.action_unlock_pc)
+    val bg = when {
+        unlocking && look.graphite -> colors.onSurface
+        unlocking -> colors.primaryContainer
+        look.graphite -> Color.Transparent
+        else -> colors.surfaceContainerHighest
+    }
+    val ink = when {
+        unlocking && look.graphite -> colors.surface
+        unlocking -> colors.onPrimaryContainer
+        else -> colors.onSurface
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        modifier = Modifier
+            .weight(1f)
+            .heightIn(min = 56.dp)
+            .clip(shape)
+            .background(bg)
+            .then(if (look.graphite) Modifier.border(1.dp, colors.outlineVariant, shape) else Modifier)
+            .clickable(role = Role.Button) {
+                if (!unlocking) {
+                    unlocking = true
+                    onUnlock()
+                }
+            }
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+    ) {
+        Icon(painterResource(NectarIcons.LockOpen), contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
         Text(look.caps(label, locale), style = look.label(12.5.sp).copy(color = ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

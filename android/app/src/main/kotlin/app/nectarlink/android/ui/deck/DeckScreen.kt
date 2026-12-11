@@ -107,6 +107,9 @@ fun DeckScreen(
     core: Core,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    embeddedInDesk: Boolean = false,
+    onBusyChange: (Boolean) -> Unit = {},
+    onSwipeLockChange: (Boolean) -> Unit = {},
 ) {
     val view = LocalView.current
     val context = LocalContext.current
@@ -143,34 +146,56 @@ fun DeckScreen(
         }
     }
 
-    val onTilePress = rememberDeckTilePress(device.id, device.name, canPress = { device.online }, onPress = ::pressTile)
+    var confirmingPower by remember(device.id) { mutableStateOf(false) }
+    var audioBarBusy by remember(device.id) { mutableStateOf(false) }
+    var draggingVolume by remember(device.id) { mutableStateOf(false) }
+    val deckBusy = confirmingPower || audioBarBusy || draggingVolume
+    LaunchedEffect(deckBusy) { onBusyChange(deckBusy) }
+    LaunchedEffect(deckBusy) { onSwipeLockChange(deckBusy) }
+    DisposableEffect(Unit) {
+        onDispose {
+            onBusyChange(false)
+            onSwipeLockChange(false)
+        }
+    }
+
+    val onTilePress = rememberDeckTilePress(
+        device.id,
+        device.name,
+        canPress = { device.online },
+        onPress = ::pressTile,
+        onConfirmingChange = { confirmingPower = it },
+    )
 
     // The screen stays on while Deck is in use with its PC there: on a charger, or
     // for a while after each tap. Restore system bars on exit. Both are called
     // every time: a composable skipped by `&&` or `||` shifts the remembered
     // values after it, and one came back as another type (db2955fed729).
-    val charging = app.nectarlink.android.ui.rememberCharging()
-    val touched = app.nectarlink.android.ui.rememberTouchedRecently()
-    app.nectarlink.android.ui.KeepScreenOn(device.online && (charging || touched))
-    DisposableEffect(view, device.id) {
-        val window = (context as? Activity)?.window
-        onDispose {
-            if (window != null) {
-                WindowCompat.getInsetsController(window, view)
-                    .show(WindowInsetsCompat.Type.systemBars())
+    // When embedded inside Desk clock (#1356), DeskScreen owns KeepScreenOn and system bars.
+    if (!embeddedInDesk) {
+        val charging = app.nectarlink.android.ui.rememberCharging()
+        val touched = app.nectarlink.android.ui.rememberTouchedRecently()
+        app.nectarlink.android.ui.KeepScreenOn(device.online && (charging || touched))
+        DisposableEffect(view, device.id) {
+            val window = (context as? Activity)?.window
+            onDispose {
+                if (window != null) {
+                    WindowCompat.getInsetsController(window, view)
+                        .show(WindowInsetsCompat.Type.systemBars())
+                }
             }
         }
-    }
 
-    LaunchedEffect(fullScreen, view) {
-        val window = (context as? Activity)?.window ?: return@LaunchedEffect
-        val controller = WindowCompat.getInsetsController(window, view)
-        if (fullScreen) {
-            controller.systemBarsBehavior =
-                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            controller.hide(WindowInsetsCompat.Type.systemBars())
-        } else {
-            controller.show(WindowInsetsCompat.Type.systemBars())
+        LaunchedEffect(fullScreen, view) {
+            val window = (context as? Activity)?.window ?: return@LaunchedEffect
+            val controller = WindowCompat.getInsetsController(window, view)
+            if (fullScreen) {
+                controller.systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+            } else {
+                controller.show(WindowInsetsCompat.Type.systemBars())
+            }
         }
     }
 
@@ -204,6 +229,7 @@ fun DeckScreen(
         togglesOn = emptyList(),
         wifi = null,
         bluetooth = null,
+        locked = null,
     )
     val pages = layout.pages.ifEmpty { fallbackDefaultLayout(context).pages }
     val pagerState = rememberPagerState(pageCount = { pages.size })
@@ -273,6 +299,8 @@ fun DeckScreen(
                 onSetPcAudio = { vol, muted -> core.setPcAudio(device.id, vol, muted) },
                 onPickOutput = { output -> core.setPcAudioOutput(device.id, output) },
                 onSetRadio = { wifi, bluetooth -> core.setPcRadio(device.id, wifi, bluetooth) },
+                onDialogOpenChange = { audioBarBusy = it },
+                onDraggingVolumeChange = { draggingVolume = it },
             )
         }
 
@@ -388,9 +416,12 @@ internal fun rememberDeckTilePress(
     session: Any? = null,
     canPress: (DeckTile) -> Boolean,
     onPress: (DeckTile) -> Unit,
+    onConfirmingChange: (Boolean) -> Unit = {},
 ): (DeckTile) -> Unit {
     val view = LocalView.current
     var confirming by remember(pcId, session) { mutableStateOf<DeckTile?>(null) }
+    LaunchedEffect(confirming != null) { onConfirmingChange(confirming != null) }
+    DisposableEffect(Unit) { onDispose { onConfirmingChange(false) } }
     confirming?.let { tile ->
         val restart = tile.kind == KIND_RESTART
         val available = canPress(tile)
@@ -447,6 +478,8 @@ private fun DeckAudioHeaderBar(
     onSetPcAudio: (volume: Int?, muted: Boolean?) -> Unit,
     onPickOutput: (String) -> Unit,
     onSetRadio: (wifi: Boolean?, bluetooth: Boolean?) -> Unit,
+    onDialogOpenChange: (Boolean) -> Unit = {},
+    onDraggingVolumeChange: (Boolean) -> Unit = {},
 ) {
     var draggingVolume by remember { mutableStateOf<Float?>(null) }
     var lastSentVolume by remember { mutableStateOf(liveState.volume.toInt()) }
@@ -454,6 +487,15 @@ private fun DeckAudioHeaderBar(
         lastSentVolume = liveState.volume.toInt()
     }
     var showOutputs by remember { mutableStateOf(false) }
+    var radioDialogOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(draggingVolume != null) { onDraggingVolumeChange(draggingVolume != null) }
+    LaunchedEffect(showOutputs || radioDialogOpen) { onDialogOpenChange(showOutputs || radioDialogOpen) }
+    DisposableEffect(Unit) {
+        onDispose {
+            onDraggingVolumeChange(false)
+            onDialogOpenChange(false)
+        }
+    }
     val shownVolume = draggingVolume?.roundToInt() ?: liveState.volume.toInt()
     val defaultOutput = liveState.outputDevices.firstOrNull { it.isDefault } ?: liveState.outputDevices.firstOrNull()
     val volumeLabel = stringResource(R.string.pc_audio_volume)
@@ -540,6 +582,7 @@ private fun DeckAudioHeaderBar(
                 state = liveState,
                 onSet = onSetRadio,
                 modifier = Modifier.padding(horizontal = 4.dp),
+                onDialogOpenChange = { radioDialogOpen = it },
             )
         }
     }
