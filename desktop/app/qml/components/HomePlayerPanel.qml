@@ -6,8 +6,8 @@ import app.nectarlink
 // "Nothing playing" while nothing plays. It sits inside the phone card, or is
 // a card of its own while the phone card is Small (#476). Both places share
 // one NowPlayingSelection, so they and the tray flyout show the same player.
-// In the phone card it's a glass panel on the hero colours; as a card of its
-// own (ownCard) it paints no surface, so it matches that card (#1172).
+// In both places it paints no surface of its own, so it blends straight into
+// the card it sits on (#1172).
 Column {
     id: panel
     required property NowPlayingSelection media
@@ -27,8 +27,8 @@ Column {
             required property int index
             visible: MediaList.revision >= 0 && index === panel.media.activeMediaRow
             width: visible ? panel.width : 0
-            embeddedInHero: !panel.ownCard
-            bare: panel.ownCard
+            embeddedInHero: false
+            bare: true
             expanded: panel.expanded
             listMaxRows: panel.listMaxRows
             hasMultipleSources: panel.media.hasBothMedia
@@ -42,25 +42,22 @@ Column {
         }
     }
 
-    // Calm glass standby when neither the phone nor this PC plays anything.
+    // Standby when neither the phone nor this PC plays anything, matching the
+    // card it sits on (#1172).
     Rectangle {
         objectName: "playerIdle"
         width: parent.width
-        readonly property int inset: panel.ownCard ? 0 : 14
-        height: idleMediaCol.implicitHeight + (panel.ownCard ? 0 : 24)
+        height: idleMediaCol.implicitHeight
         visible: panel.nothingPlays
         radius: Theme.radiusLg
-        color: panel.ownCard
-            ? "transparent"
-            : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, Theme.glass ? (Theme.dark ? 0.42 : 0.52) : (Theme.dark ? 0.44 : 0.58))
-        border.width: panel.ownCard ? 0 : 1
-        border.color: Qt.rgba(1, 1, 1, Theme.dark ? 0.12 : 0.40)
+        color: "transparent"
+        border.width: 0
 
         Column {
             id: idleMediaCol
-            x: parent.inset
-            y: panel.ownCard ? 0 : 12
-            width: parent.width - parent.inset * 2
+            x: 0
+            y: 0
+            width: parent.width
             spacing: 8
 
             Row {

@@ -3,9 +3,9 @@ import QtQuick
 import QtTest
 import app.nectarlink
 
-// Now playing on Home (#1172): inside the phone card the player is a glass
-// panel on the hero colours; as a card of its own it paints no surface, so it
-// shows the card it sits on, not a second, darker card, in every theme.
+// Now playing on Home (#1172): both inside the phone card and as a card of its
+// own it paints no surface, so it shows the card it sits on, not a second,
+// darker card, in every theme.
 Item {
     id: root
     width: 900
@@ -93,61 +93,54 @@ Item {
             return find(item, (child) => child.objectName === name)
         }
 
-        function test_the_phone_card_keeps_its_glass_panel() {
+        function test_neither_home_panel_paints_a_second_surface_in_any_theme() {
             play()
-            const player = playerOf(heroPanel)
-            verify(player !== null)
-            verify(player.embeddedInHero)
-            verify(!player.bare)
-            verify(player.color.a > 0, "a panel on the hero colours")
-            verify(player.padding > 0)
+            const panels = [
+                { name: "phone card", item: heroPanel },
+                { name: "own card", item: ownPanel }
+            ]
+            for (const entry of panels) {
+                const player = playerOf(entry.item)
+                verify(player !== null, entry.name)
+                verify(!player.embeddedInHero, entry.name + " does not paint a nested hero box")
+                verify(player.bare, entry.name + " sits bare on its card")
+                const rim = named(player, "cardGlassRim")
+                const glow = named(player, "cardArtBackdrop")
+                verify(rim !== null && glow !== null, entry.name)
+                for (const mode of ["light", "dark"]) {
+                    Preferences.colorMode = mode
+                    for (const theme of themes) {
+                        Preferences.theme = theme
+                        const where = entry.name + " in " + theme + " " + mode
+                        tryVerify(() => player.color.a === 0, 1000, "no fill for " + where)
+                        compare(player.border.width, 0, "no border for " + where)
+                        verify(!rim.visible, "no glass rim for " + where)
+                        verify(!glow.visible, "no artwork glow for " + where)
+                        compare(player.padding, 0, "no extra inset for " + where)
+                    }
+                }
+                Preferences.colorMode = "dark"
+                Preferences.amoled = true
+                Preferences.theme = "bloom"
+                tryVerify(() => player.color.a === 0, 1000, "no fill in AMOLED for " + entry.name)
+                compare(player.border.width, 0, "no border in AMOLED for " + entry.name)
+                Preferences.amoled = false
+            }
         }
 
-        function test_its_own_card_paints_no_second_surface_in_every_theme() {
-            play()
-            const player = playerOf(ownPanel)
-            verify(player !== null)
-            verify(!player.embeddedInHero, "not styled for the phone card")
-            verify(player.bare)
-            const rim = named(player, "cardGlassRim")
-            const glow = named(player, "cardArtBackdrop")
-            verify(rim !== null && glow !== null)
+        function test_nothing_playing_has_no_second_surface_on_either_card() {
+            const heroIdle = named(heroPanel, "playerIdle")
+            const ownIdle = named(ownPanel, "playerIdle")
+            verify(heroIdle.visible && ownIdle.visible)
             for (const mode of ["light", "dark"]) {
                 Preferences.colorMode = mode
                 for (const theme of themes) {
                     Preferences.theme = theme
-                    const where = theme + " " + mode
-                    tryVerify(() => player.color.a === 0, 1000, "no fill in " + where)
-                    compare(player.border.width, 0, "no border in " + where)
-                    verify(!rim.visible, "no glass rim in " + where)
-                    verify(!glow.visible, "no artwork glow in " + where)
-                    compare(player.padding, 0, "lines up with the card's title in " + where)
+                    compare(heroIdle.color.a, 0, "phone card idle has no fill in " + theme + " " + mode)
+                    compare(heroIdle.border.width, 0, "phone card idle has no border in " + theme + " " + mode)
+                    compare(ownIdle.color.a, 0, "own card idle has no fill in " + theme + " " + mode)
+                    compare(ownIdle.border.width, 0, "own card idle has no border in " + theme + " " + mode)
                 }
-            }
-            Preferences.colorMode = "dark"
-            Preferences.amoled = true
-            Preferences.theme = "bloom"
-            tryVerify(() => player.color.a === 0, 1000, "no fill in AMOLED")
-            compare(player.border.width, 0, "no border in AMOLED")
-        }
-
-        function test_the_artwork_glow_stays_in_the_phone_card() {
-            play()
-            const glow = named(playerOf(heroPanel), "cardArtBackdrop")
-            verify(glow !== null)
-            tryVerify(() => glow.visible, 2000, "the artwork glows inside the phone card")
-        }
-
-        function test_nothing_playing_has_no_second_surface_on_its_own_card() {
-            const heroIdle = named(heroPanel, "playerIdle")
-            const ownIdle = named(ownPanel, "playerIdle")
-            verify(heroIdle.visible && ownIdle.visible)
-            verify(heroIdle.color.a > 0, "the calm glass standby in the phone card")
-            verify(heroIdle.border.width > 0)
-            for (const theme of themes) {
-                Preferences.theme = theme
-                compare(ownIdle.color.a, 0, "no fill in " + theme)
-                compare(ownIdle.border.width, 0, "no border in " + theme)
             }
         }
     }

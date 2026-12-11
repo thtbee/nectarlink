@@ -1391,9 +1391,9 @@ fn default_percent() -> u16 {
     100
 }
 
-/// How text is drawn (#785): `auto` (the system's renderer for Chinese and
-/// Japanese on Windows, Qt's otherwise), `sharp` (the system's, lined up
-/// with the pixels) or `smooth` (Qt's, exact shapes).
+/// How text is drawn (#785): `auto` (the system's renderer in Fluent and for
+/// Chinese and Japanese on Windows below 150% scale, Qt's otherwise), `sharp`
+/// (the system's, lined up with the pixels) or `smooth` (Qt's, exact shapes).
 pub const TEXT_RENDERINGS: [&str; 3] = ["auto", "sharp", "smooth"];
 
 fn default_text_rendering() -> String {

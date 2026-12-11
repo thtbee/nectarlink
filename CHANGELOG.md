@@ -966,6 +966,13 @@ change things that need a step from you, and its notes say so.
   distinct selected fill and border across Fluent, Hive, Bloom, Graphite and Glass instead of
   blending into unselected pills. Thanks to [@jed84](https://github.com/jed84) for reporting
   ([#1296](https://github.com/thtbee/nectarlink/issues/1296)).
+- **Fluent rail badges, icons and default text rendering.** On the sidebar in Fluent (and Glass),
+  notification count badges no longer draw an opaque cutout ring that stood out against the hover
+  highlight and translucent backdrop. Switching to Fluent keeps sidebar icons at the same size as
+  the other themes instead of shrinking them, and **Text › Automatic** now uses **Sharp** in
+  Fluent on Windows below 150% scale while keeping **Smooth** on the other themes. Thanks to
+  [@Deliond](https://github.com/Deliond)
+  ([#1155](https://github.com/thtbee/nectarlink/issues/1155)).
 - **Back from the Desk clock's buttons returns to the clock.** On the phone, the Deck or the remote
   opened from the Desk clock went back to Home. Back now returns to the clock, still in day or
   night as it was. Thanks to whoever sent the report
@@ -1566,9 +1573,9 @@ change things that need a step from you, and its notes say so.
   remembers the answer until the drivers or NectarLink change, and uses H.264 until that first answer
   is in. Thanks to [@Lusty1455](https://github.com/Lusty1455)
   ([#1179](https://github.com/thtbee/nectarlink/issues/1179)).
-- **Now playing on Home matches its card.** As a card of its own, the player no longer paints a
-  second, slightly darker card inside it, in every theme. Inside the phone card it keeps its glass
-  panel. Thanks to [@jed84](https://github.com/jed84)
+- **Now playing on Home matches its card.** Both inside the phone card and as a card of its own,
+  the player no longer paints a second, slightly darker card inside it, in every theme. Thanks to
+  [@jed84](https://github.com/jed84)
   ([#1172](https://github.com/thtbee/nectarlink/issues/1172)).
 - **Messages shows more names and fewer missing texts.** The phone now finds a texter's contact
   however the number is written (with or without the country code, or stored as `tel:` or `sip:`

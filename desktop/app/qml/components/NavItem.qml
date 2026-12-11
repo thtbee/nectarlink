@@ -62,8 +62,8 @@ FocusScope {
     Rectangle {
         id: pill
         anchors.horizontalCenter: parent.horizontalCenter
-        y: item.compact ? (Theme.fluent ? 4 : 1) : (Theme.fluent ? 6 : 2)
-        width: 52; height: item.compact ? (Theme.fluent ? 22 : 28) : (Theme.fluent ? 24 : 32)
+        y: item.compact ? (Theme.fluent ? 3 : 1) : (Theme.fluent ? 6 : 2)
+        width: 52; height: item.compact ? (Theme.fluent ? 24 : 28) : (Theme.fluent ? 24 : 32)
         radius: Theme.pill(height)
         color: "transparent"
         scale: mouse.pressed ? Theme.pressScale : 1.0
@@ -109,7 +109,7 @@ FocusScope {
             id: navIcon
             objectName: "navIcon"
             anchors.centerIn: parent
-            size: Theme.fluent ? Theme.iconMd : Theme.iconLg
+            size: Theme.iconLg
             name: item.iconPath
             filled: item.selected
             color: Theme.fluent
@@ -133,7 +133,7 @@ FocusScope {
     Badge {
         objectName: "navBadge"
         // On the icon's top right corner (top left when mirrored).
-        readonly property real ltrX: pill.x + pill.width / 2 + (Theme.fluent ? 2 : 6)
+        readonly property real ltrX: pill.x + pill.width / 2 + 6
         x: LayoutMirroring.enabled ? parent.width - ltrX - width : ltrX
         y: pill.y - (Theme.fluent ? 2 : 1)
         count: item.badge
