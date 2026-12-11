@@ -1564,6 +1564,15 @@
     <string name="settings_mobile_data_body">Utrzymuj połączenie przez LTE/5G lub serwer pośredniczący poza zasięgiem Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth, gdy nie ma sieci</string>
     <string name="settings_bluetooth_link_body">Komputer sparowany z tym telefonem w ustawieniach Bluetooth pozostaje połączony bez Wi-Fi i danych komórkowych: powiadomienia, SMS-y, połączenia i schowek</string>
+    <string name="bt_link_status_no_bluetooth">Ten telefon nie ma Bluetooth</string>
+    <string name="bt_link_status_needs_permission">Wymaga zgody na Urządzenia w pobliżu</string>
+    <string name="bt_link_status_bluetooth_off">Bluetooth jest wyłączony</string>
+    <string name="bt_link_status_not_paired">Jeszcze nie sparowano z komputerem. Kliknij Sparuj przez Bluetooth, a potem dodaj ten telefon w ustawieniach Bluetooth komputera</string>
+    <string name="bt_link_status_ready">Gotowe na brak sieci</string>
+    <string name="bt_link_status_waiting">Czeka na komputer</string>
+    <string name="bt_link_status_connected">Połączono przez Bluetooth</string>
+    <string name="bt_link_fix_turn_on">Włącz Bluetooth</string>
+    <string name="bt_link_fix_pair">Sparuj przez Bluetooth</string>
     <string name="settings_guide_card_body">Poznaj wszystkie funkcje, sprawdź aktualne wymagania lub przejdź od razu do ich ustawień.</string>
     <string name="settings_walkthrough_body">Otwórz ponownie przewodnik konfiguracji uprawnień, parowania i poziomów zasilania.</string>
     <string name="desk_customize">Dostosuj</string>

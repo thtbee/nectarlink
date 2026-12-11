@@ -1543,6 +1543,15 @@
     <string name="settings_mobile_data_body">Wi-Fi環境外でもLTE/5Gやリレーで接続を維持</string>
     <string name="settings_bluetooth_link_title">ネットワークがないときは Bluetooth</string>
     <string name="settings_bluetooth_link_body">Bluetooth 設定でこのスマートフォンとペアリングした PC は、Wi-Fi やモバイルデータがなくても通知、メッセージ、通話、クリップボードのために接続されたままになります</string>
+    <string name="bt_link_status_no_bluetooth">このスマートフォンには Bluetooth がありません</string>
+    <string name="bt_link_status_needs_permission">付近のデバイスの許可が必要です</string>
+    <string name="bt_link_status_bluetooth_off">Bluetooth がオフです</string>
+    <string name="bt_link_status_not_paired">まだ PC とペアリングされていません。[Bluetooth でペアリング] をタップしてから、PC の Bluetooth 設定でこのスマートフォンを追加してください</string>
+    <string name="bt_link_status_ready">ネットワークがないときに使えます</string>
+    <string name="bt_link_status_waiting">PC を待っています</string>
+    <string name="bt_link_status_connected">Bluetooth で接続中</string>
+    <string name="bt_link_fix_turn_on">Bluetooth をオンにする</string>
+    <string name="bt_link_fix_pair">Bluetooth でペアリング</string>
     <string name="settings_guide_card_body">すべての機能を閲覧したり、リアルタイムの要件を確認したり、あるいは直接操作画面へ進んだりできます。</string>
     <string name="settings_walkthrough_body">権限、ペアリング、パワーレベルに関するセットアップガイドを再表示します。</string>
     <string name="desk_customize">カスタマイズ</string>

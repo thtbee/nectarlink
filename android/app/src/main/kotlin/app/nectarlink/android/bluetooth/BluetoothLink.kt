@@ -4,6 +4,8 @@ package app.nectarlink.android.bluetooth
 import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothClass
+import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothServerSocket
 import android.bluetooth.BluetoothSocket
@@ -13,6 +15,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.elevated.Loopback
@@ -32,8 +36,14 @@ import java.util.UUID
  *
  * Secure RFCOMM only: the PC has to be paired in Android's Bluetooth
  * settings, and NectarLink's own pairing still decides who's let in.
+ *
+ * When Bluetooth refuses to listen (it was only just turned on, or the
+ * listener ended by itself), it tries again after a few seconds, then longer
+ * ([BluetoothLinkRetry]). [onChange] hears whenever Bluetooth turns on or off,
+ * a device pairs or unpairs, or a PC's link opens or closes, so the status
+ * Settings shows can follow.
  */
-class BluetoothLink(context: Context) {
+class BluetoothLink(context: Context, private val onChange: () -> Unit = {}) {
     private val context = context.applicationContext
     private val lock = Any()
     private var port = 0
@@ -41,6 +51,9 @@ class BluetoothLink(context: Context) {
     private var acceptThread: Thread? = null
     private val links = mutableSetOf<Closeable>()
     private var receiver: BroadcastReceiver? = null
+    private val handler by lazy { Handler(Looper.getMainLooper()) }
+    private var failures = 0
+    private val retry = Runnable { synchronized(lock) { if (port != 0) listenLocked() } }
 
     /** Starts listening, piping links into `127.0.0.1:[corePort]`. */
     fun start(corePort: Int) {
@@ -48,22 +61,37 @@ class BluetoothLink(context: Context) {
             if (port == corePort && receiver != null) return
             stopLocked()
             port = corePort
+            Log.i(TAG, "Bluetooth link on")
             val stateReceiver = object : BroadcastReceiver() {
                 override fun onReceive(c: Context, intent: Intent) {
-                    when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)) {
-                        BluetoothAdapter.STATE_ON -> synchronized(lock) { if (port != 0) listenLocked() }
-                        BluetoothAdapter.STATE_TURNING_OFF, BluetoothAdapter.STATE_OFF ->
-                            synchronized(lock) { closeServerLocked() }
+                    if (intent.action == BluetoothAdapter.ACTION_STATE_CHANGED) {
+                        when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)) {
+                            BluetoothAdapter.STATE_ON -> synchronized(lock) {
+                                Log.i(TAG, "Bluetooth turned on")
+                                failures = 0
+                                if (port != 0) listenLocked()
+                            }
+                            BluetoothAdapter.STATE_TURNING_OFF, BluetoothAdapter.STATE_OFF -> synchronized(lock) {
+                                if (server != null) Log.i(TAG, "Bluetooth turned off: not listening")
+                                handler.removeCallbacks(retry)
+                                closeServerLocked()
+                            }
+                        }
                     }
+                    onChange()
                 }
             }
             ContextCompat.registerReceiver(
                 context,
                 stateReceiver,
-                IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
+                IntentFilter().apply {
+                    addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
+                    addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
+                },
                 ContextCompat.RECEIVER_NOT_EXPORTED,
             )
             receiver = stateReceiver
+            failures = 0
             listenLocked()
         }
     }
@@ -73,8 +101,10 @@ class BluetoothLink(context: Context) {
     }
 
     private fun stopLocked() {
+        if (receiver != null) Log.i(TAG, "Bluetooth link off")
         receiver?.let { runCatching { context.unregisterReceiver(it) } }
         receiver = null
+        handler.removeCallbacks(retry)
         port = 0
         closeServerLocked()
         links.toList().forEach { runCatching { it.close() } }
@@ -89,18 +119,32 @@ class BluetoothLink(context: Context) {
 
     @SuppressLint("MissingPermission")
     private fun listenLocked() {
-        if (server != null || !hasPermission(context)) return
-        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return
-        if (!adapter.isEnabled) return
+        if (server != null) return
+        if (!hasPermission(context)) {
+            Log.i(TAG, "not listening: Nearby devices isn't allowed")
+            return
+        }
+        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
+        if (adapter == null) {
+            Log.i(TAG, "not listening: this phone has no Bluetooth")
+            return
+        }
+        if (!adapter.isEnabled) {
+            Log.i(TAG, "not listening: Bluetooth is off")
+            return
+        }
         val listening = try {
             adapter.listenUsingRfcommWithServiceRecord(SERVICE_NAME, serviceUuid)
         } catch (e: IOException) {
             Log.w(TAG, "can't listen for Bluetooth links", e)
+            retryLaterLocked()
             return
         } catch (e: SecurityException) {
             Log.w(TAG, "no Bluetooth permission", e)
             return
         }
+        handler.removeCallbacks(retry)
+        failures = 0
         server = listening
         val corePort = port
         acceptThread = Thread({ acceptLoop(listening, corePort) }, "bt-link-accept").apply {
@@ -110,11 +154,28 @@ class BluetoothLink(context: Context) {
         Log.i(TAG, "listening for Bluetooth links")
     }
 
+    /** Listens again after [BluetoothLinkRetry]'s wait, unless Bluetooth turned off or the link stopped. */
+    private fun retryLaterLocked() {
+        failures += 1
+        val wait = BluetoothLinkRetry.waitMs(failures)
+        Log.i(TAG, "trying to listen again in ${wait / 1000} s")
+        handler.removeCallbacks(retry)
+        handler.postDelayed(retry, wait)
+    }
+
     private fun acceptLoop(listening: BluetoothServerSocket, corePort: Int) {
         while (true) {
             val socket = try {
                 listening.accept()
             } catch (_: IOException) {
+                // Closed on purpose (off, Bluetooth off), or ended by itself: then listen again.
+                synchronized(lock) {
+                    if (server === listening && port == corePort) {
+                        Log.i(TAG, "the Bluetooth listener ended")
+                        closeServerLocked()
+                        retryLaterLocked()
+                    }
+                }
                 return
             }
             Thread({ pipe(socket, corePort) }, "bt-link").apply {
@@ -143,12 +204,20 @@ class BluetoothLink(context: Context) {
             links += bt
             links += core
         }
+        Log.i(TAG, "a PC opened a Bluetooth link")
+        onChange()
+        var closed = false
         val closeBoth = {
             runCatching { bt.close() }
             runCatching { core.close() }
-            synchronized(lock) {
+            val first = synchronized(lock) {
                 links -= bt
                 links -= core
+                (!closed).also { closed = true }
+            }
+            if (first) {
+                Log.i(TAG, "a Bluetooth link closed")
+                onChange()
             }
         }
         val up = Thread({ copy(bt.inputStream, core.getOutputStream()); closeBoth() }, "bt-link-up")
@@ -185,5 +254,54 @@ class BluetoothLink(context: Context) {
         fun hasPermission(context: Context): Boolean = permission?.let {
             ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
         } ?: true
+
+        /** Asks Android to turn Bluetooth on (a system prompt). Needs [permission] first. */
+        @SuppressLint("MissingPermission")
+        fun enableIntent(): Intent = Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
+
+        /**
+         * Opens Android's Bluetooth settings to pair with a PC: the phone shows up to
+         * nearby devices while that screen is open, so the PC can add it from its own
+         * Bluetooth settings. Apps can't start pairing with a PC that isn't visible yet.
+         */
+        fun openBluetoothSettings(context: Context) {
+            val intent = Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try {
+                context.startActivity(intent)
+            } catch (e: android.content.ActivityNotFoundException) {
+                Log.w(TAG, "no Bluetooth settings screen", e)
+            }
+        }
+
+        /** Whether this phone has Bluetooth at all. */
+        fun hasAdapter(context: Context): Boolean =
+            context.getSystemService(BluetoothManager::class.java)?.adapter != null
+
+        /** Whether Bluetooth is on. */
+        fun isOn(context: Context): Boolean =
+            context.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled == true
+
+        /**
+         * Whether a computer is paired in Android's Bluetooth settings. False without the
+         * permission, which Android needs to list paired devices. A device that doesn't say
+         * what it is counts too: some PCs leave their class out.
+         */
+        @SuppressLint("MissingPermission")
+        fun hasPairedPc(context: Context): Boolean {
+            if (!hasPermission(context)) return false
+            val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return false
+            val bonded: Set<BluetoothDevice> = try {
+                adapter.bondedDevices ?: emptySet()
+            } catch (_: SecurityException) {
+                return false
+            }
+            return bonded.any { device ->
+                when (device.bluetoothClass?.majorDeviceClass) {
+                    BluetoothClass.Device.Major.COMPUTER, BluetoothClass.Device.Major.UNCATEGORIZED, null -> true
+                    else -> false
+                }
+            }
+        }
     }
 }

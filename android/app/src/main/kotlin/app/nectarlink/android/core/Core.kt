@@ -97,6 +97,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -194,7 +195,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private val storage = PhoneStorage(this.context) { path ->
         enqueueNotificationOp { it.storageChanged(path) }
     }
-    private val bluetoothLink = app.nectarlink.android.bluetooth.BluetoothLink(this.context)
+    private val bluetoothLink = app.nectarlink.android.bluetooth.BluetoothLink(this.context) {
+        scope.launch(Dispatchers.Default) { refreshBluetoothLinkStatus() }
+    }
+
+    /** The Bluetooth link status last written to the activity log. */
+    private val loggedBluetoothLinkStatus =
+        java.util.concurrent.atomic.AtomicReference<app.nectarlink.android.bluetooth.BluetoothLinkStatus?>(null)
     private val toggles = PhoneToggles(
         this.context,
         onChanged = { state ->
@@ -431,6 +438,17 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         hasTransfers || isMirroring || isWebcam || isMic || isSpeaker
     }.stateIn(scope, SharingStarted.Eagerly, false)
 
+    init {
+        // A PC connecting over Bluetooth, or going offline, changes the link's status. The
+        // first look is when the core starts, once the activity log is ready for it.
+        scope.launch(Dispatchers.Default) {
+            _state.map { s ->
+                val pcs = s.devices.filter { !it.isAndroid }
+                Pair(pcs.any { (it.link as? Link.Online)?.bluetooth == true }, pcs.any { !it.online })
+            }.distinctUntilChanged().drop(1).collect { refreshBluetoothLinkStatus() }
+        }
+    }
+
     /** Short messages for the user (a command failed). */
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
@@ -659,6 +677,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             }
             NotificationListener.instance?.refreshActive()
             startBluetoothLink(started)
+            refreshBluetoothLinkStatus()
             proximityMonitor = app.nectarlink.android.proximity.ProximityMonitor(context, started).also {
                 it.start(currentRunScope)
             }
@@ -2359,6 +2378,18 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             startJob?.join()
             val running = node
             if (enabled && running != null) startBluetoothLink(running) else bluetoothLink.stop()
+            refreshBluetoothLinkStatus()
+        }
+    }
+
+    /**
+     * Looks at the Bluetooth link again: Settings came back to the front, where the
+     * permission may have been allowed or Bluetooth turned on or paired meanwhile.
+     */
+    fun recheckBluetoothLink() {
+        scope.launch(Dispatchers.IO) {
+            node?.let { startBluetoothLink(it) }
+            refreshBluetoothLinkStatus()
         }
     }
 
@@ -2367,6 +2398,28 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         if (!app.nectarlink.android.bluetooth.BluetoothLink.hasPermission(context)) return
         val port = runCatching { node.startBluetoothListener() }.getOrNull() ?: return
         bluetoothLink.start(port.toInt())
+    }
+
+    /** Works out the Bluetooth link's status for Settings, and logs each change at info level. */
+    private fun refreshBluetoothLinkStatus() {
+        val link = app.nectarlink.android.bluetooth.BluetoothLink
+        val pcs = _state.value.devices.filter { !it.isAndroid }
+        val facts = app.nectarlink.android.bluetooth.BluetoothLinkFacts(
+            enabled = app.nectarlink.android.ui.Preferences.isBluetoothLinkEnabled(context),
+            hasAdapter = link.hasAdapter(context),
+            permitted = link.hasPermission(context),
+            adapterOn = link.isOn(context),
+            pcPaired = link.hasPairedPc(context),
+            connectedOverBluetooth = pcs.any { (it.link as? Link.Online)?.bluetooth == true },
+            pcOffline = pcs.any { !it.online },
+        )
+        val status = app.nectarlink.android.bluetooth.BluetoothLinkStatusLogic.status(facts)
+        _state.update { if (it.bluetoothLinkStatus == status) it else it.copy(bluetoothLinkStatus = status) }
+        if (loggedBluetoothLinkStatus.getAndSet(status) != status) {
+            Log.i(TAG, "Bluetooth link: ${status.logWord}")
+            // The activity log, which a report includes.
+            runCatching { app.nectarlink.core.logBluetoothLinkState(status.logWord) }
+        }
     }
 
     internal fun onScreenInteractiveChanged(interactive: Boolean) {

@@ -1551,6 +1551,15 @@
     <string name="settings_mobile_data_body">Continue conectado por LTE/5G ou retransmissor quando estiver fora do Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth quando não há rede</string>
     <string name="settings_bluetooth_link_body">Um PC pareado com este celular nas configurações de Bluetooth continua conectado sem Wi-Fi ou dados, para notificações, mensagens, chamadas e a área de transferência</string>
+    <string name="bt_link_status_no_bluetooth">Este celular não tem Bluetooth</string>
+    <string name="bt_link_status_needs_permission">Precisa da permissão Dispositivos por perto</string>
+    <string name="bt_link_status_bluetooth_off">O Bluetooth está desligado</string>
+    <string name="bt_link_status_not_paired">Ainda não pareado com um PC. Toque em Parear por Bluetooth e depois adicione este celular nas configurações de Bluetooth do PC</string>
+    <string name="bt_link_status_ready">Pronto para quando não houver rede</string>
+    <string name="bt_link_status_waiting">Esperando o PC</string>
+    <string name="bt_link_status_connected">Conectado por Bluetooth</string>
+    <string name="bt_link_fix_turn_on">Ligar o Bluetooth</string>
+    <string name="bt_link_fix_pair">Parear por Bluetooth</string>
     <string name="settings_guide_card_body">Explore todos os recursos, confira os requisitos em tempo real ou abra direto os controles.</string>
     <string name="settings_walkthrough_body">Reabra o passo a passo de permissões, pareamento e níveis de acesso.</string>
     <string name="desk_customize">Personalizar</string>

@@ -16,7 +16,10 @@ same QUIC session, with the same TLS identities, as the USB tunnel does.
   exposes the link on a loopback TCP port it hands to
   `Node::connect_bluetooth`. Windows uses Winsock RFCOMM (`AF_BTH`, the
   service UUID, port 0); Linux registers a BlueZ `Profile1` client for the
-  UUID and calls `Device1.ConnectProfile`.
+  UUID and calls `Device1.ConnectProfile`. It tries as soon as a phone goes
+  offline, then waits 3, 5, 10, 20, 30, 60, 120 and then 300 s between tries
+  that find no phone, and starts over from the first wait when Bluetooth
+  comes back on or the setting is turned on.
 
 ## On the link
 

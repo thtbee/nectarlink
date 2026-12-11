@@ -1547,6 +1547,15 @@
     <string name="settings_mobile_data_body">Wi-Fi가 없는 곳에서도 LTE/5G 또는 릴레이로 연결 유지</string>
     <string name="settings_bluetooth_link_title">네트워크가 없을 때 Bluetooth 사용</string>
     <string name="settings_bluetooth_link_body">Bluetooth 설정에서 이 휴대폰과 페어링한 PC는 Wi-Fi나 데이터 없이도 알림, 문자, 전화, 클립보드를 위해 연결이 유지됩니다</string>
+    <string name="bt_link_status_no_bluetooth">이 휴대전화에는 Bluetooth가 없습니다</string>
+    <string name="bt_link_status_needs_permission">근처 기기 권한이 필요합니다</string>
+    <string name="bt_link_status_bluetooth_off">Bluetooth가 꺼져 있습니다</string>
+    <string name="bt_link_status_not_paired">아직 PC와 페어링되지 않았습니다. Bluetooth로 페어링을 누른 다음 PC의 Bluetooth 설정에서 이 휴대전화를 추가하세요</string>
+    <string name="bt_link_status_ready">네트워크가 없을 때 사용할 준비가 되었습니다</string>
+    <string name="bt_link_status_waiting">PC를 기다리는 중</string>
+    <string name="bt_link_status_connected">Bluetooth로 연결됨</string>
+    <string name="bt_link_fix_turn_on">Bluetooth 켜기</string>
+    <string name="bt_link_fix_pair">Bluetooth로 페어링</string>
     <string name="settings_guide_card_body">모든 기능을 살펴보고 실시간 요구 사항을 확인하거나 해당 설정으로 바로 이동하세요.</string>
     <string name="settings_walkthrough_body">권한, 페어링, 제어 수준을 다루는 초기 설정 안내를 다시 엽니다.</string>
     <string name="desk_customize">사용자 지정</string>

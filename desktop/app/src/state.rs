@@ -313,6 +313,8 @@ pub struct AppState {
     pub status: Option<CoreStatus>,
     /// What this PC's Bluetooth can do for its beacon, once known (#862).
     pub own_beacon: Option<nectarlink_core::PcBeacon>,
+    /// Where the Bluetooth link stands, once its loop has looked (#313).
+    pub bluetooth_link: Option<crate::bluetooth_link::LinkStatus>,
     /// Paired devices, in pairing order.
     pub devices: Vec<DeviceView>,
     pub discovered: Vec<DiscoveredDevice>,

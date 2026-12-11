@@ -805,6 +805,13 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **Bluetooth when there's no network is simpler to set up.** On each device it's one switch:
+  turning it on asks for the Nearby devices permission on the phone and turns Bluetooth on, and
+  the line under it says where the link stands: waiting for the other device, connected, or
+  what's missing, with a button to fix it. When the phone and PC aren't paired over Bluetooth yet,
+  **Pair over Bluetooth** opens Bluetooth settings to pair them. After the link drops, or
+  Bluetooth comes back on, the PC tries again within seconds instead of waiting up to 5 minutes,
+  and the activity log notes each change, so a report shows what happened.
 - **Spanish reads more consistently.** New and changed Spanish text since the last review uses
   the same words as the rest of the app, such as "aplicación" and "emparejar". Thanks to
   [@KevinL50-sysadmin](https://github.com/KevinL50-sysadmin)

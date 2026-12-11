@@ -1478,6 +1478,15 @@
 <string name="settings_mobile_data_body">Giữ kết nối qua LTE/5G hoặc chuyển tiếp khi không có Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth khi không có mạng</string>
     <string name="settings_bluetooth_link_body">Máy tính đã ghép nối với điện thoại này trong cài đặt Bluetooth vẫn kết nối khi không có Wi-Fi hay dữ liệu, cho thông báo, tin nhắn, cuộc gọi và bộ nhớ tạm</string>
+    <string name="bt_link_status_no_bluetooth">Điện thoại này không có Bluetooth</string>
+    <string name="bt_link_status_needs_permission">Cần quyền Thiết bị ở gần</string>
+    <string name="bt_link_status_bluetooth_off">Bluetooth đang tắt</string>
+    <string name="bt_link_status_not_paired">Chưa ghép nối với PC nào. Nhấn Ghép nối qua Bluetooth, rồi thêm điện thoại này trong cài đặt Bluetooth của PC</string>
+    <string name="bt_link_status_ready">Sẵn sàng cho lúc không có mạng</string>
+    <string name="bt_link_status_waiting">Đang chờ PC</string>
+    <string name="bt_link_status_connected">Đã kết nối qua Bluetooth</string>
+    <string name="bt_link_fix_turn_on">Bật Bluetooth</string>
+    <string name="bt_link_fix_pair">Ghép nối qua Bluetooth</string>
 <string name="settings_guide_card_body">Duyệt mọi tính năng, kiểm tra yêu cầu trực tiếp hoặc chuyển thẳng đến các điều khiển của tính năng đó.</string>
 <string name="settings_walkthrough_body">Mở lại hướng dẫn thiết lập dành cho quyền, ghép nối và mức nguồn.</string>
 <string name="desk_customize">Tùy chỉnh</string>

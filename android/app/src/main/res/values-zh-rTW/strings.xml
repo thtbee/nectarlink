@@ -1412,6 +1412,15 @@
     <string name="settings_mobile_data_body">離開 Wi-Fi 時透過 LTE/5G 或中繼保持連線</string>
     <string name="settings_bluetooth_link_title">沒有網路時使用藍牙</string>
     <string name="settings_bluetooth_link_body">在藍牙設定中與此手機配對的電腦，在沒有 Wi-Fi 或行動數據時仍保持連線，用於通知、簡訊、通話和剪貼簿</string>
+    <string name="bt_link_status_no_bluetooth">這支手機沒有藍牙</string>
+    <string name="bt_link_status_needs_permission">需要「附近的裝置」權限</string>
+    <string name="bt_link_status_bluetooth_off">藍牙已關閉</string>
+    <string name="bt_link_status_not_paired">尚未與電腦配對。輕觸「透過藍牙配對」，然後在電腦的藍牙設定中新增這支手機</string>
+    <string name="bt_link_status_ready">沒有網路時可用</string>
+    <string name="bt_link_status_waiting">正在等待電腦</string>
+    <string name="bt_link_status_connected">已透過藍牙連線</string>
+    <string name="bt_link_fix_turn_on">開啟藍牙</string>
+    <string name="bt_link_fix_pair">透過藍牙配對</string>
     <string name="settings_guide_card_body">瀏覽全部功能、查看即時要求，或直接跳到對應開關。</string>
     <string name="settings_walkthrough_body">重新開啟設定精靈，處理權限、配對和省電等級。</string>
     <string name="desk_customize">自訂</string>

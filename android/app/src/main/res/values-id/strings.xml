@@ -323,6 +323,15 @@
     <string name="settings_mobile_data_body">Tetap terhubung lewat LTE/5G atau relay saat jauh dari Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth saat tidak ada jaringan</string>
     <string name="settings_bluetooth_link_body">PC yang dipasangkan dengan ponsel ini di pengaturan Bluetooth tetap terhubung tanpa Wi-Fi atau data, untuk notifikasi, pesan teks, panggilan, dan papan klip</string>
+    <string name="bt_link_status_no_bluetooth">Ponsel ini tidak punya Bluetooth</string>
+    <string name="bt_link_status_needs_permission">Perlu izin Perangkat di sekitar</string>
+    <string name="bt_link_status_bluetooth_off">Bluetooth mati</string>
+    <string name="bt_link_status_not_paired">Belum disandingkan dengan PC. Ketuk Sandingkan lewat Bluetooth, lalu tambahkan ponsel ini di setelan Bluetooth PC</string>
+    <string name="bt_link_status_ready">Siap untuk saat tidak ada jaringan</string>
+    <string name="bt_link_status_waiting">Menunggu PC</string>
+    <string name="bt_link_status_connected">Terhubung lewat Bluetooth</string>
+    <string name="bt_link_fix_turn_on">Nyalakan Bluetooth</string>
+    <string name="bt_link_fix_pair">Sandingkan lewat Bluetooth</string>
     <string name="settings_guide_card_body">Telusuri setiap fitur, periksa persyaratan secara langsung, atau langsung ke kontrolnya.</string>
     <string name="settings_walkthrough_body">Buka kembali panduan penyiapan untuk izin, pemasangan, dan tingkat daya.</string>
     <string name="settings_theme_artwork_body">Sinkronkan warna aplikasi &amp; kaca dengan sampul media yang diputar</string>

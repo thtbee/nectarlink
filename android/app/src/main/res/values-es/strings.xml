@@ -1560,6 +1560,15 @@
     <string name="settings_mobile_data_body">Mantén la conexión mediante LTE/5G o un servidor de retransmisión cuando estés fuera de la red Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth cuando no hay red</string>
     <string name="settings_bluetooth_link_body">Un PC emparejado con este teléfono en los ajustes de Bluetooth sigue conectado sin Wi-Fi ni datos, para notificaciones, mensajes, llamadas y el portapapeles</string>
+    <string name="bt_link_status_no_bluetooth">Este teléfono no tiene Bluetooth</string>
+    <string name="bt_link_status_needs_permission">Necesita el permiso Dispositivos cercanos</string>
+    <string name="bt_link_status_bluetooth_off">Bluetooth está desactivado</string>
+    <string name="bt_link_status_not_paired">Aún no está vinculado con un PC. Toca Vincular por Bluetooth y luego añade este teléfono en los ajustes de Bluetooth del PC</string>
+    <string name="bt_link_status_ready">Listo para cuando no haya red</string>
+    <string name="bt_link_status_waiting">Esperando al PC</string>
+    <string name="bt_link_status_connected">Conectado por Bluetooth</string>
+    <string name="bt_link_fix_turn_on">Activar Bluetooth</string>
+    <string name="bt_link_fix_pair">Vincular por Bluetooth</string>
     <string name="settings_guide_card_body">Explora todas las funciones, comprueba sus requisitos o accede directamente a sus controles.</string>
     <string name="settings_walkthrough_body">Vuelve a abrir la guía de configuración de permisos, emparejamiento y niveles de acceso.</string>
     <string name="desk_customize">Personalizar</string>

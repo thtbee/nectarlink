@@ -5705,17 +5705,63 @@ Item {
                         }
                         Divider { width: parent.width; visible: Qt.platform.os !== "osx" }
                         // #313: a phone paired over Bluetooth stays reachable without Wi-Fi or data.
+                        // One switch: turning it on turns Bluetooth on too, and the line under it
+                        // says where the link stands, with the button that fixes what's missing.
                         ListRow {
+                            id: bluetoothLinkRow
+                            objectName: "bluetoothLinkRow"
+                            readonly property string status: Preferences.bluetoothLink ? AppController.bluetoothLinkStatus : "off"
+                            readonly property bool canFix: status === "bt_off" || status === "not_paired"
                             width: parent.width
                             visible: Qt.platform.os !== "osx"
                             iconPath: StrokeIcons.bluetooth
                             title: qsTr("Bluetooth when there's no network")
                             newKey: "bluetooth-link"
                             description: qsTr("A phone paired with this PC in Bluetooth settings stays connected without Wi-Fi or data, for notifications, texts, calls and the clipboard. Turn it on in the phone's Settings too.")
-                            Toggle {
-                                label: qsTr("Bluetooth when there's no network")
-                                checked: Preferences.bluetoothLink
-                                onToggled: function(v) { Preferences.bluetoothLink = v }
+                            reason: status === "no_adapter" ? qsTr("This PC has no Bluetooth")
+                                : status === "bt_off" ? qsTr("Bluetooth is off on this PC")
+                                : status === "not_paired" ? qsTr("No phone is paired with this PC yet. Select Pair over Bluetooth and add your phone. On the phone, keep Bluetooth settings open so the PC can find it.")
+                                : status === "ready" ? qsTr("Ready for when there's no network")
+                                : status === "waiting" ? qsTr("Waiting for the phone")
+                                : status === "connected" ? qsTr("Connected over Bluetooth")
+                                : ""
+                            reasonMuted: status === "ready" || status === "waiting" || status === "connected"
+                            Row {
+                                spacing: 8
+                                Button {
+                                    objectName: "bluetoothLinkFix"
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: bluetoothLinkRow.canFix
+                                    variant: "tonal"
+                                    size: "sm"
+                                    text: bluetoothLinkRow.status === "bt_off" ? qsTr("Turn on Bluetooth") : qsTr("Pair over Bluetooth")
+                                    onClicked: {
+                                        if (bluetoothLinkRow.status === "bt_off")
+                                            AppController.turnOnBluetoothLink()
+                                        else
+                                            AppController.pairOverBluetooth()
+                                    }
+                                }
+                                Toggle {
+                                    objectName: "bluetoothLinkToggle"
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    label: qsTr("Bluetooth when there's no network")
+                                    checked: Preferences.bluetoothLink
+                                    onToggled: function(v) {
+                                        Preferences.bluetoothLink = v
+                                        if (v)
+                                            AppController.turnOnBluetoothLink()
+                                    }
+                                }
+                                // Back from Bluetooth settings: the phone may be paired now.
+                                Connections {
+                                    target: Qt.application
+                                    enabled: Preferences.bluetoothLink && bluetoothLinkRow.visible
+                                    function onStateChanged() {
+                                        if (Qt.application.state === Qt.ApplicationActive)
+                                            AppController.recheckBluetoothLink()
+                                    }
+                                }
                             }
                         }
                         Divider { width: parent.width; visible: Qt.platform.os === "linux" }

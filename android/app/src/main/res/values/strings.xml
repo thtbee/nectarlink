@@ -1557,6 +1557,15 @@
     <string name="settings_mobile_data_body">Stay connected over LTE/5G or relay when away from Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth when there\'s no network</string>
     <string name="settings_bluetooth_link_body">A PC paired with this phone in Bluetooth settings stays connected without Wi-Fi or data, for notifications, texts, calls and the clipboard</string>
+    <string name="bt_link_status_no_bluetooth">This phone has no Bluetooth</string>
+    <string name="bt_link_status_needs_permission">Needs the Nearby devices permission</string>
+    <string name="bt_link_status_bluetooth_off">Bluetooth is off</string>
+    <string name="bt_link_status_not_paired">Not paired with a PC yet. Tap Pair over Bluetooth, then add this phone in the PC\'s Bluetooth settings</string>
+    <string name="bt_link_status_ready">Ready for when there\'s no network</string>
+    <string name="bt_link_status_waiting">Waiting for the PC</string>
+    <string name="bt_link_status_connected">Connected over Bluetooth</string>
+    <string name="bt_link_fix_turn_on">Turn on Bluetooth</string>
+    <string name="bt_link_fix_pair">Pair over Bluetooth</string>
     <string name="settings_guide_card_body">Browse every feature, check live requirements, or jump straight to its controls.</string>
     <string name="settings_walkthrough_body">Reopen the setup guide for permissions, pairing, and power levels.</string>
     <string name="desk_customize">Customize</string>

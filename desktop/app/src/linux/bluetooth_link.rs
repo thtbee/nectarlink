@@ -8,6 +8,7 @@
 //! (`org.bluez.Profile1.NewConnection`), which exposes it to the core on a
 //! loopback port, like an adb forward. The core checks it's really that phone
 //! and runs the usual encrypted session over it (light messages only).
+//! When to look and what Settings shows is [`crate::bluetooth_link`]'s.
 
 use std::{
     collections::HashMap,
@@ -18,15 +19,15 @@ use std::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use nectarlink_core::{DeviceId, Node};
 use zbus::zvariant::{OwnedObjectPath, OwnedValue};
 
+use crate::bluetooth_link::{self as pace, Facts, LinkStatus, Pacer};
+
 const PROFILE_PATH: &str = "/app/nectarlink/BluetoothLink";
-const FIRST_WAIT: Duration = Duration::from_secs(20);
-const LONGEST_WAIT: Duration = Duration::from_secs(300);
 
 static ENABLED: AtomicBool = AtomicBool::new(false);
 static STARTED: AtomicBool = AtomicBool::new(false);
@@ -35,7 +36,9 @@ type ManagedObjects = HashMap<OwnedObjectPath, HashMap<String, HashMap<String, O
 
 /// Turns looking for phones over Bluetooth on or off.
 pub fn set_enabled(on: bool) {
-    ENABLED.store(on, Ordering::Relaxed);
+    if ENABLED.swap(on, Ordering::Relaxed) != on {
+        pace::poke();
+    }
 }
 
 /// Starts the loop (once); it only acts while [`set_enabled`] is on.
@@ -108,32 +111,45 @@ fn run(node: Node) {
         Ok(conn) => conn,
         Err(e) => {
             tracing::info!(error = %e, "no D-Bus system bus: no Bluetooth links");
+            no_bus_loop();
             return;
         }
     };
     let mut registered = false;
     // Which BlueZ device turned out to be which phone.
     let mut known: HashMap<DeviceId, OwnedObjectPath> = HashMap::new();
-    let mut wait = FIRST_WAIT;
+    let mut pacer = Pacer::default();
+    let mut phones: Vec<(OwnedObjectPath, String)> = Vec::new();
     loop {
-        std::thread::sleep(wait);
+        let poked = pace::sleep(pace::LOOK_EVERY);
         if !ENABLED.load(Ordering::Relaxed) {
-            wait = FIRST_WAIT;
+            pacer.off();
+            pace::report(LinkStatus::Off);
             continue;
         }
         let wanted = node.bluetooth_wanted();
-        if wanted.is_empty() {
-            wait = FIRST_WAIT;
+        if pacer.should_look(Instant::now(), poked, !wanted.is_empty()) {
+            pacer.looked(Instant::now(), crate::platform::radios::read().1);
+            phones = paired_phones(&conn);
+        }
+        let status = pace::status_of(&Facts {
+            enabled: true,
+            radio_on: pacer.radio(),
+            paired_phones: phones.len(),
+            connected: pace::connected(),
+            phone_offline: !wanted.is_empty(),
+        });
+        pace::report(status);
+        if !pacer.should_try(Instant::now(), status, poked) {
             continue;
         }
         if !registered {
             registered = register(&conn);
             if !registered {
-                wait = LONGEST_WAIT;
+                pacer.tried(Instant::now(), false);
                 continue;
             }
         }
-        let phones = paired_phones(&conn);
         let mut linked = false;
         for path in likeliest_first(&phones, &wanted, &known) {
             connected.store(false, Ordering::SeqCst);
@@ -157,7 +173,18 @@ fn run(node: Node) {
             }
         }
         *last.lock().unwrap_or_else(|e| e.into_inner()) = None;
-        wait = if linked { FIRST_WAIT } else { (wait * 2).min(LONGEST_WAIT) };
+        if let Some(wait) = pacer.tried(Instant::now(), linked) {
+            tracing::info!(retry_in = wait.as_secs(), "no phone answered over Bluetooth");
+        }
+    }
+}
+
+/// Without the system bus there's no BlueZ: Settings says so while the switch is on.
+fn no_bus_loop() {
+    loop {
+        let on = ENABLED.load(Ordering::Relaxed);
+        pace::report(if on { LinkStatus::NoAdapter } else { LinkStatus::Off });
+        pace::sleep(pace::RECHECK_EVERY);
     }
 }
 

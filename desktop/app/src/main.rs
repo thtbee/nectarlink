@@ -15,6 +15,9 @@ mod app_shortcuts;
 mod automations;
 mod badges;
 mod battery;
+// The Mac carries no Bluetooth link yet: only Settings' buttons use it there.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+mod bluetooth_link;
 mod bridge;
 mod call_audio;
 mod call_audio_test;

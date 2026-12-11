@@ -886,6 +886,47 @@ Item {
             compare(JSON.parse(Preferences.shelfControls).autoCloseSeconds, 30, "keeps sibling options")
         }
 
+        // #313: one switch, one line saying where the link stands, and the button that fixes it.
+        function test_the_bluetooth_link_says_where_it_stands() {
+            if (Qt.platform.os === "osx")
+                skip("the Mac has no Bluetooth link yet")
+            const page = make()
+            waitForSections(page)
+            const row = findChild(page, "bluetoothLinkRow")
+            const fix = findChild(page, "bluetoothLinkFix")
+            verify(row && fix)
+            Preferences.bluetoothLink = false
+            AppController.bluetoothLinkStatus = "waiting"
+            compare(row.reason, "", "off says nothing more")
+            verify(!fix.visible)
+
+            Preferences.bluetoothLink = true
+            AppController.bluetoothLinkStatus = "not_paired"
+            verify(fix.visible)
+            compare(fix.text, "Pair over Bluetooth")
+            verify(!row.reasonMuted, "what's missing reads as a warning")
+            const pairs = AppController.pairOverBluetoothCalls
+            fix.clicked()
+            compare(AppController.pairOverBluetoothCalls, pairs + 1)
+
+            AppController.bluetoothLinkStatus = "bt_off"
+            compare(fix.text, "Turn on Bluetooth")
+            const turns = AppController.turnOnBluetoothLinkCalls
+            fix.clicked()
+            compare(AppController.turnOnBluetoothLinkCalls, turns + 1)
+
+            AppController.bluetoothLinkStatus = "waiting"
+            compare(row.reason, "Waiting for the phone")
+            verify(row.reasonMuted)
+            verify(!fix.visible)
+            AppController.bluetoothLinkStatus = "connected"
+            compare(row.reason, "Connected over Bluetooth")
+            verify(!fix.visible)
+
+            Preferences.bluetoothLink = false
+            AppController.bluetoothLinkStatus = ""
+        }
+
         function test_links_open_their_section_and_row() {
             const page = make()
             page.openTarget("settings:general:island")

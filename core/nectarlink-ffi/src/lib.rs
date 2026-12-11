@@ -1571,6 +1571,15 @@ pub fn bluetooth_service_uuid() -> String {
     core::bluetooth::SERVICE_UUID.to_owned()
 }
 
+/// Writes a change in this phone's Bluetooth link to the activity log at info
+/// level, so a report shows what happened without a debug log. `state` is a
+/// fixed word from the app: `off`, `no_adapter`, `no_permission`, `bt_off`,
+/// `not_paired`, `ready`, `waiting` or `connected`.
+#[uniffi::export]
+pub fn log_bluetooth_link_state(state: String) {
+    tracing::info!(state = %state, "Bluetooth link");
+}
+
 /// The update feed inside a signed envelope (`<channel>.sig.json`), or `None`
 /// unless its Ed25519 and ML-DSA-65 signatures hold against the keys built
 /// into the app.

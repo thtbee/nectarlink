@@ -1551,6 +1551,15 @@
     <string name="settings_mobile_data_body">Unterwegs ohne WLAN über LTE/5G oder Relay verbunden bleiben</string>
     <string name="settings_bluetooth_link_title">Bluetooth, wenn kein Netzwerk da ist</string>
     <string name="settings_bluetooth_link_body">Ein PC, der in den Bluetooth-Einstellungen mit diesem Handy gekoppelt ist, bleibt ohne WLAN oder mobile Daten verbunden, für Benachrichtigungen, SMS, Anrufe und die Zwischenablage</string>
+    <string name="bt_link_status_no_bluetooth">Dieses Handy hat kein Bluetooth</string>
+    <string name="bt_link_status_needs_permission">Braucht die Berechtigung Geräte in der Nähe</string>
+    <string name="bt_link_status_bluetooth_off">Bluetooth ist aus</string>
+    <string name="bt_link_status_not_paired">Noch mit keinem PC gekoppelt. Tippe auf Über Bluetooth koppeln und füge dieses Handy dann in den Bluetooth-Einstellungen des PCs hinzu</string>
+    <string name="bt_link_status_ready">Bereit für den Fall, dass kein Netzwerk da ist</string>
+    <string name="bt_link_status_waiting">Wartet auf den PC</string>
+    <string name="bt_link_status_connected">Über Bluetooth verbunden</string>
+    <string name="bt_link_fix_turn_on">Bluetooth einschalten</string>
+    <string name="bt_link_fix_pair">Über Bluetooth koppeln</string>
     <string name="settings_guide_card_body">Durchsuche alle Funktionen, prüfe aktuelle Voraussetzungen oder springe direkt zu den Einstellungen.</string>
     <string name="settings_walkthrough_body">Öffne den Einrichtungsassistenten für Berechtigungen, Kopplung und Funktionsstufen erneut.</string>
     <string name="desk_customize">Anpassen</string>

@@ -6,6 +6,7 @@
 //! with (Settings › Bluetooth & devices), and hands it to the core on a
 //! loopback port, like an adb forward. The core checks it's really that
 //! phone and runs the usual encrypted session over it (light messages only).
+//! When to look and what Settings shows is [`crate::bluetooth_link`]'s.
 
 #![allow(unsafe_code)]
 
@@ -17,10 +18,12 @@ use std::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use nectarlink_core::{DeviceId, Node};
+
+use crate::bluetooth_link::{self as pace, Facts, LinkStatus, Pacer};
 use windows::{
     Devices::{
         Bluetooth::{BluetoothDevice, BluetoothMajorClass},
@@ -37,10 +40,6 @@ use windows::{
 const SERVICE: GUID = GUID::from_u128(0xa3f6b0e2_5c1d_4b7e_9e2a_7d4c1f8b6e53);
 const AF_BTH: u16 = 32;
 const BTHPROTO_RFCOMM: i32 = 3;
-/// How often to look while a paired phone is offline, and the longest wait
-/// after links that didn't work.
-const FIRST_WAIT: Duration = Duration::from_secs(20);
-const LONGEST_WAIT: Duration = Duration::from_secs(300);
 /// How long a forwarded link waits for the core to connect: it does at once,
 /// giving up after 3 s ([`nectarlink_core::usb`]'s hello timeout).
 const CORE_CONNECT_WAIT: Duration = Duration::from_secs(10);
@@ -58,7 +57,9 @@ struct SockaddrBth {
 
 /// Turns looking for phones over Bluetooth on or off.
 pub fn set_enabled(on: bool) {
-    ENABLED.store(on, Ordering::Relaxed);
+    if ENABLED.swap(on, Ordering::Relaxed) != on {
+        pace::poke();
+    }
 }
 
 /// Starts the loop (once); it only acts while [`set_enabled`] is on.
@@ -69,34 +70,54 @@ pub fn start(node: Node) {
     crate::core_host::spawn(async move {
         // Which Bluetooth device turned out to be which phone.
         let known: Arc<Mutex<HashMap<DeviceId, u64>>> = Arc::default();
-        let mut wait = FIRST_WAIT;
+        let mut pacer = Pacer::default();
+        let mut phones: Vec<(u64, String)> = Vec::new();
         loop {
-            tokio::time::sleep(wait).await;
+            let poked = tokio::task::spawn_blocking(|| pace::sleep(pace::LOOK_EVERY)).await.unwrap_or(false);
             if !ENABLED.load(Ordering::Relaxed) {
-                wait = FIRST_WAIT;
+                pacer.off();
+                pace::report(LinkStatus::Off);
                 continue;
             }
             let wanted = node.bluetooth_wanted();
-            if wanted.is_empty() {
-                wait = FIRST_WAIT;
+            if pacer.should_look(Instant::now(), poked, !wanted.is_empty()) {
+                let (radio, paired) = tokio::task::spawn_blocking(|| {
+                    (crate::platform::radios::read().1, paired_phones().unwrap_or_default())
+                })
+                .await
+                .unwrap_or_default();
+                pacer.looked(Instant::now(), radio);
+                phones = paired;
+            }
+            let status = pace::status_of(&Facts {
+                enabled: true,
+                radio_on: pacer.radio(),
+                paired_phones: phones.len(),
+                connected: pace::connected(),
+                phone_offline: !wanted.is_empty(),
+            });
+            pace::report(status);
+            if !pacer.should_try(Instant::now(), status, poked) {
                 continue;
             }
-            let connected = try_phones(&node, &wanted, &known).await;
-            wait = if connected { FIRST_WAIT } else { (wait * 2).min(LONGEST_WAIT) };
+            let linked = try_phones(&node, &wanted, &phones, &known).await;
+            if let Some(wait) = pacer.tried(Instant::now(), linked) {
+                tracing::info!(retry_in = wait.as_secs(), "no phone answered over Bluetooth");
+            }
         }
     });
 }
 
-/// Tries the paired Bluetooth phones, likeliest first. Whether one connected.
+/// Tries the paired Bluetooth phones `devices`, likeliest first. Whether one connected.
 async fn try_phones(
     node: &Node,
     wanted: &[(DeviceId, String)],
+    devices: &[(u64, String)],
     known: &Mutex<HashMap<DeviceId, u64>>,
 ) -> bool {
-    let Ok(Ok(devices)) = tokio::task::spawn_blocking(paired_phones).await else { return false };
     let order = {
         let known = known.lock().unwrap_or_else(|e| e.into_inner());
-        likeliest_first(&devices, wanted, &known)
+        likeliest_first(devices, wanted, &known)
     };
     for addr in order {
         let Ok(Ok(link)) = tokio::task::spawn_blocking(move || Link::open(addr)).await else { continue };

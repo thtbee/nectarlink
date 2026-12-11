@@ -1426,6 +1426,15 @@
     <string name="settings_mobile_data_body">Оставайтесь на связи через LTE/5G или ретранслятор вдали от Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth, когда нет сети</string>
     <string name="settings_bluetooth_link_body">ПК, сопряжённый с этим телефоном в настройках Bluetooth, остаётся на связи без Wi-Fi и мобильных данных: уведомления, SMS, звонки и буфер обмена</string>
+    <string name="bt_link_status_no_bluetooth">На этом телефоне нет Bluetooth</string>
+    <string name="bt_link_status_needs_permission">Нужен доступ к устройствам поблизости</string>
+    <string name="bt_link_status_bluetooth_off">Bluetooth выключен</string>
+    <string name="bt_link_status_not_paired">Телефон ещё не сопряжён с компьютером. Нажмите «Сопрячь по Bluetooth», затем добавьте этот телефон в настройках Bluetooth на компьютере</string>
+    <string name="bt_link_status_ready">Готово на случай, когда нет сети</string>
+    <string name="bt_link_status_waiting">Ожидание компьютера</string>
+    <string name="bt_link_status_connected">Подключено по Bluetooth</string>
+    <string name="bt_link_fix_turn_on">Включить Bluetooth</string>
+    <string name="bt_link_fix_pair">Сопрячь по Bluetooth</string>
     <string name="settings_guide_card_body">Смотрите все функции, проверяйте требования или сразу переходите к их настройкам.</string>
     <string name="settings_walkthrough_body">Снова открыть пошаговую настройку разрешений, связывания и уровней доступа.</string>
     <string name="desk_customize">Настроить</string>

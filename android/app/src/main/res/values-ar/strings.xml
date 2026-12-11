@@ -1439,6 +1439,15 @@
     <string name="settings_mobile_data_body">ابقَ متصلًا عبر LTE/5G أو خادم الترحيل عندما تكون بعيدًا عن Wi-Fi</string>
     <string name="settings_bluetooth_link_title">\u200FBluetooth عند عدم توفر شبكة</string>
     <string name="settings_bluetooth_link_body">يظل الكمبيوتر المقترن بهذا الهاتف في إعدادات Bluetooth متصلًا دون Wi-Fi أو بيانات الجوال، لتلقي الإشعارات والرسائل النصية والمكالمات والحافظة</string>
+    <string name="bt_link_status_no_bluetooth">لا يحتوي هذا الهاتف على Bluetooth</string>
+    <string name="bt_link_status_needs_permission">يحتاج إلى إذن الأجهزة المجاورة</string>
+    <string name="bt_link_status_bluetooth_off">\u200FBluetooth متوقف</string>
+    <string name="bt_link_status_not_paired">لم يُقرن بكمبيوتر بعد. انقر على الإقران عبر Bluetooth، ثم أضف هذا الهاتف من إعدادات Bluetooth في الكمبيوتر</string>
+    <string name="bt_link_status_ready">جاهز لوقت انقطاع الشبكة</string>
+    <string name="bt_link_status_waiting">في انتظار الكمبيوتر</string>
+    <string name="bt_link_status_connected">متصل عبر Bluetooth</string>
+    <string name="bt_link_fix_turn_on">تشغيل Bluetooth</string>
+    <string name="bt_link_fix_pair">الإقران عبر Bluetooth</string>
     <string name="settings_guide_card_body">تصفّح كل ميزة، وتحقق من متطلباتها مباشرةً، أو انتقل مباشرة إلى عناصر التحكم فيها.</string>
     <string name="settings_walkthrough_body">أعد فتح دليل الإعداد للأذونات والإقران ومستويات الطاقة.</string>
     <string name="desk_customize">تخصيص</string>

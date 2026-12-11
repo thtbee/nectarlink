@@ -1550,6 +1550,15 @@
     <string name="settings_mobile_data_body">Wi-Fi\'dan uzaktayken LTE/5G veya aktarma sunucusu üzerinden bağlı kalın</string>
     <string name="settings_bluetooth_link_title">Ağ yokken Bluetooth</string>
     <string name="settings_bluetooth_link_body">Bluetooth ayarlarında bu telefonla eşlenen bir bilgisayar, Wi-Fi veya veri olmadan bildirimler, mesajlar, aramalar ve pano için bağlı kalır</string>
+    <string name="bt_link_status_no_bluetooth">Bu telefonda Bluetooth yok</string>
+    <string name="bt_link_status_needs_permission">Yakındaki cihazlar izni gerekiyor</string>
+    <string name="bt_link_status_bluetooth_off">Bluetooth kapalı</string>
+    <string name="bt_link_status_not_paired">Henüz bir bilgisayarla eşlenmedi. Bluetooth ile eşle\'ye dokunun, ardından bu telefonu bilgisayarın Bluetooth ayarlarından ekleyin</string>
+    <string name="bt_link_status_ready">Ağ olmadığında kullanıma hazır</string>
+    <string name="bt_link_status_waiting">Bilgisayar bekleniyor</string>
+    <string name="bt_link_status_connected">Bluetooth ile bağlı</string>
+    <string name="bt_link_fix_turn_on">Bluetooth\'u aç</string>
+    <string name="bt_link_fix_pair">Bluetooth ile eşle</string>
     <string name="settings_guide_card_body">Tüm özelliklere göz atın, gereksinimleri canlı olarak kontrol edin veya doğrudan kontrollerine gidin.</string>
     <string name="settings_walkthrough_body">İzinler, eşleştirme ve yetki düzeyleri için kurulum rehberini yeniden açın.</string>
     <string name="desk_customize">Özelleştir</string>
