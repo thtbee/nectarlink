@@ -374,8 +374,8 @@ QtObject {
 
     // How text is drawn (#785): the system's renderer, lined up with the
     // pixels ("sharp"), Qt's with exact shapes ("smooth"), or "auto": the
-    // system's for Chinese and Japanese on Windows, as decided in Rust.
-    // macOS has no choice.
+    // system's in Fluent and for Chinese and Japanese on Windows below 150%
+    // scale, as decided in Rust (#1155, #1163). macOS has no choice.
     readonly property int textRenderType: Qt.platform.os === "osx" ? Text.QtRendering
         : (Preferences.textRendering === "sharp" ? Text.NativeRendering
             : (Preferences.textRendering === "smooth" ? Text.QtRendering

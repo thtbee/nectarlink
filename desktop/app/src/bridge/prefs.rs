@@ -977,7 +977,11 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_own_name(QString::from(&settings.own_name));
         self.as_mut().set_language(QString::from(&settings.language));
         let shown = crate::i18n::effective(&settings.language);
-        self.as_mut().set_default_native_text(crate::i18n::native_text_here("auto", &shown));
+        self.as_mut().set_default_native_text(crate::i18n::native_text_here(
+            "auto",
+            &shown,
+            settings.theme.name(),
+        ));
         self.as_mut().set_ui_language(QString::from(&shown));
         self.as_mut().set_media_time(QString::from(&settings.media_time));
         self.as_mut().set_media_view(QString::from(&settings.media_view));
@@ -1154,7 +1158,15 @@ impl cxx_qt::Initialize for qobject::Preferences {
 
         // Save after any change (connected after loading, so loading doesn't
         // rewrite the file).
-        self.as_mut().on_theme_changed(|p| p.save()).release();
+        self.as_mut()
+            .on_theme_changed(|mut p| {
+                let theme = String::from(&p.theme);
+                let language = String::from(&p.ui_language);
+                crate::i18n::apply_text_rendering(&String::from(&p.text_rendering), &language, &theme);
+                p.as_mut().set_default_native_text(crate::i18n::native_text_here("auto", &language, &theme));
+                p.save();
+            })
+            .release();
         self.as_mut().on_seed_changed(|p| p.save()).release();
         self.as_mut().on_color_mode_changed(|p| p.save()).release();
         self.as_mut().on_amoled_changed(|p| p.save()).release();
@@ -1328,8 +1340,9 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_language_changed(|mut p| {
                 let shown = crate::i18n::install(&String::from(&p.language));
-                crate::i18n::apply_text_rendering(&String::from(&p.text_rendering), &shown);
-                p.as_mut().set_default_native_text(crate::i18n::native_text_here("auto", &shown));
+                let theme = String::from(&p.theme);
+                crate::i18n::apply_text_rendering(&String::from(&p.text_rendering), &shown, &theme);
+                p.as_mut().set_default_native_text(crate::i18n::native_text_here("auto", &shown, &theme));
                 p.as_mut().set_ui_language(QString::from(&shown));
                 p.save();
             })
@@ -1500,6 +1513,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
                 crate::i18n::apply_text_rendering(
                     &String::from(&p.text_rendering),
                     &String::from(&p.ui_language),
+                    &String::from(&p.theme),
                 );
                 p.save();
             })

@@ -39,6 +39,16 @@ Item {
         name: "NavItem"
         when: windowShown
 
+        function cleanup() {
+            mouseMove(root, root.width - 1, root.height - 1)
+            nav.selected = false
+            nav.compact = false
+            nav.badge = 0
+            glyphNav.selected = false
+            Preferences.theme = "bloom"
+            Preferences.colorMode = "light"
+        }
+
         function test_rail_item_has_horizontal_padding_inside_rail() {
             verify(Theme.railWidth >= 92, "rail wide enough for side padding")
             const sideGap = (Theme.railWidth - nav.implicitWidth) / 2
@@ -110,6 +120,44 @@ Item {
             } finally {
                 nav.compact = false
                 Preferences.theme = prevTheme
+            }
+        }
+
+        function test_fluent_keeps_full_rail_icon_size() {
+            const icon = root.find(nav, "navIcon")
+            const label = root.find(nav, "navLabel")
+            verify(icon !== null && label !== null)
+            for (const look of ["graphite", "bloom", "hive", "glass", "fluent"]) {
+                Preferences.theme = look
+                compare(icon.pixelSize, Theme.iconLg, look + " keeps 24 px rail icons")
+            }
+            Preferences.theme = "fluent"
+            nav.compact = true
+            compare(icon.pixelSize, Theme.iconLg, "compact Fluent keeps 24 px rail icons")
+            verify(label.y + label.height <= nav.implicitHeight)
+        }
+
+        // Fluent's hover highlight and translucent backdrops (Fluent, Glass)
+        // have no single solid surface behind the badge, so no opaque cutout
+        // ring is drawn around it (#1155).
+        function test_fluent_and_glass_badges_drop_the_opaque_ring() {
+            const badge = root.find(nav, "navBadge")
+            verify(badge !== null)
+            nav.badge = 3
+            verify(badge.visible)
+            mouseMove(nav, nav.width / 2, nav.height / 2)
+            for (const mode of ["light", "dark"]) {
+                Preferences.colorMode = mode
+                for (const look of ["fluent", "glass"]) {
+                    Preferences.theme = look
+                    compare(badge.ring.a, 0, look + " " + mode + " has no opaque ring")
+                    compare(badge.border.width, 0, look + " " + mode + " draws no border")
+                }
+                for (const look of ["bloom", "hive", "graphite"]) {
+                    Preferences.theme = look
+                    verify(badge.ring.a > 0, look + " " + mode + " keeps its cutout ring")
+                    compare(badge.border.width, 2, look + " " + mode + " keeps a 2 px ring")
+                }
             }
         }
 
