@@ -581,7 +581,7 @@
     <string name="mirror_ask_toggle">Hỏi trước khi chia sẻ màn hình</string>
     <string name="mirror_ask_hint">Mỗi lần PC này muốn xem màn hình, nó sẽ chờ bạn chạm. Nếu tắt, Elevated chia sẻ ngay.</string>
     <string name="manage_apps_toggle">Quản lý ứng dụng từ PC này</string>
-    <string name="manage_apps_hint">Cho phép PC này xóa bộ nhớ của ứng dụng và tắt hoặc bật ứng dụng. Cần Elevated. Thông tin ứng dụng và Buộc dừng vẫn dùng được khi tắt mục này.</string>
+    <string name="manage_apps_hint">Cho phép PC này xóa bộ nhớ của ứng dụng, tắt hoặc bật ứng dụng, và gỡ hoặc khôi phục ứng dụng. Cần Elevated. Thông tin ứng dụng và Buộc dừng vẫn dùng được khi tắt mục này.</string>
     <string name="clip_share_toggle">Chia sẻ bộ nhớ tạm của tôi</string>
     <string name="clip_share_hint">Nội dung bạn sao chép tự gửi đến đó khi Elevated đang bật. Vẫn có thể gửi thủ công.</string>
     <string name="clip_accept_toggle">Nhận bộ nhớ tạm của thiết bị đó</string>

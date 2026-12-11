@@ -485,6 +485,15 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device doesn't open apps in windows".into())
     }
 
+    /// Every app of the phone's main user, for a PC that looks after them
+    /// (`mirror.apps.all`, #762): preinstalled ones and ones without an icon
+    /// too, turned off and removed ones, each marked (`system`, `off`,
+    /// `removed`, `no_launcher`). No icons needed. Only a phone that offers
+    /// `mirror.apps.all` is asked.
+    fn all_phone_apps(&self) -> Result<Vec<crate::PhoneApp>, String> {
+        Err("this device doesn't list all its apps".into())
+    }
+
     /// This phone's latest conversations, newest first (a PC asked).
     fn sms_threads(&self, _limit: u32) -> Result<Vec<crate::SmsThread>, String> {
         Err("this device has no messages".into())

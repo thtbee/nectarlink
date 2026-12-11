@@ -22,7 +22,16 @@ class AppManageContractTest {
         assertEquals(listOf("pm", "clear", "--user", "0", pkg), c.appManageCommand(c.APP_CLEAR_DATA, pkg))
         assertEquals(listOf("pm", "disable-user", "--user", "0", pkg), c.appManageCommand(c.APP_OFF, pkg))
         assertEquals(listOf("pm", "enable", "--user", "0", pkg), c.appManageCommand(c.APP_ON, pkg))
-        assertEquals(c.APP_ACTIONS, setOf("info", "force_stop", "clear_data", "off", "on"))
+        assertEquals(listOf("pm", "uninstall", "--user", "0", pkg), c.appManageCommand(c.APP_REMOVE, pkg))
+        assertEquals(listOf("pm", "uninstall", "-k", "--user", "0", pkg), c.appManageCommand(c.APP_REMOVE_KEEP_DATA, pkg))
+        assertEquals(
+            listOf("cmd", "package", "install-existing", "--user", "0", pkg),
+            c.appManageCommand(c.APP_RESTORE, pkg),
+        )
+        assertEquals(
+            c.APP_ACTIONS,
+            setOf("info", "force_stop", "clear_data", "off", "on", "remove", "remove_keep_data", "restore"),
+        )
         for (action in c.APP_ACTIONS) {
             // The package is always one argument of its own, last or in package:.
             val command = c.appManageCommand(action, pkg)!!
@@ -35,7 +44,7 @@ class AppManageContractTest {
         for (bad in listOf("", "chat", "com..chat", "com.example.chat; reboot", "com.example.chat --user 10", "-k", "com.example/.Main")) {
             for (action in c.APP_ACTIONS) assertNull("$action $bad", c.appManageCommand(action, bad))
         }
-        for (action in listOf("remove", "restore", "clear_cache", "uninstall", "", "OFF", "off ")) {
+        for (action in listOf("clear_cache", "uninstall", "keep", "", "OFF", "off ", "remove ")) {
             assertNull(action, c.appManageCommand(action, "com.example.chat"))
         }
     }
@@ -60,9 +69,12 @@ class AppManageContractTest {
         )
         for (pkg in mustStay) {
             assertTrue(pkg, c.isProtectedApp(pkg))
-            for (action in c.APP_ACTIONS - c.APP_INFO) assertNull("$action $pkg", c.appManageCommand(action, pkg))
-            // App info opens for any app: it changes nothing.
+            for (action in c.APP_ACTIONS - c.APP_INFO - c.APP_RESTORE) {
+                assertNull("$action $pkg", c.appManageCommand(action, pkg))
+            }
+            // App info opens for any app: it changes nothing. Restoring only puts back what Android shipped.
             assertEquals("package:$pkg", c.appManageCommand(c.APP_INFO, pkg)!!.last())
+            assertEquals(pkg, c.appManageCommand(c.APP_RESTORE, pkg)!!.last())
         }
         // The phone's home screen, keyboard and the like, as it reads them when asked.
         val launcher = "com.example.launcher"
@@ -82,7 +94,9 @@ class AppManageContractTest {
         assertTrue(c.appActionNeedsSwitch(c.APP_CLEAR_DATA))
         assertTrue(c.appActionNeedsSwitch(c.APP_OFF))
         assertTrue(c.appActionNeedsSwitch(c.APP_ON))
-        assertTrue(c.appActionNeedsSwitch("remove"))
+        assertTrue(c.appActionNeedsSwitch(c.APP_REMOVE))
+        assertTrue(c.appActionNeedsSwitch(c.APP_REMOVE_KEEP_DATA))
+        assertTrue(c.appActionNeedsSwitch(c.APP_RESTORE))
     }
 
     @Test
@@ -115,7 +129,15 @@ class AppManageContractTest {
                 "Starting: Intent { act=android.settings.APPLICATION_DETAILS_SETTINGS }\nError: Activity not started, unable to resolve Intent\n",
             ),
         )
-        assertFalse(c.appManageSucceeded("remove", 0, "Success\n"))
+        assertFalse(c.appManageSucceeded("clear_cache", 0, "Success\n"))
+        for (action in listOf(c.APP_REMOVE, c.APP_REMOVE_KEEP_DATA)) {
+            assertTrue(action, c.appManageSucceeded(action, 0, "Success\n"))
+            assertFalse(action, c.appManageSucceeded(action, 0, "Failure [DELETE_FAILED_INTERNAL_ERROR]\n"))
+            assertFalse(action, c.appManageSucceeded(action, 1, "Success\n"))
+        }
+        assertTrue(c.appManageSucceeded(c.APP_RESTORE, 0, "Package com.example.bloat installed for user: 0\n"))
+        assertFalse(c.appManageSucceeded(c.APP_RESTORE, 0, "Package com.example.bloat doesn\'t exist\n"))
+        assertFalse(c.appManageSucceeded(c.APP_RESTORE, 1, "Failure [NameNotFoundException]\n"))
     }
 
     @Test

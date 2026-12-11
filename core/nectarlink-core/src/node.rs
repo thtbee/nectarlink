@@ -4738,6 +4738,15 @@ impl Node {
         crate::mirror::apps(&self.shared, &session, true).await
     }
 
+    /// Every app of a phone's main user, without icons (#762): preinstalled
+    /// ones and ones without an icon too, turned off and removed ones, each
+    /// marked. Only from a phone that offers `mirror.apps.all`; others give
+    /// [`Error::Unsupported`].
+    pub async fn mirror_all_apps(&self, peer: DeviceId) -> Result<Vec<crate::PhoneApp>> {
+        let session = self.connected(&peer)?;
+        crate::mirror::all_apps(&self.shared, &session).await
+    }
+
     /// Asks a phone to do `action` (one of [`crate::app_manage::ACTIONS`]) to
     /// one of its apps, `pkg` (#762). `Ok` once the phone checked it's done;
     /// the phone's own refusals come back as themselves.
@@ -4754,6 +4763,12 @@ impl Node {
         let body = nectarlink_protocol::messages::AppManage { pkg, action: action.to_owned() };
         if !body.is_valid() || !crate::app_manage::is_action(action) {
             return Err(Error::Protocol("not an app or not an action".into()).into());
+        }
+        // Removing and restoring only go to a phone that takes them.
+        if crate::app_manage::needs_all(action)
+            && !self.shared.offers(&phone, nectarlink_protocol::messages::mirror::APP_LIST_ALL)?
+        {
+            return Err(Error::Unsupported.into());
         }
         let env = Envelope::new(types::MIRROR_APP_MANAGE, &body).map_err(Error::from)?;
         let reply = session.request(env, crate::mirror::APP_MANAGE_TIMEOUT).await?;

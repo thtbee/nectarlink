@@ -27,11 +27,19 @@ Item {
         readonly property var workChat: ({ key: "com.example.chat@10", pkg: "com.example.chat", label: "Chat", icon: "", userId: 10, profileKind: "work" })
         readonly property var services: ({ key: "com.google.android.gms", pkg: "com.google.android.gms", label: "Google Play services", icon: "" })
 
-        // What the phone offers: opening apps in windows, looking after them, or both.
-        function offer(open, manage) {
+        // The full list (#762): a preinstalled app without an icon, one removed, one uninstalled with its data kept.
+        readonly property var carrier: ({ key: "com.example.carrier", pkg: "com.example.carrier", label: "Carrier", icon: "", system: true, noLauncher: true })
+        readonly property var bloat: ({ key: "com.example.bloat", pkg: "com.example.bloat", label: "Bloat", icon: "", system: true, removed: true })
+        readonly property var kept: ({ key: "com.example.game", pkg: "com.example.game", label: "Game", icon: "", removed: true })
+        readonly property var chatListed: ({ key: "com.example.chat", pkg: "com.example.chat", label: "Chat", icon: "" })
+
+        // What the phone offers: opening apps in windows, looking after them, or both; and the full list.
+        function offer(open, manage, all) {
             const states = {}
             states["dev-1:mirroring.app_windows"] = open ? { state: "available" } : { state: "unavailable", reason: "notOnThisDevice" }
             states["dev-1:mirroring.app_manage"] = manage ? { state: "available" } : { state: "unavailable" }
+            states["dev-1:mirroring.app_list_all"] = all ? { state: "available" } : { state: "unavailable" }
+            states["dev-1:mirroring.app_uninstall"] = manage ? { state: "available" } : { state: "unavailable" }
             AppController.featureStates = states
             AppController.capsRevision++
         }
@@ -51,6 +59,7 @@ Item {
             Mirror.reset()
             page.actionApp = null
             page.confirming = ""
+            page.showAll = false
             findChild(page, "appActions").close()
             offer(true, true)
             showApps([chat, radio, workChat, services])
@@ -212,6 +221,135 @@ Item {
             Mirror.loadedApps = []
             page.loadIfNeeded()
             compare(Mirror.loadedApps.length, 0)
+        }
+
+        function showAllApps(list) {
+            Mirror.allApps = JSON.stringify(list)
+            Mirror.allAppsState = "ready"
+        }
+
+        function test_systemAppsWaitForThePhonesOffer() {
+            verify(!shown("systemAppsChip"))
+            page.showAll = true
+            verify(!page.listingAll)
+            compare(Mirror.loadedAllApps.length, 0)
+            // Without the full list, uninstalling has no keep-data choice and nothing to remove.
+            page.showActions(chat)
+            button("uninstallButton").clicked()
+            verify(!shown("keepDataRow"))
+            verify(!shown("removeButton"))
+        }
+
+        function test_systemAppsListEveryAppAndLoadOnlyWhenAsked() {
+            offer(true, true, true)
+            wait(0)
+            verify(shown("systemAppsChip"))
+            compare(Mirror.loadedAllApps.length, 0)
+            button("systemAppsChip").clicked()
+            verify(page.listingAll)
+            compare(Mirror.loadedAllApps, ["dev-1"])
+            showAllApps([bloat, carrier, chatListed, kept])
+            wait(0)
+            verify(shown("allAppsList"))
+            compare(page.shown.length, 4)
+            // Off again: the usual grid.
+            button("systemAppsChip").clicked()
+            verify(!page.listingAll)
+            compare(page.shown.length, 4)
+            verify(!shown("allAppsList"))
+        }
+
+        function test_appsWithoutAnIconDontOpenButOfferTheirActions() {
+            offer(true, true, true)
+            page.showAll = true
+            showAllApps([bloat, carrier, chatListed, kept])
+            wait(0)
+            page.activate(carrier)
+            compare(Mirror.startedApps.length, 0)
+            verify(findChild(page, "appActions").opened)
+            for (const name of ["openButton", "pinButton", "uninstallButton", "restoreButton"])
+                verify(!shown(name), name)
+            for (const name of ["infoButton", "forceStopButton", "clearButton", "turnOffButton", "removeButton"])
+                verify(shown(name), name)
+            // An app with an icon still opens from the list.
+            page.activate(chatListed)
+            compare(Mirror.startedApps.length, 1)
+        }
+
+        function test_removingAPreinstalledAppNeedsASecondPressAndCanKeepItsData() {
+            offer(true, true, true)
+            page.showAll = true
+            showAllApps([bloat, carrier, chatListed, kept])
+            wait(0)
+            page.showActions(carrier)
+            verify(!shown("keepDataRow"))
+            button("removeButton").clicked()
+            compare(Mirror.managed.length, 0)
+            compare(button("removeButton").text, "Remove Carrier from Pixel 9")
+            verify(shown("keepDataRow"))
+            button("removeButton").clicked()
+            compare(Mirror.managed.length, 1)
+            compare(Mirror.managed[0].action, "remove")
+            compare(Mirror.managed[0].pkg, "com.example.carrier")
+
+            page.showActions(carrier)
+            compare(page.keepData, false)
+            button("removeButton").clicked()
+            page.keepData = true
+            button("removeButton").clicked()
+            compare(Mirror.managed.length, 2)
+            compare(Mirror.managed[1].action, "remove_keep_data")
+        }
+
+        function test_aRemovedAppOffersRestoreAndNothingElse() {
+            offer(true, true, true)
+            page.showAll = true
+            showAllApps([bloat, carrier, chatListed, kept])
+            wait(0)
+            page.activate(bloat)
+            verify(shown("removedNote"))
+            verify(shown("restoreButton"))
+            for (const name of ["openButton", "infoButton", "forceStopButton", "clearButton", "turnOffButton", "turnOnButton", "removeButton", "uninstallButton"])
+                verify(!shown(name), name)
+            button("restoreButton").clicked()
+            compare(Mirror.managed.length, 1)
+            compare(Mirror.managed[0].action, "restore")
+
+            // Uninstalled with its data kept: it comes back by installing it again, not from here.
+            page.activate(kept)
+            verify(shown("removedNote"))
+            verify(!shown("restoreButton"))
+            compare(button("removedNote").text, "Uninstalled with its data kept. Install it again to get it back as it was.")
+        }
+
+        function test_uninstallingCanKeepTheAppsData() {
+            offer(true, true, true)
+            wait(0)
+            page.showActions(chat)
+            button("uninstallButton").clicked()
+            verify(shown("keepDataRow"))
+            page.keepData = true
+            button("uninstallButton").clicked()
+            compare(Mirror.uninstalled.length, 0)
+            compare(Mirror.managed.length, 1)
+            compare(Mirror.managed[0].action, "remove_keep_data")
+            compare(Mirror.managed[0].pkg, "com.example.chat")
+
+            // Without it, the usual uninstall.
+            page.showActions(chat)
+            button("uninstallButton").clicked()
+            button("uninstallButton").clicked()
+            compare(Mirror.uninstalled, ["com.example.chat"])
+        }
+
+        function test_preinstalledAppsAreRemovedNotUninstalled() {
+            offer(true, true, true)
+            showAllApps([bloat, carrier, chatListed, kept])
+            wait(0)
+            // In the usual grid too, once the full list says it came with the phone.
+            page.showActions({ key: "com.example.carrier", pkg: "com.example.carrier", label: "Carrier", icon: "" })
+            verify(!shown("uninstallButton"))
+            verify(shown("removeButton"))
         }
 
         function test_droppedAppsGoToThePhonesInstaller() {

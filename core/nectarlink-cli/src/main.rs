@@ -2002,6 +2002,9 @@ impl Platform for TerminalPlatform {
                 user_id: None,
                 profile_kind: None,
                 off: false,
+                system: false,
+                removed: false,
+                no_launcher: false,
             })
             .collect())
     }

@@ -1692,6 +1692,17 @@ pub struct PhoneApp {
     /// asked for these, to turn them on again (#762).
     #[uniffi(default = false)]
     pub off: bool,
+    /// Came with the phone (a system app): only in [`Platform::all_phone_apps`].
+    #[uniffi(default = false)]
+    pub system: bool,
+    /// Removed for the phone's user, still known to it (a preinstalled app,
+    /// or one uninstalled with its data kept): only in
+    /// [`Platform::all_phone_apps`].
+    #[uniffi(default = false)]
+    pub removed: bool,
+    /// Has no icon on the home screen: only in [`Platform::all_phone_apps`].
+    #[uniffi(default = false)]
+    pub no_launcher: bool,
 }
 
 impl std::fmt::Debug for PhoneApp {
@@ -1701,6 +1712,9 @@ impl std::fmt::Debug for PhoneApp {
             .field("user_id", &self.user_id)
             .field("profile_kind", &self.profile_kind)
             .field("off", &self.off)
+            .field("system", &self.system)
+            .field("removed", &self.removed)
+            .field("no_launcher", &self.no_launcher)
             .finish_non_exhaustive()
     }
 }
@@ -3543,6 +3557,11 @@ pub trait Platform: Send + Sync {
     /// A PC asked for the apps it may open in windows (launchable ones);
     /// with `with_off`, also the launchable ones turned off, marked `off`.
     fn phone_apps(&self, with_off: bool) -> Vec<PhoneApp>;
+    /// A PC asked for every app of the phone's main user (#762), only when
+    /// this phone offers `mirror.apps.all`: preinstalled ones and ones
+    /// without an icon too, turned off and removed ones, each marked. No
+    /// icons needed.
+    fn all_phone_apps(&self) -> Vec<PhoneApp>;
     /// A PC asked for the latest conversations, newest first.
     fn sms_threads(&self, limit: u32) -> Vec<SmsThread>;
     /// A PC asked for a conversation's messages before `before` (Unix ms;
@@ -3981,6 +4000,28 @@ impl core::Platform for PlatformAdapter {
                 user_id: a.user_id.filter(|&u| u > 0),
                 profile_kind: a.profile_kind,
                 off: with_off && a.off,
+                system: false,
+                removed: false,
+                no_launcher: false,
+            })
+            .collect())
+    }
+    fn all_phone_apps(&self) -> Result<Vec<core::PhoneApp>, String> {
+        Ok(self
+            .0
+            .all_phone_apps()
+            .into_iter()
+            .filter(|a| a.user_id.is_none_or(|u| u == 0))
+            .map(|a| core::PhoneApp {
+                pkg: a.pkg,
+                label: a.label,
+                icon: None,
+                user_id: None,
+                profile_kind: None,
+                off: a.off,
+                system: a.system,
+                removed: a.removed,
+                no_launcher: a.no_launcher,
             })
             .collect())
     }

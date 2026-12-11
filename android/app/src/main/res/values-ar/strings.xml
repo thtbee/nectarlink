@@ -591,7 +591,7 @@
     <string name="mirror_ask_toggle">السؤال قبل مشاركة شاشتي</string>
     <string name="mirror_ask_hint">في كل مرة يريد فيها هذا الكمبيوتر رؤية شاشتك، ينتظر نقرتك. وبدون هذا الخيار، تشاركها Elevated فورًا.</string>
     <string name="manage_apps_toggle">إدارة التطبيقات من هذا الكمبيوتر</string>
-    <string name="manage_apps_hint">يتيح لهذا الكمبيوتر مسح بيانات تخزين التطبيقات وتعطيل التطبيقات أو تفعيلها. يحتاج إلى Elevated. تعمل معلومات التطبيق وفرض الإيقاف بدونه.</string>
+    <string name="manage_apps_hint">يتيح لهذا الكمبيوتر مسح بيانات تخزين التطبيقات وتعطيل التطبيقات أو تفعيلها وإزالتها أو استعادتها. يحتاج إلى Elevated. تعمل معلومات التطبيق وفرض الإيقاف بدونه.</string>
     <string name="clip_share_toggle">مشاركة الحافظة معه</string>
     <string name="clip_share_hint">ما تنسخه ينتقل إلى هناك تلقائيًا أثناء تشغيل Elevated. ولا يزال الإرسال اليدوي يعمل.</string>
     <string name="clip_accept_toggle">قبول حافظته</string>

@@ -571,7 +571,7 @@
     <string name="mirror_ask_toggle">共享屏幕前先询问</string>
     <string name="mirror_ask_hint">每次这台电脑想查看你的屏幕时，都会等你点按。关闭后，Elevated 会立即共享。</string>
     <string name="manage_apps_toggle">允许此电脑管理应用</string>
-    <string name="manage_apps_hint">允许此电脑清除应用的存储空间，以及停用或启用应用。需要 Elevated。应用信息和强行停止无需开启此项。</string>
+    <string name="manage_apps_hint">允许此电脑清除应用的存储空间、停用或启用应用，以及移除或恢复应用。需要 Elevated。应用信息和强行停止无需开启此项。</string>
     <string name="clip_share_toggle">共享我的剪贴板</string>
     <string name="clip_share_hint">开启 Elevated 时，你复制的内容会自动发送过去。仍可手动发送。</string>
     <string name="clip_accept_toggle">接收它的剪贴板</string>

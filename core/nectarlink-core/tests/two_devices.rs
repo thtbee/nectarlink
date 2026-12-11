@@ -447,6 +447,36 @@ impl Platform for RecordingPlatform {
             _ => Ok(()),
         }
     }
+    fn all_phone_apps(&self) -> Result<Vec<nectarlink_core::PhoneApp>, String> {
+        let app = |pkg: &str, label: &str| nectarlink_core::PhoneApp {
+            pkg: pkg.into(),
+            label: label.into(),
+            // Sent anyway: the core leaves them out of this list.
+            icon: Some(vec![1; 100]),
+            user_id: None,
+            profile_kind: None,
+            off: false,
+            system: false,
+            removed: false,
+            no_launcher: false,
+        };
+        Ok(vec![
+            app("com.example.chat", "Chat"),
+            nectarlink_core::PhoneApp { off: true, ..app("com.example.radio", "Radio") },
+            nectarlink_core::PhoneApp {
+                system: true,
+                no_launcher: true,
+                ..app("com.example.carrier", "Carrier")
+            },
+            nectarlink_core::PhoneApp { system: true, removed: true, ..app("com.example.bloat", "Bloat") },
+            // Another profile's app: not in this list.
+            nectarlink_core::PhoneApp {
+                user_id: Some(10),
+                profile_kind: Some("work".into()),
+                ..app("com.example.mail", "Mail")
+            },
+        ])
+    }
     fn phone_apps(&self, _with_off: bool) -> Result<Vec<nectarlink_core::PhoneApp>, String> {
         let app = |pkg: &str, label: &str, icon: usize, user_id: Option<u32>, kind: Option<&str>| {
             nectarlink_core::PhoneApp {
@@ -456,6 +486,9 @@ impl Platform for RecordingPlatform {
                 user_id,
                 profile_kind: kind.map(str::to_owned),
                 off: false,
+                system: false,
+                removed: false,
+                no_launcher: false,
             }
         };
         let off = |a: nectarlink_core::PhoneApp| nectarlink_core::PhoneApp { off: true, ..a };
@@ -3978,15 +4011,24 @@ async fn a_pc_looks_after_the_phones_apps() {
     let off: Vec<_> = apps.iter().filter(|a| a.off).map(|a| (a.pkg.as_str(), a.user_id)).collect();
     assert_eq!(off, [("com.example.radio", None)], "main user only");
 
-    // Each action reaches the phone and comes back done.
-    for action in app_manage::ACTIONS {
+    // Each action reaches the phone and comes back done; removing and
+    // restoring wait for a phone that lists all its apps.
+    let first_part: Vec<_> = app_manage::ACTIONS.into_iter().filter(|a| !app_manage::needs_all(a)).collect();
+    for &action in &first_part {
         with_timeout(action, manage("com.example.chat", action)).await.unwrap();
     }
     let asks = phone.platform.mirror_asks.lock().unwrap().clone();
-    for action in app_manage::ACTIONS {
+    for action in &first_part {
         let wanted = format!("manage {action} com.example.chat");
         assert!(asks.contains(&wanted), "{wanted}: {asks:?}");
     }
+    for action in app_manage::NEEDS_ALL {
+        assert!(matches!(
+            manage("com.example.chat", action).await,
+            Err(AppManageError::Other(Error::Unsupported))
+        ));
+    }
+    assert!(matches!(pc.node.mirror_all_apps(phone_id).await, Err(Error::Unsupported)));
 
     // The phone's own refusals reach the PC as themselves.
     assert!(matches!(manage("com.example.locked", app_manage::OFF).await, Err(AppManageError::SwitchOff)));
@@ -4008,18 +4050,58 @@ async fn a_pc_looks_after_the_phones_apps() {
         Err(AppManageError::Other(Error::Protocol(_)))
     ));
     assert!(matches!(
-        manage("com.example.chat", "remove").await,
+        manage("com.example.chat", "clear_cache").await,
         Err(AppManageError::Other(Error::Protocol(_)))
     ));
-    assert!(
-        !phone
-            .platform
-            .mirror_asks
-            .lock()
-            .unwrap()
-            .iter()
-            .any(|a| a.contains("not a package") || a.contains("remove"))
+    assert!(!phone.platform.mirror_asks.lock().unwrap().iter().any(|a| a.contains("not a package")
+        || a.contains("clear_cache")
+        || a.contains("remove")
+        || a.contains("restore")));
+
+    // A phone that lists every app (#762's second part): all of them,
+    // marked, the main user's only, without icons...
+    phone
+        .node
+        .update_power(
+            PowerLevel::Elevated,
+            vec![
+                nectarlink_core::MIRROR_CAPTURE.into(),
+                nectarlink_core::MIRROR_APP_MANAGE.into(),
+                nectarlink_core::MIRROR_APP_LIST_ALL.into(),
+            ],
+        )
+        .await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_APP_LIST_ALL) {
+        assert!(tokio::time::Instant::now() < deadline, "phone never offered mirror.apps.all");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let all = with_timeout("all apps", pc.node.mirror_all_apps(phone_id)).await.unwrap();
+    let listed: Vec<_> =
+        all.iter().map(|a| (a.label.as_str(), a.off, a.system, a.removed, a.no_launcher)).collect();
+    assert_eq!(
+        listed,
+        [
+            ("Bloat", false, true, true, false),
+            ("Carrier", false, true, false, true),
+            ("Chat", false, false, false, false),
+            ("Radio", true, false, false, false),
+        ]
     );
+    assert!(all.iter().all(|a| a.icon.is_none() && a.user_id.is_none()));
+    // ...while the usual list still holds only apps that open.
+    let apps = with_timeout("apps again", pc.node.mirror_apps_with_off(phone_id)).await.unwrap();
+    assert!(apps.iter().all(|a| !a.removed && !a.no_launcher && !a.system), "{apps:?}");
+    // Removing and restoring reach it now, behind the same switch.
+    for action in app_manage::NEEDS_ALL {
+        with_timeout(action, manage("com.example.bloat", action)).await.unwrap();
+        assert!(matches!(manage("com.example.locked", action).await, Err(AppManageError::SwitchOff)));
+    }
+    let asks = phone.platform.mirror_asks.lock().unwrap().clone();
+    for action in app_manage::NEEDS_ALL {
+        let wanted = format!("manage {action} com.example.bloat");
+        assert!(asks.contains(&wanted), "{wanted}: {asks:?}");
+    }
 
     // Mirroring off for that PC on the phone: refused before the phone's platform hears of it.
     // Turning mirroring off also stops any mirror session, so count only app requests.
@@ -4032,6 +4114,7 @@ async fn a_pc_looks_after_the_phones_apps() {
         Err(AppManageError::Other(Error::Denied))
     ));
     assert!(matches!(pc.node.mirror_apps_with_off(phone_id).await, Err(Error::Denied)));
+    assert!(matches!(pc.node.mirror_all_apps(phone_id).await, Err(Error::Denied)));
     assert_eq!(manage_asks(), before);
 }
 

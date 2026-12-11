@@ -14,7 +14,7 @@ NectarLink streams your phone's screen to your PC in a dedicated window at up to
 | **Tap, swipe, scroll, and type from PC** | `Assist` (Android Accessibility Service enabled in **Settings › Power and permissions**) or `Elevated` (Wireless Debugging). `Elevated` adds real-time touch dragging, XInput gamepad passthrough, and stylus pressure/tilt. |
 | **Turn off physical phone screen while mirroring** | `Elevated` power level. |
 | **Phone apps in individual PC windows (`app window`)** | `Elevated` power level on Android 11 or newer. |
-| **Look after the phone's apps from the PC** | `Elevated` power level. Clear storage and Turn off or on also need **Manage apps from this PC**, in the phone's settings for that PC (off by default). |
+| **Look after the phone's apps from the PC** | `Elevated` power level. Clear storage, Turn off or on, Remove and Restore also need **Manage apps from this PC**, in the phone's settings for that PC (off by default). |
 | **Reverse mirroring (PC screen on phone)** | Per-device **Share PC screen to phone** (`pc_mirror`) toggle in PC **Settings › Screen** (off by default), or one-time approval on the PC's consent dialog when requested from the phone. Controlling the PC from the reverse-mirror view also requires **Remote mouse, keyboard & Deck** (`remote_input`, off by default). |
 
 ## Step-by-Step Use
@@ -161,10 +161,16 @@ Right-click an app (or long-press it, or press the Menu key) to see:
 - **Clear storage**: clears everything the app keeps on the phone, its accounts, settings and files. It asks again first, since this can't be undone.
 - **Turn off**: turns the app off, as Android's **Disable** does. It stays on the phone but won't run or show up until you turn it on again. It asks again first.
 - **Turn on**: shown for an app that's turned off. Turned-off apps show faded in **Apps**, marked **Off**, so you can find them again.
+- **Uninstall**, for apps you installed. After the first press you can turn on **Keep its data**: the app goes, but its settings and files stay on the phone, so installing it again brings it back as it was.
+- **Remove**, for apps that came with the phone, which Android doesn't let you uninstall. It removes the app for you; Android keeps a copy, so you can bring it back with **Restore**. **Keep its data** works here too. It asks again first.
 
-**App info** and **Force stop** work right away. **Clear storage**, **Turn off** and **Turn on** also need **Manage apps from this PC**, in `Settings › <PC>` on the phone, off by default; until then the PC says **Turn on Manage apps from this PC on the phone first.** Before clearing or turning off one of Android's own apps or Google Play services, the PC warns that Android and other apps may rely on it.
+#### System apps
 
-Some apps are never stopped, cleared or turned off from the PC, since the phone or NectarLink need them: Android itself, System UI, Settings, the phone app, the permission controller, WebView, the package installer, NectarLink, and the home screen, keyboard, SMS and phone apps you use. The PC says so if you try. Only your phone's main user's apps can be looked after, not Work or cloned ones.
+The usual list only holds apps with an icon on the phone's home screen. Click **System apps** beside the search box to see every app on the phone instead: the ones that came with it, ones without an icon, and ones you turned off or removed. Each row shows the app's package name, which search matches too, and a word for its state: **Preinstalled**, **Off**, **Removed** (restore it from its menu), or **Data kept** (uninstalled with its data kept; install it again to get it back). The full list is loaded only when you ask for it and never saved on the PC.
+
+**App info** and **Force stop** work right away. **Clear storage**, **Turn off**, **Turn on**, **Remove**, **Restore** and uninstalling with **Keep its data** also need **Manage apps from this PC**, in `Settings › <PC>` on the phone, off by default; until then the PC says **Turn on Manage apps from this PC on the phone first.** Before clearing, turning off or removing one of Android's own apps or Google Play services, the PC warns that Android and other apps may rely on it.
+
+Some apps are never stopped, cleared, turned off or removed from the PC, since the phone or NectarLink need them: Android itself, System UI, Settings, the phone app, the permission controller, WebView, the package installer, NectarLink, and the home screen, keyboard, SMS and phone apps you use. The PC says so if you try. Only your phone's main user's apps can be looked after, not Work or cloned ones.
 
 To install an app, drop one or more `.apk` files on **Apps**, or click the download button beside the search box. They're sent to the phone, which asks you to confirm each install.
 

@@ -22,12 +22,15 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Looking after this phone's apps from a PC (#762): App info, Force stop,
- * Clear storage, Turn off and Turn on, run by the Elevated helper.
+ * Clear storage, Turn off and Turn on, Remove (keeping the data or not) and
+ * Restore, run by the Elevated helper, and the list of every app for System
+ * apps on the PC.
  *
- * Clearing and turning off or on also need Manage apps from this PC, off for
- * every PC until the user turns it on. Some apps are never stopped, cleared or
- * turned off ([NectarlinkServiceContract.isProtectedApp], and the phone's home
- * screen, keyboard, texts and phone apps as they are right now).
+ * All but App info and Force stop also need Manage apps from this PC, off
+ * for every PC until the user turns it on. Some apps are never stopped,
+ * cleared, turned off or removed ([NectarlinkServiceContract.isProtectedApp],
+ * and the phone's home screen, keyboard, texts and phone apps as they are
+ * right now).
  *
  * Package names never go in logs: which apps a phone has is the user's business.
  */
@@ -81,7 +84,7 @@ object AppManage {
     ): AppManageResult? = when {
         action !in NectarlinkServiceContract.APP_ACTIONS -> AppManageResult.UNSUPPORTED
         !NectarlinkServiceContract.isValidPackageName(pkg) -> AppManageResult.FAILED
-        action != NectarlinkServiceContract.APP_INFO &&
+        !NectarlinkServiceContract.appActionAllowsProtected(action) &&
             NectarlinkServiceContract.isProtectedApp(pkg, protectedNow) -> AppManageResult.PROTECTED
         NectarlinkServiceContract.appActionNeedsSwitch(action) && !switchOn -> AppManageResult.SWITCH_OFF
         else -> null
@@ -100,6 +103,31 @@ object AppManage {
         }
         Log.i(TAG, "a PC's $action: $result")
         return result
+    }
+
+    /**
+     * Every app of the phone's main user for a PC's System apps, as the
+     * Elevated helper lists them: NectarLink itself left out, as the usual
+     * list leaves it. Empty when the helper can't list them.
+     */
+    fun allApps(context: Context): List<app.nectarlink.core.PhoneApp> {
+        if (!Elevated.supportsAppManage) return emptyList()
+        val listed = Elevated.listAllApps() ?: return emptyList()
+        return listed
+            .filter { it.pkg != context.packageName }
+            .map {
+                app.nectarlink.core.PhoneApp(
+                    pkg = it.pkg,
+                    label = it.label.ifEmpty { it.pkg },
+                    icon = null,
+                    userId = null,
+                    profileKind = null,
+                    off = it.off,
+                    system = it.system,
+                    removed = it.removed,
+                    noLauncher = it.noLauncher,
+                )
+            }
     }
 
     /**

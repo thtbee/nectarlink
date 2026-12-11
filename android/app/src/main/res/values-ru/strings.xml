@@ -582,7 +582,7 @@
     <string name="mirror_ask_toggle">Спрашивать перед показом экрана</string>
     <string name="mirror_ask_hint">Каждый раз, когда этот ПК хочет увидеть экран, он ждёт вашего нажатия. Без этого Elevated показывает экран сразу.</string>
     <string name="manage_apps_toggle">Управлять приложениями с этого ПК</string>
-    <string name="manage_apps_hint">Позволяет этому ПК очищать хранилище приложения и отключать или включать приложения. Нужен Elevated. «О приложении» и «Остановить» работают и без этого.</string>
+    <string name="manage_apps_hint">Позволяет этому ПК очищать хранилище приложения, отключать или включать приложения, а также удалять и восстанавливать их. Нужен Elevated. «О приложении» и «Остановить» работают и без этого.</string>
     <string name="clip_share_toggle">Делиться моим буфером обмена</string>
     <string name="clip_share_hint">Скопированное уходит туда само, пока включён Elevated. Отправлять вручную тоже можно.</string>
     <string name="clip_accept_toggle">Принимать его буфер обмена</string>

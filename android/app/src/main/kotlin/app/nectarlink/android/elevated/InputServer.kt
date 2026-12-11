@@ -42,9 +42,10 @@ import kotlin.concurrent.thread
  * A first line of `A` streams the phone's sound instead, `CALL` carries the
  * call in progress both ways, `CALLCHECK` says whether this phone lets it
  * (see [CallAudio]), `APPS` lists launchable apps in secondary user profiles
- * (cloned/twin/work users), and `MANAGE action package` does one thing a PC
+ * (cloned/twin/work users), `MANAGE action package` does one thing a PC
  * asked to one of the main user's apps and answers how it went (see
- * [manageAnswer], #762).
+ * [manageAnswer], #762), and `ALLAPPS` lists every app of the main user (see
+ * [allAppLine]).
  */
 /**
  * Compiles NectarLink ahead of time from its startup profile, as Android does
@@ -958,6 +959,11 @@ object InputServer {
                 val ownerId = first.removePrefix("APPS").trim().toIntOrNull()?.takeIf { it in 0..MAX_APP_USER } ?: 0
                 return listSecondaryApps(client.getOutputStream(), ownerId)
             }
+            // Every app of the main user, for a PC's System apps (#762).
+            if (first == "ALLAPPS") {
+                if (!app.nectarlink.android.BuildConfig.PLAY) listAllApps(client.getOutputStream())
+                return
+            }
             // Its own connection, so a slow `pm` never holds up input.
             if (first != null && first.startsWith("MANAGE ")) {
                 val answer = manageAnswer(first, run = ::runForResult)
@@ -1780,6 +1786,148 @@ object InputServer {
         return parseOwnedSecondaryProfiles(usersText, ownerUserId, ::managedProfileParentId)
             .filterNot { isSamsungSecureFolder(it.userId, it.kind) }
     }
+
+    /** What the helper knows of one of the main user's apps for `ALLAPPS` (#762). */
+    internal data class ListedApp(
+        val pkg: String,
+        val label: String,
+        val system: Boolean,
+        val removed: Boolean,
+        val off: Boolean,
+        val noLauncher: Boolean,
+    )
+
+    /** Apps in an `ALLAPPS` answer, at most (the PC takes 2000). */
+    internal const val MAX_ALL_APPS = 2000
+
+    /**
+     * One `ALLAPPS` line: `<pkg>\t<marks>\t<label>`, the marks a letter each
+     * (`s` came with the phone, `r` removed for the user, `o` turned off, `n`
+     * no home screen icon), or `-` for none.
+     */
+    internal fun allAppLine(app: ListedApp): String {
+        val marks = buildString {
+            if (app.system) append('s')
+            if (app.removed) append('r')
+            if (app.off) append('o')
+            if (app.noLauncher) append('n')
+        }.ifEmpty { "-" }
+        val label = app.label.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ').trim().take(100)
+        return "${app.pkg}\t$marks\t$label"
+    }
+
+    /** Writes an `ALLAPPS` answer: a line for each of the main user's apps ([allAppLine]). */
+    private fun listAllApps(out: java.io.OutputStream) {
+        val writer = java.io.OutputStreamWriter(out, Charsets.UTF_8)
+        val apps = runCatching { allAppsViaBinder() }.getOrNull() ?: allAppsViaCmd()
+        for (app in apps.take(MAX_ALL_APPS)) {
+            if (!PACKAGE.matches(app.pkg)) continue
+            writer.write(allAppLine(app))
+            writer.write("\n")
+        }
+        writer.flush()
+    }
+
+    private const val FLAG_SYSTEM = 0x1
+    private const val FLAG_INSTALLED = 0x00800000
+    private const val MATCH_DISABLED_COMPONENTS = 0x200
+    private const val MATCH_UNINSTALLED_PACKAGES = 0x2000
+
+    /**
+     * Every package of user 0 through the package manager's binder, as the
+     * shell sees them: uninstalled ones still known to it included, with
+     * labels from the shell's own package manager where the APK is there.
+     */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+    private fun allAppsViaBinder(): List<ListedApp>? {
+        val binder = Class.forName("android.os.ServiceManager")
+            .getMethod("getService", String::class.java)
+            .invoke(null, "package") as? android.os.IBinder ?: return null
+        val ipm = Class.forName("android.content.pm.IPackageManager\$Stub")
+            .getMethod("asInterface", android.os.IBinder::class.java)
+            .invoke(null, binder) ?: return null
+        val method = ipm.javaClass.methods.firstOrNull {
+            it.name == "getInstalledPackages" && it.parameterTypes.size == 2
+        } ?: return null
+        val wanted = MATCH_UNINSTALLED_PACKAGES or MATCH_DISABLED_COMPONENTS
+        val flags: Any = if (method.parameterTypes[0] == Long::class.javaPrimitiveType) wanted.toLong() else wanted
+        val slice = method.invoke(ipm, flags, 0) ?: return null
+        val items = slice.javaClass.getMethod("getList").invoke(slice) as? List<*> ?: return null
+        val launchable = launcherPackages()
+        val pm = runCatching { ShellContext.get().packageManager }.getOrNull()
+        return items.mapNotNull { item ->
+            val info = item as? android.content.pm.PackageInfo ?: return@mapNotNull null
+            val ai = info.applicationInfo ?: return@mapNotNull null
+            val pkg = info.packageName ?: return@mapNotNull null
+            val label = if (pm != null) runCatching { ai.loadLabel(pm).toString() }.getOrDefault("") else ""
+            ListedApp(
+                pkg = pkg,
+                label = label.takeIf { it != pkg }.orEmpty(),
+                system = (ai.flags and FLAG_SYSTEM) != 0,
+                removed = (ai.flags and FLAG_INSTALLED) == 0,
+                off = !ai.enabled,
+                noLauncher = launchable != null && pkg !in launchable,
+            )
+        }.takeIf { it.isNotEmpty() }
+    }
+
+    /** The packages with a home screen icon for user 0, turned-off ones too; null when it can't be told. */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+    private fun launcherPackages(): Set<String>? = runCatching {
+        val binder = Class.forName("android.os.ServiceManager")
+            .getMethod("getService", String::class.java)
+            .invoke(null, "package") as? android.os.IBinder ?: return@runCatching null
+        val ipm = Class.forName("android.content.pm.IPackageManager\$Stub")
+            .getMethod("asInterface", android.os.IBinder::class.java)
+            .invoke(null, binder) ?: return@runCatching null
+        val method = ipm.javaClass.methods.firstOrNull {
+            it.name == "queryIntentActivities" && it.parameterTypes.size == 4
+        } ?: return@runCatching null
+        val flags: Any = if (method.parameterTypes[2] == Long::class.javaPrimitiveType) {
+            MATCH_DISABLED_COMPONENTS.toLong()
+        } else {
+            MATCH_DISABLED_COMPONENTS
+        }
+        val launcher = android.content.Intent(android.content.Intent.ACTION_MAIN)
+            .addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+        val slice = method.invoke(ipm, launcher, null, flags, 0) ?: return@runCatching null
+        val items = slice.javaClass.getMethod("getList").invoke(slice) as? List<*> ?: return@runCatching null
+        items.mapNotNull { (it as? android.content.pm.ResolveInfo)?.activityInfo?.packageName }.toSet()
+    }.getOrNull()
+
+    /** The same from `pm list packages`, without labels, where the binder call isn't there. */
+    private fun allAppsViaCmd(): List<ListedApp> {
+        fun listed(vararg options: String): Set<String> = runCatching {
+            val proc = Runtime.getRuntime().exec(arrayOf("pm", "list", "packages", *options, "--user", "0"))
+            val text = proc.inputStream.bufferedReader().readText()
+            proc.waitFor()
+            parsePmPackages(text)
+        }.getOrDefault(emptySet())
+        val known = listed("-u")
+        val installed = listed()
+        val system = listed("-s", "-u")
+        val off = listed("-d")
+        val launchable = launcherPackages()
+        return known.sorted().map { pkg ->
+            ListedApp(
+                pkg = pkg,
+                label = "",
+                system = pkg in system,
+                removed = pkg !in installed,
+                off = pkg in off,
+                noLauncher = launchable != null && pkg !in launchable,
+            )
+        }
+    }
+
+    /** The packages in `pm list packages` output (`package:<name>` lines). */
+    internal fun parsePmPackages(output: String): Set<String> =
+        output.lineSequence()
+            .map { it.trim() }
+            .filter { it.startsWith("package:") }
+            .map { it.removePrefix("package:") }
+            .filter { PACKAGE.matches(it) }
+            .toSet()
 
     /** Lists `<userId>\t<kind>\t<pkg>\t<label>` lines for launchable apps in owned unlocked secondary profiles. */
     private fun listSecondaryApps(out: java.io.OutputStream, ownerUserId: Int) {
