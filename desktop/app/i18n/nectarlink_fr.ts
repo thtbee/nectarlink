@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE TS>
-<TS version="2.1" language="fr">
+<TS version="2.1" language="fr_FR" sourcelanguage="en_US">
 <context>
     <name>AgentConfirmSheet</name>
     <message>
@@ -1699,7 +1699,7 @@
     <message>
         <location filename="rust_strings.h" line="98"/>
         <source>Calling %1</source>
-        <translation>Appel de %1</translation>
+        <translation>Appel entrant sur %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="103"/>
@@ -2736,7 +2736,7 @@
     <message>
         <location filename="rust_strings.h" line="155"/>
         <source>Calling %1 on %2…</source>
-        <translation>Appel de %1 sur %2…</translation>
+        <translation>Appel vers %1 sur %2…</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="159"/>

@@ -712,9 +712,9 @@
     <string name="task_finished_title">%1$s terminée</string>
     <string name="task_failed_title">%1$s a échoué (code %2$d)</string>
     <string name="task_took_from">%1$s · %2$s</string>
-    <string name="task_took_hm">A duré %1$dh %2$02dm</string>
-    <string name="task_took_ms">A duré %1$dm %2$02ds</string>
-    <string name="task_took_s">A duré %1$ds</string>
+    <string name="task_took_hm">A duré %1$d h %2$02d min</string>
+    <string name="task_took_ms">A duré %1$d min %2$02d s</string>
+    <string name="task_took_s">A duré %1$d s</string>
     <string name="task_running_short">En cours</string>
     <string name="error_not_connected">Le PC n\'est pas connecté actuellement.</string>
     <string name="error_not_paired">Ce PC n\'est plus associé.</string>

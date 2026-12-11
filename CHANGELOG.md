@@ -53,6 +53,8 @@ change things that need a step from you, and its notes say so.
   [#1341](https://github.com/thtbee/nectarlink/issues/1341).
 - **French.** The phone and the PC apps speak French (Français). It's picked for you on a phone or
   PC set to French, or under Settings › Appearance › Language. Thanks to
+- **NectarLink in French.** The phone and the PC apps speak French (Français). It's picked for you
+  on a phone or PC set to French, or under Settings › Appearance › Language. Thanks to
   [@Marigo001](https://github.com/Marigo001) for asking
   ([#1335](https://github.com/thtbee/nectarlink/issues/1335)).
 - **Pure black for Hive.** In Dark mode, Hive now offers **Pure black (AMOLED)** in
