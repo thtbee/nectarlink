@@ -211,4 +211,41 @@ class CrashesTest {
             dir.deleteRecursively()
         }
     }
+
+    @Test
+    fun foregroundTimeoutNamesOnlyKnownServicesWithoutChangingTheSignature() {
+        val timeout = IllegalStateException(
+            "Context.startForegroundService() did not then call Service.startForeground(): " +
+                "ServiceRecord{abc u0 app.nectarlink/.service.ConnectionService}",
+        ).apply {
+            stackTrace = arrayOf(
+                StackTraceElement(
+                    "android.app.ActivityThread",
+                    "generateForegroundServiceDidNotStartInTimeException",
+                    "ActivityThread.java",
+                    2889,
+                ),
+            )
+        }
+        val plain = Crashes.exceptionRecord(timeout, "main", "0.1.7", 100)
+        val withService = Crashes.exceptionRecord(
+            timeout,
+            "main",
+            "0.1.7",
+            100,
+            timeoutClass = IllegalStateException::class.java.name,
+        )
+        assertEquals("ConnectionService", Crashes.foregroundTimeoutService(timeout, IllegalStateException::class.java.name))
+        assertEquals(plain.sig, withService.sig)
+        assertEquals(plain.location, withService.location)
+        assertEquals(plain.message, withService.message)
+        assertEquals(
+            "service:ConnectionService < android.app.ActivityThread.generateForegroundServiceDidNotStartInTimeException:2889",
+            withService.frames,
+        )
+
+        val unknown = IllegalStateException("Context.startForegroundService() for com.example/.SecretService user=alice")
+        assertEquals(null, Crashes.foregroundTimeoutService(unknown, IllegalStateException::class.java.name))
+        assertEquals(null, Crashes.foregroundTimeoutService(timeout))
+    }
 }

@@ -912,6 +912,21 @@ change things that need a step from you, and its notes say so.
   crash reports also now capture the stack for heap corruption, user-callback crashes and Qt fatal
   aborts, and repeat crash reports with new stack frames are no longer dropped when an older issue
   is already open. Thanks to everyone who sent crash reports.
+- **Fewer foreground-service timeout crashes on phones with battery optimization or battery saver
+  on.** Background reconnects no longer fall back to `startForegroundService` when Android refuses
+  a plain background start, reserving that fallback for explicit wakes (boot, updates, Companion
+  Device presence, and the Quick Settings tile). Screen mirroring, call audio, microphone, voice
+  recorder, and webcam services also start as ordinary services before promoting to the foreground
+  where Android allows it, and the webcam service now enters the foreground before querying camera
+  capabilities. If a foreground-service timeout still happens without an app stack frame, the crash
+  record now names which NectarLink service missed it. Thanks to whoever sent the reports
+  ([#1111](https://github.com/thtbee/nectarlink/issues/1111),
+  [#1364](https://github.com/thtbee/nectarlink/issues/1364)).
+- **The phone app no longer crashes when handling a received clipboard suggestion or notification
+  event.** Clip-suggestion and mirrored-notification posting now guard platform-null
+  `PendingIntent` and `NotificationManager` calls, and background event tasks in `Core.handle`
+  record unexpected exceptions under their event name instead of closing the app. Thanks to whoever
+  sent the report ([#1116](https://github.com/thtbee/nectarlink/issues/1116)).
 - **Back from the Desk clock's buttons returns to the clock.** On the phone, the Deck or the remote
   opened from the Desk clock went back to Home. Back now returns to the clock, still in day or
   night as it was. Thanks to whoever sent the report

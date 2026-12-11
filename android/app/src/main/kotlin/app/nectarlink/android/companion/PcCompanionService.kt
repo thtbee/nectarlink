@@ -60,7 +60,7 @@ class PcCompanionService : CompanionDeviceService() {
             PcCompanion.disassociateForRemovedPc(appContext, pcName = null, noDevicesRemaining = true)
             return
         }
-        ConnectionService.start(appContext)
+        ConnectionService.start(appContext, allowForegroundFallback = true)
         core?.reconnectNow()
     }
 }

@@ -59,12 +59,14 @@ class PcNotificationPoster(context: Context) {
         val keys = activeKeysByDevice.getOrPut(deviceId) { ConcurrentHashMap.newKeySet() }
         keys.add(n.key)
 
-        val tapIntent = PendingIntent.getActivity(
-            context,
-            notificationId(deviceId, n.key),
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val tapIntent = runCatching {
+            PendingIntent.getActivity(
+                context,
+                notificationId(deviceId, n.key),
+                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        }.getOrNull()
 
         val fallback = if (fromPeer) deviceName else context.getString(R.string.your_pc)
         val title = n.title?.takeIf(String::isNotBlank) ?: n.appName.ifBlank { fallback }
@@ -87,7 +89,7 @@ class PcNotificationPoster(context: Context) {
             .setContentIntent(tapIntent)
         // Cleared here: the PC or phone it came from hears of it, so it doesn't
         // send it again when they reconnect (#705).
-        builder.setDeleteIntent(
+        runCatching {
             PendingIntent.getBroadcast(
                 context,
                 notificationId(deviceId, n.key),
@@ -95,8 +97,8 @@ class PcNotificationPoster(context: Context) {
                     .putExtra(DismissReceiver.EXTRA_DEVICE, deviceId)
                     .putExtra(DismissReceiver.EXTRA_KEY, n.key),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            ),
-        )
+            )
+        }.getOrNull()?.let(builder::setDeleteIntent)
 
         if (body.length > 48) {
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -110,19 +112,19 @@ class PcNotificationPoster(context: Context) {
                 ?.let(builder::setLargeIcon)
         }
 
-        nm.notify(notificationId(deviceId, n.key), builder.build())
+        runCatching { nm.notify(notificationId(deviceId, n.key), builder.build()) }
     }
 
     fun cancel(deviceId: String, key: String) {
         activeKeysByDevice[deviceId]?.remove(key)
-        manager?.cancel(notificationId(deviceId, key))
+        runCatching { manager?.cancel(notificationId(deviceId, key)) }
     }
 
     fun reset(deviceId: String, items: List<MirroredNotification>, fromPeer: Boolean = false, deviceName: String = "") {
         val newKeys = items.map { it.key }.toSet()
         val previous = activeKeysByDevice[deviceId]?.toSet().orEmpty()
         for (removedKey in previous - newKeys) {
-            manager?.cancel(notificationId(deviceId, removedKey))
+            runCatching { manager?.cancel(notificationId(deviceId, removedKey)) }
         }
         // What the PC shows now replaces what was known; the rest is gone.
         activeKeysByDevice[deviceId]?.retainAll(newKeys)
@@ -134,7 +136,7 @@ class PcNotificationPoster(context: Context) {
     fun cancelAll(deviceId: String) {
         val keys = activeKeysByDevice.remove(deviceId) ?: return
         for (key in keys) {
-            manager?.cancel(notificationId(deviceId, key))
+            runCatching { manager?.cancel(notificationId(deviceId, key)) }
         }
     }
 

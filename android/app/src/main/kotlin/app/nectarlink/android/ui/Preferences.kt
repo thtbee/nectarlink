@@ -349,7 +349,7 @@ class Preferences(context: Context) {
             )
 
         fun isSuggestClipboardActionsEnabled(context: Context): Boolean =
-            context.applicationContext
+            (context.applicationContext ?: context)
                 .getSharedPreferences("appearance", Context.MODE_PRIVATE)
                 .getBoolean(SUGGEST_CLIPBOARD_ACTIONS, true)
 

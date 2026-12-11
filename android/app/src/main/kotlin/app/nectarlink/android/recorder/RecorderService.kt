@@ -29,6 +29,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.service.ForegroundServiceStart
 import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.core.RecordingMarker
 import kotlinx.coroutines.CoroutineScope
@@ -104,7 +105,14 @@ class RecorderService : Service() {
             ACTION_STOP -> if (running) {
                 running = false
             } else {
-                stopSelf()
+                if (intent.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false)) {
+                    stopAfterForeground("")
+                } else {
+                    stopSelf()
+                }
+            }
+            else -> if (intent?.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false) == true && !running) {
+                stopAfterForeground("")
             }
         }
         return START_NOT_STICKY
@@ -142,7 +150,18 @@ class RecorderService : Service() {
         } else {
             0
         }
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(pcId, paused = false, elapsedMs = 0L), type)
+        val startedFg = runCatching {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(pcId, paused = false, elapsedMs = 0L), type)
+        }.onFailure {
+            Log.w(TAG, "can't enter recorder foreground service", it)
+        }.isSuccess
+        if (!startedFg) {
+            running = false
+            paused = false
+            _session.value = RecorderSession(lastSavedId = _session.value.lastSavedId)
+            stopSelf()
+            return
+        }
 
         val app = application as NectarlinkApplication
         encodeJob = scope.launch(Dispatchers.IO) {
@@ -469,7 +488,9 @@ class RecorderService : Service() {
             val intent = Intent(context, RecorderService::class.java)
                 .setAction(ACTION_START)
                 .putExtra(EXTRA_PC, pcId)
-            ContextCompat.startForegroundService(context, intent)
+            ForegroundServiceStart.start(context, intent).onFailure {
+                Log.w(TAG, "can't start recorder service", it)
+            }
         }
 
         fun pause(context: Context) {

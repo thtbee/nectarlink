@@ -23,12 +23,12 @@ import android.util.Log
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
-import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.elevated.AppDisplay
 import app.nectarlink.android.elevated.ElevatedDisplayStream
+import app.nectarlink.android.service.ForegroundServiceStart
 import app.nectarlink.core.MirrorEndReason
 import app.nectarlink.services.client.NectarlinkServiceContract
 import kotlinx.coroutines.CoroutineScope
@@ -85,7 +85,13 @@ class MirrorService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val requiresForeground = intent?.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false) == true
         if (intent?.action == ACTION_STOP) {
+            if (requiresForeground && current == null) {
+                createChannel(this)
+                val type = fallbackForegroundType(Build.VERSION.SDK_INT)
+                runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(""), type) }
+            }
             stopSharing(MirrorEndReason.STOPPED_HERE)
             return START_NOT_STICKY
         }
@@ -635,7 +641,7 @@ class MirrorService : Service() {
         val session: StateFlow<MirrorSession> = _session.asStateFlow()
 
         fun createChannel(context: Context) {
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+            context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
                 NotificationChannel(CHANNEL, context.getString(R.string.channel_mirroring), NotificationManager.IMPORTANCE_LOW),
             )
         }
@@ -654,9 +660,7 @@ class MirrorService : Service() {
                 .putExtra(EXTRA_STAY_AWAKE, request.stayAwake)
                 .putExtra(EXTRA_SCREEN_OFF, request.screenOff)
                 .putExtra(EXTRA_SOUND_ONLY, request.soundOnly)
-            val started = runCatching {
-                ContextCompat.startForegroundService(context, intent)
-            }.onFailure {
+            val started = ForegroundServiceStart.start(context, intent).onFailure {
                 Log.w(TAG, "can't start mirror service", it)
             }.isSuccess
             if (!started) {
@@ -743,12 +747,9 @@ class MirrorService : Service() {
                 .putExtra(EXTRA_SCREEN_OFF, request.screenOff)
                 .putExtra(EXTRA_SOUND_ONLY, request.soundOnly)
                 .putExtra(EXTRA_NO_PROMPT, request.noPrompt)
-            return runCatching {
-                ContextCompat.startForegroundService(context, intent)
-                true
-            }.onFailure {
+            return ForegroundServiceStart.start(context, intent).onFailure {
                 Log.w(TAG, "can't start elevated mirror service", it)
-            }.getOrDefault(false)
+            }.isSuccess
         }
 
         /** The PC stopped watching. */

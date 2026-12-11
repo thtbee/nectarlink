@@ -39,6 +39,9 @@ class StartupReceiver : BroadcastReceiver() {
                 // Kept alive until the core is up, so the service starts inside the
                 // window Android allows after these broadcasts.
                 withTimeoutOrNull(START_WAIT_MS) { app.core.state.first { it.status !is CoreStatus.Starting } }
+                if (app.core.state.value.devices.isNotEmpty()) {
+                    ConnectionService.start(context, fromForeground = false, allowForegroundFallback = true)
+                }
                 if (updated) app.updater.onUpdated()
             } finally {
                 pending.finish()

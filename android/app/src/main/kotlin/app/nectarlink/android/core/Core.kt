@@ -1087,6 +1087,23 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
+    /**
+     * Runs async work started by [handle] on [scope], recording unexpected
+     * exceptions under a named [where] tag instead of letting a background
+     * event lambda take down the process (#1116).
+     */
+    private fun launchEvent(
+        where: String,
+        dispatcher: kotlin.coroutines.CoroutineContext = kotlin.coroutines.EmptyCoroutineContext,
+        block: suspend () -> Unit,
+    ): Job = scope.launch(dispatcher) {
+        runEventAction(
+            where = "Core.handle.$where",
+            onCaught = { tag, err -> app.nectarlink.android.diag.Crashes.caught(context, tag, err) },
+            block = block,
+        )
+    }
+
     private fun handle(event: Event) {
         if (event is Event.Transfer) {
             val transfer = event.transfer
@@ -1137,14 +1154,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 // sit in this phone's media controls as if it were playing here (#454).
                 pcMedia.update(event.id, pcName, if (peer) emptyList() else event.players)
             }
-            is Event.NotificationPosted -> scope.launch(Dispatchers.Default) {
+            is Event.NotificationPosted -> launchEvent("NotificationPosted", Dispatchers.Default) {
                 val (peer, name) = peerOf(event.id)
                 pcNotificationPoster.post(event.id, event.notification, peer, name)
             }
-            is Event.NotificationRemoved -> scope.launch(Dispatchers.Default) {
+            is Event.NotificationRemoved -> launchEvent("NotificationRemoved", Dispatchers.Default) {
                 pcNotificationPoster.cancel(event.id, event.key)
             }
-            is Event.NotificationsReset -> scope.launch(Dispatchers.Default) {
+            is Event.NotificationsReset -> launchEvent("NotificationsReset", Dispatchers.Default) {
                 val (peer, name) = peerOf(event.id)
                 pcNotificationPoster.reset(event.id, event.items, peer, name)
             }
@@ -1215,12 +1232,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     app.nectarlink.android.banking.AssistOnDemand.typing(context, event.id, false)
                     app.nectarlink.android.banking.AssistOnDemand.pointer(context, event.id, false)
                     app.nectarlink.android.mirror.SoftKeyboardHider.onSessionEnded(event.id)
-                    scope.launch(Dispatchers.Default) {
+                    launchEvent("LinkOfflineMedia", Dispatchers.Default) {
                         pcMedia.update(event.id, "", emptyList())
                     }
                     // A PC away this long won't say how its running tasks ended.
                     taskTimers.remove(event.id)?.cancel()
-                    taskTimers[event.id] = scope.launch {
+                    taskTimers[event.id] = launchEvent("LinkOfflineTasks") {
                         delay(TASKS_AWAY_MS)
                         taskTimers.remove(event.id)
                         app.nectarlink.android.notifications.TaskNotifications.cancelRunning(context, event.id)
@@ -1259,8 +1276,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     // A clip that failed while it was away goes again (#1197).
                     settleQueuedClips(event.id, mayResend = true)
                     // Plugged into a PC with USB debugging allowed: it can start Elevated.
-                    if (!Elevated.running) scope.launch(Dispatchers.IO) { Elevated.startOverUsb() }
-                    scope.launch(Dispatchers.Default) {
+                    if (!Elevated.running) launchEvent("ElevatedUsb", Dispatchers.IO) { Elevated.startOverUsb() }
+                    launchEvent("AccentSync", Dispatchers.Default) {
                         accent.syncNow()
                     }
                 }
@@ -1291,7 +1308,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 _chatUnsupported.update { it - event.id }
                 // Paired again later, it asks again until chosen again.
                 PcAutoStart.set(context, event.id, false)
-                scope.launch(Dispatchers.Default) {
+                launchEvent("DeviceRemoved", Dispatchers.Default) {
                     pcMedia.update(event.id, "", emptyList())
                     pcNotificationPoster.cancelAll(event.id)
                 }
@@ -1309,9 +1326,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.Paired -> ConnectionService.start(context)
             // Accepting pairing lapses after a while; renewed quietly while the screen stays open.
             is Event.PairingFailed -> if (event.failure == PairingFailure.Expired && pairingScreenOpen) {
-                scope.launch(discoveryPace) { if (pairingScreenOpen) acceptPairing(true) }
+                launchEvent("PairingExpired", discoveryPace) { if (pairingScreenOpen) acceptPairing(true) }
             }
-            is Event.ClipboardReceived -> scope.launch(Dispatchers.IO) { onClipboardReceived(event.id) }
+            is Event.ClipboardReceived -> launchEvent("ClipboardReceived", Dispatchers.IO) { onClipboardReceived(event.id) }
             is Event.ClipboardHistoryChanged -> clipboardHistoryReload.request()
             is Event.TimelineChanged -> timelineReload.request()
             // Also on the timeline (TimelineChanged follows); a notification unless its chat is open.
@@ -1321,7 +1338,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 _state.value.nameOf(event.id).orEmpty(),
                 event.text,
             )
-            is Event.LocalSendChanged -> scope.launch(Dispatchers.IO) { syncLocalSendState() }
+            is Event.LocalSendChanged -> launchEvent("LocalSendChanged", Dispatchers.IO) { syncLocalSendState() }
             is Event.QueueChanged -> refreshSendQueue()
             is Event.QueueDroppedOnUnpair -> {
                 if (event.droppedCount > 0u) {
@@ -4315,3 +4332,22 @@ data class PcFolder(
     val entries: List<RemoteStorageEntry>,
     @androidx.annotation.StringRes val problem: Int? = null,
 )
+
+/**
+ * Runs one async action launched by [Core.handle], rethrowing coroutine
+ * cancellation and letting fatal [Error]s propagate, while catching and
+ * recording unexpected [Exception]s under [where] (#1116).
+ */
+internal suspend fun runEventAction(
+    where: String,
+    onCaught: (String, Exception) -> Unit,
+    block: suspend () -> Unit,
+) {
+    try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        onCaught(where, e)
+    }
+}
