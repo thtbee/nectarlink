@@ -228,6 +228,7 @@ fn show(device: DeviceId, photo: &Photo) {
         silent: true,
         progress: None,
         call: false,
+        persistent: false,
     });
 }
 

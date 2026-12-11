@@ -140,6 +140,7 @@ fn notice(title: &str, body: &str) {
         silent: true,
         progress: None,
         call: false,
+        persistent: false,
     });
 }
 

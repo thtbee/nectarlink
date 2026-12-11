@@ -569,6 +569,7 @@ pub fn on_event(event: &NodeEvent) {
                 silent: true,
                 progress: None,
                 call: false,
+                persistent: false,
             });
         } else {
             *LAST_SUGGESTION.lock().unwrap_or_else(|e| e.into_inner()) = None;

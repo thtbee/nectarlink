@@ -556,6 +556,7 @@ fn show_ringing(device: DeviceId, call: &CallState, silenced: bool) {
         silent: silenced || crate::pc_audio_stream::is_enabled(),
         progress: None,
         call: true,
+        persistent: false,
     });
 }
 
@@ -596,6 +597,7 @@ fn show_in_progress(device: DeviceId, call: &CallState) {
         silent: true,
         progress: None,
         call: false,
+        persistent: false,
     });
 }
 
@@ -647,6 +649,7 @@ fn show_missed(device: DeviceId, call: &CallState) {
         silent: false,
         progress: None,
         call: false,
+        persistent: false,
     });
 }
 

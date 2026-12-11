@@ -543,6 +543,7 @@ fn announce(update: &Update) {
         silent: true,
         progress: None,
         call: false,
+        persistent: false,
     });
 }
 
@@ -1909,6 +1910,7 @@ fn after_start(shown: bool, title: String, body: String) {
             silent: true,
             progress: None,
             call: false,
+            persistent: false,
         });
     });
 }

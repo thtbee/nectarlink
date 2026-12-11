@@ -1248,6 +1248,7 @@ pub fn on_done(transfer: Transfer) {
             silent: false,
             progress: None,
             call: false,
+            persistent: false,
         });
     });
 }

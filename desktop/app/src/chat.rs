@@ -131,6 +131,7 @@ fn received(device: DeviceId, text: &str) {
         silent: false,
         progress: None,
         call: false,
+        persistent: false,
     });
 }
 

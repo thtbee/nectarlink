@@ -1388,6 +1388,7 @@ fn forget_rejected(user: &str) {
                 silent: false,
                 progress: None,
                 call: false,
+                persistent: false,
             });
         }
     });

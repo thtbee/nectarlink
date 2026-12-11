@@ -66,6 +66,9 @@ pub struct Toast {
     pub silent: bool,
     pub progress: Option<Progress>,
     pub call: bool,
+    /// Stays on screen on platforms that allow it (macOS leaves banner vs.
+    /// alert style to the user in System Settings › Notifications).
+    pub persistent: bool,
 }
 
 impl std::fmt::Debug for Toast {
@@ -478,6 +481,7 @@ mod tests {
             silent: false,
             progress: None,
             call: false,
+            persistent: false,
         }
     }
 

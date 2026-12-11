@@ -86,6 +86,7 @@ fn show_progress(rule: &FolderSyncRule, phone: &str, done: usize, total: usize, 
             silent: true,
             progress: Some(progress),
             call: false,
+            persistent: false,
         });
     } else {
         crate::platform::toast::update_progress(TOAST_GROUP, &rule.id, progress);

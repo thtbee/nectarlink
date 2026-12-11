@@ -321,6 +321,7 @@ fn share(files: Vec<PathBuf>, url: Option<String>, text: Option<String>) {
                             silent: true,
                             progress: None,
                             call: false,
+                            persistent: false,
                         });
                     } else {
                         let _ = crate::bridge::app::show_offline_queued_toast(device_id, None);
@@ -458,6 +459,7 @@ fn failed(title: &str, body: &str) {
         silent: false,
         progress: None,
         call: false,
+        persistent: false,
     });
 }
 
@@ -487,6 +489,7 @@ fn track(id: String, device_name: String) {
             silent: true,
             progress: None,
             call: false,
+            persistent: false,
         });
     }
 }
@@ -517,6 +520,7 @@ fn update(map: &mut HashMap<String, Tracked>, transfer: &Transfer) {
         silent: false,
         progress: None,
         call: false,
+        persistent: false,
     };
     match &transfer.state {
         TransferState::Requested
