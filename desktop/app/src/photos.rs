@@ -2858,7 +2858,7 @@ mod tests {
             processed: 0,
             folder: None,
             moving: false,
-            moved_paths: Vec::new(),
+            saved_paths: Vec::new(),
         };
         assert_eq!(job.next_batch(), &job.ids[..200]);
         // A failed placement does not change the next request's starting point.
@@ -3442,7 +3442,7 @@ mod tests {
 
     #[test]
     fn finished_download_stays_visible_until_dismissed_and_never_blocks_new_work() {
-        let phone = DeviceId::from_bytes([7; 32]);
+        let phone = DeviceId([7; 32]);
         let dir = PathBuf::from("/tmp/nectarlink-photos-test");
         let saved = vec![dir.join("IMG_1.jpg"), dir.join("IMG_2.jpg")];
         let job = GalleryDownload {
