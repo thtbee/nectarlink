@@ -609,6 +609,59 @@ impl Platform for RecordingPlatform {
     fn sms_part(&self, id: &str) -> Result<(String, Vec<u8>), String> {
         if id == "p1" { Ok(("image/jpeg".into(), vec![1, 2, 3])) } else { Err("gone".into()) }
     }
+    // 250 texts, one picture message with a 700 KiB picture, and no call log permission.
+    fn backup_rows(
+        &self,
+        set: nectarlink_core::backup::BackupSet,
+        after: i64,
+        limit: u32,
+    ) -> Result<Option<Vec<nectarlink_core::backup::BackupRow>>, String> {
+        use nectarlink_core::backup::{BackupColumns, BackupPartRow, BackupRow, BackupSet};
+        let cols = |pairs: &[(&str, String)]| -> BackupColumns {
+            pairs.iter().map(|(k, v)| ((*k).to_owned(), v.clone())).collect()
+        };
+        let rows = match set {
+            BackupSet::Sms => (1..=250i64)
+                .map(|id| BackupRow {
+                    id,
+                    cols: cols(&[
+                        ("address", "+15550100".into()),
+                        ("body", format!("text {id}")),
+                        ("date", (1_700_000_000_000 + id).to_string()),
+                        ("type", "1".into()),
+                    ]),
+                    addrs: Vec::new(),
+                    parts: Vec::new(),
+                })
+                .collect::<Vec<_>>(),
+            BackupSet::Mms => vec![BackupRow {
+                id: 7,
+                cols: cols(&[("date", "1700000000".into()), ("msg_box", "1".into()), ("m_id", "x1".into())]),
+                addrs: vec![cols(&[("address", "+15550100".into()), ("type", "137".into())])],
+                parts: vec![
+                    BackupPartRow {
+                        id: 1,
+                        cols: cols(&[("ct", "text/plain".into()), ("text", "look".into())]),
+                    },
+                    BackupPartRow {
+                        id: 2,
+                        cols: cols(&[("ct", "image/jpeg".into()), ("_data", "/p/2".into())]),
+                    },
+                ],
+            }],
+            BackupSet::Calls => return Ok(None),
+        };
+        Ok(Some(rows.into_iter().filter(|r| r.id > after).take(limit as usize).collect()))
+    }
+    fn backup_part(&self, id: i64, offset: u64, max: u32) -> Result<(u64, Vec<u8>), String> {
+        if id != 2 {
+            return Err("gone".into());
+        }
+        let picture: Vec<u8> = (0..700 * 1024u32).map(|i| (i % 251) as u8).collect();
+        let start = (offset as usize).min(picture.len());
+        let end = (start + max as usize).min(picture.len());
+        Ok((picture.len() as u64, picture[start..end].to_vec()))
+    }
     fn call_command(&self, id: &str, command: nectarlink_core::CallCommand) -> Result<(), String> {
         self.calls.lock().unwrap().push((id.to_owned(), command));
         Ok(())
@@ -4449,6 +4502,59 @@ async fn phone_apps_open_in_windows_of_their_own() {
     let reason = reason.expect("the reason comes first");
     assert!(reason.starts_with("Error: Activity class does not exist."), "{reason}");
     assert_eq!(reason.len(), 300, "cut to what mirror.stop carries");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_pc_backs_up_texts_once_both_allow_it_and_keeps_each_once() {
+    use nectarlink_core::backup::{self, BackupSet, Counts, Vault};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[backup::SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[backup::READ]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // Off by default on the PC: nothing is asked.
+    assert!(matches!(pc.node.backup_list(phone_id, BackupSet::Sms, 0, 10).await, Err(Error::Denied)));
+    pc.node.set_device_toggle(phone_id, backup::TOGGLE, true).unwrap();
+    // And on the phone: it refuses.
+    assert!(matches!(
+        with_timeout("refused", pc.node.backup_list(phone_id, BackupSet::Sms, 0, 10)).await,
+        Err(Error::Denied)
+    ));
+    phone.node.set_device_toggle(pc_id, backup::TOGGLE, true).unwrap();
+
+    let mut vault = Vault::in_memory(&PlainKeyProtector).unwrap();
+    let mut pages = 0;
+    let report =
+        with_timeout("backup", backup::run(&pc.node, phone_id, &mut vault, |_| pages += 1)).await.unwrap();
+    assert_eq!(report.added, Counts { sms: 250, mms: 1, calls: 0 });
+    assert_eq!(report.skipped, vec![BackupSet::Calls], "the phone may not read its call log");
+    assert_eq!(report.unread, 0);
+    assert!(pages >= 3, "{pages}");
+    assert!(vault.last_backup().unwrap().is_some());
+
+    // The picture came in pieces and is whole.
+    let mut picture = None;
+    vault
+        .for_each(BackupSet::Mms, |id, item| {
+            assert_eq!(item.parts.len(), 2);
+            picture = Some(*id);
+            Ok(())
+        })
+        .unwrap();
+    let bytes = vault.part(&picture.unwrap(), 1).unwrap().unwrap();
+    assert_eq!(bytes.len(), 700 * 1024);
+    assert!(bytes.iter().enumerate().all(|(i, b)| *b == (i % 251) as u8));
+
+    // A second backup keeps nothing twice.
+    let again = with_timeout("again", backup::run(&pc.node, phone_id, &mut vault, |_| {})).await.unwrap();
+    assert_eq!(again.added, Counts::default());
+    assert_eq!(vault.counts().unwrap(), Counts { sms: 250, mms: 1, calls: 0 });
+
+    // Texts also need Messages on at the phone.
+    phone.node.set_device_toggle(pc_id, "messages", false).unwrap();
+    let without =
+        with_timeout("without texts", backup::run(&pc.node, phone_id, &mut vault, |_| {})).await.unwrap();
+    assert_eq!(without.skipped, vec![BackupSet::Sms, BackupSet::Mms, BackupSet::Calls]);
 }
 
 #[tokio::test(flavor = "multi_thread")]

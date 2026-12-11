@@ -2237,4 +2237,7 @@
         <item quantity="one">%1$d ativado</item>
         <item quantity="other">%1$d ativados</item>
     </plurals>
+    <string name="settings_device_backup">Backup</string>
+    <string name="backup_pc_toggle">Fazer backup de SMS e chamadas neste PC</string>
+    <string name="backup_pc_toggle_hint">Desativado por padrão. Este PC guarda uma cópia criptografada dos seus SMS, MMS e histórico de chamadas. Ele só lê: nada muda neste telefone.</string>
 </resources>

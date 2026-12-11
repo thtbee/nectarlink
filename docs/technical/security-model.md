@@ -90,7 +90,7 @@ Implemented in `core/nectarlink-core/src/features.rs`. Every paired device has a
 | Category | Toggle Keys | Default State |
 |---|---|---|
 | Standard Continuity (14) | `notifications`, `messages`, `calls`, `contacts`, `clipboard`, `files`, `media`, `photos`, `recordings`, `toggles`, `pc_actions`, `mirroring`, `webcam`, `mic` | Enabled (`true`) upon pairing |
-| High-Sensitivity / Opt-In (5) | `storage`, `pc_mirror`, `remote_input`, `commands`, `remote_files` | Disabled (`false`) upon pairing; must be explicitly enabled by the user |
+| High-Sensitivity / Opt-In (7) | `storage`, `pc_mirror`, `remote_input`, `commands`, `remote_files`, `unlock`, `backup` | Disabled (`false`) upon pairing; must be explicitly enabled by the user |
 
 ### Inbound Enforcement
 

@@ -2143,4 +2143,7 @@
     <plurals name="settings_limits_on">
         <item quantity="other">%1$d aktif</item>
     </plurals>
+    <string name="settings_device_backup">Cadangan</string>
+    <string name="backup_pc_toggle">Cadangkan SMS dan panggilan di PC ini</string>
+    <string name="backup_pc_toggle_hint">Mati secara default. PC ini menyimpan salinan terenkripsi SMS, MMS, dan riwayat panggilan Anda. Hanya membacanya: tidak ada yang berubah di ponsel ini.</string>
 </resources>

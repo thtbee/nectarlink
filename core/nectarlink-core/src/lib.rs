@@ -7,6 +7,7 @@
 //! `docs/architecture/core-api.md` for the design.
 
 mod actions;
+pub mod backup;
 pub mod beacon;
 pub mod bluetooth;
 mod call_audio;

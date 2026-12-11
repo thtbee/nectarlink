@@ -2095,4 +2095,7 @@
         <item quantity="one">%1$d 項開啟</item>
         <item quantity="other">%1$d 項開啟</item>
     </plurals>
+    <string name="settings_device_backup">備份</string>
+    <string name="backup_pc_toggle">在這台電腦上備份簡訊和通話</string>
+    <string name="backup_pc_toggle_hint">預設關閉。讓這台電腦保存你的簡訊、多媒體簡訊和通話記錄的加密副本。只讀取：這支手機上的內容不會改變。</string>
 </resources>

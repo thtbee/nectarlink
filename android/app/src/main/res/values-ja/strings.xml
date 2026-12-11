@@ -2223,4 +2223,7 @@
     <plurals name="settings_limits_on">
         <item quantity="other">%1$d 件オン</item>
     </plurals>
+    <string name="settings_device_backup">バックアップ</string>
+    <string name="backup_pc_toggle">このPCにSMSと通話をバックアップ</string>
+    <string name="backup_pc_toggle_hint">既定ではオフです。このPCにSMS、MMS、通話履歴の暗号化されたコピーを保存します。読み取るだけで、このスマートフォンでは何も変わりません。</string>
 </resources>

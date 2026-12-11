@@ -2237,4 +2237,7 @@
         <item quantity="one">%1$d an</item>
         <item quantity="other">%1$d an</item>
     </plurals>
+    <string name="settings_device_backup">Sicherung</string>
+    <string name="backup_pc_toggle">SMS und Anrufe auf diesem PC sichern</string>
+    <string name="backup_pc_toggle_hint">Standardmäßig aus. Dieser PC behält eine verschlüsselte Kopie deiner SMS, MMS und Anrufliste. Er liest sie nur: Auf diesem Telefon ändert sich nichts.</string>
 </resources>

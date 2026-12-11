@@ -161,6 +161,11 @@ pub mod types {
     pub const SMS_MARK_READ: &str = "sms.mark_read";
     pub const SMS_MARK_UNREAD: &str = "sms.mark_unread";
     pub const SMS_DELETE: &str = "sms.delete";
+    /// PC → phone: a page of the phone's texts, picture messages or call
+    /// history, whole rows, for a backup on the PC (#755).
+    pub const BACKUP_LIST: &str = "backup.list";
+    /// PC → phone: a piece of a picture message's attachment, for a backup.
+    pub const BACKUP_PART: &str = "backup.part";
     pub const MIRROR_START: &str = "mirror.start";
     pub const MIRROR_STOP: &str = "mirror.stop";
     pub const MIRROR_POWER: &str = "mirror.power";
@@ -3289,6 +3294,174 @@ impl SmsDelete {
 pub struct SmsChanged {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub thread: Option<String>,
+}
+
+// ---- Backup (docs/protocol/backup.md) ----
+
+pub mod backup {
+    /// Offered by phones that let a PC read their texts, picture messages and
+    /// call history whole, for a backup (`backup.list`, `backup.part`).
+    pub const READ: &str = "backup.read";
+    /// Offered by PCs that keep such a backup.
+    pub const SHOW: &str = "backup.show";
+    /// Most rows asked for in one `backup.list`.
+    pub const MAX_PAGE: u32 = 500;
+    /// Most columns in one row.
+    pub const MAX_COLUMNS: usize = 128;
+    /// A column's name: at most this many bytes.
+    pub const MAX_COLUMN_NAME: usize = 64;
+    /// A column's value: at most this many bytes.
+    pub const MAX_VALUE_BYTES: usize = 256 * 1024;
+    /// Most addresses or parts in one picture message.
+    pub const MAX_ENTRIES: usize = 64;
+    /// Most bytes of an attachment in one `backup.part` answer.
+    pub const MAX_CHUNK: usize = 512 * 1024;
+    /// An attachment larger than this isn't backed up.
+    pub const MAX_PART_BYTES: u64 = 64 * 1024 * 1024;
+}
+
+/// What a backup reads: the phone's texts, its picture messages, or its call history.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BackupSet {
+    Sms,
+    Mms,
+    Calls,
+}
+
+impl BackupSet {
+    pub const ALL: [BackupSet; 3] = [BackupSet::Sms, BackupSet::Mms, BackupSet::Calls];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            BackupSet::Sms => "sms",
+            BackupSet::Mms => "mms",
+            BackupSet::Calls => "calls",
+        }
+    }
+}
+
+/// One row of the phone's messages or call history: each column Android has
+/// for it, as text, by the column's name. Empty columns are left out.
+pub type BackupColumns = std::collections::BTreeMap<String, String>;
+
+fn columns_valid(cols: &BackupColumns) -> bool {
+    cols.len() <= backup::MAX_COLUMNS
+        && cols.iter().all(|(name, value)| {
+            (1..=backup::MAX_COLUMN_NAME).contains(&name.len())
+                && !name.chars().any(char::is_control)
+                && value.len() <= backup::MAX_VALUE_BYTES
+        })
+}
+
+/// Body of `backup.list`: up to `limit` rows of `set` whose phone number for
+/// the row is greater than `after`, in that order.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupListGet {
+    pub set: BackupSet,
+    #[serde(default)]
+    pub after: i64,
+    pub limit: u32,
+}
+
+impl BackupListGet {
+    pub fn is_valid(&self) -> bool {
+        self.after >= 0 && (1..=backup::MAX_PAGE).contains(&self.limit)
+    }
+}
+
+/// A picture message's attachment (or text, or slide layout), as a row.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupPartRow {
+    /// The phone's number for the part: its bytes come with `backup.part`.
+    pub id: i64,
+    pub cols: BackupColumns,
+}
+
+/// Never prints what the part holds (protocol v0 §11).
+impl std::fmt::Debug for BackupPartRow {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("BackupPartRow").field("id", &self.id).field("columns", &self.cols.len()).finish()
+    }
+}
+
+/// One text, picture message or call.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupRow {
+    /// The phone's number for the row (Android's `_id`), increasing: the
+    /// next page starts after the last one. Not the same on another phone.
+    pub id: i64,
+    pub cols: BackupColumns,
+    /// Picture messages: who sent it and who it went to, as rows.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub addrs: Vec<BackupColumns>,
+    /// Picture messages: its parts.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<BackupPartRow>,
+}
+
+/// Never prints numbers or text (protocol v0 §11).
+impl std::fmt::Debug for BackupRow {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("BackupRow")
+            .field("id", &self.id)
+            .field("columns", &self.cols.len())
+            .field("addrs", &self.addrs.len())
+            .field("parts", &self.parts.len())
+            .finish()
+    }
+}
+
+impl BackupRow {
+    pub fn is_valid(&self) -> bool {
+        self.id > 0
+            && columns_valid(&self.cols)
+            && self.addrs.len() <= backup::MAX_ENTRIES
+            && self.parts.len() <= backup::MAX_ENTRIES
+            && self.addrs.iter().all(columns_valid)
+            && self.parts.iter().all(|p| p.id > 0 && columns_valid(&p.cols))
+    }
+}
+
+/// Answer to `backup.list`: rows in increasing `id`. None left: an empty list.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupList {
+    pub rows: Vec<BackupRow>,
+}
+
+/// Body of `backup.part`: an attachment's bytes from `offset` on.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupPartGet {
+    pub id: i64,
+    #[serde(default)]
+    pub offset: u64,
+}
+
+impl BackupPartGet {
+    pub fn is_valid(&self) -> bool {
+        self.id > 0 && self.offset <= backup::MAX_PART_BYTES
+    }
+}
+
+/// Answer to `backup.part`: the attachment's whole `size`, and its bytes
+/// from the asked offset (at most [`backup::MAX_CHUNK`]; none at the end).
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupPartData {
+    pub size: u64,
+    #[serde(with = "serde_bytes")]
+    pub data: Vec<u8>,
+}
+
+impl std::fmt::Debug for BackupPartData {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("BackupPartData").field("size", &self.size).field("bytes", &self.data.len()).finish()
+    }
+}
+
+impl BackupPartData {
+    pub fn is_valid(&self) -> bool {
+        self.size <= backup::MAX_PART_BYTES && self.data.len() <= backup::MAX_CHUNK
+    }
 }
 
 // ---- Calls (docs/protocol/calls.md) ----
@@ -6785,6 +6958,68 @@ impl Wallpaper {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn backup_rows_and_pages_are_bounded() {
+        use super::*;
+        let cols = |pairs: &[(&str, &str)]| -> BackupColumns {
+            pairs.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect()
+        };
+        let row = BackupRow {
+            id: 7,
+            cols: cols(&[("address", "+15550100"), ("body", "hi"), ("date", "1700000000000")]),
+            addrs: vec![cols(&[("address", "+15550100"), ("type", "137")])],
+            parts: vec![BackupPartRow { id: 3, cols: cols(&[("ct", "image/jpeg")]) }],
+        };
+        assert!(row.is_valid());
+        let env = crate::Envelope::new(types::BACKUP_LIST, &BackupList { rows: vec![row.clone()] }).unwrap();
+        let back = crate::Envelope::from_cbor(&env.to_cbor()).unwrap();
+        assert_eq!(back.expect_body::<BackupList>(types::BACKUP_LIST).unwrap().rows, vec![row.clone()]);
+        // Texts don't carry addresses or parts on the wire.
+        let text = BackupRow { addrs: Vec::new(), parts: Vec::new(), ..row.clone() };
+        let wire =
+            crate::Envelope::new(types::BACKUP_LIST, &BackupList { rows: vec![text] }).unwrap().to_cbor();
+        assert!(!wire.windows(5).any(|w| w == b"addrs") && !wire.windows(5).any(|w| w == b"parts"));
+
+        assert!(!BackupRow { id: 0, ..row.clone() }.is_valid());
+        assert!(!BackupRow { cols: cols(&[("", "x")]), ..row.clone() }.is_valid());
+        assert!(!BackupRow { cols: cols(&[("a\nb", "x")]), ..row.clone() }.is_valid());
+        let long = "x".repeat(backup::MAX_VALUE_BYTES + 1);
+        assert!(!BackupRow { cols: cols(&[("body", &long)]), ..row.clone() }.is_valid());
+        let many: BackupColumns =
+            (0..=backup::MAX_COLUMNS).map(|i| (format!("c{i}"), String::new())).collect();
+        assert!(!BackupRow { cols: many, ..row.clone() }.is_valid());
+        assert!(
+            !BackupRow { parts: vec![BackupPartRow { id: -1, cols: BackupColumns::new() }], ..row }
+                .is_valid()
+        );
+
+        assert!(BackupListGet { set: BackupSet::Calls, after: 0, limit: 500 }.is_valid());
+        assert!(!BackupListGet { set: BackupSet::Calls, after: 0, limit: 501 }.is_valid());
+        assert!(!BackupListGet { set: BackupSet::Sms, after: 0, limit: 0 }.is_valid());
+        assert!(!BackupListGet { set: BackupSet::Mms, after: -1, limit: 10 }.is_valid());
+        assert!(BackupPartGet { id: 1, offset: 0 }.is_valid());
+        assert!(!BackupPartGet { id: 0, offset: 0 }.is_valid());
+        assert!(BackupPartData { size: 10, data: vec![0; 10] }.is_valid());
+        assert!(!BackupPartData { size: 10, data: vec![0; backup::MAX_CHUNK + 1] }.is_valid());
+        assert!(!BackupPartData { size: backup::MAX_PART_BYTES + 1, data: Vec::new() }.is_valid());
+
+        // The set travels as a short word, and an older body without `after` starts at the beginning.
+        let get = crate::Envelope::new(
+            types::BACKUP_LIST,
+            &BackupListGet { set: BackupSet::Mms, after: 0, limit: 5 },
+        );
+        let wire = get.unwrap().to_cbor();
+        assert!(wire.windows(3).any(|w| w == b"mms"));
+        #[derive(Serialize)]
+        struct Bare {
+            set: BackupSet,
+            limit: u32,
+        }
+        let bare = crate::Envelope::new(types::BACKUP_LIST, &Bare { set: BackupSet::Sms, limit: 3 }).unwrap();
+        let read: BackupListGet = bare.body().unwrap();
+        assert_eq!(read, BackupListGet { set: BackupSet::Sms, after: 0, limit: 3 });
+    }
+
     #[test]
     fn a_permission_ask_names_power_a_permission_or_a_switch() {
         for ok in [

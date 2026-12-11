@@ -2259,4 +2259,7 @@
         <item quantity="many">%1$d włączonych</item>
         <item quantity="other">%1$d włączonych</item>
     </plurals>
+    <string name="settings_device_backup">Kopia zapasowa</string>
+    <string name="backup_pc_toggle">Kopia SMS-ów i połączeń na tym PC</string>
+    <string name="backup_pc_toggle_hint">Domyślnie wyłączone. Ten PC przechowuje zaszyfrowaną kopię SMS-ów, MMS-ów i historii połączeń. Tylko je odczytuje: na tym telefonie nic się nie zmienia.</string>
 </resources>

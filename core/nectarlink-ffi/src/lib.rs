@@ -1862,6 +1862,52 @@ pub struct SmsPartData {
     pub data: Vec<u8>,
 }
 
+/// What a PC's backup reads (docs/protocol/backup.md, #755).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BackupSet {
+    /// Texts (`content://sms`).
+    Sms,
+    /// Picture messages (`content://mms`), with their addresses and parts.
+    Mms,
+    /// The call history (`CallLog.Calls`).
+    Calls,
+}
+
+/// A picture message's part, for a backup: its number (`_id`) and columns.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BackupPartRow {
+    pub id: i64,
+    pub cols: std::collections::HashMap<String, String>,
+}
+
+/// One text, picture message or call, for a backup: its number (`_id`) and
+/// every column Android has for it that isn't empty, as text.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BackupRow {
+    pub id: i64,
+    pub cols: std::collections::HashMap<String, String>,
+    /// Picture messages: its address rows (`content://mms/<id>/addr`).
+    pub addrs: Vec<std::collections::HashMap<String, String>>,
+    /// Picture messages: its part rows (`content://mms/part`).
+    pub parts: Vec<BackupPartRow>,
+}
+
+/// A page of rows for a backup. `readable` is false when Android doesn't
+/// let this app read that set (no permission): `rows` is empty then.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BackupPage {
+    pub readable: bool,
+    pub rows: Vec<BackupRow>,
+}
+
+/// A piece of a picture message's part: its whole size, and bytes from the
+/// asked offset.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BackupPartChunk {
+    pub size: u64,
+    pub data: Vec<u8>,
+}
+
 /// An outgoing MMS image attachment (`image/jpeg` or `image/png`).
 #[derive(Clone, PartialEq, Eq, uniffi::Record)]
 pub struct SmsAttachment {
@@ -3629,6 +3675,14 @@ pub trait Platform: Send + Sync {
     fn sms_delete(&self, thread: String, messages: Vec<String>, before: Option<i64>) -> bool;
     /// A PC asked for a message's attachment; null when it's gone.
     fn sms_part(&self, id: String) -> Option<SmsPartData>;
+    /// A PC's backup asked for up to `limit` whole rows of `set` whose number
+    /// (`_id`) is greater than `after`, in increasing order (#755). Only reads.
+    /// `readable` false without the permission; null when reading failed.
+    fn backup_rows(&self, set: BackupSet, after: i64, limit: u32) -> Option<BackupPage>;
+    /// A PC's backup asked for a picture message part's bytes: its whole size
+    /// and at most `max` bytes from `offset` (none past the end); null when
+    /// it's gone or can't be read.
+    fn backup_part(&self, id: i64, offset: u64, max: u32) -> Option<BackupPartChunk>;
     /// A PC asked to change one of this phone's quick settings (`id`: `"dnd"`,
     /// `"ringer"`, `"flashlight"`, `"volume"`, `"brightness"`, `"wifi"`,
     /// `"bluetooth"`). False if the phone couldn't.
@@ -3763,6 +3817,20 @@ struct PlatformAdapter(Arc<dyn Platform>, Arc<dyn EventListener>);
 impl std::fmt::Debug for PlatformAdapter {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("PlatformAdapter")
+    }
+}
+
+/// A backup row from the phone, its columns in name order.
+fn backup_row_to_core(row: BackupRow) -> core::backup::BackupRow {
+    core::backup::BackupRow {
+        id: row.id,
+        cols: row.cols.into_iter().collect(),
+        addrs: row.addrs.into_iter().map(|a| a.into_iter().collect()).collect(),
+        parts: row
+            .parts
+            .into_iter()
+            .map(|p| core::backup::BackupPartRow { id: p.id, cols: p.cols.into_iter().collect() })
+            .collect(),
     }
 }
 
@@ -4162,6 +4230,29 @@ impl core::Platform for PlatformAdapter {
     fn sms_part(&self, id: &str) -> Result<(String, Vec<u8>), String> {
         let part = self.0.sms_part(id.to_owned()).ok_or("it's gone")?;
         Ok((part.mime, part.data))
+    }
+    fn backup_rows(
+        &self,
+        set: core::backup::BackupSet,
+        after: i64,
+        limit: u32,
+    ) -> Result<Option<Vec<core::backup::BackupRow>>, String> {
+        let set = match set {
+            core::backup::BackupSet::Sms => BackupSet::Sms,
+            core::backup::BackupSet::Mms => BackupSet::Mms,
+            core::backup::BackupSet::Calls => BackupSet::Calls,
+        };
+        let page = self.0.backup_rows(set, after, limit).ok_or("couldn't read the rows")?;
+        if !page.readable {
+            return Ok(None);
+        }
+        Ok(Some(page.rows.into_iter().map(backup_row_to_core).collect()))
+    }
+    fn backup_part(&self, id: i64, offset: u64, max: u32) -> Result<(u64, Vec<u8>), String> {
+        let chunk = self.0.backup_part(id, offset, max).ok_or("it's gone")?;
+        let mut data = chunk.data;
+        data.truncate(max as usize);
+        Ok((chunk.size, data))
     }
     fn call_command(&self, id: &str, command: core::CallCommand) -> Result<(), String> {
         let command = match command {

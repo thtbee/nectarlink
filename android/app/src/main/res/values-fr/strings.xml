@@ -2098,4 +2098,7 @@
     <string name="widget_unlock_description">Déverrouillez votre PC d\'un geste. Votre empreinte est demandée à chaque fois.</string>
     <string name="widget_unlock_offline">%1$s n\'est pas connecté, il ne peut donc pas être déverrouillé maintenant.</string>
     <string name="widget_unlock_pc_named">Déverrouiller %1$s</string>
+    <string name="settings_device_backup">Sauvegarde</string>
+    <string name="backup_pc_toggle">Sauvegarder SMS et appels sur ce PC</string>
+    <string name="backup_pc_toggle_hint">Désactivé par défaut. Ce PC garde une copie chiffrée de vos SMS, MMS et de votre historique d\'appels. Il les lit seulement : rien ne change sur ce téléphone.</string>
 </resources>

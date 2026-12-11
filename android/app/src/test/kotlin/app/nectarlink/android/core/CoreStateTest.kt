@@ -140,6 +140,17 @@ class CoreStateTest {
     }
 
     @Test
+    fun aPcMayBackUpTextsOnlyOnceAllowed() {
+        var state = CoreState().withDevices(listOf(pc("a", "Desk", 1)))
+        assertFalse(state.devices.single().backupAllowed)
+        state = state.withBackupAllowed("a", true)
+        assertTrue(state.devices.single().backupAllowed)
+        // Reloaded from the core's switches.
+        assertTrue(state.withDevices(listOf(pc("a", "Desk", 1)), backupAllowed = setOf("a")).devices.single().backupAllowed)
+        assertFalse(state.withDevices(listOf(pc("a", "Desk", 1))).devices.single().backupAllowed)
+    }
+
+    @Test
     fun ringingAndDiscovery() {
         var state = CoreState().withDevices(listOf(pc("a", "Desk", 1)))
         state = state.reduce(Event.Ring("a", true))

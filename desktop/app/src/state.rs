@@ -84,6 +84,8 @@ impl Changes {
     pub const PHONE_PICTURE: Changes = Changes(1 << 33);
     /// Sharing by QR code (kept by crate::web_share).
     pub const WEB_SHARE: Changes = Changes(1 << 34);
+    /// Texts and calls backup progress (kept by crate::texts_backup).
+    pub const TEXTS_BACKUP: Changes = Changes(1 << 35);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0

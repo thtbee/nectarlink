@@ -2117,4 +2117,7 @@
         <item quantity="many">%1$d включено</item>
         <item quantity="other">%1$d включено</item>
     </plurals>
+    <string name="settings_device_backup">Резервная копия</string>
+    <string name="backup_pc_toggle">Копировать SMS и звонки на этот ПК</string>
+    <string name="backup_pc_toggle_hint">По умолчанию выключено. Этот ПК хранит зашифрованную копию SMS, MMS и журнала звонков. Он только читает их: на телефоне ничего не меняется.</string>
 </resources>

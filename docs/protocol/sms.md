@@ -217,6 +217,8 @@ that doesn't offer it), is by conversation (the phone's
 `thread`) and message (`id`) and as of the date of the latest message at the time, so a
 newer message shows again. It sends nothing to the phone for it, and drops it when the
 phone is unpaired. There is no archive: Android has no API for it, so a PC doesn't offer one.
+(A PC can keep a read-only copy of the phone's texts, which the user keeps or deletes;
+that is the [backup service](backup.md), not an archive.)
 
 ### 2.8 Changes
 

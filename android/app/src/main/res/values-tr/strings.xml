@@ -2236,4 +2236,7 @@
         <item quantity="one">%1$d açık</item>
         <item quantity="other">%1$d açık</item>
     </plurals>
+    <string name="settings_device_backup">Yedek</string>
+    <string name="backup_pc_toggle">SMS ve aramaları bu PC\'ye yedekle</string>
+    <string name="backup_pc_toggle_hint">Varsayılan olarak kapalı. Bu PC, SMS, MMS ve arama geçmişinizin şifreli bir kopyasını tutar. Yalnızca okur: bu telefonda hiçbir şey değişmez.</string>
 </resources>

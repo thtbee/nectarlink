@@ -107,6 +107,13 @@ change things that need a step from you, and its notes say so.
   Thanks to [@krakotay](https://github.com/krakotay) for the idea
   ([#1229](https://github.com/thtbee/nectarlink/issues/1229),
   [#745](https://github.com/thtbee/nectarlink/pull/745)).
+- **Back up your texts and calls on your PC.** Turn on **Back up texts and calls** for a phone in
+  **Settings › Messages** on the PC, and on the phone under that PC's **Backup**. The PC then keeps
+  an encrypted copy of the phone's texts, picture messages and call history, once a day while
+  the phone is connected, keeping only what's new. It only reads: nothing on the phone changes.
+  **Save as file** writes it all to one JSON file you can keep, and **Delete** removes it from
+  the PC. Off by default on both devices. Thanks to [@farfromrefug](https://github.com/farfromrefug)
+  for the plan ([#755](https://github.com/thtbee/nectarlink/issues/755)).
 - **Choose how often synced folders check for changes.** In **Settings › Files**, **Check synced
   folders every** lets you pick 15 s, 30 s, 1 min (the default), 5 min or 15 min on the PC.
   Shorter intervals slow down to every 10 minutes while nothing changes so they don't drain the

@@ -299,6 +299,7 @@ internal enum class SettingRow(
     DEV_CLIP_SHARE("dev.share", dev(DeviceKinds.ANY), R.string.clip_share_toggle, R.string.clip_share_hint),
     DEV_CLIP_ACCEPT("dev.accept", dev(DeviceKinds.ANY), R.string.clip_accept_toggle, R.string.clip_accept_hint),
     DEV_LINKS("dev.links", dev(DeviceKinds.ANY), R.string.links_device_toggle),
+    DEV_BACKUP("dev.backup", dev(DeviceKinds.PC), R.string.backup_pc_toggle, R.string.backup_pc_toggle_hint, "SMS MMS"),
     DEV_UNLOCK("dev.unlock", dev(DeviceKinds.PC), R.string.unlock_pc_toggle, R.string.unlock_pc_toggle_hint, gate = RowGate.UNLOCK),
     DEV_AWAY("dev.away", dev(DeviceKinds.PC), R.string.settings_away_page_title),
     DEV_UNPAIR("dev.unpair", dev(DeviceKinds.ANY), R.string.action_unpair),

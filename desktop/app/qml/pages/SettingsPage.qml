@@ -127,7 +127,10 @@ Item {
         ],
         messages: [
             { toggle: "messages", feature: "messages.sms", icon: StrokeIcons.settingsMessage, kinds: ["phone", "tablet"],
-              title: qsTr("Messages"), description: qsTr("Your texts on this PC, with replies.") }
+              title: qsTr("Messages"), description: qsTr("Your texts on this PC, with replies.") },
+            // #755: read-only, off by default, and the phone allows it too.
+            { toggle: "backup", feature: "messages.backup", icon: StrokeIcons.history, kinds: ["phone", "tablet"],
+              title: qsTr("Back up texts and calls"), description: qsTr("Keep an encrypted copy of its texts, picture messages and call history on this PC. Nothing on the phone changes.") }
         ],
         notifications: [
             { toggle: "notifications", feature: "notifications.mirror", icon: StrokeIcons.settingsBell, kinds: ["phone", "tablet"],
@@ -701,6 +704,11 @@ Item {
         try { return JSON.parse(PhotoBackup.phones || "[]") } catch (e) { return [] }
     }
     readonly property string backupPhoneIds: backupPhones.map((p) => p.id).join(",")
+    // Texts and calls backup (#755): the phones that allow it or have one on this PC.
+    readonly property var textsBackupPhones: {
+        try { return JSON.parse(TextsBackup.phones || "[]") } catch (e) { return [] }
+    }
+    readonly property string textsBackupPhoneIds: textsBackupPhones.filter((p) => p.allowed || p.exists).map((p) => p.id).join(",")
     // Folder sync and automation rules. Their rows are made from how many
     // there are, which changes only when a rule comes or goes, and read
     // their rule by position: turning one on or off doesn't make the rows
@@ -714,6 +722,18 @@ Item {
     }
     readonly property int automationRuleCount: automationRules.length
     readonly property string unlockDescription: qsTr("Unlock the lock screen with your fingerprint on the phone. Off by default; asks for an administrator once.")
+
+    OnDemand {
+        id: textsBackupSaver
+        FileDialog {
+            property string deviceId
+            title: qsTr("Save texts and calls as")
+            fileMode: FileDialog.SaveFile
+            nameFilters: [qsTr("JSON files (*.json)")]
+            defaultSuffix: "json"
+            onAccepted: TextsBackup.exportTo(deviceId, selectedFile.toString())
+        }
+    }
 
     OnDemand {
         id: photoBackupFolderPicker
@@ -1545,6 +1565,86 @@ Item {
                                 label: qsTr("Show chat apps in Messages")
                                 checked: Preferences.showChatAppsInMessages
                                 onToggled: (on) => Preferences.showChatAppsInMessages = on
+                            }
+                        }
+                    }
+                }
+
+                // Texts and calls backup (#755): what each phone's backup holds, and saving it as a file.
+                Card {
+                    width: parent.width
+                    visible: page.textsBackupPhoneIds.length > 0
+                    Column {
+                        width: parent.width
+                        ListRow {
+                            width: parent.width
+                            iconPath: StrokeIcons.history
+                            title: qsTr("Texts and calls backup")
+                            description: qsTr("New texts, picture messages and calls are copied once a day while the phone is connected, and kept encrypted on this PC. Nothing is changed or deleted on the phone. Save as file writes a copy you can keep anywhere; that file isn't encrypted.")
+                        }
+                        Repeater {
+                            // By id: the status changes as the backup reads, and rebuilding
+                            // the rows would drop a click on a button.
+                            model: page.textsBackupPhoneIds ? page.textsBackupPhoneIds.split(",") : []
+                            delegate: Column {
+                                id: textsDelegate
+                                required property string modelData
+                                readonly property var phone: page.textsBackupPhones.find((p) => p.id === modelData) || ({})
+                                readonly property string lastText: phone.lastBackup > 0
+                                    ? qsTr("Last backup %1").arg(new Date(phone.lastBackup).toLocaleString(Qt.locale(), Locale.ShortFormat))
+                                    : ""
+                                width: parent.width
+                                Divider { width: parent.width }
+                                ListRow {
+                                    width: parent.width
+                                    iconPath: StrokeIcons.phone
+                                    title: textsDelegate.phone.name
+                                    description: [textsDelegate.phone.status, textsDelegate.lastText, textsDelegate.phone.note]
+                                        .filter((t) => t && t.length > 0).join("\n")
+                                    Row {
+                                        spacing: 8
+                                        Button {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            variant: "text"
+                                            size: "sm"
+                                            iconPath: Icons.refresh
+                                            text: qsTr("Back up now")
+                                            visible: Boolean(textsDelegate.phone.allowed)
+                                            enabled: Boolean(textsDelegate.phone.online) && !textsDelegate.phone.busy
+                                            onClicked: TextsBackup.backUpNow(textsDelegate.phone.id)
+                                        }
+                                        Button {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            variant: "tonal"
+                                            size: "sm"
+                                            text: qsTr("Save as file")
+                                            visible: Boolean(textsDelegate.phone.exists)
+                                            enabled: !textsDelegate.phone.busy
+                                            onClicked: {
+                                                const picker = textsBackupSaver.load()
+                                                picker.deviceId = textsDelegate.phone.id
+                                                picker.selectedFile = TextsBackup.suggestedFile(textsDelegate.phone.id,
+                                                    new Date().toLocaleDateString(Qt.locale(), "yyyy-MM-dd"))
+                                                picker.open()
+                                            }
+                                        }
+                                        Button {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            variant: "text"
+                                            size: "sm"
+                                            text: qsTr("Delete")
+                                            visible: Boolean(textsDelegate.phone.exists)
+                                            enabled: !textsDelegate.phone.busy
+                                            onClicked: {
+                                                const id = textsDelegate.phone.id
+                                                clearOneSheet.load().ask(
+                                                    qsTr("Delete the backup of %1?").arg(textsDelegate.phone.name),
+                                                    qsTr("The copy of its texts, picture messages and calls on this PC is deleted for good. The phone keeps its own, and files you saved stay."),
+                                                    () => TextsBackup.deleteBackup(id), qsTr("Delete"))
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

@@ -1006,6 +1006,8 @@ fn is_background_rpc(t: &str) -> bool {
             | types::SMS_MESSAGES
             | types::SMS_SEND
             | types::SMS_PART
+            | types::BACKUP_LIST
+            | types::BACKUP_PART
             | types::MIRROR_START
             | types::MIRROR_APPS
             // The phone waits up to 8 s for the app to be gone.
@@ -1125,6 +1127,7 @@ async fn handle(
         t if t.starts_with("call.") && crate::calls::handle(shared, session, &env).await? => {}
         t if t.starts_with("contacts.") && crate::contacts::handle(shared, session, &env).await? => {}
         t if t.starts_with("sms.") && crate::sms::handle(shared, session, &env).await? => {}
+        t if t.starts_with("backup.") && crate::backup::handle(shared, session, &env).await? => {}
         t if (t.starts_with("mirror.") || t.starts_with("pointer."))
             && crate::mirror::handle(shared, session, &env).await? => {}
         t if t.starts_with("webcam.") && crate::webcam::handle(shared, session, &env).await? => {}
