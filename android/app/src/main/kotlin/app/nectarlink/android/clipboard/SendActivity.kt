@@ -20,6 +20,7 @@ import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.files.OutgoingFiles
 import app.nectarlink.android.ui.finishOverlay
 import app.nectarlink.android.ui.systemDialog
@@ -549,7 +550,7 @@ class SendActivity : ComponentActivity() {
                 onDone()
             }
             val directClip = PhoneClipboard.read(context)
-            if (directClip == PhoneClipboard.Read.Empty && !app.nectarlink.android.elevated.Elevated.helperRunning) {
+            if (directClip == PhoneClipboard.Read.Empty && !Elevated.helperRunning) {
                 done(context.getString(R.string.clip_empty))
                 return
             }
@@ -562,7 +563,7 @@ class SendActivity : ComponentActivity() {
                     // Some phones (such as HyperOS) hide clips copied before the app opened
                     // from the app itself; fall back to the running Elevated helper (#1315).
                     PhoneClipboard.fromElevatedRead(
-                        withContext(Dispatchers.IO) { app.nectarlink.android.elevated.Elevated.readClipboard() },
+                        withContext(Dispatchers.IO) { Elevated.readClipboard() },
                         PhoneClipboard.syncPasswords(context),
                     )
                 } else {

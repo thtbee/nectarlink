@@ -177,6 +177,7 @@ Sheet {
 
             QrCode {
                 id: code
+                anchors.left: parent.left
                 width: 184
                 height: 184
                 path: sheet.share.qrPath || ""

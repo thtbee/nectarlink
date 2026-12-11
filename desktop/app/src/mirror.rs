@@ -3985,8 +3985,8 @@ Error type 3
 
     use super::{
         App, GamepadState, LEFT_THUMB_DEADZONE, RIGHT_THUMB_DEADZONE, TRIGGER_THRESHOLD, apk_paths,
-        dropped_paths, merge_recent_apps, normalize_gamepad_state, save_apps, saved_apps, saved_apps_path,
-        saved_label, sort_apps,
+        dropped_paths, listed_apps, merge_recent_apps, normalize_gamepad_state, save_apps, saved_apps,
+        saved_apps_path, saved_label, sort_apps,
     };
 
     #[test]

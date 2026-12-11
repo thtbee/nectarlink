@@ -113,6 +113,7 @@ fn build_toast(device: DeviceId, name: &str) -> Toast {
         image: None,
         actions: Vec::new(),
         reply: None,
+        persistent: false,
         silent: false,
         progress: None,
         call: false,
