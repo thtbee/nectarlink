@@ -227,11 +227,14 @@ pub enum UnsupportedReason {
     /// The phone runs on HarmonyOS 5 or later, which doesn't let Android apps
     /// control its screen: it announces `input.assist_blocked` (#541).
     HarmonyOs,
+    /// The PC is a server without a screen (`nectarlink daemon`, #731): it
+    /// only does what it offers, and nothing installs the rest.
+    Headless,
 }
 
 impl UnsupportedReason {
     /// A stable key for UIs and bindings: `deviceKinds`, `android:<release>`,
-    /// `windows:<build>`, `notOnThisDevice` or `harmonyos`.
+    /// `windows:<build>`, `notOnThisDevice`, `harmonyos` or `headless`.
     pub fn describe(self) -> String {
         match self {
             UnsupportedReason::DeviceKinds => "deviceKinds".into(),
@@ -239,6 +242,7 @@ impl UnsupportedReason {
             UnsupportedReason::WindowsTooOld { needs_build } => format!("windows:{needs_build}"),
             UnsupportedReason::NotOnThisDevice => "notOnThisDevice".into(),
             UnsupportedReason::HarmonyOs => "harmonyos".into(),
+            UnsupportedReason::Headless => "headless".into(),
         }
     }
 }
@@ -311,6 +315,11 @@ impl DeviceFacts {
         role_from(self.kind, &self.os)
     }
 
+    /// A server without a screen (#731): what it doesn't offer, it never will.
+    fn headless(&self) -> bool {
+        self.kind == DeviceKind::Server
+    }
+
     /// The Android release (`"16"` → 16), if this is an Android device.
     fn android_release(&self) -> Option<u32> {
         (self.os == "android").then(|| leading_number(&self.os_ver)).flatten()
@@ -331,7 +340,7 @@ pub(crate) fn role_of(info: &DeviceInfo) -> Option<Role> {
 fn role_from(kind: DeviceKind, os: &str) -> Option<Role> {
     match kind {
         DeviceKind::Phone | DeviceKind::Tablet => Some(Role::Phone),
-        DeviceKind::Desktop | DeviceKind::Laptop => Some(Role::Desktop),
+        DeviceKind::Desktop | DeviceKind::Laptop | DeviceKind::Server => Some(Role::Desktop),
         DeviceKind::Unknown => match os {
             "android" => Some(Role::Phone),
             "windows" | "macos" | "linux" => Some(Role::Desktop),
@@ -430,10 +439,17 @@ pub fn compute(device: DeviceId, inputs: MatrixInputs<'_>) -> CapabilityMatrix {
     };
     let android_pair = local.os == "android" && peer.os == "android";
     let desktop_pair = local.role() == Some(Role::Desktop) && peer.role() == Some(Role::Desktop);
-    let run = |list: &'static [FeatureDef], applies: Option<(&DeviceFacts, &DeviceFacts)>| {
+    let run = |list: &'static [FeatureDef], applies: Option<(&DeviceFacts, &DeviceFacts)>, gated: bool| {
         list.iter()
             .map(|def| {
                 let state = match applies {
+                    // Showing things on a screen, controlling it, its sound:
+                    // a server does none of it, whatever its capabilities.
+                    Some((_, desktop))
+                        if gated && desktop.headless() && !headless_allows(def.id, desktop) =>
+                    {
+                        FeatureState::Unsupported { reason: UnsupportedReason::Headless }
+                    }
                     Some((phone, desktop)) => {
                         let ctx = Context {
                             phone,
@@ -454,11 +470,31 @@ pub fn compute(device: DeviceId, inputs: MatrixInputs<'_>) -> CapabilityMatrix {
     };
     // In a pair of Android devices, "phone" requirements are about the
     // other device (and its Android version).
-    let mut features = run(FEATURES, pc_pair);
-    features.extend(run(ANDROID_PAIR_FEATURES, android_pair.then_some((peer, local))));
-    features.extend(run(DESKTOP_PAIR_FEATURES, desktop_pair.then_some((peer, local))));
+    let mut features = run(FEATURES, pc_pair, true);
+    features.extend(run(ANDROID_PAIR_FEATURES, android_pair.then_some((peer, local)), false));
+    features.extend(run(DESKTOP_PAIR_FEATURES, desktop_pair.then_some((peer, local)), false));
     let features = features.into_iter().collect();
     CapabilityMatrix { device, features }
+}
+
+/// The phone and PC features that work with a server (#731), each with the
+/// capability the server must offer for it beyond the feature's own
+/// requirements: ringing and reading the phone, sending it text, links and
+/// files, and taking the phone's copies and files.
+const HEADLESS_FEATURES: &[(&str, Option<&str>)] = &[
+    ("device.find_phone", None),
+    ("device.battery", None),
+    ("device.links_to_phone", None),
+    ("clipboard.pc_to_phone", None),
+    ("clipboard.auto_phone_to_pc", Some("clip.write")),
+    ("files.send", None),
+];
+
+/// Whether `feature` works with the server `desktop`.
+fn headless_allows(feature: &str, desktop: &DeviceFacts) -> bool {
+    HEADLESS_FEATURES
+        .iter()
+        .any(|(id, needs)| *id == feature && needs.is_none_or(|cap| desktop.caps.contains(cap)))
 }
 
 struct Context<'a> {
@@ -497,6 +533,10 @@ fn check(req: &Requirement, ctx: &Context<'_>) -> Check {
             if facts.caps.contains(id) {
                 return Check::Met;
             }
+            // Nothing a server lacks can be installed or turned on there.
+            if facts.headless() {
+                return Check::Impossible(UnsupportedReason::Headless);
+            }
             match unlock {
                 // Assist is the phone's accessibility service, which the
                 // phone says its system won't run (HarmonyOS 5 and later).
@@ -516,6 +556,9 @@ fn check(req: &Requirement, ctx: &Context<'_>) -> Check {
             let facts = if matches!(req, Requirement::Peer { .. }) { ctx.peer } else { ctx.local };
             if facts.caps.contains(id) {
                 return Check::Met;
+            }
+            if facts.headless() {
+                return Check::Impossible(UnsupportedReason::Headless);
             }
             let role = facts.role().unwrap_or(Role::Phone);
             match unlock {
@@ -1780,6 +1823,118 @@ mod tests {
             matrix_with(&phone, &linux_unknown, &HashMap::new()).state("device.find_phone"),
             Some(FeatureState::Available)
         );
+    }
+
+    /// What `nectarlink daemon` offers with the clipboard kept (#731).
+    const SERVER: &[&str] = &["core.ping", "device.ring", "files.transfer", "clip.write"];
+
+    fn server(caps: &[&str]) -> DeviceFacts {
+        facts(DeviceKind::Server, "linux", "6.12", PowerLevel::NotApplicable, caps)
+    }
+
+    #[test]
+    fn a_phone_and_a_server_get_only_what_a_server_does() {
+        assert_eq!(server(SERVER).role(), Some(Role::Desktop));
+        let phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Elevated, BASIC_PHONE);
+        // From either side the answer is the same.
+        let on_server = matrix_with(&phone, &server(SERVER), &HashMap::new());
+        let on_phone = compute(
+            DeviceId([7; 32]),
+            MatrixInputs {
+                local: &phone,
+                peer: &server(SERVER),
+                paths: &[ConnectionPath::Lan],
+                toggles: &HashMap::new(),
+                peer_allows: None,
+            },
+        );
+        for m in [&on_server, &on_phone] {
+            for id in ["device.find_phone", "device.battery", "clipboard.pc_to_phone", "files.send"] {
+                assert_eq!(m.state(id), Some(FeatureState::Available), "{id}");
+            }
+            // Needs the phone's own Elevated clipboard reading, not the server.
+            assert!(!matches!(
+                m.state("clipboard.auto_phone_to_pc"),
+                Some(FeatureState::Unsupported { reason: UnsupportedReason::Headless })
+            ));
+            // Screens, sound, notifications, add-ons and updates: never on a
+            // server, so the apps hide them instead of offering an install.
+            for id in [
+                "notifications.mirror",
+                "messages.sms",
+                "mirroring.view",
+                "camera.webcam",
+                "device.unlock",
+                "device.pc_actions",
+                "device.links_to_pc",
+                "media.pc_control",
+                "input.remote",
+                "calls.audio",
+            ] {
+                assert_eq!(
+                    m.state(id),
+                    Some(FeatureState::Unsupported { reason: UnsupportedReason::Headless }),
+                    "{id}"
+                );
+            }
+        }
+        // A server that keeps no clipboard doesn't take the phone's copies.
+        let no_clip = server(&["core.ping", "device.ring", "files.transfer"]);
+        assert_eq!(
+            matrix_with(&phone, &no_clip, &HashMap::new()).state("clipboard.auto_phone_to_pc"),
+            Some(FeatureState::Unsupported { reason: UnsupportedReason::Headless })
+        );
+        // Its files switch still locks files as for any PC.
+        let off = HashMap::from([("files".to_owned(), false)]);
+        assert!(matches!(
+            matrix_with(&phone, &server(SERVER), &off).state("files.send"),
+            Some(FeatureState::Locked { .. })
+        ));
+    }
+
+    #[test]
+    fn a_pc_and_a_server_share_files_and_the_clipboard() {
+        let caps: Vec<&str> =
+            PC.iter().copied().chain(["device.battery", "device.ring", "clip.write", "link.open"]).collect();
+        let windows = facts(DeviceKind::Desktop, "windows", "10.0.26200", PowerLevel::NotApplicable, &caps);
+        let paths = [ConnectionPath::Lan];
+        let toggles = HashMap::new();
+        let on_pc = compute(
+            DeviceId([3; 32]),
+            MatrixInputs {
+                local: &windows,
+                peer: &server(SERVER),
+                paths: &paths,
+                toggles: &toggles,
+                peer_allows: None,
+            },
+        );
+        for id in ["pc.ring", "pc.clipboard", "pc.files"] {
+            assert_eq!(on_pc.state(id), Some(FeatureState::Available), "{id}");
+        }
+        // A server has no battery and no browser: hidden, not "update the app".
+        for id in ["pc.battery", "pc.links"] {
+            assert_eq!(
+                on_pc.state(id),
+                Some(FeatureState::Unsupported { reason: UnsupportedReason::Headless }),
+                "{id}"
+            );
+        }
+        // The server itself can still open a link on the PC and read its battery.
+        let on_server = compute(
+            DeviceId([4; 32]),
+            MatrixInputs {
+                local: &server(SERVER),
+                peer: &windows,
+                paths: &paths,
+                toggles: &toggles,
+                peer_allows: None,
+            },
+        );
+        for id in ["pc.battery", "pc.ring", "pc.clipboard", "pc.files", "pc.links"] {
+            assert_eq!(on_server.state(id), Some(FeatureState::Available), "{id}");
+        }
+        assert_eq!(UnsupportedReason::Headless.describe(), "headless");
     }
 
     #[test]

@@ -14,6 +14,11 @@ The capability matrix (`docs/architecture/capabilities.md`) turns these into
 feature states. "Unlocked by" is what the matrix offers the user when the
 capability is missing.
 
+A server without a screen (`kind: "server"`, `nectarlink daemon`, 0.1.7)
+announces only `core.ping`, `device.ring`, `files.transfer`, `update.hint`,
+`diag.link`, and `clip.write` when its config takes text. Nothing unlocks the
+rest on a server.
+
 ## Both devices
 
 | ID | Meaning | Unlocked by |

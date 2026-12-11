@@ -23,7 +23,7 @@ Column {
         for (let i = 0; i < DeviceList.count; i++) {
             const kind = DeviceList.roleAt(i, "kind")
             const os = DeviceList.roleAt(i, "os")
-            if (kind === "desktop" || kind === "laptop"
+            if (kind === "desktop" || kind === "laptop" || kind === "server"
                     || (kind === "unknown" && (os === "windows" || os === "macos" || os === "linux")))
                 continue
             const id = DeviceList.deviceIdAt(i)

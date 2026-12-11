@@ -33,6 +33,7 @@ Item {
                 { tag: "Windows 11", reason: "windows:22000", label: "Needs Windows 11" },
                 { tag: "Android", reason: "android:11", label: "Needs Android 11" },
                 { tag: "HarmonyOS", reason: "harmonyos", label: "Not on HarmonyOS" },
+                { tag: "server", reason: "headless", label: "Not on a server" },
                 { tag: "anything else", reason: "notOnThisDevice", label: "Unavailable" }
             ]
         }

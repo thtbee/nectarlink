@@ -112,6 +112,17 @@ const BASE_CAPABILITIES: &[&str] = &[
     nectarlink_protocol::messages::chat::CAP,
 ];
 
+/// What a server without a screen (`DeviceKind::Server`, #731) offers of
+/// [`BASE_CAPABILITIES`]: it has no battery, browser, media, clipboard images
+/// or notifications, so it doesn't claim them. The rest it adds itself.
+const HEADLESS_BASE_CAPABILITIES: &[&str] = &[
+    "core.ping",
+    "device.ring",
+    "files.transfer",
+    nectarlink_protocol::messages::UPDATE_HINT,
+    nectarlink_protocol::messages::diag::LINK_TEST,
+];
+
 /// Offered by every phone and tablet: proximity awareness (#862), judged by
 /// the PC's beacon in either form.
 const PHONE_PROXIMITY: &[&str] = &[
@@ -143,9 +154,16 @@ impl LocalState {
         self.install_key.as_ref().map(|key| key.id_for(peer))
     }
 
+    /// The capabilities every build of this kind of device offers.
+    fn base_capabilities(&self) -> &'static [&'static str] {
+        if self.device.kind == DeviceKind::Server { HEADLESS_BASE_CAPABILITIES } else { BASE_CAPABILITIES }
+    }
+
     pub fn capabilities(&self) -> Vec<String> {
-        let mut caps: Vec<String> = BASE_CAPABILITIES.iter().map(|c| (*c).to_owned()).collect();
-        if matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet) {
+        let mut caps: Vec<String> = self.base_capabilities().iter().map(|c| (*c).to_owned()).collect();
+        if self.device.kind == DeviceKind::Server {
+            // No camera to take photos into, and no beacon to judge nearness by.
+        } else if matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet) {
             // Takes a PC's beacon secret (`crate::beacon`).
             caps.push(crate::beacon::ROTATING.to_owned());
             // Judges nearness by it, in either form (`crate::proximity`).
@@ -167,13 +185,12 @@ impl LocalState {
 
     /// Whether this device offers `cap`: `capabilities()` without building the list.
     pub fn offers(&self, cap: &str) -> bool {
-        BASE_CAPABILITIES.contains(&cap)
-            || (cap == nectarlink_protocol::messages::continuity_camera::RECEIVE
-                && !matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
+        let pc = matches!(self.device.kind, DeviceKind::Desktop | DeviceKind::Laptop | DeviceKind::Unknown);
+        self.base_capabilities().contains(&cap)
+            || (cap == nectarlink_protocol::messages::continuity_camera::RECEIVE && pc)
             || ((cap == crate::beacon::ROTATING || PHONE_PROXIMITY.contains(&cap))
                 && matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
-            || (cap == crate::proximity::CAP
-                && !matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
+            || (cap == crate::proximity::CAP && pc)
             || self.extra_capabilities.iter().any(|c| c == cap)
             || (self.adb && cap == nectarlink_protocol::messages::elevated::USB)
     }
@@ -8767,5 +8784,66 @@ mod clip_edit_tests {
         assert!(node.edit_clipboard_history_text(&id, "   ").is_err());
         assert_eq!(clip_rows(&node, None)[0].title, "dinner at eight");
         node.shutdown().await;
+    }
+}
+
+#[cfg(test)]
+mod local_capability_tests {
+    use super::*;
+
+    fn local(kind: DeviceKind, extra: &[&str]) -> LocalState {
+        LocalState {
+            app_version: "0.0.0-test".into(),
+            device: DeviceInfo {
+                name: "Test".into(),
+                kind,
+                os: "linux".into(),
+                os_ver: "6.12".into(),
+                model: None,
+                accent: None,
+                screen: None,
+                install_id: None,
+            },
+            install_key: None,
+            power: PowerLevel::NotApplicable,
+            extra_capabilities: extra.iter().map(|c| (*c).to_owned()).collect(),
+            battery: None,
+            adb: false,
+        }
+    }
+
+    #[test]
+    fn a_server_offers_only_what_it_does() {
+        let server = local(DeviceKind::Server, &["clip.write"]);
+        let caps = server.capabilities();
+        for cap in ["core.ping", "device.ring", "files.transfer", "clip.write"] {
+            assert!(caps.iter().any(|c| c == cap), "{cap}");
+            assert!(server.offers(cap), "{cap}");
+        }
+        for cap in [
+            "device.battery",
+            "link.open",
+            "clip.image",
+            "media.remote",
+            "task.notify",
+            crate::notifications::HIDE,
+            nectarlink_protocol::messages::chat::CAP,
+            nectarlink_protocol::messages::continuity_camera::RECEIVE,
+            crate::proximity::CAP,
+        ] {
+            assert!(!caps.iter().any(|c| c == cap), "{cap}");
+            assert!(!server.offers(cap), "{cap}");
+        }
+        // Every capability listed is one `offers` agrees with, for each kind.
+        for kind in [DeviceKind::Phone, DeviceKind::Desktop, DeviceKind::Unknown, DeviceKind::Server] {
+            let state = local(kind, &[]);
+            for cap in state.capabilities() {
+                assert!(state.offers(&cap), "{kind:?} {cap}");
+            }
+        }
+        // A PC keeps everything it had.
+        let pc = local(DeviceKind::Desktop, &[]);
+        assert!(pc.offers("link.open"));
+        assert!(pc.offers(nectarlink_protocol::messages::continuity_camera::RECEIVE));
     }
 }

@@ -89,6 +89,16 @@ change things that need a step from you, and its notes say so.
   go. Off by default; NectarLink never downloads `hdc`. Thanks to
   [@g1331](https://github.com/g1331) for the idea and the measurements
   ([#541](https://github.com/thtbee/nectarlink/issues/541)).
+- **NectarLink on a server.** `nectarlink daemon` keeps a computer without a screen, like a
+  Linux server, NAS or Raspberry Pi, online as a NectarLink device. Pair it from your phone or PC
+  with `nectarlink pair`, send it files, and have it keep the text you send in a file or hand it
+  to a command of yours. `nectarlink status`, `send`, `clip` and `ring` go through the running
+  daemon. Your phone and PCs show it as a server with only what it can do. Settings live in
+  `node.toml`, and the `.deb` and `.rpm` now include the `nectarlink` command with systemd units
+  for it; an x86_64 CLI archive joins the ARM64 one. See
+  [NectarLink on a Server](docs/guide/headless.md). Thanks to
+  [@BraveMomo](https://github.com/BraveMomo) for asking
+  ([#731](https://github.com/thtbee/nectarlink/issues/731)).
 - **Choose how often synced folders check for changes.** In **Settings › Files**, **Check synced
   folders every** lets you pick 15 s, 30 s, 1 min (the default), 5 min or 15 min on the PC.
   Shorter intervals slow down to every 10 minutes while nothing changes so they don't drain the

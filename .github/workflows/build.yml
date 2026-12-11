@@ -259,12 +259,14 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: "1"
           FFMPEG_SOURCE_CACHE: ${{ runner.temp }}/ffmpeg-sources
         run: |
-          cargo build --release --locked -p nectarlink-desktop -p nectarlink-mcp
+          cargo build --release --locked -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-cli
           bash ./desktop/packaging/linux/build-ffmpeg-backends.sh
           ./desktop/packaging/linux/build-deb.sh
           ./desktop/packaging/linux/build-rpm.sh
           ./desktop/packaging/linux/build-appimage.sh
           ./desktop/packaging/linux/build-tarball.sh
+          # The aarch64 CLI archive comes from the linux-arm64-cli job.
+          if [ "$(uname -m)" = x86_64 ]; then bash ./desktop/packaging/linux/build-cli-tarball.sh "$VERSION"; fi
           cp desktop/packaging/linux/install.sh dist/install.sh
       - name: Check video adapters in each package
         env:
@@ -306,6 +308,11 @@ jobs:
             apt-get update -qq
             DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends /dist/*.deb >/dev/null
             nectarlink-desktop --version
+            # The CLI and the headless node's units (#731).
+            nectarlink --version
+            nectarlink daemon --check >/dev/null
+            test -f /usr/lib/systemd/user/nectarlink-node.service
+            test -f /usr/lib/systemd/system/nectarlink-node.service
             # --version loads no platform plugin or QML module: check every
             # library, plugin and QML plugin the packages ship (only what the
             # app loads, qt-bundle.sh) finds what it links.
@@ -369,6 +376,7 @@ jobs:
             dist/*.AppImage
             dist/*.AppImage.zsync
             dist/*.tar.gz
+            dist/*-linux-x86_64-cli.tar.xz
             dist/install.sh
 
   linux-arm64-cli:

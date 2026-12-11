@@ -798,7 +798,7 @@ Item {
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
                             size: 16
-                            name: kind === "desktop" || kind === "laptop" ? Icons.laptop : Icons.phone
+                            name: kind === "desktop" || kind === "laptop" || kind === "server" ? Icons.laptop : Icons.phone
                             color: isCurrent ? Theme.primary : Theme.surfaceContentVariant
                         }
                         Txt {

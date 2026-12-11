@@ -256,6 +256,7 @@ fn device_kind_str(kind: DeviceKind) -> &'static str {
         DeviceKind::Phone => "mobile",
         DeviceKind::Tablet => "tablet",
         DeviceKind::Desktop | DeviceKind::Laptop | DeviceKind::Unknown => "desktop",
+        DeviceKind::Server => "server",
     }
 }
 

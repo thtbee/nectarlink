@@ -28,6 +28,8 @@ pub enum DeviceKind {
     Tablet,
     Desktop,
     Laptop,
+    /// A computer without a screen running `nectarlink daemon` (#731).
+    Server,
     Unknown,
 }
 
@@ -207,7 +209,7 @@ pub enum FeatureStatus {
         upgrade: Upgrade,
     },
     /// `reason`: "deviceKinds", "android:<release>", "windows:<build>",
-    /// "notOnThisDevice" or "harmonyos".
+    /// "notOnThisDevice", "harmonyos" or "headless".
     Unsupported {
         reason: String,
     },
@@ -2561,6 +2563,7 @@ impl From<core::DeviceKind> for DeviceKind {
             core::DeviceKind::Tablet => DeviceKind::Tablet,
             core::DeviceKind::Desktop => DeviceKind::Desktop,
             core::DeviceKind::Laptop => DeviceKind::Laptop,
+            core::DeviceKind::Server => DeviceKind::Server,
             core::DeviceKind::Unknown => DeviceKind::Unknown,
         }
     }
@@ -2573,6 +2576,7 @@ impl From<DeviceKind> for core::DeviceKind {
             DeviceKind::Tablet => core::DeviceKind::Tablet,
             DeviceKind::Desktop => core::DeviceKind::Desktop,
             DeviceKind::Laptop => core::DeviceKind::Laptop,
+            DeviceKind::Server => core::DeviceKind::Server,
             DeviceKind::Unknown => core::DeviceKind::Unknown,
         }
     }
