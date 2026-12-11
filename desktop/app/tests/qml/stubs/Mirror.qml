@@ -9,6 +9,9 @@ QtObject {
         key: "test", name: "Pixel", phase: "showing", online: true, canControl: true, app: false
     }])
     property bool muted: false
+    // HarmonyOS phones that HDC can control (#541), and what Settings asked of it.
+    property string hdc: "{}"
+    property var hdcCalls: []
     property var lastResize: null
     property var presses: []
     // Text sent to the phone, in order.
@@ -107,4 +110,12 @@ QtObject {
     function start(device) {}
     function stopKeyboard() {}
     function toggleKeyboard(device) {}
+
+    // HDC control of a HarmonyOS phone (#541): each call kept as [name, device, value].
+    function setHdcEnabled(device, on) { hdcCalls = hdcCalls.concat([["enabled", device, on]]) }
+    function setHdcProgram(device, url) { hdcCalls = hdcCalls.concat([["program", device, url]]) }
+    function setHdcTarget(device, target) { hdcCalls = hdcCalls.concat([["target", device, target]]) }
+    function refreshHdcTargets(device) { hdcCalls = hdcCalls.concat([["refresh", device, ""]]) }
+    function addHdcWireless(device, address) { hdcCalls = hdcCalls.concat([["wireless", device, address]]) }
+    function testHdc(device) { hdcCalls = hdcCalls.concat([["test", device, ""]]) }
 }

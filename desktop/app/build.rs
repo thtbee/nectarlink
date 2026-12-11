@@ -51,6 +51,7 @@ const QML: &[&str] = &[
     "qml/components/DeckBadge.qml",
     "qml/components/Divider.qml",
     "qml/components/GlassRim.qml",
+    "qml/components/HdcControl.qml",
     "qml/components/PageHost.qml",
     "qml/components/DoctorSheet.qml",
     "qml/components/WhatsNewPanel.qml",

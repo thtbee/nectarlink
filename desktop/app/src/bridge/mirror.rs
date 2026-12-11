@@ -33,8 +33,13 @@ pub mod qobject {
         /// The windows, as JSON: `[{ key, device, session, name, title,
         /// phase ("asking", "showing", "ended"), reason, online, canControl,
         /// keyMapping, inputBlocked (the phone can't take input at all,
-        /// #541), sound, app }]`.
+        /// #541), hdc (its input goes through HDC instead, #541), sound, app }]`.
         #[qproperty(QString, windows)]
+        /// The phones that can be controlled through HDC (#541), as JSON by
+        /// device ID: `{ enabled, program, programName, target, targets
+        /// (null until listed), busy ("", "listing", "connecting",
+        /// "testing"), result (null or { ok, text }) }`.
+        #[qproperty(QString, hdc)]
         /// The user turned the phones' sound off on this PC.
         #[qproperty(bool, muted)]
         /// The phones whose screen stays off, as a JSON list of device IDs.
@@ -261,12 +266,37 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "leaveWindow"]
         fn leave_window(self: &Mirror);
+        /// Turns HDC control of a HarmonyOS phone on or off (#541).
+        #[qinvokable]
+        #[cxx_name = "setHdcEnabled"]
+        fn set_hdc_enabled(self: &Mirror, device: &QString, on: bool);
+        /// Uses the `hdc` program at `url` (a file URL from a picker) for a phone.
+        #[qinvokable]
+        #[cxx_name = "setHdcProgram"]
+        fn set_hdc_program(self: &Mirror, device: &QString, url: &QString);
+        /// Sends a phone's input to one of the phones HDC lists.
+        #[qinvokable]
+        #[cxx_name = "setHdcTarget"]
+        fn set_hdc_target(self: &Mirror, device: &QString, target: &QString);
+        /// Lists the phones HDC sees, for a phone's setup.
+        #[qinvokable]
+        #[cxx_name = "refreshHdcTargets"]
+        fn refresh_hdc_targets(self: &Mirror, device: &QString);
+        /// Connects HDC to a wireless debugging address (`IP:port`) and uses it.
+        #[qinvokable]
+        #[cxx_name = "addHdcWireless"]
+        fn add_hdc_wireless(self: &Mirror, device: &QString, address: &QString);
+        /// Presses Home on the phone through HDC; `hdc`'s result says how it went.
+        #[qinvokable]
+        #[cxx_name = "testHdc"]
+        fn test_hdc(self: &Mirror, device: &QString);
     }
 }
 
 #[derive(Default)]
 pub struct MirrorRust {
     windows: QString,
+    hdc: QString,
     keep_screen_off_phones: QString,
     muted: bool,
     apps_device: QString,
@@ -302,6 +332,9 @@ impl qobject::Mirror {
         let windows: Vec<serde_json::Value> = mirror::windows()
             .into_iter()
             .map(|(window, shown)| {
+                // A HarmonyOS phone's screen controlled through HDC (#541).
+                // Read outside the hub: it reads the hub itself.
+                let hdc = crate::hdc::controls(&window);
                 let (control, input_blocked, can_screen_off, key_mapping, name, online) = hub.read(|s| {
                     // The screen needs control turned on; app windows are Elevated already.
                     let feature = if window.session == MIRROR_SCREEN {
@@ -371,9 +404,10 @@ impl qobject::Mirror {
                     "phase": phase,
                     "online": online,
                     "reason": reason,
-                    "canControl": control,
+                    "canControl": control || hdc,
                     "keyMapping": control && key_mapping,
-                    "inputBlocked": input_blocked,
+                    "inputBlocked": input_blocked && !hdc,
+                    "hdc": hdc,
                     // An app window has the phone's sound while it plays here (#121).
                     "sound": if window.session == MIRROR_SCREEN {
                         mirror::has_sound(&window.device)
@@ -400,6 +434,10 @@ impl qobject::Mirror {
         let json = serde_json::Value::Array(windows).to_string();
         if self.windows.to_string() != json {
             self.as_mut().set_windows(QString::from(&json));
+        }
+        let hdc = hdc_json().to_string();
+        if self.hdc.to_string() != hdc {
+            self.as_mut().set_hdc(QString::from(&hdc));
         }
         if let Some(window) = mirror::take_focus_request() {
             self.as_mut().focus_requested(QString::from(&window.key()));
@@ -724,6 +762,44 @@ impl qobject::Mirror {
         self.refresh();
     }
 
+    pub fn set_hdc_enabled(&self, device: &QString, on: bool) {
+        if let Some(device) = super::parse_device(device) {
+            crate::hdc::set_enabled(device, on);
+        }
+    }
+
+    pub fn set_hdc_program(&self, device: &QString, url: &QString) {
+        let Some(device) = super::parse_device(device) else { return };
+        let url = cxx_qt_lib::QUrl::from(url);
+        if let Some(path) = url.to_local_file() {
+            crate::hdc::set_program(device, std::path::Path::new(&String::from(&path)));
+        }
+    }
+
+    pub fn set_hdc_target(&self, device: &QString, target: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            crate::hdc::set_target(device, &String::from(target));
+        }
+    }
+
+    pub fn refresh_hdc_targets(&self, device: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            crate::hdc::refresh_targets(device);
+        }
+    }
+
+    pub fn add_hdc_wireless(&self, device: &QString, address: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            crate::hdc::add_wireless(device, &String::from(address));
+        }
+    }
+
+    pub fn test_hdc(&self, device: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            crate::hdc::test(device);
+        }
+    }
+
     fn send(&self, key: &QString, input: MirrorInput) {
         let Some(window) = Window::parse(&String::from(key)) else { return };
         if matches!(mirror::phase(&window), Some(Phase::Showing)) {
@@ -933,6 +1009,40 @@ fn app_failed(action: &str, label: &str, error: &AppManageError) -> String {
 }
 
 /// A position on the screen, kept on it.
+/// Every paired phone that can't take input itself (HarmonyOS 5 and later,
+/// #541), with its HDC setup, for Settings.
+fn hdc_json() -> serde_json::Value {
+    let phones: Vec<nectarlink_core::DeviceId> = crate::core_host::host().hub.read(|s| {
+        s.matrices
+            .iter()
+            .filter(|(_, m)| mirror::input_blocked(m.state("mirroring.control")))
+            .map(|(device, _)| *device)
+            .collect()
+    });
+    let mut out = serde_json::Map::new();
+    for device in phones {
+        let binding = crate::hdc::binding(&device);
+        let ui = crate::hdc::ui(&device);
+        let program = binding.program.as_deref();
+        out.insert(
+            device.to_string(),
+            serde_json::json!({
+                "enabled": binding.enabled,
+                "program": program.map(|p| p.display().to_string()).unwrap_or_default(),
+                "programName": program
+                    .and_then(|p| p.file_name())
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
+                "target": binding.target.unwrap_or_default(),
+                "targets": ui.targets,
+                "busy": ui.busy,
+                "result": ui.result.map(|(ok, text)| serde_json::json!({ "ok": ok, "text": text })),
+            }),
+        );
+    }
+    serde_json::Value::Object(out)
+}
+
 fn fraction(v: f64) -> f32 {
     if v.is_finite() { v.clamp(0.0, 1.0) as f32 } else { 0.0 }
 }

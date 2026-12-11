@@ -6461,9 +6461,16 @@ Item {
             id: deviceCard
             readonly property string deviceId: parent ? parent.deviceId : ""
             readonly property bool isPc: parent ? parent.role === "pc" : false
-            visible: Qt.platform.os === "windows"
+            readonly property string deviceName: parent ? parent.deviceName : ""
             width: parent ? parent.width : 0
-            Divider { width: parent.width }
+            // A HarmonyOS phone controlled through Huawei's HDC tool (#541):
+            // shown only for phones that can't take this PC's input themselves.
+            HdcControl {
+                width: parent.width
+                deviceId: deviceCard.deviceId
+                deviceName: deviceCard.deviceName
+            }
+            Divider { width: parent.width; visible: Qt.platform.os === "windows" }
             // The phone beside the PC: the mouse goes over the edge of the screen to it (#107).
             // Another PC too: its mouse and keyboard, over that edge (D432).
             ListRow {
@@ -6494,10 +6501,13 @@ Item {
                 }
             }
             // The PC's cursor out of sight while the mouse is over there (#1329).
-            Divider { width: parent.width; visible: Preferences.phoneBeside === deviceCard.deviceId }
+            Divider {
+                width: parent.width
+                visible: Qt.platform.os === "windows" && Preferences.phoneBeside === deviceCard.deviceId
+            }
             ListRow {
                 width: parent.width
-                visible: Preferences.phoneBeside === deviceCard.deviceId
+                visible: Qt.platform.os === "windows" && Preferences.phoneBeside === deviceCard.deviceId
                 iconPath: StrokeIcons.eyeOff
                 title: deviceCard.isPc
                     ? qsTr("Hide this PC's pointer while it's on that PC")

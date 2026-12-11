@@ -636,7 +636,7 @@ pub fn last_notice(window: &Window) -> String {
     })
 }
 
-fn set_notice(window: Window, text: impl Into<String>) {
+pub(crate) fn set_notice(window: Window, text: impl Into<String>) {
     set_notice_for(window, text, NOTICE_DURATION);
 }
 
@@ -1037,6 +1037,9 @@ fn set_phase(window: Window, phase: Phase) {
             open_notification_in_window(window, key);
         }
         ensure_gamepad_loop();
+        if crate::hdc::controls(&window) {
+            crate::hdc::showing(window);
+        }
     }
     core_host::host().hub.changed(Changes::MIRROR);
 }
@@ -1853,6 +1856,9 @@ const APP_START_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15
 
 /// Stops a mirroring (its window closed).
 pub fn stop(window: Window) {
+    if window.session == MIRROR_SCREEN {
+        crate::hdc::window_closed(window.device);
+    }
     stop_recording(window);
     clear_window_buffers(&window);
     state(|s| {
@@ -2025,6 +2031,7 @@ pub fn on_event(event: &NodeEvent) {
             }
         }
         NodeEvent::DeviceRemoved(id) => {
+            crate::hdc::forget(*id);
             let cleared_kb = state(|s| {
                 s.apps.remove(id);
                 s.all_apps.remove(id);
@@ -2381,9 +2388,18 @@ pub fn palette_apps(device: DeviceId) -> Vec<(String, String, Option<String>)> {
     out
 }
 
+/// The size of `window`'s picture as the phone last sent it, in pixels.
+pub(crate) fn stream_size(window: &Window) -> Option<(u32, u32)> {
+    LAST_CONFIG.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|m| m.get(window).copied())
+}
+
 /// The PC's mouse, keyboard, and gamepad on a mirrored screen or app window,
-/// sent in order.
+/// sent in order. A HarmonyOS phone set up for HDC gets it that way (#541).
 pub fn input(window: Window, input: nectarlink_core::MirrorInput) {
+    if crate::hdc::controls(&window) {
+        crate::hdc::input(window, input);
+        return;
+    }
     static QUEUE: std::sync::OnceLock<
         tokio::sync::mpsc::UnboundedSender<(Window, nectarlink_core::MirrorInput)>,
     > = std::sync::OnceLock::new();
@@ -2471,7 +2487,7 @@ pub fn input_blocked(control: Option<nectarlink_core::FeatureState>) -> bool {
 }
 
 /// [`input_blocked`] for a paired phone, as this PC last heard from it.
-fn phone_input_blocked(device: &DeviceId) -> bool {
+pub(crate) fn phone_input_blocked(device: &DeviceId) -> bool {
     core_host::host()
         .hub
         .read(|s| input_blocked(s.matrices.get(device).and_then(|m| m.state("mirroring.control"))))
