@@ -898,7 +898,7 @@
     <message>
         <location filename="rust_strings.h" line="67"/>
         <source>Couldn&apos;t remove %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 kaldırılamadı.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="68"/>
@@ -908,7 +908,7 @@
     <message>
         <location filename="rust_strings.h" line="69"/>
         <source>Couldn&apos;t restore %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 geri yüklenemedi.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="70"/>
@@ -948,7 +948,7 @@
     <message>
         <location filename="rust_strings.h" line="77"/>
         <source>Removed %1 from %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1, %2 üzerinden kaldırıldı.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="78"/>
@@ -963,7 +963,7 @@
     <message>
         <location filename="rust_strings.h" line="80"/>
         <source>Restored %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 geri yüklendi.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="81"/>
@@ -983,7 +983,7 @@
     <message>
         <location filename="rust_strings.h" line="84"/>
         <source>The phone lists all its apps here while Elevated runs on it, with NectarLink up to date.</source>
-        <translation type="unfinished"></translation>
+        <translation>Telefonda Elevated çalışırken ve NectarLink güncelken telefon tüm uygulamalarını burada listeler.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="85"/>
@@ -1013,7 +1013,7 @@
     <message>
         <location filename="rust_strings.h" line="90"/>
         <source>Uninstalled %1. Its data stays on %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 kaldırıldı. Verileri %2 üzerinde kalıyor.</translation>
     </message>
 </context>
 <context>
@@ -1075,12 +1075,12 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="321"/>
         <source>System apps</source>
-        <translation type="unfinished"></translation>
+        <translation>Sistem uygulamaları</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="322"/>
         <source>Lists every app on %1, preinstalled ones too</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 üzerindeki tüm uygulamaları, önceden yüklü olanlar dahil listeler</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="331"/>
@@ -1110,7 +1110,7 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="426"/>
         <source>The phone listed no apps.</source>
-        <translation type="unfinished"></translation>
+        <translation>Telefon hiç uygulama listelemedi.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="427"/>
@@ -1162,22 +1162,22 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="708"/>
         <source>Removed</source>
-        <translation type="unfinished"></translation>
+        <translation>Kaldırıldı</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="708"/>
         <source>Data kept</source>
-        <translation type="unfinished"></translation>
+        <translation>Veriler korundu</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="709"/>
         <source>Preinstalled</source>
-        <translation type="unfinished"></translation>
+        <translation>Önceden yüklü</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="713"/>
         <source>%1, %2</source>
-        <translation type="unfinished">%1, %2</translation>
+        <translation>%1, %2</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="819"/>
@@ -1187,12 +1187,12 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="829"/>
         <source>Removed from %1. Restore it to use it again.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 üzerinden kaldırıldı. Yeniden kullanmak için geri yükleyin.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="830"/>
         <source>Uninstalled with its data kept. Install it again to get it back as it was.</source>
-        <translation type="unfinished"></translation>
+        <translation>Verileri korunarak kaldırıldı. Eski haliyle geri almak için yeniden yükleyin.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="838"/>
@@ -1292,33 +1292,33 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="987"/>
         <source>Remove %1 from %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 uygulamasını %2 üzerinden kaldır</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="988"/>
         <source>Remove</source>
-        <translation type="unfinished">Kaldır</translation>
+        <translation>Kaldır</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1003"/>
         <source>Android keeps a copy, so you can restore it from System apps.</source>
-        <translation type="unfinished"></translation>
+        <translation>Android bir kopyasını saklar, böylece Sistem uygulamaları bölümünden geri yükleyebilirsiniz.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1011"/>
         <location filename="../qml/pages/AppsPage.qml" line="1016"/>
         <source>Keep its data</source>
-        <translation type="unfinished"></translation>
+        <translation>Verilerini koru</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1012"/>
         <source>Its settings and files stay on the phone, for when it comes back.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ayarları ve dosyaları, geri geldiğinde kullanılmak üzere telefonda kalır.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1027"/>
         <source>Restore</source>
-        <translation type="unfinished">Aşağı geri getir</translation>
+        <translation>Geri yükle</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="587"/>
@@ -2545,27 +2545,27 @@
     <message>
         <location filename="../qml/pages/ChatPage.qml" line="126"/>
         <source>Copy text</source>
-        <translation type="unfinished">Metni kopyala</translation>
+        <translation>Metni kopyala</translation>
     </message>
     <message>
         <location filename="../qml/pages/ChatPage.qml" line="129"/>
         <source>Edit</source>
-        <translation type="unfinished">Düzenle</translation>
+        <translation>Düzenle</translation>
     </message>
     <message>
         <location filename="../qml/pages/ChatPage.qml" line="138"/>
         <source>Open</source>
-        <translation type="unfinished">Aç</translation>
+        <translation>Aç</translation>
     </message>
     <message>
         <location filename="../qml/pages/ChatPage.qml" line="140"/>
         <source>Show in folder</source>
-        <translation type="unfinished">Klasörde göster</translation>
+        <translation>Klasörde göster</translation>
     </message>
     <message>
         <location filename="../qml/pages/ChatPage.qml" line="143"/>
         <source>Remove from chat</source>
-        <translation type="unfinished">Sohbetten kaldır</translation>
+        <translation>Sohbetten kaldır</translation>
     </message>
     <message>
         <location filename="../qml/pages/ChatPage.qml" line="211"/>
@@ -3321,12 +3321,12 @@
     <message>
         <location filename="rust_strings.h" line="275"/>
         <source>Share by QR code</source>
-        <translation type="unfinished"></translation>
+        <translation>QR koduyla paylaş</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="276"/>
         <source>Share files with a phone or computer nearby through its browser</source>
-        <translation type="unfinished"></translation>
+        <translation>Yakındaki bir telefon veya bilgisayarla tarayıcısı üzerinden dosya paylaşın</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="278"/>
@@ -4808,7 +4808,7 @@
         <location filename="../qml/components/DeviceMenu.qml" line="281"/>
         <location filename="../qml/components/DeviceMenu.qml" line="314"/>
         <source>Share by QR code</source>
-        <translation type="unfinished"></translation>
+        <translation>QR koduyla paylaş</translation>
     </message>
     <message>
         <source>offline</source>
@@ -4867,17 +4867,17 @@
     <message>
         <location filename="rust_strings.h" line="379"/>
         <source>%1 disconnected</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 bağlantısı kesildi</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="380"/>
         <source>Lost connection to this PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu bilgisayarla bağlantı kesildi.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="381"/>
         <source>Your phone</source>
-        <translation type="unfinished">Telefonunuz</translation>
+        <translation>Telefonunuz</translation>
     </message>
 </context>
 <context>
@@ -7366,52 +7366,52 @@ Neler gerekir
     <message>
         <location filename="rust_strings.h" line="566"/>
         <source>Choose the phone first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Önce telefonu seçin.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="567"/>
         <source>Couldn&apos;t find that program. Pick the hdc program again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu program bulunamadı. hdc programını yeniden seçin.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="568"/>
         <source>Couldn&apos;t run the hdc program.</source>
-        <translation type="unfinished"></translation>
+        <translation>hdc programı çalıştırılamadı.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="569"/>
         <source>HDC couldn&apos;t reach the phone.</source>
-        <translation type="unfinished"></translation>
+        <translation>HDC telefona ulaşamadı.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="570"/>
         <source>HDC didn&apos;t answer in time.</source>
-        <translation type="unfinished"></translation>
+        <translation>HDC zamanında yanıt vermedi.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="571"/>
         <source>Pick an hdc program on this PC, not on a network share.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bir ağ paylaşımından değil, bu bilgisayardan bir hdc programı seçin.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="572"/>
         <source>Pick the hdc program first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Önce hdc programını seçin.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="573"/>
         <source>That isn&apos;t the hdc program. Pick hdc from Huawei&apos;s command-line tools.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu hdc programı değil. Huawei&apos;nin komut satırı araçlarından hdc&apos;yi seçin.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="574"/>
         <source>Type the address as the phone shows it, like 192.168.1.20:5555.</source>
-        <translation type="unfinished"></translation>
+        <translation>Adresi telefonun gösterdiği gibi yazın, örneğin 192.168.1.20:5555.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="575"/>
         <source>Worked</source>
-        <translation type="unfinished"></translation>
+        <translation>Çalıştı</translation>
     </message>
 </context>
 <context>
@@ -7420,99 +7420,99 @@ Neler gerekir
         <location filename="../qml/components/HdcControl.qml" line="38"/>
         <location filename="../qml/components/HdcControl.qml" line="41"/>
         <source>Control with HDC (HarmonyOS)</source>
-        <translation type="unfinished"></translation>
+        <translation>HDC ile kontrol et (HarmonyOS)</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="39"/>
         <source>Lets this PC tap and type on %1 through Huawei&apos;s HDC tool. It&apos;s slow (about a fifth of a second per tap) and a drag happens when you let go. Needs USB or wireless debugging on the phone.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu bilgisayarın Huawei&apos;nin HDC aracıyla %1 üzerinde dokunmasını ve yazmasını sağlar. Yavaştır (dokunma başına yaklaşık beşte bir saniye) ve sürükleme bıraktığınızda gerçekleşir. Telefonda USB hata ayıklama veya kablosuz hata ayıklama açık olmalıdır.</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="54"/>
         <source>HDC program</source>
-        <translation type="unfinished"></translation>
+        <translation>hdc programı</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="57"/>
         <source>Pick the hdc program from Huawei&apos;s command-line tools.</source>
-        <translation type="unfinished"></translation>
+        <translation>Huawei&apos;nin komut satırı araçlarından hdc programını seçin.</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="61"/>
         <source>Choose…</source>
-        <translation type="unfinished">Seç…</translation>
+        <translation>Seç…</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="70"/>
         <source>Phone</source>
-        <translation type="unfinished">Telefon</translation>
+        <translation>Telefon</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="73"/>
         <source>Not chosen yet. Refresh to see the phones HDC finds.</source>
-        <translation type="unfinished"></translation>
+        <translation>Henüz seçilmedi. HDC&apos;nin bulduğu telefonları görmek için yenileyin.</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="78"/>
         <source>Refresh</source>
-        <translation type="unfinished">Yenile</translation>
+        <translation>Yenile</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="102"/>
         <source>HDC sees no phones. Check the cable, and that USB debugging is on.</source>
-        <translation type="unfinished"></translation>
+        <translation>HDC hiç telefon görmüyor. Kabloyu ve USB hata ayıklamanın açık olduğunu kontrol edin.</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="118"/>
         <source>Wireless</source>
-        <translation type="unfinished"></translation>
+        <translation>Kablosuz</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="119"/>
         <source>The address the phone shows for wireless debugging, like 192.168.1.20:5555.</source>
-        <translation type="unfinished"></translation>
+        <translation>Telefonun kablosuz hata ayıklama için gösterdiği adres, örneğin 192.168.1.20:5555.</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="143"/>
         <source>Phone&apos;s wireless debugging address</source>
-        <translation type="unfinished"></translation>
+        <translation>Telefonun kablosuz hata ayıklama adresi</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="153"/>
         <source>Connect</source>
-        <translation type="unfinished">Bağla</translation>
+        <translation>Bağla</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="165"/>
         <location filename="../qml/components/HdcControl.qml" line="171"/>
         <source>Test</source>
-        <translation type="unfinished">Test et</translation>
+        <translation>Test et</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="166"/>
         <source>Presses Home on %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 üzerinde Ana ekran tuşuna basar.</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="198"/>
         <source>Choose the hdc program</source>
-        <translation type="unfinished"></translation>
+        <translation>hdc programını seçin</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="201"/>
         <source>hdc (hdc.exe)</source>
-        <translation type="unfinished"></translation>
+        <translation>hdc (hdc.exe)</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="201"/>
         <location filename="../qml/components/HdcControl.qml" line="202"/>
         <source>All files (*)</source>
-        <translation type="unfinished">Tüm dosyalar (*)</translation>
+        <translation>Tüm dosyalar (*)</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="202"/>
         <source>hdc (hdc)</source>
-        <translation type="unfinished"></translation>
+        <translation>hdc (hdc)</translation>
     </message>
 </context>
 <context>
@@ -10263,7 +10263,7 @@ Neler gerekir
     <message>
         <location filename="../qml/components/LockChip.qml" line="39"/>
         <source>Not on a server</source>
-        <translation type="unfinished"></translation>
+        <translation>Sunucuda değil</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="40"/>
@@ -11580,12 +11580,12 @@ Neler gerekir
     <message>
         <location filename="rust_strings.h" line="687"/>
         <source>HDC can&apos;t see %1. Check the cable or the wireless address in Settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>HDC %1 cihazını göremiyor. Ayarlar&apos;da kabloyu veya kablosuz adresi kontrol edin.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="688"/>
         <source>HDC didn&apos;t take that: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>HDC bunu kabul etmedi: %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="690"/>
@@ -11745,12 +11745,12 @@ Neler gerekir
     <message>
         <location filename="rust_strings.h" line="681"/>
         <source>Controlling through HDC</source>
-        <translation type="unfinished"></translation>
+        <translation>HDC ile kontrol ediliyor</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="683"/>
         <source>Couldn&apos;t read the phone&apos;s screen size through HDC.</source>
-        <translation type="unfinished"></translation>
+        <translation>Telefonun ekran boyutu HDC ile okunamadı.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="684"/>
@@ -12231,7 +12231,7 @@ Neler gerekir
     <message>
         <location filename="../qml/MirrorWindow.qml" line="2070"/>
         <source>To control it through Huawei&apos;s HDC tool, see Settings › Control.</source>
-        <translation type="unfinished"></translation>
+        <translation>Huawei&apos;nin HDC aracıyla kontrol etmek için Ayarlar › Kontrol bölümüne bakın.</translation>
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="2071"/>
@@ -14176,67 +14176,67 @@ Neler gerekir
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="62"/>
         <source>Up one folder</source>
-        <translation type="unfinished">Bir üst klasör</translation>
+        <translation>Bir üst klasör</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="100"/>
         <source>Phone</source>
-        <translation type="unfinished">Telefon</translation>
+        <translation>Telefon</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="137"/>
         <source>Allow this PC to browse files in the NectarLink app on the phone, then try again.</source>
-        <translation type="unfinished">Telefondaki NectarLink uygulamasında bu bilgisayarın dosyalara göz atmasına izin verin, sonra tekrar deneyin.</translation>
+        <translation>Telefondaki NectarLink uygulamasında bu bilgisayarın dosyalara göz atmasına izin verin, sonra tekrar deneyin.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="138"/>
         <source>Grant access to files in the NectarLink app on the phone, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Telefondaki NectarLink uygulamasında dosyalara erişim izni verin, sonra tekrar deneyin.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="139"/>
         <source>The phone isn&apos;t connected.</source>
-        <translation type="unfinished">Telefon bağlı değil.</translation>
+        <translation>Telefon bağlı değil.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="140"/>
         <source>Couldn&apos;t open this folder.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu klasör açılamadı.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="146"/>
         <source>Try again</source>
-        <translation type="unfinished"></translation>
+        <translation>Tekrar dene</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="160"/>
         <source>No folders in here. You can use this one.</source>
-        <translation type="unfinished"></translation>
+        <translation>Burada klasör yok. Bunu kullanabilirsiniz.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="160"/>
         <source>No folders on the phone.</source>
-        <translation type="unfinished"></translation>
+        <translation>Telefonda klasör yok.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="182"/>
         <source>Open %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Aç: %1</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="258"/>
         <source>Open a folder to use it</source>
-        <translation type="unfinished"></translation>
+        <translation>Kullanmak için bir klasör açın</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="267"/>
         <source>Picked</source>
-        <translation type="unfinished"></translation>
+        <translation>Seçildi</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="267"/>
         <source>Use this folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu klasörü kullan</translation>
     </message>
 </context>
 <context>
@@ -16891,7 +16891,7 @@ Neler gerekir
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="156"/>
         <source>Not on %1: it&apos;s a server without a screen</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 üzerinde değil: ekranı olmayan bir sunucu</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="157"/>
@@ -19653,17 +19653,17 @@ Neler gerekir
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="133"/>
         <source>Back up texts and calls</source>
-        <translation type="unfinished"></translation>
+        <translation>Mesajları ve aramaları yedekle</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="136"/>
         <source>Keep a copy of its texts, picture messages and call history on this PC, protected by your account&apos;s file permissions. Nothing on the phone changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>SMS, MMS ve arama geçmişinin bir kopyasını bu bilgisayarda, hesabınızın dosya izinleriyle korunarak saklayın. Telefonda hiçbir şey değişmez.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="137"/>
         <source>Keep an encrypted copy of its texts, picture messages and call history on this PC. Nothing on the phone changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>SMS, MMS ve arama geçmişinin şifreli bir kopyasını bu bilgisayarda saklayın. Telefonda hiçbir şey değişmez.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="141"/>
@@ -19811,12 +19811,12 @@ Neler gerekir
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="734"/>
         <source>Save texts and calls as</source>
-        <translation type="unfinished"></translation>
+        <translation>Mesajları ve aramaları farklı kaydet</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="736"/>
         <source>JSON files (*.json)</source>
-        <translation type="unfinished"></translation>
+        <translation>JSON dosyaları (*.json)</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="810"/>
@@ -19905,42 +19905,42 @@ Neler gerekir
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1586"/>
         <source>Texts and calls backup</source>
-        <translation type="unfinished"></translation>
+        <translation>Mesaj ve arama yedeği</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1588"/>
         <source>New texts, picture messages and calls are copied once a day while the phone is connected, and kept on this PC where only your account&apos;s file permissions protect them. Nothing is changed or deleted on the phone. Save as file writes a copy you can keep anywhere.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yeni SMS, MMS ve aramalar telefon bağlıyken günde bir kez kopyalanır ve bu bilgisayarda, yalnızca hesabınızın dosya izinleriyle korunarak saklanır. Telefonda hiçbir şey değiştirilmez veya silinmez. Dosya olarak kaydet, istediğiniz yerde saklayabileceğiniz bir kopya yazar.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1589"/>
         <source>New texts, picture messages and calls are copied once a day while the phone is connected, and kept encrypted on this PC. Nothing is changed or deleted on the phone. Save as file writes a copy you can keep anywhere; that file isn&apos;t encrypted.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yeni SMS, MMS ve aramalar telefon bağlıyken günde bir kez kopyalanır ve bu bilgisayarda şifreli olarak saklanır. Telefonda hiçbir şey değiştirilmez veya silinmez. Dosya olarak kaydet, istediğiniz yerde saklayabileceğiniz bir kopya yazar; bu dosya şifreli değildir.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1600"/>
         <source>Last backup %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Son yedekleme %1</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1626"/>
         <source>Save as file</source>
-        <translation type="unfinished"></translation>
+        <translation>Dosya olarak kaydet</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1649"/>
         <source>Delete the backup of %1?</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 yedeği silinsin mi?</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1651"/>
         <source>The copy of its texts, picture messages and calls on this PC is deleted for good, and Back up texts and calls is turned off for it. The phone keeps its own, and files you saved stay.</source>
-        <translation type="unfinished"></translation>
+        <translation>SMS, MMS ve aramalarının bu bilgisayardaki kopyası kalıcı olarak silinir ve Mesajları ve aramaları yedekle bu telefon için kapatılır. Telefon kendi kopyasını tutar, kaydettiğiniz dosyalar da kalır.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1652"/>
         <source>The copy of its texts, picture messages and calls on this PC is deleted for good. The phone keeps its own, and files you saved stay.</source>
-        <translation type="unfinished"></translation>
+        <translation>SMS, MMS ve aramalarının bu bilgisayardaki kopyası kalıcı olarak silinir. Telefon kendi kopyasını tutar, kaydettiğiniz dosyalar da kalır.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1668"/>
@@ -20031,18 +20031,18 @@ Neler gerekir
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1967"/>
         <source>Phone connection</source>
-        <translation type="unfinished"></translation>
+        <translation>Telefon bağlantısı</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1974"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1978"/>
         <source>Disconnect alerts</source>
-        <translation type="unfinished"></translation>
+        <translation>Bağlantı kesilme uyarıları</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1975"/>
         <source>Notify when a connected phone disconnects and doesn&apos;t come right back.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bağlı bir telefonun bağlantısı kesilip hemen geri gelmezse bildir.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1987"/>
@@ -20181,12 +20181,12 @@ Neler gerekir
         <location filename="../qml/pages/SettingsPage.qml" line="2618"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2622"/>
         <source>Move a copied item to the top</source>
-        <translation type="unfinished"></translation>
+        <translation>Kopyalanan öğeyi en üste taşı</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2619"/>
         <source>Copying something already in history moves it to the top of recent clips. Pinned clips stay where they are.</source>
-        <translation type="unfinished"></translation>
+        <translation>Geçmişte zaten olan bir şeyi kopyalamak onu son öğelerin en üstüne taşır. Sabitlenmiş öğeler yerinde kalır.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2633"/>
@@ -20727,27 +20727,27 @@ Neler gerekir
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4828"/>
         <source>Island shows</source>
-        <translation type="unfinished"></translation>
+        <translation>Island görünümü</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4830"/>
         <source>Always, while something&apos;s on, or for a few seconds when something starts. Calls stay shown.</source>
-        <translation type="unfinished"></translation>
+        <translation>Her zaman, bir şey sürerken veya bir şey başladığında birkaç saniye. Aramalar görünür kalır.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4834"/>
         <source>Always</source>
-        <translation type="unfinished"></translation>
+        <translation>Her zaman</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4835"/>
         <source>While something&apos;s on</source>
-        <translation type="unfinished"></translation>
+        <translation>Bir şey sürerken</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4836"/>
         <source>Briefly</source>
-        <translation type="unfinished"></translation>
+        <translation>Kısa süreliğine</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4851"/>
@@ -20789,7 +20789,7 @@ Neler gerekir
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4102"/>
         <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Sharp in Fluent and for Chinese and Japanese on Windows below 150% scale.</source>
-        <translation type="unfinished"></translation>
+        <translation>Keskin, harfleri ekranın piksellerine hizalar. Yumuşak, tam şekillerini korur. Otomatik, Fluent&apos;te ve Windows&apos;ta yüzde 150&apos;nin altındaki ölçeklerde Çince ve Japonca için Keskin&apos;i kullanır.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4987"/>
@@ -20820,12 +20820,12 @@ Neler gerekir
         <location filename="../qml/pages/SettingsPage.qml" line="5059"/>
         <location filename="../qml/pages/SettingsPage.qml" line="5063"/>
         <source>Small pill</source>
-        <translation type="unfinished"></translation>
+        <translation>Küçük kapsül</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="5061"/>
         <source>Keep the Island small, without words or buttons. Point at it to open it. Something new shows it whole for a few seconds.</source>
-        <translation type="unfinished"></translation>
+        <translation>Island&apos;ı yazı ve düğme olmadan küçük tutun. Açmak için üzerine gelin. Yeni bir şey olduğunda birkaç saniye tam görünür.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="5639"/>
@@ -21000,12 +21000,12 @@ Neler gerekir
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="6888"/>
         <source>Hide the phone&apos;s folders</source>
-        <translation type="unfinished"></translation>
+        <translation>Telefonun klasörlerini gizle</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="6888"/>
         <source>Browse the phone&apos;s folders</source>
-        <translation type="unfinished"></translation>
+        <translation>Telefonun klasörlerine göz at</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="6909"/>
@@ -22315,102 +22315,102 @@ Neler gerekir
     <message>
         <location filename="rust_strings.h" line="967"/>
         <source>%1 picture messages couldn&apos;t be read this time. The next backup tries them again.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 MMS bu sefer okunamadı. Sonraki yedekleme yeniden dener.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="968"/>
         <source>A phone no longer paired</source>
-        <translation type="unfinished"></translation>
+        <translation>Artık eşlenmemiş bir telefon</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="969"/>
         <source>Backing up call history, %1 looked at</source>
-        <translation type="unfinished"></translation>
+        <translation>Arama geçmişi yedekleniyor, %1 incelendi</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="970"/>
         <source>Backing up picture messages, %1 looked at</source>
-        <translation type="unfinished"></translation>
+        <translation>MMS&apos;ler yedekleniyor, %1 incelendi</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="971"/>
         <source>Backing up texts, %1 looked at</source>
-        <translation type="unfinished"></translation>
+        <translation>SMS&apos;ler yedekleniyor, %1 incelendi</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="972"/>
         <source>Call history was left out: the phone doesn&apos;t let NectarLink read it, or Calls is off for it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Arama geçmişi atlandı: telefon NectarLink&apos;in okumasına izin vermiyor veya bu telefon için Aramalar kapalı.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="973"/>
         <source>Couldn&apos;t delete the backup. Try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yedek silinemedi. Tekrar deneyin.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="974"/>
         <source>Couldn&apos;t save the file there. Try another folder.</source>
-        <translation type="unfinished"></translation>
+        <translation>Dosya oraya kaydedilemedi. Başka bir klasör deneyin.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="975"/>
         <source>No longer paired. The backup stays on this PC until you delete it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Artık eşlenmemiş. Yedek, siz silene kadar bu bilgisayarda kalır.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="976"/>
         <source>Not backed up yet</source>
-        <translation type="unfinished"></translation>
+        <translation>Henüz yedeklenmedi</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="977"/>
         <source>Off. Turn on Back up texts and calls for %1 above.</source>
-        <translation type="unfinished"></translation>
+        <translation>Kapalı. Yukarıda %1 için Mesajları ve aramaları yedekle seçeneğini açın.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="978"/>
         <source>Part of the backup couldn&apos;t be read, so the file wasn&apos;t saved.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yedeğin bir kısmı okunamadı, bu yüzden dosya kaydedilmedi.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="979"/>
         <source>Part of the last backup didn&apos;t finish. It tries again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>Son yedeklemenin bir kısmı bitmedi. Daha sonra yeniden denenecek.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="980"/>
         <source>Saved to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 konumuna kaydedildi</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="981"/>
         <source>Saving the file…</source>
-        <translation type="unfinished"></translation>
+        <translation>Dosya kaydediliyor…</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="982"/>
         <source>Texts were left out: the phone doesn&apos;t let NectarLink read them, or Messages is off for it.</source>
-        <translation type="unfinished"></translation>
+        <translation>SMS&apos;ler atlandı: telefon NectarLink&apos;in okumasına izin vermiyor veya bu telefon için Mesajlar kapalı.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="983"/>
         <source>Texts: %1 · Picture messages: %2 · Calls: %3</source>
-        <translation type="unfinished"></translation>
+        <translation>SMS: %1 · MMS: %2 · Aramalar: %3</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="984"/>
         <source>The last backup didn&apos;t finish. It tries again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>Son yedekleme bitmedi. Daha sonra yeniden denenecek.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="985"/>
         <source>This backup was made under another account or before the system&apos;s keys were reset, so this PC can&apos;t open it. Delete it to start a new one.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu yedek başka bir hesapla veya sistem anahtarları sıfırlanmadan önce oluşturuldu, bu yüzden bu bilgisayar onu açamıyor. Yenisini başlatmak için silin.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="986"/>
         <source>Waiting for %1</source>
-        <translation type="unfinished">%1 bekleniyor</translation>
+        <translation>%1 bekleniyor</translation>
     </message>
 </context>
 <context>
@@ -23833,62 +23833,62 @@ Neler gerekir
     <message>
         <location filename="rust_strings.h" line="1054"/>
         <source>Choose files</source>
-        <translation type="unfinished"></translation>
+        <translation>Dosya seç</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1055"/>
         <source>Didn&apos;t go through</source>
-        <translation type="unfinished">Tamamlanamadı</translation>
+        <translation>Tamamlanamadı</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1056"/>
         <source>Download</source>
-        <translation type="unfinished"></translation>
+        <translation>İndir</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1057"/>
         <source>Files</source>
-        <translation type="unfinished">Dosyalar</translation>
+        <translation>Dosyalar</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1058"/>
         <source>Files from %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 dosyaları</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1059"/>
         <source>Not enough room on %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 üzerinde yeterli yer yok</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1060"/>
         <source>Nothing to download yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>Henüz indirilecek bir şey yok.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1061"/>
         <source>Send files to %1</source>
-        <translation type="unfinished">%1 cihazına dosya gönder</translation>
+        <translation>%1 cihazına dosya gönder</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1062"/>
         <source>Sending…</source>
-        <translation type="unfinished">Gönderiliyor…</translation>
+        <translation>Gönderiliyor…</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1063"/>
         <source>Sent</source>
-        <translation type="unfinished">Gönderilen</translation>
+        <translation>Gönderildi</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1064"/>
         <source>This share has ended. Ask for a new QR code.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu paylaşım sona erdi. Yeni bir QR kodu isteyin.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1065"/>
         <source>or drop them here</source>
-        <translation type="unfinished"></translation>
+        <translation>veya buraya bırakın</translation>
     </message>
 </context>
 <context>
@@ -23896,204 +23896,204 @@ Neler gerekir
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="41"/>
         <source>%1 B</source>
-        <translation type="unfinished">%1 B</translation>
+        <translation>%1 B</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="42"/>
         <source>%1 KB</source>
-        <translation type="unfinished">%1 KB</translation>
+        <translation>%1 KB</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="43"/>
         <source>%1 MB</source>
-        <translation type="unfinished">%1 MB</translation>
+        <translation>%1 MB</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="44"/>
         <source>%1 GB</source>
-        <translation type="unfinished">%1 GB</translation>
+        <translation>%1 GB</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="49"/>
         <source>Ends in less than a minute</source>
-        <translation type="unfinished"></translation>
+        <translation>Bir dakikadan kısa sürede bitiyor</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/components/WebShareSheet.qml" line="50"/>
         <source>Ends in %n min</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n dk içinde bitiyor</numerusform>
         </translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="54"/>
         <source>%1 of %2</source>
-        <translation type="unfinished">%1 / %2</translation>
+        <translation>%1 / %2</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="56"/>
         <source>Didn&apos;t finish</source>
-        <translation type="unfinished"></translation>
+        <translation>Bitmedi</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="57"/>
         <source>Received</source>
-        <translation type="unfinished"></translation>
+        <translation>Alındı</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="57"/>
         <source>Downloaded</source>
-        <translation type="unfinished"></translation>
+        <translation>İndirildi</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="73"/>
         <source>Choose files to share</source>
-        <translation type="unfinished"></translation>
+        <translation>Paylaşılacak dosyaları seç</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="79"/>
         <source>Add files to share</source>
-        <translation type="unfinished"></translation>
+        <translation>Paylaşılacak dosya ekle</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="92"/>
         <source>Share by QR code</source>
-        <translation type="unfinished"></translation>
+        <translation>QR koduyla paylaş</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="107"/>
         <source>A phone or computer on the same network scans the code and opens a page in its browser, with no app needed. It can download the files you pick, and send files back to this PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>Aynı ağdaki bir telefon veya bilgisayar kodu tarar ve tarayıcısında bir sayfa açar, uygulama gerekmez. Seçtiğiniz dosyaları indirebilir ve bu bilgisayara dosya geri gönderebilir.</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="119"/>
         <source>Let them send files to this PC</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu bilgisayara dosya göndermelerine izin ver</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="139"/>
         <source>This PC isn&apos;t on a network another device could reach. Connect it to Wi-Fi or a network cable, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu bilgisayar başka bir cihazın ulaşabileceği bir ağda değil. Wi-Fi&apos;ye veya ağ kablosuna bağlayın, sonra tekrar deneyin.</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="140"/>
         <source>Couldn&apos;t start sharing. Try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Paylaşım başlatılamadı. Tekrar deneyin.</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="151"/>
         <source>Cancel</source>
-        <translation type="unfinished">İptal</translation>
+        <translation>İptal</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="159"/>
         <source>Only receive</source>
-        <translation type="unfinished"></translation>
+        <translation>Yalnızca al</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="165"/>
         <source>Choose files</source>
-        <translation type="unfinished"></translation>
+        <translation>Dosya seç</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="187"/>
         <source>QR code for the link</source>
-        <translation type="unfinished"></translation>
+        <translation>Bağlantının QR kodu</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="202"/>
         <source>Scan it with a phone&apos;s camera, or open this link in a browser on the same network:</source>
-        <translation type="unfinished"></translation>
+        <translation>Bir telefonun kamerasıyla tarayın veya bu bağlantıyı aynı ağdaki bir tarayıcıda açın:</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="203"/>
         <source>This link has ended.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu bağlantının süresi doldu.</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="222"/>
         <source>Copy link</source>
-        <translation type="unfinished">Bağlantıyı kopyala</translation>
+        <translation>Bağlantıyı kopyala</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="230"/>
         <source>Try another address</source>
-        <translation type="unfinished"></translation>
+        <translation>Başka bir adres dene</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="249"/>
         <source>More time</source>
-        <translation type="unfinished"></translation>
+        <translation>Daha fazla süre</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="262"/>
         <source>Anyone on this network with the link can use it until it ends, so share it on networks you trust. Files sent here go to %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu ağda bağlantıya sahip herkes, süresi dolana kadar onu kullanabilir; bu yüzden yalnızca güvendiğiniz ağlarda paylaşın. Buraya gönderilen dosyalar %1 konumuna gider.</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="263"/>
         <source>Anyone on this network with the link can use it until it ends, so share it on networks you trust.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu ağda bağlantıya sahip herkes, süresi dolana kadar onu kullanabilir; bu yüzden yalnızca güvendiğiniz ağlarda paylaşın.</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="281"/>
         <source>Other devices may not be able to open the link: Windows treats this network as public, or its firewall doesn&apos;t let NectarLink in.</source>
-        <translation type="unfinished"></translation>
+        <translation>Diğer cihazlar bağlantıyı açamayabilir: Windows bu ağı ortak olarak görüyor veya güvenlik duvarı NectarLink&apos;e izin vermiyor.</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="290"/>
         <source>Connection Doctor</source>
-        <translation type="unfinished">Bağlantı Doktoru</translation>
+        <translation>Bağlantı Doktoru</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="319"/>
         <source>Shared files</source>
-        <translation type="unfinished"></translation>
+        <translation>Paylaşılan dosyalar</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="330"/>
         <source>Add files</source>
-        <translation type="unfinished">Dosya ekle</translation>
+        <translation>Dosya ekle</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="340"/>
         <source>None. The other device can still send files here.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yok. Diğer cihaz yine de buraya dosya gönderebilir.</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="382"/>
         <source>Stop sharing %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 paylaşımını durdur</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="393"/>
         <source>Transfers</source>
-        <translation type="unfinished">Aktarımlar</translation>
+        <translation>Aktarımlar</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="455"/>
         <source>Open</source>
-        <translation type="unfinished">Aç</translation>
+        <translation>Aç</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="461"/>
         <source>Show in folder</source>
-        <translation type="unfinished">Klasörde göster</translation>
+        <translation>Klasörde göster</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="478"/>
         <source>Share again</source>
-        <translation type="unfinished"></translation>
+        <translation>Yeniden paylaş</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="483"/>
         <source>Stop sharing</source>
-        <translation type="unfinished"></translation>
+        <translation>Paylaşımı durdur</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="483"/>
         <source>Done</source>
-        <translation type="unfinished"></translation>
+        <translation>Bitti</translation>
     </message>
 </context>
 <context>

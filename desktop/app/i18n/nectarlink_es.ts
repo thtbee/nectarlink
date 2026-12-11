@@ -898,7 +898,7 @@
     <message>
         <location filename="rust_strings.h" line="67"/>
         <source>Couldn&apos;t remove %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>No se pudo quitar %1.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="68"/>
@@ -908,7 +908,7 @@
     <message>
         <location filename="rust_strings.h" line="69"/>
         <source>Couldn&apos;t restore %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>No se pudo restaurar %1.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="70"/>
@@ -948,7 +948,7 @@
     <message>
         <location filename="rust_strings.h" line="77"/>
         <source>Removed %1 from %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>Se quitó %1 de %2.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="78"/>
@@ -963,7 +963,7 @@
     <message>
         <location filename="rust_strings.h" line="80"/>
         <source>Restored %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Se restauró %1.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="81"/>
@@ -983,7 +983,7 @@
     <message>
         <location filename="rust_strings.h" line="84"/>
         <source>The phone lists all its apps here while Elevated runs on it, with NectarLink up to date.</source>
-        <translation type="unfinished"></translation>
+        <translation>El teléfono muestra aquí todas sus aplicaciones mientras Elevated está en marcha en él y NectarLink está actualizado.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="85"/>
@@ -1013,7 +1013,7 @@
     <message>
         <location filename="rust_strings.h" line="90"/>
         <source>Uninstalled %1. Its data stays on %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>Se desinstaló %1. Sus datos se quedan en %2.</translation>
     </message>
 </context>
 <context>
@@ -1075,12 +1075,12 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="321"/>
         <source>System apps</source>
-        <translation type="unfinished"></translation>
+        <translation>Aplicaciones del sistema</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="322"/>
         <source>Lists every app on %1, preinstalled ones too</source>
-        <translation type="unfinished"></translation>
+        <translation>Muestra todas las aplicaciones de %1, también las preinstaladas</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="331"/>
@@ -1110,7 +1110,7 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="426"/>
         <source>The phone listed no apps.</source>
-        <translation type="unfinished"></translation>
+        <translation>El teléfono no mostró ninguna aplicación.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="427"/>
@@ -1162,22 +1162,22 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="708"/>
         <source>Removed</source>
-        <translation type="unfinished"></translation>
+        <translation>Quitada</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="708"/>
         <source>Data kept</source>
-        <translation type="unfinished"></translation>
+        <translation>Datos conservados</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="709"/>
         <source>Preinstalled</source>
-        <translation type="unfinished"></translation>
+        <translation>Preinstalada</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="713"/>
         <source>%1, %2</source>
-        <translation type="unfinished">%1, %2</translation>
+        <translation>%1, %2</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="819"/>
@@ -1187,12 +1187,12 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="829"/>
         <source>Removed from %1. Restore it to use it again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Se quitó de %1. Restáurala para volver a usarla.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="830"/>
         <source>Uninstalled with its data kept. Install it again to get it back as it was.</source>
-        <translation type="unfinished"></translation>
+        <translation>Desinstalada con sus datos conservados. Vuelve a instalarla para recuperarla tal como estaba.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="838"/>
@@ -1292,33 +1292,33 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="987"/>
         <source>Remove %1 from %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Quitar %1 de %2</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="988"/>
         <source>Remove</source>
-        <translation type="unfinished"></translation>
+        <translation>Quitar</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1003"/>
         <source>Android keeps a copy, so you can restore it from System apps.</source>
-        <translation type="unfinished"></translation>
+        <translation>Android guarda una copia, así que puedes restaurarla desde Aplicaciones del sistema.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1011"/>
         <location filename="../qml/pages/AppsPage.qml" line="1016"/>
         <source>Keep its data</source>
-        <translation type="unfinished"></translation>
+        <translation>Conservar sus datos</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1012"/>
         <source>Its settings and files stay on the phone, for when it comes back.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sus ajustes y archivos se quedan en el teléfono, por si vuelve.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1027"/>
         <source>Restore</source>
-        <translation type="unfinished">Restaurar</translation>
+        <translation>Restaurar</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="587"/>
@@ -2530,27 +2530,27 @@
     <message>
         <location filename="../qml/pages/ChatPage.qml" line="126"/>
         <source>Copy text</source>
-        <translation type="unfinished">Copiar texto</translation>
+        <translation>Copiar texto</translation>
     </message>
     <message>
         <location filename="../qml/pages/ChatPage.qml" line="129"/>
         <source>Edit</source>
-        <translation type="unfinished">Editar</translation>
+        <translation>Editar</translation>
     </message>
     <message>
         <location filename="../qml/pages/ChatPage.qml" line="138"/>
         <source>Open</source>
-        <translation type="unfinished">Abrir</translation>
+        <translation>Abrir</translation>
     </message>
     <message>
         <location filename="../qml/pages/ChatPage.qml" line="140"/>
         <source>Show in folder</source>
-        <translation type="unfinished">Mostrar en la carpeta</translation>
+        <translation>Mostrar en la carpeta</translation>
     </message>
     <message>
         <location filename="../qml/pages/ChatPage.qml" line="143"/>
         <source>Remove from chat</source>
-        <translation type="unfinished">Quitar del chat</translation>
+        <translation>Quitar del chat</translation>
     </message>
     <message>
         <location filename="../qml/pages/ChatPage.qml" line="211"/>
@@ -3308,12 +3308,12 @@
     <message>
         <location filename="rust_strings.h" line="275"/>
         <source>Share by QR code</source>
-        <translation type="unfinished"></translation>
+        <translation>Compartir con código QR</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="276"/>
         <source>Share files with a phone or computer nearby through its browser</source>
-        <translation type="unfinished"></translation>
+        <translation>Comparte archivos con un teléfono o un ordenador cercano a través de su navegador</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="278"/>
@@ -4796,7 +4796,7 @@
         <location filename="../qml/components/DeviceMenu.qml" line="281"/>
         <location filename="../qml/components/DeviceMenu.qml" line="314"/>
         <source>Share by QR code</source>
-        <translation type="unfinished"></translation>
+        <translation>Compartir con código QR</translation>
     </message>
     <message>
         <source>offline</source>
@@ -4857,17 +4857,17 @@
     <message>
         <location filename="rust_strings.h" line="379"/>
         <source>%1 disconnected</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 se desconectó</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="380"/>
         <source>Lost connection to this PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>Se perdió la conexión con este PC.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="381"/>
         <source>Your phone</source>
-        <translation type="unfinished">Tu teléfono</translation>
+        <translation>Tu teléfono</translation>
     </message>
 </context>
 <context>
@@ -7356,52 +7356,52 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="566"/>
         <source>Choose the phone first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Elige primero el teléfono.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="567"/>
         <source>Couldn&apos;t find that program. Pick the hdc program again.</source>
-        <translation type="unfinished"></translation>
+        <translation>No se encontró ese programa. Vuelve a elegir el programa hdc.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="568"/>
         <source>Couldn&apos;t run the hdc program.</source>
-        <translation type="unfinished"></translation>
+        <translation>No se pudo ejecutar el programa hdc.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="569"/>
         <source>HDC couldn&apos;t reach the phone.</source>
-        <translation type="unfinished"></translation>
+        <translation>HDC no pudo llegar al teléfono.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="570"/>
         <source>HDC didn&apos;t answer in time.</source>
-        <translation type="unfinished"></translation>
+        <translation>HDC no respondió a tiempo.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="571"/>
         <source>Pick an hdc program on this PC, not on a network share.</source>
-        <translation type="unfinished"></translation>
+        <translation>Elige un programa hdc de este PC, no de una carpeta de red.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="572"/>
         <source>Pick the hdc program first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Elige primero el programa hdc.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="573"/>
         <source>That isn&apos;t the hdc program. Pick hdc from Huawei&apos;s command-line tools.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ese no es el programa hdc. Elige hdc de las herramientas de línea de comandos de Huawei.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="574"/>
         <source>Type the address as the phone shows it, like 192.168.1.20:5555.</source>
-        <translation type="unfinished"></translation>
+        <translation>Escribe la dirección tal como la muestra el teléfono, por ejemplo 192.168.1.20:5555.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="575"/>
         <source>Worked</source>
-        <translation type="unfinished"></translation>
+        <translation>Funcionó</translation>
     </message>
 </context>
 <context>
@@ -7410,99 +7410,99 @@ Qué necesitas
         <location filename="../qml/components/HdcControl.qml" line="38"/>
         <location filename="../qml/components/HdcControl.qml" line="41"/>
         <source>Control with HDC (HarmonyOS)</source>
-        <translation type="unfinished"></translation>
+        <translation>Controlar con HDC (HarmonyOS)</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="39"/>
         <source>Lets this PC tap and type on %1 through Huawei&apos;s HDC tool. It&apos;s slow (about a fifth of a second per tap) and a drag happens when you let go. Needs USB or wireless debugging on the phone.</source>
-        <translation type="unfinished"></translation>
+        <translation>Permite que este PC toque y escriba en %1 mediante la herramienta HDC de Huawei. Es lento (alrededor de una quinta parte de segundo por toque) y un arrastre ocurre al soltar. El teléfono necesita la depuración USB o la depuración inalámbrica activada.</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="54"/>
         <source>HDC program</source>
-        <translation type="unfinished"></translation>
+        <translation>Programa hdc</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="57"/>
         <source>Pick the hdc program from Huawei&apos;s command-line tools.</source>
-        <translation type="unfinished"></translation>
+        <translation>Elige el programa hdc de las herramientas de línea de comandos de Huawei.</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="61"/>
         <source>Choose…</source>
-        <translation type="unfinished">Elegir…</translation>
+        <translation>Elegir…</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="70"/>
         <source>Phone</source>
-        <translation type="unfinished">Teléfono</translation>
+        <translation>Teléfono</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="73"/>
         <source>Not chosen yet. Refresh to see the phones HDC finds.</source>
-        <translation type="unfinished"></translation>
+        <translation>Aún no se ha elegido. Actualiza para ver los teléfonos que encuentra HDC.</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="78"/>
         <source>Refresh</source>
-        <translation type="unfinished">Actualizar</translation>
+        <translation>Actualizar</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="102"/>
         <source>HDC sees no phones. Check the cable, and that USB debugging is on.</source>
-        <translation type="unfinished"></translation>
+        <translation>HDC no ve ningún teléfono. Revisa el cable y que la depuración USB esté activada.</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="118"/>
         <source>Wireless</source>
-        <translation type="unfinished"></translation>
+        <translation>Inalámbrica</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="119"/>
         <source>The address the phone shows for wireless debugging, like 192.168.1.20:5555.</source>
-        <translation type="unfinished"></translation>
+        <translation>La dirección que muestra el teléfono para la depuración inalámbrica, por ejemplo 192.168.1.20:5555.</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="143"/>
         <source>Phone&apos;s wireless debugging address</source>
-        <translation type="unfinished"></translation>
+        <translation>Dirección de depuración inalámbrica del teléfono</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="153"/>
         <source>Connect</source>
-        <translation type="unfinished">Conectar</translation>
+        <translation>Conectar</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="165"/>
         <location filename="../qml/components/HdcControl.qml" line="171"/>
         <source>Test</source>
-        <translation type="unfinished">Probar</translation>
+        <translation>Probar</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="166"/>
         <source>Presses Home on %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Pulsa Inicio en %1.</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="198"/>
         <source>Choose the hdc program</source>
-        <translation type="unfinished"></translation>
+        <translation>Elegir el programa hdc</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="201"/>
         <source>hdc (hdc.exe)</source>
-        <translation type="unfinished"></translation>
+        <translation>hdc (hdc.exe)</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="201"/>
         <location filename="../qml/components/HdcControl.qml" line="202"/>
         <source>All files (*)</source>
-        <translation type="unfinished">Todos los archivos (*)</translation>
+        <translation>Todos los archivos (*)</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="202"/>
         <source>hdc (hdc)</source>
-        <translation type="unfinished"></translation>
+        <translation>hdc (hdc)</translation>
     </message>
 </context>
 <context>
@@ -10255,7 +10255,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/LockChip.qml" line="39"/>
         <source>Not on a server</source>
-        <translation type="unfinished"></translation>
+        <translation>No en un servidor</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="40"/>
@@ -11577,12 +11577,12 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="687"/>
         <source>HDC can&apos;t see %1. Check the cable or the wireless address in Settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>HDC no ve %1. Revisa el cable o la dirección inalámbrica en Ajustes.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="688"/>
         <source>HDC didn&apos;t take that: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>HDC no lo aceptó: %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="690"/>
@@ -11742,12 +11742,12 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="681"/>
         <source>Controlling through HDC</source>
-        <translation type="unfinished"></translation>
+        <translation>Controlando mediante HDC</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="683"/>
         <source>Couldn&apos;t read the phone&apos;s screen size through HDC.</source>
-        <translation type="unfinished"></translation>
+        <translation>No se pudo leer el tamaño de pantalla del teléfono mediante HDC.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="684"/>
@@ -12257,7 +12257,7 @@ Qué necesitas
     <message>
         <location filename="../qml/MirrorWindow.qml" line="2070"/>
         <source>To control it through Huawei&apos;s HDC tool, see Settings › Control.</source>
-        <translation type="unfinished"></translation>
+        <translation>Para controlarlo con la herramienta HDC de Huawei, consulta Ajustes › Control.</translation>
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="2071"/>
@@ -14171,67 +14171,67 @@ Qué necesitas
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="62"/>
         <source>Up one folder</source>
-        <translation type="unfinished">Subir una carpeta</translation>
+        <translation>Subir una carpeta</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="100"/>
         <source>Phone</source>
-        <translation type="unfinished">Teléfono</translation>
+        <translation>Teléfono</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="137"/>
         <source>Allow this PC to browse files in the NectarLink app on the phone, then try again.</source>
-        <translation type="unfinished">Permite que este PC explore archivos en la aplicación NectarLink del teléfono y vuelve a intentarlo.</translation>
+        <translation>Permite que este PC explore archivos en la aplicación NectarLink del teléfono y vuelve a intentarlo.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="138"/>
         <source>Grant access to files in the NectarLink app on the phone, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Concede acceso a los archivos en la aplicación NectarLink del teléfono y vuelve a intentarlo.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="139"/>
         <source>The phone isn&apos;t connected.</source>
-        <translation type="unfinished">El teléfono no está conectado.</translation>
+        <translation>El teléfono no está conectado.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="140"/>
         <source>Couldn&apos;t open this folder.</source>
-        <translation type="unfinished"></translation>
+        <translation>No se pudo abrir esta carpeta.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="146"/>
         <source>Try again</source>
-        <translation type="unfinished">Reintentar</translation>
+        <translation>Reintentar</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="160"/>
         <source>No folders in here. You can use this one.</source>
-        <translation type="unfinished"></translation>
+        <translation>No hay carpetas aquí. Puedes usar esta.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="160"/>
         <source>No folders on the phone.</source>
-        <translation type="unfinished"></translation>
+        <translation>No hay carpetas en el teléfono.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="182"/>
         <source>Open %1</source>
-        <translation type="unfinished">Abrir %1</translation>
+        <translation>Abrir %1</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="258"/>
         <source>Open a folder to use it</source>
-        <translation type="unfinished"></translation>
+        <translation>Abre una carpeta para usarla</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="267"/>
         <source>Picked</source>
-        <translation type="unfinished"></translation>
+        <translation>Elegida</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="267"/>
         <source>Use this folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Usar esta carpeta</translation>
     </message>
 </context>
 <context>
@@ -16889,7 +16889,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="156"/>
         <source>Not on %1: it&apos;s a server without a screen</source>
-        <translation type="unfinished"></translation>
+        <translation>No en %1: es un servidor sin pantalla</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="157"/>
@@ -17382,7 +17382,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4102"/>
         <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Sharp in Fluent and for Chinese and Japanese on Windows below 150% scale.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nítido ajusta las letras a los píxeles de la pantalla. Suave conserva su forma exacta. Automático usa Nítido en Fluent y para chino y japonés en Windows por debajo del 150 % de escala.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4123"/>
@@ -19296,12 +19296,12 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="6888"/>
         <source>Hide the phone&apos;s folders</source>
-        <translation type="unfinished"></translation>
+        <translation>Ocultar las carpetas del teléfono</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="6888"/>
         <source>Browse the phone&apos;s folders</source>
-        <translation type="unfinished"></translation>
+        <translation>Explorar las carpetas del teléfono</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="6902"/>
@@ -19956,17 +19956,17 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="133"/>
         <source>Back up texts and calls</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia de seguridad de SMS y llamadas</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="136"/>
         <source>Keep a copy of its texts, picture messages and call history on this PC, protected by your account&apos;s file permissions. Nothing on the phone changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>Guarda una copia de sus SMS, MMS e historial de llamadas en este PC, protegida por los permisos de archivo de tu cuenta. Nada cambia en el teléfono.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="137"/>
         <source>Keep an encrypted copy of its texts, picture messages and call history on this PC. Nothing on the phone changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>Guarda una copia cifrada de sus SMS, MMS e historial de llamadas en este PC. Nada cambia en el teléfono.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="141"/>
@@ -20114,12 +20114,12 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="734"/>
         <source>Save texts and calls as</source>
-        <translation type="unfinished"></translation>
+        <translation>Guardar SMS y llamadas como</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="736"/>
         <source>JSON files (*.json)</source>
-        <translation type="unfinished"></translation>
+        <translation>Archivos JSON (*.json)</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="810"/>
@@ -20198,42 +20198,42 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1586"/>
         <source>Texts and calls backup</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia de SMS y llamadas</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1588"/>
         <source>New texts, picture messages and calls are copied once a day while the phone is connected, and kept on this PC where only your account&apos;s file permissions protect them. Nothing is changed or deleted on the phone. Save as file writes a copy you can keep anywhere.</source>
-        <translation type="unfinished"></translation>
+        <translation>Los SMS, MMS y llamadas nuevos se copian una vez al día mientras el teléfono está conectado y se guardan en este PC, donde solo los protegen los permisos de archivo de tu cuenta. En el teléfono no se cambia ni se borra nada. Guardar como archivo escribe una copia que puedes guardar donde quieras.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1589"/>
         <source>New texts, picture messages and calls are copied once a day while the phone is connected, and kept encrypted on this PC. Nothing is changed or deleted on the phone. Save as file writes a copy you can keep anywhere; that file isn&apos;t encrypted.</source>
-        <translation type="unfinished"></translation>
+        <translation>Los SMS, MMS y llamadas nuevos se copian una vez al día mientras el teléfono está conectado y se guardan cifrados en este PC. En el teléfono no se cambia ni se borra nada. Guardar como archivo escribe una copia que puedes guardar donde quieras; ese archivo no está cifrado.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1600"/>
         <source>Last backup %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Última copia: %1</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1626"/>
         <source>Save as file</source>
-        <translation type="unfinished"></translation>
+        <translation>Guardar como archivo</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1649"/>
         <source>Delete the backup of %1?</source>
-        <translation type="unfinished"></translation>
+        <translation>¿Borrar la copia de %1?</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1651"/>
         <source>The copy of its texts, picture messages and calls on this PC is deleted for good, and Back up texts and calls is turned off for it. The phone keeps its own, and files you saved stay.</source>
-        <translation type="unfinished"></translation>
+        <translation>La copia de sus SMS, MMS y llamadas en este PC se borra para siempre, y Copia de seguridad de SMS y llamadas se desactiva para él. El teléfono conserva los suyos, y los archivos que guardaste se quedan.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1652"/>
         <source>The copy of its texts, picture messages and calls on this PC is deleted for good. The phone keeps its own, and files you saved stay.</source>
-        <translation type="unfinished"></translation>
+        <translation>La copia de sus SMS, MMS y llamadas en este PC se borra para siempre. El teléfono conserva los suyos, y los archivos que guardaste se quedan.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1735"/>
@@ -20299,18 +20299,18 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1967"/>
         <source>Phone connection</source>
-        <translation type="unfinished"></translation>
+        <translation>Conexión del teléfono</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1974"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1978"/>
         <source>Disconnect alerts</source>
-        <translation type="unfinished"></translation>
+        <translation>Avisos de desconexión</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1975"/>
         <source>Notify when a connected phone disconnects and doesn&apos;t come right back.</source>
-        <translation type="unfinished"></translation>
+        <translation>Avisar cuando un teléfono conectado se desconecta y no vuelve enseguida.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2398"/>
@@ -20373,12 +20373,12 @@ Qué necesitas
         <location filename="../qml/pages/SettingsPage.qml" line="2618"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2622"/>
         <source>Move a copied item to the top</source>
-        <translation type="unfinished"></translation>
+        <translation>Subir arriba lo que se copia</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2619"/>
         <source>Copying something already in history moves it to the top of recent clips. Pinned clips stay where they are.</source>
-        <translation type="unfinished"></translation>
+        <translation>Si copias algo que ya está en el historial, sube al principio de los recientes. Los elementos fijados se quedan donde están.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2633"/>
@@ -21490,38 +21490,38 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4828"/>
         <source>Island shows</source>
-        <translation type="unfinished"></translation>
+        <translation>Island se muestra</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4830"/>
         <source>Always, while something&apos;s on, or for a few seconds when something starts. Calls stay shown.</source>
-        <translation type="unfinished"></translation>
+        <translation>Siempre, mientras hay algo en marcha o unos segundos cuando algo empieza. Las llamadas siguen a la vista.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4834"/>
         <source>Always</source>
-        <translation type="unfinished"></translation>
+        <translation>Siempre</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4835"/>
         <source>While something&apos;s on</source>
-        <translation type="unfinished"></translation>
+        <translation>Mientras hay algo en marcha</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4836"/>
         <source>Briefly</source>
-        <translation type="unfinished"></translation>
+        <translation>Brevemente</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="5059"/>
         <location filename="../qml/pages/SettingsPage.qml" line="5063"/>
         <source>Small pill</source>
-        <translation type="unfinished"></translation>
+        <translation>Indicador pequeño</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="5061"/>
         <source>Keep the Island small, without words or buttons. Point at it to open it. Something new shows it whole for a few seconds.</source>
-        <translation type="unfinished"></translation>
+        <translation>Mantén Island pequeña, sin texto ni botones. Señálala para abrirla. Cuando llega algo nuevo se muestra entera unos segundos.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="5510"/>
@@ -22290,102 +22290,102 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="967"/>
         <source>%1 picture messages couldn&apos;t be read this time. The next backup tries them again.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 MMS no se pudieron leer esta vez. La próxima copia lo vuelve a intentar.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="968"/>
         <source>A phone no longer paired</source>
-        <translation type="unfinished"></translation>
+        <translation>Un teléfono que ya no está emparejado</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="969"/>
         <source>Backing up call history, %1 looked at</source>
-        <translation type="unfinished"></translation>
+        <translation>Copiando el historial de llamadas, %1 revisadas</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="970"/>
         <source>Backing up picture messages, %1 looked at</source>
-        <translation type="unfinished"></translation>
+        <translation>Copiando MMS, %1 revisados</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="971"/>
         <source>Backing up texts, %1 looked at</source>
-        <translation type="unfinished"></translation>
+        <translation>Copiando SMS, %1 revisados</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="972"/>
         <source>Call history was left out: the phone doesn&apos;t let NectarLink read it, or Calls is off for it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Se omitió el historial de llamadas: el teléfono no deja que NectarLink lo lea, o Llamadas está desactivado para él.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="973"/>
         <source>Couldn&apos;t delete the backup. Try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>No se pudo borrar la copia. Inténtalo de nuevo.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="974"/>
         <source>Couldn&apos;t save the file there. Try another folder.</source>
-        <translation type="unfinished"></translation>
+        <translation>No se pudo guardar el archivo ahí. Prueba otra carpeta.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="975"/>
         <source>No longer paired. The backup stays on this PC until you delete it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ya no está emparejado. La copia se queda en este PC hasta que la borres.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="976"/>
         <source>Not backed up yet</source>
-        <translation type="unfinished"></translation>
+        <translation>Aún sin copia</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="977"/>
         <source>Off. Turn on Back up texts and calls for %1 above.</source>
-        <translation type="unfinished"></translation>
+        <translation>Desactivado. Activa Copia de seguridad de SMS y llamadas para %1 arriba.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="978"/>
         <source>Part of the backup couldn&apos;t be read, so the file wasn&apos;t saved.</source>
-        <translation type="unfinished"></translation>
+        <translation>No se pudo leer parte de la copia, así que el archivo no se guardó.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="979"/>
         <source>Part of the last backup didn&apos;t finish. It tries again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>Parte de la última copia no terminó. Se volverá a intentar más tarde.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="980"/>
         <source>Saved to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Guardado en %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="981"/>
         <source>Saving the file…</source>
-        <translation type="unfinished"></translation>
+        <translation>Guardando el archivo…</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="982"/>
         <source>Texts were left out: the phone doesn&apos;t let NectarLink read them, or Messages is off for it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Se omitieron los SMS: el teléfono no deja que NectarLink los lea, o Mensajes está desactivado para él.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="983"/>
         <source>Texts: %1 · Picture messages: %2 · Calls: %3</source>
-        <translation type="unfinished"></translation>
+        <translation>SMS: %1 · MMS: %2 · Llamadas: %3</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="984"/>
         <source>The last backup didn&apos;t finish. It tries again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>La última copia no terminó. Se volverá a intentar más tarde.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="985"/>
         <source>This backup was made under another account or before the system&apos;s keys were reset, so this PC can&apos;t open it. Delete it to start a new one.</source>
-        <translation type="unfinished"></translation>
+        <translation>Esta copia se hizo con otra cuenta o antes de que se restablecieran las claves del sistema, así que este PC no puede abrirla. Bórrala para empezar una nueva.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="986"/>
         <source>Waiting for %1</source>
-        <translation type="unfinished">Esperando a %1</translation>
+        <translation>Esperando a %1</translation>
     </message>
 </context>
 <context>
@@ -23808,62 +23808,62 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="1054"/>
         <source>Choose files</source>
-        <translation type="unfinished"></translation>
+        <translation>Elegir archivos</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1055"/>
         <source>Didn&apos;t go through</source>
-        <translation type="unfinished">No se pudo completar</translation>
+        <translation>No se pudo completar</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1056"/>
         <source>Download</source>
-        <translation type="unfinished"></translation>
+        <translation>Descargar</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1057"/>
         <source>Files</source>
-        <translation type="unfinished">Archivos</translation>
+        <translation>Archivos</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1058"/>
         <source>Files from %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Archivos de %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1059"/>
         <source>Not enough room on %1</source>
-        <translation type="unfinished"></translation>
+        <translation>No hay espacio suficiente en %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1060"/>
         <source>Nothing to download yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>Todavía no hay nada para descargar.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1061"/>
         <source>Send files to %1</source>
-        <translation type="unfinished">Enviar archivos a %1</translation>
+        <translation>Enviar archivos a %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1062"/>
         <source>Sending…</source>
-        <translation type="unfinished">Enviando…</translation>
+        <translation>Enviando…</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1063"/>
         <source>Sent</source>
-        <translation type="unfinished">Enviado</translation>
+        <translation>Enviado</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1064"/>
         <source>This share has ended. Ask for a new QR code.</source>
-        <translation type="unfinished"></translation>
+        <translation>Este enlace compartido ha terminado. Pide un código QR nuevo.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1065"/>
         <source>or drop them here</source>
-        <translation type="unfinished"></translation>
+        <translation>o suéltalos aquí</translation>
     </message>
 </context>
 <context>
@@ -23871,205 +23871,205 @@ Qué necesitas
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="41"/>
         <source>%1 B</source>
-        <translation type="unfinished">%1 B</translation>
+        <translation>%1 B</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="42"/>
         <source>%1 KB</source>
-        <translation type="unfinished">%1 KB</translation>
+        <translation>%1 KB</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="43"/>
         <source>%1 MB</source>
-        <translation type="unfinished">%1 MB</translation>
+        <translation>%1 MB</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="44"/>
         <source>%1 GB</source>
-        <translation type="unfinished">%1 GB</translation>
+        <translation>%1 GB</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="49"/>
         <source>Ends in less than a minute</source>
-        <translation type="unfinished"></translation>
+        <translation>Termina en menos de un minuto</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/components/WebShareSheet.qml" line="50"/>
         <source>Ends in %n min</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Termina en %n min</numerusform>
+            <numerusform>Termina en %n min</numerusform>
         </translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="54"/>
         <source>%1 of %2</source>
-        <translation type="unfinished">%1 de %2</translation>
+        <translation>%1 de %2</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="56"/>
         <source>Didn&apos;t finish</source>
-        <translation type="unfinished"></translation>
+        <translation>No terminó</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="57"/>
         <source>Received</source>
-        <translation type="unfinished"></translation>
+        <translation>Recibido</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="57"/>
         <source>Downloaded</source>
-        <translation type="unfinished"></translation>
+        <translation>Descargado</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="73"/>
         <source>Choose files to share</source>
-        <translation type="unfinished"></translation>
+        <translation>Elegir archivos para compartir</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="79"/>
         <source>Add files to share</source>
-        <translation type="unfinished"></translation>
+        <translation>Añadir archivos para compartir</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="92"/>
         <source>Share by QR code</source>
-        <translation type="unfinished"></translation>
+        <translation>Compartir con código QR</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="107"/>
         <source>A phone or computer on the same network scans the code and opens a page in its browser, with no app needed. It can download the files you pick, and send files back to this PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>Un teléfono o un ordenador en la misma red escanea el código y abre una página en su navegador, sin necesidad de ninguna aplicación. Puede descargar los archivos que elijas y enviar archivos a este PC.</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="119"/>
         <source>Let them send files to this PC</source>
-        <translation type="unfinished"></translation>
+        <translation>Permitir que envíen archivos a este PC</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="139"/>
         <source>This PC isn&apos;t on a network another device could reach. Connect it to Wi-Fi or a network cable, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Este PC no está en una red a la que pueda llegar otro dispositivo. Conéctalo a Wi-Fi o a un cable de red y vuelve a intentarlo.</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="140"/>
         <source>Couldn&apos;t start sharing. Try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>No se pudo empezar a compartir. Inténtalo de nuevo.</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="151"/>
         <source>Cancel</source>
-        <translation type="unfinished">Cancelar</translation>
+        <translation>Cancelar</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="159"/>
         <source>Only receive</source>
-        <translation type="unfinished"></translation>
+        <translation>Solo recibir</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="165"/>
         <source>Choose files</source>
-        <translation type="unfinished"></translation>
+        <translation>Elegir archivos</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="187"/>
         <source>QR code for the link</source>
-        <translation type="unfinished"></translation>
+        <translation>Código QR del enlace</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="202"/>
         <source>Scan it with a phone&apos;s camera, or open this link in a browser on the same network:</source>
-        <translation type="unfinished"></translation>
+        <translation>Escanéalo con la cámara de un teléfono o abre este enlace en un navegador de la misma red:</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="203"/>
         <source>This link has ended.</source>
-        <translation type="unfinished"></translation>
+        <translation>Este enlace ha terminado.</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="222"/>
         <source>Copy link</source>
-        <translation type="unfinished">Copiar enlace</translation>
+        <translation>Copiar enlace</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="230"/>
         <source>Try another address</source>
-        <translation type="unfinished"></translation>
+        <translation>Probar otra dirección</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="249"/>
         <source>More time</source>
-        <translation type="unfinished"></translation>
+        <translation>Más tiempo</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="262"/>
         <source>Anyone on this network with the link can use it until it ends, so share it on networks you trust. Files sent here go to %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Cualquiera en esta red con el enlace puede usarlo hasta que termine, así que compártelo solo en redes de confianza. Los archivos enviados aquí van a %1.</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="263"/>
         <source>Anyone on this network with the link can use it until it ends, so share it on networks you trust.</source>
-        <translation type="unfinished"></translation>
+        <translation>Cualquiera en esta red con el enlace puede usarlo hasta que termine, así que compártelo solo en redes de confianza.</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="281"/>
         <source>Other devices may not be able to open the link: Windows treats this network as public, or its firewall doesn&apos;t let NectarLink in.</source>
-        <translation type="unfinished"></translation>
+        <translation>Puede que otros dispositivos no puedan abrir el enlace: Windows trata esta red como pública o su firewall no deja pasar a NectarLink.</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="290"/>
         <source>Connection Doctor</source>
-        <translation type="unfinished">Diagnóstico de conexión</translation>
+        <translation>Diagnóstico de conexión</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="319"/>
         <source>Shared files</source>
-        <translation type="unfinished"></translation>
+        <translation>Archivos compartidos</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="330"/>
         <source>Add files</source>
-        <translation type="unfinished">Añadir archivos</translation>
+        <translation>Añadir archivos</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="340"/>
         <source>None. The other device can still send files here.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ninguno. El otro dispositivo aún puede enviar archivos aquí.</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="382"/>
         <source>Stop sharing %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Dejar de compartir %1</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="393"/>
         <source>Transfers</source>
-        <translation type="unfinished">Transferencias</translation>
+        <translation>Transferencias</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="455"/>
         <source>Open</source>
-        <translation type="unfinished">Abrir</translation>
+        <translation>Abrir</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="461"/>
         <source>Show in folder</source>
-        <translation type="unfinished">Mostrar en la carpeta</translation>
+        <translation>Mostrar en la carpeta</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="478"/>
         <source>Share again</source>
-        <translation type="unfinished"></translation>
+        <translation>Volver a compartir</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="483"/>
         <source>Stop sharing</source>
-        <translation type="unfinished"></translation>
+        <translation>Dejar de compartir</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="483"/>
         <source>Done</source>
-        <translation type="unfinished"></translation>
+        <translation>Listo</translation>
     </message>
 </context>
 <context>
