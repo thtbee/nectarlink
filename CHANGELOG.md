@@ -8,6 +8,12 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Help page for Wake when PC is nearby.** Added a dedicated guide page
+  ([Wake when PC is nearby](docs/guide/wake-when-nearby.md)) covering what the Android Companion
+  Device setting wakes, what the phone and PC need, battery and privacy details, how to turn it
+  off, and troubleshooting, linked from the Settings reference and the guide. Thanks to
+  [@jed84](https://github.com/jed84) for asking
+  ([#1311](https://github.com/thtbee/nectarlink/issues/1311)).
 - **Choose how often synced folders check for changes.** In **Settings › Files**, **Check synced
   folders every** lets you pick 15 s, 30 s, 1 min (the default), 5 min or 15 min on the PC.
   Shorter intervals slow down to every 10 minutes while nothing changes so they don't drain the

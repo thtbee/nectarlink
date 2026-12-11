@@ -27,6 +27,7 @@ If NectarLink stays connected while the Android app is open on screen, but drops
 
 1. On your phone, open **NectarLink › Settings › Battery and background**.
 2. Next to **Stay reachable in the background**, tap **Allow** and confirm Android's prompt to let NectarLink run without battery restrictions (`Unrestricted`).
+3. Optional on Android 12 and newer: set up [Wake when PC is nearby](wake-when-nearby.md) in the same section so Android wakes NectarLink when your PC's Bluetooth beacon comes into range.
 
 ### Step 2: Apply Your Phone Brand's Extra Battery Setting
 
