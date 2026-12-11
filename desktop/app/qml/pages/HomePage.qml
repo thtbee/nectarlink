@@ -1347,20 +1347,43 @@ Item {
                                     }
                                     // Stays paired, and stays disconnected until Reconnect (GitHub #48).
                                     Chip {
-                                        visible: home.reconnect
+                                        visible: home.online && home.reconnect
+                                        width: Math.min(implicitWidth, parent.width)
                                         interactive: true
-                                        text: home.online ? qsTr("Disconnect") : qsTr("Stop reconnecting")
+                                        text: qsTr("Disconnect")
                                         onClicked: AppController.setReconnect(home.deviceId, false)
                                     }
                                 }
-                                Button {
-                                    visible: !home.online
-                                    variant: "tonal"
-                                    size: "sm"
-                                    text: home.reconnect ? qsTr("Troubleshoot") : qsTr("Reconnect")
-                                    onClicked: home.reconnect ? AppController.runDoctor()
-                                                              : AppController.setReconnect(home.deviceId, true)
-                                }
+                            }
+                        }
+
+                        // Offline: what to do about it, on a row of its own
+                        // under the picture, as wide as the details. Beside
+                        // Now playing the name's column is too narrow for
+                        // them, and they ran into the player (#1366). A label
+                        // longer than the row ends in "…".
+                        Flow {
+                            objectName: "deviceOfflineActions"
+                            width: parent.width
+                            spacing: 8
+                            visible: !home.online
+                            // Stays paired, and stays disconnected until Reconnect (GitHub #48).
+                            Chip {
+                                objectName: "stopReconnectingChip"
+                                visible: home.reconnect
+                                width: Math.min(implicitWidth, parent.width)
+                                interactive: true
+                                text: qsTr("Stop reconnecting")
+                                onClicked: AppController.setReconnect(home.deviceId, false)
+                            }
+                            Button {
+                                objectName: "offlineActionButton"
+                                width: Math.min(implicitWidth, parent.width)
+                                variant: "tonal"
+                                size: "sm"
+                                text: home.reconnect ? qsTr("Troubleshoot") : qsTr("Reconnect")
+                                onClicked: home.reconnect ? AppController.runDoctor()
+                                                          : AppController.setReconnect(home.deviceId, true)
                             }
                         }
 

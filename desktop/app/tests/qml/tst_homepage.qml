@@ -31,8 +31,8 @@ Item {
             "typeOnPhone", "webcam"
         ]
 
-        function addPhone(path) {
-            DeviceList.append({
+        function addPhone(path, changes) {
+            const row = {
                 deviceId: "phone-1", name: "Pixel 9", rawName: "Pixel 9", hasNickname: false,
                 kind: "phone", os: "android", osVersion: "15", model: "Pixel 9", online: true,
                 path: path || "lan", rttMs: 12, battery: 80, charging: false, batteryPlugged: "",
@@ -40,7 +40,10 @@ Item {
                 lastSeen: 0, pairedAt: 0, accent: "", screen: "", reconnect: true,
                 proximity: "", proximityReason: "", notifyHeldAway: false, awayNotify: true,
                 awayControl: true, proximityLevel: "room", proximityRssi: -999
-            })
+            }
+            for (const key in (changes || {}))
+                row[key] = changes[key]
+            DeviceList.append(row)
             DeviceList.revision += 1
         }
 
@@ -96,6 +99,11 @@ Item {
             DeviceList.revision += 1
             Preferences.resetHomeStub()
             TransferList.sendQueue = "[]"
+            MediaList.clear()
+            MediaList.revision += 1
+            Preferences.theme = "bloom"
+            Preferences.textSize = 100
+            AppController.doctorRuns = 0
         }
 
         function find(item, name) {
@@ -313,6 +321,92 @@ Item {
             verify(right < divider.mapToItem(page, 0, 0).x, "the chip ends before the line")
             verify(right < player.mapToItem(page, 0, 0).x, "the chip ends before Now playing")
             verify(chip.width < chip.implicitWidth, "the long line is cut short: " + chip.width + " of " + chip.implicitWidth)
+        }
+
+        function rectOf(item, page) {
+            const p = item.mapToItem(page, 0, 0)
+            return { x: p.x, y: p.y, w: item.width, h: item.height }
+        }
+
+        function overlaps(a, b) {
+            return a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5
+                && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5
+        }
+
+        function test_offline_actions_stay_clear_of_now_playing_data() {
+            const rows = []
+            const themes = ["bloom", "hive", "graphite", "glass", "fluent"]
+            for (const theme of themes)
+                for (const textSize of [100, 150])
+                    for (const size of ["m", "l"])
+                        rows.push({ tag: theme + " " + textSize + "% " + size, theme: theme, textSize: textSize, size: size })
+            return rows
+        }
+
+        // Offline with something playing (#1366): "Stop reconnecting" and
+        // "Troubleshoot" sit on their own row, both readable and clickable,
+        // never on Now playing.
+        function test_offline_actions_stay_clear_of_now_playing(data) {
+            Preferences.theme = data.theme
+            Preferences.textSize = data.textSize
+            addPhone("lan", { online: false, reconnect: true, lastSeen: 1700000000, wifiBars: -1 })
+            MediaList.append({
+                deviceId: "phone-1", playerId: "spotify", app: "Spotify",
+                title: "A song with a rather long title", artist: "Artist", art: "",
+                playing: true, canPlay: true, canPause: true, canNext: true, canPrevious: true,
+                canSeek: true, duration: 196000, position: 1000, positionAt: 0
+            })
+            MediaList.revision += 1
+            const page = make()
+            const device = frames(page, {})["device"]
+            tryVerify(() => device.visible)
+            device.controller.setSize("device", data.size)
+            tryCompare(device, "size", data.size)
+
+            const actions = find(device, "deviceOfflineActions")
+            const chip = find(device, "stopReconnectingChip")
+            const button = find(device, "offlineActionButton")
+            const info = find(device, "deviceInfo")
+            const divider = find(device, "deviceDivider")
+            const player = find(device, "devicePlayer")
+            verify(actions && chip && button && info && divider && player)
+            tryVerify(() => actions.visible && chip.visible && button.visible)
+            tryVerify(() => player.height > 0, "Now playing shows")
+            compare(chip.text, "Stop reconnecting")
+            compare(button.text, "Troubleshoot")
+            verify(chip.width > 0 && button.width > 0)
+
+            const playerRect = rectOf(player, page)
+            const chipRect = rectOf(chip, page)
+            const buttonRect = rectOf(button, page)
+            const infoRight = info.mapToItem(page, info.width, 0).x
+            verify(!overlaps(chipRect, playerRect), "Stop reconnecting stays off Now playing")
+            verify(!overlaps(buttonRect, playerRect), "Troubleshoot stays off Now playing")
+            verify(!overlaps(chipRect, buttonRect), "the two don't cover each other")
+            verify(chipRect.x + chipRect.w <= infoRight + 0.5, "Stop reconnecting stays in the details")
+            verify(buttonRect.x + buttonRect.w <= infoRight + 0.5, "Troubleshoot stays in the details")
+            if (divider.width === 1) {
+                const line = divider.mapToItem(page, 0, 0).x
+                verify(chipRect.x + chipRect.w < line, "Stop reconnecting ends before the line")
+                verify(buttonRect.x + buttonRect.w < line, "Troubleshoot ends before the line")
+            }
+
+            // What's under each one's middle is that one, not the player.
+            mouseClick(button)
+            compare(AppController.doctorRuns, 1, "Troubleshoot takes the click")
+        }
+
+        // Online, the row isn't there and Disconnect stays by the link chip.
+        function test_online_has_no_offline_actions() {
+            addPhone()
+            const page = make()
+            const device = frames(page, {})["device"]
+            tryVerify(() => device.visible)
+            const actions = find(device, "deviceOfflineActions")
+            verify(actions)
+            verify(!actions.visible)
+            verify(shownTexts(device, []).indexOf("Disconnect") >= 0, "Disconnect shows while online")
+            verify(shownTexts(device, []).indexOf("Stop reconnecting") < 0)
         }
 
         // Over Bluetooth a picture waits for Wi-Fi or a cable, not for the phone.

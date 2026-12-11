@@ -62,7 +62,14 @@ FocusScope {
     }
 
     implicitHeight: Theme.fluent ? (small ? 28 : 32) : (small ? 32 : 40)
-    implicitWidth: row.implicitWidth + (variant === "text" ? 20 : (Theme.fluent ? 24 : (small ? 26 : 36)))
+    // Around the label, inside the pill.
+    readonly property real padding: variant === "text" ? 20 : (Theme.fluent ? 24 : (small ? 26 : 36))
+    // The spinner or the icon before the label, with the gap after it.
+    readonly property real lead: busy ? 16 + row.spacing
+        : (glyph.visible ? glyph.width + row.spacing : 0)
+    // From the label's full width, not the Row's, so a button given less
+    // room than this ends its label in "…" instead of growing past it.
+    implicitWidth: lead + label.implicitWidth + padding
     activeFocusOnTab: true
     opacity: enabled ? 1 : 0.38
 
@@ -169,6 +176,7 @@ FocusScope {
                 sourceComponent: Spinner { color: button.foreground }
             }
             Icon {
+                id: glyph
                 visible: button.iconPath.length > 0 && !button.busy
                 anchors.verticalCenter: parent.verticalCenter
                 size: button.small ? Theme.iconXs : Theme.iconSm
@@ -177,7 +185,9 @@ FocusScope {
                 color: button.foreground
             }
             Txt {
+                id: label
                 anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(0, Math.min(implicitWidth, button.width - button.padding - button.lead))
                 text: button.text
                 role: "label"
                 color: button.foreground

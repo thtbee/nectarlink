@@ -997,6 +997,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The phone card's offline buttons no longer sit on Now playing.** With the phone offline and
+  something playing, **Stop reconnecting** and **Troubleshoot** ran out of their narrow column into
+  the player, so neither could be read or clicked. They now get a row of their own under the
+  phone's picture, and a label too long for it ends in "…". Thanks to
+  [@jed84](https://github.com/jed84) for reporting
+  [#1366](https://github.com/thtbee/nectarlink/issues/1366).
 - **Home says Hotspot when the PC is on the phone's hotspot.** The link showed the phone's own
   mobile network, such as 5G, though the PC was connected directly over the phone's hotspot.
   Thanks to the person who asked in [#1351](https://github.com/thtbee/nectarlink/issues/1351).
