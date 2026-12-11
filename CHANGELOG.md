@@ -8,6 +8,14 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Share files by QR code with any phone or computer nearby.** Pick **Share by QR code** in the
+  device list or the command palette, choose files, and another device on the same network scans
+  the code to download them in its browser, and can send files back to this PC. It needs no app
+  and no pairing on the other device, and nothing leaves your network: the PC serves the page
+  itself, the link holds a random code, and it ends after 10 minutes or when you stop sharing.
+  Thanks to [@krakotay](https://github.com/krakotay) for the idea
+  ([#1229](https://github.com/thtbee/nectarlink/issues/1229),
+  [#745](https://github.com/thtbee/nectarlink/pull/745)).
 - **Choose how often synced folders check for changes.** In **Settings › Files**, **Check synced
   folders every** lets you pick 15 s, 30 s, 1 min (the default), 5 min or 15 min on the PC.
   Shorter intervals slow down to every 10 minutes while nothing changes so they don't drain the

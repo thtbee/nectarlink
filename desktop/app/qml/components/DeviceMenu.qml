@@ -20,6 +20,8 @@ Item {
     property var folded: []
     signal picked(int index)
     signal pairRequested
+    // Share by QR code (#1229).
+    signal shareRequested
 
     // The lists as they were when it opened: pinning a device here leaves its
     // row where it is (with the pin's new look) instead of moving it away.
@@ -268,6 +270,52 @@ Item {
                     }
                     HoverHandler { id: pairHover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: pair.choose() }
+                }
+                Item {
+                    id: share
+                    objectName: "deviceMenuShareRow"
+                    width: parent.width
+                    height: 44
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.MenuItem
+                    Accessible.name: qsTr("Share by QR code")
+                    Accessible.onPressAction: share.choose()
+                    onActiveFocusChanged: if (activeFocus) menu.reveal(share)
+                    function choose() {
+                        menu.close()
+                        menu.shareRequested()
+                    }
+                    Keys.onPressed: (event) => {
+                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                            share.choose()
+                            event.accepted = true
+                        }
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Theme.radiusMd
+                        color: shareHover.hovered ? Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.08) : "transparent"
+                        border.width: Theme.focusVisible(share) ? 2 : 0
+                        border.color: Theme.primary
+                    }
+                    Icon {
+                        id: qrIcon
+                        anchors.left: parent.left
+                        anchors.leftMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: Theme.iconLg
+                        name: Icons.qr
+                        color: Theme.surfaceContentVariant
+                    }
+                    Txt {
+                        anchors.left: qrIcon.right
+                        anchors.leftMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("Share by QR code")
+                        role: "body"
+                    }
+                    HoverHandler { id: shareHover; cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: share.choose() }
                 }
             }
         }

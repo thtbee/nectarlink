@@ -796,6 +796,9 @@ pub mod qobject {
         /// Show the Connection Doctor.
         #[qsignal]
         fn doctor_requested(self: Pin<&mut AppController>);
+        /// Show Share by QR code (#1229).
+        #[qsignal]
+        fn web_share_requested(self: Pin<&mut AppController>);
         /// Show What's new.
         #[qsignal]
         #[cxx_name = "whatsNewRequested"]
@@ -2722,6 +2725,10 @@ impl qobject::AppController {
             }
             PaletteUiAction::OpenDoctor => {
                 self.run_doctor();
+            }
+            PaletteUiAction::OpenWebShare => {
+                self.as_mut().activate_requested();
+                self.web_share_requested();
             }
             PaletteUiAction::CustomizeHome => {
                 self.as_mut().set_current_page(QString::from("home"));

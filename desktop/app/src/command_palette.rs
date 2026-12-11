@@ -30,11 +30,25 @@ const MAX_RESULTS: usize = 24;
 /// needs `AppController` to switch pages or open a modal sheet in the main window.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PaletteUiAction {
-    NavigatePage { page: String, device_index: Option<usize> },
-    StartChat { device_id: String, number: String, name: String },
-    OpenDialer { device_id: String, number: String },
-    OpenHandoffFilePicker { device_index: Option<usize> },
+    NavigatePage {
+        page: String,
+        device_index: Option<usize>,
+    },
+    StartChat {
+        device_id: String,
+        number: String,
+        name: String,
+    },
+    OpenDialer {
+        device_id: String,
+        number: String,
+    },
+    OpenHandoffFilePicker {
+        device_index: Option<usize>,
+    },
     OpenDoctor,
+    /// Share by QR code (#1229).
+    OpenWebShare,
     OpenPairing,
     OpenWalkthrough,
     CustomizeHome,
@@ -219,6 +233,9 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
     }
     if id == "action:doctor" {
         return Some(PaletteUiAction::OpenDoctor);
+    }
+    if id == "action:web_share" {
+        return Some(PaletteUiAction::OpenWebShare);
     }
     if id == "action:pair" {
         return Some(PaletteUiAction::OpenPairing);
@@ -856,6 +873,17 @@ fn build_candidates() -> Vec<PaletteCandidate> {
         shortcut: String::new(),
         keywords: "connection doctor diagnose troubleshoot firewall network fix repair".into(),
         base_boost: 68,
+    });
+    out.push(PaletteCandidate {
+        id: "action:web_share".into(),
+        title: tr!("CommandPalette", "Share by QR code"),
+        subtitle: tr!("CommandPalette", "Share files with a phone or computer nearby through its browser"),
+        category: tr!("CommandPalette", "Actions"),
+        icon: "qr".into(),
+        badge: String::new(),
+        shortcut: String::new(),
+        keywords: "share qr code browser send receive files link nearby localsend web".into(),
+        base_boost: 66,
     });
     out.push(PaletteCandidate {
         id: "action:pair".into(),
