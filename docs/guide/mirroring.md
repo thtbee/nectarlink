@@ -42,6 +42,21 @@ Once `Assist` or `Elevated` is enabled on your phone:
 
 On Xiaomi, Redmi and POCO phones, `Elevated` control also needs **USB debugging (Security settings)** turned on in **Developer options**.
 
+### Controlling a HarmonyOS Phone Through HDC
+
+HarmonyOS 5 and later don't let NectarLink's app control the phone, but Huawei's HDC tool can. It's optional and off until you set it up:
+
+1. Turn on **USB debugging** in the phone's **Developer options** (or wireless debugging, to work without a cable).
+2. Get Huawei's command-line tools, which include the `hdc` program. NectarLink doesn't download or include it.
+3. On the PC, open **Settings › Control**, find the phone, and turn on **Control with HDC (HarmonyOS)**.
+4. Click **Choose…** and pick the `hdc` program (`hdc.exe` on Windows).
+5. With the phone on a cable, click **Refresh** and pick it. For wireless debugging, type the address the phone shows (like `192.168.1.20:5555`) and click **Connect**.
+6. Click **Test**. The phone goes to its Home screen when it works.
+
+The mirror window then takes your clicks, the wheel, Back, Home and typing, and says **Controlling through HDC** when it opens. Each tap or key takes about a fifth of a second, and a drag happens on the phone when you let go of the mouse. Shift+click is a long press, and `Ctrl+V` types the PC's clipboard. **Recent apps**, `Ctrl+C`, `Ctrl+X` and `Ctrl+A`, several fingers at once and key mapping aren't available this way. If HDC loses a wireless phone, NectarLink connects again once before it says it can't see the phone.
+
+Only NectarLink's own fixed commands go to the phone (taps, swipes, keys and the text you type), and only while the switch is on.
+
 ### Dragging Files from the Mirror onto Your PC
 
 Files go the other way too: from the phone onto your desktop, into a folder, or into any app on the PC. Click **Drag files to your PC** (the download arrow) in the toolbar of a mirroring or app window. A tray opens over the bottom of the picture:
@@ -226,6 +241,6 @@ On Linux Wayland, NectarLink automatically tries the CUDA/NVENC capture path for
 - **Dragging from inside a phone app**: Android doesn't show the PC a drag inside a phone app, so a long press in Google Photos or Files can't be pulled past the window's edge. Share it to NectarLink instead (it shows up under **Just shared**), or pick it in the tray.
 - **`FLAG_SECURE` Protected Content**: Android apps that set the `FLAG_SECURE` window flag (such as banking apps, password managers, and DRM-protected video streaming apps like Netflix) render black inside `Standard` and `Assist` `MediaProjection` streams by Android OS design.
 - **Audio Capture Rules and `REMOTE_SUBMIX`**: Standard Android 10+ `AudioPlaybackCapture` captures apps that allow playback capture (`USAGE_MEDIA`, `USAGE_GAME`). Apps that opt out of playback capture in their manifest cannot be captured at `Standard` or `Assist`. At `Elevated`, NectarLink attempts internal audio capture via `REMOTE_SUBMIX` (`UID 2000`), which works on AOSP/Pixel builds but may be blocked by custom SELinux policies on some OEM ROMs (falling back automatically to standard playback capture).
-- **HarmonyOS 5 and later**: The phone's screen shows on the PC, but HarmonyOS doesn't let Android apps control it, so `Assist` and `Elevated` can't be turned on. The mirror window says so and shows no controls that need them. HarmonyOS 4 and older work like Android.
+- **HarmonyOS 5 and later**: The phone's screen shows on the PC, but HarmonyOS doesn't let Android apps control it, so `Assist` and `Elevated` can't be turned on. The mirror window says so and shows no controls that need them, unless you [control it through HDC](#controlling-a-harmonyos-phone-through-hdc), which is slower and taps only once you let go. HarmonyOS 4 and older work like Android.
 - **H.265 on Linux**: NectarLink doesn't open your graphics card when it starts, so a laptop's second GPU can sleep until you mirror. To know whether the GPU decodes H.265, it asks a short-lived helper process once, a few seconds after its first start, and remembers the answer until your drivers or NectarLink change (and at most for 30 days). Until that first answer, mirroring uses H.264. With an NVIDIA GPU, once you mirror, it stays awake until you quit NectarLink.
 - **UHID Kernel/SELinux Access**: The virtual gamepad at `Elevated` opens `/dev/uhid` as `shell` (`UID 2000`). On OEM ROMs whose SELinux policy denies `shell` access to `/dev/uhid`, NectarLink falls back automatically to standard Android `InputManager` key and motion injection.

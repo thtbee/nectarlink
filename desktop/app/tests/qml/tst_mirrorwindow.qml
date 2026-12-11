@@ -214,7 +214,8 @@ Item {
                 Mirror.windows = JSON.stringify([info])
                 Mirror.controlRequests = []
                 wait(20)
-                compare(hint.text, "Pixel runs on HarmonyOS, which doesn't let NectarLink control its screen. You can still view it.")
+                compare(hint.text, "Pixel runs on HarmonyOS, which doesn't let NectarLink control its screen. You can still view it."
+                        + " To control it through Huawei's HDC tool, see Settings › Control.")
                 verify(!notify.visible, "nothing to notify")
                 verify(hint.parent.visible)
                 verify(!button("Lock phone").visible)
@@ -233,6 +234,15 @@ Item {
                 wait(20)
                 verify(!hint.parent.visible)
                 verify(button("Lock phone").visible)
+                verify(button("Recent apps").visible)
+
+                // Through HDC (#541): controlled, but HDC has no Recents key.
+                info.hdc = true
+                Mirror.windows = JSON.stringify([info])
+                wait(20)
+                verify(!hint.parent.visible)
+                verify(button("Lock phone").visible)
+                verify(!button("Recent apps").visible)
             } finally {
                 Mirror.windows = windows
                 Mirror.controlRequests = []

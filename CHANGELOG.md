@@ -8,6 +8,14 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Control a HarmonyOS phone's mirrored screen through HDC.** On HarmonyOS 5 and later, where
+  NectarLink's app can't control the phone, turn on **Control with HDC (HarmonyOS)** for it in
+  **Settings › Control**, pick Huawei's `hdc` program and the phone (on a cable or by its
+  wireless debugging address), and click **Test**. Clicks, the wheel, Back, Home and typing then
+  reach the phone. It's slow, about a fifth of a second per tap, and a drag happens when you let
+  go. Off by default; NectarLink never downloads `hdc`. Thanks to
+  [@g1331](https://github.com/g1331) for the idea and the measurements
+  ([#541](https://github.com/thtbee/nectarlink/issues/541)).
 - **Choose how often synced folders check for changes.** In **Settings › Files**, **Check synced
   folders every** lets you pick 15 s, 30 s, 1 min (the default), 5 min or 15 min on the PC.
   Shorter intervals slow down to every 10 minutes while nothing changes so they don't drain the

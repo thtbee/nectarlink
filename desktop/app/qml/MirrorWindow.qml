@@ -1518,6 +1518,8 @@ Window {
             }
             IconButton {
                 id: recentsBtn
+                // HDC has no key for it (#541).
+                visible: win.info.hdc !== true
                 iconPath: Icons.apps
                 iconColor: "white"
                 label: qsTr("Recent apps")
@@ -2064,6 +2066,8 @@ Window {
                 ? (win.deviceName.length > 0
                     ? qsTr("%1 runs on HarmonyOS, which doesn't let NectarLink control its screen. You can still view it.").arg(win.deviceName)
                     : qsTr("This phone runs on HarmonyOS, which doesn't let NectarLink control its screen. You can still view it."))
+                  // Huawei's HDC tool can do it instead (#541).
+                  + " " + qsTr("To control it through Huawei's HDC tool, see Settings › Control.")
                 : qsTr("To control the phone, turn on Control from your PC in NectarLink's settings on the phone.")
         }
         Button {
