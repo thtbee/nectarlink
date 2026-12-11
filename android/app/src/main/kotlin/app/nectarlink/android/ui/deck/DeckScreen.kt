@@ -418,8 +418,9 @@ internal fun rememberDeckTilePress(
     pcName: String,
     session: Any? = null,
     canPress: (DeckTile) -> Boolean,
-    onPress: (DeckTile) -> Unit,
+    // Before `onPress`, so a trailing lambda at a call site stays `onPress`.
     onConfirmingChange: (Boolean) -> Unit = {},
+    onPress: (DeckTile) -> Unit,
 ): (DeckTile) -> Unit {
     val view = LocalView.current
     var confirming by remember(pcId, session) { mutableStateOf<DeckTile?>(null) }

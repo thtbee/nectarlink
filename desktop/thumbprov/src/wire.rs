@@ -153,8 +153,8 @@ pub fn sid_ok(sid: &str) -> bool {
 /// Extracts the lower-cased file extension of a Windows or POSIX file path.
 /// A dotfile like `.nomedia` has no extension.
 pub fn extension_of_path(path: &str) -> Option<String> {
-    let trimmed = path.trim_end_matches(['\\', '/']);
-    let name = trimmed.rsplit(['\\', '/']).next()?;
+    // A trailing separator names a folder, never a file.
+    let name = path.rsplit(['\\', '/']).next()?;
     let (stem, ext) = name.rsplit_once('.')?;
     if stem.is_empty() || ext.is_empty() {
         return None;

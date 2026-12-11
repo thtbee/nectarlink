@@ -73,7 +73,7 @@ mod com {
     static ACTIVE_OBJECTS: AtomicU32 = AtomicU32::new(0);
 
     fn dec_active_objects() {
-        let _ = ACTIVE_OBJECTS.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1));
+        let _ = ACTIVE_OBJECTS.try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1));
     }
 
     #[derive(Debug)]
@@ -389,7 +389,7 @@ mod com {
             let factory = unsafe { IClassFactory::from_raw(raw) };
             // SAFETY: plain COM calls.
             let provider: IThumbnailProvider = unsafe { factory.CreateInstance(None) }.unwrap();
-            let _init: IInitializeWithItem = provider.cast().unwrap();
+            let init: IInitializeWithItem = provider.cast().unwrap();
 
             // Unknown CLSID is rejected cleanly.
             let other = GUID::from_u128(1);
@@ -414,6 +414,7 @@ mod com {
             let err = unsafe { provider.GetThumbnail(0, &mut hbmp, &mut alpha) }.unwrap_err();
             assert_eq!(err.code(), E_INVALIDARG);
 
+            drop(init);
             drop(provider);
             drop(factory);
             assert_eq!(DllCanUnloadNow(), S_OK);
@@ -515,7 +516,7 @@ mod com {
 
         #[test]
         fn create_dib_bitmap_builds_32bpp_bitmap_and_validates_inputs() {
-            let bgra = vec![0x11, 0x22, 0x33, 0xFF].repeat(6 * 4);
+            let bgra = [0x11u8, 0x22, 0x33, 0xFF].repeat(6 * 4);
             let hbmp = create_dib_bitmap(6, 4, &bgra).unwrap();
             let mut bm = BITMAP::default();
             // SAFETY: valid HBITMAP and BITMAP struct buffer.

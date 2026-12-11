@@ -447,7 +447,7 @@ pub enum RequestResult {
     Skipped,
 }
 
-/// Outcome of a synchronous [`fetch_blocking`] call (used by the Windows File
+/// Outcome of a synchronous [`fetch_blocking_stoppable`] call (used by the Windows File
 /// Explorer thumbnail provider pipe).
 #[cfg_attr(not(windows), allow(dead_code))]
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -466,13 +466,8 @@ pub enum FetchOutcome {
 /// Returns a cached thumbnail immediately or blocks up to `timeout` for the
 /// coalesced `storage.thumb` fetch to complete. On timeout, leaves the fetch
 /// running so slow thumbnails still land in the disk cache for the next request.
-#[cfg_attr(not(windows), allow(dead_code))]
-pub fn fetch_blocking(key: ThumbKey, timeout: Duration) -> FetchOutcome {
-    fetch_blocking_with(key, timeout, None, request)
-}
-
-/// Like [`fetch_blocking`], but also returns [`FetchOutcome::Unavailable`]
-/// promptly if `stop` becomes `true` (e.g. during app shutdown).
+/// Returns [`FetchOutcome::Unavailable`] promptly if `stop` becomes `true`
+/// (e.g. during app shutdown).
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn fetch_blocking_stoppable(key: ThumbKey, timeout: Duration, stop: &AtomicBool) -> FetchOutcome {
     fetch_blocking_with(key, timeout, Some(stop), request)
@@ -796,7 +791,11 @@ mod tests {
     #[test]
     fn fetch_blocking_returns_unavailable_without_a_running_node() {
         let k = key(9, "DCIM/offline.jpg", 42, 1700000000);
-        assert_eq!(fetch_blocking(k, std::time::Duration::from_millis(50)), FetchOutcome::Unavailable);
+        let stop = AtomicBool::new(false);
+        assert_eq!(
+            fetch_blocking_stoppable(k, std::time::Duration::from_millis(50), &stop),
+            FetchOutcome::Unavailable
+        );
     }
 
     #[test]
