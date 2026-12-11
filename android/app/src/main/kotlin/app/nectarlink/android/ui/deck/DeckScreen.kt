@@ -233,17 +233,18 @@ fun DeckScreen(
     )
     val pages = layout.pages.ifEmpty { fallbackDefaultLayout(context).pages }
     val pagerState = rememberPagerState(pageCount = { pages.size })
+    val isFullScreen = !embeddedInDesk && fullScreen
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .padding(
                 horizontal = 16.dp,
-                vertical = if (fullScreen || isLandscape) 8.dp else 12.dp,
+                vertical = if (isFullScreen || isLandscape) 8.dp else 12.dp,
             ),
         verticalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 12.dp),
     ) {
-        // Header row: Back, PC name + status dot, Full-screen toggle
+        // Header row: Back, PC name + status dot, Full-screen toggle (hidden when Desk owns full screen)
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -270,7 +271,7 @@ fun DeckScreen(
                         modifier = Modifier.size(8.dp),
                     ) {}
                 }
-                if (!fullScreen && !isLandscape) {
+                if (!isFullScreen && !isLandscape) {
                     Text(
                         stringResource(R.string.deck_hint, device.name),
                         style = MaterialTheme.typography.bodySmall,
@@ -280,19 +281,21 @@ fun DeckScreen(
                     )
                 }
             }
-            OutlinedButton(
-                onClick = { fullScreen = !fullScreen },
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-            ) {
-                Text(
-                    stringResource(if (fullScreen) R.string.deck_exit_fullscreen else R.string.deck_fullscreen),
-                    style = MaterialTheme.typography.labelMedium,
-                )
+            if (!embeddedInDesk) {
+                OutlinedButton(
+                    onClick = { fullScreen = !fullScreen },
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        stringResource(if (fullScreen) R.string.deck_exit_fullscreen else R.string.deck_fullscreen),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
             }
         }
 
         // Compact PC audio header bar (volume, mute, and active output device)
-        if (!fullScreen && device.online) {
+        if (!isFullScreen && device.online) {
             DeckAudioHeaderBar(
                 pcName = device.name,
                 liveState = liveState,

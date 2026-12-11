@@ -80,9 +80,6 @@ pub fn on_battery() -> bool {
         .is_ok_and(|out| String::from_utf8_lossy(&out.stdout).contains("'Battery Power'"))
 }
 
-/// Whether the session is locked, so nothing the phone sends should pop up on
-/// this Mac.
-///
 /// Whether CoreGraphics says this session is locked, or `None` when the
 /// session dictionary can't be read.
 ///
@@ -103,9 +100,10 @@ pub fn session_lock_state() -> Option<bool> {
     Some(is_locked(screen_locked))
 }
 
-/// Whether the session is locked. A dictionary that can't be read counts as
-/// unlocked, like Linux when `LockedHint` is missing: better to show a
-/// notification than to hide every one.
+/// Whether the session is locked, so nothing the phone sends should pop up on
+/// this Mac. A dictionary that can't be read counts as unlocked, like Linux
+/// when `LockedHint` is missing: better to show a notification than to hide
+/// every one.
 pub fn session_locked() -> bool {
     session_lock_state().unwrap_or(false)
 }

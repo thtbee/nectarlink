@@ -1631,6 +1631,7 @@
     <string name="desk_limits_upper">Desconectar al %1$d%%</string>
     <string name="desk_limits_lower">Conectar al %1$d%%</string>
     <string name="desk_auto_return">Volver al reloj tras</string>
+    <string name="desk_auto_return_off">Desactivado</string>
     <string name="desk_auto_return_45s">45 s</string>
     <string name="desk_auto_return_90s">90 s</string>
     <string name="desk_auto_return_3m">3 min</string>

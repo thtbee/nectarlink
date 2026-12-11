@@ -170,6 +170,140 @@ class DeskLayoutTest {
     }
 
     @Test
+    fun autoReturnBusyStaysTrueWhileReturningThroughDeck() {
+        assertFalse(
+            DeskAutoReturn.isBusy(
+                pointerDown = false,
+                scrollInProgress = false,
+                returningToClock = false,
+                pageBusy = false,
+                imeVisible = false,
+            ),
+        )
+        assertTrue(
+            DeskAutoReturn.isBusy(
+                pointerDown = false,
+                scrollInProgress = false,
+                returningToClock = true,
+                pageBusy = false,
+                imeVisible = false,
+            ),
+        )
+        assertTrue(
+            DeskAutoReturn.isBusy(
+                pointerDown = false,
+                scrollInProgress = true,
+                returningToClock = false,
+                pageBusy = false,
+                imeVisible = false,
+            ),
+        )
+        assertTrue(
+            DeskAutoReturn.isBusy(
+                pointerDown = true,
+                scrollInProgress = false,
+                returningToClock = false,
+                pageBusy = false,
+                imeVisible = false,
+            ),
+        )
+        assertTrue(
+            DeskAutoReturn.isBusy(
+                pointerDown = false,
+                scrollInProgress = false,
+                returningToClock = false,
+                pageBusy = true,
+                imeVisible = false,
+            ),
+        )
+        assertTrue(
+            DeskAutoReturn.isBusy(
+                pointerDown = false,
+                scrollInProgress = false,
+                returningToClock = false,
+                pageBusy = false,
+                imeVisible = true,
+            ),
+        )
+    }
+
+    @Test
+    fun interruptedScrollSettlesToNearestPage() {
+        assertFalse(DeskPages.needsSettle(0f))
+        assertFalse(DeskPages.needsSettle(0.0005f))
+        assertFalse(DeskPages.needsSettle(-0.0005f))
+        assertTrue(DeskPages.needsSettle(0.2f))
+        assertTrue(DeskPages.needsSettle(-0.35f))
+
+        assertEquals(0, DeskPages.nearestIndex(currentPage = 0, offsetFraction = 0.25f, pageCount = 3))
+        assertEquals(1, DeskPages.nearestIndex(currentPage = 1, offsetFraction = -0.3f, pageCount = 3))
+        assertEquals(2, DeskPages.nearestIndex(currentPage = 1, offsetFraction = 0.6f, pageCount = 3))
+        assertEquals(0, DeskPages.nearestIndex(currentPage = 0, offsetFraction = -0.8f, pageCount = 3))
+        assertEquals(2, DeskPages.nearestIndex(currentPage = 2, offsetFraction = 0.8f, pageCount = 3))
+        assertEquals(0, DeskPages.nearestIndex(currentPage = 1, offsetFraction = 0.4f, pageCount = 1))
+    }
+
+    @Test
+    fun swipeLockUsesSettledPageAndNeverTriggersMidDrag() {
+        // Settled on Deck while Remote is locked (landscape touchpad-only): dragging toward Remote stays enabled.
+        assertFalse(
+            DeskPages.swipeLocked(
+                settledPage = DeskPage.Deck,
+                scrollInProgress = false,
+                deckSwipeLock = false,
+                remoteSwipeLock = true,
+            ),
+        )
+        // Mid-drag from Remote or Deck stays unlocked until the drag settles.
+        assertFalse(
+            DeskPages.swipeLocked(
+                settledPage = DeskPage.Remote,
+                scrollInProgress = true,
+                deckSwipeLock = true,
+                remoteSwipeLock = true,
+            ),
+        )
+        // Once settled on Remote with touchpad-only, swiping is locked.
+        assertTrue(
+            DeskPages.swipeLocked(
+                settledPage = DeskPage.Remote,
+                scrollInProgress = false,
+                deckSwipeLock = false,
+                remoteSwipeLock = true,
+            ),
+        )
+        // Once settled on Deck while dragging volume, swiping is locked.
+        assertTrue(
+            DeskPages.swipeLocked(
+                settledPage = DeskPage.Deck,
+                scrollInProgress = false,
+                deckSwipeLock = true,
+                remoteSwipeLock = false,
+            ),
+        )
+        // Clock never locks swiping.
+        assertFalse(
+            DeskPages.swipeLocked(
+                settledPage = DeskPage.Clock,
+                scrollInProgress = false,
+                deckSwipeLock = true,
+                remoteSwipeLock = true,
+            ),
+        )
+    }
+
+    @Test
+    fun offlineGraceKeepsPagesThroughBriefDisconnectThenShrinks() {
+        assertEquals(5_000L, DeskPages.OFFLINE_GRACE_MS)
+        assertNull(DeskPages.offlineGraceRemaining(online = true, offlineSinceMs = 1_000L, nowMs = 2_000L))
+        assertNull(DeskPages.offlineGraceRemaining(online = false, offlineSinceMs = null, nowMs = 2_000L))
+        assertEquals(5_000L, DeskPages.offlineGraceRemaining(online = false, offlineSinceMs = 1_000L, nowMs = 1_000L))
+        assertEquals(2_000L, DeskPages.offlineGraceRemaining(online = false, offlineSinceMs = 1_000L, nowMs = 4_000L))
+        assertEquals(0L, DeskPages.offlineGraceRemaining(online = false, offlineSinceMs = 1_000L, nowMs = 6_000L))
+        assertEquals(0L, DeskPages.offlineGraceRemaining(online = false, offlineSinceMs = 1_000L, nowMs = 20_000L))
+    }
+
+    @Test
     fun deskPagesMapOnlineAndOfflineDevicesAndBackActions() {
         val online = DeskPages.forDevice(online = true)
         assertEquals(listOf(DeskPage.Clock, DeskPage.Deck, DeskPage.Remote), online)
