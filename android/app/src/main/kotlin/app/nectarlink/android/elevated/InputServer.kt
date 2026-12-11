@@ -1322,21 +1322,31 @@ object InputServer {
             else -> null
         }
         System.err.println(if (how != null) "screen on through ${ScreenDark.label(how)}" else "can't turn the phone's screen on")
-        if (relight && phoneInteractive?.invoke() != false && pushBrightnessAgain()) {
-            System.err.println("pushed the screen's brightness to the panel again")
+        if (!relight) return
+        if (phoneInteractive?.invoke() == false) {
+            System.err.println("the phone isn't awake: its brightness is left as it is")
+            return
         }
+        if (pushBrightnessAgain()) System.err.println("pushed the screen's brightness to the panel again")
     }
 
     /**
-     * The screen's brightness sent to its panel again, without touching the
-     * display's power, so a mirror keeps moving (#683). Android sends a
-     * brightness only when it changes, so a temporary one a step away
-     * ([ScreenDark.nudge]) is held for a moment, as the brightness slider does
-     * while it's dragged, then let go: the screen's own brightness, set or
-     * adaptive, comes back and reaches the panel. Nothing is saved and
-     * adaptive brightness learns nothing from it. Where there's no temporary
-     * brightness, the brightness setting is moved and put back. False when
-     * neither could be done.
+     * The screen's brightness sent to its panel again, without touching the display's
+     * power, so a mirror keeps moving (#683). Android sends a brightness only when it
+     * changes, and the controller clamps what it's given to a range of its own, so a
+     * temporary brightness is held a step below the panel's own and then let go: the
+     * screen's own brightness, set or adaptive, comes back and reaches the panel.
+     * Nothing is saved and adaptive brightness learns nothing from it.
+     *
+     * Whether that worked is read back from the backlight node, since holding a
+     * brightness is no promise the panel lights: one that clamps the value or ignores a
+     * change a percent small stays at 0 (#1314, ColorOS 16). So three ways are tried, in
+     * turn and once each, the backlight read back after each: the temporary brightness,
+     * then the display's power cycled, then the screen locked and woken so Android lights
+     * it from its own side. Nothing is left changed: false when the panel stayed dark
+     * through all three. The brightness setting itself was tried as a fourth and dropped:
+     * at either end of the scale a step of one setting is less than a step the panel has,
+     * so the controller saw no change and it never lit anything.
      */
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
     private fun pushBrightnessAgain(): Boolean {
@@ -1345,7 +1355,81 @@ object InputServer {
             .getOrNull() ?: return false
         val display = android.view.Display.DEFAULT_DISPLAY
         val current = screenBrightness(manager, display)
-        val nudge = ScreenDark.nudge(current)
+        // The brightness to work from: the screen's own, which is what the panel is meant to
+        // show; the panel's own only where the screen's own can't be read. A transition value a
+        // step to the side of it is only so the framework sees a change and sends the brightness
+        // down to the panel again, not a visible fade.
+        val dpc = readDpcBrightness()
+        val anchor = current?.takeIf { it.isFinite() && it > 0f }
+            ?: dpc?.takeIf { it.isFinite() && it > 0f }
+        if (anchor == null) {
+            System.err.println("can't push the brightness again: nothing to anchor to")
+            return false
+        }
+        // How long the panel is given to light up before the backlight node is read.
+        val settle = 250L
+        var attempts = 0
+        // 1: a temporary brightness a hundredth to the side the panel is already on (below when
+        // the panel starts dimmer, above when it starts brighter), held for a moment and let go:
+        // what the brightness slider does while it's dragged, and enough for most panels.
+        attempts++
+        // The side the panel is already on: below a target it starts under, above one it starts
+        // over, so the step stays a step past the target rather than doubling back across it.
+        val step = transitionStep(anchor)
+        val nudge = if (dpc != null && dpc.isFinite() && dpc > anchor) {
+            anchor + step
+        } else {
+            (anchor - step).coerceAtLeast(0f)
+        }
+        val pushed = push(manager, display, nudge, anchor)
+        Thread.sleep(settle)
+        val lit = screenLit()
+        System.err.println("brightness: current=$current dpc=$dpc anchor=$anchor nudge=$nudge release=$anchor attempt=$attempts lit=$lit")
+        if (pushed && lit == true) return litBy(attempts, "a temporary brightness")
+        // 2: the display's power cycled, so the framework sends the brightness it holds down to
+        // the panel afresh: the only way that worked at both ends of the scale (#1314), where a
+        // step of a hundredth is less than a step the panel has.
+        attempts++
+        requestDisplayPower(false)
+        Thread.sleep(80) // long enough for the display's power to drop
+        requestDisplayPower(true)
+        Thread.sleep(settle)
+        if (screenLit() == true) return litBy(attempts, "the display's power")
+        // 3: the screen locked and woken again, which makes Android light it from its own side.
+        attempts++
+        lockAndWake()
+        Thread.sleep(400) // then given time to light up its panel
+        if (screenLit() == true) return litBy(attempts, "a lock and wake")
+        System.err.println("the screen didn't light up after $attempts attempts")
+        return false
+    }
+
+    /** Says which attempt lit the screen, and that it did: [attempt] of [how]. */
+    private fun litBy(attempt: Int, how: String): Boolean {
+        System.err.println("brightness: lit by attempt $attempt ($how)")
+        return true
+    }
+
+    /**
+     * The screen locked and woken again: Android lights a screen it woke itself, whichever
+     * way the panel was left. False is not reported, only a failure is, and the nudge after
+     * it carries on either way.
+     */
+    private fun lockAndWake() = runCatching {
+        Runtime.getRuntime().exec(arrayOf("input", "keyevent", "223")).waitFor()
+        Thread.sleep(250) // held locked, then woken
+        Runtime.getRuntime().exec(arrayOf("input", "keyevent", "224")).waitFor()
+        System.err.println("brightness: locked and woke the screen to light it up")
+    }.onFailure { System.err.println("lockscreen: $it") }
+
+    /**
+     * [nudge] held for a moment as a temporary brightness, then [anchor] handed back: what
+     * the brightness slider does while it's dragged. Without a temporary brightness the
+     * brightness setting is moved by the same share of itself and put back. False when
+     * neither could be done.
+     */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
+    private fun push(manager: Any, display: Int, nudge: Float, anchor: Float): Boolean {
         val temporary = manager.javaClass.methods.firstNotNullOfOrNull { method ->
             if (method.name == "setTemporaryBrightness") ScreenDark.temporary(method.parameterTypes.toList())?.let { method to it } else null
         }
@@ -1357,7 +1441,9 @@ object InputServer {
                 true
             }.onFailure { System.err.println("setTemporaryBrightness: $it") }.getOrDefault(false)
             // Let go even if holding it failed halfway, so the screen isn't left at the nudge.
-            val letGo = runCatching { method.invoke(manager, *ScreenDark.temporaryArgs(form, display, null)) }
+            // Letting go with null left ColorOS 16 at its minimum (2 nits), so hand back the
+            // brightness read before the nudge; null only when it couldn't be read.
+            val letGo = runCatching { method.invoke(manager, *ScreenDark.temporaryArgs(form, display, anchor)) }
                 .onFailure { System.err.println("setTemporaryBrightness: $it") }.isSuccess
             if (pushed && letGo) return true
         }
@@ -1366,12 +1452,63 @@ object InputServer {
             val set = manager.javaClass.getMethod("setBrightness", Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
             val saved = manager.javaClass.getMethod("getBrightness", Int::class.javaPrimitiveType).invoke(manager, display) as Float
             check(saved.isFinite()) { "no brightness to put back" }
-            set.invoke(manager, display, ScreenDark.nudge(saved))
+            // The setting is on a scale of its own, so the same share of it moves, not the nudge.
+            val share = if (anchor > 0f) nudge / anchor else 1f
+            set.invoke(manager, display, (saved * share).coerceAtLeast(0f))
             Thread.sleep(ScreenDark.NUDGE_MS)
             set.invoke(manager, display, saved)
             true
         }.onFailure { System.err.println("setBrightness: $it") }.getOrDefault(false)
     }
+
+    /**
+     * The backlight lit or not, read back from its kernel node (lit above 0): true lit,
+     * false dark, null when no node could be read. The brightness alone doesn't say: the
+     * controller may take one and still leave the backlight at 0 (#1314).
+     */
+    private fun screenLit(): Boolean? {
+        runCatching { File("/sys/class/leds/lcd-backlight/brightness").readText().trim().toInt() }
+            .onSuccess { return it > 0 }
+            .onFailure { System.err.println("can't read the backlight node: $it") }
+        return runCatching { backlight.nodes().ifEmpty { null }?.any { it.value > 0 } }.getOrNull()
+    }
+
+    /**
+     * The display controller's own brightness, from `Display Brightness=` in `dumpsys
+     * display` (nits on ColorOS 16), or null when it can't be read. Polled while it
+     * still moves, so a panel lit a moment ago is read where it settles rather than
+     * partway through its power-on animation, a value the panel then passes by.
+     */
+    private fun readDpcBrightness(): Float? {
+        var brightness = readDpcBrightnessOnce() ?: return null
+        val started = System.currentTimeMillis()
+        var still = 0
+        // At most this long, waiting for the reading to stop moving.
+        while (still < 2 && System.currentTimeMillis() - started < 700L) {
+            Thread.sleep(40) // between two readings
+            val reading = readDpcBrightnessOnce() ?: break
+            // Two readings in a row the same: the panel has stopped moving.
+            still = if (reading == brightness) still + 1 else 0
+            brightness = reading
+        }
+        return brightness
+    }
+
+    /**
+     * How far to the side of a brightness a transition value goes: a hundredth of it, as close
+     * to the brightness as the controller still sees as a change, wherever its scale starts and
+     * ends. The side is the one the panel is already on, so the step never doubles back across
+     * the brightness.
+     */
+    private fun transitionStep(anchor: Float): Float = anchor * 0.01f
+
+    /** One `Display Brightness=` reading from `dumpsys display`, null when it can't be read. */
+    private fun readDpcBrightnessOnce(): Float? = runCatching {
+        val process = Runtime.getRuntime().exec(arrayOf("sh", "-c", "dumpsys display | grep 'Display Brightness='"))
+        val text = process.inputStream.bufferedReader().use { it.readText() }
+        process.waitFor()
+        Regex("Display Brightness=([0-9.]+)").find(text)?.groupValues?.get(1)?.toFloatOrNull()
+    }.getOrNull()
 
     /**
      * The built-in screen's brightness on Android's 0 to 1 scale: what it shows
