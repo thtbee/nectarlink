@@ -30,7 +30,6 @@ use windows::{
         System::{
             Com::{DVASPECT_CONTENT, FORMATETC, IDataObject, STGMEDIUM, TYMED_HGLOBAL},
             LibraryLoader::GetModuleHandleW,
-            Memory::{GlobalLock, GlobalUnlock},
             Ole::{
                 CF_HDROP, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE, IDropTarget, IDropTarget_Impl,
                 OleInitialize, OleUninitialize, RegisterDragDrop, ReleaseStgMedium, RevokeDragDrop,
@@ -879,11 +878,11 @@ fn extract_dropped_paths(pdataobj: &Ref<'_, IDataObject>) -> Vec<PathBuf> {
     if medium.tymed == TYMED_HGLOBAL.0 as u32 {
         // SAFETY: `medium.u.hGlobal` is valid while `medium.tymed == TYMED_HGLOBAL`.
         let hglobal = unsafe { medium.u.hGlobal };
-        // SAFETY: `GlobalLock` locks the HGLOBAL for reading `DROPFILES`.
-        let ptr = unsafe { GlobalLock(hglobal) };
-        if !ptr.is_null() {
-            let hdrop = HDROP(ptr);
-            // SAFETY: `hdrop` points to locked `DROPFILES` memory.
+        if !hglobal.0.is_null() {
+            // `CF_HDROP` stores the `HDROP` handle itself in `hGlobal`;
+            // `DragQueryFileW` locks and unlocks it internally.
+            let hdrop = HDROP(hglobal.0);
+            // SAFETY: `hdrop` is the live `CF_HDROP` handle in `medium`.
             let count = unsafe { DragQueryFileW(hdrop, 0xFFFF_FFFF, None) };
             for i in 0..count {
                 // SAFETY: queries buffer length in UTF-16 code units.
@@ -901,8 +900,6 @@ fn extract_dropped_paths(pdataobj: &Ref<'_, IDataObject>) -> Vec<PathBuf> {
                     }
                 }
             }
-            // SAFETY: pairs with `GlobalLock` above.
-            let _ = unsafe { GlobalUnlock(hglobal) };
         }
     }
     // SAFETY: releases the `STGMEDIUM` returned by `IDataObject::GetData`.

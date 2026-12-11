@@ -729,6 +729,8 @@ bool NativeWindow::isCaptionHoleAt(const QPointF &scenePoint) const
 long NativeWindow::hitTest(int screenX, int screenY) const
 {
 #ifdef _WIN32
+    if (!handle())
+        return HTCLIENT;
     const HWND hwnd = hwndOf(this);
     POINT pt { screenX, screenY };
     ScreenToClient(hwnd, &pt);
@@ -750,6 +752,8 @@ long NativeWindow::hitTest(int screenX, int screenY) const
     }
 
     const qreal dpr = devicePixelRatio();
+    if (dpr <= 0.0)
+        return HTCLIENT;
     const QPointF point(pt.x / dpr, pt.y / dpr);
     if (itemContains(m_maximizeButton, point))
         return HTMAXBUTTON;

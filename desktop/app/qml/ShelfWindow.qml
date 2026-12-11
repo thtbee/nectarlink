@@ -333,10 +333,26 @@ Window {
     }
 
     function nativeDrag(kind, id, text) {
+        if (closing || nativeDragActive)
+            return
+        // Unwind MouseArea/DragHandler pointer delivery before starting the
+        // nested OS drag loop so a concurrent Shelf refresh cannot destroy the
+        // delegate mid-delivery (#1143, #1354). Mark active immediately so a
+        // focus change or second drag cannot slip in before the deferred call.
         nativeDragActive = true
-        const started = AppController.startShelfDrag(kind, id, text)
-        nativeDragActive = false
-        return started
+        Qt.callLater(shelfWin.runNativeDrag, kind, id, text)
+    }
+
+    function runNativeDrag(kind, id, text) {
+        if (closing) {
+            nativeDragActive = false
+            return
+        }
+        try {
+            AppController.startShelfDrag(kind, id, text)
+        } finally {
+            nativeDragActive = false
+        }
     }
 
     function moveClip(clipId, offset) {

@@ -17,6 +17,40 @@ const NOTE_FILE: &str = "native-crash.txt";
 const NOTE_HEADER: &str = "nectarlink-native-crash 1";
 /// The most frames a record keeps.
 const MAX_FRAMES: usize = 16;
+/// The longest `cause` line kept on a native crash record.
+const MAX_CAUSE: usize = 200;
+
+/// Called from `qtLogMessageHandler` in `cpp/app_helpers.cpp` when Qt logs a
+/// `QtFatalMsg`, right before Qt calls `qAbort()` (`c0000409` on Windows,
+/// which bypasses `SetUnhandledExceptionFilter`) (#1354).
+///
+/// # Safety
+/// If `ptr` is non-null and `len > 0`, `ptr` must point to at least `len`
+/// readable bytes valid for the duration of this call.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn nectarlink_note_qt_fatal(ptr: *const u8, len: usize) {
+    let text = if ptr.is_null() || len == 0 {
+        ""
+    } else {
+        // SAFETY: C++ passes a live UTF-8 buffer of `len` bytes for this call.
+        let bytes = unsafe { std::slice::from_raw_parts(ptr, len.min(4096)) };
+        std::str::from_utf8(bytes).unwrap_or("")
+    };
+    let cause = sanitize_qt_fatal(text);
+    #[cfg(windows)]
+    crate::platform::crash_note::note_fatal(&cause);
+    #[cfg(not(windows))]
+    {
+        let at =
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        let mut record = native_record("Qt6Core", "Qt6Core", "qfatal", at, &crash::version());
+        if !cause.is_empty() {
+            record.cause = Some(cause);
+        }
+        crash::record(&record);
+    }
+}
 
 /// From now on a crash outside Rust leaves a note in `diag_dir` for the next
 /// start (Windows; elsewhere nothing).
@@ -57,6 +91,8 @@ pub struct FaultNote {
     /// For an access violation: `read null+0x10`, `write Qt6Gui.dll+0x1a2b`,
     /// `execute elsewhere`.
     access: Option<String>,
+    /// Redacted single-line reason when known before termination (e.g. `qFatal`).
+    cause: Option<String>,
     thread: Option<String>,
     /// Innermost first, each a module and offset (`Qt6Quick.dll+0x1a2b3c`),
     /// `null+0x…` or `elsewhere`.
@@ -69,7 +105,8 @@ fn parse_note(text: &str) -> Option<FaultNote> {
         return None;
     }
     let (mut at, mut code) = (None, None);
-    let mut note = FaultNote { at: 0, code: String::new(), access: None, thread: None, frames: Vec::new() };
+    let mut note =
+        FaultNote { at: 0, code: String::new(), access: None, cause: None, thread: None, frames: Vec::new() };
     for line in lines {
         let Some((key, value)) = line.trim_end().split_once(' ') else { continue };
         match key {
@@ -83,6 +120,7 @@ fn parse_note(text: &str) -> Option<FaultNote> {
                     Some(format!("{kind} {}", checked_place(place)?))
                 });
             }
+            "cause" => note.cause = checked_cause(value),
             "thread" if thread_name_ok(value) => note.thread = Some(value.to_owned()),
             "frame" if note.frames.len() < MAX_FRAMES => {
                 note.frames.push(checked_place(value).unwrap_or_else(|| "<unknown>".to_owned()));
@@ -122,6 +160,69 @@ fn module_or_unknown(module: &str) -> &str {
     if plain { module } else { "<unknown>" }
 }
 
+/// Redacts a Qt fatal message for a crash note: removes user paths, network
+/// addresses and raw hex pointer addresses, collapses whitespace to one line,
+/// and keeps only printable ASCII up to [`MAX_CAUSE`] characters.
+fn sanitize_qt_fatal(text: &str) -> String {
+    let redacted = nectarlink_core::diag::redact::text(text);
+    let masked = mask_hex_pointers(&redacted);
+    let mut out = String::with_capacity(masked.len().min(MAX_CAUSE));
+    let mut prev_space = true;
+    for ch in masked.chars() {
+        if ch.is_ascii_whitespace() {
+            if !prev_space && out.len() < MAX_CAUSE {
+                out.push(' ');
+                prev_space = true;
+            }
+        } else if ch.is_ascii_graphic() {
+            if out.len() >= MAX_CAUSE {
+                break;
+            }
+            out.push(ch);
+            prev_space = false;
+        }
+    }
+    while out.ends_with(' ') {
+        out.pop();
+    }
+    out
+}
+
+/// Replaces `0x<4+ hex digits>` (raw memory addresses in Qt object dumps such
+/// as `QObject(0x1f2a3b40)`) with `0x?`.
+fn mask_hex_pointers(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if i + 2 < bytes.len()
+            && bytes[i] == b'0'
+            && matches!(bytes[i + 1], b'x' | b'X')
+            && (i == 0 || !bytes[i - 1].is_ascii_alphanumeric())
+        {
+            let mut j = i + 2;
+            while j < bytes.len() && bytes[j].is_ascii_hexdigit() {
+                j += 1;
+            }
+            let hex_len = j - (i + 2);
+            if hex_len >= 4 && (j == bytes.len() || !bytes[j].is_ascii_alphanumeric()) {
+                out.push_str("0x?");
+                i = j;
+                continue;
+            }
+        }
+        let ch = text[i..].chars().next().unwrap_or_default();
+        out.push(ch);
+        i += ch.len_utf8().max(1);
+    }
+    out
+}
+
+fn checked_cause(text: &str) -> Option<String> {
+    let cleaned = sanitize_qt_fatal(text);
+    (!cleaned.is_empty()).then_some(cleaned)
+}
+
 /// Thread names come from the code (Rust's and Qt's), but are checked like
 /// anything read back from disk.
 fn thread_name_ok(name: &str) -> bool {
@@ -155,6 +256,9 @@ fn combine(event: Option<CrashRecord>, note: Option<FaultNote>, version: &str) -
     }
     if !note.frames.is_empty() {
         record.frames = Some(note.frames.join(", "));
+    }
+    if note.cause.is_some() {
+        record.cause = note.cause;
     }
     record.thread = note.thread;
     Some(record)
@@ -457,5 +561,56 @@ mod tests {
         assert_eq!(take_note(dir.path()), parse_note(NOTE));
         assert!(!dir.path().join(NOTE_FILE).exists());
         assert_eq!(take_note(dir.path()), None);
+    }
+
+    #[test]
+    fn qt_fatal_cause_is_redacted_and_combined_with_c0000409_event() {
+        let raw = "Cannot create children for a parent that is in a different thread.\n\
+                   (Parent is QDrag(0x1f2a3b40), parent's thread is QThread(0x1f2a0010)) \
+                   in C:\\Users\\Alice\\photo.jpg";
+        let sanitized = sanitize_qt_fatal(raw);
+        assert!(sanitized.contains("Cannot create children"));
+        assert!(sanitized.contains("QDrag(0x?)"));
+        assert!(sanitized.contains("QThread(0x?)"));
+        assert!(!sanitized.contains("1f2a3b40"));
+        assert!(!sanitized.contains("Alice"));
+        assert!(!sanitized.contains('\n'));
+        assert!(sanitized.len() <= MAX_CAUSE);
+
+        let xml = event("2026-12-11T09:32:00.0Z", "nectarlink-desktop.exe", "Qt6Core.dll")
+            .replace("c0000005", "c0000409")
+            .replace("00000000000a1b2c", "000000000001ce68");
+        let ev = newest_crash(&xml, "nectarlink-desktop.exe", 0, "0.1.7-nightly.6");
+        let fatal_note = parse_note(&format!(
+            "nectarlink-native-crash 1\nat 1796981520\ncode c0000409\ncause {sanitized}\n\
+             thread main\nframe Qt6Core.dll+0x1ce68\nframe nectarlink-desktop.exe+0x5555\n"
+        ));
+        let combined = combine(ev, fatal_note, "0.1.7-nightly.6").unwrap();
+        assert_eq!(combined.sig, "90ae54591124");
+        assert_eq!(combined.location, "Qt6Core.dll+0x1ce68");
+        assert_eq!(combined.cause.as_deref(), Some(sanitized.as_str()));
+        assert_eq!(combined.thread.as_deref(), Some("main"));
+        assert_eq!(combined.frames.as_deref(), Some("Qt6Core.dll+0x1ce68, nectarlink-desktop.exe+0x5555"));
+    }
+
+    #[test]
+    fn heap_corruption_and_user_callback_notes_combine_with_events() {
+        for (module, code, sig) in
+            [("ntdll.dll", "c0000374", "d0672bf4dda0"), ("Qt6Quick.dll", "c000041d", "9431a8bdd408")]
+        {
+            let xml =
+                event("2026-12-11T09:32:00.0Z", "nectarlink-desktop.exe", module).replace("c0000005", code);
+            let ev = newest_crash(&xml, "nectarlink-desktop.exe", 0, "0.1.7");
+            let note = parse_note(&format!(
+                "nectarlink-native-crash 1\nat 1796981520\ncode {code}\n\
+                 frame {module}+0xa1b2c\nframe nectarlink-desktop.exe+0x42\n"
+            ));
+            let combined = combine(ev, note, "0.1.7").unwrap();
+            assert_eq!(combined.sig, sig);
+            assert_eq!(
+                combined.frames.as_deref(),
+                Some(format!("{module}+0xa1b2c, nectarlink-desktop.exe+0x42").as_str())
+            );
+        }
     }
 }

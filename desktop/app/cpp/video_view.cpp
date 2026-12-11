@@ -114,14 +114,20 @@ void wakeViews(const QString &stream)
 // frame and each step of the drag only scales one small texture.
 QImage frost(const QImage &picture)
 {
+    if (picture.isNull() || picture.width() <= 0 || picture.height() <= 0)
+        return {};
     // A quick cut to twice the size first: a smooth scale straight from a
     // full phone screen reads every pixel, and the blur below hides the
     // difference.
     const QImage source = picture.width() > 192 || picture.height() > 192
         ? picture.scaled(192, 192, Qt::KeepAspectRatio, Qt::FastTransformation)
         : picture;
+    if (source.isNull() || source.width() <= 0 || source.height() <= 0)
+        return {};
     QImage img = source.scaled(96, 96, Qt::KeepAspectRatio, Qt::SmoothTransformation)
                      .convertToFormat(QImage::Format_RGB32);
+    if (img.isNull() || img.width() <= 0 || img.height() <= 0)
+        return {};
     QImage tmp(img.size(), img.format());
     const int w = img.width(), h = img.height();
     const int radius = 8;
@@ -597,14 +603,18 @@ bool VideoView::nativeEventFilter(const QByteArray &eventType, void *message, qi
         return false;
     if (m_sizing != (msg->message != WM_EXITSIZEMOVE)) {
         m_sizing = !m_sizing;
+        const QPointer<VideoView> self(this);
+        const QPointer<QQuickWindow> safeWin(win);
         emit sizingChanged();
+        if (!self || !safeWin || !safeWin->handle())
+            return false;
         // Only where a window listens (a mirror window, not a preview on a page).
         if (m_sizing && isSignalConnected(QMetaMethod::fromSignal(&VideoView::sizingChanged))) {
             // What the window changed for it is drawn now: once the press is
             // handed on, Windows holds the thread until the mouse moves.
-            win->update();
+            safeWin->update();
             QEvent draw(QEvent::UpdateRequest);
-            QCoreApplication::sendEvent(win, &draw);
+            QCoreApplication::sendEvent(safeWin, &draw);
         }
     }
     if (msg->message != WM_SIZING || !m_keepShape || m_frameSize.isEmpty())
@@ -689,6 +699,10 @@ namespace {
 // Takes the window's taskbar ID and relaunch details off it again.
 void clearTaskbarProperties(QWindow *win)
 {
+    // Only a window with a live platform surface: winId() would create one
+    // while the window is hiding or tearing down.
+    if (!win || !win->handle())
+        return;
     HWND hwnd = reinterpret_cast<HWND>(win->winId());
     IPropertyStore *store = nullptr;
     if (!hwnd || FAILED(SHGetPropertyStoreForWindow(hwnd, IID_PPV_ARGS(&store))) || !store)
@@ -715,8 +729,10 @@ void VideoView::itemChange(ItemChange change, const ItemChangeData &value)
     if (change == ItemActiveFocusHasChanged && !value.boolValue)
         setPreedit(QString());
     if (change == ItemSceneChange) {
-        if (m_keyWindow)
+        if (m_keyWindow) {
             m_keyWindow->removeEventFilter(this);
+            disconnect(m_keyWindow, nullptr, this, nullptr);
+        }
         m_keyWindow = value.window;
         if (m_keyWindow)
             m_keyWindow->installEventFilter(this);
@@ -729,9 +745,9 @@ void VideoView::itemChange(ItemChange change, const ItemChangeData &value)
         });
 #ifdef _WIN32
         // Windows wants the taskbar properties gone before the window is.
-        QQuickWindow *win = value.window;
-        connect(win, &QWindow::visibleChanged, this, [win](bool visible) {
-            if (!visible)
+        QPointer<QQuickWindow> win(value.window);
+        connect(value.window, &QWindow::visibleChanged, this, [win](bool visible) {
+            if (!visible && win)
                 clearTaskbarProperties(win);
         });
 #endif
@@ -919,11 +935,14 @@ QSGNode *VideoView::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
                         m_lastFrozenCheckSerial = picture.serial;
                         m_lastGpuCheckMs.store(steadyMs(), std::memory_order_relaxed);
                     }
-                    QSGTexture *texture = window()->createTextureFromImage(m_frosted ? frost(img) : img);
-                    texture->setFiltering(QSGTexture::Linear);
-                    node->replaceCpuTexture(texture, true);
-                    m_shown = picture.serial;
-                    m_holding.store(m_frozen, std::memory_order_relaxed);
+                    const QImage display = m_frosted ? frost(img) : img;
+                    QSGTexture *texture = display.isNull() ? nullptr : window()->createTextureFromImage(display);
+                    if (texture) {
+                        texture->setFiltering(QSGTexture::Linear);
+                        node->replaceCpuTexture(texture, true);
+                        m_shown = picture.serial;
+                        m_holding.store(m_frozen, std::memory_order_relaxed);
+                    }
                 }
             } else if (m_frozen && holding && m_watchChanges && !m_changedSinceFrozen
                        && picture.serial != m_lastFrozenCheckSerial) {
@@ -985,11 +1004,14 @@ QSGNode *VideoView::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
 #endif
     {
         if (!node->texture() || (picture.serial != m_shown && !m_holding.load(std::memory_order_relaxed))) {
-            QSGTexture *texture = window()->createTextureFromImage(m_frosted ? frost(picture.image) : picture.image);
-            texture->setFiltering(QSGTexture::Linear);
-            node->replaceCpuTexture(texture);
-            m_shown = picture.serial;
-            m_holding.store(m_frozen, std::memory_order_relaxed);
+            const QImage display = m_frosted ? frost(picture.image) : picture.image;
+            QSGTexture *texture = display.isNull() ? nullptr : window()->createTextureFromImage(display);
+            if (texture) {
+                texture->setFiltering(QSGTexture::Linear);
+                node->replaceCpuTexture(texture);
+                m_shown = picture.serial;
+                m_holding.store(m_frozen, std::memory_order_relaxed);
+            }
         }
     }
 

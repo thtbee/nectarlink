@@ -31,7 +31,8 @@ use windows::Win32::{
     Foundation::HMODULE,
     System::{
         Diagnostics::Debug::{
-            EXCEPTION_CONTINUE_SEARCH, EXCEPTION_POINTERS, RtlPcToFileHeader, SetUnhandledExceptionFilter,
+            AddVectoredExceptionHandler, EXCEPTION_CONTINUE_SEARCH, EXCEPTION_POINTERS, RtlPcToFileHeader,
+            SetUnhandledExceptionFilter,
         },
         LibraryLoader::GetModuleFileNameW,
         Threading::GetCurrentThreadId,
@@ -46,6 +47,18 @@ const NULL_REGION: usize = 0x1_0000;
 const ACCESS_VIOLATION: u32 = 0xC000_0005;
 const IN_PAGE_ERROR: u32 = 0xC000_0006;
 const STACK_OVERFLOW: u32 = 0xC000_00FD;
+/// Heap corruption (`RtlReportCriticalFailure`): bypasses
+/// `SetUnhandledExceptionFilter` on 64-bit Windows, so caught in the vectored
+/// handler (#1178).
+const HEAP_CORRUPTION: u32 = 0xC000_0374;
+/// Fast-fail (`__fastfail` / `qFatal` -> `qAbort`): bypasses Windows'
+/// exception filters, so `note_fatal` writes a note with this code before
+/// Qt aborts (#1354).
+const FAST_FAIL: u32 = 0xC000_0409;
+/// Unhandled exception inside a Windows user-mode callback
+/// (`KiUserCallbackDispatcher`): can bypass `SetUnhandledExceptionFilter`, so
+/// caught in the vectored handler (#1050).
+const FATAL_USER_CALLBACK: u32 = 0xC000_041D;
 
 const GENERIC_WRITE: u32 = 0x4000_0000;
 const CREATE_ALWAYS: u32 = 2;
@@ -102,6 +115,73 @@ pub fn install(path: &Path) {
     let previous = unsafe { SetUnhandledExceptionFilter(Some(filter)) };
     if let Some(previous) = previous {
         PREVIOUS.store(previous as usize, Ordering::Release);
+    }
+    // SAFETY: `veh_filter` lives for the whole program, only notes non-continuable
+    // fatal codes that bypass `SetUnhandledExceptionFilter`, and always returns
+    // `EXCEPTION_CONTINUE_SEARCH`.
+    let _ = unsafe { AddVectoredExceptionHandler(0, Some(veh_filter)) };
+}
+
+/// Fatal non-continuable exception codes that Windows can terminate on without
+/// invoking `SetUnhandledExceptionFilter`.
+fn is_vectored_fatal(code: u32) -> bool {
+    matches!(code, HEAP_CORRUPTION | FATAL_USER_CALLBACK)
+}
+
+unsafe extern "system" fn veh_filter(info: *mut EXCEPTION_POINTERS) -> i32 {
+    // SAFETY: Windows passes this thread's exception record for this call.
+    let code = unsafe { info.as_ref() }
+        .and_then(|i| unsafe { i.ExceptionRecord.as_ref() })
+        .map(|r| r.ExceptionCode.0 as u32);
+    if code.is_some_and(is_vectored_fatal) && !NOTING.swap(true, Ordering::AcqRel) {
+        // SAFETY: `info` is this thread's crash record, valid for this call.
+        unsafe { note(info.cast_const()) };
+    }
+    EXCEPTION_CONTINUE_SEARCH
+}
+
+/// Notes a fatal abort (such as `qFatal`, which ends via `__fastfail` and
+/// exception `c0000409`, bypassing Windows' exception filters) before the
+/// process terminates (#1354). `cause` must already be single-line redacted
+/// ASCII text.
+pub fn note_fatal(cause: &str) {
+    let Some(path) = PATH.get() else { return };
+    if NOTING.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let Some(file) = NoteFile::create(path) else { return };
+    let mut line = Line::new();
+    let at = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let _ = write!(line, "nectarlink-native-crash 1\nat {at}\ncode {FAST_FAIL:08x}\n");
+    file.write(&mut line);
+    if !cause.is_empty() {
+        line.push_str("cause ");
+        for byte in cause.bytes().take(200) {
+            if byte.is_ascii_graphic() || byte == b' ' {
+                line.push(byte);
+            }
+        }
+        line.push(b'\n');
+        file.write(&mut line);
+    }
+    // SAFETY: no preconditions.
+    let on_main = unsafe { GetCurrentThreadId() } == MAIN_THREAD.load(Ordering::Relaxed);
+    if on_main {
+        line.push_str("thread main\n");
+        file.write(&mut line);
+    }
+    // SAFETY: walks this thread's live stack from a captured context.
+    unsafe {
+        walk_current(|pc| {
+            line.push_str("frame ");
+            place(&mut line, pc);
+            line.push(b'\n');
+            file.write(&mut line);
+        });
+    }
+    if !on_main {
+        thread_name(&mut line);
+        file.write(&mut line);
     }
 }
 
@@ -168,7 +248,8 @@ unsafe fn note(info: *const EXCEPTION_POINTERS) {
         })
     };
     // Last: Windows allocates the name, and the heap may be what broke.
-    if unsafe { GetCurrentThreadId() } != MAIN_THREAD.load(Ordering::Relaxed) {
+    // Skip entirely on heap corruption so we never touch the broken heap.
+    if code != HEAP_CORRUPTION && unsafe { GetCurrentThreadId() } != MAIN_THREAD.load(Ordering::Relaxed) {
         thread_name(&mut line);
         file.write(&mut line);
     }
@@ -318,7 +399,32 @@ fn thread_name(line: &mut Line) {
 /// # Safety
 /// `info` is the `EXCEPTION_POINTERS` of a crash on this thread.
 #[cfg(target_arch = "x86_64")]
-unsafe fn walk(info: &EXCEPTION_POINTERS, mut frame: impl FnMut(usize)) {
+unsafe fn walk(info: &EXCEPTION_POINTERS, frame: impl FnMut(usize)) {
+    // SAFETY: Windows fills in the registers for the crash.
+    let Some(start) = (unsafe { info.ContextRecord.as_ref() }) else { return };
+    // SAFETY: `start` is this thread's crash context.
+    unsafe { walk_context(start, frame) };
+}
+
+#[cfg(target_arch = "x86_64")]
+unsafe fn walk_current(frame: impl FnMut(usize)) {
+    use windows::Win32::System::Diagnostics::Debug::{CONTEXT, RtlCaptureContext};
+
+    #[repr(C, align(16))]
+    struct Aligned(CONTEXT);
+
+    let mut context = Aligned(CONTEXT::default());
+    // SAFETY: `context.0` is 16-byte aligned and writable.
+    unsafe { RtlCaptureContext(&mut context.0) };
+    // SAFETY: `context.0` was just captured on this thread.
+    unsafe { walk_context(&context.0, frame) };
+}
+
+#[cfg(target_arch = "x86_64")]
+unsafe fn walk_context(
+    start: &windows::Win32::System::Diagnostics::Debug::CONTEXT,
+    mut frame: impl FnMut(usize),
+) {
     use windows::Win32::System::{
         Diagnostics::Debug::{CONTEXT, RtlLookupFunctionEntry, RtlVirtualUnwind, UNW_FLAG_NHANDLER},
         Threading::GetCurrentThreadStackLimits,
@@ -328,8 +434,6 @@ unsafe fn walk(info: &EXCEPTION_POINTERS, mut frame: impl FnMut(usize)) {
     #[repr(C, align(16))]
     struct Aligned(CONTEXT);
 
-    // SAFETY: Windows fills in the registers for the crash.
-    let Some(start) = (unsafe { info.ContextRecord.as_ref() }) else { return };
     let mut context = Aligned(*start);
     let (mut low, mut high) = (0usize, 0usize);
     // SAFETY: both point at locals.
@@ -397,6 +501,9 @@ unsafe fn walk(info: &EXCEPTION_POINTERS, mut frame: impl FnMut(usize)) {
     }
 }
 
+#[cfg(not(target_arch = "x86_64"))]
+unsafe fn walk_current(_frame: impl FnMut(usize)) {}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -433,5 +540,17 @@ mod tests {
             line.push_str("0123456789");
         }
         assert_eq!(line.len, line.buf.len());
+    }
+
+    #[test]
+    fn vectored_handler_only_claims_non_continuable_fatal_codes() {
+        assert!(is_vectored_fatal(HEAP_CORRUPTION));
+        assert!(is_vectored_fatal(FATAL_USER_CALLBACK));
+        // Normal exceptions (caught C++, access violations, breakpoints) stay
+        // with the unhandled-exception filter so handled ones are never noted.
+        assert!(!is_vectored_fatal(ACCESS_VIOLATION));
+        assert!(!is_vectored_fatal(0xE06D_7363));
+        assert!(!is_vectored_fatal(0x406D_1388));
+        assert!(!is_vectored_fatal(STACK_OVERFLOW));
     }
 }
