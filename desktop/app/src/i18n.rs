@@ -26,6 +26,7 @@ pub const LANGUAGES: &[(&str, &str)] = &[
     ("id", "Bahasa Indonesia"),
     ("ko", "한국어"),
     ("ar", "العربية"),
+    ("fr", "Français"),
 ];
 
 /// [`LANGUAGES`] without the system's, as JSON for Settings: `[{ code, name }]`.
@@ -126,6 +127,7 @@ fn system_language(preferred: &[String]) -> &'static str {
             "vi" => "vi",
             "ko" => "ko",
             "ar" => "ar",
+            "fr" => "fr",
             // "in" is the old code for Indonesian, which Java and Android still report.
             "id" | "in" => "id",
             "pt" if rest.contains(&"br") => "pt_BR",
@@ -358,7 +360,7 @@ mod tests {
         assert_eq!(system_language(&list(&["es-ES", "en-US"])), "es");
         assert_eq!(system_language(&list(&["es-MX"])), "es");
         // One it doesn't speak first: the next one it does.
-        assert_eq!(system_language(&list(&["fr-FR", "tr-TR"])), "tr");
+        assert_eq!(system_language(&list(&["it-IT", "tr-TR"])), "tr");
         assert_eq!(system_language(&list(&["ja-JP", "en-US"])), "ja");
         assert_eq!(system_language(&list(&["ja"])), "ja");
         assert_eq!(system_language(&list(&["ru-RU", "en-US"])), "ru");
@@ -373,6 +375,9 @@ mod tests {
         assert_eq!(system_language(&list(&["ar-SA", "en-US"])), "ar");
         assert_eq!(system_language(&list(&["ar-EG"])), "ar");
         assert_eq!(system_language(&list(&["ar"])), "ar");
+        assert_eq!(system_language(&list(&["fr-FR", "en-US"])), "fr");
+        assert_eq!(system_language(&list(&["fr-CA"])), "fr");
+        assert_eq!(system_language(&list(&["fr"])), "fr");
         assert_eq!(system_language(&list(&["zh-Hans-CN"])), "zh_CN");
         assert_eq!(system_language(&list(&["zh-Hant-TW", "en"])), "zh_TW");
         assert_eq!(system_language(&list(&["zh-HK"])), "zh_TW");
@@ -380,7 +385,7 @@ mod tests {
         assert_eq!(system_language(&list(&["zh-Hans-HK"])), "zh_CN", "written Simplified wins");
         assert_eq!(system_language(&list(&["pt-BR"])), "pt_BR");
         assert_eq!(system_language(&list(&["pt-PT", "en-GB"])), "en");
-        assert_eq!(system_language(&list(&["fr-FR"])), "en");
+        assert_eq!(system_language(&list(&["it-IT"])), "en");
         assert_eq!(system_language(&[]), "en");
     }
 
@@ -395,6 +400,7 @@ mod tests {
                 && is_known("ja")
                 && is_known("tr")
                 && is_known("pt_BR")
+                && is_known("fr")
         );
         let listed: Vec<serde_json::Value> = serde_json::from_str(&languages_json()).unwrap();
         assert_eq!(listed[0], serde_json::json!({ "code": "en", "name": "English" }));

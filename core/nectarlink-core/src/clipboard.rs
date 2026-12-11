@@ -47,6 +47,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 let html = clip.html;
                 let rtf = clip.rtf;
                 let sensitive = clip.sensitive;
+                let no_history = clip.no_history;
                 let clear_platform = platform.clone();
                 let written = {
                     let text = text.clone();
@@ -80,8 +81,9 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     }
                     Ok(Ok(())) => {
                         let peer_name = shared.peer_name(&peer);
-                        if let Some((clip_id, evicted)) =
-                            shared.clipboard_history.record_text_with_id(&text, &peer_name, true)
+                        if !no_history
+                            && let Some((clip_id, evicted)) =
+                                shared.clipboard_history.record_text_with_id(&text, &peer_name, true)
                         {
                             shared.record_timeline_clip(peer, &peer_name, true, "text", clip_id, evicted);
                             shared.emit(NodeEvent::ClipboardHistoryChanged);
@@ -119,10 +121,11 @@ pub(crate) async fn send_image(
     mime: String,
     bytes: Vec<u8>,
     skip_history: bool,
+    no_history: bool,
 ) -> Result<()> {
-    let skip_history = skip_history || shared.clipboard_history.policy().0;
+    let skip_history = skip_history || no_history || shared.clipboard_history.policy().0;
     let peer = session.peer;
-    let image = ClipImage { mime, size: bytes.len() as u64 };
+    let image = ClipImage { mime, size: bytes.len() as u64, no_history };
     if image.size > clip::MAX_IMAGE_BYTES {
         return Err(Error::TooLarge);
     }
@@ -210,6 +213,7 @@ async fn take_image(
     }
     let platform = shared.platform.clone();
     let mime = image.mime;
+    let no_history = image.no_history;
     let written = {
         let mime = mime.clone();
         let bytes = bytes.clone();
@@ -218,8 +222,9 @@ async fn take_image(
     match written {
         Ok(Ok(())) => {
             let peer_name = shared.peer_name(&peer);
-            if let Some((clip_id, evicted)) =
-                shared.clipboard_history.record_image_with_id(&mime, &bytes, &peer_name, true)
+            if !no_history
+                && let Some((clip_id, evicted)) =
+                    shared.clipboard_history.record_image_with_id(&mime, &bytes, &peer_name, true)
             {
                 shared.record_timeline_clip(peer, &peer_name, true, &mime, clip_id, evicted);
                 shared.emit(NodeEvent::ClipboardHistoryChanged);

@@ -412,6 +412,7 @@ QtObject {
     property int pcScreenResolution: 1080
     property string phoneBeside: ""
     property string phoneBesideSide: ""
+    property bool hideCursorOnPhone: true
     property int phoneSoundBufferMs: 100
     function previewRingSound() {}
     property string receivedFolder: ""
@@ -445,7 +446,7 @@ QtObject {
     function setNickname(deviceId, nickname) {}
     property bool sharePcStorage: false
     property string shelfHotkey: ""
-    property string shelfControls: "{}"
+    property string shelfControls: '{"closeOnCopy":false,"autoCloseSeconds":0,"showClipDevice":true,"edgeEnabled":false,"edgeLeft":false,"edgeOffset":50,"edgeHeight":25,"edgeThickness":4,"edgeIndicator":"off"}'
     property string shelfGeometry: "null"
     function saveShelfControls(controls) { shelfControls = controls }
     function saveShelfGeometry(x, y, width, height) {
@@ -478,7 +479,7 @@ QtObject {
         const running = stubRunningClipboardApps.find((a) => String(a.exe || "").toLowerCase() === exe.toLowerCase())
         const name = running ? running.name : (exe.toLowerCase().endsWith(".exe") && exe.length > 4 ? exe.slice(0, -4) : exe)
         const icon = running ? (running.icon || "") : ""
-        clipboardExcludedApps = JSON.stringify(list.concat([{ exe: exe, name: name, icon: icon }]))
+        clipboardExcludedApps = JSON.stringify(list.concat([{ exe: exe, name: name, icon: icon, mode: "excluded" }]))
     }
     function removeClipboardExcludedApp(exe) {
         const target = String(exe || "").trim().toLowerCase()
@@ -486,7 +487,20 @@ QtObject {
         try { list = JSON.parse(clipboardExcludedApps || "[]") } catch (e) {}
         clipboardExcludedApps = JSON.stringify(list.filter((a) => String(a.exe || "").toLowerCase() !== target))
     }
+    function setClipboardExcludedAppMode(exe, mode) {
+        const target = String(exe || "").trim().toLowerCase()
+        const normalized = String(mode || "").toLowerCase() === "history_only" ? "history_only" : "excluded"
+        let list = []
+        try { list = JSON.parse(clipboardExcludedApps || "[]") } catch (e) {}
+        clipboardExcludedApps = JSON.stringify(list.map((a) => {
+            if (String(a.exe || "").toLowerCase() === target)
+                return Object.assign({}, a, { mode: normalized })
+            return a
+        }))
+    }
     property bool syncWifiOnly: false
+    property int folderSyncIntervalSecs: 60
+    property bool smallerCopiedPhotoPng: false
     function testObs() {}
     property int timelineRetentionDays: 30
     property int chatRetentionDays: 0

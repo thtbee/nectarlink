@@ -911,6 +911,7 @@ Item {
                         width: parent.width
                         spacing: 6
                         Segmented {
+                            visible: Webcam.activeSource === "camera"
                             options: [
                                 { value: "back", label: qsTr("Back") },
                                 { value: "front", label: qsTr("Front") }
@@ -919,11 +920,11 @@ Item {
                             onPicked: (v) => Webcam.setCamera(v)
                         }
                         Segmented {
-                            // 4K only when the phone's camera in use can stream it.
+                            // 4K only when the phone's camera in use can stream it, or for non-camera sources.
                             options: [
                                 { value: "720", label: "720p" },
                                 { value: "1080", label: "1080p" }
-                            ].concat(Webcam.uhd ? [{ value: "2160", label: "4K" }] : [])
+                            ].concat(Webcam.uhd || Webcam.activeSource !== "camera" ? [{ value: "2160", label: "4K" }] : [])
                             value: String(Webcam.height)
                             onPicked: (v) => Webcam.setResolution(Number(v))
                         }

@@ -27,12 +27,18 @@ pub enum Text {
     Failed,
     /// Nobody has typed the password since a restart (or since NectarLink started).
     PasswordFirst,
+    /// NectarLink stayed busy with another request.
+    Busy,
+    /// NectarLink runs as another account than the one signed in.
+    OtherAccount,
+    /// Something other than the installed NectarLink answered.
+    OtherProgram,
 }
 
 /// The language to show: the primary language ID Windows reports.
 pub fn get(text: Text, primary_language: u16) -> &'static str {
     let i = text as usize;
-    let table: &[&str; 11] = match primary_language {
+    let table: &[&str; 14] = match primary_language {
         0x07 => &DE,
         0x0a => &ES,
         0x11 => &JA,
@@ -47,7 +53,7 @@ pub fn get(text: Text, primary_language: u16) -> &'static str {
     table[i]
 }
 
-const EN: [&str; 11] = [
+const EN: [&str; 14] = [
     "Unlock with phone",
     "Confirm with your fingerprint on your phone.",
     "Unlock",
@@ -59,8 +65,11 @@ const EN: [&str; 11] = [
     "Windows didn't accept the password. If you changed it, set up unlocking again in NectarLink.",
     "Couldn't unlock with the phone. Use your password.",
     "After a restart, use your password once. Then you can unlock with your phone.",
+    "NectarLink is busy with another request. Try again in a moment.",
+    "NectarLink is running under another account. Start it normally, not as administrator, and try again.",
+    "Something other than the installed NectarLink answered. Use your password, then restart NectarLink.",
 ];
-const DE: [&str; 11] = [
+const DE: [&str; 14] = [
     "Mit Telefon entsperren",
     "Bestätige mit deinem Fingerabdruck am Telefon.",
     "Entsperren",
@@ -72,8 +81,11 @@ const DE: [&str; 11] = [
     "Windows hat das Kennwort nicht angenommen. Wenn du es geändert hast, richte das Entsperren in NectarLink neu ein.",
     "Entsperren mit dem Telefon hat nicht geklappt. Nutze dein Kennwort.",
     "Nach einem Neustart einmal das Kennwort nutzen. Danach geht das Entsperren mit dem Telefon.",
+    "NectarLink ist gerade mit einer anderen Anfrage beschäftigt. Versuche es gleich noch einmal.",
+    "NectarLink läuft unter einem anderen Konto. Starte es normal, nicht als Administrator, und versuche es noch einmal.",
+    "Statt des installierten NectarLink hat etwas anderes geantwortet. Nutze dein Kennwort und starte NectarLink dann neu.",
 ];
-const ES: [&str; 11] = [
+const ES: [&str; 14] = [
     "Desbloquear con el teléfono",
     "Confirma con tu huella en el teléfono.",
     "Desbloquear",
@@ -85,8 +97,11 @@ const ES: [&str; 11] = [
     "Windows no aceptó la contraseña. Si la cambiaste, vuelve a configurar el desbloqueo en NectarLink.",
     "No se pudo desbloquear con el teléfono. Usa tu contraseña.",
     "Tras reiniciar, usa tu contraseña una vez. Después podrás desbloquear con el teléfono.",
+    "NectarLink está ocupado con otra solicitud. Inténtalo de nuevo en un momento.",
+    "NectarLink se está ejecutando con otra cuenta. Ábrelo de forma normal, no como administrador, y vuelve a intentarlo.",
+    "Respondió algo distinto del NectarLink instalado. Usa tu contraseña y después reinicia NectarLink.",
 ];
-const JA: [&str; 11] = [
+const JA: [&str; 14] = [
     "スマートフォンでロック解除",
     "スマートフォンで指紋を使って確認してください。",
     "ロック解除",
@@ -98,8 +113,11 @@ const JA: [&str; 11] = [
     "Windows がパスワードを受け付けませんでした。変更した場合は NectarLink でロック解除を設定し直してください。",
     "スマートフォンでロック解除できませんでした。パスワードを使ってください。",
     "再起動後は一度パスワードを使ってください。その後はスマートフォンでロック解除できます。",
+    "NectarLink は別の要求を処理中です。少ししてからもう一度お試しください。",
+    "NectarLink が別のアカウントで実行されています。管理者としてではなく通常どおり起動して、もう一度お試しください。",
+    "インストールされている NectarLink 以外のものが応答しました。パスワードを使ってから、NectarLink を再起動してください。",
 ];
-const PL: [&str; 11] = [
+const PL: [&str; 14] = [
     "Odblokuj telefonem",
     "Potwierdź odciskiem palca na telefonie.",
     "Odblokuj",
@@ -111,8 +129,11 @@ const PL: [&str; 11] = [
     "Windows nie przyjął hasła. Jeśli je zmieniłeś, skonfiguruj odblokowywanie w NectarLink od nowa.",
     "Nie udało się odblokować telefonem. Użyj hasła.",
     "Po ponownym uruchomieniu użyj raz hasła. Potem odblokujesz telefonem.",
+    "NectarLink obsługuje teraz inne żądanie. Spróbuj ponownie za chwilę.",
+    "NectarLink działa na innym koncie. Uruchom go normalnie, nie jako administrator, i spróbuj ponownie.",
+    "Odpowiedział inny program niż zainstalowany NectarLink. Użyj hasła, a potem uruchom NectarLink ponownie.",
 ];
-const PT: [&str; 11] = [
+const PT: [&str; 14] = [
     "Desbloquear com o celular",
     "Confirme com sua digital no celular.",
     "Desbloquear",
@@ -124,8 +145,11 @@ const PT: [&str; 11] = [
     "O Windows não aceitou a senha. Se você a mudou, configure o desbloqueio de novo no NectarLink.",
     "Não foi possível desbloquear com o celular. Use sua senha.",
     "Depois de reiniciar, use sua senha uma vez. Depois disso, dá para desbloquear com o celular.",
+    "O NectarLink está ocupado com outro pedido. Tente de novo em instantes.",
+    "O NectarLink está em execução em outra conta. Abra-o normalmente, não como administrador, e tente de novo.",
+    "Algo diferente do NectarLink instalado respondeu. Use sua senha e depois reinicie o NectarLink.",
 ];
-const RU: [&str; 11] = [
+const RU: [&str; 14] = [
     "Разблокировать телефоном",
     "Подтвердите отпечатком пальца на телефоне.",
     "Разблокировать",
@@ -137,8 +161,11 @@ const RU: [&str; 11] = [
     "Windows не принял пароль. Если вы его меняли, настройте разблокировку в NectarLink заново.",
     "Не удалось разблокировать телефоном. Используйте пароль.",
     "После перезагрузки один раз войдите с паролем. Потом можно будет разблокировать телефоном.",
+    "NectarLink занят другим запросом. Попробуйте ещё раз чуть позже.",
+    "NectarLink запущен под другой учётной записью. Запустите его как обычно, не от имени администратора, и попробуйте снова.",
+    "Ответил не установленный NectarLink, а другая программа. Используйте пароль, затем перезапустите NectarLink.",
 ];
-const TR: [&str; 11] = [
+const TR: [&str; 14] = [
     "Telefonla kilidi aç",
     "Telefonunda parmak izinle onayla.",
     "Kilidi aç",
@@ -150,8 +177,11 @@ const TR: [&str; 11] = [
     "Windows parolayı kabul etmedi. Değiştirdiysen NectarLink'te kilit açmayı yeniden ayarla.",
     "Telefonla kilit açılamadı. Parolanı kullan.",
     "Yeniden başlattıktan sonra bir kez parolanı kullan. Sonra telefonla kilidi açabilirsin.",
+    "NectarLink başka bir istekle meşgul. Birazdan yeniden dene.",
+    "NectarLink başka bir hesapla çalışıyor. Yönetici olarak değil, normal şekilde başlat ve yeniden dene.",
+    "Yüklü NectarLink yerine başka bir şey yanıt verdi. Parolanı kullan, sonra NectarLink'i yeniden başlat.",
 ];
-const VI: [&str; 11] = [
+const VI: [&str; 14] = [
     "Mở khóa bằng điện thoại",
     "Xác nhận bằng vân tay trên điện thoại.",
     "Mở khóa",
@@ -163,8 +193,11 @@ const VI: [&str; 11] = [
     "Windows không chấp nhận mật khẩu. Nếu bạn đã đổi, hãy thiết lập lại mở khóa trong NectarLink.",
     "Không mở khóa được bằng điện thoại. Hãy dùng mật khẩu.",
     "Sau khi khởi động lại, hãy dùng mật khẩu một lần. Sau đó bạn có thể mở khóa bằng điện thoại.",
+    "NectarLink đang bận xử lý yêu cầu khác. Hãy thử lại sau giây lát.",
+    "NectarLink đang chạy dưới tài khoản khác. Hãy mở bình thường, không chạy với quyền quản trị, rồi thử lại.",
+    "Một chương trình khác, không phải NectarLink đã cài, đã phản hồi. Hãy dùng mật khẩu, rồi khởi động lại NectarLink.",
 ];
-const ZH: [&str; 11] = [
+const ZH: [&str; 14] = [
     "用手机解锁",
     "请在手机上用指纹确认。",
     "解锁",
@@ -176,6 +209,9 @@ const ZH: [&str; 11] = [
     "Windows 未接受该密码。如果你改过密码，请在 NectarLink 中重新设置解锁。",
     "无法用手机解锁。请使用密码。",
     "重启后请先用密码登录一次，之后即可用手机解锁。",
+    "NectarLink 正在处理另一个请求。请稍后再试。",
+    "NectarLink 正以其他账户运行。请正常启动它，不要以管理员身份运行，然后重试。",
+    "响应的不是已安装的 NectarLink。请使用密码，然后重新启动 NectarLink。",
 ];
 
 #[cfg(test)]
@@ -190,5 +226,8 @@ mod tests {
         assert_eq!(get(Text::Unlock, 0x09), "Unlock");
         assert_eq!(get(Text::Unlock, 0x7f), "Unlock");
         assert_eq!(get(Text::Unlock, 0x07), "Entsperren");
+        // The last text is in every table, at its place.
+        assert_eq!(get(Text::OtherProgram, 0x09), EN[13]);
+        assert_eq!(Text::OtherProgram as usize, EN.len() - 1);
     }
 }

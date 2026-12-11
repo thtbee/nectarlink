@@ -444,6 +444,11 @@
     <string name="remote_mode_air">Air mouse</string>
     <string name="remote_mode_presentation">Sunum</string>
     <string name="remote_touchpad_hint">Taşımak için sürükleyin · Tıklamak için dokunun · Sağ tık veya kaydırma için iki parmak · Sürüklemek için iki kez dokunup basılı tutun</string>
+    <string name="remote_magnifier">Ekran yakınlaştırma</string>
+    <string name="remote_zoom_in">Yakınlaştır</string>
+    <string name="remote_zoom_out">Uzaklaştır</string>
+    <string name="remote_magnifier_off">Büyüteci kapat</string>
+    <string name="remote_magnifier_unavailable">Yakınlaştırma bu PC\'de kullanılamıyor</string>
     <string name="remote_air_hold">%1$s üzerinde nişan almak için basılı tutun</string>
     <string name="remote_air_active">%1$s üzerinde hareket ediyor · telefonu eğin veya tıklamak için dokunun</string>
     <string name="remote_air_hint">İşaretçiyi hareket ettirmek için alana basılı tutup telefonu eğin · Tıklamak için alana dokunun · Kaydırmak için iki parmakla sürükleyin</string>
@@ -892,6 +897,10 @@
     <string name="widget_pc_ring">Bilgisayarı çaldır</string>
     <string name="widget_pc_ringing_toast">%1$s çaldırılıyor…</string>
     <string name="widget_pc_waking_toast">%1$s uyandırılıyor…</string>
+    <string name="widget_unlock_description">Bilgisayarınızın kilidini tek dokunuşla açın. Her seferinde parmak izinizi ister.</string>
+    <string name="widget_unlock_pc_named">%1$s kilidini aç</string>
+    <string name="widget_unlock_asking">%1$s kilidi açılıyor… İstendiğinde parmak izinizle onaylayın.</string>
+    <string name="widget_unlock_offline">%1$s bağlı değil, bu yüzden şu an kilidi açılamıyor.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Bilgisayar yakındayken uyandır (Companion Device)</string>
@@ -1546,10 +1555,24 @@
     <string name="settings_usb_only_title">Yalnızca USB</string>
     <string name="settings_usb_only_body">Bilgisayarlara yalnızca USB kablosuyla bağlan: Wi-Fi, mobil veri veya yerel keşif yok</string>
     <string name="usb_only_tile_label">Yalnızca USB</string>
+    <string name="power_tile_on">Açık</string>
+    <string name="power_tile_off">Kapalı</string>
+    <string name="power_tile_connected">Bağlı</string>
+    <string name="power_tile_state_on">NectarLink açık</string>
+    <string name="power_tile_state_off">NectarLink kapalı</string>
     <string name="settings_theme_artwork_color">Medya kapak görseli rengi</string>
     <string name="settings_mobile_data_body">Wi-Fi\'dan uzaktayken LTE/5G veya aktarma sunucusu üzerinden bağlı kalın</string>
     <string name="settings_bluetooth_link_title">Ağ yokken Bluetooth</string>
     <string name="settings_bluetooth_link_body">Bluetooth ayarlarında bu telefonla eşlenen bir bilgisayar, Wi-Fi veya veri olmadan bildirimler, mesajlar, aramalar ve pano için bağlı kalır</string>
+    <string name="bt_link_status_no_bluetooth">Bu telefonda Bluetooth yok</string>
+    <string name="bt_link_status_needs_permission">Yakındaki cihazlar izni gerekiyor</string>
+    <string name="bt_link_status_bluetooth_off">Bluetooth kapalı</string>
+    <string name="bt_link_status_not_paired">Henüz bir bilgisayarla eşlenmedi. Bluetooth ile eşle\'ye dokunun, ardından bu telefonu bilgisayarın Bluetooth ayarlarından ekleyin</string>
+    <string name="bt_link_status_ready">Ağ olmadığında kullanıma hazır</string>
+    <string name="bt_link_status_waiting">Bilgisayar bekleniyor</string>
+    <string name="bt_link_status_connected">Bluetooth ile bağlı</string>
+    <string name="bt_link_fix_turn_on">Bluetooth\'u aç</string>
+    <string name="bt_link_fix_pair">Bluetooth ile eşle</string>
     <string name="settings_guide_card_body">Tüm özelliklere göz atın, gereksinimleri canlı olarak kontrol edin veya doğrudan kontrollerine gidin.</string>
     <string name="settings_walkthrough_body">İzinler, eşleştirme ve yetki düzeyleri için kurulum rehberini yeniden açın.</string>
     <string name="desk_customize">Özelleştir</string>

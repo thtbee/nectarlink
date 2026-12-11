@@ -16,7 +16,8 @@ use std::ffi::c_void;
 use windows::{
     Win32::{
         Foundation::{
-            CloseHandle, GENERIC_READ, GENERIC_WRITE, HANDLE, HLOCAL, HMODULE, LocalFree, WAIT_OBJECT_0,
+            CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_PIPE_BUSY, ERROR_SEM_TIMEOUT, GENERIC_READ,
+            GENERIC_WRITE, HANDLE, HLOCAL, HMODULE, LocalFree, WAIT_OBJECT_0,
         },
         Security::{
             Authorization::ConvertSidToStringSidW, GetTokenInformation, TOKEN_QUERY, TOKEN_USER, TokenUser,
@@ -41,7 +42,7 @@ use windows::{
             },
         },
     },
-    core::{HSTRING, PCWSTR, PWSTR},
+    core::{HRESULT, HSTRING, PCWSTR, PWSTR},
 };
 
 use crate::wire::{self, Status};
@@ -49,12 +50,91 @@ use crate::wire::{self, Status};
 /// Why asking didn't get an answer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AskError {
-    /// NectarLink isn't running in this session (or isn't ours).
+    /// Nothing serves this session's unlock pipe: NectarLink isn't running in
+    /// this session.
     NotRunning,
+    /// NectarLink serves the pipe but stayed busy with another request.
+    Busy,
+    /// The pipe is there, but Windows wouldn't open it (the HRESULT says why).
+    CantOpen(HRESULT),
+    /// Something serves the pipe, but not this session's NectarLink.
+    Untrusted(Untrusted),
+    /// A check of the pipe's server couldn't be made: names the step.
+    Unchecked(&'static str),
     /// It didn't answer in time.
     Timeout,
     /// The pipe broke, or the answer wasn't one.
     Broken,
+}
+
+/// For the event log: which step failed, never who is signed in.
+impl std::fmt::Display for AskError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            AskError::NotRunning => f.write_str("no unlock pipe in this session"),
+            AskError::Busy => f.write_str("the unlock pipe stayed busy"),
+            AskError::CantOpen(code) => write!(f, "couldn't open the unlock pipe: {:#010x}", code.0),
+            AskError::Untrusted(Untrusted::Session) => f.write_str("the pipe's server is in another session"),
+            AskError::Untrusted(Untrusted::Program) => {
+                f.write_str("the pipe's server isn't the NectarLink installed next to this DLL")
+            }
+            AskError::Untrusted(Untrusted::Account) => {
+                f.write_str("the pipe's server runs as another account than the one signed in")
+            }
+            AskError::Unchecked(step) => write!(f, "couldn't check the pipe's server: {step}"),
+            AskError::Timeout => f.write_str("no answer in time"),
+            AskError::Broken => f.write_str("the pipe broke or the answer wasn't one"),
+        }
+    }
+}
+
+/// Which check the unlock pipe's server failed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Untrusted {
+    /// It runs in another Windows session.
+    Session,
+    /// It isn't the NectarLink installed next to this DLL (or Windows wouldn't
+    /// say which program it is).
+    Program,
+    /// It's run by another account than the one signed in to this session, as
+    /// when NectarLink was started with another account's administrator
+    /// rights (or Windows wouldn't say whose it is).
+    Account,
+}
+
+/// What Windows says about the unlock pipe's server: `None` where it wouldn't.
+struct Server {
+    session: Option<u32>,
+    image: Option<String>,
+    user: Option<String>,
+}
+
+/// Whether `server` is the NectarLink `expected_image` (lowercase), run by
+/// `user` in `session`. Every check must pass; anything Windows wouldn't say
+/// fails its check.
+fn judge(server: &Server, session: u32, expected_image: Option<&str>, user: &str) -> Result<(), Untrusted> {
+    if server.session != Some(session) {
+        return Err(Untrusted::Session);
+    }
+    if !matches!((server.image.as_deref(), expected_image), (Some(actual), Some(expected)) if actual == expected)
+    {
+        return Err(Untrusted::Program);
+    }
+    if !server.user.as_deref().is_some_and(|sid| sid.eq_ignore_ascii_case(user)) {
+        return Err(Untrusted::Account);
+    }
+    Ok(())
+}
+
+/// What a failed wait for, or open of, the unlock pipe means.
+fn open_failure(code: HRESULT) -> AskError {
+    if code == ERROR_FILE_NOT_FOUND.to_hresult() {
+        AskError::NotRunning
+    } else if code == ERROR_PIPE_BUSY.to_hresult() || code == ERROR_SEM_TIMEOUT.to_hresult() {
+        AskError::Busy
+    } else {
+        AskError::CantOpen(code)
+    }
 }
 
 /// The executable the pipe's server must be: `nectarlink-desktop.exe` in the
@@ -131,15 +211,14 @@ fn process_user(pid: u32) -> Option<String> {
 }
 
 /// Whether the pipe's server, process `pid`, is the NectarLink next to this DLL,
-/// run by `user` in `session`.
-fn trusted_server(pid: u32, session: u32, user: &str) -> bool {
+/// run by `user` in `session`; if not, which check it failed.
+fn trusted_server(pid: u32, session: u32, user: &str) -> Result<(), Untrusted> {
     let mut their_session = u32::MAX;
     // SAFETY: valid out pointer.
-    let in_session =
-        unsafe { ProcessIdToSessionId(pid, &mut their_session) }.is_ok() && their_session == session;
-    in_session
-        && matches!((process_image(pid), expected_server()), (Some(actual), Some(expected)) if actual == expected)
-        && process_user(pid).is_some_and(|sid| sid.eq_ignore_ascii_case(user))
+    let their_session =
+        unsafe { ProcessIdToSessionId(pid, &mut their_session) }.is_ok().then_some(their_session);
+    let server = Server { session: their_session, image: process_image(pid), user: process_user(pid) };
+    judge(&server, session, expected_server().as_deref(), user)
 }
 
 struct Handle(HANDLE);
@@ -241,21 +320,27 @@ pub fn tell_rejected(user: &str) -> Result<(), AskError> {
 }
 
 /// Opens this session's unlock pipe, served by the NectarLink installed next to
-/// this DLL and nothing else.
+/// this DLL and nothing else. Waits at most about `wait` ms for it to be free.
 fn connect(wait: u32) -> Result<Handle, AskError> {
     let mut session = 0u32;
     // SAFETY: valid out pointer.
-    unsafe { ProcessIdToSessionId(GetCurrentProcessId(), &mut session) }.map_err(|_| AskError::NotRunning)?;
+    unsafe { ProcessIdToSessionId(GetCurrentProcessId(), &mut session) }
+        .map_err(|_| AskError::Unchecked("this session"))?;
     let name = HSTRING::from(wire::pipe_name(session));
-    // SAFETY: `name` outlives the calls.
-    unsafe {
-        if !WaitNamedPipeW(&name, wait).as_bool() {
-            return Err(AskError::NotRunning);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(u64::from(wait));
+    // The pipe has one instance, which the lock screen's own check for a request
+    // from the phone also uses: another client can take it between the wait
+    // and the open, so a busy pipe is waited for again until `deadline`.
+    let pipe = loop {
+        let left = deadline.saturating_duration_since(std::time::Instant::now()).as_millis();
+        // At least 1 ms: 0 would mean the server's default wait.
+        let left = u32::try_from(left).unwrap_or(u32::MAX).max(1);
+        // SAFETY: `name` outlives the call.
+        if !unsafe { WaitNamedPipeW(&name, left) }.as_bool() {
+            return Err(open_failure(windows::core::Error::from_thread().code()));
         }
-    }
-    // SAFETY: opening a pipe by name; the handle is closed by `Handle`.
-    let pipe = Handle(
-        unsafe {
+        // SAFETY: opening a pipe by name; the handle is closed by `Handle`.
+        let opened = unsafe {
             CreateFileW(
                 &name,
                 (GENERIC_READ | GENERIC_WRITE).0,
@@ -267,20 +352,74 @@ fn connect(wait: u32) -> Result<Handle, AskError> {
                 ),
                 None,
             )
+        };
+        match opened {
+            Ok(handle) => break Handle(handle),
+            Err(e) if e.code() == ERROR_PIPE_BUSY.to_hresult() && std::time::Instant::now() < deadline => {}
+            Err(e) => return Err(open_failure(e.code())),
         }
-        .map_err(|_| AskError::NotRunning)?,
-    );
+    };
     // Only NectarLink, installed next to this DLL and run by this session's
     // account in this session, gets asked.
     let mut server = 0u32;
     // SAFETY: `pipe` is a connected pipe client handle.
-    unsafe { GetNamedPipeServerProcessId(pipe.0, &mut server) }.map_err(|_| AskError::NotRunning)?;
-    let user = crate::session::signed_in_sid().ok_or(AskError::NotRunning)?;
-    if !trusted_server(server, session, &user) {
-        return Err(AskError::NotRunning);
-    }
+    unsafe { GetNamedPipeServerProcessId(pipe.0, &mut server) }
+        .map_err(|_| AskError::Unchecked("the pipe's server"))?;
+    let user = crate::session::signed_in_sid().ok_or(AskError::Unchecked("who is signed in"))?;
+    trusted_server(server, session, &user).map_err(AskError::Untrusted)?;
     let mode = PIPE_READMODE_MESSAGE;
     // SAFETY: `pipe` is valid; `mode` outlives the call.
     unsafe { SetNamedPipeHandleState(pipe.0, Some(&mode), None, None) }.map_err(|_| AskError::Broken)?;
     Ok(pipe)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const IMAGE: &str = r"c:\program files\nectarlink\nectarlink-desktop.exe";
+    const USER: &str = "S-1-5-21-1-2-3-1001";
+
+    fn ours() -> Server {
+        Server { session: Some(1), image: Some(IMAGE.into()), user: Some(USER.into()) }
+    }
+
+    #[test]
+    fn only_this_sessions_installed_nectarlink_run_by_the_signed_in_user_is_trusted() {
+        assert_eq!(judge(&ours(), 1, Some(IMAGE), USER), Ok(()));
+        // SIDs are compared without case, as Windows does.
+        assert_eq!(judge(&ours(), 1, Some(IMAGE), &USER.to_lowercase()), Ok(()));
+        assert_eq!(judge(&ours(), 2, Some(IMAGE), USER), Err(Untrusted::Session));
+        let elsewhere = Server { image: Some(r"c:\users\me\nectarlink-desktop.exe".into()), ..ours() };
+        assert_eq!(judge(&elsewhere, 1, Some(IMAGE), USER), Err(Untrusted::Program));
+        assert_eq!(judge(&ours(), 1, Some(IMAGE), "S-1-5-21-1-2-3-1002"), Err(Untrusted::Account));
+    }
+
+    #[test]
+    fn whatever_windows_wont_say_fails_its_check() {
+        assert_eq!(judge(&Server { session: None, ..ours() }, 1, Some(IMAGE), USER), Err(Untrusted::Session));
+        assert_eq!(judge(&Server { image: None, ..ours() }, 1, Some(IMAGE), USER), Err(Untrusted::Program));
+        assert_eq!(judge(&ours(), 1, None, USER), Err(Untrusted::Program));
+        assert_eq!(judge(&Server { user: None, ..ours() }, 1, Some(IMAGE), USER), Err(Untrusted::Account));
+        // The first failing check is the one named.
+        let nothing = Server { session: Some(1), image: None, user: None };
+        assert_eq!(judge(&nothing, 1, Some(IMAGE), USER), Err(Untrusted::Program));
+    }
+
+    #[test]
+    fn a_missing_pipe_is_not_running_and_a_busy_one_is_busy() {
+        assert_eq!(open_failure(ERROR_FILE_NOT_FOUND.to_hresult()), AskError::NotRunning);
+        assert_eq!(open_failure(ERROR_PIPE_BUSY.to_hresult()), AskError::Busy);
+        assert_eq!(open_failure(ERROR_SEM_TIMEOUT.to_hresult()), AskError::Busy);
+        let denied = windows::Win32::Foundation::ERROR_ACCESS_DENIED.to_hresult();
+        assert_eq!(open_failure(denied), AskError::CantOpen(denied));
+    }
+
+    #[test]
+    fn the_event_log_line_names_the_step_and_no_account() {
+        let line = AskError::Untrusted(Untrusted::Account).to_string();
+        assert!(line.contains("another account") && !line.contains("S-1-"), "{line}");
+        let denied = windows::Win32::Foundation::ERROR_ACCESS_DENIED.to_hresult();
+        assert_eq!(AskError::CantOpen(denied).to_string(), "couldn't open the unlock pipe: 0x80070005");
+    }
 }

@@ -384,5 +384,40 @@ Item {
             verify(track.x + track.width >= jobBytes.x + jobBytes.width - 1,
                    "progress track still spans under both filename and byte counter")
         }
+
+        function test_photo_and_video_rows_request_and_cancel_thumbnails() {
+            PhoneFiles.neededThumbs = []
+            PhoneFiles.droppedThumbs = []
+            PhoneFiles.folder = "DCIM"
+            const video = PhoneFiles.row("clip.mp4", false, true)
+            video.kind = "video"
+            PhoneFiles.fill("DCIM", [
+                PhoneFiles.row("Albums", true, false),
+                PhoneFiles.row("IMG_1.jpg", false, true),
+                video,
+                PhoneFiles.row("notes.pdf", false, false)
+            ])
+            waitForRendering(pane)
+
+            compare(PhoneFiles.neededThumbs, ["DCIM/IMG_1.jpg", "DCIM/clip.mp4"],
+                    "only photo and video rows ask for thumbnails")
+
+            const list = find(pane, "filesList")
+            const imgRow = list.itemAtIndex(1)
+            verify(imgRow !== null)
+            compare(imgRow.thumbUrl, "")
+
+            PhoneFiles.giveThumb("DCIM/IMG_1.jpg", "file:///tmp/img1.jpg")
+            compare(imgRow.thumbUrl, "file:///tmp/img1.jpg", "ready thumbnail updates row in place")
+
+            // Leaving the folder cancels the still-pending video thumbnail without cancelling the ready photo.
+            PhoneFiles.folder = "Documents"
+            PhoneFiles.fill("Documents", [PhoneFiles.row("notes.txt", false, false)])
+            waitForRendering(pane)
+            verify(PhoneFiles.droppedThumbs.indexOf("DCIM/clip.mp4") >= 0,
+                   "pending thumbnail is cancelled when its row leaves view")
+            compare(PhoneFiles.droppedThumbs.indexOf("DCIM/IMG_1.jpg"), -1,
+                    "ready thumbnail does not need cancellation")
+        }
     }
 }

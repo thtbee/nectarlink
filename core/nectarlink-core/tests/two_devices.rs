@@ -115,6 +115,8 @@ struct RecordingPlatform {
     remote_pads: Mutex<Vec<(Option<nectarlink_core::PadState>, bool)>>,
     /// Answers controller updates as if the PC's driver were missing.
     pad_driver_missing: std::sync::atomic::AtomicBool,
+    /// Answers magnifier steps as if this PC couldn't zoom right now.
+    magnifier_unavailable: std::sync::atomic::AtomicBool,
     /// A stand-in for the phone's Keystore (ADR 0009): what it was asked, how
     /// it answers, and what it was told to forget.
     unlock_asks: Mutex<Vec<nectarlink_core::unlock::Ask>>,
@@ -139,6 +141,8 @@ struct RecordingPlatform {
     pc_audio_outputs: Mutex<Vec<String>>,
     tasks: Mutex<Vec<nectarlink_core::TaskNotify>>,
     storage: Mutex<Option<nectarlink_core::FolderStorage>>,
+    storage_thumbs: Mutex<std::collections::HashMap<String, Result<Vec<u8>, nectarlink_core::StorageError>>>,
+    storage_thumb_calls: Mutex<Vec<String>>,
     pc_radio_changes: Mutex<Vec<(Option<bool>, Option<bool>)>>,
     /// What `phone_wallpaper` reads (none when unset), and how often it's read.
     wallpaper: Mutex<Option<nectarlink_core::Wallpaper>>,
@@ -809,6 +813,11 @@ impl Platform for RecordingPlatform {
         _peer: &nectarlink_core::DeviceId,
         input: nectarlink_core::RemoteInput,
     ) -> Result<(), String> {
+        if matches!(input, nectarlink_core::RemoteInput::Magnify { .. })
+            && self.magnifier_unavailable.load(std::sync::atomic::Ordering::SeqCst)
+        {
+            return Err(nectarlink_core::MAGNIFIER_UNAVAILABLE.into());
+        }
         self.remote_inputs.lock().unwrap().push(input);
         Ok(())
     }
@@ -1021,6 +1030,13 @@ impl Platform for RecordingPlatform {
         let guard = self.storage.lock().unwrap();
         let storage = guard.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?;
         storage.delete(path, confirmed)
+    }
+    fn storage_thumb(&self, path: &str) -> Result<Vec<u8>, nectarlink_core::StorageError> {
+        self.storage_thumb_calls.lock().unwrap().push(path.to_owned());
+        if let Some(res) = self.storage_thumbs.lock().unwrap().get(path).cloned() {
+            return res;
+        }
+        Err(nectarlink_core::StorageError::NotFound)
     }
 }
 
@@ -2847,6 +2863,59 @@ async fn a_password_arrives_marked_private_and_leaves_no_record() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn history_excluded_clip_syncs_latest_without_recording_history() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // Text clip sent with no_history lands on the receiver's normal clipboard,
+    // is not marked private or auto-cleared, and stays out of both histories.
+    with_timeout(
+        "send no_history text",
+        pc.node.send_clipboard_rich_with_options(
+            phone_id,
+            "latest clip from notes".into(),
+            Some("<b>latest clip</b>".into()),
+            None,
+            false,
+            true,
+        ),
+    )
+    .await
+    .expect("sent");
+    wait_for(&mut phone, "clipboard received", |e| match e {
+        NodeEvent::ClipboardReceived { device } if *device == pc_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    assert_eq!(phone.platform.clipboard.lock().unwrap().as_slice(), ["latest clip from notes"]);
+    assert!(phone.platform.clipboard_private.lock().unwrap().is_empty());
+    assert!(phone.platform.clipboard_cleared.lock().unwrap().is_empty());
+    assert!(pc.node.clipboard_history(None).is_empty(), "sender kept no history");
+    assert!(phone.node.clipboard_history(None).is_empty(), "receiver kept no history");
+
+    // Image clip sent with no_history also syncs without recording history on either side.
+    let img = vec![0x89, b'P', b'N', b'G', 9, 8, 7, 6];
+    with_timeout(
+        "send no_history image",
+        pc.node.send_clipboard_image_with_options(phone_id, "image/png".into(), img.clone(), false, true),
+    )
+    .await
+    .expect("sent");
+    wait_for(&mut phone, "image received", |e| match e {
+        NodeEvent::ClipboardReceived { device } if *device == pc_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    assert_eq!(*phone.platform.images.lock().unwrap(), [("image/png".to_owned(), img)]);
+    assert!(pc.node.clipboard_history(None).is_empty(), "sender kept no image history");
+    assert!(phone.node.clipboard_history(None).is_empty(), "receiver kept no image history");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn clipboard_images_go_both_ways_with_consent() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
     let mut phone = device("Pixel", DeviceKind::Phone).await;
@@ -4477,6 +4546,7 @@ async fn calls_show_on_the_pc_which_can_answer_them() {
         controls: None,
         app: None,
         quiet: None,
+        silenced: false,
     };
     // The call in `state` (a PC that just connected may hear the earlier
     // one again).
@@ -4576,6 +4646,7 @@ async fn a_call_whose_end_was_lost_ends_on_the_pc() {
         controls: None,
         app: None,
         quiet: None,
+        silenced: false,
     };
     async fn next_call(pc: &mut TestDevice, phone_id: nectarlink_core::DeviceId, state: &str) -> CallState {
         wait_for(pc, state, |e| match e {
@@ -4642,6 +4713,7 @@ async fn app_calls_are_answered_without_phone_call_control() {
         controls: None,
         app: Some("WhatsApp".into()),
         quiet: None,
+        silenced: false,
     };
     phone.node.call_changed(ringing.clone()).await.unwrap();
     let seen = wait_for(&mut pc, "the app call", |e| match e {
@@ -7204,6 +7276,65 @@ async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_se
             Err(Error::Denied | Error::NotFound)
         ));
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn storage_thumb_round_trips_and_gates_by_capability_and_toggle() {
+    use nectarlink_core::{
+        STORAGE_MAX_THUMB_BYTES, STORAGE_MOUNT, STORAGE_READ, STORAGE_THUMB, StorageError,
+    };
+
+    // 1. An older phone that offers `storage.read` without `storage.thumb` is never asked.
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_MOUNT]).await;
+    let mut old_phone = device_with("OldPhone", DeviceKind::Phone, &[STORAGE_READ]).await;
+    pair_qr(&mut pc, &mut old_phone).await;
+    let (pc_id, old_id) = (pc.node.device_id(), old_phone.node.device_id());
+    old_phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+    assert!(
+        matches!(pc.node.storage_thumb(old_id, "DCIM/IMG_1.jpg").await, Err(Error::Unsupported)),
+        "older phone without storage.thumb capability is not queried"
+    );
+    assert!(
+        old_phone.platform.storage_thumb_calls.lock().unwrap().is_empty(),
+        "no RPC should have reached the older phone"
+    );
+
+    // 2. A newer phone with `storage.read` + `storage.thumb` enforces the `storage` toggle and round-trips JPEGs.
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ, STORAGE_THUMB]).await;
+    let sample_jpeg = vec![0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, b'J', b'F', b'I', b'F', 0xFF, 0xD9];
+    {
+        let mut thumbs = phone.platform.storage_thumbs.lock().unwrap();
+        thumbs.insert("DCIM/IMG_1.jpg".into(), Ok(sample_jpeg.clone()));
+        thumbs.insert("Documents/notes.txt".into(), Err(StorageError::Unsupported));
+        thumbs.insert("DCIM/too_big.jpg".into(), Ok(vec![0xAA; STORAGE_MAX_THUMB_BYTES + 1]));
+    }
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    // `storage` toggle is OFF by default on the phone -> Denied.
+    assert!(matches!(pc.node.storage_thumb(phone_id, "DCIM/IMG_1.jpg").await, Err(Error::Denied)));
+    assert!(
+        phone.platform.storage_thumb_calls.lock().unwrap().is_empty(),
+        "platform hook is not invoked while storage toggle is off"
+    );
+
+    // Turning `storage` on allows thumbnail requests.
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+    let got = with_timeout("storage thumb", pc.node.storage_thumb(phone_id, "DCIM/IMG_1.jpg")).await.unwrap();
+    assert_eq!(got, sample_jpeg);
+
+    // Non-media files report Unsupported; missing files report NotFound; oversized replies are rejected as NotFound.
+    assert!(matches!(pc.node.storage_thumb(phone_id, "Documents/notes.txt").await, Err(Error::Unsupported)));
+    assert!(matches!(pc.node.storage_thumb(phone_id, "DCIM/missing.jpg").await, Err(Error::NotFound)));
+    assert!(matches!(pc.node.storage_thumb(phone_id, "DCIM/too_big.jpg").await, Err(Error::NotFound)));
+
+    // Invalid paths fail client-side validation before hitting the wire.
+    assert!(matches!(pc.node.storage_thumb(phone_id, "../escape.jpg").await, Err(Error::Protocol(_))));
+    assert!(matches!(pc.node.storage_thumb(phone_id, "").await, Err(Error::Protocol(_))));
+
+    // Turning the PC's own `storage` toggle off denies locally without sending.
+    pc.node.set_device_toggle(phone_id, "storage", false).unwrap();
+    assert!(matches!(pc.node.storage_thumb(phone_id, "DCIM/IMG_1.jpg").await, Err(Error::Denied)));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -11326,6 +11457,7 @@ async fn a_calls_sound_moves_to_the_pc_and_back() {
         controls: None,
         app: None,
         quiet: None,
+        silenced: false,
     };
 
     // Only a call in progress: not a ringing one, not another.
@@ -11542,6 +11674,7 @@ async fn a_call_ringing_on_the_phone_ends_a_sound_test() {
         controls: None,
         app: None,
         quiet: None,
+        silenced: false,
     };
     phone.node.call_changed(ringing).await.unwrap();
     wait_for(&mut phone, "test ended", |e| {
@@ -11602,6 +11735,7 @@ async fn an_older_phone_has_no_test_and_a_test_gives_way_to_a_calls_sound() {
         controls: None,
         app: None,
         quiet: None,
+        silenced: false,
     };
     phone.node.call_changed(call).await.unwrap();
     // Any call on the phone keeps a new test out, even with its sound on the phone.
@@ -13257,6 +13391,122 @@ async fn pc_audio_pcm_arrives_intact() {
     assert_eq!(got, pcm);
 }
 
+/// The PC's screen magnifier from the phone: only to a PC that offers it,
+/// under the same remote input toggle, and a PC that can't zoom right now
+/// says so (unsupported) rather than doing nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_magnifier_steps_reach_a_pc_that_offers_it_and_one_that_cannot_says_so() {
+    use nectarlink_core::{INPUT_INJECT, INPUT_MAGNIFIER, MagnifyAction, RemoteInput};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[INPUT_INJECT]).await;
+    let mut phone = device("Galaxy", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, "remote_input", true).unwrap();
+    let zoom_in = RemoteInput::Magnify { action: MagnifyAction::In };
+
+    // A PC from before it (input, but no magnifier): the phone doesn't send it.
+    assert!(matches!(phone.node.remote_input(pc_id, zoom_in.clone()).await, Err(Error::Unsupported)));
+    assert_ne!(
+        phone.node.capabilities(pc_id).unwrap().state("input.magnifier"),
+        Some(FeatureState::Available)
+    );
+
+    pc.node
+        .update_power(
+            PowerLevel::NotApplicable,
+            vec!["media.control".into(), INPUT_INJECT.into(), INPUT_MAGNIFIER.into()],
+        )
+        .await;
+    wait_for(&mut phone, "the magnifier offered", |e| match e {
+        NodeEvent::Capabilities(m)
+            if m.device == pc_id && m.state("input.magnifier") == Some(FeatureState::Available) =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    for action in [MagnifyAction::In, MagnifyAction::Out, MagnifyAction::Off] {
+        with_timeout("magnify", phone.node.remote_input(pc_id, RemoteInput::Magnify { action }))
+            .await
+            .unwrap();
+    }
+    assert_eq!(
+        *pc.platform.remote_inputs.lock().unwrap(),
+        [MagnifyAction::In, MagnifyAction::Out, MagnifyAction::Off]
+            .map(|action| RemoteInput::Magnify { action })
+    );
+
+    // Can't zoom right now: unsupported, not silence.
+    pc.platform.magnifier_unavailable.store(true, std::sync::atomic::Ordering::SeqCst);
+    assert!(matches!(phone.node.remote_input(pc_id, zoom_in.clone()).await, Err(Error::Unsupported)));
+
+    // Remote input turned off for the phone: refused like any other input.
+    pc.platform.magnifier_unavailable.store(false, std::sync::atomic::Ordering::SeqCst);
+    pc.node.set_device_toggle(phone_id, "remote_input", false).unwrap();
+    assert!(matches!(phone.node.remote_input(pc_id, zoom_in).await, Err(Error::Denied)));
+    assert_eq!(pc.platform.remote_inputs.lock().unwrap().len(), 3);
+}
+
+/// A ring silenced on the phone (its volume key) or from one PC reaches every
+/// PC, which stops its own ring and keeps the call, and a PC that connects
+/// while it still rings hears it silenced.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_silenced_ring_reaches_every_pc_and_one_that_connects_later() {
+    use nectarlink_core::{CallCommand, CallState};
+    let mut desk = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut laptop = device_with("Laptop", DeviceKind::Laptop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut phone = device_with(
+        "Galaxy",
+        DeviceKind::Phone,
+        &[nectarlink_core::CALLS_STATE, nectarlink_core::CALLS_CONTROL],
+    )
+    .await;
+    pair_qr(&mut desk, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let ringing = CallState {
+        id: "c1".into(),
+        state: "ringing".into(),
+        incoming: true,
+        number: Some("+15550100".into()),
+        name: None,
+        photo: None,
+        missed: false,
+        since: None,
+        controls: None,
+        app: None,
+        quiet: Some(false),
+        silenced: false,
+    };
+    fn call_of(phone: nectarlink_core::DeviceId) -> impl FnMut(&NodeEvent) -> Option<CallState> {
+        move |e| match e {
+            NodeEvent::Call { device, call } if *device == phone => Some(call.clone()),
+            _ => None,
+        }
+    }
+    phone.node.call_changed(ringing.clone()).await.unwrap();
+    assert!(!wait_for(&mut desk, "ringing", call_of(phone_id)).await.silenced);
+
+    // The PC's Silence reaches the phone; the phone says its ringer stopped.
+    with_timeout("silence", desk.node.call_command(phone_id, "c1".into(), CallCommand::Silence))
+        .await
+        .unwrap();
+    assert_eq!(*phone.platform.calls.lock().unwrap(), [("c1".to_owned(), CallCommand::Silence)]);
+    let silenced = CallState { silenced: true, ..ringing.clone() };
+    phone.node.call_changed(silenced.clone()).await.unwrap();
+    // (The ringing call sent as the session started may arrive in between.)
+    let seen = wait_for(&mut desk, "silenced", |e| call_of(phone_id)(e).filter(|c| c.silenced)).await;
+    assert_eq!(seen, silenced, "still ringing for the caller, with the ring silenced");
+
+    // A PC that connects now hears the call silenced, and can still answer it.
+    pair_qr(&mut laptop, &mut phone).await;
+    let seen = wait_for(&mut laptop, "the silenced call", call_of(phone_id)).await;
+    assert!(seen.silenced && seen.state == "ringing");
+    with_timeout("answer", laptop.node.call_command(phone_id, "c1".into(), CallCommand::Answer))
+        .await
+        .unwrap();
+}
+
 /// Bytes on the control stream between `a` and `peer` so far, both ways.
 fn link_bytes(a: &TestDevice, peer: nectarlink_core::DeviceId) -> u64 {
     a.node.link_traffic(&peer).iter().map(|k| k.sent_bytes + k.received_bytes).sum()
@@ -13380,7 +13630,10 @@ async fn the_same_state_sent_over_and_over_is_held_to_a_few_copies() {
             .find(|k| k.kind == "phone.toggles")
             .map_or(0, |k| k.sent + k.received)
     };
+    // Up to four copies of the unchanged state, the change, and possibly the
+    // phone's send of its current state as the new session starts, which can
+    // land after the change on a slow runner.
     let sent = toggles_sent(&phone, pc_id);
-    assert!(sent <= 5, "40 unchanged copies and one change went as {sent} messages");
+    assert!(sent <= 6, "40 unchanged copies and one change went as {sent} messages");
     assert_eq!(toggles_sent(&pc, phone_id), sent, "what went out is what came in");
 }

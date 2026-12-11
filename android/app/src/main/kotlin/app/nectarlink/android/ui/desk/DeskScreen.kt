@@ -135,21 +135,27 @@ import kotlinx.coroutines.delay
  * screen as dim as it goes, by hand or by the light sensor. Everything lit
  * drifts together once a minute against burn-in. It opens with the PC asleep
  * too, and offers Wake then.
+ *
+ * The Deck and the remote open over it and come back to it (#1356): [session]
+ * holds what it keeps meanwhile, and [settled] is true once it's fully in.
  */
 @Composable
 fun DeskScreen(
     device: Device,
     core: Core,
     appearance: Appearance,
+    session: DeskSession,
+    settled: Boolean,
     onOpenRemote: (RemoteMode) -> Unit,
     onOpenDeck: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    DisposableEffect(context) {
-        val window = (context as? Activity)?.window
-        val controller = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+    val controller = remember(context) {
+        (context as? Activity)?.window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+    }
+    DisposableEffect(controller) {
         // Desk clock is always dark; the app's own bar colors come back with the bars.
         val lightStatus = controller?.isAppearanceLightStatusBars
         val lightNavigation = controller?.isAppearanceLightNavigationBars
@@ -160,6 +166,11 @@ fun DeskScreen(
             lightStatus?.let { controller.isAppearanceLightStatusBars = it }
             lightNavigation?.let { controller.isAppearanceLightNavigationBars = it }
         }
+    }
+    // The remote's mirror and gamepad show the bars as they leave, which lands after
+    // the clock came in; hide them again once it's settled.
+    LaunchedEffect(controller, settled) {
+        if (settled) controller?.hide(WindowInsetsCompat.Type.systemBars())
     }
     // The app's theme, dark. Glass's see-through surfaces would show the clock through the tray.
     val deskAppearance = remember(appearance) {
@@ -172,7 +183,7 @@ fun DeskScreen(
             warning = if (appearance.theme == "graphite") GRAPHITE_SLATE_WARNING else Tokens.warningDark,
         )
         CompositionLocalProvider(LocalDeskLook provides look) {
-            DeskContent(device, core, onOpenRemote, onOpenDeck, onBack, modifier)
+            DeskContent(device, core, session, onOpenRemote, onOpenDeck, onBack, modifier)
         }
     }
 }
@@ -200,6 +211,7 @@ internal val LocalDeskLook = staticCompositionLocalOf<DeskLook> { error("DeskScr
 private fun DeskContent(
     device: Device,
     core: Core,
+    session: DeskSession,
     onOpenRemote: (RemoteMode) -> Unit,
     onOpenDeck: () -> Unit,
     onBack: () -> Unit,
@@ -230,11 +242,11 @@ private fun DeskContent(
     }
 
     // Night: by hand from the tray, or by the light sensor when "Dim in the dark" is on.
-    // A change in the room hands it back to the sensor.
-    val roomDark = rememberDarkRoom(style.autoNight)
-    var nightByHand by remember { mutableStateOf<Boolean?>(null) }
-    LaunchedEffect(roomDark, style.autoNight) { nightByHand = null }
-    val night = nightByHand ?: (style.autoNight && roomDark)
+    // A change in the room hands it back to the sensor. Both live in [session], so
+    // coming back from the Deck or the remote finds the clock as it was.
+    val roomDark = rememberDarkRoom(style.autoNight, session.roomDark)
+    LaunchedEffect(roomDark, style.autoNight) { session.sensor(roomDark, style.autoNight) }
+    val night = session.nightByHand ?: (style.autoNight && roomDark)
     WindowBrightness(
         when {
             !night -> null
@@ -471,7 +483,7 @@ private fun DeskContent(
             onHolding = { holding = it },
             onHeight = { trayHeight = it.toFloat() },
             onNight = {
-                nightByHand = !night
+                session.nightByHand = !night
                 touch()
             },
             onCustomize = {
@@ -543,13 +555,16 @@ private fun rememberPhoneBattery(): Battery? {
     return battery
 }
 
-/** Whether the room is dark, from the light sensor, while [enabled] and the screen is started; false without a sensor. */
+/**
+ * Whether the room is dark, from the light sensor, while [enabled] and the screen is started; false without a sensor.
+ * It starts from [lastDark], what it said before the clock was left for a moment.
+ */
 @Composable
-private fun rememberDarkRoom(enabled: Boolean): Boolean {
+private fun rememberDarkRoom(enabled: Boolean, lastDark: Boolean): Boolean {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var reading by remember { mutableStateOf(false) }
-    var dark by remember { mutableStateOf(false) }
+    var reading by remember { mutableStateOf(lastDark) }
+    var dark by remember { mutableStateOf(lastDark) }
     LaunchedEffect(enabled, lifecycle) {
         val manager = context.getSystemService(SensorManager::class.java)
         val sensor = manager?.getDefaultSensor(Sensor.TYPE_LIGHT)

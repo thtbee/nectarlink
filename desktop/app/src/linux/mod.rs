@@ -23,6 +23,7 @@ pub mod input;
 pub mod island_aware;
 pub mod jumplist;
 pub mod keymap;
+pub mod magnifier;
 pub mod media_sessions;
 pub mod media_tray;
 pub mod mp4;

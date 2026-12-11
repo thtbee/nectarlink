@@ -450,6 +450,16 @@
     <string name="remote_mode_air">Air mouse</string>
     <string name="remote_mode_presentation">Presentation</string>
     <string name="remote_touchpad_hint">Drag to move · Tap to click · Two fingers to right-click or scroll · Double-tap and hold to drag</string>
+    <!-- The PC remote's Touchpad: the group of buttons for the PC's screen magnifier (what a screen reader says). -->
+    <string name="remote_magnifier">Screen zoom</string>
+    <!-- The PC's screen magnifier one step in (a Touchpad button, and a Deck tile). -->
+    <string name="remote_zoom_in">Zoom in</string>
+    <!-- The PC's screen magnifier one step out. -->
+    <string name="remote_zoom_out">Zoom out</string>
+    <!-- The PC's screen magnifier back to normal size. -->
+    <string name="remote_magnifier_off">Magnifier off</string>
+    <!-- In place of the magnifier buttons when the PC answers it can't zoom right now. -->
+    <string name="remote_magnifier_unavailable">Zoom isn\'t available on this PC</string>
     <string name="remote_air_hold">Hold to aim at %1$s</string>
     <string name="remote_air_active">Moving on %1$s · tilt phone or tap to click</string>
     <string name="remote_air_hint">Hold the pad and tilt your phone to move the pointer · Tap the pad to click · Drag two fingers to scroll</string>
@@ -898,6 +908,10 @@
     <string name="widget_pc_ring">Ring PC</string>
     <string name="widget_pc_ringing_toast">Ringing %1$s…</string>
     <string name="widget_pc_waking_toast">Waking %1$s…</string>
+    <string name="widget_unlock_description">Unlock your PC in one tap. It asks for your fingerprint every time.</string>
+    <string name="widget_unlock_pc_named">Unlock %1$s</string>
+    <string name="widget_unlock_asking">Unlocking %1$s… Confirm with your fingerprint when asked.</string>
+    <string name="widget_unlock_offline">%1$s isn\'t connected, so it can\'t be unlocked now.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Wake when PC is nearby (Companion Device)</string>
@@ -1554,9 +1568,28 @@
     <string name="settings_usb_only_title">USB only</string>
     <string name="settings_usb_only_body">Connect to PCs only through a USB cable: no Wi-Fi, mobile data or local discovery</string>
     <string name="usb_only_tile_label">USB only</string>
+    <!-- The NectarLink Quick Settings tile, under its name: NectarLink runs. -->
+    <string name="power_tile_on">On</string>
+    <!-- The NectarLink Quick Settings tile, under its name: NectarLink was quit. -->
+    <string name="power_tile_off">Off</string>
+    <!-- The NectarLink Quick Settings tile, under its name: running, with a PC connected. -->
+    <string name="power_tile_connected">Connected</string>
+    <!-- What a screen reader says for the NectarLink tile while it runs. -->
+    <string name="power_tile_state_on">NectarLink is on</string>
+    <!-- What a screen reader says for the NectarLink tile after Quit. -->
+    <string name="power_tile_state_off">NectarLink is off</string>
     <string name="settings_mobile_data_body">Stay connected over LTE/5G or relay when away from Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth when there\'s no network</string>
     <string name="settings_bluetooth_link_body">A PC paired with this phone in Bluetooth settings stays connected without Wi-Fi or data, for notifications, texts, calls and the clipboard</string>
+    <string name="bt_link_status_no_bluetooth">This phone has no Bluetooth</string>
+    <string name="bt_link_status_needs_permission">Needs the Nearby devices permission</string>
+    <string name="bt_link_status_bluetooth_off">Bluetooth is off</string>
+    <string name="bt_link_status_not_paired">Not paired with a PC yet. Tap Pair over Bluetooth, then add this phone in the PC\'s Bluetooth settings</string>
+    <string name="bt_link_status_ready">Ready for when there\'s no network</string>
+    <string name="bt_link_status_waiting">Waiting for the PC</string>
+    <string name="bt_link_status_connected">Connected over Bluetooth</string>
+    <string name="bt_link_fix_turn_on">Turn on Bluetooth</string>
+    <string name="bt_link_fix_pair">Pair over Bluetooth</string>
     <string name="settings_guide_card_body">Browse every feature, check live requirements, or jump straight to its controls.</string>
     <string name="settings_walkthrough_body">Reopen the setup guide for permissions, pairing, and power levels.</string>
     <string name="desk_customize">Customize</string>

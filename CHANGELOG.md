@@ -8,6 +8,66 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Choose how often synced folders check for changes.** In **Settings › Files**, **Check synced
+  folders every** lets you pick 15 s, 30 s, 1 min (the default), 5 min or 15 min on the PC.
+  Shorter intervals slow down to every 10 minutes while nothing changes so they don't drain the
+  phone's battery, while still watching the PC's folders at your chosen pace. Thanks to
+  [@Marigo001](https://github.com/Marigo001) for asking
+  ([#1335](https://github.com/thtbee/nectarlink/issues/1335)).
+- **Optional smaller PNG copy for photos on Linux.** In **Settings › Clipboard**, **Make copied
+  photos smaller for apps that only take PNG** (off by default) scales only the `image/png`
+  clipboard offer of large photos to at most 2048 px on the longest side, while keeping the
+  original JPEG offer untouched for apps that take JPEG. Thanks to
+  [@UmarAlMukhtar](https://github.com/UmarAlMukhtar)
+  ([#1352](https://github.com/thtbee/nectarlink/issues/1352)).
+- **Wait before closing an unpinned Shelf.** Under **Settings › Clipboard › Shelf**, **Close Shelf
+  after leaving it** lets an unpinned Shelf stay open for 5, 15 or 30 seconds, or 1, 5 or 15
+  minutes after you click away, instead of closing right away (the default). Coming back to the
+  Shelf cancels the countdown, a pinned Shelf ignores it, and Esc and Close still hide it at once.
+  Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#1344](https://github.com/thtbee/nectarlink/issues/1344)).
+- **Hide the device name under clips in the Shelf.** Under **Settings › Clipboard › Shelf**, turn
+  off **Show which device each clip came from** (on by default) to drop the device label under
+  clips in the Shelf while keeping the time. Thanks to [@jed84](https://github.com/jed84) for
+  asking ([#1280](https://github.com/thtbee/nectarlink/issues/1280)).
+- **Turn NectarLink on and off from Quick Settings.** Add the **NectarLink** tile to your phone's
+  Quick Settings. Tapping it does what **Quit NectarLink** does, and tapping it again starts
+  NectarLink as opening the app would. It shows whether NectarLink is running, and **Connected**
+  while a PC is. Long-press it to open the app.
+- **Silencing a call's ring on the phone or the PC silences it on both.** Press the phone's
+  volume key while a call rings and the PC stops ringing too, keeping the call on screen to answer
+  or decline. **Silence** on the PC's call pop-up or on Nectar Island stops the phone's ringer
+  too: through Android itself where NectarLink may, with `Elevated` as a press of the volume key,
+  or otherwise by muting the ring for that call. Other PCs connected to the phone stop ringing as
+  well.
+- **Zoom the PC's screen from the phone.** The PC remote's Touchpad has a small zoom pill in its
+  corner: zoom the whole monitor in or out a step, or back to normal, for when you're too far away
+  to read it. While it's zoomed, the view follows the pointer, so moving on the touchpad looks
+  around. It uses the screen magnifier on Windows, and on Linux GNOME's Zoom or KDE Plasma's Zoom
+  effect. The Deck has **Zoom in**, **Zoom out** and **Magnifier off** tiles too. Not on Mac yet.
+  Thanks to Salme Bale on Discord for asking.
+- **Unlock PC from the phone's Home screen in one tap.** A new 1x1 **Unlock PC** widget unlocks
+  your PC, and the PC still asks for your fingerprint every time. With more than one PC, the first
+  tap asks which one it's for. It says when the PC isn't connected or unlocking is off, and why
+  the PC won't unlock. Thanks to the person who asked in
+  [#1341](https://github.com/thtbee/nectarlink/issues/1341).
+- **French.** The phone and the PC apps speak French (Français). It's picked for you on a phone or
+  PC set to French, or under Settings › Appearance › Language. Thanks to
+- **NectarLink in French.** The phone and the PC apps speak French (Français). It's picked for you
+  on a phone or PC set to French, or under Settings › Appearance › Language. Thanks to
+  [@Marigo001](https://github.com/Marigo001) for asking
+  ([#1335](https://github.com/thtbee/nectarlink/issues/1335)).
+- **Photos and videos show thumbnails in the phone's Files view.** When browsing your phone's
+  storage in NectarLink on a direct Wi-Fi or USB connection, photo and video rows now load small
+  thumbnails as they scroll into view and cache them on disk, cancelling requests for rows that
+  leave the screen. Older phone versions keep showing the usual file icons. Thumbnails inside
+  Windows File Explorer come later. Thanks to [@liuyixin0302](https://github.com/liuyixin0302) for
+  asking ([#1333](https://github.com/thtbee/nectarlink/issues/1333)).
+- **More sources for the webcam.** In PC **Settings › Camera**, **Source** picks what
+  **NectarLink Webcam** shows: the phone's camera as before, the phone's screen (from an open mirror
+  window, or a screen share of its own; any phone that can be mirrored works), a video file on the
+  PC played on a loop (Windows), or a PC window (Windows and Linux on X11). Thanks to whoever sent
+  the idea ([#1351](https://github.com/thtbee/nectarlink/issues/1351)).
 - **Pure black for Hive.** In Dark mode, Hive now offers **Pure black (AMOLED)** in
   **Settings › Appearance** on both apps, with its own warm blacks under the honey. Cards get a
   thin honey edge, the comb is quieter and nothing glows. Hive Dark and Wax look as before.
@@ -80,10 +140,19 @@ change things that need a step from you, and its notes say so.
   ([#1235](https://github.com/thtbee/nectarlink/pull/1235),
   [#1195](https://github.com/thtbee/nectarlink/issues/1195)).
 - **Keep chosen apps out of clipboard history on Windows.** **Settings › Clipboard › Apps kept
-  out of clipboard history** takes any app you pick from the ones running, or its `.exe`. What you
-  copy in those apps isn't saved to clipboard history or sent to your other devices. Password
-  managers work as before. Thanks to [@jed84](https://github.com/jed84) for asking
+  out of clipboard history** takes any app you pick from the ones running, or its `.exe`. Set each
+  app to **Excluded** (neither saved to clipboard history nor sent to other devices) or **History
+  only** (kept out of history on both devices while still syncing the latest copy). New apps start
+  as Excluded, so a list from before works the same. What a password manager marks private is
+  never saved to history and never syncs as a normal copy, even from a History only app. Thanks to [@jed84](https://github.com/jed84) for asking
   ([#1279](https://github.com/thtbee/nectarlink/issues/1279)).
+- **Photos copy progress stays open with Show files.** When saving or moving photos on the desktop
+  **Photos** page finishes, the progress card stays on screen showing how many photos were copied
+  until you close it, with a **Show files** button that opens the folder with the saved files
+  selected (on Linux, where the file manager supports it). A copy that stops or fails says so on
+  the card, which also stays until you close it. Thanks to
+  [@doodoobug-dot](https://github.com/doodoobug-dot) for asking
+  ([#1342](https://github.com/thtbee/nectarlink/issues/1342)).
 - **Drop things onto the phone app to send them, and Send to PC from selected text.** In split
   screen or a floating window, drag text, a link, a picture or files from another app onto
   NectarLink's Home or a device's chat, and they go the way a share does: files start right away
@@ -772,9 +841,24 @@ change things that need a step from you, and its notes say so.
   **Save to folder…** is under **More** next to them. Thanks to
   [@yiriyangguang](https://github.com/yiriyangguang) for asking
   ([#1104](https://github.com/thtbee/nectarlink/issues/1104)).
+- **The PC's cursor hides while the mouse is on the phone.** With a phone set **Beside this PC**
+  on Windows, the PC's cursor no longer sits in the middle of the screen while you use the
+  phone: it's out of sight, and when you come back it shows at the edge you return from, at the
+  same height, instead of jumping there from the middle. The same goes for another PC beside
+  this one. Turn off **Hide the PC pointer while it's on the phone** on the device's card in
+  **Settings › Control** to keep it showing. Thanks to
+  [@Masterlovsky](https://github.com/Masterlovsky) for asking
+  ([Discussion #1329](https://github.com/thtbee/nectarlink/discussions/1329)).
 
 ### Changed
 
+- **Bluetooth when there's no network is simpler to set up.** On each device it's one switch:
+  turning it on asks for the Nearby devices permission on the phone and turns Bluetooth on, and
+  the line under it says where the link stands: waiting for the other device, connected, or
+  what's missing, with a button to fix it. When the phone and PC aren't paired over Bluetooth yet,
+  **Pair over Bluetooth** opens Bluetooth settings to pair them. After the link drops, or
+  Bluetooth comes back on, the PC tries again within seconds instead of waiting up to 5 minutes,
+  and the activity log notes each change, so a report shows what happened.
 - **Spanish reads more consistently.** New and changed Spanish text since the last review uses
   the same words as the rest of the app, such as "aplicación" and "emparejar". Thanks to
   [@KevinL50-sysadmin](https://github.com/KevinL50-sysadmin)
@@ -787,6 +871,28 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Back from the Desk clock's buttons returns to the clock.** On the phone, the Deck or the remote
+  opened from the Desk clock went back to Home. Back now returns to the clock, still in day or
+  night as it was. Thanks to whoever sent the report
+  ([#1356](https://github.com/thtbee/nectarlink/issues/1356)).
+- **The PC's lock screen says why it can't reach NectarLink.** The unlock tile said "NectarLink
+  isn't running for this account" for every problem. It now says when NectarLink is busy, runs
+  under another account, or isn't the installed copy, and writes the failing step to the
+  Application event log under **NectarLink Unlock**. A busy connection is tried again instead of
+  failing at once. Thanks to [@DDOneApps](https://github.com/DDOneApps) for the report
+  ([#1357](https://github.com/thtbee/nectarlink/issues/1357)).
+- **No more large grey window after a restart.** With the Shelf's edge indicator on, a large empty
+  grey window could appear after the PC or NectarLink restarted and stay until NectarLink quit.
+  It was the indicator's line, which could end up the wrong size and never put itself back. The
+  line now shows only once it sits exactly over the edge trigger on a screen, and if anything
+  changes its size or place it hides and goes back. Thanks to [@jed84](https://github.com/jed84)
+  for telling us ([#1353](https://github.com/thtbee/nectarlink/issues/1353)).
+- **Pasting a copied phone photo on Linux sends far less data.** Copy on the Photos page turned a
+  JPEG photo into a full-size PNG, often tens of megabytes, and some apps froze pulling it through
+  the clipboard. The clipboard now also offers the original JPEG, so apps that take JPEG get the
+  photo several times smaller at full quality, and apps that only take PNG still get the PNG.
+  Thanks to [@UmarAlMukhtar](https://github.com/UmarAlMukhtar) for telling us
+  ([#1352](https://github.com/thtbee/nectarlink/issues/1352)).
 - **A call that ended while the phone was out of reach doesn't stay on the PC.** If the phone and
   PC lost their link during a call and got it back, Home and Nectar Island could keep showing the
   call, and Hang up did nothing. The phone now tells the PC it has no call when they reconnect, so

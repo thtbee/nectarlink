@@ -46,7 +46,13 @@ one is unplugged or its scaling changes. On Wayland the desktop decides where it
 size is kept, and with layer-shell it stays docked at the right edge.
 
 Under **Settings › Clipboard › Shelf**, **Close Shelf after copying** hides the `Shelf` after you
-copy a saved clip, unless it's pinned open. On Windows, **Open Shelf at screen edge** opens it
+copy a saved clip, unless it's pinned open. **Close Shelf after leaving it** sets how long an
+unpinned `Shelf` waits before closing after you click away: **Immediately** (the default),
+**5 seconds**, **15 seconds**, **30 seconds**, **1 minute**, **5 minutes** or **15 minutes**.
+During the delay the `Shelf` stays open and usable, and coming back to it cancels the countdown; a
+pinned `Shelf` ignores the delay, and **Escape** and **Close** still hide it at once. Turn off
+**Show which device each clip came from** (on by default) to hide the device label under clips in
+the `Shelf` while keeping the time. On Windows, **Open Shelf at screen edge** opens it
 when the pointer reaches the left or right edge of the main screen. Pick where on the edge the
 trigger sits, how tall and how thick it is, and whether a neutral or accent line marks it. Move
 the pointer away from the trigger and the `Shelf` to close it, or pin it to keep it open; once

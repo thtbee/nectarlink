@@ -181,7 +181,7 @@ bool linux_clipboard_read(
     rust::Vec<uint8_t> &png_bytes);
 rust::Vec<rust::String> linux_clipboard_read_files();
 bool linux_clipboard_write_text(rust::Str text, rust::Str html, rust::Str rtf, bool is_private);
-bool linux_clipboard_write_image_png(rust::Slice<const uint8_t> png);
+bool linux_clipboard_write_image_png(rust::Slice<const uint8_t> png, rust::Slice<const uint8_t> jpeg);
 bool linux_clipboard_write_files(rust::Slice<const rust::String> paths);
 
 // Quitting (#814). Watches for Qt starting to end the app, and for the

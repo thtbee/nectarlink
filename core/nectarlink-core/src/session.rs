@@ -1018,6 +1018,7 @@ fn is_background_rpc(t: &str) -> bool {
             | types::STORAGE_MKDIR
             | types::STORAGE_RENAME
             | types::STORAGE_DELETE
+            | types::STORAGE_THUMB
             | types::WAKE_RELAY
             // The phone's owner answers a biometric prompt.
             | types::UNLOCK_ENROLL
@@ -1215,7 +1216,14 @@ const MAX_STORAGE_RPCS: usize = 8;
 
 /// Requests about the phone's folders, which share [`MAX_STORAGE_RPCS`].
 fn is_storage_rpc(t: &str) -> bool {
-    matches!(t, types::STORAGE_LIST | types::STORAGE_MKDIR | types::STORAGE_RENAME | types::STORAGE_DELETE)
+    matches!(
+        t,
+        types::STORAGE_LIST
+            | types::STORAGE_MKDIR
+            | types::STORAGE_RENAME
+            | types::STORAGE_DELETE
+            | types::STORAGE_THUMB
+    )
 }
 
 /// The slots one peer's background requests run in.
@@ -1628,6 +1636,7 @@ mod tests {
             (0..MAX_STORAGE_RPCS).map(|_| slots.take(types::STORAGE_LIST, false).unwrap()).collect();
         assert!(slots.take(types::STORAGE_LIST, false).is_none(), "the folders' share is full");
         assert!(slots.take(types::STORAGE_DELETE, false).is_none(), "every storage request shares it");
+        assert!(slots.take(types::STORAGE_THUMB, false).is_none(), "thumbnails share the storage budget");
         let others: Vec<_> = (MAX_STORAGE_RPCS..MAX_BACKGROUND_RPCS)
             .map(|_| slots.take(types::MIRROR_START, false).expect("an app window starts"))
             .collect();
@@ -1636,7 +1645,13 @@ mod tests {
         drop(listings);
         assert!(slots.take(types::STORAGE_LIST, false).is_some(), "a slot back once one ends");
         drop(others);
-        for t in [types::STORAGE_LIST, types::STORAGE_MKDIR, types::STORAGE_RENAME, types::STORAGE_DELETE] {
+        for t in [
+            types::STORAGE_LIST,
+            types::STORAGE_MKDIR,
+            types::STORAGE_RENAME,
+            types::STORAGE_DELETE,
+            types::STORAGE_THUMB,
+        ] {
             assert!(is_storage_rpc(t), "{t}");
         }
         for t in [types::MIRROR_START, types::MIRROR_APPS, types::CALL_LOG, types::PHOTOS_LIST] {

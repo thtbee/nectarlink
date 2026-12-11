@@ -391,6 +391,41 @@ pub fn open_folder(path: &std::path::Path) -> Result<(), String> {
     std::process::Command::new("explorer.exe").arg(path).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
+/// Opens `folder` in File Explorer with `files` (items inside it) selected,
+/// through `SHOpenFolderAndSelectItems`, or just opens it when none of them
+/// can be resolved (#1342).
+pub fn select_in_folder(folder: &std::path::Path, files: &[&std::path::Path]) -> Result<(), String> {
+    use windows::Win32::UI::Shell::{
+        Common::ITEMIDLIST, ILCreateFromPathW, ILFree, SHOpenFolderAndSelectItems,
+    };
+    // Explorer's item lookup wants backslashes.
+    let native = |path: &std::path::Path| HSTRING::from(path.to_string_lossy().replace('/', "\\"));
+    super::with_com(|| {
+        // SAFETY: a valid wide string; a path that can't be resolved gives null.
+        let folder_id = unsafe { ILCreateFromPathW(&native(folder)) };
+        if folder_id.is_null() {
+            return open_folder(folder);
+        }
+        let items: Vec<*mut ITEMIDLIST> = files
+            .iter()
+            // SAFETY: as above.
+            .map(|file| unsafe { ILCreateFromPathW(&native(file)) })
+            .filter(|item| !item.is_null())
+            .collect();
+        let selected: Vec<*const ITEMIDLIST> = items.iter().map(|item| item.cast_const()).collect();
+        // SAFETY: every ID list is non-null and stays alive until freed below;
+        // an empty selection just opens the folder.
+        let result = unsafe { SHOpenFolderAndSelectItems(folder_id, Some(&selected), 0) };
+        for item in items {
+            // SAFETY: each came from ILCreateFromPathW and is freed once.
+            unsafe { ILFree(Some(item.cast_const())) };
+        }
+        // SAFETY: as above.
+        unsafe { ILFree(Some(folder_id.cast_const())) };
+        result.map_err(|e| e.to_string())
+    })
+}
+
 /// Runs a PC-configured shell command (`cmd.exe /C <command>`) without flashing
 /// a console window.
 pub fn run_command(command: &str) -> Result<(), String> {

@@ -21,6 +21,13 @@
 //! invisible window of ours sits under the held cursor, so that scrolling
 //! comes to it and goes on to the phone like a wheel's.
 //!
+//! That window also hides the held cursor (#1329), with "Hide the PC pointer
+//! while it's on the phone" on: it answers `WM_SETCURSOR` with no cursor at
+//! all. Nothing system-wide changes, so the cursor shows again as soon as it
+//! isn't over that window, whatever the way back (`pointer_flow::hides_cursor`),
+//! and there's nothing to put back after a crash. The mouse comes back on
+//! the edge it went over, as far down as the phone's pointer was.
+//!
 //! The hook procedures only track buttons and queue events: Windows drops a
 //! low-level hook that's slow to answer. OLE file drops use a separate STA.
 
@@ -55,12 +62,13 @@ use windows::Win32::{
             HC_ACTION, HWND_TOPMOST, IDC_ARROW, KBDLLHOOKSTRUCT, LWA_ALPHA, LoadCursorW, MA_NOACTIVATE, MSG,
             MSLLHOOKSTRUCT, PM_NOREMOVE, PeekMessageW, PostThreadMessageW, RegisterClassExW,
             SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SWP_ASYNCWINDOWPOS,
-            SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW,
+            SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SetCursor,
             SetCursorPos, SetLayeredWindowAttributes, SetWindowPos, SetWindowsHookExW, UnhookWindowsHookEx,
-            WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN,
-            WM_MBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEHWHEEL, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_QUIT,
-            WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_XBUTTONDOWN, WM_XBUTTONUP,
-            WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+            WH_KEYBOARD_LL, WH_MOUSE_LL, WINDOWPOS, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP,
+            WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEHWHEEL, WM_MOUSEMOVE, WM_MOUSEWHEEL,
+            WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WM_SYSKEYDOWN, WM_SYSKEYUP,
+            WM_WINDOWPOSCHANGED, WM_XBUTTONDOWN, WM_XBUTTONUP, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+            WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
         },
     },
 };
@@ -323,7 +331,9 @@ fn hook_thread(ready: mpsc::SyncSender<Option<u32>>) {
 /// Makes the window that catches a touchpad's scrolling, hidden, on this
 /// thread, and remembers it in `CATCHER`. Topmost, never active, and all but
 /// see-through (alpha 1 of 255), but not click-through: Windows sends the
-/// touchpad's scrolling to the window under the cursor, and that's it.
+/// touchpad's scrolling to the window under the cursor, and that's it. Being
+/// under the cursor, it also says what the cursor looks like there: nothing,
+/// while it's hidden (#1329).
 fn create_catcher() -> Option<HWND> {
     let class_name = w!("NectarLinkScrollCatcher");
     // SAFETY: the running executable's own module handle.
@@ -402,8 +412,34 @@ fn catch_scroll(at: Option<(i32, i32)>) {
     };
 }
 
+/// Whether the held cursor is hidden now (#1329).
+fn hide_cursor_now() -> bool {
+    pointer_flow::hides_cursor(ON_PHONE.load(Ordering::Acquire), crate::settings::hide_cursor_on_phone())
+}
+
 unsafe extern "system" fn catcher_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     match msg {
+        // The cursor over this window: none at all while the mouse is on the
+        // phone. Anywhere else, or once it's back, the window under it sets
+        // it again as usual.
+        WM_SETCURSOR if hide_cursor_now() => {
+            // SAFETY: no cursor is a valid cursor; it only applies while the
+            // cursor is over this thread's window.
+            let _ = unsafe { SetCursor(None) };
+            LRESULT(1)
+        }
+        // Shown under the cursor that's held still: Windows asks it about
+        // the cursor on the next move it works out, and this hides it now.
+        WM_WINDOWPOSCHANGED => {
+            // SAFETY: for WM_WINDOWPOSCHANGED, lparam points at a WINDOWPOS.
+            let pos = unsafe { &*(lparam.0 as *const WINDOWPOS) };
+            if pos.flags.0 & SWP_SHOWWINDOW.0 != 0 && hide_cursor_now() {
+                // SAFETY: as above.
+                let _ = unsafe { SetCursor(None) };
+            }
+            // SAFETY: the rest as any window would.
+            unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
+        }
         WM_MOUSEWHEEL => {
             if ON_PHONE.load(Ordering::Acquire) {
                 wheel(i32::from((wparam.0 >> 16) as u16 as i16));
@@ -1062,19 +1098,15 @@ impl Flow {
             let _ = out.send(Out::Leave);
         }
         if ON_PHONE.load(Ordering::Acquire) {
-            let (x, y) = (EDGE_X.load(Ordering::Relaxed), EDGE_Y.load(Ordering::Relaxed));
-            let y = match fraction {
-                Some(f) => {
-                    let screen = screen_at(x, y);
-                    pointer_flow::at_fraction(f, screen.top, screen.bottom)
-                }
-                None => y,
-            };
+            let edge = (EDGE_X.load(Ordering::Relaxed), EDGE_Y.load(Ordering::Relaxed));
+            let (x, y) = pointer_flow::return_point(edge, fraction, screen_at(edge.0, edge.1));
             // The cursor goes to the edge while the hooks still swallow the
             // mouse, and only then do they let it through: a move they then
             // see either started from the edge, or was worked out from the
             // held cursor before it moved, and that one they drop rather
             // than let it land the cursor back in the middle of the screen.
+            // At the edge it's off the window that hid it (#1329), so it
+            // shows there, not in the middle first.
             // SAFETY: SetCursorPos has no preconditions.
             let _ = unsafe { SetCursorPos(x, y) };
             // SAFETY: GetTickCount has no preconditions.
@@ -1165,7 +1197,7 @@ mod tests {
 
     use windows::Win32::{
         System::Threading::GetCurrentProcessId,
-        UI::WindowsAndMessaging::{GetWindowThreadProcessId, SendMessageW, WindowFromPoint},
+        UI::WindowsAndMessaging::{GetWindowThreadProcessId, HTCLIENT, SendMessageW, WindowFromPoint},
     };
 
     use super::*;
@@ -1260,6 +1292,21 @@ mod tests {
         // SAFETY: as above.
         unsafe { SendMessageW(target, WM_MOUSEWHEEL, Some(WPARAM(down)), Some(LPARAM(0))) };
         assert!(matches!(rx.recv_timeout(Duration::from_secs(2)), Ok(Event::Wheel(-1))));
+
+        // The held cursor is hidden: asked about the cursor over it, the
+        // window sets none and says it has (#1329).
+        assert!(crate::settings::hide_cursor_on_phone(), "on by default");
+        let set_cursor = ((WM_MOUSEMOVE as usize) << 16) | HTCLIENT as usize;
+        // SAFETY: as above.
+        let answer = unsafe {
+            SendMessageW(
+                target,
+                WM_SETCURSOR,
+                Some(WPARAM(under as usize)),
+                Some(LPARAM(set_cursor as isize)),
+            )
+        };
+        assert_eq!(answer, LRESULT(1), "no cursor over the window while the mouse is on the phone");
 
         // Back on the PC, the PC's own windows are under the cursor again.
         ON_PHONE.store(false, Ordering::Release);

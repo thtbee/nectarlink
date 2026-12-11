@@ -15,6 +15,9 @@ mod app_shortcuts;
 mod automations;
 mod badges;
 mod battery;
+// The Mac carries no Bluetooth link yet: only Settings' buttons use it there.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+mod bluetooth_link;
 mod bridge;
 mod call_audio;
 mod call_audio_test;
@@ -50,6 +53,7 @@ mod links;
 mod local_api;
 mod local_contacts;
 mod logging;
+mod magnifier;
 mod mark;
 mod media;
 mod media_file;
@@ -108,6 +112,7 @@ mod setup;
 mod startup;
 mod state;
 mod storage;
+mod storage_thumbs;
 mod switch_worker;
 mod transfers;
 // The macOS menu bar item doesn't use it (yet).
@@ -119,6 +124,7 @@ mod version;
 #[cfg(any(windows, test))]
 mod volume_keys;
 mod webcam;
+mod webcam_sources;
 // The platform layer: one module per OS with the same API, so the rest of
 // the app names it once (`platform::shell::lock()`, ...).
 #[cfg(windows)]
@@ -344,6 +350,10 @@ impl Platform for DesktopPlatform {
         peer: &nectarlink_core::DeviceId,
         input: nectarlink_core::RemoteInput,
     ) -> Result<(), String> {
+        // The magnifier answers whether it could: the phone shows "not available" otherwise.
+        if let nectarlink_core::RemoteInput::Magnify { action } = input {
+            return remote::magnify(peer, action);
+        }
         remote::handle_input(peer, input);
         Ok(())
     }
@@ -1057,6 +1067,7 @@ fn main() -> ExitCode {
     settings::set_clear_photo_thumbnails_on_disconnect(startup_settings.clear_photo_thumbnails_on_disconnect);
     if startup_settings.clear_photo_thumbnails_on_disconnect {
         photos::clear_cache_at(&data_dir);
+        storage_thumbs::clear_cache_at(&data_dir);
     }
     // Files staged to drag out of a mirror window last time (D845).
     mirror_drag::clean_up_at(&data_dir);
@@ -1356,6 +1367,8 @@ fn main() -> ExitCode {
     #[cfg(windows)]
     platform::edge_drop::stop();
     platform::ble_beacon::stop();
+    // A screen zoomed from the phone goes back to its normal size.
+    magnifier::reset();
     quit.at(Step::Webcam);
     webcam::shutdown();
     quit.at(Step::Storage);

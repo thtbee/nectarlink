@@ -8,7 +8,7 @@ import app.nectarlink
 // listing currently running windowed apps plus a browse-for-.exe fallback.
 Sheet {
     id: sheet
-    cardWidth: 460
+    cardWidth: 560
 
     property bool picking: false
     property var runningApps: []
@@ -55,6 +55,10 @@ Sheet {
         Preferences.removeClipboardExcludedApp(String(exe || ""))
     }
 
+    function setAppMode(exe, mode) {
+        Preferences.setClipboardExcludedAppMode(String(exe || ""), String(mode || "excluded"))
+    }
+
     onOpenedChanged: {
         if (!opened)
             picking = false
@@ -89,7 +93,7 @@ Sheet {
 
         Txt {
             width: parent.width
-            text: qsTr("Copies from these apps are never saved to clipboard history or sent to your other devices.")
+            text: qsTr("Excluded: not saved to history and not sent to your other devices. History only: not saved to history on either device, but the latest copy still syncs.")
             role: "bodySmall"
             muted: true
             wrapMode: Text.WordWrap
@@ -119,10 +123,11 @@ Sheet {
                     readonly property string exeName: String(modelData.exe || "")
                     readonly property string displayName: String(modelData.name || "").length > 0 ? String(modelData.name) : exeName
                     readonly property string iconSource: String(modelData.icon || "")
+                    readonly property string mode: String(modelData.mode || "") === "history_only" ? "history_only" : "excluded"
                     readonly property bool showExe: displayName.toLowerCase() !== exeName.toLowerCase()
 
                     width: ListView.view.width
-                    height: 48
+                    height: Math.max(48, modeToggle.implicitHeight + 12)
                     radius: Theme.radiusMd
                     color: entryHover.hovered ? Theme.surfaceContainerHigh : "transparent"
                     Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
@@ -158,8 +163,8 @@ Sheet {
                     Column {
                         anchors.left: entryIcon.right
                         anchors.leftMargin: 10
-                        anchors.right: removeButton.left
-                        anchors.rightMargin: 8
+                        anchors.right: modeToggle.left
+                        anchors.rightMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 1
                         Txt {
@@ -178,6 +183,21 @@ Sheet {
                             maximumLineCount: 1
                             elide: Text.ElideRight
                         }
+                    }
+
+                    Segmented {
+                        id: modeToggle
+                        objectName: "excludedAppMode:" + entryRow.exeName
+                        anchors.right: removeButton.left
+                        anchors.rightMargin: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        value: entryRow.mode
+                        options: [
+                            { value: "excluded", label: qsTr("Excluded") },
+                            { value: "history_only", label: qsTr("History only") }
+                        ]
+                        Accessible.name: qsTr("Rule for %1").arg(entryRow.displayName)
+                        onPicked: (next) => sheet.setAppMode(entryRow.exeName, next)
                     }
 
                     Button {

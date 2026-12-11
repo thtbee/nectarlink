@@ -33,6 +33,7 @@ capability is missing.
 | `diag.report` | Answers `diag.ask` with its part of a problem report; shares its log only when its user taps Share ([problem reports](diag.md)) | app update |
 | `proximity` | Sends (phone) or follows (PC) whether the phone is near the PC ([proximity](proximity.md)) | app update |
 | `mirror.app_profiles` | Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and `app_user`, [mirroring](mirror.md)) | app update (phone also needs Elevated `mirror.virtual_display`) |
+| `camera.screen` | Offered by PCs: feeds a phone's screen mirroring stream into the PC's virtual webcam ([webcam](webcam.md) §4). Phones don't offer it | PC app update (the phone needs only `mirror.capture`) |
 
 > **LocalSend v2.1 LAN interop:** Unpaired LocalSend discovery and file transfer
 > (`224.0.0.167:53317` UDP multicast + HTTP/HTTPS `/api/localsend/v2/*` on TCP
@@ -93,6 +94,7 @@ capability is missing.
 | `toggles.location` | Turns location on or off ([toggles](toggles.md)) | Elevated |
 | `storage.read` | Lists folders and reads files in shared storage or picked SAF folders ([storage](storage.md)) | All files access or picked SAF folder |
 | `storage.write` | Creates folders, writes/uploads files, renames and deletes entries in shared storage or picked SAF folders ([storage](storage.md)) | All files access or picked SAF folder |
+| `storage.thumb` | Returns small JPEG thumbnails for photos and videos in shared storage or picked SAF folders ([storage](storage.md)) | All files access or picked SAF folder (0.1.7) |
 | `camera.stream` | Streams a camera for webcam use ([webcam](webcam.md)) | camera permission |
 | `mic.stream` | Streams its microphone when its user agrees ([mic](mic.md)) | app update (asks for the microphone permission when first used) |
 | `media.watch` | Shows a PC's playback streamed to it (Play on phone, [media](media.md) §4) | app update |
@@ -127,6 +129,7 @@ capability is missing.
 | `input.inject` | Accepts pointer, keyboard and presentation input ([remote input](remote.md)). A phone or tablet offers it with Elevated, for another phone's touchpad and keyboard (pointer, buttons, wheel, keys and text, no presentation or controller) | app update |
 | `input.gamepad` | Plugs in a game controller for a phone's Gamepad ([remote input](remote.md) §3.1) | app update |
 | `input.gestures` | Does touchpad gestures from the phone: pinch, three and four fingers ([remote input](remote.md) §3.2) | app update |
+| `input.magnifier` | Zooms its screen with its magnifier from the phone ([remote input](remote.md) §3.3) | app update |
 | `mirror.pen` | Takes the stylus of a phone viewing its screen as its pen tablet ([mirroring](mirror.md) §4.2); Windows, Linux | app update; offered with `input.inject` (and uinput on Linux) |
 | `recorder` | Saves and converts voice recordings from a phone ([recorder](recorder.md)) | app update |
 | `deck.actions` | Shares its Deck layout and live tile state and runs Deck actions ([deck](deck.md)) | app update |

@@ -444,6 +444,11 @@
     <string name="remote_mode_air">Air-Maus</string>
     <string name="remote_mode_presentation">Präsentation</string>
     <string name="remote_touchpad_hint">Ziehen zum Bewegen · Tippen zum Klicken · Zwei Finger für Rechtsklick oder Scrollen · Doppeltippen und halten zum Ziehen</string>
+    <string name="remote_magnifier">Bildschirmzoom</string>
+    <string name="remote_zoom_in">Vergrößern</string>
+    <string name="remote_zoom_out">Verkleinern</string>
+    <string name="remote_magnifier_off">Lupe aus</string>
+    <string name="remote_magnifier_unavailable">Zoomen ist auf diesem PC nicht verfügbar</string>
     <string name="remote_air_hold">Halten, um auf %1$s zu zielen</string>
     <string name="remote_air_active">Bewegt sich auf %1$s · Gerät neigen oder zum Klicken tippen</string>
     <string name="remote_air_hint">Fläche halten und Gerät neigen, um den Zeiger zu bewegen · Zum Klicken tippen · Mit zwei Fingern ziehen zum Scrollen</string>
@@ -893,6 +898,10 @@
     <string name="widget_pc_ring">PC klingeln lassen</string>
     <string name="widget_pc_ringing_toast">%1$s klingelt…</string>
     <string name="widget_pc_waking_toast">%1$s wird aufgeweckt…</string>
+    <string name="widget_unlock_description">Entsperre deinen PC mit einem Tippen. Er fragt jedes Mal nach deinem Fingerabdruck.</string>
+    <string name="widget_unlock_pc_named">%1$s entsperren</string>
+    <string name="widget_unlock_asking">%1$s wird entsperrt… Bestätige mit deinem Fingerabdruck, wenn du gefragt wirst.</string>
+    <string name="widget_unlock_offline">%1$s ist nicht verbunden und kann gerade nicht entsperrt werden.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Aufwecken, wenn PC in der Nähe ist (Begleitgerät)</string>
@@ -1547,10 +1556,24 @@
     <string name="settings_usb_only_title">Nur USB</string>
     <string name="settings_usb_only_body">Nur über ein USB-Kabel mit PCs verbinden: kein WLAN, keine mobilen Daten, keine lokale Erkennung</string>
     <string name="usb_only_tile_label">Nur USB</string>
+    <string name="power_tile_on">An</string>
+    <string name="power_tile_off">Aus</string>
+    <string name="power_tile_connected">Verbunden</string>
+    <string name="power_tile_state_on">NectarLink ist an</string>
+    <string name="power_tile_state_off">NectarLink ist aus</string>
     <string name="settings_theme_artwork_color">Farbe aus Mediencover</string>
     <string name="settings_mobile_data_body">Unterwegs ohne WLAN über LTE/5G oder Relay verbunden bleiben</string>
     <string name="settings_bluetooth_link_title">Bluetooth, wenn kein Netzwerk da ist</string>
     <string name="settings_bluetooth_link_body">Ein PC, der in den Bluetooth-Einstellungen mit diesem Handy gekoppelt ist, bleibt ohne WLAN oder mobile Daten verbunden, für Benachrichtigungen, SMS, Anrufe und die Zwischenablage</string>
+    <string name="bt_link_status_no_bluetooth">Dieses Handy hat kein Bluetooth</string>
+    <string name="bt_link_status_needs_permission">Braucht die Berechtigung Geräte in der Nähe</string>
+    <string name="bt_link_status_bluetooth_off">Bluetooth ist aus</string>
+    <string name="bt_link_status_not_paired">Noch mit keinem PC gekoppelt. Tippe auf Über Bluetooth koppeln und füge dieses Handy dann in den Bluetooth-Einstellungen des PCs hinzu</string>
+    <string name="bt_link_status_ready">Bereit für den Fall, dass kein Netzwerk da ist</string>
+    <string name="bt_link_status_waiting">Wartet auf den PC</string>
+    <string name="bt_link_status_connected">Über Bluetooth verbunden</string>
+    <string name="bt_link_fix_turn_on">Bluetooth einschalten</string>
+    <string name="bt_link_fix_pair">Über Bluetooth koppeln</string>
     <string name="settings_guide_card_body">Durchsuche alle Funktionen, prüfe aktuelle Voraussetzungen oder springe direkt zu den Einstellungen.</string>
     <string name="settings_walkthrough_body">Öffne den Einrichtungsassistenten für Berechtigungen, Kopplung und Funktionsstufen erneut.</string>
     <string name="desk_customize">Anpassen</string>

@@ -84,6 +84,9 @@ Item {
         case "folder": return Icons.folder
         case "video": return Icons.video
         case "bell": return Icons.bell
+        case "zoom_in": return Icons.zoomIn
+        case "zoom_out": return Icons.zoomOut
+        case "magnifier_off": return Icons.magnifierOff
         default: return Icons.deck
         }
     }
@@ -102,7 +105,8 @@ Item {
         "mic_off", "lock", "desktop", "switch_window",
         "screenshot", "shortcut", "globe", "text",
         "app", "terminal", "bolt", "star",
-        "power", "restart", "toggle"
+        "power", "restart", "toggle",
+        "zoom_in", "zoom_out", "magnifier_off"
     ]
 
     readonly property var actionChoices: [
@@ -117,6 +121,10 @@ Item {
         { id: "switch_window",    group: qsTr("System"), label: qsTr("Switch window (Alt+Tab)") },
         { id: "screenshot",       group: qsTr("System"), label: Qt.platform.os === "linux" ? qsTr("Screenshot") : qsTr("Screenshot (Win+Shift+S)") },
         { id: "lock_pc",          group: qsTr("System"), label: qsTr("Lock PC") },
+        // The screen magnifier: not on macOS, which takes no input from the phone yet.
+        { id: "zoom_in",          group: qsTr("System"), label: qsTr("Zoom in (magnifier)"), hidden: Qt.platform.os === "osx" },
+        { id: "zoom_out",         group: qsTr("System"), label: qsTr("Zoom out (magnifier)"), hidden: Qt.platform.os === "osx" },
+        { id: "magnifier_off",    group: qsTr("System"), label: qsTr("Magnifier off"), hidden: Qt.platform.os === "osx" },
         { id: "shortcut",         group: qsTr("Custom"), label: qsTr("Keyboard shortcut") },
         { id: "open_url",         group: qsTr("Custom"), label: qsTr("Open website") },
         { id: "type_text",        group: qsTr("Custom"), label: qsTr("Type text snippet") },

@@ -1775,6 +1775,27 @@ Window {
                         TapHandler { onTapped: PhoneCall.answer() }
                     }
 
+                    // Silence: the ring stops here and on the phone; the call still rings for the caller.
+                    Rectangle {
+                        objectName: "islandSilence"
+                        visible: islandWin.mode === "call" && PhoneCall.ringing && !PhoneCall.silenced && PhoneCall.app.length === 0
+                        width: 36; height: 36; radius: 18
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: islandWin.wash(0.12)
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Silence")
+                        Accessible.onPressAction: PhoneCall.silence()
+                        Icon {
+                            grade: islandWin.iconGrade
+                            anchors.centerIn: parent
+                            size: Theme.iconMd
+                            name: Icons.soundOff
+                            color: islandWin.ink
+                        }
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: PhoneCall.silence() }
+                    }
+
                     Rectangle {
                         visible: islandWin.mode === "call" && !PhoneCall.ringing && PhoneCall.controls
                         width: 36; height: 36; radius: 18

@@ -29,7 +29,7 @@ pub enum Fingerprint {
     Image(u64),
 }
 
-type OnCopy = Box<dyn Fn(Clip) + Send + Sync>;
+type OnCopy = Box<dyn Fn(Clip, bool) + Send + Sync>;
 type WrittenRich = (String, Option<String>, Option<String>);
 
 static ON_COPY: OnceLock<OnCopy> = OnceLock::new();
@@ -179,7 +179,7 @@ pub(crate) fn seed_initial_clipboard() {
 /// written by NectarLink are passed to `on_copy`.
 pub fn start<F>(on_copy: F)
 where
-    F: Fn(Clip) + Send + Sync + 'static,
+    F: Fn(Clip, bool) + Send + Sync + 'static,
 {
     if ON_COPY.set(Box::new(on_copy)).is_err() {
         return;
@@ -210,7 +210,7 @@ where
 fn on_data_control_change() {
     let _ = std::thread::Builder::new().name("clipboard-changed".into()).spawn(|| {
         if let Some(on_copy) = ON_COPY.get() {
-            let _ = report_if_changed(read(), on_copy);
+            let _ = report_if_changed(read(), |clip| on_copy(clip, false));
         }
     });
 }
@@ -239,7 +239,7 @@ fn wayland_watch_loop() {
         if let Some(stdout) = child.stdout.take() {
             for _ in BufReader::new(stdout).lines().map_while(Result::ok) {
                 if let Some(on_copy) = ON_COPY.get() {
-                    let _ = report_if_changed(read(), on_copy);
+                    let _ = report_if_changed(read(), |clip| on_copy(clip, false));
                 }
             }
         }
@@ -284,7 +284,7 @@ fn watcher_loop() {
         last_seq = next_seq;
         let clip = read();
         if let Some(on_copy) = ON_COPY.get() {
-            let _ = report_if_changed(clip, on_copy);
+            let _ = report_if_changed(clip, |c| on_copy(c, false));
         }
     }
 }
@@ -680,6 +680,12 @@ pub fn read() -> Clip {
     }
 }
 
+/// Like [`read`], also reporting whether the clip should skip clipboard
+/// history (always `false` on Linux, where clipboard owners aren't exposed).
+pub fn read_for_sync() -> (Clip, bool) {
+    (read(), false)
+}
+
 /// Like [`read`], but for an explicit paste (Ctrl+V in a mirror window),
 /// where the user asked to send whatever is on the clipboard right now,
 /// including items marked excluded from automatic clipboard monitoring.
@@ -811,39 +817,82 @@ fn write_text_marked(
     Ok(None)
 }
 
+/// Longest edge (in pixels) for the `image/png` clipboard offer when the
+/// user opts into smaller PNG copies on Linux (#1352).
+const MAX_SMALLER_PNG_EDGE: u32 = 2048;
+
 pub fn write_image(mime: &str, bytes: &[u8]) -> Result<(), String> {
-    let bitmap: Bitmap = image::decode(bytes).map_err(|e| e.to_string())?;
-    let png = if mime == "image/png" && bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+    write_image_with_options(mime, bytes, crate::settings::smaller_copied_photo_png())
+}
+
+fn prepare_image_png(
+    mime: &str,
+    bytes: &[u8],
+    bitmap: &Bitmap,
+    smaller_png: bool,
+) -> Result<(Vec<u8>, u64), String> {
+    if smaller_png && bitmap.width.max(bitmap.height) > MAX_SMALLER_PNG_EDGE {
+        let scaled = image::scale_to(bitmap, MAX_SMALLER_PNG_EDGE);
+        let png = image::encode_png(&scaled).map_err(|e| e.to_string())?;
+        return Ok((png, fnv(&scaled.bgra)));
+    }
+    let png = if mime == "image/png" && bytes.starts_with(PNG_MAGIC) {
         bytes.to_vec()
     } else {
-        image::encode_png(&bitmap).map_err(|e| e.to_string())?
+        image::encode_png(bitmap).map_err(|e| e.to_string())?
     };
+    Ok((png, fnv(&bitmap.bgra)))
+}
+
+fn write_image_with_options(mime: &str, bytes: &[u8], smaller_png: bool) -> Result<(), String> {
+    let bitmap: Bitmap = image::decode(bytes).map_err(|e| e.to_string())?;
+    let (png, fingerprint_hash) = prepare_image_png(mime, bytes, &bitmap, smaller_png)?;
+    // A phone photo as PNG is many times bigger than its JPEG, and some apps
+    // stall pulling tens of megabytes over X11 (#1352). Apps that take JPEG
+    // get the original bytes instead: same pixels, nothing re-encoded.
+    let jpeg = original_jpeg(bytes);
 
     // Record fingerprint BEFORE updating the system clipboard.
-    *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) = Some(Fingerprint::Image(fnv(&bitmap.bgra)));
+    *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) = Some(Fingerprint::Image(fingerprint_hash));
     *LAST_WRITTEN_RICH.lock().unwrap_or_else(|e| e.into_inner()) = None;
     *LAST_PRIVATE_TEXT.lock().unwrap_or_else(|e| e.into_inner()) = None;
     *LAST_CLIP.lock().unwrap_or_else(|e| e.into_inner()) = Clip::Image(Image::Png(png.clone()));
 
-    if !cfg!(test)
-        && super::data_control::active()
-        && super::data_control::write(vec![("image/png".to_owned(), png.clone())])
-    {
+    if !cfg!(test) && super::data_control::active() && super::data_control::write(image_offers(&png, jpeg)) {
         return Ok(());
     }
 
+    // wl-copy offers one type per copy, so it gets the PNG every app takes.
     if !cfg!(test) && wayland_helpers() && pipe_to_cmd("wl-copy", &["--type", "image/png"], &png).is_ok() {
         return Ok(());
     }
 
     if !cfg!(test)
         && has_display_server()
-        && !crate::bridge::native::ffi::linux_clipboard_write_image_png(&png)
+        && !crate::bridge::native::ffi::linux_clipboard_write_image_png(&png, jpeg.unwrap_or_default())
     {
         let _ = pipe_to_cmd("wl-copy", &["--type", "image/png"], &png)
             .or_else(|_| pipe_to_cmd("xclip", &["-selection", "clipboard", "-t", "image/png"], &png));
     }
     Ok(())
+}
+
+const PNG_MAGIC: &[u8] = b"\x89PNG\r\n\x1a\n";
+
+/// `bytes` when they're a JPEG file, whatever type the caller named.
+fn original_jpeg(bytes: &[u8]) -> Option<&[u8]> {
+    bytes.starts_with(&[0xFF, 0xD8, 0xFF]).then_some(bytes)
+}
+
+/// An image as the types other apps ask for. The original JPEG comes first,
+/// so an app that takes the first image type it knows gets the small one.
+fn image_offers(png: &[u8], jpeg: Option<&[u8]>) -> Vec<(String, Vec<u8>)> {
+    let mut offers = Vec::with_capacity(2);
+    if let Some(jpeg) = jpeg {
+        offers.push(("image/jpeg".to_owned(), jpeg.to_vec()));
+    }
+    offers.push(("image/png".to_owned(), png.to_vec()));
+    offers
 }
 
 /// A text clip as the types other apps ask for, with the same privacy hints as
@@ -1175,6 +1224,94 @@ mod tests {
         let read_png = read_image_png().expect("read_image_png");
         let decoded = image::decode(&read_png).expect("decode round-trip png");
         assert_eq!(decoded, bmp);
+    }
+
+    #[test]
+    fn a_jpeg_goes_out_as_its_own_bytes_before_the_png() {
+        let bmp = Bitmap { width: 4, height: 4, bgra: [0x42, 0x84, 0xC6, 0xFF].repeat(16) };
+        let jpeg = image::encode_jpeg(&bmp, 90).expect("encode jpeg");
+        let png = image::encode_png(&bmp).expect("encode png");
+
+        let offers = image_offers(&png, original_jpeg(&jpeg));
+        let types: Vec<&str> = offers.iter().map(|(mime, _)| mime.as_str()).collect();
+        assert_eq!(types, ["image/jpeg", "image/png"]);
+        assert_eq!(offers[0].1, jpeg);
+        assert_eq!(offers[1].1, png);
+    }
+
+    #[test]
+    fn a_png_or_other_image_goes_out_as_png_only() {
+        let bmp = Bitmap { width: 4, height: 4, bgra: [0x42, 0x84, 0xC6, 0xFF].repeat(16) };
+        let png = image::encode_png(&bmp).expect("encode png");
+        assert_eq!(original_jpeg(&png), None);
+        // A HEIC or WebP named image/jpeg by its caller isn't a JPEG.
+        assert_eq!(original_jpeg(b"\0\0\0\x18ftypheic"), None);
+        assert_eq!(original_jpeg(b"RIFF\0\0\0\0WEBPVP8 "), None);
+        assert_eq!(image_offers(&png, None), [("image/png".to_owned(), png.clone())]);
+    }
+
+    #[test]
+    fn a_jpeg_written_reads_back_as_png() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let bmp = Bitmap { width: 8, height: 8, bgra: [0x42, 0x84, 0xC6, 0xFF].repeat(64) };
+        let jpeg = image::encode_jpeg(&bmp, 90).expect("encode jpeg");
+        write_image("image/jpeg", &jpeg).expect("write image");
+        let read_png = read_image_png().expect("read_image_png");
+        assert!(read_png.starts_with(PNG_MAGIC));
+        let decoded = image::decode(&read_png).expect("decode png");
+        assert_eq!((decoded.width, decoded.height), (8, 8));
+    }
+
+    #[test]
+    fn smaller_png_option_scales_only_png_offer_and_keeps_original_jpeg() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        // Wide strip exceeding 2048 px on the longest edge while keeping encode fast.
+        let wide = Bitmap { width: 2400, height: 16, bgra: [0x30, 0x60, 0x90, 0xFF].repeat(2400 * 16) };
+        let jpeg = image::encode_jpeg(&wide, 90).expect("encode jpeg");
+        let decoded_wide = image::decode(&jpeg).expect("decode jpeg");
+
+        // Off (default): full-size PNG and original JPEG.
+        let (full_png, _) = prepare_image_png("image/jpeg", &jpeg, &decoded_wide, false).expect("full png");
+        let full_decoded = image::decode(&full_png).expect("decode full png");
+        assert_eq!((full_decoded.width, full_decoded.height), (2400, 16));
+
+        // On: only image/png is scaled to longest edge <= 2048 px; JPEG stays exact original bytes.
+        let (small_png, small_fp) =
+            prepare_image_png("image/jpeg", &jpeg, &decoded_wide, true).expect("small png");
+        let small_decoded = image::decode(&small_png).expect("decode small png");
+        assert_eq!(small_decoded.width, MAX_SMALLER_PNG_EDGE);
+        assert_eq!(small_decoded.height, 13);
+        assert_eq!(small_fp, fnv(&small_decoded.bgra));
+
+        let offers = image_offers(&small_png, original_jpeg(&jpeg));
+        assert_eq!(offers[0].0, "image/jpeg");
+        assert_eq!(offers[0].1, jpeg, "JPEG offer stays the original full-resolution bytes");
+        assert_eq!(offers[1].0, "image/png");
+        assert_eq!(offers[1].1, small_png);
+
+        // Portrait photo exceeding 2048 px scales height to 2048 px.
+        let tall = Bitmap { width: 16, height: 2400, bgra: [0x20, 0x40, 0x80, 0xFF].repeat(16 * 2400) };
+        let tall_png = image::encode_png(&tall).expect("encode tall png");
+        let (scaled_tall_png, _) =
+            prepare_image_png("image/png", &tall_png, &tall, true).expect("scaled tall png");
+        let scaled_tall = image::decode(&scaled_tall_png).expect("decode scaled tall png");
+        assert_eq!((scaled_tall.width, scaled_tall.height), (13, MAX_SMALLER_PNG_EDGE));
+
+        // Already at or below 2048 px: untouched even when the setting is on.
+        let exact = Bitmap { width: 2048, height: 16, bgra: [0x10, 0x20, 0x30, 0xFF].repeat(2048 * 16) };
+        let exact_png = image::encode_png(&exact).expect("encode exact png");
+        let (kept_png, _) = prepare_image_png("image/png", &exact_png, &exact, true).expect("kept png");
+        assert_eq!(kept_png, exact_png);
+
+        // Full write_image_with_options records the scaled PNG fingerprint so the watcher won't echo it.
+        write_image_with_options("image/jpeg", &jpeg, true).expect("write smaller image");
+        let read_png = read_image_png().expect("read_image_png");
+        let read_bmp = image::decode(&read_png).expect("decode read png");
+        assert_eq!((read_bmp.width, read_bmp.height), (MAX_SMALLER_PNG_EDGE, 13));
+        assert_eq!(
+            *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()),
+            Some(Fingerprint::Image(fnv(&read_bmp.bgra)))
+        );
     }
 
     #[test]

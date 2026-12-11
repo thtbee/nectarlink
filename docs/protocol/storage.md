@@ -21,6 +21,7 @@ was asked to delete for good.
 |---|---|---|
 | `storage.read` | phone | Lists folders and reads file byte ranges in the phone's shared storage (or folders picked with the Storage Access Framework) |
 | `storage.write` | phone | Creates folders, writes/uploads files, renames and deletes entries in the phone's shared storage (or picked SAF folders) |
+| `storage.thumb` | phone | Returns small JPEG thumbnails (at most 256 px and 32 KiB) for photos and videos in shared storage or picked SAF folders |
 | `storage.mount` | PC | Mounts the phone's shared storage in File Explorer |
 
 Access is guarded by the `storage` per-device toggle (**off by default** on the
@@ -57,6 +58,8 @@ t = "storage.entries"   re = n   b = { entries: [ StorageEntry, ... ], more?: bo
 t = "storage.mkdir"     id = n   b = { path: text }
 t = "storage.rename"    id = n   b = { from: text, to: text, replace?: bool }
 t = "storage.delete"    id = n   b = { path: text, confirmed?: bool }
+t = "storage.thumb"     id = n   b = { path: text }
+t = "storage.thumb.data" re = n  b = { data: bytes }
 t = "storage.changed"            b = { path: text }
 ```
 
@@ -111,6 +114,22 @@ or the CLI).
 
 Sent (debounced) by the phone to connected PCs that have listed `path` when
 files or subfolders inside `path` change on the phone. Not answered.
+
+### 3.6 `storage.thumb`
+
+Asks the phone for a small JPEG thumbnail (scaled to fit within 256 px on its
+longer side, at most 32 KiB) of the photo or video at `path`. Answered with
+`storage.thumb.data` carrying the raw JPEG bytes.
+
+Only sent to phones that advertise both `storage.read` and `storage.thumb`, so
+older phones are never asked. Gated by the same `storage` per-device toggle,
+proximity check, and `remote_files` toggle as `storage.read`, and counted under
+the same per-peer storage RPC budget (`MAX_STORAGE_RPCS`).
+
+Errors: `NOT_FOUND` if `path` does not exist or no thumbnail could be generated;
+`UNSUPPORTED` if `path` is not a photo or video extension or the phone does not
+offer `storage.thumb`; `DENIED` if `storage` is off, permission is not granted,
+or `path` escapes the shared root; `INVALID` if `path` is malformed.
 
 ## 4. Stream operations (`svc = "storage"`, `v = 1`)
 

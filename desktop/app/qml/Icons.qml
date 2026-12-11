@@ -184,6 +184,7 @@ QtObject {
     readonly property string listBullets: "\ue241" // format_list_bulleted
     readonly property string location: "\uf1db" // location_on
     readonly property string lock: "\ue899" // lock
+    readonly property string magnifierOff: "\uea76" // search_off
     readonly property string mail: "\ue159" // mail
     readonly property string megaphone: "\uef49" // campaign
     readonly property string messages: "\ue0c9" // chat
@@ -248,6 +249,8 @@ QtObject {
     readonly property string wide: "\uf730" // width
     readonly property string wifi: "\ue63e" // wifi
     readonly property string window: "\ue069" // web_asset
+    readonly property string zoomIn: "\ue8ff" // zoom_in
+    readonly property string zoomOut: "\ue900" // zoom_out
 
     // The NectarLink mark in one colour (desktop/app/src/mark.rs). PathIcon
     // draws `markLarge` from 32 device pixels up: a gap sets the drop apart

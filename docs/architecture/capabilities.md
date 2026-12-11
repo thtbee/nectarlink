@@ -183,6 +183,7 @@ Available. Everything else in the matrix is identical on both devices.
 | `mirroring.app_manage` | phone `mirror.apps.manage` (Elevated), toggle `mirroring` | None | Locked → Elevated |
 | `mirroring.key_mapping` | phone `mirror.capture`, `mirror.touch.multi` (Elevated), desktop `mirror.view`, toggle `mirroring` | None | Locked → Elevated |
 | `camera.webcam` | phone `camera.stream` (camera permission), desktop `camera.virtual`, desktop `addon.vcam`, Windows build ≥ 22000, toggle `webcam` | None | Locked → install virtual camera · ~1 min |
+| `camera.webcam_screen` | phone `mirror.capture`, desktop `camera.screen`, `camera.virtual`, `mirror.view`, toggles `webcam` and `mirroring` | None | Available |
 | `media.play_on_phone` | desktop `media.stream`, phone `media.watch`, toggle `media` | None | Available |
 | `media.phone_mic` | phone `mic.stream`, desktop `mic.listen`, toggle `mic` | None | Available |
 

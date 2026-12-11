@@ -65,6 +65,8 @@ pub mod qobject {
         #[qproperty(i32, untrashable)]
         /// Why the path typed in the path bar wasn't opened ("" for nothing to say).
         #[qproperty(QString, path_problem, cxx_name = "pathProblem")]
+        /// Bumped whenever loaded thumbnails for the folder shown change.
+        #[qproperty(i32, thumb_revision, cxx_name = "thumbRevision")]
         type PhoneFiles = super::PhoneFilesRust;
     }
 
@@ -147,6 +149,19 @@ pub mod qobject {
         /// Stops the job running.
         #[qinvokable]
         fn stop(self: &PhoneFiles);
+        /// The loaded `file:` URL for a thumbnail in the folder shown, or `""`.
+        #[qinvokable]
+        #[cxx_name = "thumbFor"]
+        fn thumb_for(self: &PhoneFiles, path: &QString) -> QString;
+        /// Requests a thumbnail for a visible photo or video row (`""` while loading,
+        /// or a `file:` URL right away when already cached on disk).
+        #[qinvokable]
+        #[cxx_name = "needThumb"]
+        fn need_thumb(self: &PhoneFiles, path: &QString) -> QString;
+        /// Cancels any queued or in-flight thumbnail request for a row leaving view.
+        #[qinvokable]
+        #[cxx_name = "dropThumb"]
+        fn drop_thumb(self: &PhoneFiles, path: &QString);
     }
 }
 
@@ -177,6 +192,7 @@ pub struct PhoneFilesRust {
     job_bytes_done: f64,
     untrashable: i32,
     path_problem: QString,
+    thumb_revision: i32,
     /// What was last shown, to skip refreshes that change nothing.
     last: Option<phone_files::View>,
 }
@@ -253,6 +269,7 @@ impl qobject::PhoneFiles {
         self.as_mut().set_job_bytes_done(view.job_bytes_done as f64);
         self.as_mut().set_untrashable(count(view.untrashable));
         self.as_mut().set_path_problem(QString::from(&view.path_problem));
+        self.as_mut().set_thumb_revision((view.thumb_revision & 0x7fff_ffff) as i32);
         self.as_mut().rust_mut().last = Some(view);
     }
 
@@ -338,5 +355,17 @@ impl qobject::PhoneFiles {
 
     pub fn stop(&self) {
         phone_files::stop();
+    }
+
+    pub fn thumb_for(&self, path: &QString) -> QString {
+        QString::from(&phone_files::thumb_for(&String::from(path)))
+    }
+
+    pub fn need_thumb(&self, path: &QString) -> QString {
+        QString::from(&phone_files::need_thumb(String::from(path)))
+    }
+
+    pub fn drop_thumb(&self, path: &QString) {
+        phone_files::drop_thumb(&String::from(path));
     }
 }

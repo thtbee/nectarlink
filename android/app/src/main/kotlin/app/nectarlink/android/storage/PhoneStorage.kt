@@ -7,9 +7,14 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Point
 import android.media.MediaScannerConnection
+import android.media.ThumbnailUtils
 import android.net.Uri
 import android.os.Build
+import android.os.CancellationSignal
 import android.os.Environment
 import android.os.FileObserver
 import android.os.storage.StorageManager
@@ -17,8 +22,13 @@ import android.os.storage.StorageVolume
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.Settings
+import android.util.Size
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.BuildConfig
+import app.nectarlink.android.photos.MAX_THUMB_BYTES
+import app.nectarlink.android.photos.THUMB_PX
+import app.nectarlink.android.photos.encodeJpegThumbnail
+import app.nectarlink.android.photos.sampleSizeFor
 import app.nectarlink.core.FileToSend
 import app.nectarlink.core.StorageEntry
 import app.nectarlink.core.StorageFailure
@@ -30,6 +40,13 @@ import java.io.FileOutputStream
 import java.nio.file.Files
 import java.text.Normalizer
 import java.util.Locale
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.Callable
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /**
  * Exposes this phone's shared storage (or user-picked SAF folders when full
@@ -274,6 +291,147 @@ class PhoneStorage(
         if (folders.isEmpty()) throw StorageFailure.Unsupported()
         if (!confirmed) throw StorageFailure.Denied()
         deleteSaf(folders, path)
+    }
+
+    /**
+     * Returns a small JPEG thumbnail (<= 32 KiB, ~256 px) for a photo or video
+     * at `path` (`storage.thumb`). Photo and video extensions only; runs on a
+     * bounded worker pool with a per-request timeout.
+     */
+    fun thumb(path: String): ByteArray {
+        if (!isValidPath(path)) {
+            throw StorageFailure.Invalid("invalid file path")
+        }
+        val isVideo = when {
+            isPhotoExtension(path) -> false
+            isVideoExtension(path) -> true
+            else -> throw StorageFailure.Unsupported()
+        }
+        if (hasAllFilesAccess(context)) {
+            val (root, rel) = locate(removableVolumes(), path)
+            val file = resolveExistingInRoot(root, blockedDirs(context, root), rel, allowRoot = false)
+            if (!file.isFile) throw StorageFailure.NotFound()
+            return runThumbTask { signal ->
+                val loaded = loadMediaStoreThumb(file, isVideo, signal)
+                    ?: loadFileThumb(file, isVideo, signal)
+                    ?: return@runThumbTask null
+                encodeJpegThumbnail(loaded, THUMB_PX, MAX_THUMB_BYTES)
+            }
+        }
+        val folders = safFolders(context)
+        if (folders.isEmpty()) throw StorageFailure.Unsupported()
+        val (folder, sub) = splitSafPath(folders, path)
+        if (sub.isEmpty()) throw StorageFailure.NotFound()
+        val docId = resolveSafDocId(folder.uri, sub)
+        val meta = querySafDocMeta(folder.uri, docId)
+        if (meta.isDir) throw StorageFailure.NotFound()
+        val docUri = DocumentsContract.buildDocumentUriUsingTree(folder.uri, docId)
+        return runThumbTask { signal ->
+            val loaded = runCatching {
+                DocumentsContract.getDocumentThumbnail(
+                    context.contentResolver,
+                    docUri,
+                    Point(THUMB_PX, THUMB_PX),
+                    signal,
+                )
+            }.getOrNull() ?: return@runThumbTask null
+            encodeJpegThumbnail(loaded, THUMB_PX, MAX_THUMB_BYTES)
+        }
+    }
+
+    private fun runThumbTask(block: (CancellationSignal) -> ByteArray?): ByteArray {
+        val signal = CancellationSignal()
+        val future = try {
+            thumbPool.submit(Callable { block(signal) })
+        } catch (_: RejectedExecutionException) {
+            throw StorageFailure.Failed("thumbnail queue full")
+        }
+        return try {
+            future.get(THUMB_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                ?: throw StorageFailure.NotFound()
+        } catch (_: TimeoutException) {
+            signal.cancel()
+            future.cancel(true)
+            throw StorageFailure.Failed("thumbnail timed out")
+        } catch (_: InterruptedException) {
+            signal.cancel()
+            future.cancel(true)
+            Thread.currentThread().interrupt()
+            throw StorageFailure.Failed("thumbnail interrupted")
+        } catch (e: ExecutionException) {
+            val cause = e.cause
+            if (cause is StorageFailure) throw cause
+            if (cause is Error) throw cause
+            throw StorageFailure.Failed("thumbnail failed")
+        }
+    }
+
+    private fun loadMediaStoreThumb(file: File, isVideo: Boolean, signal: CancellationSignal): Bitmap? {
+        val collection = if (isVideo) {
+            MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        } else {
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        }
+        val projection = arrayOf(MediaStore.MediaColumns._ID)
+        @Suppress("DEPRECATION")
+        val selection = "${MediaStore.MediaColumns.DATA} = ?"
+        val mediaId = runCatching {
+            context.contentResolver.query(collection, projection, selection, arrayOf(file.absolutePath), null)
+                ?.use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+        }.getOrNull() ?: return null
+        val uri = ContentUris.withAppendedId(collection, mediaId)
+        return runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                context.contentResolver.loadThumbnail(uri, Size(THUMB_PX, THUMB_PX), signal)
+            } else {
+                @Suppress("DEPRECATION")
+                if (isVideo) {
+                    MediaStore.Video.Thumbnails.getThumbnail(
+                        context.contentResolver,
+                        mediaId,
+                        MediaStore.Video.Thumbnails.MINI_KIND,
+                        null,
+                    )
+                } else {
+                    MediaStore.Images.Thumbnails.getThumbnail(
+                        context.contentResolver,
+                        mediaId,
+                        MediaStore.Images.Thumbnails.MINI_KIND,
+                        null,
+                    )
+                }
+            }
+        }.getOrNull()
+    }
+
+    private fun loadFileThumb(file: File, isVideo: Boolean, signal: CancellationSignal): Bitmap? =
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val size = Size(THUMB_PX, THUMB_PX)
+                if (isVideo) {
+                    ThumbnailUtils.createVideoThumbnail(file, size, signal)
+                } else {
+                    ThumbnailUtils.createImageThumbnail(file, size, signal)
+                }
+            } else if (isVideo) {
+                @Suppress("DEPRECATION")
+                ThumbnailUtils.createVideoThumbnail(
+                    file.absolutePath,
+                    MediaStore.Images.Thumbnails.MINI_KIND,
+                )
+            } else {
+                decodeDownsampledBitmap(file, THUMB_PX)
+            }
+        }.getOrNull()
+
+    private fun decodeDownsampledBitmap(file: File, targetPx: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight, targetPx)
+        }
+        return BitmapFactory.decodeFile(file.absolutePath, opts)
     }
 
     /**
@@ -638,7 +796,27 @@ class PhoneStorage(
         private const val PREFS_NAME = "nectarlink_storage_saf"
         private const val KEY_TREES = "trees"
         private const val MAX_WATCHED_DIRS = 16
+        private const val THUMB_POOL_THREADS = 4
+        private const val THUMB_MAX_QUEUED = 8
+        private const val THUMB_TIMEOUT_MS = 5_000L
         const val TOGGLE_NAME = "storage"
+
+        private val thumbPool = ThreadPoolExecutor(
+            THUMB_POOL_THREADS,
+            THUMB_POOL_THREADS,
+            30L,
+            TimeUnit.SECONDS,
+            ArrayBlockingQueue(THUMB_MAX_QUEUED),
+            { r -> Thread(r, "nectarlink-storage-thumb").apply { isDaemon = true } },
+        ).apply { allowCoreThreadTimeOut(true) }
+
+        private val PHOTO_EXTENSIONS = setOf(
+            "jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "bmp", "avif", "dng",
+        )
+
+        private val VIDEO_EXTENSIONS = setOf(
+            "mp4", "mov", "mkv", "webm", "avi", "3gp", "m4v", "wmv", "ts",
+        )
 
         private val MEDIA_EXTENSIONS = setOf(
             "jpg", "jpeg", "png", "webp", "gif", "heic", "heif",
@@ -673,7 +851,7 @@ class PhoneStorage(
 
         /** Capabilities offered by this phone's storage service when access is granted. */
         fun capabilities(context: Context): List<String> =
-            if (hasAnyAccess(context)) listOf("storage.read", "storage.write") else emptyList()
+            if (hasAnyAccess(context)) listOf("storage.read", "storage.write", "storage.thumb") else emptyList()
 
         /**
          * Intent to open Android's "All files access" settings screen for NectarLink. The
@@ -827,6 +1005,22 @@ class PhoneStorage(
 
         internal fun isMediaFile(file: File): Boolean =
             file.extension.lowercase() in MEDIA_EXTENSIONS
+
+        internal fun fileExtension(pathOrName: String): String {
+            val name = pathOrName.substringAfterLast('/')
+            val dot = name.lastIndexOf('.')
+            if (dot <= 0 || dot == name.lastIndex) return ""
+            return name.substring(dot + 1).lowercase(Locale.ROOT)
+        }
+
+        internal fun isPhotoExtension(pathOrName: String): Boolean =
+            fileExtension(pathOrName) in PHOTO_EXTENSIONS
+
+        internal fun isVideoExtension(pathOrName: String): Boolean =
+            fileExtension(pathOrName) in VIDEO_EXTENSIONS
+
+        internal fun isThumbnailable(pathOrName: String): Boolean =
+            isPhotoExtension(pathOrName) || isVideoExtension(pathOrName)
 
         /** Validates a single path segment (no `/`, `\`, `..`, `.`, NUL, or control chars). */
         internal fun isValidName(name: String): Boolean {

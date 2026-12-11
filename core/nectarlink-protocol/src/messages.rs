@@ -213,6 +213,8 @@ pub mod types {
     pub const STORAGE_RENAME: &str = "storage.rename";
     pub const STORAGE_DELETE: &str = "storage.delete";
     pub const STORAGE_CHANGED: &str = "storage.changed";
+    pub const STORAGE_THUMB: &str = "storage.thumb";
+    pub const STORAGE_THUMB_DATA: &str = "storage.thumb.data";
     pub const ELEVATED_USB_START: &str = "elevated.usb.start";
     pub const ELEVATED_USB_READY: &str = "elevated.usb.ready";
     pub const MIC_START: &str = "mic.start";
@@ -2670,6 +2672,10 @@ pub mod mic {
 pub mod webcam {
     /// Offered by phones that stream their camera as a webcam.
     pub const STREAM: &str = "camera.stream";
+    /// Offered by PCs that can feed a phone's screen mirroring stream into
+    /// their virtual webcam (#1351). Phones don't offer it: the PC asks any
+    /// phone that offers `mirror.capture` for its screen as usual.
+    pub const SCREEN: &str = "camera.screen";
     /// Offered by PCs that receive and decode a phone's webcam stream.
     pub const VIRTUAL: &str = "camera.virtual";
     /// Receiver can decode HEVC webcam streams. Absence means H.264 only.
@@ -3354,6 +3360,12 @@ pub struct CallState {
     /// phone that doesn't say (0.1.6 and older).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quiet: Option<bool>,
+    /// With `ringing`: the phone stopped ringing for it while it still rings
+    /// for the caller, silenced on the phone (its volume key) or from a PC.
+    /// PCs stop their own ring and keep showing the call. Left out when
+    /// false, and from phones before it, which PCs read as still ringing.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub silenced: bool,
 }
 
 fn yes() -> bool {
@@ -3368,6 +3380,7 @@ impl std::fmt::Debug for CallState {
             .field("state", &self.state)
             .field("incoming", &self.incoming)
             .field("missed", &self.missed)
+            .field("silenced", &self.silenced)
             .finish_non_exhaustive()
     }
 }
@@ -3388,6 +3401,7 @@ impl CallState {
             controls: None,
             app: None,
             quiet: None,
+            silenced: false,
         }
     }
 
@@ -4293,6 +4307,10 @@ pub struct ClipSet {
     /// keeps no record of it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub sensitive: bool,
+    /// Kept out of clipboard history on both devices while still landing on the
+    /// receiver's clipboard (#1279).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_history: bool,
 }
 
 impl ClipSet {
@@ -4314,6 +4332,7 @@ impl std::fmt::Debug for ClipSet {
             .field("bytes", &self.text.len())
             .field("has_html", &self.html.is_some())
             .field("has_rtf", &self.rtf.is_some())
+            .field("no_history", &self.no_history)
             .finish()
     }
 }
@@ -4336,6 +4355,10 @@ pub struct ClipImage {
     /// `image/png` or `image/jpeg`.
     pub mime: String,
     pub size: u64,
+    /// Kept out of clipboard history on both devices while still landing on the
+    /// receiver's clipboard (#1279).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_history: bool,
 }
 
 impl ClipImage {
@@ -4564,6 +4587,19 @@ pub enum TouchGesture {
     ZoomOut,
 }
 
+/// A step for the PC's screen magnifier (`input.magnifier`,
+/// `docs/protocol/remote.md` §3.3): the whole screen zoomed around the pointer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MagnifyAction {
+    /// Zoom in one step, turning the magnifier on if it's off.
+    In,
+    /// Zoom out one step; the last step turns it off.
+    Out,
+    /// Back to the normal size at once.
+    Off,
+}
+
 /// An input event sent from a phone to a PC (`docs/protocol/remote.md`).
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
@@ -4603,6 +4639,8 @@ pub enum RemoteInput {
     PadOff,
     /// A touchpad gesture. Only to PCs that offer `input.gestures`.
     Gesture { gesture: TouchGesture },
+    /// The PC's screen magnifier. Only to PCs that offer `input.magnifier`.
+    Magnify { action: MagnifyAction },
 }
 
 /// Never prints typed text (protocol v0 §11).
@@ -4621,6 +4659,7 @@ impl std::fmt::Debug for RemoteInput {
             RemoteInput::Pad { pad } => write!(f, "Pad({pad:?})"),
             RemoteInput::PadOff => f.write_str("PadOff"),
             RemoteInput::Gesture { gesture } => write!(f, "Gesture({gesture:?})"),
+            RemoteInput::Magnify { action } => write!(f, "Magnify({action:?})"),
         }
     }
 }
@@ -4655,7 +4694,7 @@ impl RemoteInput {
             }
             RemoteInput::Pad { pad } => pad.is_valid(),
             RemoteInput::PadOff => true,
-            RemoteInput::Gesture { .. } => true,
+            RemoteInput::Gesture { .. } | RemoteInput::Magnify { .. } => true,
         }
     }
 
@@ -4884,6 +4923,10 @@ pub mod deck_kinds {
     /// On and off in turn: one action turns it on, another off, and the
     /// tile shows which it is (`DeckState::toggles_on`, #640).
     pub const TOGGLE: &str = "toggle";
+    /// The PC's screen magnifier one step in, one step out, or off.
+    pub const ZOOM_IN: &str = "zoom_in";
+    pub const ZOOM_OUT: &str = "zoom_out";
+    pub const MAGNIFIER_OFF: &str = "magnifier_off";
 
     /// Kinds a phone asks about before pressing: they end what's running on the PC.
     pub fn needs_confirmation(kind: &str) -> bool {
@@ -4911,6 +4954,9 @@ pub mod deck_kinds {
         SHUT_DOWN_PC,
         MACRO,
         TOGGLE,
+        ZOOM_IN,
+        ZOOM_OUT,
+        MAGNIFIER_OFF,
     ];
 
     /// Default icon for an action kind.
@@ -4937,6 +4983,9 @@ pub mod deck_kinds {
             SHUT_DOWN_PC => POWER,
             MACRO => BOLT,
             TOGGLE => super::deck_icons::TOGGLE,
+            ZOOM_IN => super::deck_icons::ZOOM_IN,
+            ZOOM_OUT => super::deck_icons::ZOOM_OUT,
+            MAGNIFIER_OFF => super::deck_icons::MAGNIFIER_OFF,
             _ => SPARKLE,
         }
     }
@@ -4961,6 +5010,7 @@ pub mod deck_kinds {
             SHUT_DOWN_PC => RED,
             MACRO => VIOLET,
             TOGGLE => GREEN,
+            ZOOM_IN | ZOOM_OUT | MAGNIFIER_OFF => SLATE,
             _ => AMBER,
         }
     }
@@ -4988,6 +5038,9 @@ pub mod deck_kinds {
             SHUT_DOWN_PC => "Shut down",
             MACRO => "Macro",
             TOGGLE => "On / off",
+            ZOOM_IN => "Zoom in",
+            ZOOM_OUT => "Zoom out",
+            MAGNIFIER_OFF => "Magnifier off",
             _ => "Action",
         }
     }
@@ -5020,6 +5073,10 @@ pub mod deck_icons {
     pub const BOLT: &str = "bolt";
     /// A switch: for on/off tiles (#640).
     pub const TOGGLE: &str = "toggle";
+    /// A magnifying glass with a plus, with a minus, and struck through.
+    pub const ZOOM_IN: &str = "zoom_in";
+    pub const ZOOM_OUT: &str = "zoom_out";
+    pub const MAGNIFIER_OFF: &str = "magnifier_off";
 
     pub const ALL: &[&str] = &[
         PLAY,
@@ -5046,6 +5103,9 @@ pub mod deck_icons {
         RESTART,
         BOLT,
         TOGGLE,
+        ZOOM_IN,
+        ZOOM_OUT,
+        MAGNIFIER_OFF,
     ];
 }
 
@@ -5567,6 +5627,8 @@ pub mod storage {
     pub const READ: &str = "storage.read";
     /// Offered by phones that create folders, write/upload files, rename and delete entries.
     pub const WRITE: &str = "storage.write";
+    /// Offered by phones that return small JPEG thumbnails for photos and videos in shared storage.
+    pub const THUMB: &str = "storage.thumb";
     /// Offered by PCs that mount phone storage in File Explorer.
     pub const MOUNT: &str = "storage.mount";
     pub const SERVICE: &str = "storage";
@@ -5581,6 +5643,10 @@ pub mod storage {
     pub const MAX_NAME_BYTES: usize = 255;
     /// Maximum bytes in a write upload ID.
     pub const MAX_ID_BYTES: usize = 64;
+    /// Target longest side of a storage thumbnail, in pixels.
+    pub const THUMB_PX: u32 = 256;
+    /// Maximum bytes in a `storage.thumb.data` JPEG payload.
+    pub const MAX_THUMB_BYTES: usize = 32 * 1024;
 }
 
 /// Whether `name` is a valid single storage entry name (`1..=255` UTF-8 bytes,
@@ -5855,6 +5921,44 @@ impl std::fmt::Debug for StorageChanged {
 impl StorageChanged {
     pub fn is_valid(&self) -> bool {
         is_valid_storage_dir_path(&self.path)
+    }
+}
+
+/// Body of `storage.thumb` (`docs/protocol/storage.md` §3.6).
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StorageThumb {
+    pub path: String,
+}
+
+impl std::fmt::Debug for StorageThumb {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StorageThumb").finish_non_exhaustive()
+    }
+}
+
+impl StorageThumb {
+    pub fn is_valid(&self) -> bool {
+        is_valid_storage_path(&self.path)
+    }
+}
+
+/// Body of `storage.thumb.data`: small JPEG thumbnail of a photo or video.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StorageThumbData {
+    #[serde(with = "serde_bytes")]
+    pub data: Vec<u8>,
+}
+
+/// Never prints thumbnail bytes (protocol v0 §11).
+impl std::fmt::Debug for StorageThumbData {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StorageThumbData").field("bytes", &self.data.len()).finish()
+    }
+}
+
+impl StorageThumbData {
+    pub fn is_valid(&self) -> bool {
+        !self.data.is_empty() && self.data.len() <= storage::MAX_THUMB_BYTES
     }
 }
 
@@ -7998,6 +8102,7 @@ name"
             controls: None,
             app: None,
             quiet: None,
+            silenced: false,
         };
         assert!(call.is_valid());
         let shown = format!("{call:?}");
@@ -8031,6 +8136,7 @@ name"
             controls: None,
             app: Some("WhatsApp".into()),
             quiet: None,
+            silenced: false,
         };
         assert!(call.is_valid());
         let back: CallState = Envelope::new("x", &call).unwrap().body().unwrap();
@@ -8052,6 +8158,7 @@ name"
             controls: None,
             app: None,
             quiet: None,
+            silenced: false,
         };
         // Not said: the same bytes as before `quiet` existed (#1058).
         #[derive(Serialize, Deserialize)]
@@ -8084,6 +8191,88 @@ name"
             // A 0.1.6 PC reads the rest of it.
             let old: Before = env.body().unwrap();
             assert_eq!((old.id, old.number), (call.id.clone(), call.number.clone()));
+        }
+    }
+
+    #[test]
+    fn a_silenced_ring_reaches_new_pcs_and_older_peers_read_the_rest() {
+        let call = CallState {
+            id: "1".into(),
+            state: calls::RINGING.into(),
+            incoming: true,
+            number: Some("+15550100".into()),
+            name: None,
+            photo: None,
+            missed: false,
+            since: None,
+            controls: None,
+            app: None,
+            quiet: Some(false),
+            silenced: false,
+        };
+        // Not silenced: the same bytes as before `silenced` existed.
+        #[derive(Serialize, Deserialize)]
+        struct Before {
+            id: String,
+            state: String,
+            incoming: bool,
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            number: Option<String>,
+            #[serde(default)]
+            missed: bool,
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            quiet: Option<bool>,
+        }
+        let before = Before {
+            id: call.id.clone(),
+            state: call.state.clone(),
+            incoming: true,
+            number: call.number.clone(),
+            missed: false,
+            quiet: Some(false),
+        };
+        let ringing = Envelope::new(types::CALL_STATE, &call).unwrap();
+        assert_eq!(ringing.to_cbor(), Envelope::new(types::CALL_STATE, &before).unwrap().to_cbor());
+        // A phone from before it: still ringing.
+        let from_old: CallState = Envelope::new(types::CALL_STATE, &before).unwrap().body().unwrap();
+        assert!(!from_old.silenced);
+        // Silenced: a new PC reads it, an older one reads the rest and ignores it.
+        let silenced = CallState { silenced: true, ..call.clone() };
+        assert!(silenced.is_valid());
+        let env = Envelope::new(types::CALL_STATE, &silenced).unwrap();
+        assert!(env.body::<CallState>().unwrap().silenced);
+        let old: Before = env.body().unwrap();
+        assert_eq!((old.id, old.state, old.number), (call.id, call.state, call.number));
+    }
+
+    #[test]
+    fn a_magnifier_step_is_a_plain_control_input() {
+        for (action, name) in
+            [(MagnifyAction::In, "in"), (MagnifyAction::Out, "out"), (MagnifyAction::Off, "off")]
+        {
+            let input = RemoteInput::Magnify { action };
+            assert!(input.is_valid() && input.is_control_allowed() && !input.is_datagram_allowed());
+            let env = Envelope::new(types::REMOTE_INPUT, &input).unwrap();
+            let body = env.body_value().unwrap().unwrap();
+            assert_eq!(
+                body,
+                ciborium::Value::Map(vec![
+                    (ciborium::Value::Text("type".into()), ciborium::Value::Text("magnify".into())),
+                    (ciborium::Value::Text("action".into()), ciborium::Value::Text(name.into())),
+                ])
+            );
+            assert_eq!(env.body::<RemoteInput>().unwrap(), input);
+            assert_eq!(format!("{input:?}"), format!("Magnify({action:?})"));
+        }
+        // An unknown step is refused, as an older PC refuses the whole input.
+        let odd = ciborium::Value::Map(vec![
+            (ciborium::Value::Text("type".into()), ciborium::Value::Text("magnify".into())),
+            (ciborium::Value::Text("action".into()), ciborium::Value::Text("sideways".into())),
+        ]);
+        assert!(ciborium::Value::deserialized::<RemoteInput>(&odd).is_err());
+        for kind in [deck_kinds::ZOOM_IN, deck_kinds::ZOOM_OUT, deck_kinds::MAGNIFIER_OFF] {
+            assert!(deck_kinds::ALL.contains(&kind));
+            assert!(deck_icons::ALL.contains(&deck_kinds::default_icon(kind)));
         }
     }
 
@@ -9353,12 +9542,14 @@ name"
 
     #[test]
     fn clip_set_rich_text_validates_and_round_trips() {
-        let plain = ClipSet { text: "Hello".into(), html: None, rtf: None, sensitive: false };
+        let plain =
+            ClipSet { text: "Hello".into(), html: None, rtf: None, sensitive: false, no_history: false };
         assert!(plain.is_valid());
         let env_plain = Envelope::new(types::CLIP_SET, &plain).unwrap();
         let debug_b = format!("{:?}", env_plain.body_value().unwrap());
         assert!(!debug_b.contains("html"));
         assert!(!debug_b.contains("rtf"));
+        assert!(!debug_b.contains("no_history"));
         let back_plain: ClipSet = Envelope::from_cbor(&env_plain.to_cbor()).unwrap().body().unwrap();
         assert_eq!(back_plain, plain);
 
@@ -9367,6 +9558,7 @@ name"
             html: Some("<b>Hello</b> world".into()),
             rtf: Some(r"{\rtf1\ansi\b Hello\b0  world}".into()),
             sensitive: false,
+            no_history: false,
         };
         assert!(rich.is_valid());
         assert!(!format!("{rich:?}").contains("Hello"));
@@ -9379,13 +9571,35 @@ name"
             html: Some("<b>a</b>".into()),
             rtf: None,
             sensitive: false,
+            no_history: false,
         };
         assert!(!oversized.is_valid());
 
-        let secret = ClipSet { text: "x".into(), html: None, rtf: None, sensitive: true };
+        let secret = ClipSet { text: "x".into(), html: None, rtf: None, sensitive: true, no_history: false };
         let env_secret = Envelope::new(types::CLIP_SET, &secret).unwrap();
         let back_secret: ClipSet = Envelope::from_cbor(&env_secret.to_cbor()).unwrap().body().unwrap();
         assert!(back_secret.sensitive);
+        assert!(!back_secret.no_history);
+
+        let no_hist =
+            ClipSet { text: "sync me".into(), html: None, rtf: None, sensitive: false, no_history: true };
+        let env_no_hist = Envelope::new(types::CLIP_SET, &no_hist).unwrap();
+        let back_no_hist: ClipSet = Envelope::from_cbor(&env_no_hist.to_cbor()).unwrap().body().unwrap();
+        assert!(back_no_hist.no_history);
+        assert!(!back_no_hist.sensitive);
+
+        let img_default = ClipImage { mime: "image/png".into(), size: 128, no_history: false };
+        let env_img_default = Envelope::new(clip::IMAGE, &img_default).unwrap();
+        assert!(!format!("{:?}", env_img_default.body_value().unwrap()).contains("no_history"));
+        let back_img_default: ClipImage =
+            Envelope::from_cbor(&env_img_default.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back_img_default, img_default);
+
+        let img_no_hist = ClipImage { mime: "image/png".into(), size: 128, no_history: true };
+        let env_img_no_hist = Envelope::new(clip::IMAGE, &img_no_hist).unwrap();
+        let back_img_no_hist: ClipImage =
+            Envelope::from_cbor(&env_img_no_hist.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back_img_no_hist, img_no_hist);
     }
 
     #[test]
@@ -9957,5 +10171,33 @@ name"
             Envelope::new(types::WALLPAPER_IMAGE, &Wallpaper::without(wallpaper::LIVE)).unwrap().to_cbor();
         let value = Envelope::from_cbor(&bytes).unwrap().body_value().unwrap().unwrap();
         assert_eq!(value, Value::Map(vec![(Value::Text("why".into()), Value::Text("live".into()))]));
+    }
+
+    #[test]
+    fn storage_thumb_round_trips_and_validates() {
+        let req = StorageThumb { path: "DCIM/Camera/IMG_001.jpg".into() };
+        assert!(req.is_valid());
+        assert!(!format!("{req:?}").contains("IMG_001"), "never prints the path");
+        assert!(!StorageThumb { path: String::new() }.is_valid());
+        assert!(!StorageThumb { path: "../secret.jpg".into() }.is_valid());
+        assert!(!StorageThumb { path: "/DCIM/IMG_001.jpg".into() }.is_valid());
+
+        let env = Envelope::new(types::STORAGE_THUMB, &req).unwrap().with_id(7);
+        let decoded: StorageThumb =
+            Envelope::from_cbor(&env.to_cbor()).unwrap().expect_body(types::STORAGE_THUMB).unwrap();
+        assert_eq!(decoded, req);
+
+        let jpeg = vec![0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10];
+        let resp = StorageThumbData { data: jpeg.clone() };
+        assert!(resp.is_valid());
+        assert!(!format!("{resp:?}").contains("255, 216"), "never prints thumbnail bytes");
+        assert!(!StorageThumbData { data: Vec::new() }.is_valid());
+        assert!(StorageThumbData { data: vec![0u8; storage::MAX_THUMB_BYTES] }.is_valid());
+        assert!(!StorageThumbData { data: vec![0u8; storage::MAX_THUMB_BYTES + 1] }.is_valid());
+
+        let reply = Envelope::new(types::STORAGE_THUMB_DATA, &resp).unwrap().reply_to(Some(7));
+        let back: StorageThumbData =
+            Envelope::from_cbor(&reply.to_cbor()).unwrap().expect_body(types::STORAGE_THUMB_DATA).unwrap();
+        assert_eq!(back, resp);
     }
 }

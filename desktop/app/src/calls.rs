@@ -356,14 +356,17 @@ fn changed(device: DeviceId, call: &CallState) {
     }
     match call.state.as_str() {
         "ringing" if call.incoming => {
-            if let Some(previous) = ringing(|r| r.insert(device, call.clone()))
+            // Silenced here or on the phone stays silenced while it rings.
+            let previous = ringing(|r| r.get(&device).cloned());
+            let shown = CallState { silenced: ring_silenced(previous.as_ref(), call), ..call.clone() };
+            if let Some(previous) = ringing(|r| r.insert(device, shown.clone()))
                 && previous.id != call.id
             {
                 toast::remove(TOAST_GROUP, &key(device, &previous.id));
             }
             // Quiet on the phone, quiet here: Home still shows it ringing.
             if !dnd_keeps_quiet(device, call) {
-                show_ringing(device, call, false);
+                show_ringing(device, &shown, shown.silenced);
             }
             core_host::host().hub.changed(Changes::CALLS);
         }
@@ -424,6 +427,47 @@ fn finish(device: DeviceId) {
         toast::remove(TOAST_GROUP, &format!("{ACTIVE}{}", key(device, &call.id)));
         core_host::host().hub.changed(Changes::CALLS);
     }
+}
+
+/// Whether a ringing call `now` rings silenced: the phone says its ringer
+/// stopped (its volume key, or a PC's Silence), or this PC silenced the same
+/// call before (the phone may report it again as it learns more).
+fn ring_silenced(previous: Option<&CallState>, now: &CallState) -> bool {
+    now.silenced || previous.is_some_and(|p| p.id == now.id && p.silenced)
+}
+
+/// Silences `device`'s ringing call `id` (or the one ringing, with `None`):
+/// this PC's ring stops at once and the call stays, and the phone is asked
+/// to stop its ringer too where this PC controls its calls. What Silence
+/// does on the call's pop-up and on Nectar Island. The phone then tells
+/// every PC, so the others stop ringing as well.
+pub fn silence(device: DeviceId, id: Option<&str>) {
+    let Some(call) = ringing(|r| {
+        r.get_mut(&device).filter(|c| id.is_none_or(|id| c.id == id)).map(|c| {
+            c.silenced = true;
+            c.clone()
+        })
+    }) else {
+        return;
+    };
+    if !dnd_keeps_quiet(device, &call) {
+        show_ringing(device, &call, true);
+    }
+    core_host::host().hub.changed(Changes::CALLS);
+    // An app plays its own ringtone, which the phone can't silence.
+    if !can_control_call(device, &call) || call.app.is_some() {
+        return;
+    }
+    let Some(node) = core_host::node() else { return };
+    core_host::spawn(async move {
+        match node.call_command(device, call.id, CallCommand::Silence).await {
+            // Answered or over meanwhile: nothing left to silence.
+            Ok(()) | Err(Error::NotFound) => {}
+            Err(e) => {
+                tracing::info!(device = %device.short(), error = %e, "the phone didn't silence its ringer")
+            }
+        }
+    });
 }
 
 fn stop_ringing(device: DeviceId) {
@@ -649,6 +693,10 @@ pub fn on_toast(key: &str, action: &str) {
         ACTION_EARPIECE => CallCommand::Speaker(false),
         _ => return,
     };
+    if command == CallCommand::Silence && !in_call {
+        silence(device, Some(call));
+        return;
+    }
     note_answered_here(device, call, command);
     if in_call {
         // A button took the notification away: it comes back (quietly) once
@@ -677,12 +725,6 @@ pub fn on_toast(key: &str, action: &str) {
     let call = call.to_owned();
     core_host::spawn(async move {
         match node.call_command(device, call.clone(), command).await {
-            // Quiet now, but still ringing for the caller: the buttons stay.
-            Ok(()) if command == CallCommand::Silence => {
-                if let Some(ringing) = ringing(|r| r.get(&device).filter(|c| c.id == call).cloned()) {
-                    show_ringing(device, &ringing, true);
-                }
-            }
             Ok(()) => {}
             // Hanging up a call that just ended did what was asked.
             Err(Error::NotFound) if command == CallCommand::Decline => {}
@@ -1363,7 +1405,24 @@ mod tests {
             controls: None,
             app: None,
             quiet: None,
+            silenced: false,
         }
+    }
+
+    #[test]
+    fn a_ring_silenced_on_the_phone_or_here_stays_silenced_until_another_call() {
+        let rang = call(Some("Sam"), Some("+1555"));
+        assert!(!ring_silenced(None, &rang));
+        assert!(!ring_silenced(Some(&rang), &rang));
+        // The phone says its ringer stopped (its volume key, or a PC's Silence).
+        let silenced = CallState { silenced: true, ..rang.clone() };
+        assert!(ring_silenced(Some(&rang), &silenced));
+        // Silenced here, then the phone reports the call again (now with a name).
+        let named = CallState { name: Some("Sam Doe".into()), ..rang.clone() };
+        assert!(ring_silenced(Some(&silenced), &named));
+        // Another call rings out loud.
+        let next = CallState { id: "2".into(), ..rang };
+        assert!(!ring_silenced(Some(&silenced), &next));
     }
 
     #[test]

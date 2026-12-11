@@ -163,6 +163,15 @@ The device at the bottom of the sidebar, above the **+** button, is the one the 
 
 In a shorter window the pinned devices drop their names (hover one to see its name and whether it's connected), and when even that doesn't fit, the last ones move to the top of the **More** list. Up to 8 devices can be pinned. Unpairing a device unpins it.
 
+### Bluetooth When There's No Network
+
+A phone and PC that are already paired in NectarLink can keep notifications, texts, calls (without their sound), clipboard text and quick settings going over Bluetooth when there's no Wi-Fi, data or cable. Files, mirroring, the webcam and other heavy features wait for a network. It's on Windows and Linux; not on Mac yet.
+
+1. Turn on **Bluetooth when there's no network** on both devices: on the phone in **Settings › Connection**, on the PC in **Settings › Connection**. On the phone, allow **Nearby devices** when Android asks, and let it turn Bluetooth on. The PC turns its own Bluetooth on.
+2. If the line under the switch says the devices aren't paired over Bluetooth yet, pair them once: tap **Pair over Bluetooth** on the phone and keep that screen open, then click **Pair over Bluetooth** on the PC, add a Bluetooth device there and pick your phone. Confirm the same code on both.
+
+The line under each switch then says where the link stands: **Ready for when there's no network** while the devices are connected another way, **Waiting for the PC** on the phone or **Waiting for the phone** on the PC while the other one is out of reach, or **Connected over Bluetooth**. When something's missing it says what, with a button to fix it. After the link drops, or Bluetooth comes back on, the PC tries again within a few seconds, then less often while the phone stays away. NectarLink has to be running on the phone: if you quit it from its notification, the PC can't reach it until you open it again.
+
 ## Choosing an Android Power Level
 
 Android groups app capabilities into tiers of system access. NectarLink is designed so that everyday features work out of the box at the `Standard` level, while power users can opt into `Assist` or `Elevated` without rooting their phone.

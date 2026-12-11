@@ -1571,6 +1571,15 @@ pub fn bluetooth_service_uuid() -> String {
     core::bluetooth::SERVICE_UUID.to_owned()
 }
 
+/// Writes a change in this phone's Bluetooth link to the activity log at info
+/// level, so a report shows what happened without a debug log. `state` is a
+/// fixed word from the app: `off`, `no_adapter`, `no_permission`, `bt_off`,
+/// `not_paired`, `ready`, `waiting` or `connected`.
+#[uniffi::export]
+pub fn log_bluetooth_link_state(state: String) {
+    tracing::info!(state = %state, "Bluetooth link");
+}
+
 /// The update feed inside a signed envelope (`<channel>.sig.json`), or `None`
 /// unless its Ed25519 and ML-DSA-65 signatures hold against the keys built
 /// into the app.
@@ -1941,6 +1950,11 @@ pub struct Call {
     /// rings through. PCs following the phone's DND show no pop-up for it.
     #[uniffi(default = None)]
     pub quiet: Option<bool>,
+    /// With `Ringing`: this phone stopped ringing for the call (its volume
+    /// key, or a PC's Silence) while it still rings for the caller. PCs stop
+    /// their own ring and keep showing the call.
+    #[uniffi(default = false)]
+    pub silenced: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
@@ -3658,6 +3672,9 @@ pub trait Platform: Send + Sync {
     /// A PC asked to delete `path` in this phone's storage (`confirmed`: the
     /// PC user confirmed permanent deletion if trash isn't available).
     fn storage_delete(&self, path: String, confirmed: bool) -> Result<(), StorageFailure>;
+    /// A PC asked for a small JPEG thumbnail (<= 32 KiB, ~256 px) of a photo or
+    /// video at `path` in this phone's storage (`storage.thumb`).
+    fn storage_thumb(&self, path: String) -> Result<Vec<u8>, StorageFailure>;
     /// A paired phone this device lets in uses it as its touchpad and
     /// keyboard target (#651). False when it couldn't take it (no Elevated).
     fn device_input(&self, peer: String, input: DeviceInput) -> bool;
@@ -4313,6 +4330,9 @@ impl core::Platform for PlatformAdapter {
     }
     fn storage_delete(&self, path: &str, confirmed: bool) -> Result<(), core::StorageError> {
         Ok(self.0.storage_delete(path.to_owned(), confirmed)?)
+    }
+    fn storage_thumb(&self, path: &str) -> Result<Vec<u8>, core::StorageError> {
+        Ok(self.0.storage_thumb(path.to_owned())?)
     }
     fn remote_input(&self, peer: &DeviceId, input: core::RemoteInput) -> Result<(), String> {
         let input = DeviceInput::from_core(input).ok_or("this device doesn't take that input")?;
@@ -5614,6 +5634,25 @@ impl NectarlinkNode {
             .await
     }
 
+    /// Steps the screen magnifier of a paired PC that offers
+    /// `input.magnifier`: `"in"`, `"out"` or `"off"`. `Unsupported` when that
+    /// PC can't zoom right now (a Mac with its zoom shortcuts off).
+    pub async fn remote_magnify(&self, id: String, action: String) -> Result<()> {
+        let id = parse_id(&id)?;
+        let action = match action.as_str() {
+            "in" => core::MagnifyAction::In,
+            "out" => core::MagnifyAction::Out,
+            "off" => core::MagnifyAction::Off,
+            _ => {
+                return Err(NectarlinkError::Internal {
+                    reason: format!("invalid magnifier step: {action}"),
+                });
+            }
+        };
+        let node = self.node.clone();
+        self.run(async move { Ok(node.remote_input(id, core::RemoteInput::Magnify { action }).await?) }).await
+    }
+
     /// Sends a presentation slide command (`"next"`, `"previous"`, `"start"`,
     /// `"stop"` or `"black"`) to a paired PC.
     pub async fn remote_slide(&self, id: String, action: String) -> Result<()> {
@@ -6050,6 +6089,7 @@ impl NectarlinkNode {
             }),
             app: call.app,
             quiet: call.quiet,
+            silenced: call.silenced,
         };
         self.run(async move { Ok(node.call_changed(call).await?) }).await
     }

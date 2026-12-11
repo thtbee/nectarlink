@@ -454,6 +454,11 @@
     <string name="remote_mode_air">Mysz powietrzna</string>
     <string name="remote_mode_presentation">Prezentacja</string>
     <string name="remote_touchpad_hint">Przesuń palcem, aby poruszyć wskaźnikiem · Dotknij, aby kliknąć · Użyj dwóch palców, aby kliknąć prawym przyciskiem lub przewinąć · Dotknij dwukrotnie i przytrzymaj, aby przeciągnąć</string>
+    <string name="remote_magnifier">Powiększenie ekranu</string>
+    <string name="remote_zoom_in">Powiększ</string>
+    <string name="remote_zoom_out">Pomniejsz</string>
+    <string name="remote_magnifier_off">Wyłącz lupę</string>
+    <string name="remote_magnifier_unavailable">Powiększanie nie jest dostępne na tym komputerze</string>
     <string name="remote_air_hold">Przytrzymaj, aby sterować wskaźnikiem na %1$s</string>
     <string name="remote_air_active">Sterowanie wskaźnikiem na %1$s · przechyl telefon lub dotknij, aby kliknąć</string>
     <string name="remote_air_hint">Przytrzymaj pole sterowania i przechyl telefon, aby poruszyć wskaźnikiem · Dotknij pola, aby kliknąć · Przeciągnij dwoma palcami, aby przewijać</string>
@@ -906,6 +911,10 @@
     <string name="widget_pc_ring">Zadzwoń na komputer</string>
     <string name="widget_pc_ringing_toast">Włączanie dźwięku na %1$s…</string>
     <string name="widget_pc_waking_toast">Wybudzanie %1$s…</string>
+    <string name="widget_unlock_description">Odblokuj komputer jednym dotknięciem. Za każdym razem prosi o odcisk palca.</string>
+    <string name="widget_unlock_pc_named">Odblokuj %1$s</string>
+    <string name="widget_unlock_asking">Odblokowywanie %1$s… Potwierdź odciskiem palca, gdy pojawi się prośba.</string>
+    <string name="widget_unlock_offline">%1$s nie jest połączony, więc nie można go teraz odblokować.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Wybudzaj aplikację, gdy komputer jest w pobliżu (urządzenie towarzyszące)</string>
@@ -1560,10 +1569,24 @@
     <string name="settings_usb_only_title">Tylko USB</string>
     <string name="settings_usb_only_body">Łącz z komputerami tylko przez kabel USB: bez Wi-Fi, danych komórkowych i wykrywania lokalnego</string>
     <string name="usb_only_tile_label">Tylko USB</string>
+    <string name="power_tile_on">Wł.</string>
+    <string name="power_tile_off">Wył.</string>
+    <string name="power_tile_connected">Połączono</string>
+    <string name="power_tile_state_on">NectarLink jest włączony</string>
+    <string name="power_tile_state_off">NectarLink jest wyłączony</string>
     <string name="settings_theme_artwork_color">Kolor okładki multimediów</string>
     <string name="settings_mobile_data_body">Utrzymuj połączenie przez LTE/5G lub serwer pośredniczący poza zasięgiem Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth, gdy nie ma sieci</string>
     <string name="settings_bluetooth_link_body">Komputer sparowany z tym telefonem w ustawieniach Bluetooth pozostaje połączony bez Wi-Fi i danych komórkowych: powiadomienia, SMS-y, połączenia i schowek</string>
+    <string name="bt_link_status_no_bluetooth">Ten telefon nie ma Bluetooth</string>
+    <string name="bt_link_status_needs_permission">Wymaga zgody na Urządzenia w pobliżu</string>
+    <string name="bt_link_status_bluetooth_off">Bluetooth jest wyłączony</string>
+    <string name="bt_link_status_not_paired">Jeszcze nie sparowano z komputerem. Kliknij Sparuj przez Bluetooth, a potem dodaj ten telefon w ustawieniach Bluetooth komputera</string>
+    <string name="bt_link_status_ready">Gotowe na brak sieci</string>
+    <string name="bt_link_status_waiting">Czeka na komputer</string>
+    <string name="bt_link_status_connected">Połączono przez Bluetooth</string>
+    <string name="bt_link_fix_turn_on">Włącz Bluetooth</string>
+    <string name="bt_link_fix_pair">Sparuj przez Bluetooth</string>
     <string name="settings_guide_card_body">Poznaj wszystkie funkcje, sprawdź aktualne wymagania lub przejdź od razu do ich ustawień.</string>
     <string name="settings_walkthrough_body">Otwórz ponownie przewodnik konfiguracji uprawnień, parowania i poziomów zasilania.</string>
     <string name="desk_customize">Dostosuj</string>

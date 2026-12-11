@@ -31,6 +31,7 @@ pub mod input;
 pub mod install_dir;
 pub mod island_aware;
 pub mod jumplist;
+pub mod magnifier;
 pub mod media_sessions;
 pub mod media_tray;
 pub mod mp4;

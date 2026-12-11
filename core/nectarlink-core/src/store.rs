@@ -229,6 +229,8 @@ pub enum QueuePayload {
         rtf: Option<String>,
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         skip_history: bool,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        no_history: bool,
     },
     ClipboardImage {
         mime: String,
@@ -236,6 +238,8 @@ pub enum QueuePayload {
         height: u32,
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         skip_history: bool,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        no_history: bool,
     },
     Link {
         url: String,
@@ -5126,6 +5130,7 @@ mod tests {
                     html: None,
                     rtf: None,
                     skip_history: false,
+                    no_history: false,
                 },
                 None,
                 now_ms,
@@ -5142,6 +5147,7 @@ mod tests {
                     html: None,
                     rtf: None,
                     skip_history: false,
+                    no_history: false,
                 },
                 None,
                 now_ms + 10,
@@ -5167,6 +5173,7 @@ mod tests {
                     html: None,
                     rtf: None,
                     skip_history: false,
+                    no_history: false,
                 },
                 None,
                 now_ms + 30,
@@ -5185,6 +5192,7 @@ mod tests {
                     width: 100,
                     height: 80,
                     skip_history: false,
+                    no_history: false,
                 },
                 Some(&[1, 2, 3, 4]),
                 now_ms + 40,
@@ -5204,6 +5212,7 @@ mod tests {
                     html: None,
                     rtf: None,
                     skip_history: false,
+                    no_history: false,
                 },
                 None,
                 now_ms + 50,
@@ -5550,8 +5559,13 @@ mod tests {
             )
             .unwrap();
         assert!(!store.has_active_messages_for_peer(&peer).unwrap(), "a file holds up no clip");
-        let clip =
-            QueuePayload::Clipboard { text: "copied".into(), html: None, rtf: None, skip_history: false };
+        let clip = QueuePayload::Clipboard {
+            text: "copied".into(),
+            html: None,
+            rtf: None,
+            skip_history: false,
+            no_history: false,
+        };
         store.enqueue_send_item("q-clip", &peer, &clip, None, 1_001).unwrap();
         let link = QueuePayload::Link { url: "https://example.com".into(), title: None };
         store.enqueue_send_item("q-link", &peer, &link, None, 1_002).unwrap();
@@ -5587,6 +5601,7 @@ mod tests {
                 width: 100,
                 height: 100,
                 skip_history: false,
+                no_history: false,
             },
             Some(&oversized),
             now_ms,
@@ -5623,6 +5638,7 @@ mod tests {
                 width: 10,
                 height: 10,
                 skip_history: false,
+                no_history: false,
             },
             Some(&[0u8; 20]),
             now_ms + 1,
@@ -5705,8 +5721,13 @@ mod tests {
         let peer = DeviceId([7; 32]);
         store.upsert_peer(&peer, &info("Phone"), 1).unwrap();
         let secret = "hunter2-the-password";
-        let payload =
-            QueuePayload::Clipboard { text: secret.into(), html: None, rtf: None, skip_history: false };
+        let payload = QueuePayload::Clipboard {
+            text: secret.into(),
+            html: None,
+            rtf: None,
+            skip_history: false,
+            no_history: false,
+        };
         let item = store.enqueue_send_item("c1", &peer, &payload, None, 1000).unwrap();
         assert_eq!(item.title, secret, "the caller still sees what it queued");
 
@@ -5734,6 +5755,7 @@ mod tests {
             width: 1,
             height: 1,
             skip_history: false,
+            no_history: false,
         };
         store.enqueue_send_item("i1", &peer, &image, Some(&bytes), 1000).unwrap();
         assert_ne!(raw_queue_columns(&store)[0].3.as_deref(), Some(bytes.as_slice()));
@@ -5747,8 +5769,13 @@ mod tests {
         let peer = DeviceId([7; 32]);
         store.upsert_peer(&peer, &info("Phone"), 1).unwrap();
         let secret = "from-an-older-version";
-        let payload =
-            QueuePayload::Clipboard { text: secret.into(), html: None, rtf: None, skip_history: false };
+        let payload = QueuePayload::Clipboard {
+            text: secret.into(),
+            html: None,
+            rtf: None,
+            skip_history: false,
+            no_history: false,
+        };
         // No protector yet, and written the way an older version did.
         store.enqueue_send_item("old", &peer, &payload, None, 1000).unwrap();
         store
@@ -5772,7 +5799,13 @@ mod tests {
         store.seal_queue_with(Arc::new(Flip)).unwrap();
         let peer = DeviceId([7; 32]);
         store.upsert_peer(&peer, &info("Phone"), 1).unwrap();
-        let clip = QueuePayload::Clipboard { text: "x".into(), html: None, rtf: None, skip_history: false };
+        let clip = QueuePayload::Clipboard {
+            text: "x".into(),
+            html: None,
+            rtf: None,
+            skip_history: false,
+            no_history: false,
+        };
         store.enqueue_send_item("c", &peer, &clip, None, 1000).unwrap();
         assert_eq!(store.expire_stale_queue_items(i64::MAX).unwrap(), 1);
         assert!(!store.has_queue_item("c"));
@@ -5783,7 +5816,13 @@ mod tests {
         let store = Store::in_memory().unwrap();
         let peer = DeviceId([7; 32]);
         store.upsert_peer(&peer, &info("Phone"), 1).unwrap();
-        let clip = QueuePayload::Clipboard { text: "x".into(), html: None, rtf: None, skip_history: false };
+        let clip = QueuePayload::Clipboard {
+            text: "x".into(),
+            html: None,
+            rtf: None,
+            skip_history: false,
+            no_history: false,
+        };
         let link = QueuePayload::Link { url: "https://example.com".into(), title: None };
         store.enqueue_send_item("c", &peer, &clip, None, 1000).unwrap();
         store.enqueue_send_item("l", &peer, &link, None, 1000).unwrap();
@@ -5802,7 +5841,13 @@ mod tests {
             .enqueue_send_item(
                 "clip-failed",
                 &peer,
-                &QueuePayload::Clipboard { text: "old".into(), html: None, rtf: None, skip_history: false },
+                &QueuePayload::Clipboard {
+                    text: "old".into(),
+                    html: None,
+                    rtf: None,
+                    skip_history: false,
+                    no_history: false,
+                },
                 None,
                 now_ms,
             )
@@ -5813,7 +5858,13 @@ mod tests {
             .enqueue_send_item(
                 "clip-waiting",
                 &peer,
-                &QueuePayload::Clipboard { text: "new".into(), html: None, rtf: None, skip_history: false },
+                &QueuePayload::Clipboard {
+                    text: "new".into(),
+                    html: None,
+                    rtf: None,
+                    skip_history: false,
+                    no_history: false,
+                },
                 None,
                 now_ms + 1,
             )

@@ -257,12 +257,25 @@ pub fn open_folder(path: &Path) -> Result<(), String> {
 /// falling back to opening the parent directory with [`open_folder`].
 pub fn select_in_explorer(path: &Path) -> Result<(), String> {
     let abs = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    let file_uri = format_file_uri(&abs);
-    if !cfg!(test)
+    let folder = abs.parent().unwrap_or(&abs).to_path_buf();
+    select_in_folder(&folder, &[abs.as_path()])
+}
+
+/// Opens `folder` in the file manager with `files` selected, through
+/// `org.freedesktop.FileManager1.ShowItems`, or just opens `folder` with
+/// [`open_folder`] when no file manager offers it (#1342).
+pub fn select_in_folder(folder: &Path, files: &[&Path]) -> Result<(), String> {
+    let uris: Vec<String> = files
+        .iter()
+        .map(|file| format_file_uri(&fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf())))
+        .collect();
+    if !uris.is_empty()
+        && !cfg!(test)
         && super::non_tokio(|| {
             let Ok(conn) = zbus::blocking::Connection::session() else {
                 return false;
             };
+            let items: Vec<&str> = uris.iter().map(String::as_str).collect();
             super::dbus_name_has_owner(&conn, "org.freedesktop.FileManager1")
                 && conn
                     .call_method(
@@ -270,14 +283,13 @@ pub fn select_in_explorer(path: &Path) -> Result<(), String> {
                         "/org/freedesktop/FileManager1",
                         Some("org.freedesktop.FileManager1"),
                         "ShowItems",
-                        &(vec![file_uri.as_str()], ""),
+                        &(items, ""),
                     )
                     .is_ok()
         })
     {
         return Ok(());
     }
-    let folder = abs.parent().unwrap_or(&abs);
     open_folder(folder)
 }
 

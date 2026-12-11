@@ -1264,6 +1264,23 @@ pub const FEATURES: &[FeatureDef] = &[
         ],
         partial: None,
     },
+    // Phone screen as webcam (#1351): the PC feeds the phone's screen
+    // mirroring stream into its virtual camera. The phone only shares its
+    // screen as it does for a mirror window, so any phone that offers
+    // `mirror.capture` (0.1.6 too) works with a PC that offers `camera.screen`.
+    FeatureDef {
+        id: "camera.webcam_screen",
+        group: FeatureGroup::Camera,
+        requires: &[
+            phone("mirror.capture", UPDATE),
+            desktop(crate::WEBCAM_SCREEN, UPDATE),
+            desktop("camera.virtual", UPDATE),
+            desktop("mirror.view", UPDATE),
+            DeviceToggle("webcam"),
+            DeviceToggle("mirroring"),
+        ],
+        partial: None,
+    },
     FeatureDef {
         id: "media.phone_mic",
         group: FeatureGroup::Media,
@@ -1302,6 +1319,13 @@ pub const FEATURES: &[FeatureDef] = &[
         id: "input.gestures",
         group: FeatureGroup::Input,
         requires: &[desktop("input.gestures", UPDATE)],
+        partial: None,
+    },
+    // The PC's screen magnifier, zoomed from the phone's remote.
+    FeatureDef {
+        id: "input.magnifier",
+        group: FeatureGroup::Input,
+        requires: &[desktop("input.magnifier", UPDATE)],
         partial: None,
     },
     FeatureDef {
@@ -2314,5 +2338,49 @@ mod tests {
                 "{id}"
             );
         }
+    }
+
+    #[test]
+    fn phone_screen_as_webcam_needs_a_pc_with_camera_screen_and_both_toggles() {
+        let mut new_pc_caps = PC.to_vec();
+        new_pc_caps.push(crate::WEBCAM_SCREEN);
+        let new_pc =
+            facts(DeviceKind::Laptop, "windows", "10.0.26200", PowerLevel::NotApplicable, &new_pc_caps);
+        // A 0.1.6 phone: it shares its screen (`mirror.capture`) and knows
+        // nothing of `camera.screen`, which it doesn't need.
+        let phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, BASIC_PHONE);
+
+        // A PC without `camera.screen` (0.1.6) doesn't offer it.
+        let m = matrix_with(&phone, &pc(), &HashMap::new());
+        assert_eq!(
+            m.state("camera.webcam_screen"),
+            Some(locked(UpgradeAction::UpdateApp(Role::Desktop), Effort::Minutes(2)))
+        );
+
+        let m = matrix_with(&phone, &new_pc, &HashMap::new());
+        assert_eq!(m.state("camera.webcam_screen"), Some(FeatureState::Available));
+
+        // A phone that can't share its screen.
+        let caps: Vec<&str> = BASIC_PHONE.iter().copied().filter(|c| *c != "mirror.capture").collect();
+        let no_capture = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, &caps);
+        let m = matrix_with(&no_capture, &new_pc, &HashMap::new());
+        assert_eq!(
+            m.state("camera.webcam_screen"),
+            Some(locked(UpgradeAction::UpdateApp(Role::Phone), Effort::Minutes(2)))
+        );
+
+        let webcam_off = HashMap::from([("webcam".to_owned(), false)]);
+        let m = matrix_with(&phone, &new_pc, &webcam_off);
+        assert_eq!(
+            m.state("camera.webcam_screen"),
+            Some(locked(UpgradeAction::EnableDeviceToggle("webcam"), Effort::Instant))
+        );
+
+        let mirroring_off = HashMap::from([("mirroring".to_owned(), false)]);
+        let m = matrix_with(&phone, &new_pc, &mirroring_off);
+        assert_eq!(
+            m.state("camera.webcam_screen"),
+            Some(locked(UpgradeAction::EnableDeviceToggle("mirroring"), Effort::Instant))
+        );
     }
 }

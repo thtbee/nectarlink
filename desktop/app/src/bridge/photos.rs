@@ -157,6 +157,12 @@ pub mod qobject {
         #[cxx_name = "chooseSaveFolder"]
         fn choose_save_folder(self: &Photos, folder_url: &QString);
         #[qinvokable]
+        #[cxx_name = "dismissDownload"]
+        fn dismiss_download(self: &Photos);
+        #[qinvokable]
+        #[cxx_name = "showDownloadedFiles"]
+        fn show_downloaded_files(self: &Photos);
+        #[qinvokable]
         #[cxx_name = "itemAt"]
         fn item_at(self: &Photos, row: i32) -> QString;
         #[qinvokable]
@@ -490,6 +496,14 @@ impl qobject::Photos {
 
     pub fn choose_save_folder(&self, folder_url: &QString) {
         photos::set_save_folder(folder_from_url(folder_url));
+    }
+
+    pub fn dismiss_download(&self) {
+        photos::dismiss_download();
+    }
+
+    pub fn show_downloaded_files(&self) {
+        photos::show_downloaded_files();
     }
 
     pub fn item_at(&self, row: i32) -> QString {

@@ -253,4 +253,23 @@ class PhoneStorageTest {
         )
         assertEquals(listOf("Music" to "content://tree/music"), partial)
     }
+
+    @Test
+    fun thumbnailsAcceptOnlyPhotoAndVideoExtensions() {
+        assertTrue(PhoneStorage.isPhotoExtension("DCIM/Camera/IMG_001.JPG"))
+        assertTrue(PhoneStorage.isPhotoExtension("photo.heic"))
+        assertTrue(PhoneStorage.isPhotoExtension("shot.webp"))
+        assertTrue(PhoneStorage.isVideoExtension("Movies/clip.MP4"))
+        assertTrue(PhoneStorage.isVideoExtension("clip.mkv"))
+        assertTrue(PhoneStorage.isThumbnailable("DCIM/IMG_1.png"))
+        assertTrue(PhoneStorage.isThumbnailable("DCIM/VID_1.mov"))
+
+        assertFalse(PhoneStorage.isThumbnailable("Documents/report.pdf"))
+        assertFalse(PhoneStorage.isThumbnailable("Music/song.mp3"))
+        assertFalse(PhoneStorage.isThumbnailable("Pictures/vector.svg"))
+        assertFalse(PhoneStorage.isThumbnailable(".jpg"))
+        assertFalse(PhoneStorage.isThumbnailable("DCIM/.hidden.jpg".substringBeforeLast(".jpg")))
+        assertFalse(PhoneStorage.isThumbnailable("README"))
+        assertFalse(PhoneStorage.isThumbnailable("trailing."))
+    }
 }

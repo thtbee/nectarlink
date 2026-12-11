@@ -455,7 +455,7 @@ Item {
         syncWebcamPreview()
         if (page.active && (page.sectionShown("storage") || page.sectionShown("appearance")))
             AppController.refreshDataRetention()
-        // Synced folders on screen: folder sync looks every minute again.
+        // Synced folders on screen: folder sync looks at its chosen pace again.
         if (page.active && page.sectionShown("files"))
             Preferences.folderSyncShown()
     }
@@ -777,6 +777,19 @@ Item {
         title: qsTr("Save received files in")
         currentFolder: Preferences.folderUrl(Preferences.receivedFolder)
             onAccepted: Preferences.chooseReceivedFolder(page.pickedFolder(picker))
+        }
+    }
+
+    OnDemand {
+        id: webcamVideoPicker
+        FileDialog {
+            title: qsTr("Choose a video file")
+            fileMode: FileDialog.OpenFile
+            nameFilters: [
+                qsTr("Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)"),
+                qsTr("All files (*)")
+            ]
+            onAccepted: Webcam.chooseVideoFile(selectedFile.toString())
         }
     }
 
@@ -2241,6 +2254,25 @@ Item {
                                 }
                             }
                         }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: StrokeIcons.history
+                            title: qsTr("Check synced folders every")
+                            description: qsTr("How often this PC checks synced folders while connected. Shorter intervals slow down to every 10 minutes while nothing changes, to save phone battery.")
+                            Segmented {
+                                objectName: "folderSyncIntervalSegmented"
+                                options: [
+                                    { value: "15", label: qsTr("15 s") },
+                                    { value: "30", label: qsTr("30 s") },
+                                    { value: "60", label: qsTr("1 min") },
+                                    { value: "300", label: qsTr("5 min") },
+                                    { value: "900", label: qsTr("15 min") }
+                                ]
+                                value: String(Preferences.folderSyncIntervalSecs)
+                                onPicked: (secs) => Preferences.folderSyncIntervalSecs = Number(secs)
+                            }
+                        }
                     }
                 }
 
@@ -2391,6 +2423,24 @@ Item {
                                 onToggled: (on) => Preferences.syncPasswords = on
                             }
                         }
+                        Divider {
+                            width: parent.width
+                            visible: Qt.platform.os === "linux"
+                        }
+                        ListRow {
+                            objectName: "smallerCopiedPhotoPngRow"
+                            width: parent.width
+                            visible: Qt.platform.os === "linux"
+                            iconPath: StrokeIcons.photo
+                            title: qsTr("Make copied photos smaller for apps that only take PNG")
+                            description: qsTr("Shrinks the PNG copy of large photos to at most 2048 px on the longest side. Apps that take JPEG still get the original photo.")
+                            Toggle {
+                                objectName: "smallerCopiedPhotoPngToggle"
+                                label: qsTr("Make copied photos smaller for apps that only take PNG")
+                                checked: Preferences.smallerCopiedPhotoPng
+                                onToggled: (on) => Preferences.smallerCopiedPhotoPng = on
+                            }
+                        }
                         ClipboardExcludedAppsRow {
                             width: parent.width
                             onOpenEditor: clipboardExcludedAppsSheet.load().show()
@@ -2462,11 +2512,13 @@ Item {
                     }
                 }
 
-                // How the Shelf opens and closes (#1239).
+                // How the Shelf opens, closes and labels clips (#1239, #1344, #1280).
                 Card {
                     id: shelfControls
                     width: parent.width
                     readonly property var controls: JSON.parse(Preferences.shelfControls || "{}")
+                    readonly property int autoCloseDelay: [0, 5, 15, 30, 60, 300, 900].indexOf(Number(controls.autoCloseSeconds)) >= 0
+                        ? Number(controls.autoCloseSeconds) : 0
 
                     function setOption(key, value) {
                         const next = Object.assign({}, controls)
@@ -2486,6 +2538,41 @@ Item {
                                 label: qsTr("Close Shelf after copying")
                                 checked: Boolean(shelfControls.controls.closeOnCopy)
                                 onToggled: (on) => shelfControls.setOption("closeOnCopy", on)
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            stackBelow: true
+                            iconPath: StrokeIcons.history
+                            title: qsTr("Close Shelf after leaving it")
+                            description: qsTr("How long an unpinned Shelf waits before closing when you click away. Coming back cancels the countdown.")
+                            Segmented {
+                                objectName: "shelfAutoCloseDelay"
+                                options: [
+                                    { value: "0", label: qsTr("Immediately") },
+                                    { value: "5", label: qsTr("5 seconds") },
+                                    { value: "15", label: qsTr("15 seconds") },
+                                    { value: "30", label: qsTr("30 seconds") },
+                                    { value: "60", label: qsTr("1 minute") },
+                                    { value: "300", label: qsTr("5 minutes") },
+                                    { value: "900", label: qsTr("15 minutes") }
+                                ]
+                                value: String(shelfControls.autoCloseDelay)
+                                onPicked: (seconds) => shelfControls.setOption("autoCloseSeconds", Number(seconds))
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: StrokeIcons.settingsPhone
+                            title: qsTr("Show which device each clip came from")
+                            description: qsTr("Lists the device name under each clip in the Shelf.")
+                            Toggle {
+                                objectName: "shelfShowClipDevice"
+                                label: qsTr("Show which device each clip came from")
+                                checked: shelfControls.controls.showClipDevice !== false
+                                onToggled: (on) => shelfControls.setOption("showClipDevice", on)
                             }
                         }
                         Divider { width: parent.width; visible: Qt.platform.os === "windows" }
@@ -2907,10 +2994,34 @@ Item {
                             }
                         }
 
-                        Divider { width: parent.width; visible: DeviceList.count > 1 }
+                        Divider { width: parent.width }
                         ListRow {
+                            objectName: "webcamSourceRow"
                             width: parent.width
-                            visible: DeviceList.count > 1
+                            stackBelow: true
+                            iconPath: StrokeIcons.video
+                            title: qsTr("Source")
+                            description: qsTr("What streams to the virtual camera.")
+                            Segmented {
+                                objectName: "webcamSourceSegmented"
+                                options: [
+                                    { value: "camera", label: qsTr("Camera") }
+                                ].concat(Webcam.phoneScreenSupported ? [{ value: "screen", label: qsTr("Phone screen") }] : [])
+                                 .concat(Webcam.videoFileSupported ? [{ value: "file", label: qsTr("Video file") }] : [])
+                                 .concat(Webcam.pcWindowSupported ? [{ value: "pc_window", label: qsTr("PC window") }] : [])
+                                value: Webcam.source
+                                onPicked: (value) => Webcam.selectSource(value)
+                            }
+                        }
+
+                        Divider {
+                            width: parent.width
+                            visible: (Webcam.source === "camera" || Webcam.source === "screen") && DeviceList.count > 1
+                        }
+                        ListRow {
+                            objectName: "webcamPhoneRow"
+                            width: parent.width
+                            visible: (Webcam.source === "camera" || Webcam.source === "screen") && DeviceList.count > 1
                             iconPath: StrokeIcons.phone
                             title: qsTr("Phone")
                             Row {
@@ -2929,9 +3040,11 @@ Item {
                             }
                         }
 
-                        Divider { width: parent.width }
+                        Divider { width: parent.width; visible: Webcam.source === "camera" }
                         ListRow {
+                            objectName: "webcamCameraLensRow"
                             width: parent.width
+                            visible: Webcam.source === "camera"
                             iconPath: StrokeIcons.camera
                             title: qsTr("Camera")
                             Segmented {
@@ -2943,6 +3056,97 @@ Item {
                                 onPicked: (value) => Webcam.setCamera(value)
                             }
                         }
+
+                        Divider { width: parent.width; visible: Webcam.source === "file" }
+                        ListRow {
+                            objectName: "webcamVideoFileRow"
+                            width: parent.width
+                            visible: Webcam.source === "file"
+                            iconPath: StrokeIcons.play
+                            title: qsTr("Video file")
+                            description: Webcam.videoFileName.length > 0
+                                ? Webcam.videoFileName
+                                : qsTr("No video chosen")
+                            Row {
+                                spacing: 8
+                                Button {
+                                    objectName: "webcamClearVideoBtn"
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: Webcam.videoFileName.length > 0
+                                    variant: "text"
+                                    size: "sm"
+                                    text: qsTr("Clear")
+                                    onClicked: Webcam.clearVideoFile()
+                                }
+                                Button {
+                                    objectName: "webcamChooseVideoBtn"
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: "tonal"
+                                    size: "sm"
+                                    iconPath: Icons.folder
+                                    text: Webcam.videoFileName.length > 0 ? qsTr("Change") : qsTr("Choose video")
+                                    onClicked: webcamVideoPicker.open()
+                                }
+                            }
+                        }
+
+                        Divider { width: parent.width; visible: Webcam.source === "pc_window" }
+                        ListRow {
+                            id: webcamPcWindowRow
+                            objectName: "webcamPcWindowRow"
+                            width: parent.width
+                            visible: Webcam.source === "pc_window"
+                            stackBelow: true
+                            iconPath: StrokeIcons.window
+                            title: qsTr("Window")
+                            description: Webcam.pcWindowTitle.length > 0
+                                ? Webcam.pcWindowTitle
+                                : qsTr("Choose an open window to stream.")
+                            readonly property var windowEntries: {
+                                try {
+                                    const parsed = JSON.parse(Webcam.pcWindows)
+                                    return Array.isArray(parsed) ? parsed : []
+                                } catch (e) {
+                                    return []
+                                }
+                            }
+                            Column {
+                                width: webcamPcWindowRow.fullRoom
+                                spacing: 8
+                                Flow {
+                                    width: parent.width
+                                    spacing: 8
+                                    Button {
+                                        objectName: "webcamRefreshWindowsBtn"
+                                        variant: "outline"
+                                        size: "sm"
+                                        iconPath: Icons.refresh
+                                        text: qsTr("Refresh")
+                                        onClicked: Webcam.refreshPcWindows()
+                                    }
+                                    Repeater {
+                                        model: webcamPcWindowRow.windowEntries
+                                        delegate: Chip {
+                                            required property var modelData
+                                            // A long title elides instead of running past the row.
+                                            width: Math.min(implicitWidth, webcamPcWindowRow.fullRoom)
+                                            interactive: true
+                                            text: modelData.title
+                                            selected: Webcam.pcWindowId === modelData.id
+                                            onClicked: Webcam.selectPcWindow(modelData.id, modelData.title)
+                                        }
+                                    }
+                                }
+                                Txt {
+                                    visible: webcamPcWindowRow.windowEntries.length === 0
+                                    width: parent.width
+                                    role: "bodySmall"
+                                    muted: true
+                                    text: qsTr("No open windows found")
+                                }
+                            }
+                        }
+
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
@@ -2960,19 +3164,21 @@ Item {
                             iconPath: StrokeIcons.camera
                             title: qsTr("Resolution")
                             Segmented {
-                                // 4K only when the phone's camera in use can stream it.
+                                // 4K only when the phone's camera in use can stream it, or for non-camera sources.
                                 options: [
                                     { value: "720", label: "720p" },
                                     { value: "1080", label: "1080p" }
-                                ].concat(Webcam.uhd ? [{ value: "2160", label: "4K" }] : [])
+                                ].concat(Webcam.uhd || Webcam.source !== "camera" ? [{ value: "2160", label: "4K" }] : [])
                                 value: String(Webcam.height)
                                 onPicked: (value) => Webcam.setResolution(Number(value))
                             }
                         }
 
-                        Divider { width: parent.width }
+                        Divider { width: parent.width; visible: Webcam.source === "camera" }
                         ListRow {
+                            objectName: "webcamTorchRow"
                             width: parent.width
+                            visible: Webcam.source === "camera"
                             iconPath: StrokeIcons.flashlight
                             title: qsTr("Torch on with the back camera")
                             description: qsTr("Turns the phone's torch on when the webcam starts with the back camera.")
@@ -3002,15 +3208,24 @@ Item {
                                     elide: Text.ElideRight
                                     text: Webcam.statusText.length > 0
                                         ? Webcam.statusText
+                                        : Webcam.source === "file"
+                                        ? (Webcam.videoFileName.length > 0
+                                           ? qsTr("Preview · %1").arg(Webcam.videoFileName)
+                                           : qsTr("Choose a video file to stream as a webcam"))
+                                        : Webcam.source === "pc_window"
+                                        ? (Webcam.pcWindowTitle.length > 0
+                                           ? qsTr("Preview · %1").arg(Webcam.pcWindowTitle)
+                                           : qsTr("Choose a window to stream as a webcam"))
                                         : (Webcam.selectedPhoneName.length > 0
                                            ? qsTr("Preview · %1").arg(Webcam.selectedPhoneName)
                                            : qsTr("Pair a phone to use its camera as a webcam"))
                                 }
                                 Button {
                                     id: webcamStartBtn
+                                    objectName: "webcamStartBtn"
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
-                                    enabled: DeviceList.count > 0
+                                    enabled: Webcam.phase === "streaming" || Webcam.phase === "asking" || Webcam.canStart
                                     variant: Webcam.phase === "streaming" || Webcam.phase === "asking" ? "outline" : "tonal"
                                     size: "sm"
                                     iconPath: Webcam.phase === "streaming" || Webcam.phase === "asking" ? Icons.close : Icons.video
@@ -5631,17 +5846,63 @@ Item {
                         }
                         Divider { width: parent.width; visible: Qt.platform.os !== "osx" }
                         // #313: a phone paired over Bluetooth stays reachable without Wi-Fi or data.
+                        // One switch: turning it on turns Bluetooth on too, and the line under it
+                        // says where the link stands, with the button that fixes what's missing.
                         ListRow {
+                            id: bluetoothLinkRow
+                            objectName: "bluetoothLinkRow"
+                            readonly property string status: Preferences.bluetoothLink ? AppController.bluetoothLinkStatus : "off"
+                            readonly property bool canFix: status === "bt_off" || status === "not_paired"
                             width: parent.width
                             visible: Qt.platform.os !== "osx"
                             iconPath: StrokeIcons.bluetooth
                             title: qsTr("Bluetooth when there's no network")
                             newKey: "bluetooth-link"
                             description: qsTr("A phone paired with this PC in Bluetooth settings stays connected without Wi-Fi or data, for notifications, texts, calls and the clipboard. Turn it on in the phone's Settings too.")
-                            Toggle {
-                                label: qsTr("Bluetooth when there's no network")
-                                checked: Preferences.bluetoothLink
-                                onToggled: function(v) { Preferences.bluetoothLink = v }
+                            reason: status === "no_adapter" ? qsTr("This PC has no Bluetooth")
+                                : status === "bt_off" ? qsTr("Bluetooth is off on this PC")
+                                : status === "not_paired" ? qsTr("No phone is paired with this PC yet. Select Pair over Bluetooth and add your phone. On the phone, keep Bluetooth settings open so the PC can find it.")
+                                : status === "ready" ? qsTr("Ready for when there's no network")
+                                : status === "waiting" ? qsTr("Waiting for the phone")
+                                : status === "connected" ? qsTr("Connected over Bluetooth")
+                                : ""
+                            reasonMuted: status === "ready" || status === "waiting" || status === "connected"
+                            Row {
+                                spacing: 8
+                                Button {
+                                    objectName: "bluetoothLinkFix"
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: bluetoothLinkRow.canFix
+                                    variant: "tonal"
+                                    size: "sm"
+                                    text: bluetoothLinkRow.status === "bt_off" ? qsTr("Turn on Bluetooth") : qsTr("Pair over Bluetooth")
+                                    onClicked: {
+                                        if (bluetoothLinkRow.status === "bt_off")
+                                            AppController.turnOnBluetoothLink()
+                                        else
+                                            AppController.pairOverBluetooth()
+                                    }
+                                }
+                                Toggle {
+                                    objectName: "bluetoothLinkToggle"
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    label: qsTr("Bluetooth when there's no network")
+                                    checked: Preferences.bluetoothLink
+                                    onToggled: function(v) {
+                                        Preferences.bluetoothLink = v
+                                        if (v)
+                                            AppController.turnOnBluetoothLink()
+                                    }
+                                }
+                                // Back from Bluetooth settings: the phone may be paired now.
+                                Connections {
+                                    target: Qt.application
+                                    enabled: Preferences.bluetoothLink && bluetoothLinkRow.visible
+                                    function onStateChanged() {
+                                        if (Qt.application.state === Qt.ApplicationActive)
+                                            AppController.recheckBluetoothLink()
+                                    }
+                                }
                             }
                         }
                         Divider { width: parent.width; visible: Qt.platform.os === "linux" }
@@ -6135,6 +6396,24 @@ Item {
                         Preferences.phoneBesideSide = side
                         Preferences.phoneBeside = deviceCard.deviceId
                     }
+                }
+            }
+            // The PC's cursor out of sight while the mouse is over there (#1329).
+            Divider { width: parent.width; visible: Preferences.phoneBeside === deviceCard.deviceId }
+            ListRow {
+                width: parent.width
+                visible: Preferences.phoneBeside === deviceCard.deviceId
+                iconPath: StrokeIcons.eyeOff
+                title: deviceCard.isPc
+                    ? qsTr("Hide this PC's pointer while it's on that PC")
+                    : qsTr("Hide the PC pointer while it's on the phone")
+                description: qsTr("It comes back at the edge you return from, at the same height.")
+                Toggle {
+                    label: deviceCard.isPc
+                        ? qsTr("Hide this PC's pointer while it's on that PC")
+                        : qsTr("Hide the PC pointer while it's on the phone")
+                    checked: Preferences.hideCursorOnPhone
+                    onToggled: (on) => Preferences.hideCursorOnPhone = on
                 }
             }
         }

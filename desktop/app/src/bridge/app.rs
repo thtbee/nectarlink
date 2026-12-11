@@ -96,6 +96,10 @@ pub mod qobject {
         /// "broadcasting", "no_adapter", "bt_off", "cant_advertise", or ""
         /// before it's known.
         #[qproperty(QString, pc_beacon)]
+        /// Where the Bluetooth link stands (#313): "off", "no_adapter",
+        /// "bt_off", "not_paired", "ready", "waiting", "connected", or ""
+        /// before it's known.
+        #[qproperty(QString, bluetooth_link_status)]
         /// A newer version that's available ("" when none).
         #[qproperty(QString, update_version)]
         /// Checking for or installing an update.
@@ -414,6 +418,19 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "askProximityOnPhone"]
         fn ask_proximity_on_phone(self: &AppController, device_id: &QString);
+        /// The Bluetooth link was turned on, or "Turn on Bluetooth": turns
+        /// this PC's Bluetooth on if it's off, and looks for phones now.
+        #[qinvokable]
+        #[cxx_name = "turnOnBluetoothLink"]
+        fn turn_on_bluetooth_link(self: &AppController);
+        /// "Pair over Bluetooth": opens the system's Bluetooth settings.
+        #[qinvokable]
+        #[cxx_name = "pairOverBluetooth"]
+        fn pair_over_bluetooth(self: &AppController);
+        /// Settings is back in front: the Bluetooth link looks again.
+        #[qinvokable]
+        #[cxx_name = "recheckBluetoothLink"]
+        fn recheck_bluetooth_link(self: &AppController);
         /// Shows phone `device_id`'s signal while Settings is open ("At the
         /// desk"); "" stops.
         #[qinvokable]
@@ -833,6 +850,7 @@ pub struct AppControllerRust {
     can_install_unattended: bool,
     update_version: QString,
     pc_beacon: QString,
+    bluetooth_link_status: QString,
     update_busy: bool,
     update_progress: f64,
     update_status: QString,
@@ -2266,6 +2284,8 @@ impl qobject::AppController {
         let hub = &core_host::host().hub;
         let pc_beacon = hub.read(|s| s.own_beacon.map_or("", |b| b.as_str()));
         self.as_mut().set_pc_beacon(QString::from(pc_beacon));
+        let bluetooth_link = hub.read(|s| s.bluetooth_link.map_or("", |b| b.as_str()));
+        self.as_mut().set_bluetooth_link_status(QString::from(bluetooth_link));
         let current_idx = *self.current_device();
         let (
             status,
@@ -2745,6 +2765,18 @@ impl qobject::AppController {
     pub fn can_ask_proximity_on_phone(&self, device_id: &QString) -> bool {
         let Ok(device) = String::from(device_id).parse::<DeviceId>() else { return false };
         core_host::node().is_some_and(|node| node.can_ask_proximity_on_phone(device))
+    }
+
+    pub fn turn_on_bluetooth_link(&self) {
+        crate::bluetooth_link::turn_on();
+    }
+
+    pub fn pair_over_bluetooth(&self) {
+        crate::bluetooth_link::pair();
+    }
+
+    pub fn recheck_bluetooth_link(&self) {
+        crate::bluetooth_link::poke();
     }
 
     pub fn ask_proximity_on_phone(&self, device_id: &QString) {

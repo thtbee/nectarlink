@@ -281,6 +281,11 @@ QtObject {
     // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
     function askProximityOnPhone(deviceId) {}
     function canAskProximityOnPhone(deviceId) { return false }
+    property int turnOnBluetoothLinkCalls: 0
+    property int pairOverBluetoothCalls: 0
+    function turnOnBluetoothLink() { turnOnBluetoothLinkCalls++ }
+    function pairOverBluetooth() { pairOverBluetoothCalls++ }
+    function recheckBluetoothLink() {}
     property bool canInstallUnattended: false
     property bool canUpdate: false
     function checkRelays() {}
@@ -313,6 +318,7 @@ QtObject {
     function networkInterfaces() { return "[]" }
     function openWhatsNew() {}
     property string pcBeacon: ""
+    property string bluetoothLinkStatus: ""
     function pinClipboardHistory(id, pinned) {}
     function readLog(filter) { return "" }
     function refreshDataRetention() {}

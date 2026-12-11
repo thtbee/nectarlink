@@ -38,6 +38,12 @@ Tap **Control PC** on the Android Home screen. The first time you open it, click
 
   These work as on a Windows laptop's touchpad, and on Linux with the desktop's own keys. They need the PC on the newest NectarLink; macOS doesn't take them yet.
 - **Click and drag**: Double-tap and hold with one finger, then drag.
+- **Zoom the PC's screen**: The small pill at the pad's top corner zooms the whole PC monitor with its magnifier, for when you're too far away to read it. Tap the magnifying glass with a plus to zoom in a step (1.5x, 2x, 3x, 4x, 6x, 8x), the one with a minus to zoom out, and the struck-through one to go back to normal size. While it's zoomed, the view follows the pointer, so move a finger on the pad to look around. This is the PC's own screen, not the zoom inside a mirror window; **Zoom** with two fingers above still zooms the app under the pointer.
+  - **Windows**: the whole screen zooms smoothly around the pointer. If Windows doesn't let NectarLink do that, it steps Windows' own Magnifier instead (as `Win`+`Plus`, `Win`+`Minus` and `Win`+`Esc` do).
+  - **Linux**: on GNOME it turns on Accessibility › Zoom and sets how far it zooms; on KDE Plasma it uses the desktop's Zoom effect, which has to be on (it is by default). Other desktops don't show the pill.
+  - **macOS** doesn't take input from the phone yet, so there's no pill.
+
+  The pill only shows when the PC can zoom. If it answers that it can't right now (KDE with its Zoom effect off, for example), the pill says **Zoom isn't available on this PC**. It works under the same **Remote input** permission as the rest of the touchpad, and zooming goes back to normal when NectarLink on the PC quits.
 
 #### Air Mouse Mode
 
@@ -104,7 +110,9 @@ With the phone on a stand beside your monitor, the PC's mouse can go over the ed
 3. Push the mouse past that edge of the screen. The phone shows a pointer where it came in, and the mouse and keyboard work there: click, scroll (with the wheel or a laptop's touchpad), type, Ctrl+C, Ctrl+X, Ctrl+A, and Ctrl+V types what's on the PC's clipboard. Esc is Back, the Windows key is Home, and a mouse's back button is Back.
 4. Move the pointer back past the phone's edge facing the PC to return. The PC's cursor comes back on its own edge, at the same height. **Ctrl+Alt+Esc** brings the mouse back from anywhere, and it comes back by itself if the phone disconnects.
 
-While it's on the phone, Android's pointer acceleration is off on Android 16 and newer (it's given back after), and on Android 15 the phone evens it out itself, so the PC can follow the pointer. Android 14 and older speed the pointer up with fast moves, and Android 13 and older can't tell the PC where it is, so there the mouse comes back only once the pointer can't be anywhere but the edge facing the PC: if it doesn't come back at once, push a little more. The PC's cursor waits in the middle of the screen it left.
+While it's on the phone, Android's pointer acceleration is off on Android 16 and newer (it's given back after), and on Android 15 the phone evens it out itself, so the PC can follow the pointer. Android 14 and older speed the pointer up with fast moves, and Android 13 and older can't tell the PC where it is, so there the mouse comes back only once the pointer can't be anywhere but the edge facing the PC: if it doesn't come back at once, push a little more.
+
+While the mouse is on the phone, the PC's cursor is out of sight, so only the phone's pointer shows. It's held still in the middle of the screen it left, so Windows never stops a move at the edge, and when you return it shows again at the edge you came back from, at the same height. To keep it showing in the middle instead, turn off **Hide the PC pointer while it's on the phone** on the phone's card in **Settings › Control**. Only NectarLink's own small window under the held cursor hides it, so it shows again whatever happens: the mouse coming back, the phone disconnecting, the lock screen or Ctrl+Alt+Del, or NectarLink closing or crashing.
 
 While a mouse button is held, or the move comes from a pen or touch screen, the mouse stays on the PC, so dragging a window or a selection to that edge doesn't take it over.
 
@@ -119,7 +127,7 @@ The same works between two paired PCs, with no phone needed: your mouse goes ove
 3. The mouse moves, clicks, drags and scrolls on the other PC's main screen. Keys go with your modifiers and keyboard layout: Shift+arrows, Ctrl+C and other shortcuts, Alt+F4, the function keys, and the Windows key on its own opens Start there. A mouse's back button is Alt+Left.
 4. Move the mouse back past the other PC's edge facing this one to return, or press **Ctrl+Alt+Esc**.
 
-The other PC can be on Windows or Linux; a Mac can't take another PC's mouse yet. One device at a time can be beside a PC, a phone or another PC. Keys are sent as they're pressed, not held, so it's for working across two PCs rather than for games.
+The other PC can be on Windows or Linux; a Mac can't take another PC's mouse yet. One device at a time can be beside a PC, a phone or another PC. This PC's cursor is out of sight while the mouse is over there, as with a phone. Keys are sent as they're pressed, not held, so it's for working across two PCs rather than for games.
 
 #### The phone as a touchpad and keyboard for a tablet
 
@@ -138,7 +146,7 @@ The pointer crosses the tablet's screen about as fast as it crosses a PC's. Both
 2. **Customizing `Deck` on your PC**: Click **Deck** in the left navigation bar on your PC.
    - Drag and drop tiles to reorder them, add new pages, and customize each tile's label, icon, and color.
    - Give a tile your own picture: in its editor, click **Choose…** next to **Picture** and pick an image (PNG, JPEG, BMP, GIF or WebP, up to 20 MB). NectarLink crops it to a square and makes it small, and the phone shows it instead of the icon. **Remove** brings the icon back.
-   - Choose from built-in tile types: **Play / Pause**, **Previous**, **Next**, **Volume up / down / mute**, **Microphone mute**, **Lock PC**, **Show desktop**, **Switch window**, **Screenshot**, **Keyboard shortcut** (any custom hotkey combo), **Open web link**, **Type text snippet**, **Launch application** (`.exe` or `.lnk`), **Run shell command**, **Restart PC** or **Shut down PC**.
+   - Choose from built-in tile types: **Play / Pause**, **Previous**, **Next**, **Volume up / down / mute**, **Microphone mute**, **Lock PC**, **Show desktop**, **Switch window**, **Screenshot**, **Zoom in**, **Zoom out** and **Magnifier off** (the PC's screen magnifier, as on the touchpad; not on Mac), **Keyboard shortcut** (any custom hotkey combo), **Open web link**, **Type text snippet**, **Launch application** (`.exe` or `.lnk`), **Run shell command**, **Restart PC** or **Shut down PC**.
    - **Macro (several actions)** runs up to 16 of those actions in a row, with a wait of up to 10 seconds after each (30 in all). Add steps, set what each one does, and move them up or down. A step that fails is skipped and the rest still run.
    - **On / off (two actions in turn)** runs one action to turn something on and another to turn it off, in turn with each press, like turning monitors off and on or an idle inhibitor. The tile on the phone stays lit while it's on, and the PC remembers which are on after a restart. Each side is one of the plain actions above; a side with a shell command needs **Run Deck shell commands** too.
    - **Restart PC** and **Shut down PC** ask on the phone before they do it, and apps with unsaved work can still stop them. They aren't on Mac yet, and they can't be macro steps.
@@ -185,7 +193,7 @@ The **Phone controls** section on your PC's Home screen lets you check and toggl
 Put your phone on a stand or charger and tap **Desk clock** on your PC's card on Home. It opens with the PC asleep or off too, as a bedside clock.
 
 - **At rest** it shows only the time, as big as the screen allows, the date, one line with the phone's battery and the PC, and what the PC plays. Nothing to press. The time follows your phone's 12 or 24 hour setting.
-- **Tap anywhere** to bring up one tray from the bottom: the song with its controls and the PC's volume, then **Remote**, **Deck** and **Lock PC**, then **Night**, **Customize** and **Exit**. It slips away 6 seconds after your last touch. In landscape the song and its controls are on the left and the actions on the right. With the PC asleep, the tray offers **Wake** instead of the player.
+- **Tap anywhere** to bring up one tray from the bottom: the song with its controls and the PC's volume, then **Remote**, **Deck** and **Lock PC**, then **Night**, **Customize** and **Exit**. It slips away 6 seconds after your last touch. In landscape the song and its controls are on the left and the actions on the right. With the PC asleep, the tray offers **Wake** instead of the player. **Remote** and **Deck** open over the clock, and Back brings you back to it.
 - **Lock PC** locks only when you hold it until it fills, so a stray tap on a bedside clock can't lock your PC. A tap just says **Hold to lock**. With TalkBack, its action locks at once.
 - **Night** takes the screen as dim as it goes, dims the time and hides seconds and album art. Turn it on from the tray, or leave **Dim in the dark** on (the default) to follow the light sensor.
 - **Burn-in:** everything lit on the screen moves together a little once a minute, so no pixel shows the same thing all night.
@@ -228,6 +236,8 @@ Each unlock asks for your fingerprint on the phone, which names the PC, and the 
 
 If **Unlock PC** doesn't bring up the prompt, the phone says why: unlocking is off on one side, the phone isn't on the PC's network, the PC isn't locked, the PC needs your password once (after a restart, or when nobody has signed in with it since NectarLink started), the account on the PC isn't set up for this phone, or an unlock is already on its way. If it says the PC isn't ready, restart NectarLink on the PC. A PC still on 0.1.6 only says to lock it and use the same network.
 
+The lock screen's **Unlock with phone** only asks the NectarLink installed in Program Files, running as the account that is signed in. If it says NectarLink isn't running for this account, start NectarLink and lock the PC again. If it says NectarLink is running under another account, quit it and start it normally from your own account, not with **Run as administrator**. If it says something other than the installed NectarLink answered, use your password and restart NectarLink. Each time it can't reach NectarLink, the tile writes which check failed to the Windows Application event log (source "NectarLink Unlock"), without names or passwords.
+
 How it's kept: the PC stores your password encrypted, and the key to it lives only on the phone, inside its secure hardware, where it needs your fingerprint for every use. A new fingerprint on the phone, turning the switch off on either side, or unpairing ends it; change your Windows password and you set it up again. Five failed tries in 15 minutes pause it for 15 minutes: **Cancel** on the phone, too many wrong fingers, or a prompt nobody answered. A prompt the phone closed by itself doesn't count. Microsoft accounts that have no password (Windows Hello PIN only) can't use it.
 
 ## What the Options Do
@@ -237,6 +247,7 @@ How it's kept: the PC stores your password encrypted, and the key to it lives on
 - **Phone controls** (`Settings › Control` on PC, default: **On**): Allows the PC to view and change the phone's volume, ringer, DND, flashlight, brightness, Wi-Fi, and Bluetooth.
 - **Lock, sleep & wake PC** (`Settings › Lock, unlock and wake` on PC, default: **On**): Allows the selected phone to lock or sleep the PC and learn its MAC address for Wake-on-LAN.
 - **Beside this PC** (`Settings › Control` on PC, Windows, default: **Off**): Which side of the PC the phone sits on, for the mouse to go over that edge of the screen onto it. One phone at a time.
+- **Hide the PC pointer while it's on the phone** (`Settings › Control` on PC, on the card of the device beside it, Windows, default: **On**): Keeps the PC's cursor out of sight while the mouse is on the phone or the other PC, until it comes back at the edge.
 - **Touchpad speed** (`Settings › Screen and control` on Android, default: `1.0x`): Adjusts pointer sensitivity from `0.5x` to `2.5x`.
 - **Show PC media in notifications** (`Settings › Sound and media` on Android, default: **On**): Shows what plays on your PCs in the phone's notifications and media controls. Off also turns off **Volume buttons control your PC**.
 - **Hide the phone's keyboard while typing from your PC** (`Settings › Power and permissions` on Android, default: **On**): Uses `Assist` to keep Android's on-screen keyboard hidden while a PC is typing on the phone's screen, restoring it as soon as typing stops, mirroring ends, the connection drops, or after 30 seconds idle.

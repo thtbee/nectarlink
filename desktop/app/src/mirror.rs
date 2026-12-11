@@ -983,7 +983,10 @@ fn state<T>(f: impl FnOnce(&mut State) -> T) -> T {
 
 fn set_phase(window: Window, phase: Phase) {
     let showing = matches!(phase, Phase::Showing);
-    let pending_notification = state(|s| {
+    let (showing, pending_notification) = state(|s| {
+        // A share with no window here (the phone's sound on its own, or the
+        // webcam's) never becomes the active window.
+        let showing = showing && s.windows.contains_key(&window);
         if showing && s.active_window.is_none() {
             s.active_window = Some(window);
         } else if !showing && s.active_window == Some(window) {
@@ -993,9 +996,11 @@ fn set_phase(window: Window, phase: Phase) {
                 .find(|(w, shown)| **w != window && matches!(shown.phase, Phase::Showing))
                 .map(|(w, _)| *w);
         }
-        let shown = s.windows.get_mut(&window)?;
-        shown.phase = phase;
-        shown.pending_notification.take()
+        let pending = s.windows.get_mut(&window).and_then(|shown| {
+            shown.phase = phase;
+            shown.pending_notification.take()
+        });
+        (showing, pending)
     });
     if showing {
         if let Some(key) = pending_notification {
@@ -1279,8 +1284,47 @@ pub fn can_stay_awake(window: &Window) -> bool {
     shows_stay_awake(window.session, android)
 }
 
+/// Whether `device`'s phone screen is currently being mirrored (or asked for) in a mirror window.
+pub fn is_showing_screen(device: DeviceId) -> bool {
+    matches!(phase(&Window::screen(device)), Some(Phase::Asking | Phase::Showing))
+}
+
+/// Latest decoded frame of `device`'s mirrored screen, as tightly packed BGRX,
+/// for immediately seeding the webcam when tapping an open mirror window.
+pub fn latest_screen_frame(device: DeviceId) -> Option<(u32, u32, Vec<u8>)> {
+    latest_bitmap(&Window::screen(device)).map(|b| (b.width, b.height, b.bgra))
+}
+
 /// Asks the phone for its screen.
 pub fn start(device: DeviceId) {
+    // The webcam was sharing this screen itself (#1351): that share ends
+    // first and the window asks once it has, as a restart does, or the old
+    // stream's end would end the new window. The webcam then shows the
+    // window's pictures.
+    if crate::webcam::release_screen(device) {
+        let window = Window::screen(device);
+        ffi::video_clear(&window.key());
+        state(|s| {
+            s.windows.insert(
+                window,
+                Shown {
+                    phase: Phase::Asking,
+                    app: None,
+                    pkg: None,
+                    restarting: true,
+                    pending_notification: None,
+                },
+            );
+        });
+        core_host::host().hub.changed(Changes::MIRROR);
+        let Some(node) = core_host::node() else { return };
+        core_host::spawn(async move {
+            node.mirror_stop(device, MIRROR_SCREEN).await;
+            tokio::time::sleep(RESTART_FALLBACK).await;
+            finish_restart(window);
+        });
+        return;
+    }
     if keyboard_device() == Some(device) {
         set_remote_keyboard(None);
     }
@@ -2384,7 +2428,9 @@ pub fn sync_clipboard_for_device(device: DeviceId) {
         return;
     }
 
-    if let crate::platform::clipboard::Clip::Text { text, html, rtf } = crate::platform::clipboard::read()
+    // A History only app's copy still goes, kept out of history (#1279).
+    if let (crate::platform::clipboard::Clip::Text { text, html, rtf }, no_history) =
+        crate::platform::clipboard::read_for_sync()
         && !text.is_empty()
     {
         let normalized = text.replace("\r\n", "\n");
@@ -2398,7 +2444,8 @@ pub fn sync_clipboard_for_device(device: DeviceId) {
         });
         if changed {
             core_host::spawn(async move {
-                let _ = node.send_clipboard_rich(device, text, html, rtf).await;
+                let _ =
+                    node.send_clipboard_rich_with_options(device, text, html, rtf, false, no_history).await;
             });
         }
     }
@@ -2788,6 +2835,8 @@ pub fn sink(device: &DeviceId, session: u32) -> Option<Arc<dyn MirrorSink>> {
     let window = Window { device: *device, session };
     matches!(phase(&window), Some(Phase::Asking | Phase::Showing))
         .then(|| Arc::new(Sink::new(window)) as Arc<dyn MirrorSink>)
+        // No window: phone screen as webcam, if it was asked for.
+        .or_else(|| if session == MIRROR_SCREEN { crate::webcam::mirror_sink(device) } else { None })
         // No window: the phone's sound on its own, if it was asked for.
         .or_else(|| if session == MIRROR_SCREEN { crate::phone_sound::sink(device) } else { None })
 }
@@ -3243,6 +3292,22 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
                     let gpu_published = false;
 
                     if gpu_published {
+                        #[cfg(windows)]
+                        if window.session == MIRROR_SCREEN
+                            && crate::webcam::wants_mirror_frames(window.device)
+                            && let Ok(cpu_picture) = decoder.read_frame(frame)
+                        {
+                            let bgrx = to_bgrx(&cpu_picture, w, h);
+                            let tap_fps = crate::settings::mirror_fps().min(60);
+                            crate::webcam::feed_mirror_frame(
+                                window.device,
+                                src_w,
+                                src_h,
+                                tap_fps,
+                                time_us,
+                                &bgrx,
+                            );
+                        }
                         stats.shown(window, decoded, converted.elapsed());
                     } else {
                         #[cfg(windows)]
@@ -3261,11 +3326,34 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
                         #[cfg(not(windows))]
                         let picture = frame;
                         let bgrx = to_bgrx(picture, w, h);
+                        let tap_webcam = window.session == MIRROR_SCREEN
+                            && crate::webcam::wants_mirror_frames(window.device);
+                        let tap_fps = if tap_webcam { crate::settings::mirror_fps().min(60) } else { 30 };
                         if (src_w, src_h) == (w, h) || src_w == 0 || src_h == 0 {
+                            if tap_webcam {
+                                crate::webcam::feed_mirror_frame(
+                                    window.device,
+                                    src_w,
+                                    src_h,
+                                    tap_fps,
+                                    time_us,
+                                    &bgrx,
+                                );
+                            }
                             ffi::video_frame(&stream, src_w, src_h, &bgrx);
                             save_latest_frame(window, src_w, src_h, bgrx);
                         } else {
                             let scaled = scale_bgrx(&bgrx, src_w, src_h, w, h);
+                            if tap_webcam {
+                                crate::webcam::feed_mirror_frame(
+                                    window.device,
+                                    w,
+                                    h,
+                                    tap_fps,
+                                    time_us,
+                                    &scaled,
+                                );
+                            }
                             ffi::video_frame(&stream, w, h, &scaled);
                             save_latest_frame(window, w, h, scaled);
                         }
@@ -3281,6 +3369,9 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
             }
             Item::Ended => break,
         }
+    }
+    if window.session == MIRROR_SCREEN {
+        crate::webcam::on_mirror_stream_ended(window.device);
     }
     clear_window_buffers(&window);
     ffi::video_clear(&stream);

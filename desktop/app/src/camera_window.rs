@@ -162,7 +162,7 @@ fn with<T>(f: impl FnOnce(&mut Window) -> T) -> T {
 /// The phone whose camera streams now (or is being asked to).
 fn running_device() -> Option<DeviceId> {
     match webcam::phase() {
-        Phase::Asking { device } | Phase::Streaming { device, .. } => Some(device),
+        Phase::Asking { device, .. } | Phase::Streaming { device, .. } => device,
         Phase::Idle | Phase::Ended { .. } => None,
     }
 }

@@ -2,7 +2,7 @@
 
 NectarLink's Android and desktop apps can be translated into any language.
 Simplified Chinese, Traditional Chinese, German, Spanish, Japanese, Polish, Turkish,
-Brazilian Portuguese, Vietnamese, Russian, Ukrainian, Indonesian, Korean and Arabic are complete today.
+Brazilian Portuguese, Vietnamese, Russian, Ukrainian, Indonesian, Korean, Arabic and French are complete today.
 
 ## How to help
 

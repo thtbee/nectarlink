@@ -2240,6 +2240,7 @@ impl Platform for TerminalPlatform {
                 .then(|| nectarlink_core::CallControls { can_hold: true, ..Default::default() }),
             app: None,
             quiet: None,
+            silenced: false,
         };
         *CALL.lock().unwrap() = Some(call.clone());
         CALL_LOG.lock().unwrap().push(nectarlink_core::CallLogEntry {
@@ -3902,6 +3903,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                     .then(|| nectarlink_core::CallControls { can_hold: true, ..Default::default() }),
                 app: app.clone(),
                 quiet: None,
+                silenced: false,
             };
             *CALL.lock().unwrap() = Some(call.clone());
             node.call_changed(call).await.context("can't tell PCs")?;
@@ -4024,6 +4026,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                     controls: Some(nectarlink_core::CallControls { can_hold: true, ..Default::default() }),
                     app: None,
                     quiet: None,
+                    silenced: false,
                 };
                 *CALL.lock().unwrap() = Some(call.clone());
                 node.call_changed(call).await.context("can't tell PCs")?;

@@ -133,6 +133,8 @@ windows = { workspace = true, features = [
     "Win32_UI_Input_Ime",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Input_Pointer",
+    # The screen magnifier a phone steps (`win/magnifier.rs`).
+    "Win32_UI_Magnification",
     "Win32_UI_Shell",
     "Win32_UI_Shell_Common",
     "Win32_UI_Shell_PropertiesSystem",

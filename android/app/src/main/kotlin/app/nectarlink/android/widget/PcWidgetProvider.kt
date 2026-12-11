@@ -12,10 +12,17 @@ import android.widget.Toast
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
+import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.core.WakeState
 import app.nectarlink.core.Link
 import app.nectarlink.core.MediaAction
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Glance: a PC with its OS's logo, whether it's connected, its battery or
@@ -121,6 +128,11 @@ class PcWidgetProvider : BloomWidget() {
                 }
                 return
             }
+            if (action == ACTION_UNLOCK_PC) {
+                val pcId = intent.getStringExtra(EXTRA_PC_ID)?.takeIf { it.isNotBlank() } ?: return
+                unlock(context, app, pcId)
+                return
+            }
             val state = app.core.state.value
             val pcId = intent.getStringExtra(EXTRA_PC_ID)?.takeIf { it.isNotBlank() }
                 ?: Widgets.primaryPc(state)?.id
@@ -151,7 +163,43 @@ class PcWidgetProvider : BloomWidget() {
             }
         }
 
+        /**
+         * Unlock PC from the home screen (#1341), with the app's rules (see
+         * [UnlockWidget.blocked]). A tap that starts the app gives the PC a few
+         * seconds to connect before saying it isn't.
+         */
+        private fun unlock(context: Context, app: NectarlinkApplication, pcId: String) {
+            val pending = goAsync()
+            unlockScope.launch {
+                try {
+                    fun find(state: CoreState) = state.devices.firstOrNull { it.id == pcId }
+                    val now = app.core.state.value
+                    val settling = now.status == CoreStatus.Starting || find(now).let { it == null || it.link == Link.Connecting }
+                    if (settling) {
+                        withTimeoutOrNull(CONNECT_WAIT_MS) { app.core.state.first { find(it)?.online == true } }
+                    }
+                    val pc = find(app.core.state.value)
+                    val name = pc?.name?.takeIf { it.isNotBlank() } ?: context.getString(R.string.your_pc)
+                    val blocked = UnlockWidget.blocked(pc)
+                    if (blocked != null) {
+                        toast(context, context.getString(blocked, name))
+                        return@launch
+                    }
+                    toast(context, context.getString(R.string.widget_unlock_asking, name))
+                    // Why the PC won't, as a toast: the app may not be open to show it.
+                    app.core.unlockPc(pcId) { why -> unlockScope.launch { toast(context, why) } }
+                } finally {
+                    pending.finish()
+                }
+            }
+        }
+
         private fun toast(context: Context, text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+
+        private companion object {
+            const val CONNECT_WAIT_MS = 5_000L
+            val unlockScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        }
     }
 
     companion object {
@@ -159,6 +207,7 @@ class PcWidgetProvider : BloomWidget() {
         private const val SHORT_DP = 160
         const val ACTION_RING_PC = "app.nectarlink.widget.ACTION_RING_PC"
         const val ACTION_WAKE_PC = "app.nectarlink.widget.ACTION_WAKE_PC"
+        const val ACTION_UNLOCK_PC = "app.nectarlink.widget.ACTION_UNLOCK_PC"
         const val ACTION_MEDIA_PLAY_PAUSE = "app.nectarlink.widget.ACTION_MEDIA_PLAY_PAUSE"
         const val ACTION_MEDIA_NEXT = "app.nectarlink.widget.ACTION_MEDIA_NEXT"
         const val ACTION_MEDIA_PREVIOUS = "app.nectarlink.widget.ACTION_MEDIA_PREVIOUS"

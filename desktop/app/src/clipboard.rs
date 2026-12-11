@@ -42,6 +42,10 @@ pub struct ExcludedAppEntry {
     pub name: String,
     /// `data:image/png;base64,...` icon if cheaply available, or empty.
     pub icon: String,
+    /// Exclusion mode for listed apps: `"excluded"` or `"history_only"` (empty
+    /// for running-app picker candidates).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub mode: String,
 }
 
 /// Fallback display name when no executable metadata is available: strips a
@@ -338,7 +342,7 @@ fn receivers() -> Vec<DeviceId> {
 }
 
 /// The user copied text or an image on this PC.
-fn on_copy(clip: Clip) {
+fn on_copy(clip: Clip, no_history: bool) {
     if !AUTO_SEND.load(Ordering::Relaxed) {
         return;
     }
@@ -369,7 +373,7 @@ fn on_copy(clip: Clip) {
         let Some(content) = Content::from_clip(clip).await else { return };
         for device in devices {
             // Automatic: nothing to tell the user if a phone can't take it.
-            if let Err(e) = content.send(&node, device, skip_history).await {
+            if let Err(e) = content.send(&node, device, skip_history, no_history).await {
                 tracing::debug!(device = %device.short(), error = %e, "clipboard not sent");
             }
         }
@@ -399,22 +403,35 @@ impl Content {
         }
     }
 
-    async fn send(&self, node: &Node, device: DeviceId, skip_history: bool) -> Result<(), Error> {
+    async fn send(
+        &self,
+        node: &Node,
+        device: DeviceId,
+        skip_history: bool,
+        no_history: bool,
+    ) -> Result<(), Error> {
         match self {
             Content::Text { text, html, rtf } => {
-                node.send_clipboard_rich_with_history(
+                node.send_clipboard_rich_with_options(
                     device,
                     text.clone(),
                     html.clone(),
                     rtf.clone(),
                     skip_history,
+                    no_history,
                 )
                 .await
             }
             Content::Png(png) if png.len() as u64 > CLIP_MAX_IMAGE_BYTES => Err(Error::TooLarge),
             Content::Png(png) => {
-                node.send_clipboard_image_with_history(device, "image/png".into(), png.clone(), skip_history)
-                    .await
+                node.send_clipboard_image_with_options(
+                    device,
+                    "image/png".into(),
+                    png.clone(),
+                    skip_history,
+                    no_history,
+                )
+                .await
             }
         }
     }
@@ -428,7 +445,7 @@ pub fn send_now(device: DeviceId) {
         let online = s.device(&device).is_some_and(|d| matches!(d.link, LinkState::Online { .. }));
         (name, online)
     });
-    let clip = clipboard::read();
+    let (clip, no_history) = clipboard::read_for_sync();
     let image = matches!(clip, Clip::Image(_));
     match clip {
         Clip::Excluded => {
@@ -473,7 +490,7 @@ pub fn send_now(device: DeviceId) {
         let Some(content) = Content::from_clip(clip).await else {
             return show_message(tr!("Clipboard", "That image can't be read."));
         };
-        match content.send(&node, device, skip_history).await {
+        match content.send(&node, device, skip_history, no_history).await {
             Ok(()) => {
                 if !crate::bridge::app::show_offline_queued_toast(device, None) {
                     show_message(tr!("Clipboard", "Sent to %1.", name));

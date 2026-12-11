@@ -289,6 +289,9 @@ data class CoreState(
     val usbOnly: Boolean = false,
     /** Whether PCs may reach this phone over Bluetooth when nothing else does (#313). */
     val bluetoothLink: Boolean = false,
+    /** Where the Bluetooth link stands, for the line under its switch in Settings. */
+    val bluetoothLinkStatus: app.nectarlink.android.bluetooth.BluetoothLinkStatus =
+        app.nectarlink.android.bluetooth.BluetoothLinkStatus.OFF,
     /** Whether the phone has Wi-Fi, Ethernet, USB or a VPN; without one (and without
      *  [awayMode]) it waits for one rather than trying to reach PCs (#397). */
     val hasNetwork: Boolean = true,

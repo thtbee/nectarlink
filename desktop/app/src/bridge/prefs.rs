@@ -262,7 +262,11 @@ pub mod qobject {
         /// Screen edge for the file drop pill (`"left"` or `"right"`).
         #[qproperty(QString, screen_edge_drop_side)]
         #[qproperty(bool, sync_wifi_only)]
+        /// How often the PC checks synced folders while files are changing, in seconds (#1335).
+        #[qproperty(i32, folder_sync_interval_secs, cxx_name = "folderSyncIntervalSecs")]
         #[qproperty(bool, sync_passwords)]
+        /// On Linux, scale copied photos' `image/png` clipboard offer to <= 2048 px (#1352).
+        #[qproperty(bool, smaller_copied_photo_png, cxx_name = "smallerCopiedPhotoPng")]
         /// Whether this OS reports which app copied to the clipboard (#1279).
         #[qproperty(bool, clipboard_excluded_apps_supported, cxx_name = "clipboardExcludedAppsSupported")]
         /// Apps kept out of clipboard history and sync (#1279), as JSON `[{ exe, name, icon }]`.
@@ -314,6 +318,8 @@ pub mod qobject {
         #[qproperty(QString, phone_beside)]
         /// Which side it's on: "left" or "right".
         #[qproperty(QString, phone_beside_side)]
+        /// Hide the PC's cursor while its mouse is on the device beside it (#1329).
+        #[qproperty(bool, hide_cursor_on_phone, cxx_name = "hideCursorOnPhone")]
         /// Stay connected over mobile data (LTE/5G) or relay when away from Wi-Fi.
         #[qproperty(bool, away_mode)]
         #[qproperty(QString, network_interface)]
@@ -543,6 +549,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "removeClipboardExcludedApp"]
         fn remove_clipboard_excluded_app(self: Pin<&mut Preferences>, exe: &QString);
+        /// Changes an excluded app's mode (`"excluded"` or `"history_only"`, #1279).
+        #[qinvokable]
+        #[cxx_name = "setClipboardExcludedAppMode"]
+        fn set_clipboard_excluded_app_mode(self: Pin<&mut Preferences>, exe: &QString, mode: &QString);
         /// Enables or disables an automation rule by ID.
         #[qinvokable]
         fn set_automation_rule_enabled(self: Pin<&mut Preferences>, rule_id: &QString, enabled: bool);
@@ -834,7 +844,9 @@ pub struct PreferencesRust {
     screen_edge_drop: bool,
     screen_edge_drop_side: QString,
     sync_wifi_only: bool,
+    folder_sync_interval_secs: i32,
     sync_passwords: bool,
+    smaller_copied_photo_png: bool,
     clipboard_excluded_apps_supported: bool,
     clipboard_excluded_apps: QString,
     keep_popups_paused: bool,
@@ -862,6 +874,7 @@ pub struct PreferencesRust {
     forward_pc_notifications_to_phone: bool,
     phone_beside: QString,
     phone_beside_side: QString,
+    hide_cursor_on_phone: bool,
     away_mode: bool,
     network_interface: QString,
     walkthrough_completed: bool,
@@ -1060,10 +1073,15 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_screen_edge_drop(settings.screen_edge_drop);
         self.as_mut().set_screen_edge_drop_side(QString::from(&settings.screen_edge_drop_side));
         self.as_mut().set_sync_wifi_only(settings.sync_wifi_only);
+        self.as_mut().set_folder_sync_interval_secs(crate::folder_sync::sane_interval_secs(
+            settings.folder_sync_interval_secs,
+        ) as i32);
         self.as_mut().set_sync_passwords(settings.sync_passwords);
+        self.as_mut().set_smaller_copied_photo_png(settings.smaller_copied_photo_png);
         self.as_mut().set_clipboard_excluded_apps_supported(cfg!(windows));
         self.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(
             &settings.clipboard_excluded_apps,
+            &settings.clipboard_history_excluded_apps,
             false,
         ));
         self.as_mut().set_keep_popups_paused(settings.keep_popups_paused);
@@ -1091,6 +1109,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_forward_pc_notifications_to_phone(settings.forward_pc_notifications_to_phone);
         self.as_mut().set_phone_beside(QString::from(&settings.phone_beside));
         self.as_mut().set_phone_beside_side(QString::from(&settings.phone_beside_side));
+        self.as_mut().set_hide_cursor_on_phone(settings.hide_cursor_on_phone);
         self.as_mut().set_away_mode(settings.away_mode);
         self.as_mut().set_network_interface(QString::from(&settings.network_interface));
         self.as_mut().set_walkthrough_completed(settings.walkthrough_completed);
@@ -1683,6 +1702,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
             })
             .release();
         self.as_mut()
+            .on_smaller_copied_photo_png_changed(|p| {
+                crate::settings::set_smaller_copied_photo_png(p.smaller_copied_photo_png);
+                p.save();
+            })
+            .release();
+        self.as_mut()
             .on_notification_badge_all_changed(|p| {
                 crate::settings::set_notification_badge_all(p.notification_badge_all);
                 crate::badges::publish();
@@ -1712,6 +1737,16 @@ impl cxx_qt::Initialize for qobject::Preferences {
                 crate::settings::set_sync_wifi_only(p.sync_wifi_only);
                 p.save();
                 crate::photo_backup::look_again();
+            })
+            .release();
+        self.as_mut()
+            .on_folder_sync_interval_secs_changed(|p| {
+                let sane = crate::folder_sync::sane_interval_secs(
+                    u32::try_from(p.folder_sync_interval_secs)
+                        .unwrap_or(crate::folder_sync::DEFAULT_INTERVAL_SECS),
+                );
+                crate::settings::set_folder_sync_interval_secs(sane);
+                p.save();
             })
             .release();
         self.as_mut()
@@ -1780,6 +1815,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
                     &p.phone_beside.to_string(),
                     &p.phone_beside_side.to_string(),
                 );
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_hide_cursor_on_phone_changed(|p| {
+                crate::settings::set_hide_cursor_on_phone(p.hide_cursor_on_phone);
                 p.save();
             })
             .release();
@@ -2561,8 +2602,12 @@ impl qobject::Preferences {
         {
             let mut this = self;
             let running = crate::platform::clipboard::running_windowed_apps();
-            let excluded = crate::settings::clipboard_excluded_apps();
-            this.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(&excluded, true));
+            let (excluded, history_only) = crate::settings::clipboard_exclusion_lists();
+            this.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(
+                &excluded,
+                &history_only,
+                true,
+            ));
             QString::from(&serde_json::to_string(&running).unwrap_or_else(|_| "[]".into()))
         }
         #[cfg(not(windows))]
@@ -2580,24 +2625,62 @@ impl qobject::Preferences {
         } else {
             String::from(app)
         };
-        let current = crate::settings::clipboard_excluded_apps();
-        let next = crate::settings::with_clipboard_excluded_app(current.clone(), &candidate);
-        if next == current {
+        let (cur_excluded, cur_history_only) = crate::settings::clipboard_exclusion_lists();
+        let (next_excluded, next_history_only) = crate::settings::add_clipboard_excluded_app(
+            cur_excluded.clone(),
+            cur_history_only.clone(),
+            &candidate,
+            crate::settings::ClipboardAppExclusion::Excluded,
+        );
+        if next_excluded == cur_excluded && next_history_only == cur_history_only {
             return;
         }
-        crate::settings::set_clipboard_excluded_apps(next.clone());
-        self.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(&next, true));
+        crate::settings::set_clipboard_exclusion_lists(next_excluded.clone(), next_history_only.clone());
+        self.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(
+            &next_excluded,
+            &next_history_only,
+            true,
+        ));
         self.save();
     }
 
     pub fn remove_clipboard_excluded_app(mut self: Pin<&mut Self>, exe: &QString) {
-        let current = crate::settings::clipboard_excluded_apps();
-        let next = crate::settings::without_clipboard_excluded_app(current.clone(), &String::from(exe));
-        if next == current {
+        let (cur_excluded, cur_history_only) = crate::settings::clipboard_exclusion_lists();
+        let (next_excluded, next_history_only) = crate::settings::remove_clipboard_excluded_app(
+            cur_excluded.clone(),
+            cur_history_only.clone(),
+            &String::from(exe),
+        );
+        if next_excluded == cur_excluded && next_history_only == cur_history_only {
             return;
         }
-        crate::settings::set_clipboard_excluded_apps(next.clone());
-        self.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(&next, true));
+        crate::settings::set_clipboard_exclusion_lists(next_excluded.clone(), next_history_only.clone());
+        self.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(
+            &next_excluded,
+            &next_history_only,
+            true,
+        ));
+        self.save();
+    }
+
+    pub fn set_clipboard_excluded_app_mode(mut self: Pin<&mut Self>, exe: &QString, mode: &QString) {
+        let parsed = crate::settings::ClipboardAppExclusion::parse(&String::from(mode));
+        let (cur_excluded, cur_history_only) = crate::settings::clipboard_exclusion_lists();
+        let (next_excluded, next_history_only) = crate::settings::set_clipboard_excluded_app_mode(
+            cur_excluded.clone(),
+            cur_history_only.clone(),
+            &String::from(exe),
+            parsed,
+        );
+        if next_excluded == cur_excluded && next_history_only == cur_history_only {
+            return;
+        }
+        crate::settings::set_clipboard_exclusion_lists(next_excluded.clone(), next_history_only.clone());
+        self.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(
+            &next_excluded,
+            &next_history_only,
+            true,
+        ));
         self.save();
     }
 
@@ -2736,6 +2819,8 @@ impl qobject::Preferences {
             webcam_mirror: crate::webcam::mirror(),
             webcam_torch: crate::webcam::torch(),
             webcam_camera: crate::webcam::camera().to_owned(),
+            webcam_source: crate::webcam::source().as_str().to_owned(),
+            webcam_file: crate::webcam::video_file(),
             phone_mic_output: crate::phone_mic::chosen_output(),
             phone_mic_gain: crate::phone_mic::gain(),
             call_mic: crate::call_audio::chosen_mic(),
@@ -2765,7 +2850,9 @@ impl qobject::Preferences {
             },
             sync_wifi_only: p.sync_wifi_only,
             sync_passwords: p.sync_passwords,
+            smaller_copied_photo_png: p.smaller_copied_photo_png,
             clipboard_excluded_apps: crate::settings::clipboard_excluded_apps(),
+            clipboard_history_excluded_apps: crate::settings::clipboard_history_excluded_apps(),
             keep_popups_paused: p.keep_popups_paused,
             popups_paused: p.keep_popups_paused && crate::notifications::paused(),
             usb_debugging: p.usb_debugging,
@@ -2776,6 +2863,10 @@ impl qobject::Preferences {
             mirror_fps: crate::settings::sane_mirror_fps(u32::try_from(p.mirror_fps).unwrap_or(60)),
             flow_follow_clipboard: p.flow_follow_clipboard,
             folder_sync_rules: crate::settings::folder_sync_rules(),
+            folder_sync_interval_secs: crate::folder_sync::sane_interval_secs(
+                u32::try_from(p.folder_sync_interval_secs)
+                    .unwrap_or(crate::folder_sync::DEFAULT_INTERVAL_SECS),
+            ),
             nectar_island: p.nectar_island,
             nectar_island_calls: p.nectar_island_calls,
             nectar_island_transfers: p.nectar_island_transfers,
@@ -2799,6 +2890,7 @@ impl qobject::Preferences {
             forward_pc_notifications_to_phone: p.forward_pc_notifications_to_phone,
             phone_beside: p.phone_beside.to_string(),
             phone_beside_side: p.phone_beside_side.to_string(),
+            hide_cursor_on_phone: p.hide_cursor_on_phone,
             away_mode: p.away_mode,
             network_interface: p.network_interface.to_string(),
             walkthrough_completed: p.walkthrough_completed,
@@ -2837,21 +2929,40 @@ fn rail_devices_json(devices: &[String]) -> QString {
     QString::from(&serde_json::to_string(devices).unwrap_or_else(|_| "[]".into()))
 }
 
-/// The excluded clipboard apps as QML reads them: `[{ exe, name, icon }]`.
-fn clipboard_excluded_apps_json(apps: &[String], lookup_icons: bool) -> QString {
+/// The excluded clipboard apps as QML reads them:
+/// `[{ exe, name, icon, mode }]`, sorted by display name so switching an app's
+/// mode never jumps its row.
+fn clipboard_excluded_apps_json(excluded: &[String], history_only: &[String], lookup_icons: bool) -> QString {
+    let tagged: Vec<(String, &str)> = excluded
+        .iter()
+        .map(|exe| (exe.clone(), crate::settings::ClipboardAppExclusion::Excluded.as_str()))
+        .chain(
+            history_only
+                .iter()
+                .map(|exe| (exe.clone(), crate::settings::ClipboardAppExclusion::HistoryOnly.as_str())),
+        )
+        .collect();
     #[cfg(windows)]
-    let entries = crate::platform::clipboard::describe_excluded_apps(apps, lookup_icons);
+    let mut entries = crate::platform::clipboard::describe_excluded_apps(&tagged, lookup_icons);
     #[cfg(not(windows))]
-    let entries: Vec<crate::clipboard::ExcludedAppEntry> = {
+    let mut entries: Vec<crate::clipboard::ExcludedAppEntry> = {
         let _ = lookup_icons;
-        apps.iter()
-            .map(|exe| crate::clipboard::ExcludedAppEntry {
-                exe: exe.clone(),
-                name: crate::clipboard::display_name_from_exe(exe),
+        tagged
+            .into_iter()
+            .map(|(exe, mode)| crate::clipboard::ExcludedAppEntry {
+                name: crate::clipboard::display_name_from_exe(&exe),
+                exe,
                 icon: String::new(),
+                mode: mode.to_owned(),
             })
             .collect()
     };
+    entries.sort_by(|a, b| {
+        a.name
+            .to_lowercase()
+            .cmp(&b.name.to_lowercase())
+            .then_with(|| a.exe.to_ascii_lowercase().cmp(&b.exe.to_ascii_lowercase()))
+    });
     QString::from(&serde_json::to_string(&entries).unwrap_or_else(|_| "[]".into()))
 }
 

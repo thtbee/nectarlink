@@ -454,6 +454,11 @@
     <string name="remote_mode_air">Повітряна миша</string>
     <string name="remote_mode_presentation">Презентація</string>
     <string name="remote_touchpad_hint">Тягніть, щоб рухати · Торкніться, щоб клацнути · Двома пальцями — права кнопка чи прокручування · Подвійний дотик з утриманням — перетягування</string>
+    <string name="remote_magnifier">Масштаб екрана</string>
+    <string name="remote_zoom_in">Збільшити</string>
+    <string name="remote_zoom_out">Зменшити</string>
+    <string name="remote_magnifier_off">Вимкнути лупу</string>
+    <string name="remote_magnifier_unavailable">Масштабування недоступне на цьому ПК</string>
     <string name="remote_air_hold">Утримуйте, щоб цілитися на %1$s</string>
     <string name="remote_air_active">Рух на %1$s · нахиляйте телефон або торкніться, щоб клацнути</string>
     <string name="remote_air_hint">Утримуйте панель і нахиляйте телефон, щоб рухати вказівник · Торкніться панелі, щоб клацнути · Тягніть двома пальцями, щоб прокручувати</string>
@@ -906,6 +911,10 @@
     <string name="widget_pc_ring">Подзвонити на ПК</string>
     <string name="widget_pc_ringing_toast">Дзвонимо на %1$s…</string>
     <string name="widget_pc_waking_toast">Пробуджуємо %1$s…</string>
+    <string name="widget_unlock_description">Розблоковуйте ПК одним дотиком. Щоразу потрібен відбиток пальця.</string>
+    <string name="widget_unlock_pc_named">Розблокувати %1$s</string>
+    <string name="widget_unlock_asking">Розблоковуємо %1$s… Підтвердьте відбитком пальця, коли попросять.</string>
+    <string name="widget_unlock_offline">%1$s не підключено, тож зараз його не можна розблокувати.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Пробуджувати, коли ПК поруч (Companion Device)</string>
@@ -1561,6 +1570,11 @@
     <string name="settings_usb_only_title">Лише USB</string>
     <string name="settings_usb_only_body">Підключатися до ПК лише USB-кабелем: без Wi-Fi, мобільного інтернету й виявлення в мережі</string>
     <string name="usb_only_tile_label">Лише USB</string>
+    <string name="power_tile_on">Увімк.</string>
+    <string name="power_tile_off">Вимк.</string>
+    <string name="power_tile_connected">Підключено</string>
+    <string name="power_tile_state_on">NectarLink увімкнено</string>
+    <string name="power_tile_state_off">NectarLink вимкнено</string>
     <string name="settings_mobile_data_body">Лишатися на зв\'язку через LTE/5G або ретранслятор поза Wi-Fi</string>
     <string name="settings_guide_card_body">Перегляньте всі функції, перевірте вимоги або переходьте просто до керування.</string>
     <string name="settings_walkthrough_body">Знову відкрити посібник з налаштування дозволів, спарювання й рівнів можливостей.</string>
@@ -1863,6 +1877,15 @@
     <string name="link_bluetooth">Через Bluetooth</string>
     <string name="settings_bluetooth_link_title">Bluetooth, коли немає мережі</string>
     <string name="settings_bluetooth_link_body">ПК, спарений із цим телефоном у налаштуваннях Bluetooth, лишається на зв’язку без Wi-Fi і мобільних даних: для сповіщень, повідомлень, дзвінків і буфера обміну</string>
+    <string name="bt_link_status_no_bluetooth">На цьому телефоні немає Bluetooth</string>
+    <string name="bt_link_status_needs_permission">Потрібен доступ до пристроїв поблизу</string>
+    <string name="bt_link_status_bluetooth_off">Bluetooth вимкнено</string>
+    <string name="bt_link_status_not_paired">Телефон ще не створив пару з комп’ютером. Натисніть «Створити пару через Bluetooth», а потім додайте цей телефон у налаштуваннях Bluetooth на комп’ютері</string>
+    <string name="bt_link_status_ready">Готово на випадок, коли немає мережі</string>
+    <string name="bt_link_status_waiting">Очікування комп’ютера</string>
+    <string name="bt_link_status_connected">Підключено через Bluetooth</string>
+    <string name="bt_link_fix_turn_on">Увімкнути Bluetooth</string>
+    <string name="bt_link_fix_pair">Створити пару через Bluetooth</string>
     <string name="home_device_page">%1$s, %2$d з %3$d. Проведіть, щоб побачити інші.</string>
     <string name="channel_device_control">Керування з іншого телефона</string>
     <string name="device_control_request_title">%1$s хоче керувати цим пристроєм</string>

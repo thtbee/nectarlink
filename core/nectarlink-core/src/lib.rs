@@ -135,8 +135,8 @@ pub use nectarlink_protocol::{
         PointerAt, PointerEdge, PointerMove, PointerScreen, PowerLevel, ScreenCorners, ScreenRect,
         ScreenShape, SmsAttachment, SmsMessage, SmsPart, SmsThread, StorageChanged, StorageDelete,
         StorageEntries, StorageEntry, StorageList, StorageMkdir, StorageRead, StorageReadMeta, StorageRename,
-        StorageWriteAccept, StorageWriteDone, StorageWriteOffer, TaskNotify, TouchAction, WatchFile,
-        WebcamConfig, WebcamStart, app_key, app_manage,
+        StorageThumb, StorageThumbData, StorageWriteAccept, StorageWriteDone, StorageWriteOffer, TaskNotify,
+        TouchAction, WatchFile, WebcamConfig, WebcamStart, app_key, app_manage,
         calls::{
             AUDIO as CALLS_AUDIO, AUDIO_RATE as CALLS_AUDIO_RATE, AUDIO_TEST as CALLS_AUDIO_TEST,
             CONTROL as CALLS_CONTROL, DIAL as CALLS_DIAL, IN_CALL as CALLS_IN_CALL, LOG as CALLS_LOG,
@@ -182,7 +182,10 @@ pub use nectarlink_protocol::{
             MAX_ATTACHMENTS as SMS_MAX_ATTACHMENTS, MAX_DELETE as SMS_MAX_DELETE, READ as SMS_READ,
             SEND as SMS_SEND, SHOW as SMS_SHOW, SIMS as SMS_SIMS,
         },
-        storage::{MOUNT as STORAGE_MOUNT, READ as STORAGE_READ, WRITE as STORAGE_WRITE},
+        storage::{
+            MAX_THUMB_BYTES as STORAGE_MAX_THUMB_BYTES, MOUNT as STORAGE_MOUNT, READ as STORAGE_READ,
+            THUMB as STORAGE_THUMB, THUMB_PX as STORAGE_THUMB_PX, WRITE as STORAGE_WRITE,
+        },
         task_notify, toggle_ids,
         toggles::{
             BLUETOOTH as TOGGLES_BLUETOOTH, BRIGHTNESS as TOGGLES_BRIGHTNESS, DND as TOGGLES_DND,
@@ -194,7 +197,7 @@ pub use nectarlink_protocol::{
         webcam::{
             ADDON_VCAM as WEBCAM_ADDON_VCAM, CAMERA_BACK as WEBCAM_CAMERA_BACK,
             CAMERA_FRONT as WEBCAM_CAMERA_FRONT, H264 as WEBCAM_H264, H265 as WEBCAM_H265,
-            HEVC as WEBCAM_HEVC, STREAM as WEBCAM_STREAM, VIRTUAL as WEBCAM_VIRTUAL,
+            HEVC as WEBCAM_HEVC, SCREEN as WEBCAM_SCREEN, STREAM as WEBCAM_STREAM, VIRTUAL as WEBCAM_VIRTUAL,
         },
     },
     pairing::PairingUri,
@@ -214,8 +217,9 @@ pub use proximity::{
     State as ProximityState, View as ProximityView,
 };
 pub use remote::{
-    ButtonAction, INPUT_GAMEPAD, INPUT_GESTURES, INPUT_INJECT, KeyMod, MouseButton, PAD_DRIVER_MISSING,
-    PadState, RemoteInput, SlideAction, TouchGesture, remote_keys,
+    ButtonAction, INPUT_GAMEPAD, INPUT_GESTURES, INPUT_INJECT, INPUT_MAGNIFIER, KeyMod,
+    MAGNIFIER_UNAVAILABLE, MagnifyAction, MouseButton, PAD_DRIVER_MISSING, PadState, RemoteInput,
+    SlideAction, TouchGesture, remote_keys,
 };
 pub use resync::Resync;
 pub use session::is_lan_ip;

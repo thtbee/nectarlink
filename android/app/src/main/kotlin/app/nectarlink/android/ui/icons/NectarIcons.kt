@@ -125,6 +125,9 @@ object NectarIcons {
     @DrawableRes val BatteryFull: Int = R.drawable.ic_battery_full
     @DrawableRes val Star: Int = R.drawable.ic_star
     @DrawableRes val Power: Int = R.drawable.ic_power
+    @DrawableRes val ZoomIn: Int = R.drawable.ic_zoom_in
+    @DrawableRes val ZoomOut: Int = R.drawable.ic_zoom_out
+    @DrawableRes val MagnifierOff: Int = R.drawable.ic_search_off
     @DrawableRes val TouchApp: Int = R.drawable.ic_touch_app
     @DrawableRes val MouseCursor: Int = R.drawable.ic_mouse_cursor
     @DrawableRes val MouseCursorFilled: Int = R.drawable.ic_mouse_cursor_filled
@@ -288,6 +291,9 @@ object NectarIcons {
         "star" -> Star
         "bell" -> Notifications
         "power" -> Power
+        "zoom_in" -> ZoomIn
+        "zoom_out" -> ZoomOut
+        "magnifier_off" -> MagnifierOff
         else -> Power
     }
 
@@ -360,6 +366,9 @@ object NectarIcons {
         NectarIconSpec(BatteryFull, "ic_battery_full", "battery_full"),
         NectarIconSpec(Star, "ic_star", "star"),
         NectarIconSpec(Power, "ic_power", "power_settings_new"),
+        NectarIconSpec(ZoomIn, "ic_zoom_in", "zoom_in"),
+        NectarIconSpec(ZoomOut, "ic_zoom_out", "zoom_out"),
+        NectarIconSpec(MagnifierOff, "ic_search_off", "search_off"),
         NectarIconSpec(TouchApp, "ic_touch_app", "touch_app"),
         NectarIconSpec(MouseCursor, "ic_mouse_cursor", "arrow_selector_tool"),
         NectarIconSpec(MouseCursorFilled, "ic_mouse_cursor_filled", "arrow_selector_tool", filled = true),

@@ -443,6 +443,11 @@
     <string name="remote_mode_air">에어 마우스</string>
     <string name="remote_mode_presentation">프레젠테이션</string>
     <string name="remote_touchpad_hint">드래그하여 이동 · 탭하여 클릭 · 두 손가락으로 오른쪽 클릭 또는 스크롤 · 두 번 탭하고 누른 채로 드래그</string>
+    <string name="remote_magnifier">화면 확대</string>
+    <string name="remote_zoom_in">확대</string>
+    <string name="remote_zoom_out">축소</string>
+    <string name="remote_magnifier_off">돋보기 끄기</string>
+    <string name="remote_magnifier_unavailable">이 PC에서는 확대를 사용할 수 없습니다</string>
     <string name="remote_air_hold">길게 눌러 %1$s 가리키기</string>
     <string name="remote_air_active">%1$s에서 이동 중 · 휴대폰을 기울이거나 탭하여 클릭</string>
     <string name="remote_air_hint">패드를 누른 채로 휴대폰을 기울여 포인터 이동 · 패드를 탭하여 클릭 · 두 손가락으로 드래그하여 스크롤</string>
@@ -889,6 +894,10 @@
     <string name="widget_pc_ring">PC 벨 울리기</string>
     <string name="widget_pc_ringing_toast">%1$s 벨 울리는 중…</string>
     <string name="widget_pc_waking_toast">%1$s 깨우는 중…</string>
+    <string name="widget_unlock_description">한 번 탭으로 PC 잠금을 해제합니다. 매번 지문을 요청합니다.</string>
+    <string name="widget_unlock_pc_named">%1$s 잠금 해제</string>
+    <string name="widget_unlock_asking">%1$s 잠금 해제 중… 요청되면 지문으로 확인하세요.</string>
+    <string name="widget_unlock_offline">%1$s이(가) 연결되어 있지 않아 지금은 잠금을 해제할 수 없습니다.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">PC가 근처에 있으면 깨우기(컴패니언 기기)</string>
@@ -1544,9 +1553,23 @@
     <string name="settings_usb_only_title">USB만 사용</string>
     <string name="settings_usb_only_body">USB 케이블로만 PC에 연결합니다. Wi-Fi, 모바일 데이터, 로컬 검색은 사용하지 않습니다</string>
     <string name="usb_only_tile_label">USB만 사용</string>
+    <string name="power_tile_on">켜짐</string>
+    <string name="power_tile_off">꺼짐</string>
+    <string name="power_tile_connected">연결됨</string>
+    <string name="power_tile_state_on">NectarLink 켜짐</string>
+    <string name="power_tile_state_off">NectarLink 꺼짐</string>
     <string name="settings_mobile_data_body">Wi-Fi가 없는 곳에서도 LTE/5G 또는 릴레이로 연결 유지</string>
     <string name="settings_bluetooth_link_title">네트워크가 없을 때 Bluetooth 사용</string>
     <string name="settings_bluetooth_link_body">Bluetooth 설정에서 이 휴대폰과 페어링한 PC는 Wi-Fi나 데이터 없이도 알림, 문자, 전화, 클립보드를 위해 연결이 유지됩니다</string>
+    <string name="bt_link_status_no_bluetooth">이 휴대전화에는 Bluetooth가 없습니다</string>
+    <string name="bt_link_status_needs_permission">근처 기기 권한이 필요합니다</string>
+    <string name="bt_link_status_bluetooth_off">Bluetooth가 꺼져 있습니다</string>
+    <string name="bt_link_status_not_paired">아직 PC와 페어링되지 않았습니다. Bluetooth로 페어링을 누른 다음 PC의 Bluetooth 설정에서 이 휴대전화를 추가하세요</string>
+    <string name="bt_link_status_ready">네트워크가 없을 때 사용할 준비가 되었습니다</string>
+    <string name="bt_link_status_waiting">PC를 기다리는 중</string>
+    <string name="bt_link_status_connected">Bluetooth로 연결됨</string>
+    <string name="bt_link_fix_turn_on">Bluetooth 켜기</string>
+    <string name="bt_link_fix_pair">Bluetooth로 페어링</string>
     <string name="settings_guide_card_body">모든 기능을 살펴보고 실시간 요구 사항을 확인하거나 해당 설정으로 바로 이동하세요.</string>
     <string name="settings_walkthrough_body">권한, 페어링, 제어 수준을 다루는 초기 설정 안내를 다시 엽니다.</string>
     <string name="desk_customize">사용자 지정</string>

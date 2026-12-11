@@ -75,8 +75,8 @@ fn screen_state(device: DeviceId) -> &'static str {
 /// The phone the webcam streams from or waits for.
 fn webcam_device() -> Option<DeviceId> {
     match crate::webcam::phase() {
-        crate::webcam::Phase::Asking { device } | crate::webcam::Phase::Streaming { device, .. } => {
-            Some(device)
+        crate::webcam::Phase::Asking { device, .. } | crate::webcam::Phase::Streaming { device, .. } => {
+            device
         }
         _ => None,
     }
@@ -84,8 +84,8 @@ fn webcam_device() -> Option<DeviceId> {
 
 fn webcam_state(device: DeviceId) -> &'static str {
     match crate::webcam::phase() {
-        crate::webcam::Phase::Asking { device: d } if d == device => "asking",
-        crate::webcam::Phase::Streaming { device: d, .. } if d == device => "streaming",
+        crate::webcam::Phase::Asking { device: Some(d), .. } if d == device => "asking",
+        crate::webcam::Phase::Streaming { device: Some(d), .. } if d == device => "streaming",
         _ => "off",
     }
 }

@@ -2876,18 +2876,23 @@ bool linux_clipboard_write_text(rust::Str text, rust::Str html, rust::Str rtf, b
     return false;
 }
 
-bool linux_clipboard_write_image_png(rust::Slice<const uint8_t> png)
+bool linux_clipboard_write_image_png(rust::Slice<const uint8_t> png, rust::Slice<const uint8_t> jpeg)
 {
 #ifdef __linux__
     if (png.empty())
         return false;
     const QByteArray bytes(reinterpret_cast<const char *>(png.data()), static_cast<qsizetype>(png.size()));
+    const QByteArray jpegBytes(reinterpret_cast<const char *>(jpeg.data()), static_cast<qsizetype>(jpeg.size()));
     bool ok = false;
     if (runOnQtMainThreadSync([&]() {
             QClipboard *cb = QGuiApplication::clipboard();
             if (!cb)
                 return;
             auto *mime = new QMimeData();
+            // The original JPEG, when there is one, so Qt hands out these bytes
+            // for image/jpeg instead of re-encoding the image (#1352).
+            if (!jpegBytes.isEmpty())
+                mime->setData(QStringLiteral("image/jpeg"), jpegBytes);
             mime->setData(QStringLiteral("image/png"), bytes);
             QImage img;
             if (img.loadFromData(bytes, "PNG") && !img.isNull())
@@ -2899,6 +2904,7 @@ bool linux_clipboard_write_image_png(rust::Slice<const uint8_t> png)
     }
 #else
     (void)png;
+    (void)jpeg;
 #endif
     return false;
 }

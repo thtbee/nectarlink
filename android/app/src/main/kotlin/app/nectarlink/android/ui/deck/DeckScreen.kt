@@ -871,6 +871,9 @@ internal fun defaultDeckLabel(label: String): Int? = when (label) {
     "Restart" -> R.string.deck_default_restart
     "Shut down" -> R.string.deck_default_shut_down
     "Macro" -> R.string.deck_default_macro
+    "Zoom in" -> R.string.remote_zoom_in
+    "Zoom out" -> R.string.remote_zoom_out
+    "Magnifier off" -> R.string.remote_magnifier_off
     else -> null
 }
 

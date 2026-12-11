@@ -781,6 +781,19 @@ pub fn close_switcher() {
 }
 
 /// Presses `key` with `mods` held, then lets go of all in reverse.
+/// Steps Windows' own Magnifier with its keys: Win+Plus starts it or zooms
+/// in, Win+Minus zooms out, Win+Esc closes it (`crate::magnifier`'s fallback).
+pub fn magnifier_keys(action: nectarlink_core::MagnifyAction) {
+    use nectarlink_core::MagnifyAction;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{VK_OEM_MINUS, VK_OEM_PLUS};
+    let key = match action {
+        MagnifyAction::In => VK_OEM_PLUS,
+        MagnifyAction::Out => VK_OEM_MINUS,
+        MagnifyAction::Off => VK_ESCAPE,
+    };
+    combo(&[VK_LWIN], key);
+}
+
 fn combo(mods: &[VIRTUAL_KEY], key: VIRTUAL_KEY) {
     let extended = |vk: VIRTUAL_KEY| vk == VK_LWIN || vk == VK_LEFT || vk == VK_RIGHT;
     let mut inputs = Vec::with_capacity(mods.len() * 2 + 2);

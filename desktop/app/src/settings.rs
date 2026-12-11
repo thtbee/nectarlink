@@ -181,6 +181,10 @@ fn default_mirror_fps() -> u32 {
     60
 }
 
+fn default_folder_sync_interval_secs() -> u32 {
+    crate::folder_sync::DEFAULT_INTERVAL_SECS
+}
+
 /// A frame rate the phone is asked for: 30, 60, 90 or 120 (60 otherwise).
 pub fn sane_mirror_fps(fps: u32) -> u32 {
     if matches!(fps, 30 | 60 | 90 | 120) { fps } else { 60 }
@@ -666,6 +670,10 @@ fn default_webcam_camera() -> String {
     "back".to_owned()
 }
 
+fn default_webcam_source() -> String {
+    "camera".to_owned()
+}
+
 /// The player buttons' order: "alphabetical", "custom", or "auto" for anything else.
 pub fn normalize_media_player_order(order: &str) -> String {
     match order {
@@ -716,6 +724,15 @@ fn normalize_webcam_camera(cam: &str) -> String {
     if cam.trim().eq_ignore_ascii_case("front") { "front".to_owned() } else { "back".to_owned() }
 }
 
+pub fn normalize_webcam_source(src: &str) -> String {
+    match src.trim().to_ascii_lowercase().as_str() {
+        "screen" | "phone_screen" => "screen".to_owned(),
+        "file" | "video_file" if cfg!(windows) => "file".to_owned(),
+        "pc_window" => "pc_window".to_owned(),
+        _ => "camera".to_owned(),
+    }
+}
+
 static CLIPBOARD_AUTO_COPY_FILES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static NECTAR_ISLAND: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// The Island shows calls (its Calls trigger).
@@ -727,6 +744,8 @@ static SHARE_PC_STORAGE: std::sync::atomic::AtomicBool = std::sync::atomic::Atom
 static FORWARD_PC_NOTIFICATIONS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static AWAY_MODE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static FLOW_FOLLOW_CLIPBOARD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+/// The PC's cursor is hidden while its mouse is on the phone beside it (#1329).
+static HIDE_CURSOR_ON_PHONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static MIRROR_QUALITY: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 static MIRROR_FPS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(60);
 static PC_SCREEN_QUALITY: std::sync::Mutex<(i32, i32)> = std::sync::Mutex::new((0, 0));
@@ -734,13 +753,55 @@ static SYNC_PASSWORDS: std::sync::atomic::AtomicBool = std::sync::atomic::Atomic
 /// Most apps kept out of clipboard history (#1279).
 pub const MAX_CLIPBOARD_EXCLUDED_APPS: usize = 64;
 static CLIPBOARD_EXCLUDED_APPS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+static CLIPBOARD_HISTORY_EXCLUDED_APPS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 static CLIPBOARD_EXCLUDED_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// How an app on the clipboard exclusion list is handled (#1279).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClipboardAppExclusion {
+    /// Kept out of clipboard history and never synced to other devices.
+    Excluded,
+    /// Kept out of clipboard history, while its latest copy still syncs.
+    HistoryOnly,
+}
+
+impl ClipboardAppExclusion {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ClipboardAppExclusion::Excluded => "excluded",
+            ClipboardAppExclusion::HistoryOnly => "history_only",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Self {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "history_only" | "history-only" | "historyonly" => ClipboardAppExclusion::HistoryOnly,
+            _ => ClipboardAppExclusion::Excluded,
+        }
+    }
+}
+
+/// Decision for a copied clipboard item (#1279).
+#[cfg_attr(not(windows), allow(dead_code))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClipboardPolicy {
+    /// Marked sensitive / private by a password manager or OS hint. Takes
+    /// precedence over a history-only rule; only full exclusion is stricter.
+    Private,
+    /// App is fully excluded: neither recorded in history nor synced.
+    Excluded,
+    /// App is history-only excluded: synced live, never recorded in history.
+    SyncWithoutHistory,
+    /// Normal clipboard item: synced and recorded in history as usual.
+    Allow,
+}
 static KEEP_POPUPS_PAUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static NOTIFICATION_BADGE_ALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// Held while settings are written, and while they're read for a change.
 static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 static USB_DEBUGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static SYNC_WIFI_ONLY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static SMALLER_COPIED_PHOTO_PNG: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static OPEN_SHARED_FILES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static ENTER_SENDS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static RING_SOUND: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
@@ -749,6 +810,8 @@ static RECEIVED_FOLDER: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::ne
 
 static FOLDER_SYNC_RULES: std::sync::OnceLock<std::sync::Mutex<Vec<crate::folder_sync::FolderSyncRule>>> =
     std::sync::OnceLock::new();
+static FOLDER_SYNC_INTERVAL_SECS: std::sync::atomic::AtomicU32 =
+    std::sync::atomic::AtomicU32::new(crate::folder_sync::DEFAULT_INTERVAL_SECS);
 static AUTOMATION_RULES: std::sync::OnceLock<std::sync::Mutex<Vec<crate::automations::AutomationRule>>> =
     std::sync::OnceLock::new();
 /// Phones allowed on this PC to start playing its sound on themselves.
@@ -855,6 +918,34 @@ pub fn normalize_clipboard_excluded_apps(apps: Vec<String>) -> Vec<String> {
     kept
 }
 
+/// Tidies the full-exclusion and history-only-exclusion lists together:
+/// file names only, deduplicated case-insensitively across both lists (full
+/// exclusion wins if an app appears in both), with a combined cap of
+/// [`MAX_CLIPBOARD_EXCLUDED_APPS`].
+pub fn normalize_clipboard_exclusion_lists(
+    excluded: Vec<String>,
+    history_only: Vec<String>,
+) -> (Vec<String>, Vec<String>) {
+    let clean_excluded = normalize_clipboard_excluded_apps(excluded);
+    let remaining = MAX_CLIPBOARD_EXCLUDED_APPS.saturating_sub(clean_excluded.len());
+    let mut clean_history_only: Vec<String> = Vec::with_capacity(history_only.len().min(remaining));
+    for app in history_only {
+        if clean_history_only.len() >= remaining {
+            break;
+        }
+        let Some(name) = normalize_clipboard_excluded_app(&app) else {
+            continue;
+        };
+        if clean_excluded.iter().any(|existing| existing.eq_ignore_ascii_case(&name))
+            || clean_history_only.iter().any(|existing| existing.eq_ignore_ascii_case(&name))
+        {
+            continue;
+        }
+        clean_history_only.push(name);
+    }
+    (clean_excluded, clean_history_only)
+}
+
 /// Whether `owner_path` (from `QueryFullProcessImageNameW`, or `None` when
 /// Windows reports no clipboard owner) matches any app in `excluded`, by
 /// executable file name, case-insensitively.
@@ -872,38 +963,91 @@ pub fn is_excluded_owner(owner_path: Option<&str>, excluded: &[String]) -> bool 
         .any(|entry| entry.eq_ignore_ascii_case(owner_name))
 }
 
+/// Decides how a copied item should be handled (#1279), the strictest rule
+/// winning:
+///
+/// 1. An app set to **Excluded**: neither saved nor sent, even with **Sync
+///    copied passwords** on, as before history-only rules existed.
+/// 2. Password-manager and OS-sensitive markers (`is_sensitive`): never in
+///    history, and sent only as a private clip by the user's choice. A
+///    history-only rule never makes them sync as a normal clip.
+/// 3. An app set to **History only**: synced, never saved to history.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn decide_clipboard_policy(
+    is_sensitive: bool,
+    owner_path: Option<&str>,
+    excluded: &[String],
+    history_only: &[String],
+) -> ClipboardPolicy {
+    if is_excluded_owner(owner_path, excluded) {
+        return ClipboardPolicy::Excluded;
+    }
+    if is_sensitive {
+        return ClipboardPolicy::Private;
+    }
+    if is_excluded_owner(owner_path, history_only) {
+        return ClipboardPolicy::SyncWithoutHistory;
+    }
+    ClipboardPolicy::Allow
+}
+
 /// Apps kept out of clipboard history and clipboard sync (#1279), by
 /// executable file name.
 pub fn clipboard_excluded_apps() -> Vec<String> {
     CLIPBOARD_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
-/// Replaces the live excluded-app list and bumps its generation counter when
-/// it changes.
-pub fn set_clipboard_excluded_apps(apps: Vec<String>) {
-    let clean = normalize_clipboard_excluded_apps(apps);
-    let mut guard = CLIPBOARD_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner());
-    if *guard != clean {
-        *guard = clean;
+/// Apps kept out of clipboard history while still syncing their latest copy
+/// (#1279), by executable file name.
+pub fn clipboard_history_excluded_apps() -> Vec<String> {
+    CLIPBOARD_HISTORY_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// Both live exclusion lists (`(excluded, history_only)`), read together.
+pub fn clipboard_exclusion_lists() -> (Vec<String>, Vec<String>) {
+    let excluded = CLIPBOARD_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let history_only = CLIPBOARD_HISTORY_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    (excluded, history_only)
+}
+
+/// Replaces both live exclusion lists and bumps the generation counter when
+/// either changes.
+pub fn set_clipboard_exclusion_lists(excluded: Vec<String>, history_only: Vec<String>) {
+    let (clean_excluded, clean_history_only) = normalize_clipboard_exclusion_lists(excluded, history_only);
+    let mut ex_guard = CLIPBOARD_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner());
+    let mut hist_guard = CLIPBOARD_HISTORY_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner());
+    if *ex_guard != clean_excluded || *hist_guard != clean_history_only {
+        *ex_guard = clean_excluded;
+        *hist_guard = clean_history_only;
         CLIPBOARD_EXCLUDED_GEN.fetch_add(1, std::sync::atomic::Ordering::Release);
     }
 }
 
-/// Increments whenever [`set_clipboard_excluded_apps`] changes the list, so
-/// cached clipboard peeks re-check the owner.
+/// Increments whenever [`set_clipboard_exclusion_lists`] changes either list,
+/// so cached clipboard peeks re-check the owner.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn clipboard_excluded_generation() -> u64 {
     CLIPBOARD_EXCLUDED_GEN.load(std::sync::atomic::Ordering::Acquire)
 }
 
-/// Cheap check so clipboard reads skip Win32 owner lookups when the list is empty.
+/// Cheap check so clipboard reads skip Win32 owner lookups when the full
+/// exclusion list is empty.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn has_clipboard_excluded_apps() -> bool {
     !CLIPBOARD_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
 }
 
+/// Cheap check so clipboard reads skip Win32 owner lookups when both
+/// exclusion lists are empty.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn has_clipboard_exclusion_rules() -> bool {
+    !CLIPBOARD_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
+        || !CLIPBOARD_HISTORY_EXCLUDED_APPS.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
+}
+
 /// Adds `app` (a file name or full path) to `apps` if valid and not already
 /// present (case-insensitive), keeping the cap.
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn with_clipboard_excluded_app(mut apps: Vec<String>, app: &str) -> Vec<String> {
     if let Some(name) = normalize_clipboard_excluded_app(app) {
         apps.push(name);
@@ -918,6 +1062,67 @@ pub fn without_clipboard_excluded_app(mut apps: Vec<String>, app: &str) -> Vec<S
     };
     apps.retain(|existing| executable_name(existing).is_none_or(|name| !name.eq_ignore_ascii_case(target)));
     apps
+}
+
+/// Adds `app` to the exclusion lists with `mode` if valid and not already
+/// present in either list (case-insensitive), keeping the combined cap.
+pub fn add_clipboard_excluded_app(
+    mut excluded: Vec<String>,
+    mut history_only: Vec<String>,
+    app: &str,
+    mode: ClipboardAppExclusion,
+) -> (Vec<String>, Vec<String>) {
+    let Some(name) = normalize_clipboard_excluded_app(app) else {
+        return normalize_clipboard_exclusion_lists(excluded, history_only);
+    };
+    let already_present = excluded.iter().chain(history_only.iter()).any(|existing| {
+        executable_name(existing).is_some_and(|existing_name| existing_name.eq_ignore_ascii_case(&name))
+    });
+    if !already_present {
+        match mode {
+            ClipboardAppExclusion::Excluded => excluded.push(name),
+            ClipboardAppExclusion::HistoryOnly => history_only.push(name),
+        }
+    }
+    normalize_clipboard_exclusion_lists(excluded, history_only)
+}
+
+/// Removes `app` from both exclusion lists (case-insensitive match on
+/// executable file name).
+pub fn remove_clipboard_excluded_app(
+    excluded: Vec<String>,
+    history_only: Vec<String>,
+    app: &str,
+) -> (Vec<String>, Vec<String>) {
+    (without_clipboard_excluded_app(excluded, app), without_clipboard_excluded_app(history_only, app))
+}
+
+/// Switches an already-listed app between full exclusion and history-only
+/// exclusion, preserving its stored casing.
+pub fn set_clipboard_excluded_app_mode(
+    excluded: Vec<String>,
+    history_only: Vec<String>,
+    app: &str,
+    mode: ClipboardAppExclusion,
+) -> (Vec<String>, Vec<String>) {
+    let Some(target) = executable_name(app) else {
+        return normalize_clipboard_exclusion_lists(excluded, history_only);
+    };
+    let existing_name = excluded
+        .iter()
+        .chain(history_only.iter())
+        .find(|entry| executable_name(entry).is_some_and(|name| name.eq_ignore_ascii_case(target)))
+        .cloned();
+    let Some(name) = existing_name else {
+        return normalize_clipboard_exclusion_lists(excluded, history_only);
+    };
+    let (mut next_excluded, mut next_history_only) =
+        remove_clipboard_excluded_app(excluded, history_only, target);
+    match mode {
+        ClipboardAppExclusion::Excluded => next_excluded.push(name),
+        ClipboardAppExclusion::HistoryOnly => next_history_only.push(name),
+    }
+    normalize_clipboard_exclusion_lists(next_excluded, next_history_only)
 }
 
 /// Whether pausing pop-ups lasts until it's resumed, even across restarts (#442).
@@ -959,6 +1164,17 @@ pub fn sync_wifi_only() -> bool {
 
 pub fn set_sync_wifi_only(on: bool) {
     SYNC_WIFI_ONLY.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// On Linux, scale only the `image/png` clipboard offer so its longest edge is
+/// at most 2048 px while keeping the original JPEG offer (#1352).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn smaller_copied_photo_png() -> bool {
+    SMALLER_COPIED_PHOTO_PNG.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_smaller_copied_photo_png(on: bool) {
+    SMALLER_COPIED_PHOTO_PNG.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
 pub fn open_shared_files() -> bool {
@@ -1109,6 +1325,18 @@ pub fn flow_follow_clipboard() -> bool {
 
 pub fn set_flow_follow_clipboard(on: bool) {
     FLOW_FOLLOW_CLIPBOARD.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// "Hide the PC pointer while it's on the phone": the cursor held on the PC
+/// while its mouse is on the phone beside it (#107) isn't shown (#1329).
+/// Only Windows has the phone beside it so far.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn hide_cursor_on_phone() -> bool {
+    HIDE_CURSOR_ON_PHONE.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_hide_cursor_on_phone(on: bool) {
+    HIDE_CURSOR_ON_PHONE.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// Sets the phone beside the PC (#107): the mouse goes over to it at that
@@ -1524,6 +1752,16 @@ pub fn set_folder_sync_rules(rules: Vec<crate::folder_sync::FolderSyncRule>) {
     crate::folder_sync::wake_poller();
 }
 
+pub fn folder_sync_interval_secs() -> u32 {
+    FOLDER_SYNC_INTERVAL_SECS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_folder_sync_interval_secs(secs: u32) {
+    FOLDER_SYNC_INTERVAL_SECS
+        .store(crate::folder_sync::sane_interval_secs(secs), std::sync::atomic::Ordering::Relaxed);
+    crate::folder_sync::on_interval_changed();
+}
+
 pub fn automation_rules() -> Vec<crate::automations::AutomationRule> {
     AUTOMATION_RULES
         .get_or_init(|| std::sync::Mutex::new(Vec::new()))
@@ -1578,6 +1816,8 @@ pub fn set_window_geometry(
 #[serde(default, rename_all = "camelCase")]
 pub struct ShelfControls {
     pub close_on_copy: bool,
+    pub auto_close_seconds: u32,
+    pub show_clip_device: bool,
     pub edge_enabled: bool,
     pub edge_left: bool,
     pub edge_offset: u8,
@@ -1590,6 +1830,8 @@ impl Default for ShelfControls {
     fn default() -> Self {
         Self {
             close_on_copy: false,
+            auto_close_seconds: 0,
+            show_clip_device: true,
             edge_enabled: false,
             edge_left: false,
             edge_offset: 50,
@@ -1602,6 +1844,9 @@ impl Default for ShelfControls {
 
 impl ShelfControls {
     pub fn normalize(&mut self) {
+        if !matches!(self.auto_close_seconds, 0 | 5 | 15 | 30 | 60 | 300 | 900) {
+            self.auto_close_seconds = 0;
+        }
         self.edge_offset = self.edge_offset.min(100);
         self.edge_height = self.edge_height.clamp(10, 75);
         self.edge_thickness = self.edge_thickness.clamp(2, 12);
@@ -1950,6 +2195,12 @@ pub struct Settings {
     /// Which phone camera lens to stream (`"back"` or `"front"`).
     #[serde(default = "default_webcam_camera", alias = "webcam_camera")]
     pub webcam_camera: String,
+    /// Webcam input source (`"camera"`, `"screen"`, `"file"` (Windows), `"pc_window"`).
+    #[serde(default = "default_webcam_source")]
+    pub webcam_source: String,
+    /// Local video file path when `webcam_source == "file"`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub webcam_file: Option<String>,
     /// Days to keep timeline entries before auto-purging (`0` = keep up to max entries).
     #[serde(alias = "timeline_retention_days")]
     pub timeline_retention_days: u32,
@@ -2010,10 +2261,18 @@ pub struct Settings {
     /// What password managers mark private also goes to phones.
     #[serde(default, alias = "sync_passwords")]
     pub sync_passwords: bool,
+    /// On Linux, scale copied photos' `image/png` clipboard offer to at most
+    /// 2048 px on the longest edge; the original JPEG offer stays intact (#1352).
+    #[serde(default, alias = "smaller_copied_photo_png")]
+    pub smaller_copied_photo_png: bool,
     /// Apps kept out of clipboard history and clipboard sync (#1279), by
     /// executable file name (case-insensitive, Windows).
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "clipboard_excluded_apps")]
     pub clipboard_excluded_apps: Vec<String>,
+    /// Apps kept out of clipboard history while still syncing the latest copy
+    /// (#1279), by executable file name (case-insensitive, Windows).
+    #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "clipboard_history_excluded_apps")]
+    pub clipboard_history_excluded_apps: Vec<String>,
     /// Pausing pop-ups lasts across restarts until it's resumed (#442).
     #[serde(default, alias = "keep_popups_paused")]
     pub keep_popups_paused: bool,
@@ -2050,9 +2309,15 @@ pub struct Settings {
     /// Which side of the PC it's on: "left" or "right".
     #[serde(default, skip_serializing_if = "String::is_empty", alias = "phone_beside_side")]
     pub phone_beside_side: String,
+    /// Hide the PC's cursor while its mouse is on the phone (or PC) beside it (#1329).
+    #[serde(default = "default_true", alias = "hide_cursor_on_phone")]
+    pub hide_cursor_on_phone: bool,
     /// Configured one-way / two-way folder synchronization rules.
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "folder_sync_rules")]
     pub folder_sync_rules: Vec<crate::folder_sync::FolderSyncRule>,
+    /// How often the PC checks synced folders while files are changing, in seconds (#1335).
+    #[serde(default = "default_folder_sync_interval_secs", alias = "folder_sync_interval_secs")]
+    pub folder_sync_interval_secs: u32,
     /// Show the optional top-of-screen Nectar Island status pill when phone activity is ongoing.
     #[serde(default, alias = "nectar_island")]
     pub nectar_island: bool,
@@ -2335,6 +2600,8 @@ impl Default for Settings {
             webcam_mirror: false,
             webcam_torch: false,
             webcam_camera: default_webcam_camera(),
+            webcam_source: default_webcam_source(),
+            webcam_file: None,
             phone_mic_output: None,
             phone_mic_gain: crate::phone_mic::DEFAULT_GAIN,
             call_mic: None,
@@ -2358,7 +2625,9 @@ impl Default for Settings {
             screen_edge_drop_side: default_edge_drop_side(),
             sync_wifi_only: false,
             sync_passwords: false,
+            smaller_copied_photo_png: false,
             clipboard_excluded_apps: Vec::new(),
+            clipboard_history_excluded_apps: Vec::new(),
             keep_popups_paused: false,
             popups_paused: false,
             usb_debugging: true,
@@ -2370,7 +2639,9 @@ impl Default for Settings {
             flow_follow_clipboard: true,
             phone_beside: String::new(),
             phone_beside_side: String::new(),
+            hide_cursor_on_phone: true,
             folder_sync_rules: Vec::new(),
+            folder_sync_interval_secs: default_folder_sync_interval_secs(),
             nectar_island: false,
             nectar_island_calls: true,
             nectar_island_transfers: true,
@@ -2425,6 +2696,8 @@ impl Settings {
     pub fn sanitized(mut self) -> Self {
         self.pc_screen_resolution = sane_pc_screen_resolution(self.pc_screen_resolution);
         self.pc_screen_fps = sane_pc_screen_fps(self.pc_screen_fps);
+        self.folder_sync_interval_secs =
+            crate::folder_sync::sane_interval_secs(self.folder_sync_interval_secs);
         if !UI_SCALES.contains(&self.ui_scale) {
             self.ui_scale = default_ui_scale();
         }
@@ -2469,6 +2742,8 @@ impl Settings {
         self.tray_hover = normalize_tray_hover(&self.tray_hover);
         self.media_tray_hover = normalize_media_tray_hover(&self.media_tray_hover);
         self.webcam_camera = normalize_webcam_camera(&self.webcam_camera);
+        self.webcam_source = normalize_webcam_source(&self.webcam_source);
+        self.webcam_file = self.webcam_file.take().map(|p| p.trim().to_owned()).filter(|p| !p.is_empty());
         self.media_view = normalize_media_view(&self.media_view);
         self.media_layout = normalize_media_layout(&self.media_layout);
         self.media_player_order = normalize_media_player_order(&self.media_player_order);
@@ -2477,8 +2752,12 @@ impl Settings {
         self.screen_edge_drop_side = normalize_edge_drop_side(&self.screen_edge_drop_side);
         self.walkthrough_step = self.walkthrough_step.min(6);
         self.rail_devices = normalize_rail_devices(std::mem::take(&mut self.rail_devices));
-        self.clipboard_excluded_apps =
-            normalize_clipboard_excluded_apps(std::mem::take(&mut self.clipboard_excluded_apps));
+        let (excluded, history_only) = normalize_clipboard_exclusion_lists(
+            std::mem::take(&mut self.clipboard_excluded_apps),
+            std::mem::take(&mut self.clipboard_history_excluded_apps),
+        );
+        self.clipboard_excluded_apps = excluded;
+        self.clipboard_history_excluded_apps = history_only;
         self.shelf_device = normalize_shelf_device(self.shelf_device.take());
         self.shelf_controls.normalize();
         self.window_screen = self.window_screen.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
@@ -2527,7 +2806,11 @@ impl Settings {
         set_screen_edge_drop(self.screen_edge_drop, &self.screen_edge_drop_side);
         set_sync_wifi_only(self.sync_wifi_only);
         set_sync_passwords(self.sync_passwords);
-        set_clipboard_excluded_apps(self.clipboard_excluded_apps.clone());
+        set_smaller_copied_photo_png(self.smaller_copied_photo_png);
+        set_clipboard_exclusion_lists(
+            self.clipboard_excluded_apps.clone(),
+            self.clipboard_history_excluded_apps.clone(),
+        );
         set_keep_popups_paused(self.keep_popups_paused);
         set_usb_debugging(self.usb_debugging);
         crate::platform::bluetooth_link::set_enabled(self.bluetooth_link);
@@ -2537,8 +2820,10 @@ impl Settings {
         set_mirror_fps(self.mirror_fps);
         set_pc_screen_quality(self.pc_screen_resolution, self.pc_screen_fps);
         set_flow_follow_clipboard(self.flow_follow_clipboard);
+        set_hide_cursor_on_phone(self.hide_cursor_on_phone);
         set_phone_beside(&self.phone_beside, &self.phone_beside_side);
         set_folder_sync_rules(self.folder_sync_rules.clone());
+        set_folder_sync_interval_secs(self.folder_sync_interval_secs);
         set_obs_settings(
             if self.obs_port == 0 { crate::obs::DEFAULT_PORT } else { self.obs_port },
             self.obs_password.clone(),
@@ -2874,6 +3159,7 @@ mod tests {
         assert!(!def.hide_from_screen_capture);
         def.apply_runtime();
         assert!(flow_follow_clipboard());
+        assert!(hide_cursor_on_phone(), "the PC's cursor hides while the mouse is on the phone");
         assert!(!nectar_island());
         assert!(!stream_pc_audio_to_phone());
 
@@ -2976,7 +3262,12 @@ mod tests {
             },
             rail_devices: vec!["def".to_owned(), "abc".to_owned()],
             shelf_device: Some("ybndrfg8".to_owned()),
-            shelf_controls: ShelfControls { close_on_copy: true, ..ShelfControls::default() },
+            shelf_controls: ShelfControls {
+                close_on_copy: true,
+                auto_close_seconds: 30,
+                show_clip_device: false,
+                ..ShelfControls::default()
+            },
             shelf_geometry: Some([20, 100, 440, 600]),
             start_with_windows: Some(true),
             recordings_folder: Some(PathBuf::from(r"C:\Recordings")),
@@ -2986,6 +3277,8 @@ mod tests {
             webcam_mirror: true,
             webcam_torch: true,
             webcam_camera: "front".into(),
+            webcam_source: "screen".into(),
+            webcam_file: Some(r"C:\Videos\clip.mp4".into()),
             phone_mic_output: Some("{0.0.0.00000000}.{cable}".into()),
             phone_mic_gain: 250,
             call_mic: Some("{0.0.1.00000000}.{headset}".into()),
@@ -3009,7 +3302,9 @@ mod tests {
             screen_edge_drop_side: "left".into(),
             sync_wifi_only: true,
             sync_passwords: true,
+            smaller_copied_photo_png: true,
             clipboard_excluded_apps: vec!["KeePassXC.exe".into(), "Bitwarden.exe".into()],
+            clipboard_history_excluded_apps: vec!["Signal.exe".into()],
             keep_popups_paused: true,
             popups_paused: true,
             usb_debugging: false,
@@ -3021,7 +3316,9 @@ mod tests {
             flow_follow_clipboard: false,
             phone_beside: String::new(),
             phone_beside_side: String::new(),
+            hide_cursor_on_phone: false,
             folder_sync_rules: Vec::new(),
+            folder_sync_interval_secs: 30,
             nectar_island: true,
             nectar_island_calls: true,
             nectar_island_transfers: true,
@@ -3093,6 +3390,33 @@ mod tests {
         settings.save(dir.path()).unwrap();
         let loaded = Settings::load(dir.path());
         assert!(loaded.clear_photo_thumbnails_on_disconnect);
+    }
+
+    #[test]
+    fn folder_sync_interval_defaults_to_60s_round_trips_and_sanitizes() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(Settings::default().folder_sync_interval_secs, 60);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).folder_sync_interval_secs, 60);
+
+        let settings = Settings { folder_sync_interval_secs: 15, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        assert_eq!(Settings::load(dir.path()).folder_sync_interval_secs, 15);
+
+        fs::write(dir.path().join(FILE_NAME), r#"{ "folderSyncIntervalSecs": 999 }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).folder_sync_interval_secs, 60);
+    }
+
+    #[test]
+    fn smaller_copied_photo_png_defaults_to_false_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!Settings::default().smaller_copied_photo_png);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert!(!Settings::load(dir.path()).smaller_copied_photo_png);
+
+        let settings = Settings { smaller_copied_photo_png: true, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        assert!(Settings::load(dir.path()).smaller_copied_photo_png);
     }
 
     #[test]
@@ -3656,6 +3980,47 @@ mod tests {
         let picked = Settings { shelf_device: Some("abc".into()), ..Settings::default() };
         picked.save(dir.path()).unwrap();
         assert_eq!(Settings::load(dir.path()).shelf_device, Some("abc".into()));
+    }
+
+    #[test]
+    fn shelf_auto_close_delay_and_device_label_defaults_and_round_trip() {
+        let def = ShelfControls::default();
+        assert_eq!(def.auto_close_seconds, 0);
+        assert!(def.show_clip_device);
+
+        let dir = tempfile::tempdir().unwrap();
+        // A file from before #1344 and #1280 keeps the defaults.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "shelfControls": { "closeOnCopy": true } }"#).unwrap();
+        let legacy = Settings::load(dir.path());
+        assert!(legacy.shelf_controls.close_on_copy);
+        assert_eq!(legacy.shelf_controls.auto_close_seconds, 0);
+        assert!(legacy.shelf_controls.show_clip_device);
+
+        for seconds in [0, 5, 15, 30, 60, 300, 900] {
+            let saved = Settings {
+                shelf_controls: ShelfControls {
+                    auto_close_seconds: seconds,
+                    show_clip_device: false,
+                    ..ShelfControls::default()
+                },
+                ..Settings::default()
+            };
+            saved.save(dir.path()).unwrap();
+            let loaded = Settings::load(dir.path());
+            assert_eq!(loaded.shelf_controls.auto_close_seconds, seconds);
+            assert!(!loaded.shelf_controls.show_clip_device);
+        }
+
+        for bogus in [1, 10, 45, 120, 3600] {
+            fs::write(
+                dir.path().join(FILE_NAME),
+                format!(r#"{{ "shelfControls": {{ "autoCloseSeconds": {bogus} }} }}"#),
+            )
+            .unwrap();
+            let loaded = Settings::load(dir.path());
+            assert_eq!(loaded.shelf_controls.auto_close_seconds, 0, "unexpected delay {bogus}");
+            assert!(loaded.shelf_controls.show_clip_device);
+        }
     }
 
     #[test]
@@ -4290,10 +4655,171 @@ mod tests {
         // Round-trip through save/load.
         let saved = Settings {
             clipboard_excluded_apps: vec!["KeePassXC.exe".into(), "1Password.exe".into()],
+            clipboard_history_excluded_apps: vec!["Signal.exe".into()],
             ..Settings::default()
         };
         saved.save(dir.path()).unwrap();
         let reloaded = Settings::load(dir.path());
         assert_eq!(reloaded.clipboard_excluded_apps, ["KeePassXC.exe", "1Password.exe"]);
+        assert_eq!(reloaded.clipboard_history_excluded_apps, ["Signal.exe"]);
+    }
+
+    #[test]
+    fn clipboard_policy_decision_sensitive_always_wins_and_modes_behave() {
+        let excluded = vec!["KeePassXC.exe".to_owned()];
+        let history_only = vec!["Signal.exe".to_owned(), r"C:\Apps\Notes.exe".to_owned()];
+
+        // A fully excluded app stays excluded even for its private copies, so
+        // Sync copied passwords never sends them (the strictest rule wins).
+        assert_eq!(
+            decide_clipboard_policy(
+                true,
+                Some(r"C:\Program Files\KeePassXC\KeePassXC.exe"),
+                &excluded,
+                &history_only
+            ),
+            ClipboardPolicy::Excluded
+        );
+
+        // Password-manager / OS-sensitive markers win over a history-only rule
+        // and over no rule at all: never a normal synced clip.
+        assert_eq!(
+            decide_clipboard_policy(true, Some(r"C:\Apps\Signal.exe"), &excluded, &history_only),
+            ClipboardPolicy::Private
+        );
+        assert_eq!(
+            decide_clipboard_policy(true, Some(r"C:\Windows\notepad.exe"), &excluded, &history_only),
+            ClipboardPolicy::Private
+        );
+        assert_eq!(decide_clipboard_policy(true, None, &excluded, &history_only), ClipboardPolicy::Private);
+
+        // Full exclusion blocks both history and sync.
+        assert_eq!(
+            decide_clipboard_policy(
+                false,
+                Some(r"C:\Program Files\KeePassXC\keepassxc.exe"),
+                &excluded,
+                &history_only
+            ),
+            ClipboardPolicy::Excluded
+        );
+
+        // History-only exclusion syncs without recording history.
+        assert_eq!(
+            decide_clipboard_policy(false, Some(r"C:\Apps\signal.EXE"), &excluded, &history_only),
+            ClipboardPolicy::SyncWithoutHistory
+        );
+        assert_eq!(
+            decide_clipboard_policy(false, Some(r"D:\Portable\NOTES.exe"), &excluded, &history_only),
+            ClipboardPolicy::SyncWithoutHistory
+        );
+
+        // If an app appears in both lists, full exclusion wins.
+        let overlap = vec!["KeePassXC.exe".to_owned()];
+        assert_eq!(
+            decide_clipboard_policy(false, Some("KeePassXC.exe"), &excluded, &overlap),
+            ClipboardPolicy::Excluded
+        );
+
+        // Unlisted apps and unknown owners stay normal.
+        assert_eq!(
+            decide_clipboard_policy(false, Some(r"C:\Windows\notepad.exe"), &excluded, &history_only),
+            ClipboardPolicy::Allow
+        );
+        assert_eq!(decide_clipboard_policy(false, None, &excluded, &history_only), ClipboardPolicy::Allow);
+    }
+
+    #[test]
+    fn clipboard_exclusion_lists_normalize_disjoint_and_switch_modes() {
+        let dir = tempfile::tempdir().unwrap();
+        let def = Settings::default();
+        assert!(def.clipboard_history_excluded_apps.is_empty());
+        assert!(
+            !serde_json::to_string(&def).unwrap().contains("clipboardHistoryExcludedApps"),
+            "an empty history-only list isn't written"
+        );
+
+        // Overlapping app in both lists stays only in full exclusion.
+        let (ex, hist) = normalize_clipboard_exclusion_lists(
+            vec!["KeePassXC.exe".into()],
+            vec!["keepassxc.exe".into(), r"C:\Apps\Signal.exe".into(), "signal.exe".into()],
+        );
+        assert_eq!(ex, ["KeePassXC.exe"]);
+        assert_eq!(hist, ["Signal.exe"]);
+
+        // Combined cap applies across both lists.
+        let many_ex: Vec<String> =
+            (0..MAX_CLIPBOARD_EXCLUDED_APPS - 2).map(|i| format!("ex{i}.exe")).collect();
+        let many_hist: Vec<String> = (0..10).map(|i| format!("hi{i}.exe")).collect();
+        let (capped_ex, capped_hist) = normalize_clipboard_exclusion_lists(many_ex, many_hist);
+        assert_eq!(capped_ex.len() + capped_hist.len(), MAX_CLIPBOARD_EXCLUDED_APPS);
+        assert_eq!(capped_hist.len(), 2);
+
+        // Add, toggle mode, and remove preserve casing and keep lists disjoint.
+        let (ex, hist) = add_clipboard_excluded_app(
+            Vec::new(),
+            Vec::new(),
+            r"C:\Apps\Signal.exe",
+            ClipboardAppExclusion::Excluded,
+        );
+        assert_eq!(ex, ["Signal.exe"]);
+        assert!(hist.is_empty());
+
+        // Adding the same app again doesn't overwrite or duplicate it.
+        let (ex, hist) =
+            add_clipboard_excluded_app(ex, hist, "signal.exe", ClipboardAppExclusion::HistoryOnly);
+        assert_eq!(ex, ["Signal.exe"]);
+        assert!(hist.is_empty());
+
+        // Switching mode moves the app cleanly and keeps its casing.
+        let (ex, hist) =
+            set_clipboard_excluded_app_mode(ex, hist, "SIGNAL.EXE", ClipboardAppExclusion::HistoryOnly);
+        assert!(ex.is_empty());
+        assert_eq!(hist, ["Signal.exe"]);
+
+        // Switching mode on an unlisted app is a no-op.
+        let (ex, hist) =
+            set_clipboard_excluded_app_mode(ex, hist, "Other.exe", ClipboardAppExclusion::Excluded);
+        assert!(ex.is_empty());
+        assert_eq!(hist, ["Signal.exe"]);
+
+        // Removing removes from whichever list holds it.
+        let (ex, hist) = remove_clipboard_excluded_app(ex, hist, "signal.exe");
+        assert!(ex.is_empty());
+        assert!(hist.is_empty());
+
+        // snake_case alias loads and sanitizes disjointly.
+        fs::write(
+            dir.path().join(FILE_NAME),
+            r#"{ "clipboard_excluded_apps": ["Vault.exe"], "clipboard_history_excluded_apps": ["vault.exe", "C:\\Apps\\Notes.exe"] }"#,
+        )
+        .unwrap();
+        let loaded = Settings::load(dir.path());
+        assert_eq!(loaded.clipboard_excluded_apps, ["Vault.exe"]);
+        assert_eq!(loaded.clipboard_history_excluded_apps, ["Notes.exe"]);
+
+        // A list saved before History only existed keeps every app fully
+        // excluded after the upgrade, and saves back unchanged.
+        fs::write(
+            dir.path().join(FILE_NAME),
+            r#"{ "clipboardExcludedApps": ["KeePassXC.exe", "Notes.exe"] }"#,
+        )
+        .unwrap();
+        let upgraded = Settings::load(dir.path());
+        assert_eq!(upgraded.clipboard_excluded_apps, ["KeePassXC.exe", "Notes.exe"]);
+        assert!(upgraded.clipboard_history_excluded_apps.is_empty());
+        assert_eq!(
+            decide_clipboard_policy(
+                false,
+                Some(r"C:\Apps\Notes.exe"),
+                &upgraded.clipboard_excluded_apps,
+                &upgraded.clipboard_history_excluded_apps
+            ),
+            ClipboardPolicy::Excluded
+        );
+        upgraded.save(dir.path()).unwrap();
+        let saved = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(!saved.contains("clipboardHistoryExcludedApps"));
+        assert_eq!(Settings::load(dir.path()).clipboard_excluded_apps, ["KeePassXC.exe", "Notes.exe"]);
     }
 }

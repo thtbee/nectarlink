@@ -103,6 +103,16 @@ Item {
             compare(Webcam.cameraSets, 2)
         }
 
+        function test_hides_camera_switch_when_streaming_phone_screen() {
+            const btn = button(win, "Use the front camera")
+            verify(btn)
+            verify(btn.visible)
+            Webcam.activeSource = "screen"
+            verify(!btn.visible)
+            Webcam.activeSource = "camera"
+            verify(btn.visible)
+        }
+
         function test_pictures_only_while_streaming_and_shown() {
             tryCompare(Webcam, "windowPreview", true)
             win.visible = false

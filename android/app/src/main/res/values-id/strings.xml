@@ -153,6 +153,11 @@
     <string name="pair_link_cancel">Batal</string>
     <string name="pair_link_unknown_pc">perangkat ini</string>
     <string name="usb_only_tile_label">Hanya USB</string>
+    <string name="power_tile_on">Aktif</string>
+    <string name="power_tile_off">Nonaktif</string>
+    <string name="power_tile_connected">Terhubung</string>
+    <string name="power_tile_state_on">NectarLink aktif</string>
+    <string name="power_tile_state_off">NectarLink nonaktif</string>
     <string name="queue_kind_clipboard">Papan klip</string>
     <string name="queue_kind_clipboard_image">Gambar papan klip</string>
     <string name="queue_kind_files">Berkas</string>
@@ -323,6 +328,15 @@
     <string name="settings_mobile_data_body">Tetap terhubung lewat LTE/5G atau relay saat jauh dari Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth saat tidak ada jaringan</string>
     <string name="settings_bluetooth_link_body">PC yang dipasangkan dengan ponsel ini di pengaturan Bluetooth tetap terhubung tanpa Wi-Fi atau data, untuk notifikasi, pesan teks, panggilan, dan papan klip</string>
+    <string name="bt_link_status_no_bluetooth">Ponsel ini tidak punya Bluetooth</string>
+    <string name="bt_link_status_needs_permission">Perlu izin Perangkat di sekitar</string>
+    <string name="bt_link_status_bluetooth_off">Bluetooth mati</string>
+    <string name="bt_link_status_not_paired">Belum disandingkan dengan PC. Ketuk Sandingkan lewat Bluetooth, lalu tambahkan ponsel ini di setelan Bluetooth PC</string>
+    <string name="bt_link_status_ready">Siap untuk saat tidak ada jaringan</string>
+    <string name="bt_link_status_waiting">Menunggu PC</string>
+    <string name="bt_link_status_connected">Terhubung lewat Bluetooth</string>
+    <string name="bt_link_fix_turn_on">Nyalakan Bluetooth</string>
+    <string name="bt_link_fix_pair">Sandingkan lewat Bluetooth</string>
     <string name="settings_guide_card_body">Telusuri setiap fitur, periksa persyaratan secara langsung, atau langsung ke kontrolnya.</string>
     <string name="settings_walkthrough_body">Buka kembali panduan penyiapan untuk izin, pemasangan, dan tingkat daya.</string>
     <string name="settings_theme_artwork_body">Sinkronkan warna aplikasi &amp; kaca dengan sampul media yang diputar</string>
@@ -702,6 +716,11 @@
     <string name="remote_mode_presentation">Presentasi</string>
     <string name="remote_mode_screen">Layar</string>
     <string name="remote_touchpad_hint">Seret untuk menggerakkan · Ketuk untuk klik · Dua jari untuk klik kanan atau gulir · Ketuk dua kali lalu tahan untuk menyeret</string>
+    <string name="remote_magnifier">Zoom layar</string>
+    <string name="remote_zoom_in">Perbesar</string>
+    <string name="remote_zoom_out">Perkecil</string>
+    <string name="remote_magnifier_off">Kaca pembesar mati</string>
+    <string name="remote_magnifier_unavailable">Zoom tidak tersedia di PC ini</string>
     <string name="remote_air_hold">Tahan untuk membidik %1$s</string>
     <string name="remote_air_active">Bergerak di %1$s · miringkan ponsel atau ketuk untuk klik</string>
     <string name="remote_air_hint">Tahan bantalan dan miringkan ponsel untuk menggerakkan penunjuk · Ketuk bantalan untuk klik · Seret dua jari untuk menggulir</string>
@@ -1714,6 +1733,10 @@
     <string name="widget_pc_ring">Bunyikan PC</string>
     <string name="widget_pc_ringing_toast">Membunyikan %1$s…</string>
     <string name="widget_pc_waking_toast">Membangunkan %1$s…</string>
+    <string name="widget_unlock_description">Buka kunci PC Anda dengan sekali ketuk. Sidik jari Anda selalu diminta setiap kali.</string>
+    <string name="widget_unlock_pc_named">Buka kunci %1$s</string>
+    <string name="widget_unlock_asking">Membuka kunci %1$s… Konfirmasi dengan sidik jari Anda saat diminta.</string>
+    <string name="widget_unlock_offline">%1$s tidak terhubung, jadi tidak bisa dibuka kuncinya sekarang.</string>
 
     <!-- Send queue -->
     <string name="send_queue_title_count">Menunggu dikirim · %1$d</string>

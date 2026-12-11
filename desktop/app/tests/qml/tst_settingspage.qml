@@ -110,6 +110,7 @@ Item {
             Preferences.colorMode = "light"
             Preferences.recordingsFolder = ""
             Preferences.textSize = 100
+            Preferences.shelfControls = '{"closeOnCopy":false,"autoCloseSeconds":0,"showClipDevice":true,"edgeEnabled":false,"edgeLeft":false,"edgeOffset":50,"edgeHeight":25,"edgeThickness":4,"edgeIndicator":"off"}'
             NotificationList.apps = "[]"
             NotificationList.reset()
         }
@@ -591,8 +592,8 @@ Item {
             addPhone()
             const page = make()
             const parts = onDemandParts(page)
-            // 14 sheets, 4 folder pickers and the ring sound's file picker.
-            compare(parts.length, 19)
+            // 14 sheets, 4 folder pickers, the ring sound picker and the webcam video picker.
+            compare(parts.length, 20)
             for (let i = 0; i < parts.length; i++)
                 compare(parts[i].item, null, "nothing built when Settings opens")
             for (let i = 0; i < parts.length; i++) {
@@ -647,6 +648,39 @@ Item {
             compare(findChild(page, "syncRuleToggle:sync-2"), second, "and its neighbour")
             verify(first.checked)
             Preferences.folderSyncRulesJson = "[]"
+        }
+
+        function test_folder_sync_interval_segmented_updates_preference() {
+            Preferences.folderSyncIntervalSecs = 60
+            const page = make()
+            waitForSections(page)
+            page.showSection("files")
+            const seg = findChild(page, "folderSyncIntervalSegmented")
+            verify(seg)
+            compare(seg.value, "60")
+            seg.picked("15")
+            compare(Preferences.folderSyncIntervalSecs, 15)
+            compare(seg.value, "15")
+            seg.picked("900")
+            compare(Preferences.folderSyncIntervalSecs, 900)
+            compare(seg.value, "900")
+            Preferences.folderSyncIntervalSecs = 60
+        }
+
+        function test_smaller_copied_photo_png_toggle_is_linux_only_and_updates_preference() {
+            Preferences.smallerCopiedPhotoPng = false
+            const page = make()
+            waitForSections(page)
+            page.showSection("clipboard")
+            const row = findChild(page, "smallerCopiedPhotoPngRow")
+            const toggle = findChild(page, "smallerCopiedPhotoPngToggle")
+            verify(row && toggle)
+            compare(row.visible, Qt.platform.os === "linux")
+            compare(toggle.checked, false)
+            toggle.toggled(true)
+            compare(Preferences.smallerCopiedPhotoPng, true)
+            compare(toggle.checked, true)
+            Preferences.smallerCopiedPhotoPng = false
         }
 
         function test_turning_an_automation_rule_off_keeps_its_row() {
@@ -825,6 +859,73 @@ Item {
                    "without the Mica row")
             Preferences.colorMode = "light"
             tryVerify(() => !pureBlack().item.visible, 3000, "and not for Wax")
+        }
+
+        // Shelf auto-close delay (#1344) and clip device label (#1280) live under Clipboard › Shelf.
+        function test_shelf_delay_and_device_label_settings() {
+            Preferences.shelfControls = "{}"
+            const page = make()
+            page.showSection("clipboard")
+            const delay = findChild(page, "shelfAutoCloseDelay")
+            verify(delay, "auto-close delay choice is in Clipboard")
+            compare(delay.value, "0")
+            compare(delay.options.map((o) => o.value), ["0", "5", "15", "30", "60", "300", "900"])
+            compare(delay.options.map((o) => o.label), [
+                "Immediately", "5 seconds", "15 seconds", "30 seconds", "1 minute", "5 minutes", "15 minutes"
+            ])
+            delay.picked("30")
+            compare(JSON.parse(Preferences.shelfControls).autoCloseSeconds, 30)
+            compare(delay.value, "30")
+
+            const showDevice = findChild(page, "shelfShowClipDevice")
+            verify(showDevice, "clip device label switch is in Clipboard")
+            verify(showDevice.checked, "on by default")
+            showDevice.toggled(false)
+            compare(JSON.parse(Preferences.shelfControls).showClipDevice, false)
+            verify(!showDevice.checked)
+            compare(JSON.parse(Preferences.shelfControls).autoCloseSeconds, 30, "keeps sibling options")
+        }
+
+        // #313: one switch, one line saying where the link stands, and the button that fixes it.
+        function test_the_bluetooth_link_says_where_it_stands() {
+            if (Qt.platform.os === "osx")
+                skip("the Mac has no Bluetooth link yet")
+            const page = make()
+            waitForSections(page)
+            const row = findChild(page, "bluetoothLinkRow")
+            const fix = findChild(page, "bluetoothLinkFix")
+            verify(row && fix)
+            // The section may be off screen: the button shows while the row can fix something.
+            Preferences.bluetoothLink = false
+            AppController.bluetoothLinkStatus = "waiting"
+            compare(row.reason, "", "off says nothing more")
+            verify(!row.canFix)
+
+            Preferences.bluetoothLink = true
+            AppController.bluetoothLinkStatus = "not_paired"
+            verify(row.canFix)
+            compare(fix.text, "Pair over Bluetooth")
+            verify(!row.reasonMuted, "what's missing reads as a warning")
+            const pairs = AppController.pairOverBluetoothCalls
+            fix.clicked()
+            compare(AppController.pairOverBluetoothCalls, pairs + 1)
+
+            AppController.bluetoothLinkStatus = "bt_off"
+            compare(fix.text, "Turn on Bluetooth")
+            const turns = AppController.turnOnBluetoothLinkCalls
+            fix.clicked()
+            compare(AppController.turnOnBluetoothLinkCalls, turns + 1)
+
+            AppController.bluetoothLinkStatus = "waiting"
+            compare(row.reason, "Waiting for the phone")
+            verify(row.reasonMuted)
+            verify(!row.canFix)
+            AppController.bluetoothLinkStatus = "connected"
+            compare(row.reason, "Connected over Bluetooth")
+            verify(!row.canFix)
+
+            Preferences.bluetoothLink = false
+            AppController.bluetoothLinkStatus = ""
         }
 
         function test_links_open_their_section_and_row() {

@@ -947,13 +947,14 @@ mod tests {
 
         let old = r#"{"type":"clipboard","text":"queued clip"}"#;
         let payload = serde_json::from_str::<QueuePayload>(old).unwrap();
-        assert!(matches!(payload, QueuePayload::Clipboard { skip_history: false, .. }));
+        assert!(matches!(payload, QueuePayload::Clipboard { skip_history: false, no_history: false, .. }));
 
         let payload = QueuePayload::ClipboardImage {
             mime: "image/png".into(),
             width: 30,
             height: 30,
             skip_history: true,
+            no_history: true,
         };
         let saved = serde_json::to_vec(&payload).unwrap();
         assert_eq!(serde_json::from_slice::<QueuePayload>(&saved).unwrap(), payload);

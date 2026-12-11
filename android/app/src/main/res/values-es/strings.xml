@@ -451,6 +451,11 @@
     <string name="remote_mode_air">Ratón aéreo</string>
     <string name="remote_mode_presentation">Presentación</string>
     <string name="remote_touchpad_hint">Arrastra para mover · Toca para hacer clic · Usa dos dedos para hacer clic derecho o desplazarte · Toca dos veces y mantén pulsado para arrastrar</string>
+    <string name="remote_magnifier">Zoom de pantalla</string>
+    <string name="remote_zoom_in">Acercar</string>
+    <string name="remote_zoom_out">Alejar</string>
+    <string name="remote_magnifier_off">Lupa desactivada</string>
+    <string name="remote_magnifier_unavailable">El zoom no está disponible en este PC</string>
     <string name="remote_air_hold">Mantén pulsado para apuntar a %1$s</string>
     <string name="remote_air_active">Moviendo el puntero en %1$s · inclina el teléfono o toca para hacer clic</string>
     <string name="remote_air_hint">Mantén pulsado el panel e inclina el teléfono para mover el puntero · Toca el panel para hacer clic · Arrastra dos dedos para desplazarte</string>
@@ -901,6 +906,10 @@
     <string name="widget_pc_ring">Hacer sonar el PC</string>
     <string name="widget_pc_ringing_toast">Haciendo sonar %1$s…</string>
     <string name="widget_pc_waking_toast">Despertando %1$s…</string>
+    <string name="widget_unlock_description">Desbloquea tu PC con un toque. Pide tu huella cada vez.</string>
+    <string name="widget_unlock_pc_named">Desbloquear %1$s</string>
+    <string name="widget_unlock_asking">Desbloqueando %1$s… Confirma con tu huella cuando se te pida.</string>
+    <string name="widget_unlock_offline">%1$s no está conectado, así que no se puede desbloquear ahora.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Activar cuando el PC esté cerca (dispositivo complementario)</string>
@@ -1556,10 +1565,24 @@
     <string name="settings_usb_only_title">Solo USB</string>
     <string name="settings_usb_only_body">Conectarse a los PC solo por cable USB: sin Wi-Fi, datos móviles ni detección local</string>
     <string name="usb_only_tile_label">Solo USB</string>
+    <string name="power_tile_on">Activado</string>
+    <string name="power_tile_off">Desactivado</string>
+    <string name="power_tile_connected">Conectado</string>
+    <string name="power_tile_state_on">NectarLink está activado</string>
+    <string name="power_tile_state_off">NectarLink está desactivado</string>
     <string name="settings_theme_artwork_color">Color de la carátula multimedia</string>
     <string name="settings_mobile_data_body">Mantén la conexión mediante LTE/5G o un servidor de retransmisión cuando estés fuera de la red Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth cuando no hay red</string>
     <string name="settings_bluetooth_link_body">Un PC emparejado con este teléfono en los ajustes de Bluetooth sigue conectado sin Wi-Fi ni datos, para notificaciones, mensajes, llamadas y el portapapeles</string>
+    <string name="bt_link_status_no_bluetooth">Este teléfono no tiene Bluetooth</string>
+    <string name="bt_link_status_needs_permission">Necesita el permiso Dispositivos cercanos</string>
+    <string name="bt_link_status_bluetooth_off">Bluetooth está desactivado</string>
+    <string name="bt_link_status_not_paired">Aún no está vinculado con un PC. Toca Vincular por Bluetooth y luego añade este teléfono en los ajustes de Bluetooth del PC</string>
+    <string name="bt_link_status_ready">Listo para cuando no haya red</string>
+    <string name="bt_link_status_waiting">Esperando al PC</string>
+    <string name="bt_link_status_connected">Conectado por Bluetooth</string>
+    <string name="bt_link_fix_turn_on">Activar Bluetooth</string>
+    <string name="bt_link_fix_pair">Vincular por Bluetooth</string>
     <string name="settings_guide_card_body">Explora todas las funciones, comprueba sus requisitos o accede directamente a sus controles.</string>
     <string name="settings_walkthrough_body">Vuelve a abrir la guía de configuración de permisos, emparejamiento y niveles de acceso.</string>
     <string name="desk_customize">Personalizar</string>

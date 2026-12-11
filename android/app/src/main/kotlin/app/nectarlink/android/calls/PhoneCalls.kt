@@ -25,14 +25,17 @@ import android.telecom.TelecomManager
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import android.util.Log
+import android.view.KeyEvent
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import app.nectarlink.android.contacts.PhoneContacts
+import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.core.Call
 import app.nectarlink.core.CallCommand
 import app.nectarlink.core.CallLogEntry
 import app.nectarlink.core.CallPhase
 import app.nectarlink.core.CallSim
+import app.nectarlink.services.client.NectarlinkServiceContract
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.util.concurrent.Executors
@@ -97,7 +100,29 @@ internal class PhoneCalls(
         var since: Long? = null,
         /** Started from [CallCompanion] without a telephony broadcast (for example, READ_PHONE_STATE not granted). */
         var fromCompanion: Boolean = false,
+        /** Still ringing for the caller, with this phone's ringer silenced (the volume key, or a PC). */
+        var silenced: Boolean = false,
     )
+
+    /** Hears the ringtone stop while a call still rings (the volume key). */
+    private val ringSilence = RingSilence(
+        audio = context.applicationContext.getSystemService(AudioManager::class.java),
+        main = main,
+        stillRinging = { current?.let { it.incoming && !it.answered } == true },
+        onSilenced = ::ringSilenced,
+    )
+
+    /**
+     * This phone's ringer stopped for the ringing call while it still rings for the
+     * caller: every PC is told, so they stop ringing too and keep the call (on the
+     * main thread).
+     */
+    private fun ringSilenced() {
+        val call = current ?: return
+        if (!call.incoming || call.answered || call.silenced) return
+        call.silenced = true
+        report(call, CallPhase.RINGING)
+    }
 
     fun start() {
         instance = this
@@ -148,6 +173,7 @@ internal class PhoneCalls(
         logObserver?.let { runCatching { context.contentResolver.unregisterContentObserver(it) } }
         logObserver = null
         main.removeCallbacks(notifyLog)
+        ringSilence.stop()
         current = null
         // The IDLE broadcast that would unmute it no longer arrives.
         restoreRinger()
@@ -166,6 +192,7 @@ internal class PhoneCalls(
                     )
                     current = tracked
                     report(tracked, CallPhase.RINGING)
+                    ringSilence.start()
                 }
                 // The same call again, now with its number.
                 call.number == null && number != null && !call.answered -> {
@@ -175,37 +202,12 @@ internal class PhoneCalls(
                 }
                 else -> call.fromCompanion = false
             }
-            TelephonyManager.EXTRA_STATE_OFFHOOK -> when {
-                call == null -> {
-                    // Calling out.
-                    val now = System.currentTimeMillis()
-                    val dialed = lastDialed?.takeIf { now - it.second < 15_000L }?.first
-                    // Android's broadcast never has the number of a call made on
-                    // the phone: the one dialed from a PC, or Telecom's.
-                    val outNumber = number ?: dialed ?: CallCompanion.number()
-                    val tracked = Tracked(
-                        id = now.toString(),
-                        incoming = false,
-                        number = outNumber,
-                        name = CallCompanion.name(),
-                        answered = true,
-                        since = now,
-                    )
-                    current = tracked
-                    report(tracked, CallPhase.ACTIVE)
-                }
-                !call.answered -> {
-                    call.fromCompanion = false
-                    if (call.number == null && number != null) {
-                        call.number = number
-                    }
-                    call.answered = true
-                    call.since = System.currentTimeMillis()
-                    report(call, CallPhase.ACTIVE)
-                }
-                else -> call.fromCompanion = false
+            TelephonyManager.EXTRA_STATE_OFFHOOK -> {
+                ringSilence.stop()
+                offHook(call, number)
             }
             TelephonyManager.EXTRA_STATE_IDLE -> if (call != null) {
+                ringSilence.stop()
                 current = null
                 lastDialed = null
                 restoreRinger()
@@ -220,13 +222,47 @@ internal class PhoneCalls(
         }
     }
 
+    private fun offHook(call: Tracked?, number: String?) {
+        when {
+            call == null -> {
+                // Calling out.
+                val now = System.currentTimeMillis()
+                val dialed = lastDialed?.takeIf { now - it.second < 15_000L }?.first
+                // Android's broadcast never has the number of a call made on
+                // the phone: the one dialed from a PC, or Telecom's.
+                val outNumber = number ?: dialed ?: CallCompanion.number()
+                val tracked = Tracked(
+                    id = now.toString(),
+                    incoming = false,
+                    number = outNumber,
+                    name = CallCompanion.name(),
+                    answered = true,
+                    since = now,
+                )
+                current = tracked
+                report(tracked, CallPhase.ACTIVE)
+            }
+            !call.answered -> {
+                call.fromCompanion = false
+                if (call.number == null && number != null) {
+                    call.number = number
+                }
+                call.answered = true
+                call.since = System.currentTimeMillis()
+                report(call, CallPhase.ACTIVE)
+            }
+            else -> call.fromCompanion = false
+        }
+    }
+
     private fun report(call: Tracked, phase: CallPhase, missedCheck: Boolean = false) {
         // A snapshot: the call may change while this waits its turn.
         val number = call.number
         val fallbackName = call.name
         val incoming = call.incoming
         val since = call.since
-        worker.execute { send(call.id, phase, incoming, number, fallbackName, since, missedCheck) }
+        val silenced = call.silenced && phase == CallPhase.RINGING
+        worker.execute { send(call.id, phase, incoming, number, fallbackName, since, missedCheck, silenced) }
     }
 
     private fun send(
@@ -237,6 +273,7 @@ internal class PhoneCalls(
         fallbackName: String?,
         since: Long?,
         missedCheck: Boolean,
+        silenced: Boolean,
     ) {
         // Every report carries the name (an answered call kept it before
         // only on the phone); looked up once per number while the call lasts.
@@ -265,6 +302,7 @@ internal class PhoneCalls(
                 since = since.takeIf { phase == CallPhase.ACTIVE },
                 controls = if (phase == CallPhase.ACTIVE) CallCompanion.controls() else null,
                 quiet = quiet,
+                silenced = silenced,
             ),
         )
     }
@@ -356,6 +394,7 @@ internal class PhoneCalls(
                     if (name != null) call.name = name
                     call.answered = true
                     call.since = System.currentTimeMillis()
+                    ringSilence.stop()
                     report(call, CallPhase.ACTIVE)
                     return@post
                 }
@@ -383,6 +422,7 @@ internal class PhoneCalls(
                         )
                         current = tracked
                         report(tracked, CallPhase.RINGING)
+                        ringSilence.start()
                     }
                     android.telecom.Call.STATE_ACTIVE, android.telecom.Call.STATE_HOLDING -> {
                         val now = System.currentTimeMillis()
@@ -489,7 +529,7 @@ internal class PhoneCalls(
                     call.declined = !call.answered
                     CallCompanion.hangUp() || hangUpWithTelecom()
                 }
-                CallCommand.Silence -> telecom()?.let { silence(it); true } == true
+                CallCommand.Silence -> !call.answered && silenceRinger().also { silenced -> if (silenced) main.post(::ringSilenced) }
                 is CallCommand.Mute -> CallCompanion.mute(command.on)
                 is CallCommand.Speaker -> CallCompanion.speaker(command.on)
                 is CallCommand.Hold -> CallCompanion.hold(command.on)
@@ -739,16 +779,36 @@ internal class PhoneCalls(
         restoreRinger()
     }
 
+    /**
+     * Silences the ringing call's ringer for a PC, however this phone allows it:
+     * Telecom's own silencing (for the phone app, or with the system's permission);
+     * with Elevated, the volume key as if pressed on the phone, which Android takes
+     * as "silence" while a call rings; else the ring stream muted for this call
+     * (unmuted when it ends), which some phones allow only with Do Not Disturb access.
+     */
     @SuppressLint("MissingPermission")
-    private fun silence(telecom: TelecomManager) {
-        // Telecom's own silencing needs a permission only system apps get on
-        // some versions; muting the ring stream for this call does the same.
-        try {
-            telecom.silenceRinger()
-        } catch (_: SecurityException) {
-            val audio = context.getSystemService(AudioManager::class.java)
-            audio.adjustStreamVolume(AudioManager.STREAM_RING, AudioManager.ADJUST_MUTE, 0)
+    private fun silenceRinger(): Boolean {
+        val telecom = telecom()
+        if (telecom != null) {
+            try {
+                telecom.silenceRinger()
+                return true
+            } catch (_: SecurityException) {
+                // Only the phone app or the system may: the next way.
+            }
+        }
+        if (Elevated.hasCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION) &&
+            Elevated.keyCode(KeyEvent.KEYCODE_VOLUME_DOWN, 0)
+        ) {
+            return true
+        }
+        return try {
+            context.getSystemService(AudioManager::class.java).adjustStreamVolume(AudioManager.STREAM_RING, AudioManager.ADJUST_MUTE, 0)
             mutedRinger = true
+            true
+        } catch (e: SecurityException) {
+            Log.i(TAG, "can't silence the ringer here", e)
+            false
         }
     }
 
@@ -773,6 +833,11 @@ internal class PhoneCalls(
         internal const val MAX_TEXT_BYTES = 256
 
         @Volatile private var instance: PhoneCalls? = null
+
+        /** Telecom silenced the ringing call's ringer (the volume key, seen by the companion). */
+        internal fun ringerSilenced() {
+            instance?.let { calls -> calls.main.post(calls::ringSilenced) }
+        }
 
         /** The companion's view of the call changed (mute, speaker, hold). */
         internal fun controlsChanged() {
