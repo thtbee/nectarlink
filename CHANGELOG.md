@@ -903,7 +903,9 @@ change things that need a step from you, and its notes say so.
   screen stayed black when the mirror ended or you turned it back on from the PC, until you moved
   the brightness slider. The phone never saw the panel go off, so it didn't send the brightness
   again. Elevated now sends it again whenever it turns the screen back on, without touching the
-  display, so the mirror keeps moving. Thanks to [@CeChang256](https://github.com/CeChang256)
+  display, so the mirror keeps moving. Where the backlight still reads 0 after that, as on
+  ColorOS 16, Elevated turns the display off and on once to light it. Thanks to
+  [@CeChang256](https://github.com/CeChang256) for the report and the fix
   ([#1314](https://github.com/thtbee/nectarlink/issues/1314)).
 - **The phone app no longer closes when it reconnects in the background.** Started without the
   app open, its connection service asked Android for a foreground start, which ends the app if

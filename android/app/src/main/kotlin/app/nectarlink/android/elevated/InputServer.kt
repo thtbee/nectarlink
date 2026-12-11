@@ -126,6 +126,11 @@ object InputServer {
     }
     /** The backlight is put back if the helper exits while it's off ([restoreBacklightAtExit]). */
     private val backlightAtExit = java.util.concurrent.atomic.AtomicBoolean()
+    /**
+     * Whether the backlight read lit just before the screen went dark, null when
+     * it couldn't be read: only then does a 0 afterwards mean a dark panel (#1314).
+     */
+    @Volatile private var backlightLitBefore: Boolean? = null
     private val phoneInteractive by lazy { UserActivity.interactive() }
     /** The phone was asleep and was woken, dark, for app windows (#483): it sleeps again after them. */
     @Volatile private var wokenForWindows = false
@@ -1244,6 +1249,7 @@ object InputServer {
             System.err.println("the phone's screen is mirrored now: its display goes back on, dark another way")
             requestDisplayPower(true)
         }
+        if (current == null) backlightLitBefore = backlightLit()
         darkWay = null
         var how: ScreenDark.Way? = null
         for (way in ScreenDark.offWays(sdk, backlightWritable, shown)) {
@@ -1322,9 +1328,12 @@ object InputServer {
             else -> null
         }
         System.err.println(if (how != null) "screen on through ${ScreenDark.label(how)}" else "can't turn the phone's screen on")
-        if (relight && phoneInteractive?.invoke() != false && pushBrightnessAgain()) {
-            System.err.println("pushed the screen's brightness to the panel again")
+        if (!relight) return
+        if (phoneInteractive?.invoke() == false) {
+            System.err.println("the phone isn't awake: its brightness is left as it is")
+            return
         }
+        if (pushBrightnessAgain()) System.err.println("pushed the screen's brightness to the panel again")
     }
 
     /**
@@ -1334,12 +1343,56 @@ object InputServer {
      * ([ScreenDark.nudge]) is held for a moment, as the brightness slider does
      * while it's dragged, then let go: the screen's own brightness, set or
      * adaptive, comes back and reaches the panel. Nothing is saved and
-     * adaptive brightness learns nothing from it. Where there's no temporary
-     * brightness, the brightness setting is moved and put back. False when
-     * neither could be done.
+     * adaptive brightness learns nothing from it.
+     *
+     * A nudge let go is no promise the panel lit: on ColorOS 16 the backlight
+     * stayed at 0 after it (#1314). So a backlight that read lit before the
+     * screen went dark is read back, and when it's still at 0 the display's
+     * power is cycled, so Android sends its brightness down afresh. Still dark
+     * after that, it's logged and left. False when nothing could be done or the
+     * backlight still reads 0.
+     */
+    private fun pushBrightnessAgain(): Boolean {
+        var pushed = nudgeBrightness()
+        var done = ScreenDark.Relight.NUDGE
+        val before = backlightLitBefore
+        while (before == true) {
+            Thread.sleep(ScreenDark.RELIGHT_SETTLE_MS)
+            val now = backlightLit()
+            when (ScreenDark.nextRelight(done, before, now)) {
+                null -> {
+                    if (now == false) System.err.println("the backlight still reads 0 after ${done.name.lowercase()}")
+                    return pushed && now != false
+                }
+                ScreenDark.Relight.NUDGE -> return pushed
+                ScreenDark.Relight.POWER_CYCLE -> {
+                    System.err.println("the backlight still reads 0: cycling the display's power (#1314)")
+                    if (!requestDisplayPower(false)) {
+                        System.err.println("the display's power can't be cycled here")
+                        return false
+                    }
+                    Thread.sleep(ScreenDark.POWER_CYCLE_MS)
+                    // Never leave the display off: a second try if the first didn't take.
+                    pushed = requestDisplayPower(true) || requestDisplayPower(true)
+                    done = ScreenDark.Relight.POWER_CYCLE
+                }
+            }
+        }
+        return pushed
+    }
+
+    /** Whether the backlight reads lit ([ScreenDark.lit]); null when no node could be read. */
+    private fun backlightLit(): Boolean? =
+        runCatching { ScreenDark.lit(backlight.nodes().map { it.value }) }.getOrNull()
+
+    /**
+     * A temporary brightness a step away ([ScreenDark.nudge]) held for a moment,
+     * then let go with NaN so the screen's own brightness, set or adaptive, comes
+     * back. Where there's no temporary brightness, the brightness setting is
+     * moved and put back. False when neither could be done.
      */
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
-    private fun pushBrightnessAgain(): Boolean {
+    private fun nudgeBrightness(): Boolean {
         val manager = runCatching { displayManager() }
             .onFailure { System.err.println("can't push the brightness again: $it") }
             .getOrNull() ?: return false

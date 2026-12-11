@@ -165,6 +165,41 @@ internal object ScreenDark {
         Temporary.INT -> arrayOf(brightness?.let { Math.round(it.coerceIn(0f, 1f) * 255f) } ?: -1)
     }
 
+    /** The ways tried, in turn, to light the panel again after the screen was dark (#1314). */
+    enum class Relight {
+        /** A [nudge] held for a moment and let go: the brightness slider's own way. */
+        NUDGE,
+
+        /**
+         * The built-in display's power turned off and on (Android 15 and newer), so
+         * Android sends its brightness to the panel afresh. ColorOS 16 needs it where
+         * a [NUDGE] left the backlight at 0.
+         */
+        POWER_CYCLE,
+    }
+
+    /** How long the panel is given to light up before its backlight is read back. */
+    const val RELIGHT_SETTLE_MS = 250L
+
+    /** How long the display's power stays off in a [Relight.POWER_CYCLE]. */
+    const val POWER_CYCLE_MS = 80L
+
+    /** Whether backlight nodes reading [values] are lit: null when none could be read. */
+    fun lit(values: List<Int>): Boolean? = if (values.isEmpty()) null else values.any { it > 0 }
+
+    /**
+     * What to try after [done], given whether the backlight read lit before the
+     * screen went dark ([litBefore]) and whether it does now ([litNow]). Only a
+     * backlight seen lit before and reading 0 now counts as dark: a node the
+     * panel doesn't use reads 0 all along. Null when there's nothing more to
+     * do: lit, unknown, or every way tried.
+     */
+    fun nextRelight(done: Relight, litBefore: Boolean?, litNow: Boolean?): Relight? = when {
+        litBefore != true || litNow != false -> null
+        done == Relight.NUDGE -> Relight.POWER_CYCLE
+        else -> null
+    }
+
     /** What the helper's log says a way is. */
     fun label(way: Way): String = when (way) {
         Way.PANEL -> "setDisplayPowerMode"
