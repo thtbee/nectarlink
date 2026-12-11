@@ -42,7 +42,7 @@ On a Mac, the add-on is the **NectarLink Webcam** camera extension inside Nectar
 2. While streaming, you can adjust the webcam from either your phone or your PC:
    - **Source** (`Settings › Camera` on PC): Choose what feeds **NectarLink Webcam**:
      - **Camera**: Your phone's back or front camera (default).
-     - **Phone screen**: Feeds your phone's screen mirroring stream into the virtual camera (shown only when both the PC and the selected phone support `camera.screen` and both **Webcam** and **Screen mirroring** are on). If a mirror window is already open for that phone, NectarLink reuses it without asking on the phone again and leaves it open when you stop the webcam. Otherwise it starts a background screen share with the usual phone confirmation.
+     - **Phone screen**: Your phone's screen, as screen mirroring shows it (shown when **Webcam** and **Screen mirroring** are both on for that phone). If a mirror window is already open for that phone, the webcam uses it without asking on the phone again, and stopping the webcam leaves the window open. Otherwise the phone asks you to share its screen, as it does for mirroring. Opening a mirror window later moves the webcam onto that window.
      - **Video file**: Loops a local video file from your PC (uses Windows Media Foundation on Windows, or `ffmpeg` on Linux and macOS when installed).
      - **PC window**: Captures an open desktop window (Windows, and Linux under X11). Pick a window from the list and click **Refresh** if you opened a new one.
      - **PC screen**: Captures your primary monitor (Windows).
@@ -141,7 +141,7 @@ Use your phone's microphone to record voice notes, interviews, or meeting memos 
 - **Phone as microphone** (`Settings › Sound and media` on PC): **Start** asks the phone for its microphone. **Output** picks where its sound plays: a virtual audio cable's input (picked by itself when there is one), or speakers to listen in.
 - **Microphone volume** (`Settings › Sound and media` on PC): How loud the phone's microphone plays. Phones come in quieter than a headset, so it starts at 150%.
 - **Virtual camera add-on** (`Settings › Camera` on PC): Registers or removes the `NectarLink Webcam` virtual camera on Windows (Media Foundation on Windows 11, DirectShow on Windows 10), or on a Mac installs or removes the `NectarLink Webcam` camera extension (needs a signed copy of NectarLink).
-- **Source** (`Settings › Camera` on PC, default: **Camera**): Picks what streams to `NectarLink Webcam`: **Camera**, **Phone screen** (when the selected phone supports it), **Video file**, **PC window** (Windows and Linux X11), or **PC screen** (Windows).
+- **Source** (`Settings › Camera` on PC, default: **Camera**): Picks what streams to `NectarLink Webcam`: **Camera**, **Phone screen** (when **Screen mirroring** is on for the selected phone), **Video file**, **PC window** (Windows and Linux X11), or **PC screen** (Windows).
 - **Phone** (`Settings › Camera` on PC, shown when multiple phones are paired and a phone source is selected): Selects which paired phone is used for the webcam.
 - **Camera** (`Settings › Camera` on PC, default: **Back**, shown for **Camera** source): Selects the **Back** or **Front** phone lens.
 - **Video file** (`Settings › Camera` on PC, shown for **Video file** source): Picks the local video file to loop into the webcam.

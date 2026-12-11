@@ -3129,6 +3129,8 @@ Item {
                                         model: webcamPcWindowRow.windowEntries
                                         delegate: Chip {
                                             required property var modelData
+                                            // A long title elides instead of running past the row.
+                                            width: Math.min(implicitWidth, webcamPcWindowRow.fullRoom)
                                             interactive: true
                                             text: modelData.title
                                             selected: Webcam.pcWindowId === modelData.id

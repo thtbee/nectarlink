@@ -68,6 +68,11 @@ change things that need a step from you, and its notes say so.
   share, gated on both apps supporting it), a looping local video file (Media Foundation on Windows,
   or `ffmpeg` on Linux and macOS), an open PC window (Windows and Linux X11), or your primary PC
   screen (Windows), alongside the phone's camera. Thanks to whoever sent the idea
+- **More sources for the webcam.** In PC **Settings › Camera**, **Source** picks what
+  **NectarLink Webcam** shows: the phone's camera as before, the phone's screen (from an open mirror
+  window, or a screen share of its own; any phone that can be mirrored works), a video file on the
+  PC played on a loop (`ffmpeg` needed on Linux and macOS), a PC window (Windows and Linux on X11),
+  or the PC's main screen (Windows). Thanks to whoever sent the idea
   ([#1351](https://github.com/thtbee/nectarlink/issues/1351)).
 - **Pure black for Hive.** In Dark mode, Hive now offers **Pure black (AMOLED)** in
   **Settings › Appearance** on both apps, with its own warm blacks under the honey. Cards get a

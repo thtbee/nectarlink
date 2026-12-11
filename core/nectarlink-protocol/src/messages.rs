@@ -2672,8 +2672,9 @@ pub mod mic {
 pub mod webcam {
     /// Offered by phones that stream their camera as a webcam.
     pub const STREAM: &str = "camera.stream";
-    /// Offered by phones and PCs that support feeding the phone's screen
-    /// mirroring stream into the PC's virtual webcam (#1351).
+    /// Offered by PCs that can feed a phone's screen mirroring stream into
+    /// their virtual webcam (#1351). Phones don't offer it: the PC asks any
+    /// phone that offers `mirror.capture` for its screen as usual.
     pub const SCREEN: &str = "camera.screen";
     /// Offered by PCs that receive and decode a phone's webcam stream.
     pub const VIRTUAL: &str = "camera.virtual";

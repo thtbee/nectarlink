@@ -9,7 +9,7 @@ travel on a dedicated bidirectional QUIC stream (`{ svc: "webcam", op: "video", 
 | Capability | Offered by | Meaning |
 |---|---|---|
 | `camera.stream` | Phone | Streams a camera for webcam use (when `CAMERA` permission is granted) |
-| `camera.screen` | Both | Supports feeding the phone's screen mirroring stream (`mirror/video`, session `0`) into the PC's virtual webcam |
+| `camera.screen` | PC | Can feed a phone's screen mirroring stream (`mirror/video`, session `0`) into its virtual webcam. Phones don't offer it |
 | `camera.virtual` | PC | Receives and decodes a phone's webcam stream |
 | `camera.virtual.hevc` | PC | Also accepts H.265/HEVC webcam video; absence means H.264 only |
 | `addon.vcam` | PC | The Windows virtual camera COM add-on is registered in `HKLM`, so apps (Teams, Meet, Zoom, Windows Camera) see `"NectarLink - <Phone name>"` |
@@ -120,19 +120,26 @@ and latency measurements.
 
 ## 4. Phone screen as webcam
 
-When both sides advertise `camera.screen` (alongside `mirror.capture` on the phone
-and `camera.virtual` + `mirror.view` on the PC) and both the `webcam` and
-`mirroring` per-device toggles are enabled, the PC offers **Phone screen** as a
-webcam source.
+When the PC offers `camera.screen` (with `camera.virtual` and `mirror.view`),
+the phone offers `mirror.capture`, and both the `webcam` and `mirroring`
+per-device switches are on, the PC offers **Phone screen** as a webcam source.
+The phone needs nothing new: it shares its screen exactly as it does for a
+mirror window, so 0.1.6 phones work too.
 
 No new wire message or stream type is introduced:
 
 - If a screen-mirroring window (`session = 0`) is already open for that phone,
-  the PC taps its decoded frames directly into the virtual camera without
-  starting a second stream, and stopping the webcam leaves the mirror window
-  running.
+  the PC copies that window's decoded frames into the virtual camera without
+  starting a second stream. Stopping the webcam leaves the window open;
+  closing the window stops the webcam.
 - Otherwise, the PC sends `mirror.start` (`session = 0`, `audio = false`,
-  `max_size <= 2160`) and decodes the resulting `mirror/video` stream into the
-  virtual camera. Stopping the webcam sends `mirror.stop` (`session = 0`).
-- Older phones that do not advertise `camera.screen` do not show the **Phone
-  screen** source on the PC, keeping backward compatibility intact.
+  `max_size` 1280, 1920 or 2160 to match the webcam resolution) and decodes the
+  `mirror/video` stream into the virtual camera. The phone asks its user as for
+  any screen share. Stopping the webcam sends `mirror.stop` (`session = 0`).
+- Opening a mirror window for the same phone while the webcam has its own share
+  stops that share first (`mirror.stop`, then the window's `mirror.start`, as a
+  window restart does). The webcam then takes the window's frames.
+- The phone's sound on its own (`sound_only`) shares session `0`, so it stops
+  before the webcam asks for the screen, as it does for a mirror window.
+- A PC without `camera.screen` never asks; a phone without `mirror.capture`
+  isn't offered the source.

@@ -518,8 +518,15 @@ fn run_video_file_windows(
     Ok(())
 }
 
+/// Where `ffmpeg` is, looked up once: Settings asks on every refresh.
 #[cfg(not(windows))]
 fn find_ffmpeg() -> Option<PathBuf> {
+    static FOUND: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
+    FOUND.get_or_init(look_for_ffmpeg).clone()
+}
+
+#[cfg(not(windows))]
+fn look_for_ffmpeg() -> Option<PathBuf> {
     if let Some(path_var) = std::env::var_os("PATH") {
         for dir in std::env::split_paths(&path_var) {
             let candidate = dir.join("ffmpeg");
@@ -776,7 +783,7 @@ fn run_pc_screen_windows(
             D3D11_CPU_ACCESS_READ, D3D11_MAP_READ, D3D11_MAPPED_SUBRESOURCE, D3D11_TEXTURE2D_DESC,
             D3D11_USAGE_STAGING, ID3D11Texture2D,
         },
-        Dxgi::Common::DXGI_SAMPLE_DESC,
+        Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC},
     };
 
     let mut capture = crate::platform::screen_capture::DxgiScreenCapture::new(None)
@@ -799,6 +806,11 @@ fn run_pc_screen_windows(
                     let mut desc = D3D11_TEXTURE2D_DESC::default();
                     tex.GetDesc(&mut desc);
                     let (w, h) = (desc.Width, desc.Height);
+                    // Desktop duplication hands out 8-bit BGRA; anything else
+                    // would be read as the wrong pixels.
+                    if desc.Format != DXGI_FORMAT_B8G8R8A8_UNORM {
+                        return Err(crate::i18n::tr!("Webcam", "Couldn't start capturing this PC's screen."));
+                    }
                     let need_new = staging.as_ref().is_none_or(|(_, sw, sh)| (*sw, *sh) != (w, h));
                     if need_new {
                         let s_desc = D3D11_TEXTURE2D_DESC {
