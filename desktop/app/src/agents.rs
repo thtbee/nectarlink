@@ -486,7 +486,7 @@ impl ActionHost for DesktopHost {
         let client = request.client.clone();
         lock(&self.pending).push(Pending { request, answer: tx });
         core_host::host().hub.changed(Changes::REMOTE);
-        notify_user(&client, &title);
+        crate::platform::toast::show(confirm_toast(&id, &client, &title));
         let pending = self.pending.clone();
         Box::pin(async move {
             let answer = tokio::time::timeout(Duration::from_secs(expires_s), rx).await;
@@ -499,6 +499,8 @@ impl ActionHost for DesktopHost {
             if lock(&pending).len() != before {
                 core_host::host().hub.changed(Changes::REMOTE);
             }
+            // Answered, expired or closed: its toast has nothing left to ask.
+            crate::platform::toast::remove(TOAST_GROUP, &confirm_toast_key(&id));
             decision
         })
     }
@@ -672,11 +674,22 @@ impl ActionHost for DesktopHost {
     }
 }
 
-/// A toast, so the user notices a request while the window is hidden.
-fn notify_user(client: &str, title: &str) {
-    crate::platform::toast::show(crate::platform::toast::Toast {
-        device: String::new(),
-        key: "agent-confirm".into(),
+/// The toast group of agent confirmations. A device ID is 52 characters, so
+/// it can't be one.
+pub const TOAST_GROUP: &str = "agents";
+
+/// The toast key of confirmation `id`: one toast per request, so each goes
+/// when its own request ends.
+fn confirm_toast_key(id: &str) -> String {
+    format!("confirm:{id}")
+}
+
+/// A toast, so the user notices a request while the window is hidden. It
+/// only points to the app: allowing stays in the confirmation window.
+fn confirm_toast(id: &str, client: &str, title: &str) -> crate::platform::toast::Toast {
+    crate::platform::toast::Toast {
+        device: TOAST_GROUP.into(),
+        key: confirm_toast_key(id),
         title: crate::i18n::tr!("Agents", "%1 is asking", client),
         body: crate::i18n::tr!("Agents", "%1. Open NectarLink to allow or deny it.", title),
         attribution: "NectarLink".into(),
@@ -687,7 +700,7 @@ fn notify_user(client: &str, title: &str) {
         silent: false,
         progress: None,
         call: false,
-    });
+    }
 }
 
 // ---- For Settings and the confirmation window ----
@@ -917,9 +930,22 @@ mod tests {
     use crate::state::{AppRule, AppState};
 
     use super::{
-        Gate, HiddenKeys, agent_may_run, bind, filter_event, tile_details, visible_notification_history,
-        visible_notifications,
+        Gate, HiddenKeys, TOAST_GROUP, agent_may_run, bind, confirm_toast, filter_event, tile_details,
+        visible_notification_history, visible_notifications,
     };
+
+    /// #1347: the toast had no group, so Linux dropped it, and nothing took
+    /// it down once the request ended.
+    #[test]
+    fn confirmation_toast_has_its_own_group_and_key() {
+        let first = confirm_toast("cf_1", "Claude", "Lock the PC");
+        let second = confirm_toast("cf_2", "Claude", "Lock the PC");
+        assert_eq!(first.device, TOAST_GROUP);
+        assert!(!first.device.trim().is_empty() && !first.key.trim().is_empty());
+        assert!(first.device.parse::<DeviceId>().is_err(), "can't be taken for a device");
+        assert_ne!(first.key, second.key, "each request has its own toast");
+        assert!(first.actions.is_empty() && first.reply.is_none(), "allowing stays in the app");
+    }
 
     /// #1277: Windows can hold 53321 for Hyper-V, WSL or Docker, or another
     /// app can; agent access then takes any free port instead of none.

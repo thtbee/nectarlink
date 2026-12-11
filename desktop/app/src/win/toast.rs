@@ -422,6 +422,9 @@ fn toast_xml(toast: &Toast, sound: bool) -> String {
         r#"<toast launch="open" scenario="incomingCall" useButtonStyle="true"><visual><binding template="ToastGeneric">"#
     } else if ends_call(toast) {
         r#"<toast launch="open" useButtonStyle="true"><visual><binding template="ToastGeneric">"#
+    } else if toast.device == crate::agents::TOAST_GROUP {
+        // An agent waits for the answer: stay up about 25 s, not 7.
+        r#"<toast launch="open" duration="long"><visual><binding template="ToastGeneric">"#
     } else {
         r#"<toast launch="open"><visual><binding template="ToastGeneric">"#
     });
@@ -504,6 +507,29 @@ mod tests {
             progress: None,
             call: false,
         }
+    }
+
+    #[test]
+    fn an_agent_asking_stays_up_longer() {
+        let mut t = toast();
+        assert!(!toast_xml(&t, true).contains("duration="));
+        t.device = crate::agents::TOAST_GROUP.into();
+        let xml = toast_xml(&t, true);
+        assert!(xml.starts_with(r#"<toast launch="open" duration="long">"#), "{xml}");
+        XmlDocument::new().unwrap().LoadXml(&HSTRING::from(xml)).expect("well-formed XML");
+    }
+
+    /// #1347: Windows refuses an empty group, so a toast without a device
+    /// never showed.
+    #[test]
+    fn windows_takes_the_agent_group_but_not_an_empty_one() {
+        let xml = XmlDocument::new().unwrap();
+        xml.LoadXml(&HSTRING::from(toast_xml(&toast(), true))).unwrap();
+        let notification = ToastNotification::CreateToastNotification(&xml).unwrap();
+        assert!(notification.SetGroup(&HSTRING::from(group(""))).is_err());
+        notification
+            .SetGroup(&HSTRING::from(group(crate::agents::TOAST_GROUP)))
+            .expect("a group Windows takes");
     }
 
     #[test]

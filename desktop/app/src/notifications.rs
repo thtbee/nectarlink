@@ -779,6 +779,17 @@ pub fn on_toast(event: ToastEvent) {
         ToastEvent::Opened { device, key } if device == crate::report_requests::TOAST_GROUP => {
             return crate::report_requests::on_opened(key);
         }
+        // An agent asking: opening shows the app and its confirmation.
+        ToastEvent::Opened { device, .. } if device == crate::agents::TOAST_GROUP => {
+            return crate::bridge::app::request_activation();
+        }
+        ToastEvent::Dismissed { device, .. }
+        | ToastEvent::Action { device, .. }
+        | ToastEvent::Reply { device, .. }
+            if device == crate::agents::TOAST_GROUP =>
+        {
+            return;
+        }
         // A note in the chat with a device: opening shows the chat.
         ToastEvent::Opened { device, .. }
         | ToastEvent::Action { device, .. }

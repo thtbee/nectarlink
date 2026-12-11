@@ -787,6 +787,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **You see when an AI agent asks for your OK.** The notification that an agent is waiting for
+  you to allow or deny something never showed on Windows or Linux, so the request could time out
+  unseen. It now shows, stays up longer on Windows, and goes away once you answer or the request
+  ends. Thanks to [@Masterlovsky](https://github.com/Masterlovsky) for telling us
+  ([Discussion #1347](https://github.com/thtbee/nectarlink/discussions/1347)).
 - **The Shelf's edge indicator shows on screen.** With **Open Shelf at screen edge** on, picking
   Neutral or Accent under **Edge indicator** now draws a thin bar where the pointer opens the
   Shelf. It was made but never shown. Thanks to [@jed84](https://github.com/jed84) for telling us
