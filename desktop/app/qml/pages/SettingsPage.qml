@@ -2410,6 +2410,24 @@ Item {
                                 onToggled: (on) => Preferences.syncPasswords = on
                             }
                         }
+                        Divider {
+                            width: parent.width
+                            visible: Qt.platform.os === "linux"
+                        }
+                        ListRow {
+                            objectName: "smallerCopiedPhotoPngRow"
+                            width: parent.width
+                            visible: Qt.platform.os === "linux"
+                            iconPath: StrokeIcons.photo
+                            title: qsTr("Make copied photos smaller for apps that only take PNG")
+                            description: qsTr("Shrinks the PNG copy of large photos to at most 2048 px on the longest side. Apps that take JPEG still get the original photo.")
+                            Toggle {
+                                objectName: "smallerCopiedPhotoPngToggle"
+                                label: qsTr("Make copied photos smaller for apps that only take PNG")
+                                checked: Preferences.smallerCopiedPhotoPng
+                                onToggled: (on) => Preferences.smallerCopiedPhotoPng = on
+                            }
+                        }
                         ClipboardExcludedAppsRow {
                             width: parent.width
                             onOpenEditor: clipboardExcludedAppsSheet.load().show()

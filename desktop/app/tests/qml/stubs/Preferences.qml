@@ -489,6 +489,7 @@ QtObject {
     }
     property bool syncWifiOnly: false
     property int folderSyncIntervalSecs: 60
+    property bool smallerCopiedPhotoPng: false
     function testObs() {}
     property int timelineRetentionDays: 30
     property int chatRetentionDays: 0

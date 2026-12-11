@@ -265,6 +265,8 @@ pub mod qobject {
         /// How often the PC checks synced folders while files are changing, in seconds (#1335).
         #[qproperty(i32, folder_sync_interval_secs, cxx_name = "folderSyncIntervalSecs")]
         #[qproperty(bool, sync_passwords)]
+        /// On Linux, scale copied photos' `image/png` clipboard offer to <= 2048 px (#1352).
+        #[qproperty(bool, smaller_copied_photo_png, cxx_name = "smallerCopiedPhotoPng")]
         /// Whether this OS reports which app copied to the clipboard (#1279).
         #[qproperty(bool, clipboard_excluded_apps_supported, cxx_name = "clipboardExcludedAppsSupported")]
         /// Apps kept out of clipboard history and sync (#1279), as JSON `[{ exe, name, icon }]`.
@@ -840,6 +842,7 @@ pub struct PreferencesRust {
     sync_wifi_only: bool,
     folder_sync_interval_secs: i32,
     sync_passwords: bool,
+    smaller_copied_photo_png: bool,
     clipboard_excluded_apps_supported: bool,
     clipboard_excluded_apps: QString,
     keep_popups_paused: bool,
@@ -1070,6 +1073,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
             settings.folder_sync_interval_secs,
         ) as i32);
         self.as_mut().set_sync_passwords(settings.sync_passwords);
+        self.as_mut().set_smaller_copied_photo_png(settings.smaller_copied_photo_png);
         self.as_mut().set_clipboard_excluded_apps_supported(cfg!(windows));
         self.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(
             &settings.clipboard_excluded_apps,
@@ -1689,6 +1693,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_sync_passwords_changed(|p| {
                 crate::settings::set_sync_passwords(p.sync_passwords);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_smaller_copied_photo_png_changed(|p| {
+                crate::settings::set_smaller_copied_photo_png(p.smaller_copied_photo_png);
                 p.save();
             })
             .release();
@@ -2791,6 +2801,7 @@ impl qobject::Preferences {
             },
             sync_wifi_only: p.sync_wifi_only,
             sync_passwords: p.sync_passwords,
+            smaller_copied_photo_png: p.smaller_copied_photo_png,
             clipboard_excluded_apps: crate::settings::clipboard_excluded_apps(),
             keep_popups_paused: p.keep_popups_paused,
             popups_paused: p.keep_popups_paused && crate::notifications::paused(),

@@ -747,6 +747,7 @@ static NOTIFICATION_BADGE_ALL: std::sync::atomic::AtomicBool = std::sync::atomic
 static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 static USB_DEBUGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static SYNC_WIFI_ONLY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static SMALLER_COPIED_PHOTO_PNG: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static OPEN_SHARED_FILES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static ENTER_SENDS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static RING_SOUND: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
@@ -967,6 +968,17 @@ pub fn sync_wifi_only() -> bool {
 
 pub fn set_sync_wifi_only(on: bool) {
     SYNC_WIFI_ONLY.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// On Linux, scale only the `image/png` clipboard offer so its longest edge is
+/// at most 2048 px while keeping the original JPEG offer (#1352).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn smaller_copied_photo_png() -> bool {
+    SMALLER_COPIED_PHOTO_PNG.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_smaller_copied_photo_png(on: bool) {
+    SMALLER_COPIED_PHOTO_PNG.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
 pub fn open_shared_files() -> bool {
@@ -2040,6 +2052,10 @@ pub struct Settings {
     /// What password managers mark private also goes to phones.
     #[serde(default, alias = "sync_passwords")]
     pub sync_passwords: bool,
+    /// On Linux, scale copied photos' `image/png` clipboard offer to at most
+    /// 2048 px on the longest edge; the original JPEG offer stays intact (#1352).
+    #[serde(default, alias = "smaller_copied_photo_png")]
+    pub smaller_copied_photo_png: bool,
     /// Apps kept out of clipboard history and clipboard sync (#1279), by
     /// executable file name (case-insensitive, Windows).
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "clipboard_excluded_apps")]
@@ -2394,6 +2410,7 @@ impl Default for Settings {
             screen_edge_drop_side: default_edge_drop_side(),
             sync_wifi_only: false,
             sync_passwords: false,
+            smaller_copied_photo_png: false,
             clipboard_excluded_apps: Vec::new(),
             keep_popups_paused: false,
             popups_paused: false,
@@ -2567,6 +2584,7 @@ impl Settings {
         set_screen_edge_drop(self.screen_edge_drop, &self.screen_edge_drop_side);
         set_sync_wifi_only(self.sync_wifi_only);
         set_sync_passwords(self.sync_passwords);
+        set_smaller_copied_photo_png(self.smaller_copied_photo_png);
         set_clipboard_excluded_apps(self.clipboard_excluded_apps.clone());
         set_keep_popups_paused(self.keep_popups_paused);
         set_usb_debugging(self.usb_debugging);
@@ -3052,6 +3070,7 @@ mod tests {
             screen_edge_drop_side: "left".into(),
             sync_wifi_only: true,
             sync_passwords: true,
+            smaller_copied_photo_png: true,
             clipboard_excluded_apps: vec!["KeePassXC.exe".into(), "Bitwarden.exe".into()],
             keep_popups_paused: true,
             popups_paused: true,
@@ -3153,6 +3172,18 @@ mod tests {
 
         fs::write(dir.path().join(FILE_NAME), r#"{ "folderSyncIntervalSecs": 999 }"#).unwrap();
         assert_eq!(Settings::load(dir.path()).folder_sync_interval_secs, 60);
+    }
+
+    #[test]
+    fn smaller_copied_photo_png_defaults_to_false_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!Settings::default().smaller_copied_photo_png);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert!(!Settings::load(dir.path()).smaller_copied_photo_png);
+
+        let settings = Settings { smaller_copied_photo_png: true, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        assert!(Settings::load(dir.path()).smaller_copied_photo_png);
     }
 
     #[test]

@@ -14,6 +14,12 @@ change things that need a step from you, and its notes say so.
   phone's battery, while still watching the PC's folders at your chosen pace. Thanks to
   [@Marigo001](https://github.com/Marigo001) for asking
   ([#1335](https://github.com/thtbee/nectarlink/issues/1335)).
+- **Optional smaller PNG copy for photos on Linux.** In **Settings › Clipboard**, **Make copied
+  photos smaller for apps that only take PNG** (off by default) scales only the `image/png`
+  clipboard offer of large photos to at most 2048 px on the longest side, while keeping the
+  original JPEG offer untouched for apps that take JPEG. Thanks to
+  [@UmarAlMukhtar](https://github.com/UmarAlMukhtar)
+  ([#1352](https://github.com/thtbee/nectarlink/issues/1352)).
 - **Pure black for Hive.** In Dark mode, Hive now offers **Pure black (AMOLED)** in
   **Settings › Appearance** on both apps, with its own warm blacks under the honey. Cards get a
   thin honey edge, the comb is quieter and nothing glows. Hive Dark and Wax look as before.

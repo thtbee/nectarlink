@@ -666,6 +666,22 @@ Item {
             Preferences.folderSyncIntervalSecs = 60
         }
 
+        function test_smaller_copied_photo_png_toggle_is_linux_only_and_updates_preference() {
+            Preferences.smallerCopiedPhotoPng = false
+            const page = make()
+            waitForSections(page)
+            page.showSection("clipboard")
+            const row = findChild(page, "smallerCopiedPhotoPngRow")
+            const toggle = findChild(page, "smallerCopiedPhotoPngToggle")
+            verify(row && toggle)
+            compare(row.visible, Qt.platform.os === "linux")
+            compare(toggle.checked, false)
+            toggle.toggled(true)
+            compare(Preferences.smallerCopiedPhotoPng, true)
+            compare(toggle.checked, true)
+            Preferences.smallerCopiedPhotoPng = false
+        }
+
         function test_turning_an_automation_rule_off_keeps_its_row() {
             Preferences.automationRulesJson = JSON.stringify([
                 { id: "auto-1", trigger: "call_ringing", actionKind: "pause_pc_media", actionArg: "", enabled: true }

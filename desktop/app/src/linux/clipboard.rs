@@ -811,20 +811,43 @@ fn write_text_marked(
     Ok(None)
 }
 
+/// Longest edge (in pixels) for the `image/png` clipboard offer when the
+/// user opts into smaller PNG copies on Linux (#1352).
+const MAX_SMALLER_PNG_EDGE: u32 = 2048;
+
 pub fn write_image(mime: &str, bytes: &[u8]) -> Result<(), String> {
-    let bitmap: Bitmap = image::decode(bytes).map_err(|e| e.to_string())?;
+    write_image_with_options(mime, bytes, crate::settings::smaller_copied_photo_png())
+}
+
+fn prepare_image_png(
+    mime: &str,
+    bytes: &[u8],
+    bitmap: &Bitmap,
+    smaller_png: bool,
+) -> Result<(Vec<u8>, u64), String> {
+    if smaller_png && bitmap.width.max(bitmap.height) > MAX_SMALLER_PNG_EDGE {
+        let scaled = image::scale_to(bitmap, MAX_SMALLER_PNG_EDGE);
+        let png = image::encode_png(&scaled).map_err(|e| e.to_string())?;
+        return Ok((png, fnv(&scaled.bgra)));
+    }
     let png = if mime == "image/png" && bytes.starts_with(PNG_MAGIC) {
         bytes.to_vec()
     } else {
-        image::encode_png(&bitmap).map_err(|e| e.to_string())?
+        image::encode_png(bitmap).map_err(|e| e.to_string())?
     };
+    Ok((png, fnv(&bitmap.bgra)))
+}
+
+fn write_image_with_options(mime: &str, bytes: &[u8], smaller_png: bool) -> Result<(), String> {
+    let bitmap: Bitmap = image::decode(bytes).map_err(|e| e.to_string())?;
+    let (png, fingerprint_hash) = prepare_image_png(mime, bytes, &bitmap, smaller_png)?;
     // A phone photo as PNG is many times bigger than its JPEG, and some apps
     // stall pulling tens of megabytes over X11 (#1352). Apps that take JPEG
     // get the original bytes instead: same pixels, nothing re-encoded.
     let jpeg = original_jpeg(bytes);
 
     // Record fingerprint BEFORE updating the system clipboard.
-    *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) = Some(Fingerprint::Image(fnv(&bitmap.bgra)));
+    *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) = Some(Fingerprint::Image(fingerprint_hash));
     *LAST_WRITTEN_RICH.lock().unwrap_or_else(|e| e.into_inner()) = None;
     *LAST_PRIVATE_TEXT.lock().unwrap_or_else(|e| e.into_inner()) = None;
     *LAST_CLIP.lock().unwrap_or_else(|e| e.into_inner()) = Clip::Image(Image::Png(png.clone()));
@@ -1231,6 +1254,58 @@ mod tests {
         assert!(read_png.starts_with(PNG_MAGIC));
         let decoded = image::decode(&read_png).expect("decode png");
         assert_eq!((decoded.width, decoded.height), (8, 8));
+    }
+
+    #[test]
+    fn smaller_png_option_scales_only_png_offer_and_keeps_original_jpeg() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        // Wide strip exceeding 2048 px on the longest edge while keeping encode fast.
+        let wide = Bitmap { width: 2400, height: 16, bgra: [0x30, 0x60, 0x90, 0xFF].repeat(2400 * 16) };
+        let jpeg = image::encode_jpeg(&wide, 90).expect("encode jpeg");
+        let decoded_wide = image::decode(&jpeg).expect("decode jpeg");
+
+        // Off (default): full-size PNG and original JPEG.
+        let (full_png, _) = prepare_image_png("image/jpeg", &jpeg, &decoded_wide, false).expect("full png");
+        let full_decoded = image::decode(&full_png).expect("decode full png");
+        assert_eq!((full_decoded.width, full_decoded.height), (2400, 16));
+
+        // On: only image/png is scaled to longest edge <= 2048 px; JPEG stays exact original bytes.
+        let (small_png, small_fp) =
+            prepare_image_png("image/jpeg", &jpeg, &decoded_wide, true).expect("small png");
+        let small_decoded = image::decode(&small_png).expect("decode small png");
+        assert_eq!(small_decoded.width, MAX_SMALLER_PNG_EDGE);
+        assert_eq!(small_decoded.height, 13);
+        assert_eq!(small_fp, fnv(&small_decoded.bgra));
+
+        let offers = image_offers(&small_png, original_jpeg(&jpeg));
+        assert_eq!(offers[0].0, "image/jpeg");
+        assert_eq!(offers[0].1, jpeg, "JPEG offer stays the original full-resolution bytes");
+        assert_eq!(offers[1].0, "image/png");
+        assert_eq!(offers[1].1, small_png);
+
+        // Portrait photo exceeding 2048 px scales height to 2048 px.
+        let tall = Bitmap { width: 16, height: 2400, bgra: [0x20, 0x40, 0x80, 0xFF].repeat(16 * 2400) };
+        let tall_png = image::encode_png(&tall).expect("encode tall png");
+        let (scaled_tall_png, _) =
+            prepare_image_png("image/png", &tall_png, &tall, true).expect("scaled tall png");
+        let scaled_tall = image::decode(&scaled_tall_png).expect("decode scaled tall png");
+        assert_eq!((scaled_tall.width, scaled_tall.height), (13, MAX_SMALLER_PNG_EDGE));
+
+        // Already at or below 2048 px: untouched even when the setting is on.
+        let exact = Bitmap { width: 2048, height: 16, bgra: [0x10, 0x20, 0x30, 0xFF].repeat(2048 * 16) };
+        let exact_png = image::encode_png(&exact).expect("encode exact png");
+        let (kept_png, _) = prepare_image_png("image/png", &exact_png, &exact, true).expect("kept png");
+        assert_eq!(kept_png, exact_png);
+
+        // Full write_image_with_options records the scaled PNG fingerprint so the watcher won't echo it.
+        write_image_with_options("image/jpeg", &jpeg, true).expect("write smaller image");
+        let read_png = read_image_png().expect("read_image_png");
+        let read_bmp = image::decode(&read_png).expect("decode read png");
+        assert_eq!((read_bmp.width, read_bmp.height), (MAX_SMALLER_PNG_EDGE, 13));
+        assert_eq!(
+            *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()),
+            Some(Fingerprint::Image(fnv(&read_bmp.bgra)))
+        );
     }
 
     #[test]
