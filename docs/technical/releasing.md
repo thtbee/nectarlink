@@ -13,7 +13,8 @@ by the `Release` workflow's draft job:
 | `Nectarlink-<version>-x64-setup.exe` | The `windows` job: `scripts/package.ps1`, then checks that it updates the last release and installs and uninstalls |
 | `Nectarlink-<version>-arm64-setup.exe` | The `windows-arm64` job: cross-compiled and packaged via `scripts/package.ps1 -Arch arm64` |
 | `Nectarlink-<version>-macos-universal.dmg` | The `macos` job: `desktop/packaging/macos/build-dmg.sh`, for Apple silicon and Intel in one app, signed and notarized when the Apple secrets are set (see Signing), then checks that it launches |
-| `nectarlink_<version>_amd64.deb`, `nectarlink-<version>-1.x86_64.rpm`, `Nectarlink-<version>-x86_64.AppImage`, its `.AppImage.zsync`, `Nectarlink-<version>-linux-x86_64.tar.gz` | The `linux` job, which checks that each package starts and that `install.sh` installs and removes it |
+| `nectarlink_<version>_amd64.deb`, `nectarlink-<version>-1.x86_64.rpm`, `Nectarlink-<version>-x86_64.AppImage`, its `.AppImage.zsync`, `Nectarlink-<version>-linux-x86_64.tar.gz` | The `linux` job's x86_64 build (Ubuntu 24.04), which checks that each package starts and that `install.sh` installs and removes it |
+| `nectarlink_<version>_arm64.deb`, `nectarlink-<version>-1.aarch64.rpm`, `Nectarlink-<version>-aarch64.AppImage`, its `.AppImage.zsync`, `Nectarlink-<version>-linux-aarch64.tar.gz` | The `linux` job's aarch64 build, the same steps and checks on a native Ubuntu 24.04 ARM runner with Qt's `linux_gcc_arm64` (#356) |
 | `Nectarlink-<version>-linux-aarch64-cli.tar.xz` | The `linux-arm64-cli` job runs `desktop/packaging/linux/build-cli-tarball.sh` on Ubuntu 24.04 ARM, checks the extracted binary, and includes its GPL-3.0-or-later license |
 | `install.sh` | The one-line Linux install, from `desktop/packaging/linux/install.sh` |
 | `Nectarlink-<version>-android.apk` | The `android` job: a release build for 64-bit and 32-bit ARM, signed with the release key and checked with `apksigner verify` |
@@ -69,7 +70,7 @@ Linux install takes its own kind of package.
    within half a day, sooner when a paired PC tells its phone.
 6. **README.** Once the release is out, point its download table at the
    new files. It links straight to each one: the two Windows installers,
-   the four Linux desktop packages, the ARM64 CLI archive, the APK, and the
+   the four Linux desktop packages for x86_64 and the four for ARM64, the ARM64 CLI archive, the APK, and the
    Mac DMG on a row of its own.
    Change the version in every link.
 

@@ -651,6 +651,12 @@ change things that need a step from you, and its notes say so.
   Secure Folder, locked or paused profiles, guests and other users stay out. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#849](https://github.com/thtbee/nectarlink/pull/849), [#841](https://github.com/thtbee/nectarlink/issues/841)).
+- **The desktop app on 64-bit ARM Linux.** NectarLink now comes as a `.deb`, `.rpm`, AppImage and
+  tarball for 64-bit ARM Linux with glibc 2.39 or newer (Ubuntu 24.04 and later, Debian 13, Fedora
+  40 and later). The one-line install picks them by itself, and the app updates itself as it does
+  on Intel and AMD PCs. Thanks to [@User123456000](https://github.com/User123456000) for
+  asking and [@localzet](https://github.com/localzet) for the ARM builds in CI
+  ([#531](https://github.com/thtbee/nectarlink/pull/531), [#356](https://github.com/thtbee/nectarlink/issues/356)).
 - **The command-line tool on 64-bit ARM Linux.** The `nectarlink` command now comes as its own
   download for 64-bit ARM Linux with glibc 2.39 or newer (Ubuntu 24.04 and later, for example).
   It doesn't include the desktop app. Thanks to [@localzet](https://github.com/localzet)

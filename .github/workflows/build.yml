@@ -171,10 +171,30 @@ jobs:
             target/package/*-setup.exe
             target/package/*-symbols.zip
 
+  # The same packages for both architectures, each built and checked on its
+  # own kind of machine: Ubuntu 24.04 on x86_64, and on 64-bit ARM (#356).
   linux:
-    name: Linux packages (x86_64)
-    runs-on: ubuntu-24.04
+    name: Linux packages (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+            qt_host: linux
+            qt_arch: linux_gcc_64
+            artifact: linux
+            appimagetool_sha256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+            runtime_sha256: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+            qt_host: linux_arm64
+            qt_arch: linux_gcc_arm64
+            artifact: linux-arm64
+            appimagetool_sha256: f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158
+            runtime_sha256: 00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -185,7 +205,7 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: release-linux-x64
+          shared-key: ${{ matrix.arch == 'x86_64' && 'release-linux-x64' || 'release-linux-arm64' }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install system build dependencies
         run: |
@@ -203,25 +223,26 @@ jobs:
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
         with:
           version: ${{ env.QT_VERSION }}
-          host: linux
+          host: ${{ matrix.qt_host }}
           target: desktop
-          arch: linux_gcc_64
+          arch: ${{ matrix.qt_arch }}
           modules: qtshadertools qtwaylandcompositor
           cache: true
           aqtsource: git+https://github.com/miurahr/aqtinstall.git@5a49f2b391ae8ee1d3c0dd87f8b33c1d49a4deb7
       - name: Install appimagetool and the AppImage runtime (pinned, checked)
+        env:
+          ARCH: ${{ matrix.arch }}
+          APPIMAGETOOL_SHA256: ${{ matrix.appimagetool_sha256 }}
+          RUNTIME_SHA256: ${{ matrix.runtime_sha256 }}
         run: |
           curl -fsSL -o /tmp/appimagetool \
-            https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
-          curl -fsSL -o /tmp/runtime-x86_64 \
-            https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
-          sha256sum -c - <<'SUMS'
-          ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  /tmp/appimagetool
-          2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  /tmp/runtime-x86_64
-          SUMS
+            "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-$ARCH.AppImage"
+          curl -fsSL -o "/tmp/runtime-$ARCH" \
+            "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-$ARCH"
+          printf '%s  %s\n' "$APPIMAGETOOL_SHA256" /tmp/appimagetool "$RUNTIME_SHA256" "/tmp/runtime-$ARCH" | sha256sum -c -
           chmod +x /tmp/appimagetool
           sudo mv /tmp/appimagetool /usr/local/bin/appimagetool
-          echo "APPIMAGE_RUNTIME=/tmp/runtime-x86_64" >> "$GITHUB_ENV"
+          echo "APPIMAGE_RUNTIME=/tmp/runtime-$ARCH" >> "$GITHUB_ENV"
       - name: Validate desktop entry and AppStream metadata
         run: |
           desktop-file-validate desktop/packaging/linux/nectarlink.desktop
@@ -275,6 +296,8 @@ jobs:
       - name: Check that each package starts
         # A package that doesn't start must not ship. The .deb goes into a
         # clean Ubuntu 24.04, the oldest system the build supports.
+        env:
+          ARCH: ${{ matrix.arch }}
         run: |
           mkdir -p /tmp/appimage
           (cd /tmp/appimage && APPIMAGE_EXTRACT_AND_RUN=1 "$GITHUB_WORKSPACE"/dist/*.AppImage --appimage-extract >/dev/null)
@@ -303,7 +326,7 @@ jobs:
             *) want="|latest|" ;;
           esac
           if [ -n "$want" ]; then
-            case "$info" in gh-releases-zsync\|*"$want"Nectarlink-\*-x86_64.AppImage.zsync) ;; *) echo "unexpected update information"; exit 1 ;; esac
+            case "$info" in gh-releases-zsync\|*"$want"Nectarlink-\*-"$ARCH".AppImage.zsync) ;; *) echo "unexpected update information"; exit 1 ;; esac
             test -s dist/*.AppImage.zsync
           fi
           mkdir -p /tmp/tarball && tar -xzf dist/*.tar.gz -C /tmp/tarball
@@ -333,9 +356,13 @@ jobs:
             useradd -m user
             su user -c "NECTARLINK_ASSETS_DIR=/dist sh /dist/install.sh && ~/.local/bin/nectarlink-desktop --version"'
           rm dist/SHA256SUMS.txt
+      # One install.sh serves both architectures: the x86_64 job ships it.
+      - name: Leave install.sh to the x86_64 files
+        if: matrix.arch != 'x86_64'
+        run: rm dist/install.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: linux
+          name: ${{ matrix.artifact }}
           path: |
             dist/*.deb
             dist/*.rpm

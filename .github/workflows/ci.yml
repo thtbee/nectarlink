@@ -487,12 +487,17 @@ jobs:
       - run: echo "This change doesn't touch the desktop app; nothing to build or test."
 
   desktop-linux-release:
-    name: Linux app (x64, release build)
+    name: Linux app (${{ matrix.arch }}, release build)
     needs: changes
-    # Not required: on a pull request, only for Linux code. main always builds it.
+    # Not required: on a pull request, only for Linux code. main always builds it,
+    # for both architectures the releases ship (#356).
     if: needs.changes.outputs.linux_release == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install the pinned Rust toolchain
@@ -545,8 +550,8 @@ jobs:
         uses: ./.github/actions/install-qt
         with:
           version: ${{ env.QT_VERSION }}
-          host: linux
-          arch: linux_gcc_64
+          host: ${{ matrix.arch == 'arm64' && 'linux_arm64' || 'linux' }}
+          arch: ${{ matrix.arch == 'arm64' && 'linux_gcc_arm64' || 'linux_gcc_64' }}
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Release build
         run: cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu
