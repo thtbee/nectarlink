@@ -11,6 +11,7 @@ import android.net.Uri
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.audio.PcSpeakerPlayer
 import app.nectarlink.android.clipboard.PhoneClipboard
+import app.nectarlink.android.clipboard.StartupClipboardSync
 import app.nectarlink.android.links.LinkNotifications
 import app.nectarlink.android.media.PcMedia
 import app.nectarlink.android.media.PhoneMedia
@@ -46,6 +47,7 @@ import app.nectarlink.android.toggles.PhoneToggles
 import app.nectarlink.android.webcam.WebcamRequests
 import app.nectarlink.android.webcam.WebcamService
 import app.nectarlink.services.client.NectarlinkServiceContract
+import app.nectarlink.core.ClipboardItemKind
 import app.nectarlink.core.FfiQueueStatus
 import app.nectarlink.core.Event
 import app.nectarlink.core.EventListener
@@ -191,6 +193,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         ),
         nameOf = { pc -> _state.value.nameOf(pc).orEmpty() },
         onKeyboardFromPc = { pc, on -> setKeyboardFromPc(pc, on) },
+        onClipboardSynced = { startupClipboardGate.onLiveActivity(Elevated.helperGeneration) },
     )
     private val storage = PhoneStorage(this.context) { path ->
         enqueueNotificationOp { it.storageChanged(path) }
@@ -766,6 +769,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 )
             }
             started.updatePower(powerLevel(), capabilities(NotificationListener.hasAccess(context)))
+            val runId = startupClipboardRunSeq.incrementAndGet()
+            startupClipboardGate.onCoreStarted(runId)
+            trySyncStartupClipboard()
             // Elevated, when set up and wireless debugging is on.
             currentRunScope.launch { Elevated.start() }
             currentRunScope.launch(Dispatchers.Main) {
@@ -1258,6 +1264,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     retryWaitingRecordings(event.id)
                     // A clip that failed while it was away goes again (#1197).
                     settleQueuedClips(event.id, mayResend = true)
+                    // A clip copied before the app started or while the helper was away (#1315).
+                    trySyncStartupClipboard()
                     // Plugged into a PC with USB debugging allowed: it can start Elevated.
                     if (!Elevated.running) scope.launch(Dispatchers.IO) { Elevated.startOverUsb() }
                     scope.launch(Dispatchers.Default) {
@@ -2495,29 +2503,179 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     @Volatile private var lastAutoSentClip: Pair<String, String?>? = null
     @Volatile private var lastAutoSentAtMs: Long = 0L
+    private val startupClipboardRunSeq = AtomicLong(0L)
+    private val startupClipboardGate = StartupClipboardSync.Gate()
+
+    /** Called when Elevated connects or changes state; checks once for a pre-start clip (#1315). */
+    fun onElevatedChanged() {
+        trySyncStartupClipboard()
+    }
+
+    /**
+     * With Elevated running and clipboard sharing on, reads the current clipboard
+     * once when the app starts or the helper connects and syncs it like a fresh
+     * copy if it is newer than what was last synced (#1315). Without Elevated,
+     * nothing happens.
+     */
+    internal fun trySyncStartupClipboard() {
+        if (!Elevated.helperRunning) return
+        val runId = startupClipboardRunSeq.get()
+        val helperGen = Elevated.helperGeneration
+        if (runId <= 0L || helperGen <= 0L) return
+        scope.launch(Dispatchers.IO) {
+            startJob?.join()
+            val currentNode = node ?: return@launch
+            if (!Elevated.helperRunning || Elevated.helperGeneration != helperGen) return@launch
+            val targets = autoClipboardTargets()
+            val nowElapsed = android.os.SystemClock.elapsedRealtime()
+            if (!startupClipboardGate.beginAttempt(
+                    coreRunId = runId,
+                    helperGeneration = helperGen,
+                    elevatedRunning = Elevated.helperRunning,
+                    hasOnlineTarget = targets.isNotEmpty(),
+                    nowElapsedMs = nowElapsed,
+                )
+            ) {
+                return@launch
+            }
+            var settled = false
+            try {
+                val read = Elevated.readClipboard()
+                if (read is Elevated.ClipboardRead.Unavailable) {
+                    return@launch
+                }
+                settled = true
+                // A live copy or incoming PC clip may have arrived while the helper read was in flight.
+                if (startupClipboardGate.isSettled(runId, helperGen)) return@launch
+                val candidate = when (read) {
+                    is Elevated.ClipboardRead.Clip -> StartupClipboardSync.Candidate(
+                        text = read.text,
+                        html = read.html,
+                        sensitive = read.sensitive,
+                        own = read.own,
+                        timestampMs = read.timestampMs,
+                    )
+                    Elevated.ClipboardRead.Empty -> null
+                    Elevated.ClipboardRead.Unavailable -> return@launch
+                }
+                val latestHistory = _state.value.clipboardHistory.maxByOrNull { it.timestamp }
+                val lastSynced = StartupClipboardSync.effectiveLastSynced(
+                    persisted = PhoneClipboard.lastSynced(context),
+                    latestHistoryTimestampSec = latestHistory?.timestamp,
+                    latestHistoryText = latestHistory?.takeIf { it.kind == ClipboardItemKind.TEXT }?.text,
+                )
+                val recentEcho = candidate != null && PhoneClipboard.isRecentEcho(
+                    candidate.text,
+                    if (candidate.sensitive) null else candidate.html,
+                )
+                val liveTargets = autoClipboardTargets()
+                val decision = StartupClipboardSync.decide(
+                    elevatedRunning = Elevated.helperRunning,
+                    sharingEnabled = liveTargets.isNotEmpty(),
+                    candidate = candidate,
+                    lastSynced = lastSynced,
+                    recentEcho = recentEcho,
+                    syncPasswords = PhoneClipboard.syncPasswords(context),
+                )
+                when (decision) {
+                    is StartupClipboardSync.Decision.SyncText -> {
+                        val clipTs = candidate?.timestampMs ?: 0L
+                        lastAutoSentClip = decision.text to decision.html
+                        lastAutoSentAtMs = android.os.SystemClock.elapsedRealtime()
+                        PhoneClipboard.recordLocalCopy(decision.text, decision.html)
+                        var sentAny = false
+                        for (pc in liveTargets) {
+                            val startedAtMs = System.currentTimeMillis()
+                            runCatching { currentNode.sendClipboardRich(pc.id, decision.text, decision.html, null) }
+                                .onSuccess {
+                                    noteClipSent(pc.id, startedAtMs)
+                                    sentAny = true
+                                }
+                                .onFailure { Log.d(TAG, "startup clipboard not sent to ${pc.id}: $it") }
+                        }
+                        if (sentAny) {
+                            PhoneClipboard.recordSyncedText(
+                                context,
+                                decision.text,
+                                decision.html,
+                                maxOf(System.currentTimeMillis(), clipTs),
+                            )
+                        }
+                    }
+                    is StartupClipboardSync.Decision.SyncSensitive -> {
+                        val clipTs = candidate?.timestampMs ?: 0L
+                        var sentAny = false
+                        for (pc in liveTargets) {
+                            val startedAtMs = System.currentTimeMillis()
+                            runCatching { currentNode.sendClipboardPrivate(pc.id, decision.text) }
+                                .onSuccess {
+                                    noteClipSent(pc.id, startedAtMs)
+                                    sentAny = true
+                                }
+                                .onFailure { Log.d(TAG, "startup private clip not sent to ${pc.id}") }
+                        }
+                        if (sentAny) {
+                            PhoneClipboard.recordSyncedText(
+                                context,
+                                decision.text,
+                                null,
+                                maxOf(System.currentTimeMillis(), clipTs),
+                            )
+                        }
+                    }
+                    is StartupClipboardSync.Decision.Skip -> Unit
+                }
+            } finally {
+                startupClipboardGate.finishAttempt(runId, helperGen, settled)
+            }
+        }
+    }
 
     /**
      * Sends text (and optional HTML) to every connected PC (or to `pcId` when chosen via Direct Share);
      * returns what to tell the user. Waits for the core when the app was just launched.
      */
     suspend fun sendClipboard(text: String, pcId: String? = null, html: String? = null): String =
-        sendToPcs(image = false, pcId = pcId) { node, pc -> node.sendClipboardRich(pc, text, html, null) }
+        sendToPcs(
+            image = false,
+            pcId = pcId,
+            onAccepted = {
+                PhoneClipboard.recordSyncedText(context, text, html)
+                startupClipboardGate.onLiveActivity(Elevated.helperGeneration)
+            },
+        ) { node, pc -> node.sendClipboardRich(pc, text, html, null) }
 
     /** Sends what a password manager copied, when the user chose that. Never queued. */
     suspend fun sendClipboardSensitive(text: String, pcId: String? = null): String =
-        sendToPcs(image = false, pcId = pcId) { node, pc -> node.sendClipboardPrivate(pc, text) }
+        sendToPcs(
+            image = false,
+            pcId = pcId,
+            onAccepted = {
+                PhoneClipboard.recordSyncedText(context, text, null)
+                startupClipboardGate.onLiveActivity(Elevated.helperGeneration)
+            },
+        ) { node, pc -> node.sendClipboardPrivate(pc, text) }
 
     /** A password manager copied this in the background while Elevated is running. */
-    fun onElevatedSensitiveCopied(text: String) {
+    fun onElevatedSensitiveCopied(text: String, timestampMs: Long = 0L) {
+        if (text.isBlank()) return
+        startupClipboardGate.onLiveActivity(Elevated.helperGeneration)
         if (!PhoneClipboard.syncPasswords(context) || PhoneClipboard.isRecentEcho(text, null)) return
         scope.launch(Dispatchers.IO) {
             startJob?.join()
             val currentNode = node ?: return@launch
+            var sentAny = false
             for (pc in autoClipboardTargets()) {
                 val startedAtMs = System.currentTimeMillis()
                 runCatching { currentNode.sendClipboardPrivate(pc.id, text) }
-                    .onSuccess { noteClipSent(pc.id, startedAtMs) }
+                    .onSuccess {
+                        noteClipSent(pc.id, startedAtMs)
+                        sentAny = true
+                    }
                     .onFailure { Log.d(TAG, "private clip not sent to ${pc.id}") }
+            }
+            if (sentAny) {
+                PhoneClipboard.recordSyncedText(context, text, null, maxOf(System.currentTimeMillis(), timestampMs))
             }
         }
     }
@@ -2544,8 +2702,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
-    fun onElevatedClipboardChanged(text: String, html: String?) {
+    fun onElevatedClipboardChanged(text: String, html: String?, timestampMs: Long = 0L) {
         if (text.isBlank() || PhoneClipboard.isRecentEcho(text, html)) return
+        startupClipboardGate.onLiveActivity(Elevated.helperGeneration)
         val now = android.os.SystemClock.elapsedRealtime()
         val key = text to html
         if (lastAutoSentClip == key && (now - lastAutoSentAtMs) in 0..1_500L) return
@@ -2558,11 +2717,18 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             }
             startJob?.join()
             val currentNode = node ?: return@launch
+            var sentAny = false
             for (pc in autoClipboardTargets()) {
                 val startedAtMs = System.currentTimeMillis()
                 runCatching { currentNode.sendClipboardRich(pc.id, text, html, null) }
-                    .onSuccess { noteClipSent(pc.id, startedAtMs) }
+                    .onSuccess {
+                        noteClipSent(pc.id, startedAtMs)
+                        sentAny = true
+                    }
                     .onFailure { Log.d(TAG, "auto clipboard not sent to ${pc.id}: $it") }
+            }
+            if (sentAny) {
+                PhoneClipboard.recordSyncedText(context, text, html, maxOf(System.currentTimeMillis(), timestampMs))
             }
         }
     }
@@ -2596,13 +2762,21 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 val currentNode = node ?: return@withLock
                 if (!stillAllowed()) return@withLock
                 val image = (PhoneClipboard.readImage(context, uri) as? PhoneClipboard.ImageResult.Ready)?.image ?: return@withLock
+                var sentAny = false
                 for (pc in autoClipboardTargets()) {
                     if (!stillAllowed()) break
                     if (pc.id in targets) {
                         val startedAtMs = System.currentTimeMillis()
                         runCatching { currentNode.sendClipboardImageLive(pc.id, image.mime, image.bytes) }
-                            .onSuccess { noteClipSent(pc.id, startedAtMs) }
+                            .onSuccess {
+                                noteClipSent(pc.id, startedAtMs)
+                                sentAny = true
+                            }
                     }
+                }
+                if (sentAny) {
+                    PhoneClipboard.recordSyncedNonText(context)
+                    startupClipboardGate.onLiveActivity(Elevated.helperGeneration)
                 }
             }
         }
@@ -2632,11 +2806,19 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** Sends an already-read clipboard image to the connected PCs (or to `pcId`, queueing if offline). */
     suspend fun sendClipboardImage(image: PhoneClipboard.ImageData, pcId: String? = null): String =
-        sendToPcs(image = true, pcId = pcId) { node, pc -> node.sendClipboardImage(pc, image.mime, image.bytes) }
+        sendToPcs(
+            image = true,
+            pcId = pcId,
+            onAccepted = {
+                PhoneClipboard.recordSyncedNonText(context)
+                startupClipboardGate.onLiveActivity(Elevated.helperGeneration)
+            },
+        ) { node, pc -> node.sendClipboardImage(pc, image.mime, image.bytes) }
 
     private suspend fun sendToPcs(
         image: Boolean,
         pcId: String? = null,
+        onAccepted: (() -> Unit)? = null,
         send: suspend (NectarlinkNode, String) -> Unit,
     ): String {
         startJob?.join()
@@ -2671,6 +2853,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     else -> describe(e)
                 }
             }
+        }
+        if (sentTo.isNotEmpty() || queuedTo.isNotEmpty()) {
+            onAccepted?.invoke()
         }
         if (queuedTo.isNotEmpty()) {
             refreshSendQueue()

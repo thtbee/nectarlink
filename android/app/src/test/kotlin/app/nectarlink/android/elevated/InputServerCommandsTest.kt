@@ -272,6 +272,83 @@ class InputServerCommandsTest {
     }
 
     @Test
+    fun aClipboardReadCarriesItsSequenceAndRoundTripsThroughTheAppParser() {
+        assertEquals(12L, InputServer.parseClipboardRead("12"))
+        assertEquals(12L, InputServer.parseClipboardRead(" 12 "))
+        for (bad in listOf("", " ", "x", "-1", "12 34", "1234567890123456789")) {
+            assertNull(bad, InputServer.parseClipboardRead(bad))
+        }
+
+        val emptyLine = InputServer.formatClipboardReadReply(
+            seq = 3L,
+            text = null,
+            html = null,
+            sensitive = false,
+            own = false,
+            timestampMs = 0L,
+        )
+        assertEquals(Pair(3L, Elevated.ClipboardRead.Empty), Elevated.parseClipboardReadReply(emptyLine))
+
+        val blankLine = InputServer.formatClipboardReadReply(
+            seq = 4L,
+            text = "  \n ",
+            html = null,
+            sensitive = false,
+            own = false,
+            timestampMs = 5_000L,
+        )
+        assertEquals(Pair(4L, Elevated.ClipboardRead.Empty), Elevated.parseClipboardReadReply(blankLine))
+
+        val richLine = InputServer.formatClipboardReadReply(
+            seq = 5L,
+            text = "你好, world",
+            html = "<b>你好</b>",
+            sensitive = false,
+            own = false,
+            timestampMs = 1_700_000_123_456L,
+        )
+        assertEquals(
+            Pair(
+                5L,
+                Elevated.ClipboardRead.Clip(
+                    text = "你好, world",
+                    html = "<b>你好</b>",
+                    sensitive = false,
+                    own = false,
+                    timestampMs = 1_700_000_123_456L,
+                ),
+            ),
+            Elevated.parseClipboardReadReply(richLine),
+        )
+
+        val sensitiveOwnLine = InputServer.formatClipboardReadReply(
+            seq = 6L,
+            text = "secret",
+            html = null,
+            sensitive = true,
+            own = true,
+            timestampMs = -5L,
+        )
+        assertEquals(
+            Pair(
+                6L,
+                Elevated.ClipboardRead.Clip(
+                    text = "secret",
+                    html = null,
+                    sensitive = true,
+                    own = true,
+                    timestampMs = 0L,
+                ),
+            ),
+            Elevated.parseClipboardReadReply(sensitiveOwnLine),
+        )
+
+        for (malformed in listOf("", "SW 1 ok", "CR\t1", "CR\tx\tempty", "CR\t1\tclip\tshort", "CR\t1\tclip\t!!!notb64!!!\t\t0\t0\t1")) {
+            assertNull(malformed, Elevated.parseClipboardReadReply(malformed))
+        }
+    }
+
+    @Test
     fun noRowsAreOnlyCountedFromARealResult() {
         assertEquals(0, InputServer.parseRowCount("No result found.\n"))
         assertEquals(2, InputServer.parseRowCount("Row: 0 _id=5\nRow: 1 _id=6\n"))
