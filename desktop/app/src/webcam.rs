@@ -1410,9 +1410,9 @@ pub fn on_event(event: &NodeEvent) {
                         | Phase::Streaming { source: Source::PhoneScreen, device: Some(d), .. }
                         if d == *device
                 ) {
-                    s.phase = match reason.as_deref().map(str::trim).filter(|r| !r.is_empty()) {
-                        Some(r) => Phase::Ended { reason: r.to_owned() },
-                        None => Phase::Idle,
+                    s.phase = match reason.trim() {
+                        "" => Phase::Idle,
+                        r => Phase::Ended { reason: r.to_owned() },
                     };
                     s.owns_mirror = false;
                     sync_mirror_tap(s);

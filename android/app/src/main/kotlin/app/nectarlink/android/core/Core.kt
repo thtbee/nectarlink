@@ -4269,7 +4269,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     enum class RemoteAccess { Allowed, Denied, Offline, Unsupported }
 
-    private companion object {
+    internal companion object {
         /** See `ClipboardPeers`: the core refuses that device's clipboard when off. */
         const val CLIPBOARD_RECEIVE_TOGGLE = "clipboard_receive"
 
