@@ -787,6 +787,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Pasting a copied phone photo on Linux sends far less data.** Copy on the Photos page turned a
+  JPEG photo into a full-size PNG, often tens of megabytes, and some apps froze pulling it through
+  the clipboard. The clipboard now also offers the original JPEG, so apps that take JPEG get the
+  photo several times smaller at full quality, and apps that only take PNG still get the PNG.
+  Thanks to [@UmarAlMukhtar](https://github.com/UmarAlMukhtar) for telling us
+  ([#1352](https://github.com/thtbee/nectarlink/issues/1352)).
 - **A call that ended while the phone was out of reach doesn't stay on the PC.** If the phone and
   PC lost their link during a call and got it back, Home and Nectar Island could keep showing the
   call, and Hang up did nothing. The phone now tells the PC it has no call when they reconnect, so

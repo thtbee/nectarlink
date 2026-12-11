@@ -266,7 +266,7 @@ pub mod ffi {
         fn linux_clipboard_write_text(text: &str, html: &str, rtf: &str, is_private: bool) -> bool;
 
         #[allow(dead_code)]
-        fn linux_clipboard_write_image_png(png: &[u8]) -> bool;
+        fn linux_clipboard_write_image_png(png: &[u8], jpeg: &[u8]) -> bool;
 
         #[allow(dead_code)]
         fn linux_clipboard_write_files(paths: &[String]) -> bool;

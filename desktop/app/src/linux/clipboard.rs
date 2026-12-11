@@ -813,11 +813,15 @@ fn write_text_marked(
 
 pub fn write_image(mime: &str, bytes: &[u8]) -> Result<(), String> {
     let bitmap: Bitmap = image::decode(bytes).map_err(|e| e.to_string())?;
-    let png = if mime == "image/png" && bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+    let png = if mime == "image/png" && bytes.starts_with(PNG_MAGIC) {
         bytes.to_vec()
     } else {
         image::encode_png(&bitmap).map_err(|e| e.to_string())?
     };
+    // A phone photo as PNG is many times bigger than its JPEG, and some apps
+    // stall pulling tens of megabytes over X11 (#1352). Apps that take JPEG
+    // get the original bytes instead: same pixels, nothing re-encoded.
+    let jpeg = original_jpeg(bytes);
 
     // Record fingerprint BEFORE updating the system clipboard.
     *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) = Some(Fingerprint::Image(fnv(&bitmap.bgra)));
@@ -825,25 +829,41 @@ pub fn write_image(mime: &str, bytes: &[u8]) -> Result<(), String> {
     *LAST_PRIVATE_TEXT.lock().unwrap_or_else(|e| e.into_inner()) = None;
     *LAST_CLIP.lock().unwrap_or_else(|e| e.into_inner()) = Clip::Image(Image::Png(png.clone()));
 
-    if !cfg!(test)
-        && super::data_control::active()
-        && super::data_control::write(vec![("image/png".to_owned(), png.clone())])
-    {
+    if !cfg!(test) && super::data_control::active() && super::data_control::write(image_offers(&png, jpeg)) {
         return Ok(());
     }
 
+    // wl-copy offers one type per copy, so it gets the PNG every app takes.
     if !cfg!(test) && wayland_helpers() && pipe_to_cmd("wl-copy", &["--type", "image/png"], &png).is_ok() {
         return Ok(());
     }
 
     if !cfg!(test)
         && has_display_server()
-        && !crate::bridge::native::ffi::linux_clipboard_write_image_png(&png)
+        && !crate::bridge::native::ffi::linux_clipboard_write_image_png(&png, jpeg.unwrap_or_default())
     {
         let _ = pipe_to_cmd("wl-copy", &["--type", "image/png"], &png)
             .or_else(|_| pipe_to_cmd("xclip", &["-selection", "clipboard", "-t", "image/png"], &png));
     }
     Ok(())
+}
+
+const PNG_MAGIC: &[u8] = b"\x89PNG\r\n\x1a\n";
+
+/// `bytes` when they're a JPEG file, whatever type the caller named.
+fn original_jpeg(bytes: &[u8]) -> Option<&[u8]> {
+    bytes.starts_with(&[0xFF, 0xD8, 0xFF]).then_some(bytes)
+}
+
+/// An image as the types other apps ask for. The original JPEG comes first,
+/// so an app that takes the first image type it knows gets the small one.
+fn image_offers(png: &[u8], jpeg: Option<&[u8]>) -> Vec<(String, Vec<u8>)> {
+    let mut offers = Vec::with_capacity(2);
+    if let Some(jpeg) = jpeg {
+        offers.push(("image/jpeg".to_owned(), jpeg.to_vec()));
+    }
+    offers.push(("image/png".to_owned(), png.to_vec()));
+    offers
 }
 
 /// A text clip as the types other apps ask for, with the same privacy hints as
@@ -1175,6 +1195,42 @@ mod tests {
         let read_png = read_image_png().expect("read_image_png");
         let decoded = image::decode(&read_png).expect("decode round-trip png");
         assert_eq!(decoded, bmp);
+    }
+
+    #[test]
+    fn a_jpeg_goes_out_as_its_own_bytes_before_the_png() {
+        let bmp = Bitmap { width: 4, height: 4, bgra: [0x42, 0x84, 0xC6, 0xFF].repeat(16) };
+        let jpeg = image::encode_jpeg(&bmp, 90).expect("encode jpeg");
+        let png = image::encode_png(&bmp).expect("encode png");
+
+        let offers = image_offers(&png, original_jpeg(&jpeg));
+        let types: Vec<&str> = offers.iter().map(|(mime, _)| mime.as_str()).collect();
+        assert_eq!(types, ["image/jpeg", "image/png"]);
+        assert_eq!(offers[0].1, jpeg);
+        assert_eq!(offers[1].1, png);
+    }
+
+    #[test]
+    fn a_png_or_other_image_goes_out_as_png_only() {
+        let bmp = Bitmap { width: 4, height: 4, bgra: [0x42, 0x84, 0xC6, 0xFF].repeat(16) };
+        let png = image::encode_png(&bmp).expect("encode png");
+        assert_eq!(original_jpeg(&png), None);
+        // A HEIC or WebP named image/jpeg by its caller isn't a JPEG.
+        assert_eq!(original_jpeg(b"\0\0\0\x18ftypheic"), None);
+        assert_eq!(original_jpeg(b"RIFF\0\0\0\0WEBPVP8 "), None);
+        assert_eq!(image_offers(&png, None), [("image/png".to_owned(), png.clone())]);
+    }
+
+    #[test]
+    fn a_jpeg_written_reads_back_as_png() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let bmp = Bitmap { width: 8, height: 8, bgra: [0x42, 0x84, 0xC6, 0xFF].repeat(64) };
+        let jpeg = image::encode_jpeg(&bmp, 90).expect("encode jpeg");
+        write_image("image/jpeg", &jpeg).expect("write image");
+        let read_png = read_image_png().expect("read_image_png");
+        assert!(read_png.starts_with(PNG_MAGIC));
+        let decoded = image::decode(&read_png).expect("decode png");
+        assert_eq!((decoded.width, decoded.height), (8, 8));
     }
 
     #[test]
