@@ -396,6 +396,8 @@ pub const DEVICE_TOGGLES: &[(&str, bool)] = &[
     ("remote_files", false),
     // Unlocking the PC with the phone's fingerprint is opt-in on both sides.
     ("unlock", false),
+    // Backing up a phone's texts and call history on a PC is opt-in on both sides (#755).
+    ("backup", false),
 ];
 
 /// The default for a toggle, or `None` if no such toggle exists.
@@ -977,6 +979,18 @@ pub const FEATURES: &[FeatureDef] = &[
             phone("sms.read", Unlock::Permission(Permission::Sms)),
             phone("sms.send", Unlock::Permission(Permission::Sms)),
             DeviceToggle("messages"),
+        ],
+        partial: None,
+    },
+    // A copy of the phone's texts, picture messages and call history on the PC (#755).
+    FeatureDef {
+        id: "messages.backup",
+        group: FeatureGroup::Messages,
+        requires: &[
+            phone(crate::backup::READ, UPDATE),
+            desktop(crate::backup::SHOW, UPDATE),
+            Requirement::PhoneAllows(crate::backup::TOGGLE),
+            DeviceToggle(crate::backup::TOGGLE),
         ],
         partial: None,
     },
@@ -1601,6 +1615,30 @@ mod tests {
             Some(locked(UpgradeAction::EnableDeviceToggle("notifications"), Effort::Instant))
         );
         assert_eq!(m.state("messages.sms"), Some(FeatureState::Available));
+    }
+
+    #[test]
+    fn texts_backup_is_off_until_turned_on_and_needs_both_apps_to_offer_it() {
+        let mut phone_caps = BASIC_PHONE.to_vec();
+        phone_caps.push("backup.read");
+        let phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, &phone_caps);
+        let mut pc_caps = PC.to_vec();
+        pc_caps.push("backup.show");
+        let desk = facts(DeviceKind::Laptop, "windows", "10.0.26200", PowerLevel::NotApplicable, &pc_caps);
+        assert_eq!(toggle_default("backup"), Some(false));
+        assert_eq!(
+            matrix_with(&phone, &desk, &HashMap::new()).state("messages.backup"),
+            Some(locked(UpgradeAction::EnableDeviceToggle("backup"), Effort::Instant))
+        );
+        let on = HashMap::from([("backup".to_owned(), true)]);
+        assert_eq!(matrix_with(&phone, &desk, &on).state("messages.backup"), Some(FeatureState::Available));
+        // A phone or a PC from before it gets nothing new.
+        let older_phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, BASIC_PHONE);
+        assert_ne!(
+            matrix_with(&older_phone, &desk, &on).state("messages.backup"),
+            Some(FeatureState::Available)
+        );
+        assert_ne!(matrix_with(&phone, &pc(), &on).state("messages.backup"), Some(FeatureState::Available));
     }
 
     #[test]

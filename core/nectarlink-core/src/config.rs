@@ -583,6 +583,26 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device has no messages".into())
     }
 
+    /// Up to `limit` whole rows of `set` (texts, picture messages or the call
+    /// history) whose phone number for the row (Android's `_id`) is greater
+    /// than `after`, in increasing order, for a PC's backup
+    /// (docs/protocol/backup.md). `Ok(None)` when this phone may not read that
+    /// set (Android doesn't allow it). The core checks the switches first.
+    fn backup_rows(
+        &self,
+        _set: crate::backup::BackupSet,
+        _after: i64,
+        _limit: u32,
+    ) -> Result<Option<Vec<crate::backup::BackupRow>>, String> {
+        Ok(None)
+    }
+
+    /// A picture message part's whole size, and at most `max` of its bytes
+    /// from `offset` (none past the end), for a PC's backup.
+    fn backup_part(&self, _id: i64, _offset: u64, _max: u32) -> Result<(u64, Vec<u8>), String> {
+        Err("this device has no messages".into())
+    }
+
     /// Answer, decline or silence this phone's call `id` (a PC asked; the
     /// core checked it's the call in progress). `Err` holds a reason for logs.
     fn call_command(&self, _id: &str, _command: crate::CallCommand) -> Result<(), String> {

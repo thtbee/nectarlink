@@ -5141,6 +5141,29 @@ impl Node {
         crate::sms::part(&self.shared, &session, id).await
     }
 
+    // ---- Backup of texts and calls (#755) ----
+
+    /// Up to `limit` whole rows of a paired phone's `set` after its row number
+    /// `after`, in increasing order; none once there are no more. `Denied`
+    /// while the backup or the set's switch is off on this side, `Unsupported`
+    /// from a phone that doesn't offer it or may not read that set.
+    pub async fn backup_list(
+        &self,
+        peer: DeviceId,
+        set: crate::backup::BackupSet,
+        after: i64,
+        limit: u32,
+    ) -> Result<Vec<crate::backup::BackupRow>> {
+        let session = self.connected(&peer)?;
+        crate::backup::list(&self.shared, &session, set, after, limit).await
+    }
+
+    /// A picture message part's whole size, and its next bytes from `offset`.
+    pub async fn backup_part(&self, peer: DeviceId, id: i64, offset: u64) -> Result<(u64, Vec<u8>)> {
+        let session = self.connected(&peer)?;
+        crate::backup::part(&self.shared, &session, id, offset).await
+    }
+
     // ---- Unified Conversations (MessagingStyle notification threads) ----
 
     /// Lists locally stored `MessagingStyle` chat threads for a paired phone,

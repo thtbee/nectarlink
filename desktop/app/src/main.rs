@@ -114,6 +114,7 @@ mod state;
 mod storage;
 mod storage_thumbs;
 mod switch_worker;
+mod texts_backup;
 mod transfers;
 // The macOS menu bar item doesn't use it (yet).
 #[cfg_attr(target_os = "macos", allow(dead_code))]
@@ -1145,6 +1146,7 @@ fn main() -> ExitCode {
     storage::start();
     folder_sync::start_poller();
     photo_backup::start();
+    texts_backup::start();
     webcam::init(&settings);
     camera_window::init();
     phone_mic::init(&settings);

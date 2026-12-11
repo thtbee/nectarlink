@@ -107,6 +107,21 @@ The text starts on the phone you have open in NectarLink when that phone can tex
 
 When an SMS or chat message contains a verification code, NectarLink displays a **Copy code** button right inside the message bubble (and copies it automatically if **Copy one-time codes** is turned on in **Settings › Clipboard**). A code copied automatically comes off the clipboard after 45 seconds unless anything was copied since (**Clear copied codes**). On Windows, the **Type latest code** shortcut types the newest code into the field you're in instead (see [Notifications](notifications.md)).
 
+### Backing Up Texts and Calls
+
+Your PC can keep a copy of your phone's texts, picture messages and call history. It only reads them: nothing on the phone is changed or deleted. It's off until you turn it on on both devices:
+
+1. On the PC, turn on **Back up texts and calls** for the phone in **Settings › Messages**.
+2. On the phone, open **Settings**, tap the PC, and turn on **Backup › Back up texts and calls on this PC**.
+
+The first backup reads everything, which can take a few minutes on a phone with years of texts. After that the PC backs up once a day while the phone is connected, and keeps only what's new, so it's quick. **Back up now** in **Settings › Messages › Texts and calls backup** runs one straight away.
+
+The backup needs the same phone permissions as showing your texts and calls on the PC (**Text from your PC** and the call log). If one is missing, the PC says what it left out. Texts also need **Messages** on, and the call history **Calls**, on both devices.
+
+**Save as file** writes the whole backup to one JSON file wherever you choose, with pictures and other attachments in it. Every field Android keeps for a text or call is there, so the file is useful to other tools too. That file isn't encrypted: keep it somewhere safe. The format is in [the backup protocol](../protocol/backup.md#4-saving-as-a-file).
+
+**Delete** removes the backup from this PC for good, after you confirm. The phone keeps its own texts and calls.
+
 ## What the Options Do
 
 - **Messages toggle** (`Settings › Messages` on PC, **On** by default): Allows this phone and PC to sync SMS/MMS conversations, Unified Conversations, and outgoing replies.
@@ -116,6 +131,7 @@ When an SMS or chat message contains a verification code, NectarLink displays a 
 - **Show chat apps in Messages** (`Settings › Messages` on PC, **On** by default): Includes Unified Conversations from third-party messaging apps alongside SMS in **Messages**. When turned off, SMS and RCS conversations from your phone's SMS app stay in **Messages**, and notifications from chat apps keep arriving as usual.
 - **Copy one-time codes** (`Settings › Clipboard` on PC, **Off** by default): Copies verification codes from incoming SMS messages to the PC clipboard automatically.
 - **Archive, delete, and mark read or unread** (right-click a conversation, or **Select**, see [Archiving, Deleting, Marking Read or Unread, and Selecting](#archiving-deleting-marking-read-or-unread-and-selecting)): Delete and mark unread are on this PC, and on the phone too when it offers it (`Elevated`) and you choose it (for delete, each time; for mark unread, with **Sync read state with the phone** on). Mark as read reaches the phone with **Sync read state with the phone** on, as **Mark all as read** does. Archive is only on this PC: Android has no way for another app to archive a conversation.
+- **Back up texts and calls** (`Settings › Messages` on PC and the PC's page in **Settings** on the phone, **Off** by default on both): Keeps an encrypted, read-only copy of the phone's texts, picture messages and call history on this PC (see [Backing Up Texts and Calls](#backing-up-texts-and-calls)).
 - **Cached messages** (`Settings › Storage and privacy` on PC and `Settings › Storage and privacy` on Android): Shows how many chat threads, messages, and MMS attachment bytes are cached locally, with a **Clear** button to wipe the local cache at any time.
 
 ## Data and Privacy
@@ -125,7 +141,12 @@ When an SMS or chat message contains a verification code, NectarLink displays a 
   - On your **phone**, SMS and MMS messages live in Android's system telephony provider (`content://sms` and `content://mms`). Temporary staging files used when building or receiving MMS attachments are stored in the app's private cache and deleted automatically within 5 minutes.
   - On your **PC**, Unified Conversations (`MessagingStyle` chat threads) are cached in your local SQLite database (`%LOCALAPPDATA%\Nectarlink\nectarlink.db` in `chat_threads` and `chat_messages`) and MMS image attachments are stored in `%LOCALAPPDATA%\Nectarlink\cache\images\` for up to **90 days** so conversations open without delay. Clicking **Clear** next to **Cached messages** in **Settings › Storage and privacy** removes all locally cached messages and attachments on the PC without deleting any texts on your phone.
 
+- **Texts and calls backup**: Kept in `texts-backup\<phone id>.db` in the app's data folder (`%LOCALAPPDATA%\Nectarlink` on Windows). Each text, call and attachment is encrypted on its own (AES-256-GCM) with a key that **Windows DPAPI** or the **macOS Keychain** protects for your account. On Linux the key isn't protected yet: only file permissions protect the backup, as with clipboard history. The backup stays when you unpair the phone, until you delete it. A file made with **Save as file** isn't encrypted.
+
 ## Limits
+
+- **The backup is read-only.** It can't put texts back on a phone yet: Android lets only the default messaging app write them. A saved file keeps every field so that's possible later.
+- **RCS chats aren't in the backup.** Google Messages keeps them to itself, as it does from every other app.
 
 - **Archive is only on this PC, and so are delete and mark unread** unless the phone does them too (see above). What is only on the PC hides what the phone lists rather than removes it: if you unpair and pair again, everything is back.
 - **Changing the phone's messages needs `Elevated`, and not every phone allows it.** NectarLink reads the change back, so a phone that ignores it shows **Couldn't delete on the phone** rather than saying it's done.

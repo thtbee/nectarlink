@@ -2253,4 +2253,7 @@
         <item quantity="many">%1$d увімкнено</item>
         <item quantity="other">%1$d увімкнено</item>
     </plurals>
+    <string name="settings_device_backup">Резервна копія</string>
+    <string name="backup_pc_toggle">Копіювати SMS і дзвінки на цей ПК</string>
+    <string name="backup_pc_toggle_hint">Типово вимкнено. Цей ПК зберігає зашифровану копію SMS, MMS та журналу дзвінків. Він лише читає їх: на телефоні нічого не змінюється.</string>
 </resources>

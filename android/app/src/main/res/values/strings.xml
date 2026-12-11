@@ -2243,4 +2243,7 @@
         <item quantity="one">%1$d on</item>
         <item quantity="other">%1$d on</item>
     </plurals>
+    <string name="settings_device_backup">Backup</string>
+    <string name="backup_pc_toggle">Back up texts and calls on this PC</string>
+    <string name="backup_pc_toggle_hint">Off by default. Lets this PC keep an encrypted copy of your texts, picture messages and call history. It only reads them: nothing on this phone changes.</string>
 </resources>

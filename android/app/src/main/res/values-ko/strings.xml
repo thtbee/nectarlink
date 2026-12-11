@@ -2217,4 +2217,7 @@
     <plurals name="settings_limits_on">
         <item quantity="other">%1$d개 켜짐</item>
     </plurals>
+    <string name="settings_device_backup">백업</string>
+    <string name="backup_pc_toggle">이 PC에 문자와 통화 백업</string>
+    <string name="backup_pc_toggle_hint">기본값은 꺼짐입니다. 이 PC가 문자, MMS, 통화 기록의 암호화된 사본을 보관합니다. 읽기만 하며 이 휴대폰에서는 아무것도 바뀌지 않습니다.</string>
 </resources>

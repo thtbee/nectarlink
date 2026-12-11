@@ -179,6 +179,20 @@ internal fun DevicePage(
             )
         }
 
+        // A copy of this phone's texts, picture messages and call history on the PC (#755). Only reads.
+        if (pc) {
+            SettingsGroup(stringResource(R.string.settings_device_backup)) {
+                SwitchRow(
+                    key = SettingRow.DEV_BACKUP.key,
+                    title = stringResource(R.string.backup_pc_toggle),
+                    hint = stringResource(R.string.backup_pc_toggle_hint),
+                    checked = device.backupAllowed,
+                    icon = NectarIcons.Pref.Calls,
+                    onCheckedChange = { core.setBackupAllowed(device.id, it) },
+                )
+            }
+        }
+
         if (pc && env.rowContext.unlockSupported) {
             SettingsGroup(stringResource(R.string.settings_device_unlock)) {
                 // Android opens the fingerprint prompt from the background only for apps that

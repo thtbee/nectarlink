@@ -60,6 +60,8 @@ const HEAVY_FAMILIES: &[&str] = &[
     "files.",
     "audio.",
     "elevated.",
+    // A backup reads the whole of a phone's messages and call history.
+    "backup.",
     "wallpaper.",
 ];
 
@@ -263,6 +265,8 @@ mod tests {
             types::CALL_AUDIO_START,
             types::CALL_AUDIO_TEST_START,
             types::SMS_PART,
+            types::BACKUP_LIST,
+            types::BACKUP_PART,
             types::FILES_RESUME,
             types::AUDIO_PCM,
             types::WALLPAPER_WATCH,

@@ -648,6 +648,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     pcToggles.unlockAllowed,
                     pcToggles.controlAllowed,
                     pcToggles.linksOff,
+                    pcToggles.backupAllowed,
                 ).copy(
                     sendQueue = initialQueue,
                     clipboardHistoryEnabled = clipHistEnabled,
@@ -1036,6 +1037,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                                         linksAllowed = d.id !in pcToggles.linksOff,
                                         unlockEnabled = d.id in pcToggles.unlockAllowed,
                                         controlAllowed = d.id in pcToggles.controlAllowed,
+                                        backupAllowed = d.id in pcToggles.backupAllowed,
                                     )
                                 }
                             } else {
@@ -1698,6 +1700,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val unlockAllowed: Set<String>,
         val controlAllowed: Set<String>,
         val linksOff: Set<String>,
+        val backupAllowed: Set<String>,
     )
 
     private fun perPcToggles(node: NectarlinkNode, ids: List<String>): PerPcToggles {
@@ -1706,6 +1709,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val unlock = mutableSetOf<String>()
         val control = mutableSetOf<String>()
         val linksOff = mutableSetOf<String>()
+        val backup = mutableSetOf<String>()
         for (id in ids) {
             val toggles = runCatching { node.deviceToggles(id) }.getOrNull() ?: continue
             if (toggles.any { it.name == PhoneStorage.TOGGLE_NAME && it.enabled }) storage += id
@@ -1713,8 +1717,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             if (toggles.any { it.name == UNLOCK_TOGGLE && it.enabled }) unlock += id
             if (toggles.any { it.name == CONTROL_TOGGLE && it.enabled }) control += id
             if (toggles.any { it.name == LINKS_TOGGLE && !it.enabled }) linksOff += id
+            if (toggles.any { it.name == BACKUP_TOGGLE && it.enabled }) backup += id
         }
-        return PerPcToggles(storage, micOff, unlock, control, linksOff)
+        return PerPcToggles(storage, micOff, unlock, control, linksOff, backup)
     }
 
     /**
@@ -1824,6 +1829,20 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             val currentNode = node ?: return@launch
             runCatching { currentNode.setDeviceToggle(deviceId, LINKS_TOGGLE, allowed) }
                 .onFailure { Log.w(TAG, "can't change the links toggle", it) }
+        }
+    }
+
+    /**
+     * Lets PC [pcId] keep a backup of this phone's texts, picture messages and call history
+     * (#755), or not (off by default). Read-only: the PC never changes the phone's messages.
+     */
+    fun setBackupAllowed(pcId: String, allowed: Boolean) {
+        _state.update { it.withBackupAllowed(pcId, allowed) }
+        scope.launch(Dispatchers.IO) {
+            startJob?.join()
+            val currentNode = node ?: return@launch
+            runCatching { currentNode.setDeviceToggle(pcId, BACKUP_TOGGLE, allowed) }
+                .onFailure { Log.w(TAG, "can't change the backup toggle", it) }
         }
     }
 
@@ -3139,6 +3158,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             // default SMS app (or the shell) change them. Deleting asks the PC's user each time.
             // Not in the Play build, which doesn't write the phone's messages as the shell.
             (if (PhoneSms.canRead(context) && Elevated.helperRunning && !BuildConfig.PLAY) listOf("sms.mark_unread", "sms.delete") else emptyList()) +
+            // A PC's backup of texts and calls (#755): read-only, behind the "backup" switch for that PC (off by default).
+            // Offered always; a set Android doesn't let the app read is answered as such, so the PC can say which.
+            listOf(BACKUP_CAPABILITY) +
             PhoneStorage.capabilities(context) +
             // Unlock a Windows or Linux PC with a strong biometric.
             (if (app.nectarlink.android.unlock.UnlockKeys.supported(context)) {
@@ -4303,6 +4325,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         const val UNLOCK_TOGGLE = "unlock"
         /** The core's per-device remote input switch (`remote_input`). */
         const val CONTROL_TOGGLE = "remote_input"
+        /** The per-PC switch for a backup of texts and calls on that PC (#755, off by default). */
+        const val BACKUP_TOGGLE = "backup"
+        /** Offered so a PC can back up texts and calls once it's allowed (docs/protocol/backup.md). */
+        const val BACKUP_CAPABILITY = "backup.read"
 
         val CLIPBOARD_CAPABILITIES = listOf("clip.write", "clip.share", "mirror.capture", "mirror.view")
         /** With access to the phone's photos. */

@@ -82,6 +82,8 @@ impl Changes {
     /// The phone picture on Home: a phone's wallpaper, the custom picture
     /// (kept by crate::phone_picture).
     pub const PHONE_PICTURE: Changes = Changes(1 << 33);
+    /// Texts and calls backup progress (kept by crate::texts_backup).
+    pub const TEXTS_BACKUP: Changes = Changes(1 << 34);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0

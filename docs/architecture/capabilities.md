@@ -166,7 +166,7 @@ a message of its own. A core test keeps the list in step with `FEATURES`.
 
 `notifications`, `messages`, `calls`, `contacts`, `clipboard`, `files`,
 `media`, `photos`, `recordings`, `toggles`, `pc_actions`, `mirroring`,
-`webcam` (on by default) and `storage`, `remote_input`, `commands`, `remote_files` (off by default). Toggles are this
+`webcam` (on by default) and `storage`, `remote_input`, `commands`, `remote_files`, `backup` (off by default). Toggles are this
 device's policy for that peer and are stored locally, so a feature the PC
 user switched off is Locked on the PC while the phone may still show it as
 Available. Everything else in the matrix is identical on both devices.

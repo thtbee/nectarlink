@@ -263,6 +263,12 @@ internal class GuardedPlatform internal constructor(
 
     override fun smsPart(id: String): SmsPartData? = guard("smsPart", null) { inner.smsPart(id) }
 
+    override fun backupRows(set: app.nectarlink.core.BackupSet, after: Long, limit: UInt): app.nectarlink.core.BackupPage? =
+        guard("backupRows", null) { inner.backupRows(set, after, limit) }
+
+    override fun backupPart(id: Long, offset: ULong, max: UInt): app.nectarlink.core.BackupPartChunk? =
+        guard("backupPart", null) { inner.backupPart(id, offset, max) }
+
     override fun setPhoneToggle(id: String, value: PhoneToggleValue): Boolean = guard("setPhoneToggle", false) { inner.setPhoneToggle(id, value) }
 
     override fun phoneWallpaper(): app.nectarlink.core.PhoneWallpaper =

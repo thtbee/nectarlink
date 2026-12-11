@@ -213,6 +213,8 @@ pub fn compute_capabilities(
         nectarlink_core::CALLS_SHOW.into(),
         nectarlink_core::CONTACTS_SHOW.into(),
         nectarlink_core::SMS_SHOW.into(),
+        // Keeps a backup of a phone's texts and calls, once both allow it (#755).
+        nectarlink_core::backup::SHOW.into(),
         nectarlink_core::TOGGLES_SHOW.into(),
         nectarlink_core::MIRROR_VIEW.into(),
         nectarlink_core::MIRROR_APP_PROFILES.into(),
@@ -722,6 +724,7 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
     crate::clipboard::on_event(event);
     crate::photos::on_event(event);
     crate::photo_backup::on_event(event);
+    crate::texts_backup::on_event(event);
     crate::folder_sync::on_event(event);
     crate::continuity_camera::on_event(event);
     crate::calls::on_event(event);
