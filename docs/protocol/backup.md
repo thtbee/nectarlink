@@ -73,7 +73,12 @@ A picture message part's bytes, from `offset` (0 when missing): its whole
 their own (their `_data` column isn't empty) have bytes; a text part's words
 are in its `text` column. A PC asks again from where it got to until it has
 `size` bytes. A part over 64 MiB is answered `FRAME_TOO_LARGE` and isn't backed
-up. Errors as for `backup.list`, with the `messages` toggle.
+up. Errors as for `backup.list`, with the `messages` toggle; a part the phone
+can't read (gone, or its file unreadable) is answered `INTERNAL`.
+
+A PC keeps a picture message whose part is too large or answered `INTERNAL` (or
+`NOT_FOUND`) without that part's bytes, as it does a text part. Any other error,
+or the phone going away, leaves the whole message for the next backup.
 
 Both messages stay off Bluetooth links, like other bulk families.
 
@@ -82,13 +87,17 @@ Both messages stay off Bluetooth links, like other bulk families.
 A PC keeps each row once. It knows a row by what it says, never by its `id`,
 which another phone (or the same one after a reset) reuses:
 
-- a text by its `type`, `date`, `body` and `address`;
-- a picture message by its `msg_box`, `date`, `m_type`, `m_id` (or `tr_id`),
-  its addresses with their types, and each part's `ct`, `text`, `cl` and `name`;
+- a text by its `type`, `date`, `body` and `address`, with a `type` of outbox
+  (4), failed (5) or queued (6) counted as sent (2);
+- a picture message by its `date`, `m_type` and `tr_id`, its addresses with
+  their types, and each part's `ct`, `text`, `cl` and `name`;
 - a call by its `type`, `date`, `duration` and `number`;
 
 with numbers compared by their digits (and a leading `+`). Read state and the
-like don't count, so a text read on the phone since isn't kept twice. The PC
+like don't count, so a text read on the phone since isn't kept twice. Neither
+does where a message is on its way out: a picture message's `msg_box` and its
+carrier's `m_id`, set once it's sent, are left out, so a message seen while it
+was sending isn't kept again once it's sent. The PC
 hashes these with a key of its backup's own (keyed BLAKE3), so the hash doesn't
 tell anyone else what a row says.
 
@@ -96,9 +105,12 @@ The desktop app keeps one file per phone, `texts-backup/<device id>.db` in its
 data folder. Each row and each attachment is sealed on its own with
 AES-256-GCM under a random key, which is kept sealed by Windows DPAPI or the
 macOS Keychain; on Linux, which has no such store in NectarLink yet, only file
-permissions protect it. It backs a phone up once a day while it's connected,
-and when the user asks. The backup stays when the phone is unpaired, until the
-user deletes it.
+permissions protect it (the file is 0600). It backs a phone up once a day while
+it's connected, and when the user asks. Each set runs on its own: one the phone
+fails on is tried again next time while the others still run. A backup that
+didn't finish is tried again after an hour, then twice as long each time, up to
+once a day. The backup stays when the phone is unpaired, until the user deletes
+it; deleting it turns the PC's `backup` toggle off for that phone.
 
 ## 4. Saving as a file
 

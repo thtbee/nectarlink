@@ -81,6 +81,8 @@ struct RecordingPlatform {
     deleted: Mutex<Vec<DeleteRecord>>,
     /// Makes the phone's messages refuse a delete.
     delete_refused: std::sync::atomic::AtomicBool,
+    /// Makes reading texts for a backup fail.
+    backup_texts_fail: std::sync::atomic::AtomicBool,
     mirror_asks: Mutex<Vec<String>>,
     display_asks: Mutex<Vec<DeviceId>>,
     mirror_reject: std::sync::atomic::AtomicBool,
@@ -609,7 +611,8 @@ impl Platform for RecordingPlatform {
     fn sms_part(&self, id: &str) -> Result<(String, Vec<u8>), String> {
         if id == "p1" { Ok(("image/jpeg".into(), vec![1, 2, 3])) } else { Err("gone".into()) }
     }
-    // 250 texts, one picture message with a 700 KiB picture, and no call log permission.
+    // 250 texts, one picture message with a 700 KiB picture and a part that can't
+    // be read, and no call log permission.
     fn backup_rows(
         &self,
         set: nectarlink_core::backup::BackupSet,
@@ -621,6 +624,9 @@ impl Platform for RecordingPlatform {
             pairs.iter().map(|(k, v)| ((*k).to_owned(), v.clone())).collect()
         };
         let rows = match set {
+            BackupSet::Sms if self.backup_texts_fail.load(std::sync::atomic::Ordering::Relaxed) => {
+                return Err("the messages store failed".into());
+            }
             BackupSet::Sms => (1..=250i64)
                 .map(|id| BackupRow {
                     id,
@@ -646,6 +652,10 @@ impl Platform for RecordingPlatform {
                     BackupPartRow {
                         id: 2,
                         cols: cols(&[("ct", "image/jpeg".into()), ("_data", "/p/2".into())]),
+                    },
+                    BackupPartRow {
+                        id: 3,
+                        cols: cols(&[("ct", "image/png".into()), ("_data", "/p/3".into())]),
                     },
                 ],
             }],
@@ -4528,27 +4538,42 @@ async fn the_pc_backs_up_texts_once_both_allow_it_and_keeps_each_once() {
         with_timeout("backup", backup::run(&pc.node, phone_id, &mut vault, |_| pages += 1)).await.unwrap();
     assert_eq!(report.added, Counts { sms: 250, mms: 1, calls: 0 });
     assert_eq!(report.skipped, vec![BackupSet::Calls], "the phone may not read its call log");
-    assert_eq!(report.unread, 0);
+    assert_eq!(report.unread, 0, "a part the phone can't read doesn't hold the message back");
+    assert!(report.failed.is_empty());
     assert!(pages >= 3, "{pages}");
     assert!(vault.last_backup().unwrap().is_some());
 
-    // The picture came in pieces and is whole.
+    // The picture came in pieces and is whole; the unreadable part is kept without its bytes.
     let mut picture = None;
     vault
         .for_each(BackupSet::Mms, |id, item| {
-            assert_eq!(item.parts.len(), 2);
+            assert_eq!(item.parts.len(), 3);
+            assert!(item.parts[1].data && !item.parts[2].data);
             picture = Some(*id);
             Ok(())
         })
         .unwrap();
-    let bytes = vault.part(&picture.unwrap(), 1).unwrap().unwrap();
+    let picture = picture.unwrap();
+    let bytes = vault.part(&picture, 1).unwrap().unwrap();
     assert_eq!(bytes.len(), 700 * 1024);
     assert!(bytes.iter().enumerate().all(|(i, b)| *b == (i % 251) as u8));
+    assert_eq!(vault.part(&picture, 2).unwrap(), None);
 
     // A second backup keeps nothing twice.
     let again = with_timeout("again", backup::run(&pc.node, phone_id, &mut vault, |_| {})).await.unwrap();
     assert_eq!(again.added, Counts::default());
     assert_eq!(vault.counts().unwrap(), Counts { sms: 250, mms: 1, calls: 0 });
+
+    // Texts failing don't stop picture messages, and the last backup's time stays.
+    phone.platform.backup_texts_fail.store(true, std::sync::atomic::Ordering::Relaxed);
+    let mut fresh = Vault::in_memory(&PlainKeyProtector).unwrap();
+    let partly =
+        with_timeout("texts failing", backup::run(&pc.node, phone_id, &mut fresh, |_| {})).await.unwrap();
+    assert_eq!(partly.failed, vec![BackupSet::Sms]);
+    assert_eq!(partly.added, Counts { sms: 0, mms: 1, calls: 0 });
+    assert!(!partly.complete());
+    assert_eq!(fresh.last_backup().unwrap(), None, "not a whole backup");
+    phone.platform.backup_texts_fail.store(false, std::sync::atomic::Ordering::Relaxed);
 
     // Texts also need Messages on at the phone.
     phone.node.set_device_toggle(pc_id, "messages", false).unwrap();

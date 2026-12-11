@@ -41,6 +41,8 @@ tracing-subscriber.workspace = true
 url.workspace = true
 # This device's own interface networks, for telling the local network from the internet.
 netdev = { version = "0.48", default-features = false, features = ["gateway"] }
+# Wipes the texts backup's key from memory once it's used (#755).
+zeroize = "1.8"
 # Decodes a phone's sound sent as Opus (#1043), on PCs only (the `opus` feature):
 # pure Rust, so no C toolchain on any platform.
 rusty-opus = { version = "1.2", optional = true }

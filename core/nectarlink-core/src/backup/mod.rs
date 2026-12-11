@@ -17,7 +17,7 @@ mod vault;
 
 use std::sync::Arc;
 
-pub use export::{EXPORT_FORMAT, EXPORT_VERSION, export};
+pub use export::{EXPORT_FORMAT, EXPORT_VERSION, export, export_part_path};
 pub use nectarlink_protocol::messages::{
     BackupColumns, BackupPartRow, BackupRow, BackupSet,
     backup::{MAX_CHUNK, MAX_PAGE, MAX_PART_BYTES, READ, SHOW},
@@ -94,7 +94,8 @@ fn rows_in_order(rows: &[BackupRow], after: i64) -> bool {
 
 /// A picture message's attachment from `offset` on: its whole size, and the
 /// next bytes (none past the end). `TooLarge` for one over
-/// [`MAX_PART_BYTES`], which isn't backed up.
+/// [`MAX_PART_BYTES`], which isn't backed up; `NotFound` for one the phone
+/// couldn't read (gone, or its file unreadable).
 pub(crate) async fn part(shared: &Shared, session: &Session, id: i64, offset: u64) -> Result<(u64, Vec<u8>)> {
     allowed(shared, session, BackupSet::Mms)?;
     let get = BackupPartGet { id, offset };
@@ -106,6 +107,9 @@ pub(crate) async fn part(shared: &Shared, session: &Session, id: i64, offset: u6
     {
         Ok(data) => data,
         Err(ProtocolError::Remote { code: ErrorCode::FrameTooLarge, .. }) => return Err(Error::TooLarge),
+        Err(ProtocolError::Remote { code: ErrorCode::Internal | ErrorCode::NotFound, .. }) => {
+            return Err(Error::NotFound);
+        }
         Err(e) => return Err(e.into()),
     };
     if data.size > backup::MAX_PART_BYTES {
@@ -273,6 +277,16 @@ pub struct RunReport {
     /// Picture messages whose attachments couldn't be read this time: tried
     /// again next time.
     pub unread: u32,
+    /// Sets that stopped partway (the phone failed or answered wrongly):
+    /// tried again next time. The others still ran.
+    pub failed: Vec<BackupSet>,
+}
+
+impl RunReport {
+    /// Every set ran to its end.
+    pub fn complete(&self) -> bool {
+        self.failed.is_empty()
+    }
 }
 
 /// Where a backup is, for the user.
@@ -287,6 +301,10 @@ pub struct Progress {
 
 /// Backs up `peer`'s texts, picture messages and call history into `vault`:
 /// every row it doesn't have yet. `progress` hears after each page.
+///
+/// A set the phone fails on is left in [`RunReport::failed`] and the others
+/// still run; only losing the phone (`Offline`) or the backup's own file
+/// stops it all. The last backup's time moves on only when every set ran.
 pub async fn run(
     node: &crate::Node,
     peer: crate::DeviceId,
@@ -295,54 +313,79 @@ pub async fn run(
 ) -> Result<RunReport> {
     let mut report = RunReport::default();
     for set in BackupSet::ALL {
-        let mut after = 0i64;
-        let mut seen = 0u64;
-        let mut added = 0u64;
-        loop {
-            let rows = match node.backup_list(peer, set, after, PAGE).await {
-                Ok(rows) => rows,
-                Err(Error::Unsupported | Error::Denied) if after == 0 => {
-                    report.skipped.push(set);
-                    break;
-                }
-                Err(e) => return Err(e),
-            };
-            let Some(last) = rows.last() else { break };
-            after = last.id;
-            for row in rows {
-                seen += 1;
-                let item = StoredItem::from_row(set, &row);
-                let id = vault.identity(set, &item);
-                if vault.has(&id).map_err(vault_error)? {
-                    continue;
-                }
-                let parts = if set == BackupSet::Mms {
-                    match fetch_parts(node, peer, &row).await {
-                        Ok(parts) => parts,
-                        Err(Error::Offline | Error::NotPaired) => return Err(Error::Offline),
-                        Err(e) => {
-                            tracing::debug!(error = %e, "a picture message's attachments couldn't be read");
-                            report.unread += 1;
-                            continue;
-                        }
-                    }
-                } else {
-                    Vec::new()
-                };
-                if vault.add(set, &id, &item, &parts).map_err(vault_error)? {
-                    added += 1;
-                    report.added.add(set, 1);
-                }
+        match run_set(node, peer, vault, set, &mut report, &mut progress).await {
+            Ok(()) => {}
+            Err(Error::Offline | Error::NotPaired) => return Err(Error::Offline),
+            Err(e @ Error::Storage(_)) => return Err(e),
+            Err(e) => {
+                tracing::warn!(error = %e, set = set.as_str(), "a set of the backup stopped partway");
+                report.failed.push(set);
             }
-            progress(Progress { set, seen, added });
         }
     }
-    vault.set_last_backup(now_ms()).map_err(vault_error)?;
+    if report.complete() {
+        vault.set_last_backup(now_ms()).map_err(vault_error)?;
+    }
     Ok(report)
 }
 
+/// Backs up one set, page by page.
+async fn run_set(
+    node: &crate::Node,
+    peer: crate::DeviceId,
+    vault: &mut Vault,
+    set: BackupSet,
+    report: &mut RunReport,
+    progress: &mut impl FnMut(Progress),
+) -> Result<()> {
+    let mut after = 0i64;
+    let mut seen = 0u64;
+    let mut added = 0u64;
+    loop {
+        let rows = match node.backup_list(peer, set, after, PAGE).await {
+            Ok(rows) => rows,
+            Err(Error::Unsupported | Error::Denied) if after == 0 => {
+                report.skipped.push(set);
+                return Ok(());
+            }
+            Err(e) => return Err(e),
+        };
+        let Some(last) = rows.last() else { return Ok(()) };
+        after = last.id;
+        for row in rows {
+            seen += 1;
+            let item = StoredItem::from_row(set, &row);
+            let id = vault.identity(set, &item);
+            if vault.has(&id).map_err(vault_error)? {
+                continue;
+            }
+            let parts = if set == BackupSet::Mms {
+                match fetch_parts(node, peer, &row).await {
+                    Ok(parts) => parts,
+                    Err(e @ (Error::Offline | Error::NotPaired)) => return Err(e),
+                    Err(e) => {
+                        tracing::debug!(error = %e, "a picture message's attachments couldn't be read");
+                        report.unread += 1;
+                        continue;
+                    }
+                }
+            } else {
+                Vec::new()
+            };
+            if vault.add(set, &id, &item, &parts).map_err(vault_error)? {
+                added += 1;
+                report.added.add(set, 1);
+            }
+        }
+        progress(Progress { set, seen, added });
+    }
+}
+
 /// The bytes of each of a picture message's parts that has some, by the
-/// part's place in the message.
+/// part's place in the message. A part the phone can't read (`NotFound`) or
+/// that is too large is left out, and the message kept without its bytes;
+/// anything else (the phone gone, a wrong answer) fails the message, to be
+/// tried again next time.
 async fn fetch_parts(
     node: &crate::Node,
     peer: crate::DeviceId,
@@ -359,6 +402,15 @@ async fn fetch_parts(
                 Ok(piece) => piece,
                 // Too large to back up: the message is kept without its bytes.
                 Err(Error::TooLarge) if data.is_empty() => {
+                    data.clear();
+                    break;
+                }
+                // The phone couldn't read this part: kept without it, like one too large.
+                Err(Error::NotFound) => {
+                    tracing::debug!(
+                        part = index,
+                        "a picture message's part couldn't be read; kept without it"
+                    );
                     data.clear();
                     break;
                 }

@@ -3,7 +3,7 @@
 //! attachment sealed on its own with AES-256-GCM under a random key, which is
 //! itself kept sealed by the platform's [`KeyProtector`] (Windows DPAPI, the
 //! macOS Keychain). Only a row's kind and a keyed hash that tells rows apart
-//! are left in the clear.
+//! are left in the clear. On Unix the file is the user's alone (0600).
 
 use std::path::{Path, PathBuf};
 
@@ -11,8 +11,9 @@ use ring::{
     aead::{AES_256_GCM, Aad, LessSafeKey, NONCE_LEN, Nonce, UnboundKey},
     rand::{SecureRandom, SystemRandom},
 };
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
+use zeroize::Zeroizing;
 
 use super::{BackupColumns, BackupRow, BackupSet};
 use crate::identity::KeyProtector;
@@ -39,6 +40,9 @@ pub enum VaultError {
     Damaged,
     #[error("no random numbers")]
     Random,
+    /// There's no backup there (it was deleted).
+    #[error("there's no backup")]
+    Missing,
 }
 
 /// How many rows a backup holds, by set.
@@ -133,7 +137,8 @@ pub(crate) fn part_has_data(cols: &BackupColumns) -> bool {
 pub struct Vault {
     conn: Connection,
     key: LessSafeKey,
-    id_key: [u8; 32],
+    /// Wiped when the vault closes.
+    id_key: Zeroizing<[u8; 32]>,
     path: PathBuf,
 }
 
@@ -147,18 +152,39 @@ impl Vault {
     /// Opens the backup at `path`, making it (and a new key) the first time.
     pub fn open(path: &Path, protector: &dyn KeyProtector) -> Result<Vault, VaultError> {
         if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir)?;
+            create_private_dir(dir)?;
         }
+        create_private_file(path)?;
         let conn = Connection::open(path)?;
-        Self::init(conn, path.to_path_buf(), protector)
+        Self::init(conn, path.to_path_buf(), protector, true)
+    }
+
+    /// Opens the backup at `path` only if there is one: [`VaultError::Missing`]
+    /// otherwise. Never makes one, so a backup deleted meanwhile stays deleted.
+    pub fn open_existing(path: &Path, protector: &dyn KeyProtector) -> Result<Vault, VaultError> {
+        if !path.is_file() {
+            return Err(VaultError::Missing);
+        }
+        let flags =
+            OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_URI | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+        let conn = Connection::open_with_flags(path, flags)
+            .map_err(|e| if path.is_file() { VaultError::Db(e) } else { VaultError::Missing })?;
+        Self::init(conn, path.to_path_buf(), protector, false)
     }
 
     /// A backup held in memory only, for tests.
     pub fn in_memory(protector: &dyn KeyProtector) -> Result<Vault, VaultError> {
-        Self::init(Connection::open_in_memory()?, PathBuf::new(), protector)
+        Self::init(Connection::open_in_memory()?, PathBuf::new(), protector, true)
     }
 
-    fn init(conn: Connection, path: PathBuf, protector: &dyn KeyProtector) -> Result<Vault, VaultError> {
+    /// `create`: make a key when the backup has none; otherwise one without a
+    /// key is [`VaultError::Missing`] (its file was only just made).
+    fn init(
+        conn: Connection,
+        path: PathBuf,
+        protector: &dyn KeyProtector,
+        create: bool,
+    ) -> Result<Vault, VaultError> {
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v BLOB NOT NULL);
              CREATE TABLE IF NOT EXISTS items (
@@ -170,25 +196,29 @@ impl Vault {
         )?;
         let sealed_key: Option<Vec<u8>> =
             conn.query_row("SELECT v FROM meta WHERE k = 'key'", [], |r| r.get(0)).optional()?;
-        let raw = match sealed_key {
+        // The raw key is wiped from memory once the keys are made from it.
+        let mut raw = Zeroizing::new([0u8; KEY_LEN]);
+        match sealed_key {
             Some(sealed) => {
-                let raw = protector.unprotect(&sealed).map_err(|_| VaultError::Locked)?;
-                <[u8; KEY_LEN]>::try_from(raw.as_slice()).map_err(|_| VaultError::Locked)?
+                let unsealed = Zeroizing::new(protector.unprotect(&sealed).map_err(|_| VaultError::Locked)?);
+                if unsealed.len() != KEY_LEN {
+                    return Err(VaultError::Locked);
+                }
+                raw.copy_from_slice(&unsealed);
             }
+            None if !create => return Err(VaultError::Missing),
             None => {
-                let mut raw = [0u8; KEY_LEN];
-                SystemRandom::new().fill(&mut raw).map_err(|_| VaultError::Random)?;
-                let sealed = protector.protect(&raw)?;
+                SystemRandom::new().fill(&mut raw[..]).map_err(|_| VaultError::Random)?;
+                let sealed = protector.protect(&raw[..])?;
                 conn.execute("INSERT INTO meta (k, v) VALUES ('key', ?1)", params![sealed])?;
                 conn.execute(
                     "INSERT OR REPLACE INTO meta (k, v) VALUES ('version', ?1)",
                     params![SCHEMA_VERSION.to_le_bytes().to_vec()],
                 )?;
-                raw
             }
-        };
-        let key = LessSafeKey::new(UnboundKey::new(&AES_256_GCM, &raw).map_err(|_| VaultError::Locked)?);
-        let id_key = blake3::derive_key("NectarLink backup row identity v1", &raw);
+        }
+        let key = LessSafeKey::new(UnboundKey::new(&AES_256_GCM, &raw[..]).map_err(|_| VaultError::Locked)?);
+        let id_key = Zeroizing::new(blake3::derive_key("NectarLink backup row identity v1", &raw[..]));
         Ok(Vault { conn, key, id_key, path })
     }
 
@@ -199,7 +229,9 @@ impl Vault {
 
     /// What tells this row apart from every other: who, when and what, never
     /// the phone's own number for it. Read state and the like are left out,
-    /// so reading a text on the phone doesn't make it a new one here.
+    /// so reading a text on the phone doesn't make it a new one here, and so
+    /// is where a message is on its way out: one seen while it was sending is
+    /// the same row once it's sent.
     pub fn identity(&self, set: BackupSet, item: &StoredItem) -> Identity {
         let mut hasher = blake3::Hasher::new_keyed(&self.id_key);
         let mut field = |bytes: &[u8]| {
@@ -210,18 +242,18 @@ impl Vault {
         field(set.as_str().as_bytes());
         match set {
             BackupSet::Sms => {
-                for name in ["type", "date", "body"] {
+                field(settled_sms_type(&col(&item.cols, "type")).as_bytes());
+                for name in ["date", "body"] {
                     field(col(&item.cols, name).as_bytes());
                 }
                 field(normalized_address(&col(&item.cols, "address")).as_bytes());
             }
             BackupSet::Mms => {
-                for name in ["msg_box", "date", "m_type"] {
+                // Not `msg_box` (outbox, then sent) or `m_id` (the carrier's,
+                // set once it's sent): `tr_id` is the message's from the start.
+                for name in ["date", "m_type", "tr_id"] {
                     field(col(&item.cols, name).as_bytes());
                 }
-                let message_id =
-                    item.cols.get("m_id").filter(|v| !v.is_empty()).or_else(|| item.cols.get("tr_id"));
-                field(message_id.map(String::as_bytes).unwrap_or_default());
                 let mut addrs: Vec<String> = item
                     .addrs
                     .iter()
@@ -325,6 +357,26 @@ impl Vault {
         Ok(())
     }
 
+    /// The phone's name when it was last backed up, so the backup can still
+    /// be named once the phone is unpaired.
+    pub fn phone_name(&self) -> Result<Option<String>, VaultError> {
+        let sealed: Option<Vec<u8>> =
+            self.conn.query_row("SELECT v FROM meta WHERE k = 'phone'", [], |r| r.get(0)).optional()?;
+        sealed
+            .map(|sealed| {
+                let plain = self.open_sealed(&meta_aad("phone"), &sealed)?;
+                String::from_utf8(plain).map_err(|_| VaultError::Damaged)
+            })
+            .transpose()
+    }
+
+    /// Keeps the phone's name, sealed like the rows.
+    pub fn set_phone_name(&self, name: &str) -> Result<(), VaultError> {
+        let sealed = self.seal(&meta_aad("phone"), name.as_bytes())?;
+        self.conn.execute("INSERT OR REPLACE INTO meta (k, v) VALUES ('phone', ?1)", params![sealed])?;
+        Ok(())
+    }
+
     /// Every row of `set`, in the order they were backed up, with its identity.
     pub fn for_each(
         &self,
@@ -409,6 +461,51 @@ fn row_aad(set: BackupSet, id: &Identity) -> Vec<u8> {
     aad
 }
 
+fn meta_aad(name: &str) -> Vec<u8> {
+    let mut aad = AAD_PREFIX.to_vec();
+    aad.extend_from_slice(b"/meta/");
+    aad.extend_from_slice(name.as_bytes());
+    aad
+}
+
+/// An SMS's `type` once it has gone: outbox (4), failed (5) and queued (6)
+/// are a sent text (2) on its way, so they count as one.
+fn settled_sms_type(kind: &str) -> &str {
+    match kind.trim() {
+        "4" | "5" | "6" => "2",
+        other => other,
+    }
+}
+
+/// The backup's folder, made only the user can open on Unix (0700).
+fn create_private_dir(dir: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        std::fs::DirBuilder::new().recursive(true).mode(0o700).create(dir)
+    }
+    #[cfg(not(unix))]
+    {
+        std::fs::create_dir_all(dir)
+    }
+}
+
+/// The backup's file, made (or kept) only the user can read on Unix (0600)
+/// before SQLite opens it; its journal takes the same mode.
+fn create_private_file(path: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        std::fs::OpenOptions::new().write(true).create(true).truncate(false).mode(0o600).open(path)?;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
+        Ok(())
+    }
+}
+
 fn part_aad(id: &Identity, index: usize) -> Vec<u8> {
     let mut aad = AAD_PREFIX.to_vec();
     aad.extend_from_slice(b"/part/");
@@ -469,6 +566,10 @@ mod tests {
     }
 
     fn text(id: i64, address: &str, body: &str, read: &str) -> BackupRow {
+        sent_text(id, address, body, read, "1")
+    }
+
+    fn sent_text(id: i64, address: &str, body: &str, read: &str, kind: &str) -> BackupRow {
         BackupRow {
             id,
             cols: cols(&[
@@ -477,7 +578,7 @@ mod tests {
                 ("address", address),
                 ("body", body),
                 ("date", "1700000000123"),
-                ("type", "1"),
+                ("type", kind),
                 ("read", read),
             ]),
             addrs: Vec::new(),
@@ -486,13 +587,19 @@ mod tests {
     }
 
     fn picture(id: i64) -> BackupRow {
+        picture_in(id, "1", "abc")
+    }
+
+    fn picture_in(id: i64, msg_box: &str, m_id: &str) -> BackupRow {
         BackupRow {
             id,
             cols: cols(&[
                 ("_id", &id.to_string()),
                 ("date", "1700000000"),
-                ("msg_box", "1"),
-                ("m_id", "abc"),
+                ("msg_box", msg_box),
+                ("m_type", "128"),
+                ("m_id", m_id),
+                ("tr_id", "T1"),
             ]),
             addrs: vec![cols(&[("address", "+15550100"), ("type", "137")])],
             parts: vec![
@@ -525,6 +632,75 @@ mod tests {
             &StoredItem::from_row(BackupSet::Calls, &text(1, "+15550100", "hi", "0")),
         );
         assert_ne!(a, call);
+    }
+
+    #[test]
+    fn a_message_seen_while_sending_is_the_same_row_once_sent() {
+        let vault = Vault::in_memory(&PlainKeyProtector).unwrap();
+        let sms = |kind| {
+            vault.identity(
+                BackupSet::Sms,
+                &StoredItem::from_row(BackupSet::Sms, &sent_text(1, "+15550100", "on my way", "1", kind)),
+            )
+        };
+        let sent = sms("2");
+        for sending in ["4", "5", "6"] {
+            assert_eq!(sms(sending), sent, "type {sending}");
+        }
+        assert_ne!(sms("1"), sent, "a text received isn't one sent");
+
+        let mms = |msg_box, m_id| {
+            vault.identity(
+                BackupSet::Mms,
+                &StoredItem::from_row(BackupSet::Mms, &picture_in(5, msg_box, m_id)),
+            )
+        };
+        // In the outbox with no carrier id yet, then sent with one.
+        assert_eq!(mms("4", ""), mms("2", "carrier-id"));
+        let mut other = picture_in(5, "2", "carrier-id");
+        other.cols.insert("tr_id".into(), "T2".into());
+        assert_ne!(
+            vault.identity(BackupSet::Mms, &StoredItem::from_row(BackupSet::Mms, &other)),
+            mms("2", "carrier-id"),
+            "another transaction is another message"
+        );
+    }
+
+    #[test]
+    fn the_phone_name_is_kept_sealed() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("phone.db");
+        {
+            let vault = Vault::open(&path, &XorProtector).unwrap();
+            assert_eq!(vault.phone_name().unwrap(), None);
+            vault.set_phone_name("Zorblax phone").unwrap();
+        }
+        let raw = std::fs::read(&path).unwrap();
+        assert!(!raw.windows(13).any(|w| w == b"Zorblax phone"));
+        let vault = Vault::open_existing(&path, &XorProtector).unwrap();
+        assert_eq!(vault.phone_name().unwrap().as_deref(), Some("Zorblax phone"));
+    }
+
+    #[test]
+    fn opening_an_existing_backup_never_makes_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("phone.db");
+        assert!(matches!(Vault::open_existing(&path, &PlainKeyProtector), Err(VaultError::Missing)));
+        assert!(!path.exists());
+        drop(Vault::open(&path, &PlainKeyProtector).unwrap());
+        assert!(Vault::open_existing(&path, &PlainKeyProtector).is_ok());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_backup_is_the_users_alone() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("texts-backup").join("phone.db");
+        drop(Vault::open(&path, &PlainKeyProtector).unwrap());
+        assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+        let folder = std::fs::metadata(path.parent().unwrap()).unwrap().permissions().mode();
+        assert_eq!(folder & 0o077, 0, "{folder:o}");
     }
 
     #[test]

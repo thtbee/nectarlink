@@ -130,7 +130,11 @@ Item {
               title: qsTr("Messages"), description: qsTr("Your texts on this PC, with replies.") },
             // #755: read-only, off by default, and the phone allows it too.
             { toggle: "backup", feature: "messages.backup", icon: StrokeIcons.history, kinds: ["phone", "tablet"],
-              title: qsTr("Back up texts and calls"), description: qsTr("Keep an encrypted copy of its texts, picture messages and call history on this PC. Nothing on the phone changes.") }
+              title: qsTr("Back up texts and calls"),
+              // Linux has no key store for its key yet: only file permissions protect it there.
+              description: Qt.platform.os === "linux"
+                  ? qsTr("Keep a copy of its texts, picture messages and call history on this PC, protected by your account's file permissions. Nothing on the phone changes.")
+                  : qsTr("Keep an encrypted copy of its texts, picture messages and call history on this PC. Nothing on the phone changes.") }
         ],
         notifications: [
             { toggle: "notifications", feature: "notifications.mirror", icon: StrokeIcons.settingsBell, kinds: ["phone", "tablet"],
@@ -1580,7 +1584,9 @@ Item {
                             width: parent.width
                             iconPath: StrokeIcons.history
                             title: qsTr("Texts and calls backup")
-                            description: qsTr("New texts, picture messages and calls are copied once a day while the phone is connected, and kept encrypted on this PC. Nothing is changed or deleted on the phone. Save as file writes a copy you can keep anywhere; that file isn't encrypted.")
+                            description: Qt.platform.os === "linux"
+                                ? qsTr("New texts, picture messages and calls are copied once a day while the phone is connected, and kept on this PC where only your account's file permissions protect them. Nothing is changed or deleted on the phone. Save as file writes a copy you can keep anywhere.")
+                                : qsTr("New texts, picture messages and calls are copied once a day while the phone is connected, and kept encrypted on this PC. Nothing is changed or deleted on the phone. Save as file writes a copy you can keep anywhere; that file isn't encrypted.")
                         }
                         Repeater {
                             // By id: the status changes as the backup reads, and rebuilding
@@ -1637,10 +1643,18 @@ Item {
                                             enabled: !textsDelegate.phone.busy
                                             onClicked: {
                                                 const id = textsDelegate.phone.id
+                                                // Paired, its switch goes off too, or the next backup would copy it all again.
+                                                const paired = Boolean(textsDelegate.phone.paired)
                                                 clearOneSheet.load().ask(
                                                     qsTr("Delete the backup of %1?").arg(textsDelegate.phone.name),
-                                                    qsTr("The copy of its texts, picture messages and calls on this PC is deleted for good. The phone keeps its own, and files you saved stay."),
-                                                    () => TextsBackup.deleteBackup(id), qsTr("Delete"))
+                                                    paired
+                                                        ? qsTr("The copy of its texts, picture messages and calls on this PC is deleted for good, and Back up texts and calls is turned off for it. The phone keeps its own, and files you saved stay.")
+                                                        : qsTr("The copy of its texts, picture messages and calls on this PC is deleted for good. The phone keeps its own, and files you saved stay."),
+                                                    () => {
+                                                        if (paired)
+                                                            AppController.setDeviceToggle(id, "backup", false)
+                                                        TextsBackup.deleteBackup(id)
+                                                    }, qsTr("Delete"))
                                             }
                                         }
                                     }

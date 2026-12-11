@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! `TextsBackup`: QML singleton for Settings › Messages › Texts and calls
-//! backup (crate::texts_backup): each paired phone's backup, what it holds,
-//! and what it's doing.
+//! backup (crate::texts_backup): each paired phone's backup, and each backup
+//! of a phone no longer paired, what it holds, and what it's doing.
 
 use crate::i18n::tr;
-use std::{path::PathBuf, pin::Pin};
+use std::{collections::HashSet, path::PathBuf, pin::Pin};
 
 use cxx_qt::Threading;
 use cxx_qt_lib::{QString, QUrl};
-use nectarlink_core::{LinkState, backup::BackupSet};
+use nectarlink_core::{DeviceId, LinkState, backup::BackupSet};
 
 use crate::{
     core_host,
@@ -27,9 +27,10 @@ pub mod qobject {
         #[qobject]
         #[qml_element]
         #[qml_singleton]
-        /// The paired phones and their backups, as JSON: `[{ "id", "name",
-        /// "online", "allowed", "exists", "busy", "lastBackup" (Unix ms, 0 for
-        /// none), "status", "problem", "note" }]`.
+        /// The paired phones and their backups, then the backups of phones no
+        /// longer paired, as JSON: `[{ "id", "name", "paired", "online",
+        /// "allowed", "exists", "busy", "lastBackup" (Unix ms, 0 for none),
+        /// "status", "problem", "note" }]`.
         #[qproperty(QString, phones)]
         type TextsBackup = super::TextsBackupRust;
     }
@@ -106,9 +107,16 @@ fn status(summary: &Summary, allowed: bool, online: bool, phone: &str) -> (Strin
     (text, false)
 }
 
-/// What the last backup left out, if anything.
-fn note(summary: &Summary) -> String {
+/// What the last backup left out, if anything, and that the phone is no
+/// longer paired.
+fn note(summary: &Summary, paired: bool) -> String {
     let mut parts = Vec::new();
+    if !paired {
+        parts.push(tr!("TextsBackup", "No longer paired. The backup stays on this PC until you delete it."));
+    }
+    if !summary.failed.is_empty() {
+        parts.push(tr!("TextsBackup", "Part of the last backup didn't finish. It tries again later."));
+    }
     let skipped = |set| summary.skipped.contains(&set);
     if skipped(BackupSet::Sms) || skipped(BackupSet::Mms) {
         parts.push(tr!(
@@ -132,25 +140,46 @@ fn note(summary: &Summary) -> String {
     parts.join(" ")
 }
 
+/// The name shown for a backup whose phone is no longer paired.
+fn unpaired_name(summary: &Summary) -> String {
+    summary
+        .phone
+        .clone()
+        .filter(|n| !n.trim().is_empty())
+        .unwrap_or_else(|| tr!("TextsBackup", "A phone no longer paired"))
+}
+
 impl qobject::TextsBackup {
     pub fn refresh(mut self: Pin<&mut Self>) {
-        let phones: Vec<_> = core_host::host().hub.read(|s| {
-            s.devices
+        let (paired, mut phones): (HashSet<DeviceId>, Vec<_>) = core_host::host().hub.read(|s| {
+            let phones: Vec<_> = s
+                .devices
                 .iter()
                 .filter(|d| !d.is_pc())
-                .map(|d| (d.id, d.info.name.clone(), matches!(d.link, LinkState::Online { .. })))
-                .collect()
+                .map(|d| (d.id, Some(d.info.name.clone()), matches!(d.link, LinkState::Online { .. })))
+                .collect();
+            (s.devices.iter().map(|d| d.id).collect(), phones)
         });
+        // Backups of phones no longer paired, after the paired ones: still the user's to save or delete.
+        phones.extend(
+            texts_backup::stored_devices()
+                .into_iter()
+                .filter(|id| !paired.contains(id))
+                .map(|id| (id, None, false)),
+        );
         let list: Vec<_> = phones
             .into_iter()
             .map(|(id, name, online)| {
                 let summary = texts_backup::summary(id);
-                let allowed = texts_backup::allowed(id);
+                let is_paired = name.is_some();
+                let name = name.unwrap_or_else(|| unpaired_name(&summary));
+                let allowed = is_paired && texts_backup::allowed(id);
                 let (text, problem) = status(&summary, allowed, online, &name);
                 let busy = matches!(summary.activity, Activity::Running { .. } | Activity::Exporting);
                 serde_json::json!({
                     "id": id.to_string(),
                     "name": name,
+                    "paired": is_paired,
                     "online": online,
                     "allowed": allowed,
                     "exists": summary.exists,
@@ -158,7 +187,7 @@ impl qobject::TextsBackup {
                     "lastBackup": summary.last_backup.unwrap_or(0),
                     "status": text,
                     "problem": problem,
-                    "note": note(&summary),
+                    "note": note(&summary, is_paired),
                 })
             })
             .collect();
@@ -195,7 +224,9 @@ impl qobject::TextsBackup {
 
     pub fn suggested_file(&self, device: &QString, date: &QString) -> QString {
         let name = super::parse_device(device)
-            .and_then(|id| core_host::host().hub.read(|s| s.name_of(&id)))
+            .and_then(|id| {
+                core_host::host().hub.read(|s| s.name_of(&id)).or_else(|| texts_backup::summary(id).phone)
+            })
             .unwrap_or_default();
         // The day as the user reads it may hold slashes: not in a file name.
         let date: String =
@@ -232,15 +263,28 @@ mod tests {
     #[test]
     fn the_note_says_what_was_left_out() {
         let mut s = Summary::default();
-        assert_eq!(note(&s), "");
+        assert_eq!(note(&s, true), "");
         s.skipped = vec![BackupSet::Calls];
         s.unread = 2;
-        let text = note(&s);
+        let text = note(&s, true);
         assert!(text.starts_with("Call history was left out"), "{text}");
         assert!(
             text.ends_with(
                 "2 picture messages couldn't be read this time. The next backup tries them again."
             )
         );
+        s.failed = vec![BackupSet::Sms];
+        assert!(note(&s, true).starts_with("Part of the last backup didn't finish."));
+    }
+
+    #[test]
+    fn a_backup_of_a_phone_no_longer_paired_says_so_and_keeps_its_name() {
+        let mut s =
+            Summary { exists: true, counts: Counts { sms: 5, mms: 0, calls: 2 }, ..Summary::default() };
+        assert_eq!(unpaired_name(&s), "A phone no longer paired");
+        s.phone = Some("Pixel 8".into());
+        assert_eq!(unpaired_name(&s), "Pixel 8");
+        assert!(note(&s, false).starts_with("No longer paired."));
+        assert_eq!(status(&s, false, false, "Pixel 8").0, "Texts: 5 · Picture messages: 0 · Calls: 2");
     }
 }

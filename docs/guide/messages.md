@@ -114,13 +114,15 @@ Your PC can keep a copy of your phone's texts, picture messages and call history
 1. On the PC, turn on **Back up texts and calls** for the phone in **Settings › Messages**.
 2. On the phone, open **Settings**, tap the PC, and turn on **Backup › Back up texts and calls on this PC**.
 
-The first backup reads everything, which can take a few minutes on a phone with years of texts. After that the PC backs up once a day while the phone is connected, and keeps only what's new, so it's quick. **Back up now** in **Settings › Messages › Texts and calls backup** runs one straight away.
+The first backup reads everything, which can take a few minutes on a phone with years of texts. After that the PC backs up once a day while the phone is connected. Each backup reads the phone's whole lists again but keeps only what's new, and fetches pictures only for new picture messages. **Back up now** in **Settings › Messages › Texts and calls backup** runs one straight away. If a backup can't finish, the PC tries again after an hour, then less often each time, up to once a day. Texts, picture messages and call history are backed up separately, so one that fails doesn't hold up the others. A picture message whose picture the phone can't read is kept without that picture.
 
 The backup needs the same phone permissions as showing your texts and calls on the PC (**Text from your PC** and the call log). If one is missing, the PC says what it left out. Texts also need **Messages** on, and the call history **Calls**, on both devices.
 
 **Save as file** writes the whole backup to one JSON file wherever you choose, with pictures and other attachments in it. Every field Android keeps for a text or call is there, so the file is useful to other tools too. That file isn't encrypted: keep it somewhere safe. The format is in [the backup protocol](../protocol/backup.md#4-saving-as-a-file).
 
-**Delete** removes the backup from this PC for good, after you confirm. The phone keeps its own texts and calls.
+**Delete** removes the backup from this PC for good, after you confirm, and turns **Back up texts and calls** off for that phone so the next backup doesn't copy it all again. The phone keeps its own texts and calls.
+
+A backup stays on the PC when you unpair its phone. **Settings › Messages › Texts and calls backup** still lists it, under the phone's name, with **Save as file** and **Delete**.
 
 ## What the Options Do
 

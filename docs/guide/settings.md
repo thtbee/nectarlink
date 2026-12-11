@@ -77,7 +77,7 @@ Per paired device:
 | **Messages** (`messages`) | **On** | Syncing SMS/MMS conversations and Unified Conversations, and sending text or MMS replies from the PC. |
 | **Back up texts and calls** (`backup`) | **Off** | Keeps an encrypted copy of the phone's texts, picture messages and call history on this PC, once a day while it's connected. The phone must allow it too. See [Backing Up Texts and Calls](messages.md#backing-up-texts-and-calls). |
 
-**Texts and calls backup** shows, for each phone with a backup, how many texts, picture messages and calls it holds and when it last ran, with **Back up now**, **Save as file** (one JSON file, not encrypted) and **Delete** (asks first).
+**Texts and calls backup** shows, for each phone with a backup, how many texts, picture messages and calls it holds and when it last ran, with **Back up now**, **Save as file** (one JSON file, not encrypted) and **Delete** (asks first, and turns **Back up texts and calls** off for that phone). Backups of phones you've unpaired are listed too, with **Save as file** and **Delete**.
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |

@@ -13,6 +13,7 @@ import app.nectarlink.core.BackupPartRow
 import app.nectarlink.core.BackupRow
 import app.nectarlink.core.BackupSet
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 
 /**
  * A PC's backup of this phone's texts, picture messages and call history
@@ -66,21 +67,65 @@ internal object PhoneBackup {
         }
     }
 
-    /** A picture message part's whole size and up to [max] of its bytes from [offset]; null when it can't be read. */
+    /** The part a PC is reading piece by piece, left open where the last piece ended. */
+    private class OpenPart(val id: Long, val size: Long, val input: InputStream, var position: Long)
+
+    private val partLock = Any()
+    private var openPart: OpenPart? = null
+
+    /**
+     * A picture message part's whole size and up to [max] of its bytes from [offset]; null when it can't be read.
+     * The PC asks for a part's pieces in order, so the part stays open between them: it's opened (and its size
+     * found) once per part, not once per piece.
+     */
     fun part(context: Context, id: Long, offset: Long, max: Int): BackupPartChunk? {
         if (id <= 0 || offset < 0 || !PhoneSms.canRead(context)) return null
-        return try {
-            val uri = Uri.parse("content://mms/part/$id")
-            val resolver = context.contentResolver
-            val size = resolver.openAssetFileDescriptor(uri, "r")?.use { it.length.takeIf { n -> n >= 0 } }
-                ?: resolver.openInputStream(uri)?.use { input -> countBytes(input) }
-                ?: return null
-            val data = resolver.openInputStream(uri)?.use { input -> readRange(input, offset, chunkLength(size, offset, max)) }
-                ?: return null
-            BackupPartChunk(size = size.toULong(), data = data)
-        } catch (e: Exception) {
-            Log.w(TAG, "can't read a picture message's part for a backup", e)
-            null
+        return piece(id, offset, max) { openPartAt(context, id) }
+    }
+
+    /**
+     * [part], with opening the part left to [open]: its whole size and its bytes from the start, or null when
+     * it can't be read. Reuses the part left open by the last piece when this one starts at or after it.
+     */
+    internal fun piece(id: Long, offset: Long, max: Int, open: () -> Pair<Long, InputStream>?): BackupPartChunk? =
+        synchronized(partLock) {
+            try {
+                val current = openPart?.takeIf { it.id == id && it.position <= offset } ?: run {
+                    closePart()
+                    val (size, input) = open() ?: return@synchronized null
+                    OpenPart(id = id, size = size, input = input, position = 0).also { openPart = it }
+                }
+                val length = chunkLength(current.size, offset, max)
+                val data = readRange(current.input, offset - current.position, length)
+                current.position = offset + data.size
+                // Done with it at its end, or when it ended early.
+                if (data.size < length || current.position >= current.size) closePart()
+                BackupPartChunk(size = current.size.toULong(), data = data)
+            } catch (e: Exception) {
+                closePart()
+                Log.w(TAG, "can't read a picture message's part for a backup", e)
+                null
+            }
+        }
+
+    /** Part [id]'s whole size and its bytes from the start; null when it can't be read. */
+    private fun openPartAt(context: Context, id: Long): Pair<Long, InputStream>? {
+        val uri = Uri.parse("content://mms/part/$id")
+        val resolver = context.contentResolver
+        val size = resolver.openAssetFileDescriptor(uri, "r")?.use { it.length.takeIf { n -> n >= 0 } }
+            ?: resolver.openInputStream(uri)?.use { input -> countBytes(input) }
+            ?: return null
+        val input = resolver.openInputStream(uri) ?: return null
+        return size to input
+    }
+
+    private fun closePart() {
+        val current = openPart ?: return
+        openPart = null
+        try {
+            current.input.close()
+        } catch (_: Exception) {
+            // Done with it either way.
         }
     }
 

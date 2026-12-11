@@ -45,9 +45,7 @@ struct ExportPart {
 /// named for `phone` inside and dated `exported_ms`. What it wrote, by set.
 /// The file appears only once it's whole.
 pub fn export(vault: &Vault, phone: &str, exported_ms: i64, path: &Path) -> Result<Counts, VaultError> {
-    let mut temp_name = path.as_os_str().to_owned();
-    temp_name.push(".part");
-    let temp = PathBuf::from(temp_name);
+    let temp = export_part_path(path);
     let written = write_to(vault, phone, exported_ms, &temp);
     match written {
         Ok(counts) => {
@@ -61,6 +59,14 @@ pub fn export(vault: &Vault, phone: &str, exported_ms: i64, path: &Path) -> Resu
             Err(e)
         }
     }
+}
+
+/// Where [`export`] writes `path` until it's whole: `path` with `.part` added.
+/// Removed when the export fails; one left by a crash is the caller's to sweep.
+pub fn export_part_path(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".part");
+    PathBuf::from(name)
 }
 
 fn write_to(vault: &Vault, phone: &str, exported_ms: i64, path: &Path) -> Result<Counts, VaultError> {

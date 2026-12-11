@@ -3,6 +3,7 @@ package app.nectarlink.android.sms
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PhoneBackupTest {
@@ -42,5 +43,36 @@ class PhoneBackupTest {
         val tail = PhoneBackup.readRange(bytes.inputStream(), offset = 199_990, length = 100)
         assertEquals(10, tail.size)
         assertEquals(0, PhoneBackup.readRange(bytes.inputStream(), offset = 300_000, length = 10).size)
+    }
+
+    @Test
+    fun aPartIsOpenedOncePerPartNotOncePerPiece() {
+        val bytes = ByteArray(1_300) { (it % 251).toByte() }
+        var opens = 0
+        val open = { opens++; bytes.size.toLong() to bytes.inputStream() }
+        val read = java.io.ByteArrayOutputStream()
+        var offset = 0L
+        while (true) {
+            val chunk = PhoneBackup.piece(id = 9_001, offset = offset, max = 512, open = open)!!
+            assertEquals(1_300uL, chunk.size)
+            if (chunk.data.isEmpty()) break
+            read.write(chunk.data)
+            offset += chunk.data.size
+        }
+        assertArrayEquals(bytes, read.toByteArray())
+        // Three pieces from one opening; asking past the end opens it again to say so.
+        assertEquals(2, opens)
+
+        // Asked again from an earlier place (the PC retried), it's opened afresh.
+        opens = 0
+        PhoneBackup.piece(id = 9_002, offset = 0, max = 512, open = open)
+        val again = PhoneBackup.piece(id = 9_002, offset = 0, max = 512, open = open)!!
+        assertArrayEquals(bytes.copyOfRange(0, 512), again.data)
+        assertEquals(2, opens)
+    }
+
+    @Test
+    fun aPartThatCantBeOpenedIsNull() {
+        assertNull(PhoneBackup.piece(id = 9_003, offset = 0, max = 512) { null })
     }
 }
