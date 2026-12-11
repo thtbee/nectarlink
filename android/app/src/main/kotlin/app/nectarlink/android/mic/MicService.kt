@@ -26,6 +26,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.service.ForegroundServiceStart
 import app.nectarlink.core.MirrorSendResult
 import app.nectarlink.core.VideoPacketKind
 import app.nectarlink.core.mirrorAudioConfig
@@ -79,6 +80,10 @@ class MicService : Service() {
                 }
             }
             ACTION_STOP -> {
+                if (intent.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false) && !running) {
+                    stopAfterForeground("")
+                    return START_NOT_STICKY
+                }
                 val pcId = _streaming.value
                 running = false
                 // The phone's user stopped it: tell the PC.
@@ -86,6 +91,9 @@ class MicService : Service() {
                     (application as NectarlinkApplication).core.micStop(pcId)
                 }
                 if (job == null) stopSelf(startId)
+            }
+            else -> if (intent?.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false) == true && !running) {
+                stopAfterForeground("")
             }
         }
         return START_NOT_STICKY
@@ -273,9 +281,7 @@ class MicService : Service() {
         fun start(context: Context, pcId: String) {
             if (!hasPermission(context) || _streaming.value != null) return
             val intent = Intent(context, MicService::class.java).setAction(ACTION_START).putExtra(EXTRA_PC, pcId)
-            runCatching {
-                ContextCompat.startForegroundService(context, intent)
-            }.onFailure {
+            ForegroundServiceStart.start(context, intent).onFailure {
                 Log.w(TAG, "can't start mic service", it)
                 (context.applicationContext as? NectarlinkApplication)?.core?.micStop(pcId)
             }

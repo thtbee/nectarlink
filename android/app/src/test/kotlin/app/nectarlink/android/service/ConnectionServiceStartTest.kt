@@ -168,4 +168,62 @@ class ConnectionServiceStartTest {
         assertEquals(denied, result.exceptionOrNull())
         assertEquals(0, foreground)
     }
+
+    @Test
+    fun `passive background launch without fallback exemption resolves to plain start`() {
+        // #1111, #1364: with battery optimization or battery saver on, passive background
+        // callers must not arm Android's foreground-service timeout timer.
+        assertEquals(
+            ConnectionService.StartStrategy.START_SERVICE,
+            ConnectionService.resolveStartStrategy(
+                backgroundServiceEnabled = true,
+                usbOnlyEnabled = false,
+                usbConnected = false,
+                fromForeground = false,
+                allowForegroundFallback = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `refused background start skips startForegroundService when fallback is disallowed`() {
+        var foreground = 0
+        val refused = IllegalStateException("Not allowed to start service Intent: app is in background")
+        val result = ConnectionService.startFromBackground(
+            plain = { throw refused },
+            foreground = { foreground++ },
+            allowForegroundFallback = false,
+        )
+        assertTrue(result.isFailure)
+        assertEquals(refused, result.exceptionOrNull())
+        assertEquals(0, foreground)
+    }
+
+    @Test
+    fun `shared foreground service helper prefers plain start and only falls back on IllegalStateException`() {
+        var plain = 0
+        var foreground = 0
+        val ok = ForegroundServiceStart.start(
+            plain = { plain++ },
+            foreground = { foreground++ },
+        )
+        assertEquals(ConnectionService.StartStrategy.START_SERVICE, ok.getOrNull())
+        assertEquals(1, plain)
+        assertEquals(0, foreground)
+
+        val fallback = ForegroundServiceStart.start(
+            plain = { throw IllegalStateException("background") },
+            foreground = { foreground++ },
+        )
+        assertEquals(ConnectionService.StartStrategy.START_FOREGROUND_SERVICE, fallback.getOrNull())
+        assertEquals(1, foreground)
+
+        val denied = SecurityException("missing permission")
+        val noFallback = ForegroundServiceStart.start(
+            plain = { throw denied },
+            foreground = { foreground++ },
+        )
+        assertEquals(denied, noFallback.exceptionOrNull())
+        assertEquals(1, foreground)
+    }
 }

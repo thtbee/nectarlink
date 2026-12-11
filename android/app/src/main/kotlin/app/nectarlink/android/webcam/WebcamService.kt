@@ -21,6 +21,7 @@ import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.service.ForegroundServiceStart
 import app.nectarlink.android.ui.MainActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -77,6 +78,9 @@ class WebcamService : LifecycleService() {
         super.onStartCommand(intent, flags, startId)
         when (intent?.action) {
             ACTION_STOP -> {
+                if (intent.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false)) {
+                    enterForegroundForStop("")
+                }
                 stopStreaming()
                 return START_NOT_STICKY
             }
@@ -102,6 +106,10 @@ class WebcamService : LifecycleService() {
                 }
                 startStreamingSession(targetPc, height, fps, camera)
             }
+            else -> if (intent?.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false) == true) {
+                enterForegroundForStop("")
+                stopStreaming()
+            }
         }
         return START_NOT_STICKY
     }
@@ -114,6 +122,30 @@ class WebcamService : LifecycleService() {
         WebcamRequests.dismiss(this, targetPc)
 
         val normCamera = if (camera == "front") "front" else "back"
+        val initialHeight = CameraEncoder.normalizeHeight(height, supports4k = false)
+        val initialWidth = CameraEncoder.widthForHeight(initialHeight)
+
+        createChannel(this)
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+        } else {
+            0
+        }
+        val startedFg = runCatching {
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION_ID,
+                buildNotification(targetPc, initialWidth, initialHeight, normCamera),
+                type,
+            )
+        }.onFailure { e ->
+            Log.w(TAG, "can't enter camera foreground service", e)
+        }.isSuccess
+        if (!startedFg) {
+            stopStreaming()
+            return
+        }
+
         val supports4k = CameraEncoder.supports4k(this, normCamera)
         val normHeight = CameraEncoder.normalizeHeight(height, supports4k)
         val normWidth = CameraEncoder.widthForHeight(normHeight)
@@ -134,26 +166,8 @@ class WebcamService : LifecycleService() {
             hasFlash = hasFlash,
             supports4k = supports4k,
         )
-
-        createChannel(this)
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
-        } else {
-            0
-        }
-        val startedFg = runCatching {
-            ServiceCompat.startForeground(
-                this,
-                NOTIFICATION_ID,
-                buildNotification(targetPc, normWidth, normHeight, normCamera),
-                type,
-            )
-        }.onFailure { e ->
-            Log.w(TAG, "can't enter camera foreground service", e)
-        }.isSuccess
-        if (!startedFg) {
-            stopStreaming()
-            return
+        if (normWidth != initialWidth || normHeight != initialHeight) {
+            updateNotification()
         }
 
         val core = (application as NectarlinkApplication).core
@@ -325,9 +339,7 @@ class WebcamService : LifecycleService() {
                 .putExtra(EXTRA_HEIGHT, height)
                 .putExtra(EXTRA_FPS, fps)
                 .putExtra(EXTRA_CAMERA, camera)
-            return runCatching {
-                ContextCompat.startForegroundService(context, intent)
-            }.onFailure {
+            return ForegroundServiceStart.start(context, intent).onFailure {
                 Log.w(TAG, "can't start webcam service", it)
             }.isSuccess
         }

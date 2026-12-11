@@ -92,7 +92,7 @@ class PowerTileService : TileService() {
      */
     private fun start() {
         app.resumeAfterQuit()
-        if (!ConnectionService.start(this, fromForeground = false)) openApp()
+        if (!ConnectionService.start(this, fromForeground = false, allowForegroundFallback = true)) openApp()
     }
 
     @SuppressLint("StartActivityAndCollapseDeprecated") // The Intent overload is the only one before Android 14.

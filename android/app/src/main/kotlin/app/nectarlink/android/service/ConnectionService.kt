@@ -108,7 +108,7 @@ class ConnectionService : LifecycleService() {
                         if (OngoingLook.waitsBeforeShowing(postedLook, look)) delay(DROP_GRACE_MS)
                         postedLook = look
                         getSystemService(NotificationManager::class.java)
-                            .notify(ONGOING_ID, ongoingNotification(look))
+                            ?.notify(ONGOING_ID, ongoingNotification(look))
                     }
             }
             // USB only: with no PC on the cable there's nothing to keep running or to show. The
@@ -135,10 +135,10 @@ class ConnectionService : LifecycleService() {
                 core.state.map { it.ringingPeer to it.ringingFrom }.distinctUntilChanged().collect { (peer, from) ->
                     val manager = getSystemService(NotificationManager::class.java)
                     if (peer != null) {
-                        manager.notify(RINGING_ID, ringingNotification(from.orEmpty()))
-                        if (!getSystemService(KeyguardManager::class.java).isKeyguardLocked) showRingScreen()
+                        manager?.notify(RINGING_ID, ringingNotification(from.orEmpty()))
+                        if (getSystemService(KeyguardManager::class.java)?.isKeyguardLocked != true) showRingScreen()
                     } else {
-                        manager.cancel(RINGING_ID)
+                        manager?.cancel(RINGING_ID)
                     }
                 }
             }
@@ -510,7 +510,7 @@ class ConnectionService : LifecycleService() {
         /** How long a PC that dropped has to come back before the notification says it's gone. */
         internal const val DROP_GRACE_MS = 8_000L
         internal const val ACTION_STOP_SERVICE = "app.nectarlink.action.STOP_SERVICE"
-        private const val EXTRA_FOREGROUND_START = "app.nectarlink.extra.FOREGROUND_START"
+        private const val EXTRA_FOREGROUND_START = ForegroundServiceStart.EXTRA_FOREGROUND_START
         @Volatile
         internal var runningInForeground: Boolean = false
 
@@ -523,28 +523,24 @@ class ConnectionService : LifecycleService() {
         /**
          * Starts the service from the background through [plain] (`startService`), which
          * arms no timer, and through [foreground] (`startForegroundService`) only when
-         * Android refuses a background start ([IllegalStateException]). An app that's
-         * exempt from battery optimization, or was just in use, may start a plain service
-         * from the background; [onCreate] then enters the foreground, or stops cleanly if
+         * Android refuses a background start ([IllegalStateException]) and
+         * [allowForegroundFallback] is true. An app that's exempt from battery
+         * optimization, or was just in use, may start a plain service from the
+         * background; [onCreate] then enters the foreground, or stops cleanly if
          * it can't. A `startForegroundService` must reach `startForeground` within 5 to 10
-         * seconds, or Android ends the app: a busy or frozen main thread at a background
-         * start missed it (#1350, `Core.start` on a vivo phone with Android 14). Which call
+         * seconds, or Android ends the app: a busy or throttled phone with battery
+         * optimization or battery saver on missed it (#1111, #1350, #1364). Which call
          * started it, or why neither did.
          */
-        internal fun startFromBackground(plain: () -> Unit, foreground: () -> Unit): Result<StartStrategy> {
-            try {
-                plain()
-                return Result.success(StartStrategy.START_SERVICE)
-            } catch (e: IllegalStateException) {
-                // Not allowed from the background: only a foreground service may start.
-            } catch (e: RuntimeException) {
-                return Result.failure(e)
-            }
-            return runCatching {
-                foreground()
-                StartStrategy.START_FOREGROUND_SERVICE
-            }
-        }
+        internal fun startFromBackground(
+            plain: () -> Unit,
+            foreground: () -> Unit,
+            allowForegroundFallback: Boolean = true,
+        ): Result<StartStrategy> = ForegroundServiceStart.start(
+            plain = plain,
+            foreground = foreground,
+            allowForegroundFallback = allowForegroundFallback,
+        )
 
         internal fun resolveStartStrategy(
             backgroundServiceEnabled: Boolean,
@@ -552,11 +548,16 @@ class ConnectionService : LifecycleService() {
             usbConnected: Boolean,
             fromForeground: Boolean,
             alreadyRunning: Boolean = false,
+            allowForegroundFallback: Boolean = true,
         ): StartStrategy {
             if (alreadyRunning) return StartStrategy.SKIP
             if (!backgroundServiceEnabled) return StartStrategy.SKIP
             if (usbOnlyEnabled && !usbConnected) return StartStrategy.SKIP
-            return if (fromForeground) StartStrategy.START_SERVICE else StartStrategy.START_FOREGROUND_SERVICE
+            return if (fromForeground || !allowForegroundFallback) {
+                StartStrategy.START_SERVICE
+            } else {
+                StartStrategy.START_FOREGROUND_SERVICE
+            }
         }
 
         private fun isProcessInForeground(): Boolean = runCatching {
@@ -570,16 +571,27 @@ class ConnectionService : LifecycleService() {
          * already [Lifecycle.State.STARTED]), uses [Context.startService] so Android does
          * not arm the `ForegroundServiceDidNotStartInTimeException` timeout; [onCreate]
          * still promotes to foreground when allowed and exits cleanly via [stopSelf] if
-         * blocked by OEM or battery-saver rules. From the background, tries
-         * [Context.startService] first too ([startFromBackground]), and uses
-         * [ContextCompat.startForegroundService] only when Android refuses that.
+         * blocked by OEM or battery-saver rules.
+         *
+         * From the background, tries [Context.startService] first too. Only callers with
+         * an explicit Android foreground-service start exemption (a Quick Settings tile
+         * tap, a Companion Device presence wake, or boot/update) pass
+         * [allowForegroundFallback] = true to fall back to
+         * [ContextCompat.startForegroundService] when Android refuses the plain start.
+         * Passive background callers leave it false so a phone with battery optimization
+         * or battery saver on (#1111, #1364) never arms a foreground-service timer it
+         * may not meet.
          *
          * Returns whether the service runs or was asked to start: false when the settings
          * want no service here (Quit, background service off, USB only with no cable) or
          * Android refused it.
          */
         @JvmOverloads
-        fun start(context: Context, fromForeground: Boolean = isProcessInForeground()): Boolean {
+        fun start(
+            context: Context,
+            fromForeground: Boolean = isProcessInForeground(),
+            allowForegroundFallback: Boolean = false,
+        ): Boolean {
             if (Preferences.isAppQuit(context)) return false
             if (runningInForeground) return true
             val strategy = resolveStartStrategy(
@@ -587,6 +599,7 @@ class ConnectionService : LifecycleService() {
                 usbOnlyEnabled = Preferences.isUsbOnlyEnabled(context),
                 usbConnected = usbConnected(context),
                 fromForeground = fromForeground,
+                allowForegroundFallback = allowForegroundFallback,
             )
             val intent = Intent(context, ConnectionService::class.java)
             return when (strategy) {
@@ -594,7 +607,7 @@ class ConnectionService : LifecycleService() {
                 StartStrategy.START_SERVICE -> runCatching {
                     context.startService(intent)
                 }.onFailure {
-                    Log.w("ConnectionService", "can't start in foreground", it)
+                    Log.w("ConnectionService", if (fromForeground) "can't start in foreground" else "can't start in background", it)
                 }.isSuccess
                 StartStrategy.START_FOREGROUND_SERVICE -> startFromBackground(
                     plain = { context.startService(intent) },
@@ -602,6 +615,7 @@ class ConnectionService : LifecycleService() {
                         intent.putExtra(EXTRA_FOREGROUND_START, true)
                         ContextCompat.startForegroundService(context, intent)
                     },
+                    allowForegroundFallback = true,
                 ).onFailure {
                     Log.w("ConnectionService", "can't start in background", it)
                 }.isSuccess
@@ -628,7 +642,7 @@ class ConnectionService : LifecycleService() {
         }
 
         private fun createSecondaryChannels(context: Context) {
-            val manager = context.getSystemService(NotificationManager::class.java)
+            val manager = context.getSystemService(NotificationManager::class.java) ?: return
             manager.createNotificationChannel(
                 NotificationChannel(
                     CHANNEL_RINGING, context.getString(R.string.channel_ringing), NotificationManager.IMPORTANCE_HIGH,

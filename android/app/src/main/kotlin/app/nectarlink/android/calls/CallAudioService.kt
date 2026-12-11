@@ -19,12 +19,12 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
-import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.elevated.CallAudio
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.elevated.ElevatedCallAudioStream
+import app.nectarlink.android.service.ForegroundServiceStart
 import app.nectarlink.core.MirrorSendResult
 import app.nectarlink.core.VideoPacketKind
 import app.nectarlink.core.mirrorAudioConfig
@@ -84,14 +84,36 @@ class CallAudioService : Service() {
                 if (socket == null) stopSelf() else carry(socket.also { it.started = true })
             }
             ACTION_BACK -> {
+                if (intent.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false) &&
+                    synchronized(lock) { active } == null
+                ) {
+                    promoteForStop(pcId.orEmpty())
+                }
                 // The phone's user took the sound back: the PC hears it.
                 val current = synchronized(lock) { active }
                 end(current)
                 if (current != null) core().callAudioStop(current.pcId)
             }
-            else -> if (synchronized(lock) { active } == null) stopSelf()
+            else -> {
+                if (intent?.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false) == true &&
+                    synchronized(lock) { active } == null
+                ) {
+                    promoteForStop(pcId.orEmpty())
+                }
+                if (synchronized(lock) { active } == null) stopSelf()
+            }
         }
         return START_NOT_STICKY
+    }
+
+    private fun promoteForStop(pcId: String) {
+        createChannel(this)
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+        } else {
+            0
+        }
+        runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(pcId), type) }
     }
 
     private fun carry(call: Active) {
@@ -304,7 +326,7 @@ class CallAudioService : Service() {
             return startWith(
                 pcId = pcId,
                 open = { Elevated.openCallAudio() },
-                launch = { ContextCompat.startForegroundService(context, intent) },
+                launch = { ForegroundServiceStart.start(context, intent).getOrThrow() },
             )
         }
 

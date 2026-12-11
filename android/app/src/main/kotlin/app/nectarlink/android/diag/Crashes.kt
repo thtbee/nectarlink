@@ -221,7 +221,14 @@ object Crashes {
      * and what (the exception's class; its message is left out, since it
      * may hold anything).
      */
-    internal fun exceptionRecord(error: Throwable, thread: String?, version: String, at: Long, build: Long? = null): Record {
+    internal fun exceptionRecord(
+        error: Throwable,
+        thread: String?,
+        version: String,
+        at: Long,
+        build: Long? = null,
+        timeoutClass: String = FGS_TIMEOUT_EXCEPTION,
+    ): Record {
         val root = generateSequence(error) { it.cause }.last()
         val ours = (error.stackTrace.asSequence() + root.stackTrace.asSequence())
             .filter { it.className.startsWith("app.nectarlink.") }
@@ -231,12 +238,46 @@ object Crashes {
             .ifEmpty { error.stackTrace.take(1) }
         val location = ours.joinToString(" < ") { "${it.className}.${it.methodName}" }.ifEmpty { "<unknown>" }
         val message = if (root === error) error.javaClass.name else "${error.javaClass.name} from ${root.javaClass.name}"
+        val baseFrames = framesWithLines(ours)
+        val timedOutService = foregroundTimeoutService(error, timeoutClass)
+        val frames = if (timedOutService != null && ours.none { it.className.startsWith("app.nectarlink.") }) {
+            cut(if (baseFrames == null) "service:$timedOutService" else "service:$timedOutService < $baseFrames")
+        } else {
+            baseFrames
+        }
         return Record(
             "exception", cut(location), cut(message), thread?.let(::cut), version, at,
-            frames = framesWithLines(ours),
+            frames = frames,
             cause = framesWithLines(root.stackTrace.asList()),
             build = build,
         )
+    }
+
+    private const val FGS_TIMEOUT_EXCEPTION =
+        "android.app.RemoteServiceException\$ForegroundServiceDidNotStartInTimeException"
+
+    /** Our own foreground services: fixed names only, so an exception message never leaks values. */
+    private val FOREGROUND_SERVICES = listOf(
+        "ConnectionService",
+        "MirrorService",
+        "CallAudioService",
+        "MicService",
+        "RecorderService",
+        "WebcamService",
+    )
+
+    /**
+     * Which of our foreground services Android named in a
+     * `ForegroundServiceDidNotStartInTimeException` message, when it did; null
+     * otherwise. Matches only fixed names in [FOREGROUND_SERVICES] (#1111, #1364).
+     */
+    internal fun foregroundTimeoutService(error: Throwable, timeoutClass: String = FGS_TIMEOUT_EXCEPTION): String? {
+        val hit = generateSequence(error) { it.cause }.take(16).firstOrNull { it.javaClass.name == timeoutClass }
+            ?: return null
+        val text = hit.message ?: return null
+        return FOREGROUND_SERVICES.firstOrNull { name ->
+            text.contains(".$name") || text.contains("/$name") || text.contains(" $name")
+        }
     }
 
     /**
