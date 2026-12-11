@@ -780,6 +780,19 @@ Item {
         }
     }
 
+    OnDemand {
+        id: webcamVideoPicker
+        FileDialog {
+            title: qsTr("Choose a video file")
+            fileMode: FileDialog.OpenFile
+            nameFilters: [
+                qsTr("Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)"),
+                qsTr("All files (*)")
+            ]
+            onAccepted: Webcam.chooseVideoFile(selectedFile.toString())
+        }
+    }
+
     // The folder a FolderDialog was accepted with, as a URL string.
     function pickedFolder(dialog) {
         const picked = dialog.selectedFolder.toString()
@@ -2981,10 +2994,35 @@ Item {
                             }
                         }
 
-                        Divider { width: parent.width; visible: DeviceList.count > 1 }
+                        Divider { width: parent.width }
                         ListRow {
+                            objectName: "webcamSourceRow"
                             width: parent.width
-                            visible: DeviceList.count > 1
+                            stackBelow: true
+                            iconPath: StrokeIcons.video
+                            title: qsTr("Source")
+                            description: qsTr("What streams to the virtual camera.")
+                            Segmented {
+                                objectName: "webcamSourceSegmented"
+                                options: [
+                                    { value: "camera", label: qsTr("Camera") }
+                                ].concat(Webcam.phoneScreenSupported ? [{ value: "screen", label: qsTr("Phone screen") }] : [])
+                                 .concat(Webcam.videoFileSupported ? [{ value: "file", label: qsTr("Video file") }] : [])
+                                 .concat(Webcam.pcWindowSupported ? [{ value: "pc_window", label: qsTr("PC window") }] : [])
+                                 .concat(Webcam.pcScreenSupported ? [{ value: "pc_screen", label: qsTr("PC screen") }] : [])
+                                value: Webcam.source
+                                onPicked: (value) => Webcam.selectSource(value)
+                            }
+                        }
+
+                        Divider {
+                            width: parent.width
+                            visible: (Webcam.source === "camera" || Webcam.source === "screen") && DeviceList.count > 1
+                        }
+                        ListRow {
+                            objectName: "webcamPhoneRow"
+                            width: parent.width
+                            visible: (Webcam.source === "camera" || Webcam.source === "screen") && DeviceList.count > 1
                             iconPath: StrokeIcons.phone
                             title: qsTr("Phone")
                             Row {
@@ -3003,9 +3041,11 @@ Item {
                             }
                         }
 
-                        Divider { width: parent.width }
+                        Divider { width: parent.width; visible: Webcam.source === "camera" }
                         ListRow {
+                            objectName: "webcamCameraLensRow"
                             width: parent.width
+                            visible: Webcam.source === "camera"
                             iconPath: StrokeIcons.camera
                             title: qsTr("Camera")
                             Segmented {
@@ -3017,6 +3057,95 @@ Item {
                                 onPicked: (value) => Webcam.setCamera(value)
                             }
                         }
+
+                        Divider { width: parent.width; visible: Webcam.source === "file" }
+                        ListRow {
+                            objectName: "webcamVideoFileRow"
+                            width: parent.width
+                            visible: Webcam.source === "file"
+                            iconPath: StrokeIcons.play
+                            title: qsTr("Video file")
+                            description: Webcam.videoFileName.length > 0
+                                ? Webcam.videoFileName
+                                : qsTr("No video chosen")
+                            Row {
+                                spacing: 8
+                                Button {
+                                    objectName: "webcamClearVideoBtn"
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: Webcam.videoFileName.length > 0
+                                    variant: "text"
+                                    size: "sm"
+                                    text: qsTr("Clear")
+                                    onClicked: Webcam.clearVideoFile()
+                                }
+                                Button {
+                                    objectName: "webcamChooseVideoBtn"
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: "tonal"
+                                    size: "sm"
+                                    iconPath: Icons.folder
+                                    text: Webcam.videoFileName.length > 0 ? qsTr("Change") : qsTr("Choose video")
+                                    onClicked: webcamVideoPicker.open()
+                                }
+                            }
+                        }
+
+                        Divider { width: parent.width; visible: Webcam.source === "pc_window" }
+                        ListRow {
+                            id: webcamPcWindowRow
+                            objectName: "webcamPcWindowRow"
+                            width: parent.width
+                            visible: Webcam.source === "pc_window"
+                            stackBelow: true
+                            iconPath: StrokeIcons.window
+                            title: qsTr("Window")
+                            description: Webcam.pcWindowTitle.length > 0
+                                ? Webcam.pcWindowTitle
+                                : qsTr("Choose an open window to stream.")
+                            readonly property var windowEntries: {
+                                try {
+                                    const parsed = JSON.parse(Webcam.pcWindows)
+                                    return Array.isArray(parsed) ? parsed : []
+                                } catch (e) {
+                                    return []
+                                }
+                            }
+                            Column {
+                                width: webcamPcWindowRow.fullRoom
+                                spacing: 8
+                                Flow {
+                                    width: parent.width
+                                    spacing: 8
+                                    Button {
+                                        objectName: "webcamRefreshWindowsBtn"
+                                        variant: "outline"
+                                        size: "sm"
+                                        iconPath: Icons.refresh
+                                        text: qsTr("Refresh")
+                                        onClicked: Webcam.refreshPcWindows()
+                                    }
+                                    Repeater {
+                                        model: webcamPcWindowRow.windowEntries
+                                        delegate: Chip {
+                                            required property var modelData
+                                            interactive: true
+                                            text: modelData.title
+                                            selected: Webcam.pcWindowId === modelData.id
+                                            onClicked: Webcam.selectPcWindow(modelData.id, modelData.title)
+                                        }
+                                    }
+                                }
+                                Txt {
+                                    visible: webcamPcWindowRow.windowEntries.length === 0
+                                    width: parent.width
+                                    role: "bodySmall"
+                                    muted: true
+                                    text: qsTr("No open windows found")
+                                }
+                            }
+                        }
+
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
@@ -3034,19 +3163,21 @@ Item {
                             iconPath: StrokeIcons.camera
                             title: qsTr("Resolution")
                             Segmented {
-                                // 4K only when the phone's camera in use can stream it.
+                                // 4K only when the phone's camera in use can stream it, or for non-camera sources.
                                 options: [
                                     { value: "720", label: "720p" },
                                     { value: "1080", label: "1080p" }
-                                ].concat(Webcam.uhd ? [{ value: "2160", label: "4K" }] : [])
+                                ].concat(Webcam.uhd || Webcam.source !== "camera" ? [{ value: "2160", label: "4K" }] : [])
                                 value: String(Webcam.height)
                                 onPicked: (value) => Webcam.setResolution(Number(value))
                             }
                         }
 
-                        Divider { width: parent.width }
+                        Divider { width: parent.width; visible: Webcam.source === "camera" }
                         ListRow {
+                            objectName: "webcamTorchRow"
                             width: parent.width
+                            visible: Webcam.source === "camera"
                             iconPath: StrokeIcons.flashlight
                             title: qsTr("Torch on with the back camera")
                             description: qsTr("Turns the phone's torch on when the webcam starts with the back camera.")
@@ -3076,15 +3207,26 @@ Item {
                                     elide: Text.ElideRight
                                     text: Webcam.statusText.length > 0
                                         ? Webcam.statusText
+                                        : Webcam.source === "file"
+                                        ? (Webcam.videoFileName.length > 0
+                                           ? qsTr("Preview · %1").arg(Webcam.videoFileName)
+                                           : qsTr("Choose a video file to stream as a webcam"))
+                                        : Webcam.source === "pc_window"
+                                        ? (Webcam.pcWindowTitle.length > 0
+                                           ? qsTr("Preview · %1").arg(Webcam.pcWindowTitle)
+                                           : qsTr("Choose a window to stream as a webcam"))
+                                        : Webcam.source === "pc_screen"
+                                        ? qsTr("Preview · PC screen")
                                         : (Webcam.selectedPhoneName.length > 0
                                            ? qsTr("Preview · %1").arg(Webcam.selectedPhoneName)
                                            : qsTr("Pair a phone to use its camera as a webcam"))
                                 }
                                 Button {
                                     id: webcamStartBtn
+                                    objectName: "webcamStartBtn"
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
-                                    enabled: DeviceList.count > 0
+                                    enabled: Webcam.phase === "streaming" || Webcam.phase === "asking" || Webcam.canStart
                                     variant: Webcam.phase === "streaming" || Webcam.phase === "asking" ? "outline" : "tonal"
                                     size: "sm"
                                     iconPath: Webcam.phase === "streaming" || Webcam.phase === "asking" ? Icons.close : Icons.video

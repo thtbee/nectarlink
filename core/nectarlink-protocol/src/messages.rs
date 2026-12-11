@@ -2672,6 +2672,9 @@ pub mod mic {
 pub mod webcam {
     /// Offered by phones that stream their camera as a webcam.
     pub const STREAM: &str = "camera.stream";
+    /// Offered by phones and PCs that support feeding the phone's screen
+    /// mirroring stream into the PC's virtual webcam (#1351).
+    pub const SCREEN: &str = "camera.screen";
     /// Offered by PCs that receive and decode a phone's webcam stream.
     pub const VIRTUAL: &str = "camera.virtual";
     /// Receiver can decode HEVC webcam streams. Absence means H.264 only.

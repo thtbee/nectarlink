@@ -18,6 +18,18 @@ QtObject {
 
     property string phase: "streaming"
     property string camera: "back"
+    property string source: "camera"
+    property string activeSource: "camera"
+    property bool phoneScreenSupported: true
+    property bool videoFileSupported: true
+    property bool pcWindowSupported: true
+    property bool pcScreenSupported: true
+    property bool canStart: true
+    property string videoFile: ""
+    property string videoFileName: ""
+    property string pcWindowId: ""
+    property string pcWindowTitle: ""
+    property string pcWindows: "[]"
     property string statusText: ""
     property bool windowOpen: true
     property bool windowOwnsStream: false
@@ -29,12 +41,35 @@ QtObject {
 
     // What the window asked for.
     property int cameraSets: 0
+    property var sourceSelects: []
+    property var chosenVideoFiles: []
+    property int clearVideoCalls: 0
+    property int refreshWindowsCalls: 0
+    property var selectedPcWindows: []
     property bool windowPreview: false
     property string openedFor: ""
     property int closeCalls: 0
     property var lastPlace: null
 
     function setCamera(value) { camera = value; cameraSets++ }
+    function selectSource(value) { source = value; sourceSelects.push(value) }
+    function chooseVideoFile(path) {
+        chosenVideoFiles.push(path)
+        videoFile = path
+        const parts = path.split(/[\\/]/)
+        videoFileName = parts.length > 0 ? parts[parts.length - 1] : path
+    }
+    function clearVideoFile() {
+        clearVideoCalls++
+        videoFile = ""
+        videoFileName = ""
+    }
+    function refreshPcWindows() { refreshWindowsCalls++ }
+    function selectPcWindow(id, title) {
+        pcWindowId = id
+        pcWindowTitle = title
+        selectedPcWindows.push({ id: id, title: title })
+    }
     function setPreviewVisible(owner, on) { if (owner === "window") windowPreview = on }
     function openWindow(device) { openedFor = device }
     function closeWindow() { closeCalls++ }
@@ -46,12 +81,29 @@ QtObject {
     function reset() {
         phase = "streaming"
         camera = "back"
+        source = "camera"
+        activeSource = "camera"
+        phoneScreenSupported = true
+        videoFileSupported = true
+        pcWindowSupported = true
+        pcScreenSupported = true
+        canStart = true
+        videoFile = ""
+        videoFileName = ""
+        pcWindowId = ""
+        pcWindowTitle = ""
+        pcWindows = "[]"
         statusText = ""
         windowOwnsStream = false
         windowDevice = "phone-1"
         windowDeviceName = "Pixel"
         place = "{}"
         cameraSets = 0
+        sourceSelects = []
+        chosenVideoFiles = []
+        clearVideoCalls = 0
+        refreshWindowsCalls = 0
+        selectedPcWindows = []
         openedFor = ""
         closeCalls = 0
         lastPlace = null

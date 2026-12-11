@@ -124,6 +124,7 @@ mod version;
 #[cfg(any(windows, test))]
 mod volume_keys;
 mod webcam;
+mod webcam_sources;
 // The platform layer: one module per OS with the same API, so the rest of
 // the app names it once (`platform::shell::lock()`, ...).
 #[cfg(windows)]

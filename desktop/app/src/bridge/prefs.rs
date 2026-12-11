@@ -2819,6 +2819,8 @@ impl qobject::Preferences {
             webcam_mirror: crate::webcam::mirror(),
             webcam_torch: crate::webcam::torch(),
             webcam_camera: crate::webcam::camera().to_owned(),
+            webcam_source: crate::webcam::source().as_str().to_owned(),
+            webcam_file: crate::webcam::video_file(),
             phone_mic_output: crate::phone_mic::chosen_output(),
             phone_mic_gain: crate::phone_mic::gain(),
             call_mic: crate::call_audio::chosen_mic(),

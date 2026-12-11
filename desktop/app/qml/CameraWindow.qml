@@ -358,6 +358,7 @@ Window {
 
                 IconButton {
                     id: switchBtn
+                    visible: Webcam.activeSource === "camera"
                     iconPath: Icons.switchCamera
                     iconColor: "white"
                     label: Webcam.camera === "front" ? qsTr("Use the back camera") : qsTr("Use the front camera")

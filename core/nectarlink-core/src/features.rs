@@ -1264,6 +1264,22 @@ pub const FEATURES: &[FeatureDef] = &[
         ],
         partial: None,
     },
+    // Phone screen as webcam (#1351): feeds the phone's screen mirroring stream
+    // into the PC's virtual camera when both sides support it.
+    FeatureDef {
+        id: "camera.webcam_screen",
+        group: FeatureGroup::Camera,
+        requires: &[
+            phone(crate::WEBCAM_SCREEN, UPDATE),
+            phone("mirror.capture", UPDATE),
+            desktop(crate::WEBCAM_SCREEN, UPDATE),
+            desktop("camera.virtual", UPDATE),
+            desktop("mirror.view", UPDATE),
+            DeviceToggle("webcam"),
+            DeviceToggle("mirroring"),
+        ],
+        partial: None,
+    },
     FeatureDef {
         id: "media.phone_mic",
         group: FeatureGroup::Media,
@@ -2321,5 +2337,49 @@ mod tests {
                 "{id}"
             );
         }
+    }
+
+    #[test]
+    fn phone_screen_as_webcam_requires_capability_on_both_sides_and_toggles() {
+        // Older phone without `camera.screen` -> locked with UpdateApp(Phone).
+        let older_phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, BASIC_PHONE);
+        let mut desktop_caps = PC.to_vec();
+        desktop_caps.push(crate::WEBCAM_SCREEN);
+        let new_pc =
+            facts(DeviceKind::Laptop, "windows", "10.0.26200", PowerLevel::NotApplicable, &desktop_caps);
+        let m = matrix_with(&older_phone, &new_pc, &HashMap::new());
+        assert_eq!(
+            m.state("camera.webcam_screen"),
+            Some(locked(UpgradeAction::UpdateApp(Role::Phone), Effort::Minutes(2)))
+        );
+
+        // Updated phone with `camera.screen`, older PC without -> locked with UpdateApp(Desktop).
+        let mut phone_caps = BASIC_PHONE.to_vec();
+        phone_caps.push(crate::WEBCAM_SCREEN);
+        let new_phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, &phone_caps);
+        let m = matrix_with(&new_phone, &pc(), &HashMap::new());
+        assert_eq!(
+            m.state("camera.webcam_screen"),
+            Some(locked(UpgradeAction::UpdateApp(Role::Desktop), Effort::Minutes(2)))
+        );
+
+        // Both updated -> Available.
+        let m = matrix_with(&new_phone, &new_pc, &HashMap::new());
+        assert_eq!(m.state("camera.webcam_screen"), Some(FeatureState::Available));
+
+        // Turning off webcam or mirroring toggle locks it with EnableDeviceToggle.
+        let webcam_off = HashMap::from([("webcam".to_owned(), false)]);
+        let m = matrix_with(&new_phone, &new_pc, &webcam_off);
+        assert_eq!(
+            m.state("camera.webcam_screen"),
+            Some(locked(UpgradeAction::EnableDeviceToggle("webcam"), Effort::Instant))
+        );
+
+        let mirroring_off = HashMap::from([("mirroring".to_owned(), false)]);
+        let m = matrix_with(&new_phone, &new_pc, &mirroring_off);
+        assert_eq!(
+            m.state("camera.webcam_screen"),
+            Some(locked(UpgradeAction::EnableDeviceToggle("mirroring"), Effort::Instant))
+        );
     }
 }

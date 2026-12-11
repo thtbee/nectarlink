@@ -207,6 +207,10 @@ impl DxgiScreenCapture {
         &self.device
     }
 
+    pub fn context(&self) -> &ID3D11DeviceContext {
+        &self.context
+    }
+
     /// The DXGI adapter LUID backing `device()`.
     pub fn adapter_luid(&self) -> u64 {
         self.adapter_luid

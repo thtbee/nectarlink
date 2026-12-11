@@ -1,54 +1,143 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Decodes a phone's H.264 or HEVC camera stream on a dedicated thread.
-//! Publishes NV12 GPU textures or BGRX frames to the virtual camera and feeds
-//! the Settings preview through `VideoView` (stream `webcam`).
+//! Feeds the virtual camera and in-app webcam preview (`VideoView` stream
+//! `webcam`) from the chosen source:
+//! - **Camera** (`camera`): a paired phone's live H.264/HEVC camera stream.
+//! - **Phone screen** (`screen`): a paired phone's screen mirroring stream
+//!   (reusing an open mirror window or starting a background screen share),
+//!   gated by the `camera.screen` capability on both sides (#1351).
+//! - **Video file** (`file`): a local video file decoded and looped on the PC.
+//! - **PC window** (`pc_window`): an open desktop window (Windows / Linux X11).
+//! - **PC screen** (`pc_screen`): the primary desktop monitor (Windows).
 //!
 //! The transport supports up to 3840×2160 in 8-bit SDR. HDR would require
 //! P010 surfaces, BT.2020 color handling, and HDR metadata throughout the pipeline.
 //! See `docs/protocol/webcam.md`.
 
 use std::{
+    path::PathBuf,
     sync::{
         Arc, Mutex, OnceLock,
-        atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering},
         mpsc::{Receiver, SyncSender, TrySendError, sync_channel},
     },
     time::{Duration, Instant},
 };
 
-use nectarlink_core::{DeviceId, Error, NodeEvent, WebcamConfig, WebcamSink, WebcamStart};
+use nectarlink_core::{
+    DeviceId, Error, FeatureState, MIRROR_SCREEN, MirrorConfig, MirrorSink, MirrorStart, NodeEvent,
+    WebcamConfig, WebcamSink, WebcamStart,
+};
 #[cfg(not(windows))]
 use nectarlink_vcam::DEFAULT_MAPPING_NAME;
 #[cfg(windows)]
 use nectarlink_vcam::channel::CameraChannel;
-use nectarlink_vcam::{LOCAL_MAPPING_NAME, SharedFrameMapping, render_placeholder_bgrx};
+use nectarlink_vcam::{
+    LOCAL_MAPPING_NAME, MAX_HEIGHT, MAX_WIDTH, SharedFrameMapping, render_placeholder_bgrx,
+};
 
 use crate::{
     bridge::{app::describe, native::ffi},
     core_host,
+    i18n::tr,
     platform::{
         h264::{Decoder, to_bgrx},
         vcam::{self, VirtualCameraHandle},
     },
     settings::Settings,
     state::Changes,
+    webcam_sources::{self, StopSignal, WindowEntry},
 };
 
-/// Stream key used by `VideoView` in `SettingsPage.qml`.
+/// Stream key used by `VideoView` in `SettingsPage.qml`, `HomePage.qml`, and `CameraWindow.qml`.
 pub const PREVIEW_STREAM: &str = "webcam";
 
 /// Packets waiting for the decoder, at most (~2 seconds at 30 fps).
 const BACKLOG: usize = 60;
+
+/// Which input feeds the virtual webcam (#1351).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Source {
+    #[default]
+    Camera,
+    PhoneScreen,
+    VideoFile,
+    PcWindow,
+    PcScreen,
+}
+
+/// Which optional webcam sources are currently supported by this PC and the
+/// selected phone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct SourceSupport {
+    pub phone_screen: bool,
+    pub video_file: bool,
+    pub pc_window: bool,
+    pub pc_screen: bool,
+}
+
+impl Source {
+    pub fn parse(name: &str) -> Source {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "screen" | "phone_screen" => Source::PhoneScreen,
+            "file" | "video_file" => Source::VideoFile,
+            "pc_window" => Source::PcWindow,
+            "pc_screen" => Source::PcScreen,
+            _ => Source::Camera,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Source::Camera => "camera",
+            Source::PhoneScreen => "screen",
+            Source::VideoFile => "file",
+            Source::PcWindow => "pc_window",
+            Source::PcScreen => "pc_screen",
+        }
+    }
+
+    /// Whether this source streams from a paired phone.
+    pub fn uses_phone(self) -> bool {
+        matches!(self, Source::Camera | Source::PhoneScreen)
+    }
+
+    /// Resolves `requested` against what is supported right now, falling back
+    /// to [`Source::Camera`] when a previously saved source isn't available
+    /// (for example an older phone without `camera.screen`).
+    pub fn resolve(requested: Source, support: SourceSupport) -> Source {
+        match requested {
+            Source::Camera => Source::Camera,
+            Source::PhoneScreen if support.phone_screen => Source::PhoneScreen,
+            Source::VideoFile if support.video_file => Source::VideoFile,
+            Source::PcWindow if support.pc_window => Source::PcWindow,
+            Source::PcScreen if support.pc_screen => Source::PcScreen,
+            _ => Source::Camera,
+        }
+    }
+
+    /// Human label used by `quit.rs` when streaming from a non-phone source.
+    pub fn quit_label(self) -> String {
+        match self {
+            Source::Camera => tr!("Webcam", "Phone camera"),
+            Source::PhoneScreen => tr!("Webcam", "Phone screen"),
+            Source::VideoFile => tr!("Webcam", "Video file"),
+            Source::PcWindow => tr!("Webcam", "PC window"),
+            Source::PcScreen => tr!("Webcam", "PC screen"),
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum Phase {
     #[default]
     Idle,
     Asking {
-        device: DeviceId,
+        source: Source,
+        device: Option<DeviceId>,
     },
     Streaming {
-        device: DeviceId,
+        source: Source,
+        device: Option<DeviceId>,
         width: u32,
         height: u32,
         fps: u32,
@@ -61,7 +150,21 @@ pub enum Phase {
 #[derive(Debug, Default)]
 struct State {
     phase: Phase,
+    source: Source,
     preferred_phone: Option<DeviceId>,
+    /// Selected local video file path for `Source::VideoFile`.
+    video_file: Option<String>,
+    /// Selected desktop window `(id, title)` for `Source::PcWindow`.
+    pc_window: Option<(String, String)>,
+    /// Cached list of desktop windows for the Settings picker.
+    pc_windows: Vec<WindowEntry>,
+    /// Whether `Source::PhoneScreen` started the phone's mirror stream itself
+    /// (so stopping webcam sends `mirror.stop`) vs tapping an already-open mirror window.
+    owns_mirror: bool,
+    /// Stop handle for a running local source worker (video file / PC window / PC screen).
+    local_stop: Option<Arc<StopSignal>>,
+    /// Generation counter for local source workers so an old worker cannot clear a newer session.
+    local_gen: u64,
     addon_registered: bool,
     addon_busy: bool,
     vcam_handle: Option<VirtualCameraHandle>,
@@ -100,6 +203,11 @@ static HEIGHT: AtomicU32 = AtomicU32::new(720);
 /// (offered until a phone says it can't).
 static UHD: AtomicBool = AtomicBool::new(true);
 static PREVIEW_ACTIVE: AtomicBool = AtomicBool::new(false);
+/// Fast gate checked on the mirror decoder's 60 fps hot path: true only while
+/// `Source::PhoneScreen` is tapping frames from an open mirror window.
+static MIRROR_TAP_ACTIVE: AtomicBool = AtomicBool::new(false);
+static NEXT_LOCAL_GEN: AtomicU64 = AtomicU64::new(1);
+
 struct PreviewRequests(AtomicU32);
 const HOME_PREVIEW: u32 = 1 << 0;
 const SETTINGS_PREVIEW: u32 = 1 << 1;
@@ -124,6 +232,15 @@ static PREVIEW_DEMAND: PreviewRequests = PreviewRequests(AtomicU32::new(0));
 
 fn state<T>(f: impl FnOnce(&mut State) -> T) -> T {
     f(STATE.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default())
+}
+
+fn sync_mirror_tap(s: &State) {
+    let tapping = matches!(
+        s.phase,
+        Phase::Asking { source: Source::PhoneScreen, device: Some(_) }
+            | Phase::Streaming { source: Source::PhoneScreen, device: Some(_), .. }
+    ) && !s.owns_mirror;
+    MIRROR_TAP_ACTIVE.store(tapping, Ordering::Release);
 }
 
 fn normalize_height(h: u32) -> u32 {
@@ -168,6 +285,11 @@ pub fn dimensions(res: &str) -> (u16, u16) {
     }
 }
 
+fn current_target_dims() -> (u32, u32) {
+    let (w, h) = dimensions(resolution());
+    (u32::from(w), u32::from(h))
+}
+
 /// Returns the currently selected vertical resolution as `"720"`, `"1080"`, or `"2160"`.
 pub fn resolution() -> &'static str {
     match height() {
@@ -190,8 +312,7 @@ pub fn set_resolution(res: &str) {
     set_height(h);
 }
 
-/// Initializes webcam preferences and (if registered) the Windows virtual
-/// camera session.
+/// Initializes webcam preferences and (if registered) the virtual camera session.
 pub fn init(settings: &Settings) {
     MIRROR.store(settings.webcam_mirror, Ordering::Relaxed);
     TORCH.store(settings.webcam_torch, Ordering::Relaxed);
@@ -199,6 +320,8 @@ pub fn init(settings: &Settings) {
     let h = normalize_height(settings.webcam_height);
     HEIGHT.store(h, Ordering::Relaxed);
     let preferred = settings.webcam_phone.as_deref().and_then(|s| s.parse().ok());
+    let saved_source = Source::parse(&settings.webcam_source);
+    let saved_file = settings.webcam_file.clone().filter(|p| !p.trim().is_empty());
     #[cfg(target_os = "macos")]
     vcam::set_status_hook(|| core_host::host().hub.changed(Changes::WEBCAM));
     let registered = vcam::is_registered();
@@ -214,24 +337,35 @@ pub fn init(settings: &Settings) {
         None
     };
     state(|s| {
+        s.source = saved_source;
         s.preferred_phone = preferred;
+        s.video_file = saved_file;
         s.addon_registered = registered;
         replace_camera(s, vcam_handle);
+        sync_mirror_tap(s);
     });
     if registered {
         refresh_idle_frame();
     }
 }
 
-/// Stops the virtual camera session on app exit.
+/// Stops any local webcam worker and the virtual camera session on app exit.
 pub fn shutdown() {
-    state(|s| {
+    let stop = state(|s| {
+        s.phase = Phase::Idle;
+        s.owns_mirror = false;
+        sync_mirror_tap(s);
+        let stop = s.local_stop.take();
         if let Some(mapping) = &s.mapping {
             mapping.set_idle("");
         }
         s.mapping = None;
         s.vcam_handle = None;
+        stop
     });
+    if let Some(sig) = stop {
+        sig.stop();
+    }
 }
 
 fn save_settings(update: impl FnOnce(&mut Settings)) {
@@ -276,6 +410,200 @@ pub fn set_selected_phone(device: DeviceId) {
     save_settings(|s| s.webcam_phone = Some(device.to_string()));
     refresh_idle_frame();
     core_host::host().hub.changed(Changes::WEBCAM);
+}
+
+/// Whether `device` (and this PC) support using the phone's screen as a webcam
+/// (`camera.webcam_screen` available in the capability matrix).
+pub fn phone_screen_supported_for(device: Option<DeviceId>) -> bool {
+    let Some(id) = device else {
+        return false;
+    };
+    core_host::host().hub.read(|app| {
+        app.matrices.get(&id).and_then(|m| m.state("camera.webcam_screen")) == Some(FeatureState::Available)
+    })
+}
+
+pub fn phone_screen_supported() -> bool {
+    phone_screen_supported_for(selected_phone())
+}
+
+pub fn video_file_supported() -> bool {
+    webcam_sources::video_file_supported()
+}
+
+pub fn pc_window_supported() -> bool {
+    webcam_sources::pc_window_supported()
+}
+
+pub fn pc_screen_supported() -> bool {
+    webcam_sources::pc_screen_supported()
+}
+
+pub fn source_support() -> SourceSupport {
+    SourceSupport {
+        phone_screen: phone_screen_supported(),
+        video_file: video_file_supported(),
+        pc_window: pc_window_supported(),
+        pc_screen: pc_screen_supported(),
+    }
+}
+
+/// The saved source preference (before capability gating).
+pub fn source() -> Source {
+    state(|s| s.source)
+}
+
+/// The effective source after gating by what the PC and selected phone support.
+pub fn effective_source() -> Source {
+    Source::resolve(source(), source_support())
+}
+
+/// The source currently streaming/asking, or [`effective_source`] while idle.
+pub fn active_source() -> Source {
+    match phase() {
+        Phase::Asking { source, .. } | Phase::Streaming { source, .. } => source,
+        Phase::Idle | Phase::Ended { .. } => effective_source(),
+    }
+}
+
+/// Changes the selected webcam source. Stops any active stream so two sources
+/// never fight over the virtual camera.
+pub fn set_source(name: &str) {
+    let requested = Source::parse(name);
+    #[cfg(not(test))]
+    let next = Source::resolve(requested, source_support());
+    #[cfg(test)]
+    let next = requested;
+    let was_running = state(|s| {
+        let prev = s.source;
+        s.source = next;
+        prev != next && matches!(s.phase, Phase::Asking { .. } | Phase::Streaming { .. })
+    });
+    #[cfg(not(test))]
+    {
+        if was_running {
+            stop();
+        }
+        if next == Source::PcWindow {
+            refresh_pc_windows();
+        }
+        save_settings(|s| s.webcam_source = next.as_str().to_owned());
+        refresh_idle_frame();
+        core_host::host().hub.changed(Changes::WEBCAM);
+    }
+    #[cfg(test)]
+    let _ = was_running;
+}
+
+pub fn video_file() -> Option<String> {
+    state(|s| s.video_file.clone())
+}
+
+pub fn video_file_name() -> String {
+    let Some(path) = video_file() else {
+        return String::new();
+    };
+    PathBuf::from(&path).file_name().and_then(|n| n.to_str()).map(str::to_owned).unwrap_or(path)
+}
+
+pub fn set_video_file(path: Option<String>) {
+    let cleaned = path.map(|p| p.trim().to_owned()).filter(|p| !p.is_empty());
+    let restart = state(|s| {
+        s.video_file = cleaned.clone();
+        matches!(
+            s.phase,
+            Phase::Asking { source: Source::VideoFile, .. }
+                | Phase::Streaming { source: Source::VideoFile, .. }
+        )
+    });
+    #[cfg(not(test))]
+    {
+        save_settings(|s| s.webcam_file = cleaned);
+        if restart {
+            stop();
+            if video_file().is_some() {
+                start(None);
+            }
+        } else {
+            refresh_idle_frame();
+            core_host::host().hub.changed(Changes::WEBCAM);
+        }
+    }
+    #[cfg(test)]
+    let _ = restart;
+}
+
+pub fn pc_window_id() -> String {
+    state(|s| s.pc_window.as_ref().map(|(id, _)| id.clone()).unwrap_or_default())
+}
+
+pub fn pc_window_title() -> String {
+    state(|s| s.pc_window.as_ref().map(|(_, title)| title.clone()).unwrap_or_default())
+}
+
+pub fn pc_windows_json() -> String {
+    let list = state(|s| s.pc_windows.clone());
+    serde_json::to_string(&list).unwrap_or_else(|_| "[]".into())
+}
+
+pub fn refresh_pc_windows() {
+    let list = webcam_sources::list_pc_windows();
+    state(|s| {
+        if let Some((ref cur_id, _)) = s.pc_window {
+            if let Some(found) = list.iter().find(|w| &w.id == cur_id) {
+                s.pc_window = Some((found.id.clone(), found.title.clone()));
+            }
+        } else if let Some(first) = list.first() {
+            s.pc_window = Some((first.id.clone(), first.title.clone()));
+        }
+        s.pc_windows = list;
+    });
+    #[cfg(not(test))]
+    core_host::host().hub.changed(Changes::WEBCAM);
+}
+
+pub fn set_pc_window(id: &str, title: &str) {
+    let id = id.trim().to_owned();
+    if id.is_empty() {
+        return;
+    }
+    let resolved_title = if title.trim().is_empty() {
+        state(|s| s.pc_windows.iter().find(|w| w.id == id).map(|w| w.title.clone()).unwrap_or_default())
+    } else {
+        title.trim().to_owned()
+    };
+    let restart = state(|s| {
+        let changed = s.pc_window.as_ref().map(|(i, _)| i.as_str()) != Some(id.as_str());
+        s.pc_window = Some((id, resolved_title));
+        changed
+            && matches!(
+                s.phase,
+                Phase::Asking { source: Source::PcWindow, .. }
+                    | Phase::Streaming { source: Source::PcWindow, .. }
+            )
+    });
+    #[cfg(not(test))]
+    {
+        if restart {
+            stop();
+            start(None);
+        } else {
+            refresh_idle_frame();
+            core_host::host().hub.changed(Changes::WEBCAM);
+        }
+    }
+    #[cfg(test)]
+    let _ = restart;
+}
+
+/// Whether clicking Start webcam can start right now for the active source.
+pub fn can_start() -> bool {
+    match effective_source() {
+        Source::Camera | Source::PhoneScreen => selected_phone().is_some(),
+        Source::VideoFile => video_file().is_some(),
+        Source::PcWindow => !pc_window_id().is_empty(),
+        Source::PcScreen => pc_screen_supported(),
+    }
 }
 
 pub fn height() -> u32 {
@@ -576,8 +904,18 @@ fn refresh_idle_frame() {
     if is_streaming {
         return;
     }
-    let phone = selected_phone();
-    let name = phone_name_for(phone);
+    let name = match effective_source() {
+        Source::Camera | Source::PhoneScreen => phone_name_for(selected_phone()),
+        Source::VideoFile => {
+            let file = video_file_name();
+            if file.is_empty() { Source::VideoFile.quit_label() } else { file }
+        }
+        Source::PcWindow => {
+            let title = pc_window_title();
+            if title.is_empty() { Source::PcWindow.quit_label() } else { title }
+        }
+        Source::PcScreen => Source::PcScreen.quit_label(),
+    };
     if let Some(mapping) = idle_mapping() {
         mapping.set_idle(&name);
     }
@@ -648,13 +986,40 @@ fn current_webcam_start() -> WebcamStart {
     WebcamStart { width: w, height: h, fps: 30, bitrate, camera: camera().to_owned() }
 }
 
+fn current_phone_screen_start() -> MirrorStart {
+    let (max_size, bitrate) = match height() {
+        // Cap at MAX_HEIGHT (2160) so portrait phone screens fit without cropping.
+        2160 => (MAX_HEIGHT, 16_000_000),
+        1080 => (1920, 8_000_000),
+        _ => (1280, 4_000_000),
+    };
+    MirrorStart {
+        max_size,
+        fps: 30,
+        bitrate,
+        audio: false,
+        session: MIRROR_SCREEN,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: false,
+        display: None,
+        app_user: None,
+        window: None,
+        no_prompt: false,
+        notification_key: None,
+    }
+}
+
 #[cfg(not(test))]
 fn reconfigure_active_stream() {
-    let active_device = state(|s| match s.phase {
-        Phase::Streaming { device, .. } | Phase::Asking { device } => Some(device),
-        Phase::Idle | Phase::Ended { .. } => None,
+    let active_camera = state(|s| match s.phase {
+        Phase::Streaming { source: Source::Camera, device: Some(device), .. }
+        | Phase::Asking { source: Source::Camera, device: Some(device) } => Some(device),
+        _ => None,
     });
-    if let (Some(device), Some(node)) = (active_device, core_host::node()) {
+    if let (Some(device), Some(node)) = (active_camera, core_host::node()) {
         let options = current_webcam_start();
         core_host::spawn(async move {
             let _ = node.webcam_start(device, options).await;
@@ -662,11 +1027,68 @@ fn reconfigure_active_stream() {
     }
 }
 
-/// Requests a webcam stream from `device` (or the selected phone).
+/// Publishes a top-down BGRX frame into the virtual camera shared mapping
+/// (scaling down if larger than `MAX_WIDTH × MAX_HEIGHT`, mirroring horizontally
+/// if `mirror()` is on) and into the in-app preview `VideoView` when visible.
+fn publish_bgrx_frame(label: &str, width: u32, height: u32, time_us: u64, bgrx: &[u8]) {
+    if width == 0 || height == 0 || bgrx.len() < (width as usize) * (height as usize) * 4 {
+        return;
+    }
+    let flip = mirror();
+    let mut scratch = Vec::new();
+    let (out_w, out_h, slice): (u32, u32, &[u8]) = if width > MAX_WIDTH || height > MAX_HEIGHT {
+        let (sw, sh) =
+            webcam_sources::scale_bgrx_fit(bgrx, width, height, MAX_WIDTH, MAX_HEIGHT, &mut scratch);
+        if sw == 0 || sh == 0 {
+            return;
+        }
+        if flip {
+            mirror_bgrx_in_place(&mut scratch, sw, sh);
+        }
+        (sw, sh, &scratch)
+    } else if flip {
+        scratch.extend_from_slice(&bgrx[..(width as usize) * (height as usize) * 4]);
+        mirror_bgrx_in_place(&mut scratch, width, height);
+        (width, height, &scratch)
+    } else {
+        (width, height, &bgrx[..(width as usize) * (height as usize) * 4])
+    };
+
+    if let Some(ref map) = mapping() {
+        map.write_frame(label, out_w, out_h, time_us, slice, false);
+    }
+    #[cfg(target_os = "macos")]
+    state(|s| {
+        if let Some(ref handle) = s.vcam_handle {
+            handle.write_frame(label, out_w, out_h, time_us, slice, false);
+        }
+    });
+    if PREVIEW_ACTIVE.load(Ordering::Relaxed) {
+        ffi::video_frame(PREVIEW_STREAM, out_w, out_h, slice);
+    }
+}
+
+/// Starts the webcam using the currently selected source (for phone sources,
+/// targeting `device` or [`selected_phone`]).
 pub fn start(device: Option<DeviceId>) {
+    stop_active_silently();
+    match effective_source() {
+        Source::Camera => start_phone_camera(device),
+        Source::PhoneScreen => start_phone_screen(device),
+        Source::VideoFile => start_video_file(),
+        Source::PcWindow => start_pc_window(),
+        Source::PcScreen => start_pc_screen(),
+    }
+}
+
+fn start_phone_camera(device: Option<DeviceId>) {
     let Some(device) = device.or_else(selected_phone) else { return };
     set_selected_phone(device);
-    state(|s| s.phase = Phase::Asking { device });
+    state(|s| {
+        s.phase = Phase::Asking { source: Source::Camera, device: Some(device) };
+        s.owns_mirror = false;
+        sync_mirror_tap(s);
+    });
     core_host::host().hub.changed(Changes::WEBCAM);
 
     let Some(node) = core_host::node() else { return };
@@ -674,19 +1096,22 @@ pub fn start(device: Option<DeviceId>) {
     core_host::spawn(async move {
         if let Err(e) = node.webcam_start(device, options).await {
             let reason = match e {
-                Error::Denied => "Webcam is turned off for this phone.".to_owned(),
+                Error::Denied => tr!("Webcam", "Webcam is turned off for this phone."),
                 Error::Unsupported if crate::bridge::app::on_bluetooth(device) => {
                     crate::bridge::app::needs_network()
                 }
-                Error::Unsupported => {
-                    "This phone's app doesn't support Webcam yet. Update NectarLink on the phone.".into()
-                }
-                Error::Offline | Error::NotPaired => "The phone isn't connected.".into(),
+                Error::Unsupported => tr!(
+                    "Webcam",
+                    "This phone's app doesn't support Webcam yet. Update NectarLink on the phone."
+                ),
+                Error::Offline | Error::NotPaired => tr!("Webcam", "The phone isn't connected."),
                 e => describe(&e),
             };
             state(|s| {
-                if matches!(s.phase, Phase::Asking { device: d } if d == device) {
+                if matches!(s.phase, Phase::Asking { source: Source::Camera, device: Some(d) } if d == device)
+                {
                     s.phase = Phase::Ended { reason };
+                    sync_mirror_tap(s);
                 }
             });
             refresh_idle_frame();
@@ -695,43 +1120,323 @@ pub fn start(device: Option<DeviceId>) {
     });
 }
 
-/// Stops the active or pending webcam stream.
-pub fn stop() {
-    let device = state(|s| {
-        let dev = match s.phase {
-            Phase::Asking { device } | Phase::Streaming { device, .. } => Some(device),
-            Phase::Idle | Phase::Ended { .. } => None,
+fn start_phone_screen(device: Option<DeviceId>) {
+    let Some(device) = device.or_else(selected_phone) else { return };
+    set_selected_phone(device);
+    if !phone_screen_supported_for(Some(device)) {
+        state(|s| {
+            s.phase = Phase::Ended {
+                reason: tr!(
+                    "Webcam",
+                    "This phone doesn't support sharing its screen as a webcam yet. Update NectarLink on the phone and turn on Screen mirroring and Webcam."
+                ),
+            };
+            s.owns_mirror = false;
+            sync_mirror_tap(s);
+        });
+        refresh_idle_frame();
+        core_host::host().hub.changed(Changes::WEBCAM);
+        return;
+    }
+
+    // Reuse an already-open mirror window for this phone's screen instead of
+    // starting a second stream or prompting the phone again.
+    if crate::mirror::is_showing_screen(device) {
+        state(|s| {
+            s.phase = Phase::Asking { source: Source::PhoneScreen, device: Some(device) };
+            s.owns_mirror = false;
+            sync_mirror_tap(s);
+        });
+        if let Some((w, h, bgrx)) = crate::mirror::latest_screen_frame(device) {
+            feed_mirror_frame(device, w, h, 30, 0, &bgrx);
+        } else {
+            core_host::host().hub.changed(Changes::WEBCAM);
+        }
+        return;
+    }
+
+    state(|s| {
+        s.phase = Phase::Asking { source: Source::PhoneScreen, device: Some(device) };
+        s.owns_mirror = true;
+        sync_mirror_tap(s);
+    });
+    core_host::host().hub.changed(Changes::WEBCAM);
+
+    let Some(node) = core_host::node() else { return };
+    let options = current_phone_screen_start();
+    core_host::spawn(async move {
+        if let Err(e) = node.mirror_start(device, options).await {
+            let reason = match e {
+                Error::Denied => tr!("Webcam", "Screen mirroring is turned off for this phone."),
+                Error::Unsupported if crate::bridge::app::on_bluetooth(device) => {
+                    crate::bridge::app::needs_network()
+                }
+                Error::Unsupported => tr!(
+                    "Webcam",
+                    "This phone doesn't support sharing its screen as a webcam yet. Update NectarLink on the phone."
+                ),
+                Error::Offline | Error::NotPaired => tr!("Webcam", "The phone isn't connected."),
+                e => describe(&e),
+            };
+            state(|s| {
+                if matches!(
+                    s.phase,
+                    Phase::Asking { source: Source::PhoneScreen, device: Some(d) } if d == device
+                ) {
+                    s.phase = Phase::Ended { reason };
+                    s.owns_mirror = false;
+                    sync_mirror_tap(s);
+                }
+            });
+            refresh_idle_frame();
+            core_host::host().hub.changed(Changes::WEBCAM);
+        }
+    });
+}
+
+fn start_local_worker<F>(source: Source, label: String, worker: F)
+where
+    F: FnOnce(Arc<StopSignal>, Box<dyn FnMut(u32, u32, u32, u64, &[u8])>) -> Result<(), String>
+        + Send
+        + 'static,
+{
+    let stop = StopSignal::new();
+    let gen_id = NEXT_LOCAL_GEN.fetch_add(1, Ordering::Relaxed);
+    state(|s| {
+        s.phase = Phase::Asking { source, device: None };
+        s.owns_mirror = false;
+        s.local_stop = Some(stop.clone());
+        s.local_gen = gen_id;
+        sync_mirror_tap(s);
+    });
+    core_host::host().hub.changed(Changes::WEBCAM);
+
+    let spawned = std::thread::Builder::new().name("webcam-source".into()).spawn(move || {
+        let mut last_size = (0u32, 0u32, 0u32);
+        let label_for_cb = label.clone();
+        let cb: Box<dyn FnMut(u32, u32, u32, u64, &[u8])> =
+            Box::new(move |w: u32, h: u32, fps: u32, time_us: u64, bgrx: &[u8]| {
+                if (w, h, fps) != last_size {
+                    last_size = (w, h, fps);
+                    let updated = state(|s| {
+                        if s.local_gen == gen_id {
+                            s.phase = Phase::Streaming { source, device: None, width: w, height: h, fps };
+                            true
+                        } else {
+                            false
+                        }
+                    });
+                    if updated {
+                        core_host::host().hub.changed(Changes::WEBCAM);
+                    }
+                }
+                publish_bgrx_frame(&label_for_cb, w, h, time_us, bgrx);
+            });
+        let result = worker(stop.clone(), cb);
+        let stopped_by_user = stop.is_stopped();
+        let changed = state(|s| {
+            if s.local_gen != gen_id {
+                return false;
+            }
+            s.local_stop = None;
+            s.phase = match result {
+                Err(reason) if !stopped_by_user => Phase::Ended { reason },
+                _ => Phase::Idle,
+            };
+            sync_mirror_tap(s);
+            true
+        });
+        if changed {
+            refresh_idle_frame();
+            core_host::host().hub.changed(Changes::WEBCAM);
+        }
+    });
+
+    if let Err(e) = spawned {
+        tracing::error!(error = %e, "couldn't start webcam source thread");
+        state(|s| {
+            if s.local_gen == gen_id {
+                s.local_stop = None;
+                s.phase = Phase::Ended { reason: tr!("Webcam", "Couldn't start that webcam source.") };
+                sync_mirror_tap(s);
+            }
+        });
+        refresh_idle_frame();
+        core_host::host().hub.changed(Changes::WEBCAM);
+    }
+}
+
+fn start_video_file() {
+    let Some(path_str) = video_file() else {
+        state(|s| {
+            s.phase =
+                Phase::Ended { reason: tr!("Webcam", "Choose a video file before starting the webcam.") };
+        });
+        refresh_idle_frame();
+        core_host::host().hub.changed(Changes::WEBCAM);
+        return;
+    };
+    let path = PathBuf::from(&path_str);
+    let label = video_file_name();
+    start_local_worker(Source::VideoFile, label, move |stop, mut on_frame| {
+        webcam_sources::run_video_file(&path, &stop, current_target_dims, |w, h, fps, ts, bgrx| {
+            on_frame(w, h, fps, ts, bgrx);
+        })
+    });
+}
+
+fn start_pc_window() {
+    let id = pc_window_id();
+    if id.is_empty() {
+        state(|s| {
+            s.phase = Phase::Ended { reason: tr!("Webcam", "Choose a window before starting the webcam.") };
+        });
+        refresh_idle_frame();
+        core_host::host().hub.changed(Changes::WEBCAM);
+        return;
+    }
+    let label = pc_window_title();
+    start_local_worker(Source::PcWindow, label, move |stop, mut on_frame| {
+        webcam_sources::run_pc_window(&id, &stop, current_target_dims, |w, h, fps, ts, bgrx| {
+            on_frame(w, h, fps, ts, bgrx);
+        })
+    });
+}
+
+fn start_pc_screen() {
+    let label = Source::PcScreen.quit_label();
+    start_local_worker(Source::PcScreen, label, move |stop, mut on_frame| {
+        webcam_sources::run_pc_screen(&stop, current_target_dims, |w, h, fps, ts, bgrx| {
+            on_frame(w, h, fps, ts, bgrx);
+        })
+    });
+}
+
+/// Tears down any currently active webcam session without touching the idle
+/// preview yet (used right before starting a new source or in [`stop`]).
+fn stop_active_silently() {
+    let (remote_stop, local_stop) = state(|s| {
+        let remote = match s.phase {
+            Phase::Asking { source: Source::Camera, device: Some(device) }
+            | Phase::Streaming { source: Source::Camera, device: Some(device), .. } => {
+                Some((Source::Camera, device))
+            }
+            Phase::Asking { source: Source::PhoneScreen, device: Some(device) }
+            | Phase::Streaming { source: Source::PhoneScreen, device: Some(device), .. }
+                if s.owns_mirror =>
+            {
+                Some((Source::PhoneScreen, device))
+            }
+            _ => None,
         };
         s.phase = Phase::Idle;
-        dev
+        s.owns_mirror = false;
+        sync_mirror_tap(s);
+        let local = s.local_stop.take();
+        (remote, local)
     });
-    refresh_idle_frame();
-    core_host::host().hub.changed(Changes::WEBCAM);
-    if let (Some(device), Some(node)) = (device, core_host::node()) {
+    if let Some(sig) = local_stop {
+        sig.stop();
+    }
+    if let (Some((source, device)), Some(node)) = (remote_stop, core_host::node()) {
         core_host::spawn(async move {
-            node.webcam_stop(device).await;
+            match source {
+                Source::Camera => node.webcam_stop(device).await,
+                Source::PhoneScreen => node.mirror_stop(device, MIRROR_SCREEN).await,
+                _ => {}
+            }
         });
     }
+}
+
+/// Stops the active or pending webcam stream.
+pub fn stop() {
+    stop_active_silently();
+    refresh_idle_frame();
+    core_host::host().hub.changed(Changes::WEBCAM);
 }
 
 pub fn on_event(event: &NodeEvent) {
     match event {
         NodeEvent::Webcam { device, on: true } => {
-            state(|s| {
+            let local_stop = state(|s| {
                 s.preferred_phone = Some(*device);
-                if !matches!(s.phase, Phase::Streaming { device: d, .. } if d == *device) {
-                    s.phase = Phase::Streaming { device: *device, width: 1280, height: 720, fps: 30 };
+                s.owns_mirror = false;
+                if !matches!(
+                    s.phase,
+                    Phase::Streaming { source: Source::Camera, device: Some(d), .. } if d == *device
+                ) {
+                    s.phase = Phase::Streaming {
+                        source: Source::Camera,
+                        device: Some(*device),
+                        width: 1280,
+                        height: 720,
+                        fps: 30,
+                    };
                 }
+                sync_mirror_tap(s);
+                s.local_stop.take()
             });
+            if let Some(sig) = local_stop {
+                sig.stop();
+            }
             core_host::host().hub.changed(Changes::WEBCAM);
         }
-        NodeEvent::Webcam { device, on: false }
-        | NodeEvent::LinkChanged { device, link: nectarlink_core::LinkState::Offline { .. } }
+        NodeEvent::Webcam { device, on: false } => {
+            let changed = state(|s| {
+                if matches!(
+                    s.phase,
+                    Phase::Asking { source: Source::Camera, device: Some(d) }
+                        | Phase::Streaming { source: Source::Camera, device: Some(d), .. }
+                        if d == *device
+                ) {
+                    s.phase = Phase::Idle;
+                    sync_mirror_tap(s);
+                    true
+                } else {
+                    false
+                }
+            });
+            if changed {
+                refresh_idle_frame();
+                core_host::host().hub.changed(Changes::WEBCAM);
+            }
+        }
+        NodeEvent::MirrorEnded { device, session, reason } if *session == MIRROR_SCREEN => {
+            let changed = state(|s| {
+                if matches!(
+                    s.phase,
+                    Phase::Asking { source: Source::PhoneScreen, device: Some(d) }
+                        | Phase::Streaming { source: Source::PhoneScreen, device: Some(d), .. }
+                        if d == *device
+                ) {
+                    s.phase = match reason.as_deref().map(str::trim).filter(|r| !r.is_empty()) {
+                        Some(r) => Phase::Ended { reason: r.to_owned() },
+                        None => Phase::Idle,
+                    };
+                    s.owns_mirror = false;
+                    sync_mirror_tap(s);
+                    true
+                } else {
+                    false
+                }
+            });
+            if changed {
+                refresh_idle_frame();
+                core_host::host().hub.changed(Changes::WEBCAM);
+            }
+        }
+        NodeEvent::LinkChanged { device, link: nectarlink_core::LinkState::Offline { .. } }
         | NodeEvent::DeviceRemoved(device) => {
             let changed = state(|s| {
-                if matches!(s.phase, Phase::Asking { device: d } | Phase::Streaming { device: d, .. } if d == *device)
-                {
+                if matches!(
+                    s.phase,
+                    Phase::Asking { device: Some(d), .. } | Phase::Streaming { device: Some(d), .. }
+                        if d == *device
+                ) {
                     s.phase = Phase::Idle;
+                    s.owns_mirror = false;
+                    sync_mirror_tap(s);
                     true
                 } else {
                     false
@@ -749,6 +1454,108 @@ pub fn on_event(event: &NodeEvent) {
         }
         _ => {}
     }
+}
+
+/// Fast check called by `mirror::decode` to know whether decoded frames of
+/// `device`'s screen should also be fed into the virtual camera.
+pub fn wants_mirror_frames(device: DeviceId) -> bool {
+    if !MIRROR_TAP_ACTIVE.load(Ordering::Acquire) {
+        return false;
+    }
+    state(|s| {
+        !s.owns_mirror
+            && matches!(
+                s.phase,
+                Phase::Asking { source: Source::PhoneScreen, device: Some(d) }
+                    | Phase::Streaming { source: Source::PhoneScreen, device: Some(d), .. }
+                    if d == device
+            )
+    })
+}
+
+/// Receives a decoded BGRX frame from an already-open phone screen mirror
+/// window and publishes it to the virtual camera and webcam preview.
+pub fn feed_mirror_frame(device: DeviceId, width: u32, height: u32, fps: u32, time_us: u64, bgrx: &[u8]) {
+    let changed = state(|s| {
+        let active_for_device = matches!(
+            s.phase,
+            Phase::Asking { source: Source::PhoneScreen, device: Some(d) }
+                | Phase::Streaming { source: Source::PhoneScreen, device: Some(d), .. }
+                if d == device
+        );
+        if !active_for_device {
+            return None;
+        }
+        let next = Phase::Streaming { source: Source::PhoneScreen, device: Some(device), width, height, fps };
+        let phase_changed = s.phase != next;
+        s.phase = next;
+        Some(phase_changed)
+    });
+    let Some(phase_changed) = changed else { return };
+    if phase_changed {
+        core_host::host().hub.changed(Changes::WEBCAM);
+    }
+    let phone_name = phone_name_for(Some(device));
+    publish_bgrx_frame(&phone_name, width, height, time_us, bgrx);
+}
+
+/// Called by `mirror::start` when the user opens a mirror window for `device`:
+/// if webcam owned a hidden mirror stream for that phone, hand ownership to
+/// the mirror window and tap its decoded frames instead.
+pub fn on_mirror_window_opened(device: DeviceId) {
+    state(|s| {
+        if s.owns_mirror
+            && matches!(
+                s.phase,
+                Phase::Asking { source: Source::PhoneScreen, device: Some(d) }
+                    | Phase::Streaming { source: Source::PhoneScreen, device: Some(d), .. }
+                    if d == device
+            )
+        {
+            s.owns_mirror = false;
+            sync_mirror_tap(s);
+        }
+    });
+}
+
+/// Called when a phone's screen mirror window stream ends; ends a webcam
+/// session that was tapping that mirror window.
+pub fn on_mirror_stream_ended(device: DeviceId) {
+    let changed = state(|s| {
+        if !s.owns_mirror
+            && matches!(
+                s.phase,
+                Phase::Asking { source: Source::PhoneScreen, device: Some(d) }
+                    | Phase::Streaming { source: Source::PhoneScreen, device: Some(d), .. }
+                    if d == device
+            )
+        {
+            s.phase = Phase::Idle;
+            sync_mirror_tap(s);
+            true
+        } else {
+            false
+        }
+    });
+    if changed {
+        refresh_idle_frame();
+        core_host::host().hub.changed(Changes::WEBCAM);
+    }
+}
+
+/// Returns a [`MirrorSink`] when webcam started a background phone-screen
+/// stream (`Source::PhoneScreen` with no open mirror window).
+pub fn mirror_sink(device: &DeviceId) -> Option<Arc<dyn MirrorSink>> {
+    let wants = state(|s| {
+        s.owns_mirror
+            && matches!(
+                s.phase,
+                Phase::Asking { source: Source::PhoneScreen, device: Some(d) }
+                    | Phase::Streaming { source: Source::PhoneScreen, device: Some(d), .. }
+                    if d == *device
+            )
+    });
+    wants.then(|| Arc::new(PhoneScreenSink::new(*device)) as Arc<dyn MirrorSink>)
 }
 
 /// Returns a [`WebcamSink`] for an incoming `"webcam"` stream from `device`.
@@ -785,14 +1592,32 @@ impl Sink {
     }
 }
 
+struct PhoneScreenSink {
+    device: DeviceId,
+    video: OnceLock<Video>,
+}
+
+impl PhoneScreenSink {
+    fn new(device: DeviceId) -> Self {
+        Self { device, video: OnceLock::new() }
+    }
+
+    fn keyframe_please(&self) {
+        let device = self.device;
+        if let Some(node) = core_host::node() {
+            core_host::spawn(async move { node.mirror_keyframe(device, MIRROR_SCREEN).await });
+        }
+    }
+}
+
 impl Video {
-    fn start(device: DeviceId) -> Self {
+    fn start(device: DeviceId, source: Source) -> Self {
         let (queue, items) = sync_channel(BACKLOG);
         let waiting = Arc::new(AtomicUsize::new(0));
         let counter = waiting.clone();
         let started = std::thread::Builder::new()
             .name("webcam-decoder".into())
-            .spawn(move || decode(device, &items, &counter));
+            .spawn(move || decode(device, source, &items, &counter));
         if let Err(e) = started {
             tracing::error!(error = %e, "can't start the webcam decoder");
         }
@@ -804,28 +1629,83 @@ impl WebcamSink for Sink {
     fn config(&self, config: WebcamConfig) {
         follow_stream(config.width, config.height);
         UHD.store(config.max_height >= 2160, Ordering::Relaxed);
-        let starting =
-            state(|s| !matches!(s.phase, Phase::Streaming { device, .. } if device == self.device));
+        let starting = state(|s| {
+            !matches!(
+                s.phase,
+                Phase::Streaming { source: Source::Camera, device: Some(device), .. } if device == self.device
+            )
+        });
         if starting {
             torch_on_start(self.device);
         }
         state(|s| {
             s.preferred_phone = Some(self.device);
+            s.owns_mirror = false;
             s.phase = Phase::Streaming {
-                device: self.device,
+                source: Source::Camera,
+                device: Some(self.device),
                 width: config.width,
                 height: config.height,
                 fps: config.fps,
             };
+            sync_mirror_tap(s);
         });
         core_host::host().hub.changed(Changes::WEBCAM);
-        let video = self.video.get_or_init(|| Video::start(self.device));
+        let video = self.video.get_or_init(|| Video::start(self.device, Source::Camera));
         let _ = video.queue.send(Item::Config(config));
     }
 
     fn packet(&self, keyframe: bool, time_us: u64, data: Vec<u8>) {
         let Some(video) = self.video.get() else { return };
         // Count before publishing: the receiver may consume immediately.
+        video.waiting.fetch_add(1, Ordering::AcqRel);
+        match video.queue.try_send(Item::Packet { keyframe, time_us, data }) {
+            Ok(()) => {}
+            Err(TrySendError::Disconnected(_)) => {
+                video.waiting.fetch_sub(1, Ordering::AcqRel);
+            }
+            Err(TrySendError::Full(_)) => {
+                video.waiting.fetch_sub(1, Ordering::AcqRel);
+                self.keyframe_please();
+            }
+        }
+    }
+
+    fn ended(&self) {
+        if let Some(video) = self.video.get() {
+            let _ = video.queue.send(Item::Ended);
+        }
+    }
+}
+
+impl MirrorSink for PhoneScreenSink {
+    fn config(&self, config: MirrorConfig) {
+        let wc = WebcamConfig {
+            codec: config.codec,
+            width: config.width,
+            height: config.height,
+            camera: "back".into(),
+            fps: 30,
+            max_height: 2160,
+        };
+        state(|s| {
+            s.preferred_phone = Some(self.device);
+            s.phase = Phase::Streaming {
+                source: Source::PhoneScreen,
+                device: Some(self.device),
+                width: wc.width,
+                height: wc.height,
+                fps: wc.fps,
+            };
+            sync_mirror_tap(s);
+        });
+        core_host::host().hub.changed(Changes::WEBCAM);
+        let video = self.video.get_or_init(|| Video::start(self.device, Source::PhoneScreen));
+        let _ = video.queue.send(Item::Config(wc));
+    }
+
+    fn packet(&self, keyframe: bool, time_us: u64, data: Vec<u8>) {
+        let Some(video) = self.video.get() else { return };
         video.waiting.fetch_add(1, Ordering::AcqRel);
         match video.queue.try_send(Item::Packet { keyframe, time_us, data }) {
             Ok(()) => {}
@@ -877,7 +1757,7 @@ pub fn probe_hevc() -> bool {
     })
 }
 
-fn decode(device: DeviceId, items: &Receiver<Item>, waiting: &AtomicUsize) {
+fn decode(device: DeviceId, source: Source, items: &Receiver<Item>, waiting: &AtomicUsize) {
     let mut decoder = match Decoder::new_gpu("h264") {
         Ok(decoder) => decoder,
         Err(e) => {
@@ -886,16 +1766,23 @@ fn decode(device: DeviceId, items: &Receiver<Item>, waiting: &AtomicUsize) {
                 s.phase = Phase::Ended {
                     reason: crate::i18n::tr!("Webcam", "This PC can't decode the phone's camera video."),
                 };
+                s.owns_mirror = false;
+                sync_mirror_tap(s);
             });
             refresh_idle_frame();
             core_host::host().hub.changed(Changes::WEBCAM);
             return;
         }
     };
-    tracing::info!(gpu = decoder.gpu_known(), "webcam decoder ready");
+    tracing::info!(gpu = decoder.gpu_known(), source = source.as_str(), "webcam decoder ready");
     let keyframe_please = || {
         if let Some(node) = core_host::node() {
-            core_host::spawn(async move { node.webcam_keyframe(device).await });
+            core_host::spawn(async move {
+                match source {
+                    Source::PhoneScreen => node.mirror_keyframe(device, MIRROR_SCREEN).await,
+                    _ => node.webcam_keyframe(device).await,
+                }
+            });
         }
     };
     let phone_name = phone_name_for(Some(device));
@@ -903,6 +1790,7 @@ fn decode(device: DeviceId, items: &Receiver<Item>, waiting: &AtomicUsize) {
     let mut need_keyframe = true;
     let mut local_mapping = mapping();
     let mut last_mapping_check = Instant::now();
+    let mut scaled_buf = Vec::new();
     #[cfg(windows)]
     let mut gpu_publisher = nectarlink_vcam::gpu::GpuPublisher::new();
     #[cfg(windows)]
@@ -960,6 +1848,7 @@ fn decode(device: DeviceId, items: &Receiver<Item>, waiting: &AtomicUsize) {
                         continue;
                     }
                     let flip = mirror();
+                    let fits_vcam = src_w <= MAX_WIDTH && src_h <= MAX_HEIGHT;
                     let preview = PREVIEW_ACTIVE.load(Ordering::Relaxed);
                     #[cfg(not(windows))]
                     let published = false;
@@ -970,7 +1859,7 @@ fn decode(device: DeviceId, items: &Receiver<Item>, waiting: &AtomicUsize) {
                         last_channel_check = Instant::now();
                     }
                     #[cfg(windows)]
-                    let published = if !flip {
+                    let published = if !flip && fits_vcam {
                         match picture.gpu_surface() {
                             Ok(Some((texture, index))) => match gpu_publisher.publish(
                                 &texture,
@@ -1013,9 +1902,28 @@ fn decode(device: DeviceId, items: &Receiver<Item>, waiting: &AtomicUsize) {
                     #[cfg(windows)]
                     let picture = &cpu_picture;
                     let mut bgrx = to_bgrx(picture, w, h);
-                    if flip {
-                        mirror_bgrx_in_place(&mut bgrx, src_w, src_h);
-                    }
+                    let (out_w, out_h, out_slice): (u32, u32, &[u8]) = if !fits_vcam {
+                        let (sw, sh) = webcam_sources::scale_bgrx_fit(
+                            &bgrx,
+                            src_w,
+                            src_h,
+                            MAX_WIDTH,
+                            MAX_HEIGHT,
+                            &mut scaled_buf,
+                        );
+                        if sw == 0 || sh == 0 {
+                            continue;
+                        }
+                        if flip {
+                            mirror_bgrx_in_place(&mut scaled_buf, sw, sh);
+                        }
+                        (sw, sh, &scaled_buf)
+                    } else {
+                        if flip {
+                            mirror_bgrx_in_place(&mut bgrx, src_w, src_h);
+                        }
+                        (src_w, src_h, &bgrx)
+                    };
                     // Look again each second: the camera's own mapping appears
                     // once an app opens the camera, and a new camera has a new one.
                     if last_mapping_check.elapsed() >= Duration::from_secs(1) {
@@ -1024,13 +1932,13 @@ fn decode(device: DeviceId, items: &Receiver<Item>, waiting: &AtomicUsize) {
                     }
                     if !published && let Some(ref map) = local_mapping {
                         // Already flipped in place if `flip` is true, so pass `false` here.
-                        map.write_frame(&phone_name, src_w, src_h, time_us, &bgrx, false);
+                        map.write_frame(&phone_name, out_w, out_h, time_us, out_slice, false);
                     }
                     #[cfg(target_os = "macos")]
                     if !published {
                         state(|s| {
                             if let Some(ref handle) = s.vcam_handle {
-                                handle.write_frame(&phone_name, src_w, src_h, time_us, &bgrx, false);
+                                handle.write_frame(&phone_name, out_w, out_h, time_us, out_slice, false);
                             }
                         });
                     }
@@ -1041,7 +1949,7 @@ fn decode(device: DeviceId, items: &Receiver<Item>, waiting: &AtomicUsize) {
                         gpu_publisher.idle();
                     }
                     if preview {
-                        ffi::video_frame(PREVIEW_STREAM, src_w, src_h, &bgrx);
+                        ffi::video_frame(PREVIEW_STREAM, out_w, out_h, out_slice);
                     }
                 }
             }
@@ -1052,8 +1960,13 @@ fn decode(device: DeviceId, items: &Receiver<Item>, waiting: &AtomicUsize) {
     #[cfg(windows)]
     drop(gpu_publisher);
     state(|s| {
-        if matches!(s.phase, Phase::Streaming { device: d, .. } if d == device) {
+        if matches!(
+            s.phase,
+            Phase::Streaming { source: cur_src, device: Some(d), .. } if cur_src == source && d == device
+        ) {
             s.phase = Phase::Idle;
+            s.owns_mirror = false;
+            sync_mirror_tap(s);
         }
     });
     refresh_idle_frame();
@@ -1132,5 +2045,50 @@ mod tests {
 
         set_height(720);
         assert_eq!(height(), 720);
+    }
+
+    #[test]
+    fn source_parse_and_capability_gating() {
+        assert_eq!(Source::parse("camera"), Source::Camera);
+        assert_eq!(Source::parse("screen"), Source::PhoneScreen);
+        assert_eq!(Source::parse("phone_screen"), Source::PhoneScreen);
+        assert_eq!(Source::parse("file"), Source::VideoFile);
+        assert_eq!(Source::parse("video_file"), Source::VideoFile);
+        assert_eq!(Source::parse("pc_window"), Source::PcWindow);
+        assert_eq!(Source::parse("pc_screen"), Source::PcScreen);
+        assert_eq!(Source::parse("bogus"), Source::Camera);
+
+        assert!(Source::Camera.uses_phone());
+        assert!(Source::PhoneScreen.uses_phone());
+        assert!(!Source::VideoFile.uses_phone());
+        assert!(!Source::PcWindow.uses_phone());
+        assert!(!Source::PcScreen.uses_phone());
+
+        let none = SourceSupport::default();
+        assert_eq!(Source::resolve(Source::PhoneScreen, none), Source::Camera);
+        assert_eq!(Source::resolve(Source::VideoFile, none), Source::Camera);
+        assert_eq!(Source::resolve(Source::PcWindow, none), Source::Camera);
+        assert_eq!(Source::resolve(Source::PcScreen, none), Source::Camera);
+
+        let all = SourceSupport { phone_screen: true, video_file: true, pc_window: true, pc_screen: true };
+        assert_eq!(Source::resolve(Source::PhoneScreen, all), Source::PhoneScreen);
+        assert_eq!(Source::resolve(Source::VideoFile, all), Source::VideoFile);
+        assert_eq!(Source::resolve(Source::PcWindow, all), Source::PcWindow);
+        assert_eq!(Source::resolve(Source::PcScreen, all), Source::PcScreen);
+    }
+
+    #[test]
+    fn phone_screen_start_caps_max_size_at_vcam_height_and_disables_audio() {
+        set_height(720);
+        let s720 = current_phone_screen_start();
+        assert_eq!(s720.max_size, 1280);
+        assert!(!s720.audio);
+        assert_eq!(s720.session, MIRROR_SCREEN);
+
+        set_height(2160);
+        let s4k = current_phone_screen_start();
+        assert_eq!(s4k.max_size, MAX_HEIGHT);
+
+        set_height(720);
     }
 }

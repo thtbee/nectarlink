@@ -670,6 +670,10 @@ fn default_webcam_camera() -> String {
     "back".to_owned()
 }
 
+fn default_webcam_source() -> String {
+    "camera".to_owned()
+}
+
 /// The player buttons' order: "alphabetical", "custom", or "auto" for anything else.
 pub fn normalize_media_player_order(order: &str) -> String {
     match order {
@@ -718,6 +722,16 @@ fn default_media_layout() -> String {
 
 fn normalize_webcam_camera(cam: &str) -> String {
     if cam.trim().eq_ignore_ascii_case("front") { "front".to_owned() } else { "back".to_owned() }
+}
+
+pub fn normalize_webcam_source(src: &str) -> String {
+    match src.trim().to_ascii_lowercase().as_str() {
+        "screen" | "phone_screen" => "screen".to_owned(),
+        "file" | "video_file" => "file".to_owned(),
+        "pc_window" => "pc_window".to_owned(),
+        "pc_screen" => "pc_screen".to_owned(),
+        _ => "camera".to_owned(),
+    }
 }
 
 static CLIPBOARD_AUTO_COPY_FILES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
@@ -2182,6 +2196,12 @@ pub struct Settings {
     /// Which phone camera lens to stream (`"back"` or `"front"`).
     #[serde(default = "default_webcam_camera", alias = "webcam_camera")]
     pub webcam_camera: String,
+    /// Webcam input source (`"camera"`, `"screen"`, `"file"`, `"pc_window"`, `"pc_screen"`).
+    #[serde(default = "default_webcam_source")]
+    pub webcam_source: String,
+    /// Local video file path when `webcam_source == "file"`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub webcam_file: Option<String>,
     /// Days to keep timeline entries before auto-purging (`0` = keep up to max entries).
     #[serde(alias = "timeline_retention_days")]
     pub timeline_retention_days: u32,
@@ -2581,6 +2601,8 @@ impl Default for Settings {
             webcam_mirror: false,
             webcam_torch: false,
             webcam_camera: default_webcam_camera(),
+            webcam_source: default_webcam_source(),
+            webcam_file: None,
             phone_mic_output: None,
             phone_mic_gain: crate::phone_mic::DEFAULT_GAIN,
             call_mic: None,
@@ -2721,6 +2743,8 @@ impl Settings {
         self.tray_hover = normalize_tray_hover(&self.tray_hover);
         self.media_tray_hover = normalize_media_tray_hover(&self.media_tray_hover);
         self.webcam_camera = normalize_webcam_camera(&self.webcam_camera);
+        self.webcam_source = normalize_webcam_source(&self.webcam_source);
+        self.webcam_file = self.webcam_file.take().map(|p| p.trim().to_owned()).filter(|p| !p.is_empty());
         self.media_view = normalize_media_view(&self.media_view);
         self.media_layout = normalize_media_layout(&self.media_layout);
         self.media_player_order = normalize_media_player_order(&self.media_player_order);
@@ -3254,6 +3278,8 @@ mod tests {
             webcam_mirror: true,
             webcam_torch: true,
             webcam_camera: "front".into(),
+            webcam_source: "screen".into(),
+            webcam_file: Some(r"C:\Videos\clip.mp4".into()),
             phone_mic_output: Some("{0.0.0.00000000}.{cable}".into()),
             phone_mic_gain: 250,
             call_mic: Some("{0.0.1.00000000}.{headset}".into()),

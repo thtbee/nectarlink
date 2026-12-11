@@ -4304,7 +4304,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         /** The core's per-device remote input switch (`remote_input`). */
         const val CONTROL_TOGGLE = "remote_input"
 
-        val CLIPBOARD_CAPABILITIES = listOf("clip.write", "clip.share", "mirror.capture", "mirror.view")
+        val CLIPBOARD_CAPABILITIES =
+            listOf("clip.write", "clip.share", "mirror.capture", "mirror.view", "camera.screen")
         /** With access to the phone's photos. */
         val PHOTO_CAPABILITIES = listOf("photos.read", "photos.trash-check")
     }

@@ -260,6 +260,7 @@ pub fn compute_capabilities(
         #[cfg(windows)]
         {
             caps.push(nectarlink_core::WEBCAM_VIRTUAL.into());
+            caps.push(nectarlink_core::WEBCAM_SCREEN.into());
             if crate::webcam::supports_hevc() {
                 caps.push(nectarlink_core::WEBCAM_HEVC.into());
                 caps.push(nectarlink_core::MIRROR_HEVC.into());
@@ -275,6 +276,7 @@ pub fn compute_capabilities(
             }
             if crate::platform::vcam::dll_path().is_some() || crate::platform::vcam::is_registered() {
                 caps.push(nectarlink_core::WEBCAM_VIRTUAL.into());
+                caps.push(nectarlink_core::WEBCAM_SCREEN.into());
             }
             if crate::platform::window_capture::is_available() && crate::pc_mirror::is_capture_available() {
                 caps.push(nectarlink_core::MEDIA_STREAM.into());
@@ -285,6 +287,7 @@ pub fn compute_capabilities(
     {
         if crate::platform::vcam::is_available() {
             caps.push(nectarlink_core::WEBCAM_VIRTUAL.into());
+            caps.push(nectarlink_core::WEBCAM_SCREEN.into());
         }
     }
     #[cfg(any(windows, target_os = "linux"))]
@@ -1153,6 +1156,11 @@ mod tests {
             caps.contains(&nectarlink_core::WEBCAM_VIRTUAL.into()),
             crate::platform::vcam::is_available(),
             "macOS must advertise camera.virtual only when the virtual camera extension is available"
+        );
+        assert_eq!(
+            caps.contains(&nectarlink_core::WEBCAM_SCREEN.into()),
+            crate::platform::vcam::is_available(),
+            "macOS must advertise camera.screen whenever camera.virtual is available"
         );
         assert!(caps.contains(&nectarlink_core::RECORDER.into()), "macOS must advertise recorder");
         assert!(

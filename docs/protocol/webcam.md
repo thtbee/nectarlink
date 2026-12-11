@@ -9,6 +9,7 @@ travel on a dedicated bidirectional QUIC stream (`{ svc: "webcam", op: "video", 
 | Capability | Offered by | Meaning |
 |---|---|---|
 | `camera.stream` | Phone | Streams a camera for webcam use (when `CAMERA` permission is granted) |
+| `camera.screen` | Both | Supports feeding the phone's screen mirroring stream (`mirror/video`, session `0`) into the PC's virtual webcam |
 | `camera.virtual` | PC | Receives and decodes a phone's webcam stream |
 | `camera.virtual.hevc` | PC | Also accepts H.265/HEVC webcam video; absence means H.264 only |
 | `addon.vcam` | PC | The Windows virtual camera COM add-on is registered in `HKLM`, so apps (Teams, Meet, Zoom, Windows Camera) see `"NectarLink - <Phone name>"` |
@@ -116,3 +117,22 @@ The initial HEVC implementation retains the same resolution, frame rate and targ
 bitrate as H.264. It establishes codec compatibility; it does not itself claim a
 bandwidth or latency reduction. A lower HEVC target bitrate needs separate quality
 and latency measurements.
+
+## 4. Phone screen as webcam
+
+When both sides advertise `camera.screen` (alongside `mirror.capture` on the phone
+and `camera.virtual` + `mirror.view` on the PC) and both the `webcam` and
+`mirroring` per-device toggles are enabled, the PC offers **Phone screen** as a
+webcam source.
+
+No new wire message or stream type is introduced:
+
+- If a screen-mirroring window (`session = 0`) is already open for that phone,
+  the PC taps its decoded frames directly into the virtual camera without
+  starting a second stream, and stopping the webcam leaves the mirror window
+  running.
+- Otherwise, the PC sends `mirror.start` (`session = 0`, `audio = false`,
+  `max_size <= 2160`) and decodes the resulting `mirror/video` stream into the
+  virtual camera. Stopping the webcam sends `mirror.stop` (`session = 0`).
+- Older phones that do not advertise `camera.screen` do not show the **Phone
+  screen** source on the PC, keeping backward compatibility intact.

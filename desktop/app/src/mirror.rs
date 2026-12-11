@@ -1279,8 +1279,20 @@ pub fn can_stay_awake(window: &Window) -> bool {
     shows_stay_awake(window.session, android)
 }
 
+/// Whether `device`'s phone screen is currently being mirrored (or asked for) in a mirror window.
+pub fn is_showing_screen(device: DeviceId) -> bool {
+    matches!(phase(&Window::screen(device)), Some(Phase::Asking | Phase::Showing))
+}
+
+/// Latest decoded frame of `device`'s mirrored screen, as tightly packed BGRX,
+/// for immediately seeding the webcam when tapping an open mirror window.
+pub fn latest_screen_frame(device: DeviceId) -> Option<(u32, u32, Vec<u8>)> {
+    latest_bitmap(&Window::screen(device)).map(|b| (b.width, b.height, b.bgra))
+}
+
 /// Asks the phone for its screen.
 pub fn start(device: DeviceId) {
+    crate::webcam::on_mirror_window_opened(device);
     if keyboard_device() == Some(device) {
         set_remote_keyboard(None);
     }
@@ -2791,6 +2803,8 @@ pub fn sink(device: &DeviceId, session: u32) -> Option<Arc<dyn MirrorSink>> {
     let window = Window { device: *device, session };
     matches!(phase(&window), Some(Phase::Asking | Phase::Showing))
         .then(|| Arc::new(Sink::new(window)) as Arc<dyn MirrorSink>)
+        // No window: phone screen as webcam, if it was asked for.
+        .or_else(|| if session == MIRROR_SCREEN { crate::webcam::mirror_sink(device) } else { None })
         // No window: the phone's sound on its own, if it was asked for.
         .or_else(|| if session == MIRROR_SCREEN { crate::phone_sound::sink(device) } else { None })
 }
@@ -3246,6 +3260,22 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
                     let gpu_published = false;
 
                     if gpu_published {
+                        #[cfg(windows)]
+                        if window.session == MIRROR_SCREEN
+                            && crate::webcam::wants_mirror_frames(window.device)
+                            && let Ok(cpu_picture) = decoder.read_frame(frame)
+                        {
+                            let bgrx = to_bgrx(&cpu_picture, w, h);
+                            let tap_fps = crate::settings::mirror_fps().min(60);
+                            crate::webcam::feed_mirror_frame(
+                                window.device,
+                                src_w,
+                                src_h,
+                                tap_fps,
+                                time_us,
+                                &bgrx,
+                            );
+                        }
                         stats.shown(window, decoded, converted.elapsed());
                     } else {
                         #[cfg(windows)]
@@ -3264,11 +3294,34 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
                         #[cfg(not(windows))]
                         let picture = frame;
                         let bgrx = to_bgrx(picture, w, h);
+                        let tap_webcam = window.session == MIRROR_SCREEN
+                            && crate::webcam::wants_mirror_frames(window.device);
+                        let tap_fps = if tap_webcam { crate::settings::mirror_fps().min(60) } else { 30 };
                         if (src_w, src_h) == (w, h) || src_w == 0 || src_h == 0 {
+                            if tap_webcam {
+                                crate::webcam::feed_mirror_frame(
+                                    window.device,
+                                    src_w,
+                                    src_h,
+                                    tap_fps,
+                                    time_us,
+                                    &bgrx,
+                                );
+                            }
                             ffi::video_frame(&stream, src_w, src_h, &bgrx);
                             save_latest_frame(window, src_w, src_h, bgrx);
                         } else {
                             let scaled = scale_bgrx(&bgrx, src_w, src_h, w, h);
+                            if tap_webcam {
+                                crate::webcam::feed_mirror_frame(
+                                    window.device,
+                                    w,
+                                    h,
+                                    tap_fps,
+                                    time_us,
+                                    &scaled,
+                                );
+                            }
                             ffi::video_frame(&stream, w, h, &scaled);
                             save_latest_frame(window, w, h, scaled);
                         }
@@ -3284,6 +3337,9 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
             }
             Item::Ended => break,
         }
+    }
+    if window.session == MIRROR_SCREEN {
+        crate::webcam::on_mirror_stream_ended(window.device);
     }
     clear_window_buffers(&window);
     ffi::video_clear(&stream);
