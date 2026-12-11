@@ -430,6 +430,44 @@ pub enum RequestResult {
     Skipped,
 }
 
+/// Outcome of a synchronous [`fetch_blocking`] call (used by the Windows File
+/// Explorer thumbnail provider pipe).
+#[cfg_attr(not(windows), allow(dead_code))]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FetchOutcome {
+    /// Cached or freshly fetched JPEG path on disk.
+    Hit(PathBuf),
+    /// Phone is offline, away, on a relayed/Bluetooth link, or doesn't offer `storage.thumb`.
+    Unavailable,
+    /// Phone returned no thumbnail for the path (missing, unsupported, or unreadable).
+    NotFound,
+    /// Did not finish within the caller's deadline (waiter cancelled).
+    Timeout,
+}
+
+/// Returns a cached thumbnail immediately or blocks up to `timeout` for the
+/// coalesced `storage.thumb` fetch to complete, cancelling our waiter on timeout.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn fetch_blocking(key: ThumbKey, timeout: std::time::Duration) -> FetchOutcome {
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    let cb: ThumbCallback = Arc::new(move |_k, path| {
+        let _ = tx.try_send(path);
+    });
+    match request(key.clone(), cb) {
+        RequestResult::Hit(path) => FetchOutcome::Hit(path),
+        RequestResult::Skipped => FetchOutcome::Unavailable,
+        RequestResult::Scheduled => match rx.recv_timeout(timeout) {
+            Ok(Some(path)) => FetchOutcome::Hit(path),
+            Ok(None) => FetchOutcome::NotFound,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                cancel(&key);
+                FetchOutcome::Timeout
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => FetchOutcome::Unavailable,
+        },
+    }
+}
+
 /// Returns the cached thumbnail path immediately if present on disk; otherwise
 /// schedules a coalesced `storage.thumb` fetch (when the phone supports it and
 /// the link is direct and near) and invokes `on_done` upon completion.
@@ -687,5 +725,11 @@ mod tests {
         assert!(!link_allows_fetch(&LinkState::Offline { last_seen: None }, None));
         assert!(!link_allows_fetch(&LinkState::Connecting, None));
         assert!(!link_allows_fetch(&LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 5 }, Some(&away)));
+    }
+
+    #[test]
+    fn fetch_blocking_returns_unavailable_without_a_running_node() {
+        let k = key(9, "DCIM/offline.jpg", 42, 1700000000);
+        assert_eq!(fetch_blocking(k, std::time::Duration::from_millis(50)), FetchOutcome::Unavailable);
     }
 }

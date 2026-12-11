@@ -290,6 +290,26 @@ mod imp {
         active_roots().as_ref().and_then(|m| m.get(device).cloned())
     }
 
+    /// Resolves a local file path inside an active Windows sync root to its
+    /// `(DeviceId, phone_relative_path)`. Refuses the root directory itself,
+    /// paths outside all active roots, and invalid storage paths.
+    #[cfg(windows)]
+    pub(crate) fn resolve_sync_root_file(full_path: &Path) -> Option<(DeviceId, String)> {
+        let roots: Vec<(DeviceId, PathBuf)> = active_roots()
+            .as_ref()
+            .map(|m| m.values().map(|r| (r.device, r.root_path.clone())).collect())
+            .unwrap_or_default();
+        for (device, root_path) in roots {
+            if let Some(rel) = relative_path_under_root(&root_path, full_path)
+                && !rel.is_empty()
+                && nectarlink_core::is_valid_storage_path(&rel)
+            {
+                return Some((device, rel));
+            }
+        }
+        None
+    }
+
     /// Starts watching paired devices and their `storage` toggles to register or
     /// unregister File Explorer sync roots.
     #[cfg(windows)]
@@ -297,6 +317,7 @@ mod imp {
         if !cloud_files_available() {
             return;
         }
+        platform::thumb_pipe::start();
         {
             let mut map = active_roots();
             if map.is_none() {
@@ -436,6 +457,7 @@ mod imp {
     /// Disconnects active sync roots when the desktop app exits.
     #[cfg(windows)]
     pub fn shutdown() {
+        platform::thumb_pipe::stop();
         let roots: Vec<Arc<ActiveRoot>> =
             active_roots().as_mut().map(|m| m.drain().map(|(_, v)| v).collect()).unwrap_or_default();
         for root in roots {
@@ -585,7 +607,7 @@ mod imp {
     }
 
     /// Converts Windows FILETIME 100ns ticks since 1601-01-01 to Unix milliseconds.
-    #[cfg(test)]
+    #[cfg_attr(not(windows), allow(dead_code))]
     pub fn filetime_ticks_to_unix_ms(ticks: i64) -> i64 {
         ticks.saturating_sub(EPOCH_DIFF_100NS).max(0) / 10_000
     }
@@ -846,6 +868,15 @@ mod imp {
         info.SetContext(&context_buf).map_err(|e| format!("SetContext: {e}"))?;
 
         StorageProviderSyncRootManager::Register(&info).map_err(|e| format!("Register: {e}"))?;
+
+        let id_str = format!("{PROVIDER_PREFIX}{device}");
+        if let Err(error) = platform::thumb_pipe::register_sync_root_thumbnail_provider(&id_str) {
+            tracing::warn!(
+                device = %device.short(),
+                %error,
+                "can't register Explorer thumbnail provider on sync root"
+            );
+        }
 
         let callbacks = [
             CF_CALLBACK_REGISTRATION {
