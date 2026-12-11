@@ -525,7 +525,7 @@ fn write_ffmpeg(text: &mut String, root: &Path) -> Result<()> {
 }
 
 /// The phone's sound is decoded with libopus (#1043), which the
-/// audiopus_sys crate builds from its own copy of the source and links into
+/// opusic-sys crate builds from its own copy of the source and links into
 /// the app: the crate's license files don't carry libopus' own, so it's here.
 fn write_libopus(text: &mut String) -> Result<()> {
     let copying = include_str!("../../../third_party/libopus/COPYING");
@@ -533,7 +533,7 @@ fn write_libopus(text: &mut String) -> Result<()> {
     writeln!(
         text,
         "The phone's sound is decoded with libopus (https://opus-codec.org), version\n\
-         1.3, built into the app, under the license below.\n"
+         1.6.1, built into the app, under the license below.\n"
     )?;
     writeln!(text, "{}\n", normalized(copying))?;
     Ok(())

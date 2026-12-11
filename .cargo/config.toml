@@ -4,12 +4,6 @@
 [env]
 CXXFLAGS_x86_64_pc_windows_msvc = "/utf-8"
 CXXFLAGS_aarch64_pc_windows_msvc = "/utf-8"
-# libopus (the desktop's Opus sound decoder, #1043) is built from the source
-# audiopus_sys carries, everywhere: not from a system copy pkg-config finds,
-# so every package links the same one statically. Its CMakeLists asks for
-# CMake 3.1, which CMake 4 refuses without a newer policy floor.
-LIBOPUS_NO_PKG = "1"
-CMAKE_POLICY_VERSION_MINIMUM = "3.5"
 
 [alias]
 # Repository automation (code generation, checks): see tools/xtask.

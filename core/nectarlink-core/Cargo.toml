@@ -44,11 +44,11 @@ netdev = { version = "0.48", default-features = false, features = ["gateway"] }
 # Wipes the texts backup's key from memory once it's used (#755).
 zeroize = "1.8"
 # Decodes a phone's sound sent as Opus (#1043), on PCs only (the `opus` feature),
-# with libopus, the reference decoder. audiopus_sys builds the libopus source it
-# carries and links it in statically (`static`), so no PC needs libopus
-# installed; building it takes CMake (see .cargo/config.toml).
-opus = { version = "0.3", optional = true }
-audiopus_sys = { version = "0.2", optional = true, features = ["static"] }
+# with libopus 1.6, the reference decoder. opusic-sys builds the libopus source
+# it carries and links it in statically (`bundled`, never a system copy), so no
+# PC needs libopus installed; building it takes CMake 3.16 or newer.
+opus = { version = "0.4", optional = true }
+opusic-sys = { version = "0.7.9", optional = true, features = ["bundled"] }
 
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_Storage_FileSystem"] }
@@ -73,7 +73,7 @@ perf-tests = []
 test-support = ["iroh/unstable-custom-transports"]
 # Plays a phone's sound sent as Opus (`mirror.audio.opus`, #1043). The desktop
 # app turns it on; a phone never decodes it, so its library goes without.
-opus = ["dep:opus", "dep:audiopus_sys"]
+opus = ["dep:opus", "dep:opusic-sys"]
 
 [[test]]
 name = "scale_tests"

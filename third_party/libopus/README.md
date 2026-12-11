@@ -1,9 +1,9 @@
 # libopus
 
 The desktop app decodes a phone's sound sent as Opus (#1043) with libopus
-1.3 (https://opus-codec.org). It isn't kept here: the `audiopus_sys` crate
-carries its source, and the build compiles it and links it into the app
-statically (see `core/nectarlink-core/Cargo.toml` and `.cargo/config.toml`).
+1.6.1 (https://opus-codec.org). It isn't kept here: the `opusic-sys` crate
+(0.7.9) carries its source, and the build compiles it and links it into the
+app statically (see `core/nectarlink-core/Cargo.toml`).
 
 `COPYING` is libopus' license, copied from that source. Its terms ask for the
 notice to go with every binary that includes libopus, so `cargo xtask notices`

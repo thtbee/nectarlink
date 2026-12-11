@@ -297,8 +297,8 @@ docs/                    Guide, technical docs, protocol, design system    (CC B
 | macOS app | macOS 14.4+, Xcode Command Line Tools, CMake, [Qt 6.12](https://www.qt.io/download-open-source) (or Homebrew Qt 6, for your Mac's own chip only: `ARCH=arm64`) |
 | Android app | Android SDK (platform 37, NDK 30.0.16248370), JDK 17 or newer, `cargo-ndk` (see [android/README.md](android/README.md)) |
 
-CMake builds libopus, which the desktop app links in to play a phone's sound
-sent as Opus.
+CMake (3.16 or newer) builds libopus, which the desktop app links in to play a
+phone's sound sent as Opus.
 
 For Linux hardware video encoding and decoding, install `libavcodec-dev` and
 `libavutil-dev` before building. The backend loads the matching FFmpeg runtime
