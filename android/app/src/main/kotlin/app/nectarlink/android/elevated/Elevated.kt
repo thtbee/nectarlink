@@ -2052,10 +2052,12 @@ object Elevated {
 
     /** Runs an allowed shell command through the Elevated helper or system service. */
     fun runCommand(command: String): Boolean {
-        val requiredCap = SystemServiceBridge.requiredCapability(command, context.packageName)
-        val client = activeService(requiredCap)
-        if (client != null && SystemServiceBridge.executeCommand(client, command, context.packageName)) {
-            return true
+        if (BuildConfig.SERVICES_ADDON) {
+            val requiredCap = SystemServiceBridge.requiredCapability(command, context.packageName)
+            val client = activeService(requiredCap)
+            if (client != null && SystemServiceBridge.executeCommand(client, command, context.packageName)) {
+                return true
+            }
         }
         val writer = input ?: return false
         return send(writer, "C $command")
