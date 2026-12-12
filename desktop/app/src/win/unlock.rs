@@ -1249,7 +1249,8 @@ fn run_pipe() -> Result<(), String> {
         lpSecurityDescriptor: descriptor.0,
         bInheritHandle: false.into(),
     };
-    let name = HSTRING::from(wire::pipe_name(session));
+    let instance = rand::random::<u128>();
+    let name = HSTRING::from(wire::pipe_name(session, instance));
     // First instance only: if anything else made a pipe by this name, don't
     // share it. One instance: one unlock at a time.
     // SAFETY: `attributes` and `name` outlive the call; the handle is owned by `Pipe`.
@@ -1275,6 +1276,13 @@ fn run_pipe() -> Result<(), String> {
         ));
     }
     let pipe = Pipe(pipe);
+    write_volatile(
+        HKEY_CURRENT_USER,
+        wire::PIPE_PARENT,
+        &wire::pipe_key(session),
+        wire::PIPE_VALUE,
+        &format!("{instance:032x}"),
+    )?;
     // The lock screen only asks this app if it runs as the account signed in
     // to this session: say so, without names, so a report shows it (#1357).
     let session_user = match (session_account(session), user_name(NameSamCompatible)) {

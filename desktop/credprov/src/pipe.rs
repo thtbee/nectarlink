@@ -35,6 +35,7 @@ use windows::{
             Pipes::{
                 GetNamedPipeServerProcessId, PIPE_READMODE_MESSAGE, SetNamedPipeHandleState, WaitNamedPipeW,
             },
+            Registry::{HKEY_USERS, RRF_RT_REG_SZ, RegGetValueW},
             RemoteDesktop::ProcessIdToSessionId,
             Threading::{
                 CreateEventW, GetCurrentProcessId, OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32,
@@ -262,21 +263,34 @@ fn overlapped(
     Ok(n)
 }
 
-/// Whether this session's NectarLink is serving the unlock pipe (busy counts).
+/// Use the same server checks for tile visibility and for a request.
 pub fn server_present() -> bool {
-    let mut session = 0u32;
-    // SAFETY: valid out pointer.
-    if unsafe { ProcessIdToSessionId(GetCurrentProcessId(), &mut session) }.is_err() {
-        return false;
+    connect(20).is_ok()
+}
+
+fn instance(user: &str, session: u32) -> Option<u128> {
+    if !wire::user_ok(user) {
+        return None;
     }
-    let name = HSTRING::from(wire::pipe_name(session));
-    // SAFETY: `name` outlives the call.
-    if unsafe { WaitNamedPipeW(&name, 1) }.as_bool() {
-        return true;
+    let path = format!(r"{user}\{}\{}", wire::PIPE_PARENT, wire::pipe_key(session));
+    let mut buf = [0u16; 33];
+    let mut size = std::mem::size_of_val(&buf) as u32;
+    // SAFETY: the buffer holds 32 hex digits and a terminator, size is in bytes.
+    unsafe {
+        RegGetValueW(
+            HKEY_USERS,
+            &HSTRING::from(path),
+            &HSTRING::from(wire::PIPE_VALUE),
+            RRF_RT_REG_SZ,
+            None,
+            Some(buf.as_mut_ptr().cast()),
+            Some(&mut size),
+        )
     }
-    // Busy or timed out: it's there. Not found: it isn't.
-    let error = windows::core::Error::from_thread();
-    error.code() != windows::Win32::Foundation::ERROR_FILE_NOT_FOUND.to_hresult()
+    .ok()
+    .ok()?;
+    let value = String::from_utf16(&buf[..32]).ok()?;
+    u128::from_str_radix(&value, 16).ok()
 }
 
 /// Asks this session's NectarLink to unlock `user` (a security identifier). The
@@ -326,7 +340,9 @@ fn connect(wait: u32) -> Result<Handle, AskError> {
     // SAFETY: valid out pointer.
     unsafe { ProcessIdToSessionId(GetCurrentProcessId(), &mut session) }
         .map_err(|_| AskError::Unchecked("this session"))?;
-    let name = HSTRING::from(wire::pipe_name(session));
+    let user = crate::session::signed_in_sid().ok_or(AskError::Unchecked("who is signed in"))?;
+    let instance = instance(&user, session).ok_or(AskError::NotRunning)?;
+    let name = HSTRING::from(wire::pipe_name(session, instance));
     let deadline = std::time::Instant::now() + std::time::Duration::from_millis(u64::from(wait));
     // The pipe has one instance, which the lock screen's own check for a request
     // from the phone also uses: another client can take it between the wait
@@ -365,7 +381,6 @@ fn connect(wait: u32) -> Result<Handle, AskError> {
     // SAFETY: `pipe` is a connected pipe client handle.
     unsafe { GetNamedPipeServerProcessId(pipe.0, &mut server) }
         .map_err(|_| AskError::Unchecked("the pipe's server"))?;
-    let user = crate::session::signed_in_sid().ok_or(AskError::Unchecked("who is signed in"))?;
     trusted_server(server, session, &user).map_err(AskError::Untrusted)?;
     let mode = PIPE_READMODE_MESSAGE;
     // SAFETY: `pipe` is valid; `mode` outlives the call.
