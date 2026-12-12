@@ -1199,7 +1199,8 @@ fn try_run_wayland_portal_shortcuts(stop: &AtomicBool, handler: &SharedHandler) 
     };
     let Ok(activated_rule) = zbus::MatchRule::builder()
         .msg_type(zbus::message::Type::Signal)
-        .interface("org.freedesktop.portal.GlobalShortcuts")
+        .sender("org.freedesktop.portal.Desktop")
+        .and_then(|b| b.interface("org.freedesktop.portal.GlobalShortcuts"))
         .and_then(|b| b.member("Activated"))
         .and_then(|b| b.path("/org/freedesktop/portal/desktop"))
         .map(|b| b.build())
@@ -1211,7 +1212,8 @@ fn try_run_wayland_portal_shortcuts(stop: &AtomicBool, handler: &SharedHandler) 
     }
     if let Ok(resp_rule) = zbus::MatchRule::builder()
         .msg_type(zbus::message::Type::Signal)
-        .interface("org.freedesktop.portal.Request")
+        .sender("org.freedesktop.portal.Desktop")
+        .and_then(|b| b.interface("org.freedesktop.portal.Request"))
         .and_then(|b| b.member("Response"))
         .map(|b| b.build())
     {
@@ -1413,11 +1415,8 @@ pub fn set_one_colour(on: bool) {
     if on && let Err(e) = install_one_colour_icon() {
         tracing::debug!(error = %e, "couldn't add the one-color tray icon to the icon theme");
     }
-    crate::bridge::native::ffi::linux_tray_set_one_colour(
-        on,
-        ONE_COLOUR_ICON,
-        &tray_icon_cache_path().to_string_lossy(),
-    );
+    let icon_path = tray_icon_cache_path().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    crate::bridge::native::ffi::linux_tray_set_one_colour(on, ONE_COLOUR_ICON, &icon_path);
 }
 
 /// Puts the icon in the user's hicolor theme, where the panel finds it by
@@ -1449,12 +1448,25 @@ fn old_one_colour_icon_path(data_dir: &std::path::Path) -> PathBuf {
     data_dir.join("icons/hicolor/scalable/apps").join(format!("{ONE_COLOUR_ICON}.svg"))
 }
 
-fn tray_icon_cache_path() -> PathBuf {
+fn verified_tmp_cache_dir(base: &std::path::Path, euid: u32) -> Option<PathBuf> {
+    use std::os::unix::fs::{DirBuilderExt, MetadataExt};
+
+    let dir = base.join(format!("nectarlink-{euid}"));
+    let _ = std::fs::DirBuilder::new().recursive(true).mode(0o700).create(&dir);
+    let meta = std::fs::symlink_metadata(&dir).ok()?;
+    if meta.file_type().is_symlink() || !meta.is_dir() || meta.uid() != euid || (meta.mode() & 0o077) != 0 {
+        return None;
+    }
+    Some(dir)
+}
+
+fn tray_icon_cache_path() -> Option<PathBuf> {
     if let Some(dir) = dirs::runtime_dir().or_else(dirs::cache_dir).filter(|p| p.is_absolute()) {
-        dir.join("nectarlink").join("tray-icon.png")
+        Some(dir.join("nectarlink").join("tray-icon.png"))
     } else {
-        let uid = unsafe { libc::geteuid() };
-        env::temp_dir().join(format!("nectarlink-{uid}")).join("tray-icon.png")
+        // SAFETY: `geteuid` takes no arguments and cannot fail.
+        let euid = unsafe { libc::geteuid() };
+        verified_tmp_cache_dir(&env::temp_dir(), euid).map(|dir| dir.join("tray-icon.png"))
     }
 }
 
@@ -1463,7 +1475,8 @@ fn spawn_login1_sleep_listener(stop: Arc<AtomicBool>, handler: Arc<SharedHandler
         let Ok(conn) = zbus::blocking::Connection::system() else { return };
         let Ok(rule) = zbus::MatchRule::builder()
             .msg_type(zbus::message::Type::Signal)
-            .interface("org.freedesktop.login1.Manager")
+            .sender("org.freedesktop.login1")
+            .and_then(|b| b.interface("org.freedesktop.login1.Manager"))
             .and_then(|b| b.member("PrepareForSleep"))
             .map(|b| b.build())
         else {
@@ -1495,7 +1508,8 @@ fn spawn_portal_appearance_listener(stop: Arc<AtomicBool>, handler: Arc<SharedHa
         let Ok(conn) = zbus::blocking::Connection::session() else { return };
         let Ok(rule) = zbus::MatchRule::builder()
             .msg_type(zbus::message::Type::Signal)
-            .interface("org.freedesktop.portal.Settings")
+            .sender("org.freedesktop.portal.Desktop")
+            .and_then(|b| b.interface("org.freedesktop.portal.Settings"))
             .and_then(|b| b.member("SettingChanged"))
             .map(|b| b.build())
         else {
@@ -1601,7 +1615,7 @@ pub struct Tray {
     #[allow(dead_code)]
     labels: Mutex<MenuLabels>,
     find_phone_enabled: Mutex<bool>,
-    icon_path: PathBuf,
+    icon_path: Option<PathBuf>,
     stop: Arc<AtomicBool>,
     handler: Arc<SharedHandler>,
     threads: Mutex<Vec<JoinHandle<()>>>,
@@ -1624,8 +1638,10 @@ impl Tray {
         handler: impl Fn(TrayEvent) + Send + Sync + 'static,
     ) -> Result<Tray> {
         let icon_path = tray_icon_cache_path();
-        if let Err(e) = super::icon::write_png(&icon_path, 32) {
-            tracing::debug!(error = %e, path = %icon_path.display(), "could not write tray icon PNG");
+        if let Some(ref path) = icon_path
+            && let Err(e) = super::icon::write_png(path, 32)
+        {
+            tracing::debug!(error = %e, path = %path.display(), "could not write tray icon PNG");
         }
 
         let stop = Arc::new(AtomicBool::new(false));
@@ -1636,8 +1652,10 @@ impl Tray {
             record_foreground_window();
 
             // 0. Qt QSystemTrayIcon + QMenu on the main GUI thread.
+            let icon_path_str =
+                icon_path.as_deref().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
             crate::bridge::native::ffi::linux_tray_setup(
-                &icon_path.to_string_lossy(),
+                &icon_path_str,
                 tooltip,
                 &labels.open,
                 &labels.now_playing,
@@ -1915,8 +1933,45 @@ mod tests {
         let tray = Tray::create("NectarLink", labels, |_| {}).expect("create tray");
         tray.set_tooltip("NectarLink · Pixel 9");
         tray.set_find_phone_enabled(true);
-        assert!(tray.icon_path.exists());
+        assert!(tray.icon_path.as_deref().is_some_and(std::path::Path::exists));
         drop(tray);
+    }
+
+    #[test]
+    fn tmp_cache_dir_requires_private_owned_directory() {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
+
+        // SAFETY: `geteuid` takes no arguments and cannot fail.
+        let euid = unsafe { libc::geteuid() };
+
+        // Fresh directory is created with mode 0o700 and accepted.
+        let fresh = tempfile::tempdir().expect("tempdir");
+        let created = verified_tmp_cache_dir(fresh.path(), euid).expect("fresh cache dir");
+        let meta = std::fs::symlink_metadata(&created).expect("metadata");
+        assert!(meta.is_dir());
+        assert!(!meta.file_type().is_symlink());
+        assert_eq!(meta.uid(), euid);
+        assert_eq!(meta.mode() & 0o077, 0);
+
+        // Group- or world-accessible permissions are rejected.
+        std::fs::set_permissions(&created, std::fs::Permissions::from_mode(0o755)).expect("chmod 755");
+        assert!(verified_tmp_cache_dir(fresh.path(), euid).is_none());
+
+        // A symlink at the target path is rejected.
+        let link_base = tempfile::tempdir().expect("link tempdir");
+        let target_dir = link_base.path().join("other");
+        std::fs::create_dir(&target_dir).expect("target dir");
+        symlink(&target_dir, link_base.path().join(format!("nectarlink-{euid}"))).expect("symlink");
+        assert!(verified_tmp_cache_dir(link_base.path(), euid).is_none());
+
+        // A regular file at the target path is rejected.
+        let file_base = tempfile::tempdir().expect("file tempdir");
+        std::fs::write(file_base.path().join(format!("nectarlink-{euid}")), b"").expect("regular file");
+        assert!(verified_tmp_cache_dir(file_base.path(), euid).is_none());
+
+        // A directory owned by a different uid than expected is rejected.
+        let uid_base = tempfile::tempdir().expect("uid tempdir");
+        assert!(verified_tmp_cache_dir(uid_base.path(), euid.wrapping_add(1)).is_none());
     }
 
     #[test]

@@ -886,7 +886,8 @@ fn monitor_loop() {
         };
         let Ok(rule) = zbus::MatchRule::builder()
             .msg_type(zbus::message::Type::Signal)
-            .interface("org.freedesktop.Notifications")
+            .sender("org.freedesktop.Notifications")
+            .and_then(|b| b.interface("org.freedesktop.Notifications"))
             .and_then(|b| b.path("/org/freedesktop/Notifications"))
             .map(|b| b.build())
         else {
