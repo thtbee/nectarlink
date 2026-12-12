@@ -213,7 +213,7 @@ internal fun BankingPauseAccess(hideElevated: Boolean = false) {
             }
             Note(stringResource(R.string.banking_cant_change))
             // GitHub and F-Droid builds on Android 12 and later (BankingServiceChoices.available).
-            if (BankingServiceChoices.available) {
+            if (BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY && BankingServiceChoices.available) {
                 OtherAccessibilityAccess(paused)
             }
         }

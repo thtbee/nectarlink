@@ -395,6 +395,8 @@ object BankingPause {
         Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
 
     private fun pauseOtherServices(context: Context, selected: Set<String>): Boolean {
+        // A constant false in store builds, so R8 drops BankingServiceChoices there.
+        if (!BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY) return false
         if (!Elevated.running || !ConnectionService.runningInForeground) return false
         val stillEligible = BankingServiceChoices.eligible(context).map { it.component }.toSet()
         val current = enabledServices(context)
