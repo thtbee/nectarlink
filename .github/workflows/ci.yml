@@ -249,6 +249,11 @@ jobs:
       - name: Install, run and uninstall it
         shell: pwsh
         run: ./scripts/smoke-installer.ps1
+      - name: Check upgrades from v0.1.6 and custom installation folders
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/smoke-upgrade.ps1 -From v0.1.6 -FolderMatrix
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: nectarlink-windows-x64

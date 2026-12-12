@@ -1,0 +1,131 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Run by smoke-upgrade.ps1 on a disposable Windows runner, after the default
+# install has been removed. Stop on failure: each case shares the machine.
+param(
+    [Parameter(Mandatory)][string]$Setup,
+    [Parameter(Mandatory)][string]$OldSetup,
+    [Parameter(Mandatory)][string]$Staged,
+    [Parameter(Mandatory)][string]$Work
+)
+
+$ErrorActionPreference = 'Stop'
+$reg = 'HKLM:\Software\Nectarlink'
+$expected = (Get-FileHash "$Staged\nectarlink-desktop.exe").Hash
+$case = 'AdminOnly=1 with creator-owned files'
+trap { throw "$case - $_" }
+
+function Invoke-Setup($program, $options = '', $refusal = '') {
+    $log = Join-Path $Work "$([guid]::NewGuid()).progress"
+    $process = Start-Process $program -ArgumentList "/S /PROGRESS=$log $options".TrimEnd() -Wait -PassThru
+    # uninstall.exe hands off to a temporary copy. Its progress is authoritative.
+    $deadline = (Get-Date).AddSeconds(60)
+    do {
+        $lines = @(Get-Content $log -ErrorAction SilentlyContinue)
+        if ($lines -match '^(done$|error )') { break }
+        Start-Sleep -Milliseconds 200
+    } while ((Get-Date) -lt $deadline)
+    if ($refusal) {
+        if ($lines.Count -ne 1 -or $lines[0] -notmatch "^error $refusal") {
+            throw "Expected refusal before changes from $program, got: $lines"
+        }
+    } elseif ($process.ExitCode -ne 0 -or $lines -match '^error ' -or $lines -notcontains 'done') {
+        throw "$program exited $($process.ExitCode): $lines"
+    }
+}
+
+function Check-Install($folder, $mode) {
+    $installed = Get-ItemProperty $reg
+    if ($installed.InstallDir -ne $folder -or $installed.AdminOnlyFolder -ne $mode -or
+        !(Test-Path "$folder\nectarlink-desktop.exe")) { throw "Wrong installation at $folder" }
+}
+
+function Upgrade($folder, $mode) {
+    # An unchanged display version and an existing exe don't prove setup ran.
+    $stale = Join-Path $folder 'qml\old-module.txt'
+    Set-Content $stale 'old'
+    Invoke-Setup $Setup
+    Check-Install $folder $mode
+    if (Test-Path $stale) { throw 'Old QML contents left in place' }
+    if ((Get-FileHash "$folder\nectarlink-desktop.exe").Hash -ne $expected) { throw 'App not replaced' }
+    $task = Get-ScheduledTask -TaskName 'Nectarlink Update' -ErrorAction SilentlyContinue
+    if ([bool]$task -ne [bool]$mode) { throw 'Wrong update task state' }
+}
+
+function Uninstall($folder) {
+    Invoke-Setup "$folder\uninstall.exe"
+    if ((Test-Path $folder) -or (Test-Path $reg)) { throw "Installation left at $folder" }
+}
+
+function Set-TestOwner($path, $sid) {
+    icacls.exe $path /setowner "*$sid" | Out-Null
+    if ($LASTEXITCODE -or (Get-Acl $path).GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $sid) {
+        throw "Could not set owner on $path"
+    }
+}
+
+$id = [guid]::NewGuid().ToString('N').Substring(0, 8)
+$parent = "C:\nl-$id"
+$folder = Join-Path $parent 'Nectarlink'
+New-Item -ItemType Directory -Path $parent | Out-Null
+Set-TestOwner $parent 'S-1-5-32-544'
+icacls.exe $parent /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
+if ($LASTEXITCODE) { throw 'Could not lock the parent folder' }
+$user = New-LocalUser -Name "nl-$id" -Disabled -NoPassword
+try {
+    # Use a user-owned empty target, then change only files, never directories.
+    New-Item -ItemType Directory -Path $folder | Out-Null
+    Set-TestOwner $folder $user.SID.Value
+    Invoke-Setup $Setup "/ADMINONLY=1 /D=$folder"
+    Check-Install $folder 1
+    $files = @("$folder\nectarlink-desktop.exe", "$folder\uninstall.exe", "$folder\platforms\qwindows.dll")
+    foreach ($file in $files) { Set-TestOwner $file $user.SID.Value }
+    Upgrade $folder 1
+    foreach ($file in $files) {
+        if ((Get-Acl $file).GetOwner([Security.Principal.SecurityIdentifier]).Value -ne 'S-1-5-32-544') {
+            throw "Owner not reset on $file"
+        }
+        Set-TestOwner $file $user.SID.Value
+    }
+    Uninstall $folder
+    [IO.Directory]::Delete($parent)
+} finally {
+    Remove-LocalUser -SID $user.SID
+}
+Write-Host "PASS: $case"
+
+$case = 'AdminOnly=0 upgrade under a writable parent'
+$parent = Join-Path $Work 'Shared Apps'
+New-Item -ItemType Directory -Path $parent | Out-Null
+icacls.exe $parent /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
+if ($LASTEXITCODE) { throw 'Could not grant Users modify access' }
+$folder = Join-Path $parent 'Nectarlink'
+Invoke-Setup $OldSetup "/ADMINONLY=0 /D=$folder"
+Check-Install $folder 0
+Upgrade $folder 0
+Uninstall $folder
+Write-Host "PASS: $case"
+
+$case = 'Custom folder with a junction'
+Invoke-Setup $Setup "/ADMINONLY=0 /D=$folder"
+Check-Install $folder 0
+$outside = Join-Path $Work 'Outside'
+New-Item -ItemType Directory -Path $outside | Out-Null
+Set-Content "$outside\keep.txt" 'keep'
+$link = Join-Path $folder 'qml\linked'
+New-Item -ItemType Junction -Path $link -Target $outside | Out-Null
+try {
+    Invoke-Setup $Setup -refusal 'Setup '
+    Invoke-Setup "$folder\uninstall.exe" -refusal "Couldn't uninstall NectarLink"
+    Check-Install $folder 0
+    if ((Get-Content "$outside\keep.txt") -ne 'keep' -or !(Test-Path $link)) { throw 'Junction contents changed' }
+} finally {
+    [IO.Directory]::Delete($link)
+}
+Remove-ItemProperty $reg -Name InstallDir
+try {
+    Invoke-Setup "$folder\uninstall.exe" -refusal "Couldn't uninstall NectarLink"
+} finally {
+    Set-ItemProperty $reg -Name InstallDir -Value $folder
+}
+Uninstall $folder
+Write-Host "PASS: $case"
