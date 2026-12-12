@@ -94,6 +94,7 @@ Var AppDir
 Var PreviousDir
 ; 1 when only administrators can change $INSTDIR and the folders above it.
 Var AdminOnly
+Var CustomFolder
 
 !macro Progress line
   ${If} $ProgressFile != ""
@@ -169,6 +170,7 @@ Function un.onInit
   ${OrIf} $2 == "$PROGRAMFILES\"
     StrCpy $AdminOnly 1
   ${Else}
+    StrCpy $CustomFolder 1
     ReadRegStr $PreviousDir HKLM "Software\${APP}" "InstallDir"
     ${If} $INSTDIR == $PreviousDir
     ${AndIf} ${FileExists} "$INSTDIR\${EXE}"
@@ -349,6 +351,34 @@ Function OpenApp
   Exec '"$WINDIR\explorer.exe" "$INSTDIR\${EXE}"'
 FunctionEnd
 
+; Validate the whole existing tree before running the app or changing files.
+; Don't reset a populated folder to the parent's inherited permissions.
+!define INSTALL_FOLDER_ERROR "Setup couldn't make that folder safe for NectarLink. Choose another folder."
+!define UNINSTALL_FOLDER_ERROR "Couldn't uninstall NectarLink. Check the installation folder and its permissions."
+
+!macro CheckCustomFolder mode reason
+  InitPluginsDir
+  File /oname=$PLUGINSDIR\check-folder.ps1 "check-folder.ps1"
+  System::Call 'kernel32::SetEnvironmentVariableW(w "NECTARLINK_INSTDIR", w "$INSTDIR") i .r0'
+  ${If} $0 != 0
+    nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\check-folder.ps1" -AdminOnly $AdminOnly ${mode}'
+    Pop $0
+  ${Else}
+    StrCpy $0 1
+  ${EndIf}
+  !if "${mode}" == "-Existing"
+    ${If} $0 == 0
+      nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX *S-1-15-2-1:(OI)(CI)RX'
+      Pop $0
+    ${EndIf}
+  !endif
+  ${If} $0 != 0
+    !insertmacro Progress "error ${reason}"
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
+!macroend
+
 Section "Install"
   ${If} $Interactive == 1
     InitPluginsDir
@@ -370,6 +400,7 @@ Section "Install"
     ${OrIf} $2 == "$PROGRAMFILES\"
       StrCpy $AdminOnly 1
     ${Else}
+      StrCpy $CustomFolder 1
       ${GetParameters} $R0
       ClearErrors
       ${GetOptions} $R0 "/ADMINONLY=" $R1
@@ -384,13 +415,15 @@ Section "Install"
         StrCpy $AdminOnly 0
       ${EndIf}
       ${If} $INSTDIR != $PreviousDir
+        !insertmacro CheckCustomFolder "" "${INSTALL_FOLDER_ERROR}"
         Call CreateLockedInstallDir
         ${If} ${Errors}
-          !insertmacro Progress "error Setup couldn't make that folder safe for NectarLink. Choose another folder."
+          !insertmacro Progress "error ${INSTALL_FOLDER_ERROR}"
           SetErrorLevel 2
           Quit
         ${EndIf}
       ${EndIf}
+      !insertmacro CheckCustomFolder "-Existing" "${INSTALL_FOLDER_ERROR}"
     ${EndIf}
     !insertmacro Progress "step closing"
     !insertmacro QuitRunningApp
@@ -419,6 +452,16 @@ Section "Install"
   ${EndIf}
 
   WriteUninstaller "$INSTDIR\uninstall.exe"
+  ${If} $CustomFolder == 1
+    ; Include newly extracted directories and the uninstaller itself.
+    nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /setowner *S-1-5-32-544 /T'
+    Pop $0
+    ${If} $0 != 0
+      !insertmacro Progress "error ${INSTALL_FOLDER_ERROR}"
+      SetErrorLevel 2
+      Quit
+    ${EndIf}
+  ${EndIf}
 
   ; Phones reach this PC over UDP (QUIC) and find it with mDNS. An older
   ; setup's rule (Nectarlink) stays until uninstall: removing it by name could
@@ -578,6 +621,14 @@ Section "Install"
 SectionEnd
 
 Section "Uninstall"
+  ${If} $CustomFolder == 1
+    ${If} $INSTDIR != $PreviousDir
+      !insertmacro Progress "error Couldn't uninstall NectarLink. This isn't the registered installation folder."
+      SetErrorLevel 2
+      Quit
+    ${EndIf}
+    !insertmacro CheckCustomFolder "-Existing" "${UNINSTALL_FOLDER_ERROR}"
+  ${EndIf}
   !insertmacro Progress "step closing"
   !insertmacro QuitRunningApp
   ; Final removal only, never an upgrade.
