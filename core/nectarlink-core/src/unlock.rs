@@ -13,7 +13,7 @@
 
 use std::{
     collections::{HashMap, VecDeque},
-    sync::Arc,
+    sync::{Arc, Weak},
     time::{Duration, Instant},
 };
 
@@ -216,6 +216,7 @@ pub struct Requests {
     pending: HashMap<RequestId, Request>,
     failures: VecDeque<Instant>,
     locked_until: Option<Instant>,
+    in_flight: Weak<()>,
 }
 
 impl Requests {
@@ -277,6 +278,41 @@ impl Requests {
     /// An unlock worked: earlier failures no longer count.
     pub fn succeeded(&mut self) {
         self.failures.clear();
+    }
+
+    /// Reserves the single in-flight prompt slot for this peer, returning a
+    /// guard whose drop releases it. Returns `None` while another prompt is
+    /// already in progress.
+    pub(crate) fn try_begin_prompt(&mut self) -> Option<Arc<()>> {
+        if self.in_flight.strong_count() != 0 {
+            return None;
+        }
+        let guard = Arc::new(());
+        self.in_flight = Arc::downgrade(&guard);
+        Some(guard)
+    }
+}
+
+enum PromptSlot {
+    Ready(Arc<()>),
+    LockedOut,
+    Busy,
+}
+
+fn try_begin_prompt(
+    prompts: &std::sync::Mutex<HashMap<DeviceId, Requests>>,
+    peer: DeviceId,
+    check_lockout: bool,
+    now: Instant,
+) -> PromptSlot {
+    let mut map = lock(prompts);
+    let entry = map.entry(peer).or_default();
+    if check_lockout && entry.locked_out(now).is_some() {
+        return PromptSlot::LockedOut;
+    }
+    match entry.try_begin_prompt() {
+        Some(guard) => PromptSlot::Ready(guard),
+        None => PromptSlot::Busy,
     }
 }
 
@@ -497,32 +533,43 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 } else if !on_local_network(shared, session) {
                     Envelope::error(ErrorCode::Denied, "not on this network")
                 } else {
-                    let user = enroll.user.clone();
-                    let ask = Ask {
-                        pc_name: shown_name(&shared.peer_name(&session.peer)),
-                        user_name: enroll.user_name,
-                        user: enroll.user,
-                    };
-                    let key = Secret::new(enroll.key);
-                    let (platform, pc) = (shared.platform.clone(), session.peer);
-                    let wrapped = tokio::time::timeout(
-                        ENROLL_TTL,
-                        tokio::task::spawn_blocking(move || platform.unlock_wrap(&pc, &ask, key.expose())),
-                    )
-                    .await;
-                    match wrapped {
-                        Ok(Ok(Ok(wrapped)))
-                            if !wrapped.is_empty() && wrapped.len() <= unlock::MAX_WRAPPED =>
-                        {
-                            // A forget this phone still owes the PC would drop the new key.
-                            enrolled(shared, &session.peer, FORGET_UNLOCK, &user);
-                            Envelope::new(types::UNLOCK_WRAPPED, &UnlockWrapped { wrapped })?
+                    match try_begin_prompt(&shared.unlock_prompts, session.peer, false, Instant::now()) {
+                        PromptSlot::Busy | PromptSlot::LockedOut => {
+                            Envelope::error(ErrorCode::Busy, "unlock prompt in progress")
                         }
-                        // Nothing counts enrollments: a closed prompt reads as not agreed,
-                        // to PCs of every version alike.
-                        Ok(Ok(Err(KeyRefusal::Dismissed))) => KeyRefusal::Declined.reply(),
-                        Ok(Ok(Err(refusal))) => refusal.reply(),
-                        _ => KeyRefusal::Declined.reply(),
+                        PromptSlot::Ready(_prompt_guard) => {
+                            let user = enroll.user.clone();
+                            let ask = Ask {
+                                pc_name: shown_name(&shared.peer_name(&session.peer)),
+                                user_name: enroll.user_name,
+                                user: enroll.user,
+                            };
+                            let key = Secret::new(enroll.key);
+                            let (platform, pc) = (shared.platform.clone(), session.peer);
+                            let platform_guard = Arc::clone(&_prompt_guard);
+                            let wrapped = tokio::time::timeout(
+                                ENROLL_TTL,
+                                tokio::task::spawn_blocking(move || {
+                                    let _guard = platform_guard;
+                                    platform.unlock_wrap(&pc, &ask, key.expose())
+                                }),
+                            )
+                            .await;
+                            match wrapped {
+                                Ok(Ok(Ok(wrapped)))
+                                    if !wrapped.is_empty() && wrapped.len() <= unlock::MAX_WRAPPED =>
+                                {
+                                    // A forget this phone still owes the PC would drop the new key.
+                                    enrolled(shared, &session.peer, FORGET_UNLOCK, &user);
+                                    Envelope::new(types::UNLOCK_WRAPPED, &UnlockWrapped { wrapped })?
+                                }
+                                // Nothing counts enrollments: a closed prompt reads as not agreed,
+                                // to PCs of every version alike.
+                                Ok(Ok(Err(KeyRefusal::Dismissed))) => KeyRefusal::Declined.reply(),
+                                Ok(Ok(Err(refusal))) => refusal.reply(),
+                                _ => KeyRefusal::Declined.reply(),
+                            }
+                        }
                     }
                 }
             }
@@ -531,52 +578,62 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         // Phone side: release the key for one unlock.
         types::UNLOCK_REQUEST => match env.body::<UnlockRequest>() {
             Ok(request) if request.is_valid() => {
-                let now = Instant::now();
-                let prompts_locked = lock(&shared.unlock_prompts)
-                    .get(&session.peer)
-                    .is_some_and(|p| p.locked_out(now).is_some());
                 session.wait_for_selected_path(PATH_SETTLE).await;
                 if !allowed(shared, session) {
                     not_allowed(shared, session)
-                } else if prompts_locked {
-                    // Too many prompts from this PC went unconfirmed: don't ask again for now.
-                    Envelope::error(ErrorCode::Other(unlock::ERR_RESTING.into()), RESTING)
                 } else {
-                    // The phone names the PC as it knows it, not as the PC says.
-                    let ask = Ask {
-                        pc_name: shown_name(&shared.peer_name(&session.peer)),
-                        user_name: request.user_name,
-                        user: request.user,
-                    };
-                    let (platform, pc, wrapped) = (shared.platform.clone(), session.peer, request.wrapped);
-                    let key = tokio::time::timeout(
-                        REQUEST_TTL,
-                        tokio::task::spawn_blocking(move || platform.unlock_unwrap(&pc, &ask, &wrapped)),
-                    )
-                    .await;
-                    session.wait_for_selected_path(PATH_SETTLE).await;
-                    let mut prompts = lock(&shared.unlock_prompts);
-                    let counted = prompts.entry(session.peer).or_default();
-                    match key {
-                        // Turned off, or off the network, while the owner was asked: the key
-                        // stays here.
-                        Ok(Ok(Ok(_))) if !allowed(shared, session) => not_allowed(shared, session),
-                        Ok(Ok(Ok(key))) if key.len() == unlock::KEY_LEN => {
-                            counted.succeeded();
-                            let key = Secret::new(key);
-                            Envelope::new(
-                                types::UNLOCK_RELEASE,
-                                &UnlockRelease { request: request.request, key: key.expose().to_vec() },
-                            )?
+                    match try_begin_prompt(&shared.unlock_prompts, session.peer, true, Instant::now()) {
+                        PromptSlot::LockedOut => {
+                            // Too many prompts from this PC went unconfirmed: don't ask again for now.
+                            Envelope::error(ErrorCode::Other(unlock::ERR_RESTING.into()), RESTING)
                         }
-                        Ok(Ok(Err(KeyRefusal::Declined))) | Err(_) => {
-                            counted.failed(Instant::now());
-                            KeyRefusal::Declined.reply()
+                        PromptSlot::Busy => Envelope::error(ErrorCode::Busy, "unlock prompt in progress"),
+                        PromptSlot::Ready(_prompt_guard) => {
+                            // The phone names the PC as it knows it, not as the PC says.
+                            let ask = Ask {
+                                pc_name: shown_name(&shared.peer_name(&session.peer)),
+                                user_name: request.user_name,
+                                user: request.user,
+                            };
+                            let (platform, pc, wrapped) =
+                                (shared.platform.clone(), session.peer, request.wrapped);
+                            let platform_guard = Arc::clone(&_prompt_guard);
+                            let key = tokio::time::timeout(
+                                REQUEST_TTL,
+                                tokio::task::spawn_blocking(move || {
+                                    let _guard = platform_guard;
+                                    platform.unlock_unwrap(&pc, &ask, &wrapped)
+                                }),
+                            )
+                            .await;
+                            session.wait_for_selected_path(PATH_SETTLE).await;
+                            let mut prompts = lock(&shared.unlock_prompts);
+                            let counted = prompts.entry(session.peer).or_default();
+                            match key {
+                                // Turned off, or off the network, while the owner was asked: the key
+                                // stays here.
+                                Ok(Ok(Ok(_))) if !allowed(shared, session) => not_allowed(shared, session),
+                                Ok(Ok(Ok(key))) if key.len() == unlock::KEY_LEN => {
+                                    counted.succeeded();
+                                    let key = Secret::new(key);
+                                    Envelope::new(
+                                        types::UNLOCK_RELEASE,
+                                        &UnlockRelease {
+                                            request: request.request,
+                                            key: key.expose().to_vec(),
+                                        },
+                                    )?
+                                }
+                                Ok(Ok(Err(KeyRefusal::Declined))) | Err(_) => {
+                                    counted.failed(Instant::now());
+                                    KeyRefusal::Declined.reply()
+                                }
+                                // Closed without the owner's answer (#929), unsupported or gone: no
+                                // prompt the owner turned down, so not counted here or on the PC.
+                                Ok(Ok(Err(refusal))) => refusal.reply(),
+                                _ => KeyRefusal::Declined.reply(),
+                            }
                         }
-                        // Closed without the owner's answer (#929), unsupported or gone: no
-                        // prompt the owner turned down, so not counted here or on the PC.
-                        Ok(Ok(Err(refusal))) => refusal.reply(),
-                        _ => KeyRefusal::Declined.reply(),
                     }
                 }
             }
@@ -1175,5 +1232,46 @@ mod tests {
         requests.succeeded();
         requests.failed(start + Duration::from_secs(10));
         assert!(requests.begin(phone, "S-1", start + Duration::from_secs(11)).is_ok());
+    }
+
+    #[test]
+    fn only_one_prompt_per_pc_is_allowed_at_a_time() {
+        let prompts = std::sync::Mutex::new(HashMap::new());
+        let pc_a = DeviceId([1; 32]);
+        let pc_b = DeviceId([2; 32]);
+        let now = Instant::now();
+
+        let PromptSlot::Ready(guard_a) = try_begin_prompt(&prompts, pc_a, true, now) else {
+            panic!("first prompt for pc_a should start");
+        };
+        assert!(matches!(try_begin_prompt(&prompts, pc_a, true, now), PromptSlot::Busy));
+        assert!(matches!(try_begin_prompt(&prompts, pc_a, false, now), PromptSlot::Busy));
+
+        // Another PC is tracked independently.
+        let PromptSlot::Ready(guard_b) = try_begin_prompt(&prompts, pc_b, false, now) else {
+            panic!("prompt for pc_b should start while pc_a is busy");
+        };
+        assert!(matches!(try_begin_prompt(&prompts, pc_b, true, now), PromptSlot::Busy));
+
+        // Dropping the guard frees the slot for the next prompt.
+        drop(guard_a);
+        let PromptSlot::Ready(second_a) = try_begin_prompt(&prompts, pc_a, true, now) else {
+            panic!("slot for pc_a should reopen after guard drops");
+        };
+        drop(second_a);
+        drop(guard_b);
+
+        // Lockout is reported before reserving the slot when checked.
+        {
+            let mut map = lock(&prompts);
+            let entry = map.entry(pc_a).or_default();
+            for i in 0..MAX_FAILURES {
+                entry.failed(now + Duration::from_secs(i as u64));
+            }
+        }
+        assert!(matches!(
+            try_begin_prompt(&prompts, pc_a, true, now + Duration::from_secs(MAX_FAILURES as u64)),
+            PromptSlot::LockedOut
+        ));
     }
 }
