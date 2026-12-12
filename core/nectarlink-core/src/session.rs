@@ -323,7 +323,7 @@ pub(crate) struct Session {
     /// got with each notification, by key.
     sent_pictures: crate::notifications::SentPictures,
     /// Serializes media snapshots and remembers the artwork queued for this device.
-    pub(crate) sent_art: tokio::sync::Mutex<HashSet<String>>,
+    pub(crate) sent_art: tokio::sync::Mutex<crate::media::SentArt>,
     /// This peer asked for no notifications for now. Ends with the session: a
     /// PC that's still locked says so again when it reconnects.
     notifications_held: std::sync::atomic::AtomicBool,
@@ -966,15 +966,48 @@ async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &Weak<Shared>)
             };
             let session = session.clone();
             tokio::spawn(async move {
-                if let Err(e) = handle(&shared, &session, env, unlock).await {
-                    tracing::warn!(peer = %session.peer.short(), error = %e, "failed to handle message");
-                }
+                dispatch(&shared, &session, env, unlock).await;
                 drop(permit);
             });
-        } else if let Err(e) = handle(&shared, session, env, None).await {
-            tracing::warn!(peer = %session.peer.short(), error = %e, "failed to handle message");
+        } else {
+            dispatch(&shared, session, env, None).await;
         }
     }
+}
+
+async fn dispatch(
+    shared: &Arc<Shared>,
+    session: &Arc<Session>,
+    env: Envelope,
+    unlock: Option<crate::linux_unlock::Incoming>,
+) {
+    let req_id = env.id;
+    let msg_type = env.t.clone();
+    if let Err(e) = handle(shared, session, env, unlock).await {
+        tracing::warn!(peer = %session.peer.short(), t = %msg_type, error = %e, "failed to handle message");
+        if let Some(reply) = bad_message_reply(req_id, &msg_type, &e) {
+            let _ = session.send(reply).await;
+        }
+    }
+}
+
+/// Builds a `BadMessage` reply only when an identified request failed body
+/// decoding before any handler sent a reply. Non-decode failures (such as a
+/// failed reply write returning `Error::Offline`) never retry or duplicate a
+/// response.
+fn bad_message_reply(req_id: Option<u64>, msg_type: &str, err: &Error) -> Option<Envelope> {
+    let id = req_id?;
+    let Error::Protocol(msg) = err else {
+        return None;
+    };
+    let is_body_decode = msg
+        .strip_prefix("malformed message: ")
+        .and_then(|rest| rest.strip_prefix(msg_type))
+        .is_some_and(|rest| rest.starts_with(": "));
+    if !is_body_decode {
+        return None;
+    }
+    Some(Envelope::error(ErrorCode::BadMessage, format!("malformed {msg_type}")).reply_to(Some(id)))
 }
 
 /// Requests that can take a while (the phone's user or apps, a whole photo
@@ -1520,8 +1553,8 @@ fn received_bytes(session: &Session) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::{
-        Gateway, address_kind, asks_when_unsure, encode_outgoing_into, gateway_at, is_background_rpc,
-        is_current_gateway, is_lan_ip, is_lan_peer_ip, is_on_own_link, is_private_lan_ip,
+        Gateway, address_kind, asks_when_unsure, bad_message_reply, encode_outgoing_into, gateway_at,
+        is_background_rpc, is_current_gateway, is_lan_ip, is_lan_peer_ip, is_on_own_link, is_private_lan_ip,
         is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip, outgoing_frame, pcm_frame_ok,
     };
     use std::net::{IpAddr, Ipv6Addr, SocketAddr};
@@ -1825,5 +1858,27 @@ mod tests {
         assert!(!pcm_frame_ok(4_000_000_000, 2, 4));
         assert!(!pcm_frame_ok(48_000, 3, 6));
         assert!(!pcm_frame_ok(48_000, 0, 4));
+    }
+
+    #[test]
+    fn bad_message_reply_only_triggers_for_identified_decode_failures() {
+        use crate::Error;
+        use nectarlink_protocol::{
+            Envelope, ErrorCode,
+            messages::{ErrorBody, Ping, types},
+        };
+
+        let bad_ping = Envelope::new(types::PING, &"not-a-ping-map").unwrap().with_id(42);
+        let decode_err: Error = bad_ping.body::<Ping>().unwrap_err().into();
+
+        let reply = bad_message_reply(bad_ping.id, &bad_ping.t, &decode_err)
+            .expect("identified decode failure gets a BadMessage reply");
+        assert_eq!((reply.t.as_str(), reply.re), (types::ERROR, Some(42)));
+        assert_eq!(reply.body::<ErrorBody>().unwrap().code, ErrorCode::BadMessage);
+
+        assert_eq!(bad_message_reply(None, types::PING, &decode_err), None);
+        assert_eq!(bad_message_reply(Some(42), types::PING, &Error::Offline), None);
+        assert_eq!(bad_message_reply(Some(42), types::PING, &Error::Storage("db".into())), None);
+        assert_eq!(bad_message_reply(Some(42), types::PING, &Error::Protocol("unrelated".into())), None);
     }
 }

@@ -8,7 +8,7 @@
 //! that into [`NodeEvent::MediaChanged`] and sends the user's commands back.
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{HashMap, HashSet, VecDeque},
     sync::{Arc, Mutex},
 };
 
@@ -79,6 +79,39 @@ pub enum MediaError {
     Failed(String),
 }
 
+/// Maximum artwork keys remembered per session before the oldest are forgotten.
+const MAX_SENT_ART: usize = 256;
+
+/// Per-session bounded set of artwork keys already queued for a peer.
+///
+/// Long music sessions can cycle through hundreds of tracks; bounding this set
+/// caps per-session memory at the cost of occasionally resending older artwork
+/// if an earlier track returns much later.
+#[derive(Default)]
+pub(crate) struct SentArt {
+    keys: HashSet<String>,
+    order: VecDeque<String>,
+}
+
+impl SentArt {
+    /// Records `key` and returns `true` if it was not already remembered.
+    fn insert(&mut self, key: String) -> bool {
+        if self.keys.contains(&key) {
+            return false;
+        }
+        while self.keys.len() >= MAX_SENT_ART {
+            let Some(oldest) = self.order.pop_front() else {
+                self.keys.clear();
+                break;
+            };
+            self.keys.remove(&oldest);
+        }
+        self.keys.insert(key.clone());
+        self.order.push_back(key);
+        true
+    }
+}
+
 /// This device's players, as the app last reported them, with their
 /// artwork kept apart for sending once per session.
 #[derive(Default)]
@@ -119,7 +152,7 @@ impl Players {
     }
 
     /// The players for one session, with new artwork that fits in the frame.
-    fn for_session(&self, sent: &mut HashSet<String>) -> MediaState {
+    fn for_session(&self, sent: &mut SentArt) -> MediaState {
         // Leave room for metadata for every player (four 256-character text
         // fields, ID, art key, actions and CBOR overhead) and the envelope.
         let mut remaining = MAX_FRAME_LEN - 64 * 1024;
@@ -522,5 +555,68 @@ mod tests {
             assert_eq!(MediaAction::parse(action.as_str()), Some(action));
         }
         assert_eq!(MediaAction::parse("rewind"), None);
+    }
+
+    fn player_with_art(key: &str, art: &[u8]) -> MediaPlayer {
+        MediaPlayer {
+            id: "player".into(),
+            app: "Music".into(),
+            title: Some(format!("Track {key}")),
+            artist: None,
+            album: None,
+            playing: true,
+            duration: None,
+            position: None,
+            actions: Vec::new(),
+            art_key: Some(key.into()),
+            art: Some(art.to_vec()),
+        }
+    }
+
+    #[test]
+    fn sent_art_deduplicates_and_evicts_oldest_across_updates() {
+        let players = Players::default();
+        let mut sent = SentArt::default();
+
+        // First time a key is seen, artwork is included; a repeat update omits it.
+        players.set(vec![player_with_art("art-0", b"img-0")]);
+        assert_eq!(players.for_session(&mut sent).players[0].art.as_deref(), Some(&b"img-0"[..]));
+        assert_eq!(
+            players.for_session(&mut sent).players[0].art,
+            None,
+            "repeat update omits already-sent artwork"
+        );
+
+        // Fill the cache up to MAX_SENT_ART with distinct keys.
+        for i in 1..MAX_SENT_ART {
+            let key = format!("art-{i}");
+            let bytes = format!("img-{i}").into_bytes();
+            players.set(vec![player_with_art(&key, &bytes)]);
+            assert_eq!(players.for_session(&mut sent).players[0].art.as_deref(), Some(bytes.as_slice()));
+        }
+        assert_eq!(sent.keys.len(), MAX_SENT_ART);
+        assert_eq!(sent.order.len(), MAX_SENT_ART);
+
+        // art-0 is still remembered before eviction.
+        players.set(vec![player_with_art("art-0", b"img-0")]);
+        assert_eq!(players.for_session(&mut sent).players[0].art, None);
+
+        // One more distinct key evicts the oldest entry (art-0) while keeping art-1.
+        players.set(vec![player_with_art("art-next", b"img-next")]);
+        assert_eq!(players.for_session(&mut sent).players[0].art.as_deref(), Some(&b"img-next"[..]));
+        assert_eq!(sent.keys.len(), MAX_SENT_ART);
+        assert_eq!(sent.order.len(), MAX_SENT_ART);
+
+        players.set(vec![player_with_art("art-1", b"img-1")]);
+        assert_eq!(players.for_session(&mut sent).players[0].art, None, "art-1 is still remembered");
+
+        players.set(vec![player_with_art("art-0", b"img-0")]);
+        assert_eq!(
+            players.for_session(&mut sent).players[0].art.as_deref(),
+            Some(&b"img-0"[..]),
+            "evicted art-0 is resent when played again"
+        );
+        assert_eq!(sent.keys.len(), MAX_SENT_ART);
+        assert_eq!(sent.order.len(), MAX_SENT_ART);
     }
 }
