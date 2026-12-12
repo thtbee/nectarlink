@@ -1210,7 +1210,7 @@ object Elevated {
             add("appops set $pkg WRITE_SETTINGS allow")
         }
         // Pause for banking apps sees which app is in front; only for those using it.
-        if (BankingPause.apps(context).isNotEmpty() && !BankingPause.hasUsageAccess(context)) {
+        if (BuildConfig.BANKING_PAUSE && BankingPause.apps(context).isNotEmpty() && !BankingPause.hasUsageAccess(context)) {
             add("appops set $pkg GET_USAGE_STATS allow")
         }
     }
@@ -1889,6 +1889,7 @@ object Elevated {
 
     /** Lets NectarLink see which app is in front (for Pause for banking apps); false if Elevated isn't running. */
     fun grantUsageAccess(): Boolean {
+        if (!BuildConfig.BANKING_PAUSE) return false
         val client = activeService()
         if (client != null) {
             return client.provisionAppPermissions(context.packageName)

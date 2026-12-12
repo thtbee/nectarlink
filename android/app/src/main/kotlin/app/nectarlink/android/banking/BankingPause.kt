@@ -200,6 +200,7 @@ object BankingPause {
 
     /** Whether NectarLink can see which app is in front (Settings › Usage access). */
     fun hasUsageAccess(context: Context): Boolean {
+        if (!BuildConfig.BANKING_PAUSE) return false
         val ops = context.getSystemService(AppOpsManager::class.java) ?: return false
         val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
@@ -407,6 +408,7 @@ object BankingPause {
     }
 
     private fun writeServiceList(context: Context, services: List<String>): Boolean {
+        if (!BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY) return false
         val resolver = context.contentResolver
         val value = AccessibilityServices.join(services)
         if (AccessibilityServices.parse(enabledServices(context)) != services &&

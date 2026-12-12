@@ -92,7 +92,7 @@ object AssistOnDemand {
     /** The user's switch. Turning it off gives the service back if this had turned it off. */
     @Synchronized
     fun setEnabled(context: Context, on: Boolean) {
-        if (on && !BuildConfig.BANKING_PAUSE) return
+        if (!BuildConfig.BANKING_PAUSE) return
         appContext = context.applicationContext
         prefs(context).edit(commit = true) {
             putBoolean(ENABLED, on)
@@ -213,6 +213,7 @@ object AssistOnDemand {
      */
     @Synchronized
     fun reconcile(context: Context, now: Boolean = false) {
+        if (!BuildConfig.BANKING_PAUSE) return
         appContext = context.applicationContext
         if (!BankingPause.canChangeSettings(context)) return
         if (!isEnabled(context)) {
