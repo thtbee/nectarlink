@@ -78,8 +78,8 @@ export function parse(value: unknown): Report | string {
 
 /**
  * A reply from the app, as a comment: a fixed line, then the text quoted,
- * with mentions and issue links defused so it can't ping anyone, and a
- * marker the app knows its own replies by.
+ * with mentions, issue references, and links defused so it stays plain text,
+ * and a marker the app knows its own replies by.
  */
 export function replyBody(rid: string, text: string): string {
   const clean = text
@@ -88,6 +88,10 @@ export function replyBody(rid: string, text: string): string {
     .trim()
     .replace(/@/g, "@\u200b")
     .replace(/#(?=\d)/g, "#\u200b")
+    .replace(/\]\(/g, "]\u200b(")
+    .replace(/!\[/g, "!\u200b[")
+    .replace(/:\/\//g, ":\u200b//")
+    .replace(/(www)\./gi, "$1\u200b.")
     .replace(/</g, "&lt;");
   const quoted = clean
     .split("\n")

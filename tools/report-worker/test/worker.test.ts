@@ -14,8 +14,10 @@ class FakeGitHub implements GitHub {
   issues: { number: number; title: string; body: string; labels: string[]; state: "open" | "closed" }[] = [];
   comments = new Map<number, { issue: number; body: string }>();
   down = false;
+  delayMs = 0;
 
   async createIssue(title: string, body: string, labels: string[]): Promise<number> {
+    if (this.delayMs > 0) await new Promise((r) => setTimeout(r, this.delayMs));
     if (this.down) throw new GitHubError(503);
     const number = 100 + this.issues.length;
     this.issues.push({ number, title, body, labels, state: "open" });
@@ -26,6 +28,7 @@ class FakeGitHub implements GitHub {
     return this.issues.find((i) => i.number === issue)?.state ?? "gone";
   }
   async createComment(issue: number, body: string): Promise<number> {
+    if (this.delayMs > 0) await new Promise((r) => setTimeout(r, this.delayMs));
     if (this.down) throw new GitHubError(503);
     const id = 9000 + this.comments.size;
     this.comments.set(id, { issue, body });
@@ -217,6 +220,34 @@ describe("reports", () => {
     await sweep(limited, github, NOW + 86_400);
     expect(github.issues).toHaveLength(2);
     expect(await (await get(github, second.rid as string)).json()).toMatchObject({ issue: 101 });
+  });
+
+  it("enforces the daily issue limit across concurrent reports and releases quota on failure", async () => {
+    const github = new FakeGitHub();
+    const limited = { ...env, DAILY_ISSUES: "1" };
+    const makeReq = async (v: unknown, ip: string) => {
+      const text = JSON.stringify(v);
+      const proof = await solve(hex(await sha256(text)), BITS, NOW);
+      return new Request("https://r.example/v1/report", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-proof": proof, "cf-connecting-ip": ip },
+        body: text,
+      });
+    };
+
+    // A failed GitHub call must not consume today's single issue slot.
+    github.down = true;
+    expect((await handle(await makeReq(report(), "a"), limited, github, NOW)).status).toBe(202);
+    const afterFail = await env.DB.prepare("SELECT issues FROM days").first<{ issues: number }>();
+    expect(afterFail?.issues).toBe(0);
+
+    // Three concurrent reports with DAILY_ISSUES=1 must file only one and queue the rest.
+    github.down = false;
+    github.delayMs = 10;
+    const reqs = await Promise.all([makeReq(report(), "b"), makeReq(report(), "c"), makeReq(report(), "d")]);
+    const responses = await Promise.all(reqs.map((req) => handle(req, limited, github, NOW)));
+    expect(responses.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 202, 202]);
+    expect(github.issues).toHaveLength(1);
   });
 });
 
@@ -512,6 +543,42 @@ describe("replies from the app", () => {
     expect((await sendReply(github, value.rid as string, { key: KEY, text: "one more" })).status).toBe(429);
   });
 
+  it("enforces the daily reply limit across concurrent requests and releases quota on failure", async () => {
+    const github = new FakeGitHub();
+    const value = report({ reply_hash: hex(await sha256(KEY)) });
+    await post(github, value);
+    const rid = value.rid as string;
+
+    // A failed GitHub call returns 503 and releases its reserved slot.
+    github.down = true;
+    expect((await sendReply(github, rid, { key: KEY, text: "will fail" })).status).toBe(503);
+    const afterFail = await env.DB.prepare("SELECT count FROM replies WHERE rid = ?1")
+      .bind(rid)
+      .first<{ count: number }>();
+    expect(afterFail?.count).toBe(0);
+
+    // Nine replies succeed sequentially, leaving one slot for three concurrent replies.
+    github.down = false;
+    for (let i = 0; i < 9; i++) {
+      expect((await sendReply(github, rid, { key: KEY, text: `reply ${i}` })).status).toBe(200);
+    }
+    github.delayMs = 10;
+    const reqs = await Promise.all(
+      [0, 1, 2].map(async (i) => {
+        const text = JSON.stringify({ key: KEY, text: `concurrent ${i}` });
+        const proof = await solve(hex(await sha256(text)), BITS, NOW);
+        return new Request(`https://r.example/v1/report/${rid}/reply`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-proof": proof },
+          body: text,
+        });
+      }),
+    );
+    const responses = await Promise.all(reqs.map((req) => handle(req, env, github, NOW)));
+    expect(responses.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 429, 429]);
+    expect(github.comments.size).toBe(10);
+  });
+
   it("works on a crash counted on an issue already open for it", async () => {
     const github = new FakeGitHub();
     const first = report({ kind: "crash", sig: "abcdef012345" });
@@ -536,5 +603,20 @@ describe("replies from the app", () => {
     expect(body).not.toMatch(/#12/);
     expect(body).toContain("&lt;b>");
     expect(body.split("\n").slice(2, 5)).toEqual(["> @​thtbee see #​12", ">", "> &lt;b>bold&lt;/b>"]);
+  });
+
+  it("defuses markdown links, images, URLs and www references while keeping round-trip text intact", () => {
+    const original = "See [docs](https://example.com/a), ![img](http://example.com/b.png), www.example.com and WWW.Example.org";
+    const body = replyBody("r1", original);
+    expect(body).not.toContain("](");
+    expect(body).not.toContain("![");
+    expect(body).not.toContain("://");
+    expect(body).not.toMatch(/www\./i);
+    const quotedLines = body
+      .split("\n")
+      .filter((line) => line.startsWith(">"))
+      .map((line) => line.replace(/^> ?/, "").replace(/\u200b/g, ""))
+      .join("\n");
+    expect(quotedLines).toBe(original);
   });
 });

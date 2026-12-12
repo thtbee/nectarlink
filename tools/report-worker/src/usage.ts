@@ -77,7 +77,17 @@ export async function installHash(key: string, id: string): Promise<string> {
   return hex(new Uint8Array(await crypto.subtle.sign("HMAC", hmac, encode(id))));
 }
 
-export async function receivePing(request: Request, env: Env, now: number, sender: string): Promise<Response> {
+/** The sender's address hashed with today's random salt, which is deleted tomorrow. */
+export async function senderHash(env: Env, day: string, ip: string): Promise<string> {
+  const fresh = hex(crypto.getRandomValues(new Uint8Array(32)));
+  await env.DB.prepare("INSERT OR IGNORE INTO salts (day, salt) VALUES (?1, ?2)").bind(day, fresh).run();
+  const row = await env.DB.prepare("SELECT salt FROM salts WHERE day = ?1").bind(day).first<{ salt: string }>();
+  return hex(await sha256(`${row?.salt ?? fresh}|${ip}`));
+}
+
+export async function receivePing(request: Request, env: Env, now: number): Promise<Response> {
+  const declared = Number(request.headers.get("content-length") ?? "0");
+  if (declared > MAX_PING) return json(413, { error: "size" });
   const raw = new Uint8Array(await request.arrayBuffer());
   if (raw.length > MAX_PING) return json(413, { error: "size" });
   const proofBits = Math.min(PING_BITS, Number(env.POW_BITS));
@@ -86,7 +96,7 @@ export async function receivePing(request: Request, env: Env, now: number, sende
   }
   let value: unknown;
   try {
-    value = JSON.parse(new TextDecoder().decode(raw));
+    value = JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(raw));
   } catch {
     return json(400, { error: "json" });
   }
@@ -94,6 +104,7 @@ export async function receivePing(request: Request, env: Env, now: number, sende
   if (typeof ping === "string") return json(400, { error: ping });
 
   const day = new Date(now * 1000).toISOString().slice(0, 10);
+  const sender = await senderHash(env, day, request.headers.get("cf-connecting-ip") ?? "");
   const seen = await env.DB.prepare("SELECT count FROM pingers WHERE day = ?1 AND hash = ?2")
     .bind(day, sender)
     .first<{ count: number }>();

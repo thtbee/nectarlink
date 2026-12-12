@@ -87,6 +87,43 @@ describe("the daily count", () => {
     expect((await send(ping({ os: "<b>" }))).status).toBe(400);
   });
 
+  it("checks size and proof before touching storage", async () => {
+    const declaredBig = await handle(
+      new Request("https://r.example/v1/ping", {
+        method: "POST",
+        headers: { "content-type": "application/json", "content-length": String(9 * 1024) },
+      }),
+      env,
+      github,
+      NOW,
+    );
+    expect(declaredBig.status).toBe(413);
+    const big = await handle(
+      new Request("https://r.example/v1/ping", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "x".repeat(9 * 1024),
+      }),
+      env,
+      github,
+      NOW,
+    );
+    expect(big.status).toBe(413);
+    const unproven = await handle(
+      new Request("https://r.example/v1/ping", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(ping()),
+      }),
+      env,
+      github,
+      NOW,
+    );
+    expect(unproven.status).toBe(403);
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM salts").first<{ n: number }>())?.n).toBe(0);
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM pingers").first<{ n: number }>())?.n).toBe(0);
+  });
+
   it("counts at most 20 a day from one address", async () => {
     for (let i = 0; i < 25; i++) await send(ping());
     const row = await env.DB.prepare("SELECT count FROM usage").first<{ count: number }>();
