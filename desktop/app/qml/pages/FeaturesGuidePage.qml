@@ -54,7 +54,8 @@ Item {
         Keys.onPressed: (event) => {
             if (visible && enabled
                 && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
-                actionRoot.activated()
+                if (!event.isAutoRepeat)
+                    actionRoot.activated()
                 event.accepted = true
             }
         }
