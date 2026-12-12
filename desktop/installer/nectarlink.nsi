@@ -274,14 +274,14 @@ Function LockFolder
     SetErrors
     Return
   ${EndIf}
-  nsExec::Exec 'icacls "$R1" /setowner *S-1-5-32-544'
+  nsExec::Exec 'icacls "$R1" /L /setowner *S-1-5-32-544'
   Pop $0
   ${If} $0 == 0
-    nsExec::Exec 'icacls "$R1" /reset'
+    nsExec::Exec 'icacls "$R1" /L /reset'
     Pop $0
   ${EndIf}
   ${If} $0 == 0
-    nsExec::Exec 'icacls "$R1" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX *S-1-15-2-1:(OI)(CI)RX'
+    nsExec::Exec 'icacls "$R1" /L /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX *S-1-15-2-1:(OI)(CI)RX'
     Pop $0
   ${EndIf}
   StrCpy $4 0
