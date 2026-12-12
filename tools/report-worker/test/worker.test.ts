@@ -398,6 +398,22 @@ describe("crashes", () => {
 });
 
 describe("GitHub failing", () => {
+  it("stops at a network failure without charging an item retry", async () => {
+    const github = new FakeGitHub();
+    github.down = true;
+    await post(github, report());
+    await post(github, report());
+    let attempts = 0;
+    github.createIssue = async () => {
+      attempts++;
+      throw new TypeError("fetch failed");
+    };
+    await sweep(env, github, NOW + 900);
+    expect(attempts).toBe(1);
+    const queue = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(tries) AS tries FROM queue").first();
+    expect(queue).toEqual({ n: 2, tries: 0 });
+  });
+
   it("keeps a rejected report but files the next one", async () => {
     const github = new FakeGitHub();
     github.down = true;
