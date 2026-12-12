@@ -8,7 +8,7 @@ $trusted = @(
 
 # Match install_dir.rs: check parents from the drive down, before opening
 # anything beneath them. Parents may allow creation but not replacement.
-function Check-Folder([IO.DirectoryInfo]$folder, [bool]$inside) {
+function Check-Entry([IO.FileSystemInfo]$folder, [bool]$inside) {
     $attributes = [IO.File]::GetAttributes($folder.FullName)
     if ($attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked folder' }
     $acl = $folder.GetAccessControl()
@@ -28,10 +28,11 @@ function Check-Folder([IO.DirectoryInfo]$folder, [bool]$inside) {
 }
 
 function Check-Tree([IO.DirectoryInfo]$folder) {
-    Check-Folder $folder $true
+    Check-Entry $folder $true
     foreach ($entry in $folder.EnumerateFileSystemInfos()) {
         if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked entry' }
         if ($entry -is [IO.DirectoryInfo]) { Check-Tree $entry }
+        else { Check-Entry $entry $true }
     }
 }
 
@@ -40,7 +41,7 @@ if (!$target.Parent -or $target.FullName -notmatch '^[A-Za-z]:\\') { throw 'Expe
 $parents = [Collections.Generic.Stack[IO.DirectoryInfo]]::new()
 for ($dir = $target.Parent; $dir; $dir = $dir.Parent) { $parents.Push($dir) }
 foreach ($dir in $parents) {
-    try { Check-Folder $dir $false }
+    try { Check-Entry $dir $false }
     catch [IO.DirectoryNotFoundException], [IO.FileNotFoundException] {
         if ($Existing) { throw }
         exit 0
@@ -49,6 +50,6 @@ foreach ($dir in $parents) {
 if ($Existing) {
     Check-Tree $target
 } else {
-    try { Check-Folder $target $false }
+    try { Check-Entry $target $false }
     catch [IO.DirectoryNotFoundException], [IO.FileNotFoundException] { exit 0 }
 }
