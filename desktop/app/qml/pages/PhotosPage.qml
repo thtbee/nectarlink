@@ -1168,6 +1168,7 @@ Item {
             }
             GridView {
                 id: grid
+                objectName: "photosGrid"
                 anchors.fill: parent
                 anchors.leftMargin: 16
                 anchors.rightMargin: 8

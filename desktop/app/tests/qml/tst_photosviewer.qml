@@ -46,6 +46,45 @@ Item {
             PhoneFiles.section = "photos"
         }
 
+        function test_received_album_keeps_multiple_columns() {
+            const grid = find(page, "photosGrid")
+            verify(grid !== null)
+            const originalAlbums = Photos.albums
+            const originalWidth = root.width
+            // Check the actual wrap, not just the requested column count.
+            function wrapsAt(n) {
+                grid.forceLayout()
+                const first = grid.itemAtIndex(0)
+                const last = grid.itemAtIndex(n - 1)
+                const next = grid.itemAtIndex(n)
+                return !!first && !!last && !!next && first.x !== last.x
+                    && first.y === last.y && next.y > first.y && next.x === first.x
+            }
+            try {
+                Photos.albums = JSON.stringify([{ id: "camera", name: "Camera", count: 11 }])
+                Photos.fill(11)
+                compare(page.albums.length, 1)
+                const columns = grid.columns
+                verify(columns > 1)
+                tryVerify(() => wrapsAt(columns))
+
+                Photos.albums = JSON.stringify([
+                    { id: "received", name: "Nectarlink", count: 1 },
+                    { id: "camera", name: "Camera", count: 11 }
+                ])
+                Photos.fill(12)
+                Photos.setProperty(0, "album", "received")
+                compare(page.albums.length, 2)
+                compare(grid.columns, columns)
+                tryVerify(() => wrapsAt(columns))
+                root.width = originalWidth + 200
+                tryVerify(() => grid.columns > columns && wrapsAt(grid.columns))
+            } finally {
+                root.width = originalWidth
+                Photos.albums = originalAlbums
+            }
+        }
+
         function test_the_files_view_takes_over_and_gives_back() {
             AppController.featureStates = { "files.browse_phone": { state: "available" } }
             AppController.capsRevision++
