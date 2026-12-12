@@ -1014,6 +1014,9 @@ turn it off and back on in **System Settings › Privacy & Security**.
 
 ### Fixed
 
+- **The PC's screen fills the phone in portrait.** On the phone's Screen page, the picture no
+  longer sits between black bars. The touchpad under it gets the extra room, and zooming in
+  fills the whole card. Thanks to [@lsgrrd](https://github.com/lsgrrd) for the fix.
 - **Sharing an HDR screen looks right on the phone.** With Windows HDR on, sharing the PC screen
   no longer looks too bright on the phone. Thanks to the person on Discord who reported it.
 - **Mac controls.** Deck shows which actions you can test locally. Settings no longer offers
