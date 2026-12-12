@@ -1010,6 +1010,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- Sharing the PC screen from an HDR monitor no longer looks too bright on the phone. Thanks to
+  the person on Discord who reported it.
+
 - **Show files opens one window on GNOME.** After saving several photos on Linux, **Show files**
   opened a Files window for every photo on GNOME. It now opens the folder once, with the first
   photo selected; other file managers still select them all. Thanks to

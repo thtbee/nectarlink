@@ -24,6 +24,7 @@ pub mod encoder_pump;
 pub mod fake_encoder_mft;
 pub mod gpu_video;
 pub mod h264;
+mod hdr;
 pub mod http;
 pub mod icon;
 pub mod image;
