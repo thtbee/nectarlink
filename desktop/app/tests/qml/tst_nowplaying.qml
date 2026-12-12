@@ -571,6 +571,10 @@ Item {
             const pcDot = root.findByObjectName("sourceDotPc")
             verify(phoneDot !== null && pcDot !== null)
             verify(phoneDot.visible && pcDot.visible)
+            for (const dot of [phoneDot, pcDot]) {
+                const at = dot.mapToItem(card, 0, 0)
+                verify(at.y >= 0 && at.y + dot.height <= card.height, "the dots fit in the card")
+            }
             verify(phoneDot.activeFocusOnTab && pcDot.activeFocusOnTab)
             compare(phoneDot.Accessible.role, Accessible.Button)
             compare(phoneDot.Accessible.name, "Show phone media")

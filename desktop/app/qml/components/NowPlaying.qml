@@ -1357,7 +1357,7 @@ Card {
             visible: card.sourceSwitch
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 0
-            height: 16
+            height: 7
 
             Item {
                 id: phoneDot
