@@ -110,7 +110,7 @@ If plugging your phone into your PC with a USB cable does not trigger USB auto-p
 1. **Check the USB cable**: Use a USB cable that carries data (some charging-only cables lack data wires).
 2. **Enable USB debugging on the phone**: Open **Android Settings › Developer options** and turn on **USB debugging**.
 3. **Approve the RSA key prompt on the phone**: Wake your phone screen when plugging it into the PC, check **Always allow from this computer**, and tap **Allow** on Android's **Allow USB debugging?** dialog.
-4. **Check Connection Doctor on the PC**, even if Wi-Fi works. If **Use USB debugging** is off, turn it on in **Settings › Connection & About** and restart NectarLink. Install Android's USB tools from **Settings › Install on a phone** if they're missing. If `adb` isn't running, choose **Start adb** in the Doctor. With **USB only** on, Home on the phone tells you whether it's waiting for a cable, USB debugging or the PC.
+4. **Check Connection Doctor on the PC**, even if Wi-Fi works. If **Use USB debugging** is off, turn it on in **Settings › Connection** and restart NectarLink. Install Android's USB tools from **Settings › Install on a phone** if they're missing. If `adb` isn't running, choose **Start adb** in the Doctor. With **USB only** on, Home on the phone tells you whether it's waiting for a cable, USB debugging or the PC.
 5. **Declined or failed a moment ago**: after a pairing over USB is declined or fails, the phone pairs over USB only with its pairing screen open for a few minutes. Open **Pair with your PC** on the phone and plug the cable in again. A PC on NectarLink 0.1.5 or older needs that pairing screen open every time, so update it or pair by QR code.
 
 ### Home says `USB network`
