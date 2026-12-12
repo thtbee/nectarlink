@@ -8,7 +8,29 @@ Item {
     width: 960
     height: 700
 
+    property var sourceRows: []
     ListModel { id: testNotifications }
+    // Stand in for the Rust model's search, device scope and summary properties.
+    function updateModel() {
+        testNotifications.clear()
+        let dismissible = false
+        for (const row of sourceRows) {
+            if (NotificationList.deviceFilter && row.deviceId !== NotificationList.deviceFilter)
+                continue
+            const hay = [row.appName, row.title, row.text, row.sub, row.deviceName].join(" ").toLowerCase()
+            if (!hay.includes(NotificationList.search))
+                continue
+            testNotifications.append(row)
+            dismissible = dismissible || !row.ongoing || (row.groupCount > 1 && !row.groupExpanded)
+        }
+        NotificationList.visibleCount = testNotifications.count
+        NotificationList.hasDismissible = dismissible
+    }
+    Connections {
+        target: NotificationList
+        function onDeviceFilterChanged() { root.updateModel() }
+        function onSearchChanged() { root.updateModel() }
+    }
 
     NotificationsPage {
         id: page
@@ -56,16 +78,16 @@ Item {
         }
 
         function setRows(rows) {
-            testNotifications.clear()
+            root.sourceRows = []
             let total = 0
             for (let i = 0; i < rows.length; i++) {
                 const r = makeRow(rows[i])
-                testNotifications.append(r)
+                root.sourceRows.push(r)
                 if (r.groupIndex === 0)
                     total += r.groupCount
             }
             NotificationList.count = total
-            page.recountVisible()
+            root.updateModel()
             wait(0)
         }
 
@@ -74,7 +96,7 @@ Item {
             Mirror.reset()
             DeviceList.clear()
             DeviceList.revision += 1
-            testNotifications.clear()
+            root.sourceRows = []
             AppController.currentPage = "notifications"
             AppController.openedGuideDoc = ""
             AppController.featureStates = ({})
@@ -88,7 +110,7 @@ Item {
             const search = findChild(page, "searchInput")
             if (search)
                 search.text = ""
-            page.recountVisible()
+            root.updateModel()
             wait(10)
         }
 
@@ -119,14 +141,14 @@ Item {
             // Filtering to the second device narrows the list.
             page.deviceFilter = "dev-2"
             compare(page.visibleRowCount, 1)
-            compare(repeater.itemAt(0).visible, false)
-            compare(repeater.itemAt(1).visible, true)
+            compare(repeater.count, 1)
+            compare(repeater.itemAt(0).deviceId, "dev-2")
 
             // With only one paired phone, phone name and filter bar stay hidden.
             page.deviceFilter = ""
             setDevices([{ deviceId: "dev-1", name: "Pixel 9", kind: "phone" }])
             compare(phoneFilterRow.visible, false)
-            compare(firstMeta.text.indexOf("Pixel 9"), -1)
+            compare(findChild(repeater.itemAt(0), "metaLabel").text.indexOf("Pixel 9"), -1)
 
             // When the shell shows its top DevicePillBar, the page hides its own
             // filter row while keeping deviceFilter active.

@@ -133,6 +133,22 @@ Item {
             compare(page.currentDeviceId, "phone-1")
         }
 
+        function test_switching_phones_keeps_only_one_grid_and_all_phone_ids() {
+            addPhone()
+            addPhone("lan", { deviceId: "phone-2", name: "Second" })
+            addPhone("lan", { deviceId: "pc", kind: "desktop", os: "linux" })
+            const page = make()
+            compare(page.phoneIds(), ["phone-1", "phone-2"])
+            compare(NotificationList.previewDevice, "phone-1")
+            page.current = 1
+            tryCompare(page, "currentDeviceId", "phone-2")
+            tryCompare(NotificationList, "previewDevice", "phone-2")
+            page.current = 2
+            tryCompare(page, "currentDeviceId", "pc")
+            tryCompare(NotificationList, "previewDevice", "")
+            compare(Object.keys(frames(page, {})).length, 0)
+        }
+
         function test_a_phone_has_every_home_card() {
             addPhone()
             const page = make()

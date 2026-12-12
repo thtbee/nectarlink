@@ -15,8 +15,9 @@ Item {
     // Overridable in QML tests; uses the Rust NotificationList singleton in the app.
     property var notificationModel: NotificationList
 
-    property int visibleRowCount: 0
-    property bool hasDismissible: false
+    readonly property int visibleRowCount: NotificationList.visibleCount
+    readonly property bool hasDismissible: NotificationList.hasDismissible
+    onHasDismissibleChanged: if (!hasDismissible) confirmClearAll = false
 
     signal pairRequested
 
@@ -25,7 +26,7 @@ Item {
     // Lowercased like the model's own search, so both agree on what matches.
     readonly property string searchQuery: searchInput.text.trim().toLowerCase()
     readonly property bool hasActiveFilter: searchQuery.length > 0 || deviceFilter.length > 0
-    readonly property bool hasAnyNotifications: NotificationList.count > 0 || listRepeater.count > 0
+    readonly property bool hasAnyNotifications: NotificationList.count > 0
 
     readonly property string selectedDeviceName: {
         if (deviceFilter.length === 0)
@@ -56,53 +57,11 @@ Item {
     readonly property bool notificationsToggleOff: notificationsFeature.state === "locked"
         && notificationsFeature.action === "enableToggle"
 
-    // The model does the search itself (see the Binding below), so matches
-    // inside collapsed groups show as their own rows. This repeats the check
-    // for models that don't search.
-    function matchesNotification(devId, devName, appName, title, text, sub) {
-        if (deviceFilter.length > 0 && devId !== deviceFilter)
-            return false
-        if (searchQuery.length === 0)
-            return true
-        const hay = [appName, title, text, sub, devName]
-            .filter(s => s && s.length > 0)
-            .join(" ")
-            .toLowerCase()
-        return hay.indexOf(searchQuery) >= 0
-    }
-
     function canOpenAppFor(devId, app) {
         if (!app || app.length === 0 || !devId || devId.length === 0 || AppController.capsRevision < 0)
             return false
         const st = AppController.featureState(devId, "mirroring.app_windows")
         return Boolean(st && st.state === "available")
-    }
-
-    function recountVisible() {
-        let rows = 0
-        let dismissible = false
-        for (let i = 0; i < listRepeater.count; i++) {
-            const it = listRepeater.itemAt(i)
-            if (!it || !it.matchesFilter)
-                continue
-            rows += 1
-            if (it.canDismiss)
-                dismissible = true
-        }
-        visibleRowCount = rows
-        hasDismissible = dismissible
-        if (!dismissible && confirmClearAll)
-            confirmClearAll = false
-    }
-
-    function visibleNotificationItems() {
-        const items = []
-        for (let i = 0; i < listRepeater.count; i++) {
-            const it = listRepeater.itemAt(i)
-            if (it && it.matchesFilter)
-                items.push(it)
-        }
-        return items
     }
 
     function focusItemAndReveal(target) {
@@ -118,25 +77,18 @@ Item {
         }
     }
 
-    function moveFocus(fromItem, delta) {
-        const items = visibleNotificationItems()
-        if (items.length === 0)
-            return
-        const idx = items.indexOf(fromItem)
-        const nextIdx = idx < 0
-            ? (delta > 0 ? 0 : items.length - 1)
-            : Math.max(0, Math.min(items.length - 1, idx + delta))
-        focusItemAndReveal(items[nextIdx])
+    function moveFocus(index, delta) {
+        const next = Math.max(0, Math.min(visibleRowCount - 1, index + delta))
+        focusItemAndReveal(listRepeater.itemAt(next))
     }
 
-    function focusAfterDismiss(dismissedItem) {
-        const items = visibleNotificationItems()
-        const idx = items.indexOf(dismissedItem)
-        const nextTarget = idx >= 0 && idx + 1 < items.length
-            ? items[idx + 1]
-            : (idx > 0 ? items[idx - 1] : null)
-        if (nextTarget)
-            Qt.callLater(() => focusItemAndReveal(nextTarget))
+    function focusAfterDismiss(index) {
+        // Resolve the neighbour before the model removes the current row.
+        const target = listRepeater.itemAt(index + 1) || listRepeater.itemAt(index - 1)
+        if (target)
+            Qt.callLater(() => focusItemAndReveal(target))
+        else
+            searchInput.forceActiveFocus(Qt.TabFocusReason)
     }
 
     function openGuidance() {
@@ -144,18 +96,14 @@ Item {
         AppController.openGuideDoc("notifications")
     }
 
-    onDeviceFilterChanged: {
-        confirmClearAll = false
-        recountVisible()
-    }
-    onSearchQueryChanged: {
-        confirmClearAll = false
-        recountVisible()
-    }
+    onDeviceFilterChanged: confirmClearAll = false
+    onSearchQueryChanged: confirmClearAll = false
 
-    Connections {
+    Binding {
         target: NotificationList
-        function onCountChanged() { page.recountVisible() }
+        property: "deviceFilter"
+        value: page.deviceFilter
+        when: page.active
     }
 
     Connections {
@@ -167,8 +115,6 @@ Item {
                 page.deviceFilter = ""
         }
     }
-
-    Component.onCompleted: recountVisible()
 
     // While the page is open, the list searches every notification, older
     // ones in collapsed groups included. Restores "" when the page closes.
@@ -641,32 +587,20 @@ Item {
                 Repeater {
                     id: listRepeater
                     objectName: "notificationsRepeater"
-                    model: page.notificationModel
-                    onCountChanged: page.recountVisible()
-                    onItemAdded: page.recountVisible()
-                    onItemRemoved: page.recountVisible()
+                    model: page.active && NotificationList.previewDevice === "" ? page.notificationModel : null
 
                     delegate: NotificationItem {
-                        id: noteDelegate
-                        readonly property bool matchesFilter: page.matchesNotification(
-                            deviceId, deviceName, appName, title, text, sub
-                        )
+                        required property int index
                         width: listColumn.width
                         clock: feedClock.minutes
                         showDeviceName: DeviceList.count > 1
                         listNavigation: true
-                        visible: matchesFilter
-                        height: visible ? implicitHeight : 0
                         canOpenApp: page.canOpenAppFor(deviceId, app)
-                        onMatchesFilterChanged: page.recountVisible()
-                        onGroupCountChanged: page.recountVisible()
-                        onGroupExpandedChanged: page.recountVisible()
-                        onCanDismissChanged: page.recountVisible()
                         onOpenAppRequested: Mirror.startAppFromNotification(deviceId, app, appName.length > 0 ? appName : app, key)
                         onOptionsRequested: appSheet.openFor(app, appName, title, text)
                         onImageClicked: (url) => imagePreviewSheet.openFor(url, title.length > 0 ? title : appName)
-                        onNavigateRequested: (delta) => page.moveFocus(noteDelegate, delta)
-                        onDismissedByKey: page.focusAfterDismiss(noteDelegate)
+                        onNavigateRequested: (delta) => page.moveFocus(index, delta)
+                        onDismissedByKey: page.focusAfterDismiss(index)
                     }
                 }
             }

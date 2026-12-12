@@ -14,6 +14,11 @@ QtObject {
     property bool historyEnabled: false
     property string apps: "[]"
     property string search: ""
+    property string deviceFilter: ""
+    property string previewDevice: ""
+    property int previewLimit: 0
+    property int visibleCount: 0
+    property bool hasDismissible: false
 
     property var dismissCalls: []
     property var dismissGroupCalls: []
@@ -74,6 +79,5 @@ QtObject {
 
     // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
     function clearHistory() {}
-    function rankFor(device, row) { return 0 }
     function setHistoryEnabled(on) {}
 }

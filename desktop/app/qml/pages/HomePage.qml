@@ -24,6 +24,13 @@ Item {
     property string currentDeviceId
     property string currentDeviceName
     property bool currentCanReceive: false
+    readonly property string previewPhone: {
+        if (!active || DeviceList.revision < 0 || current < 0 || current >= DeviceList.count)
+            return ""
+        return isPc(DeviceList.roleAt(current, "kind"), DeviceList.roleAt(current, "os"))
+            ? "" : DeviceList.deviceIdAt(current)
+    }
+    Binding { target: NotificationList; property: "previewDevice"; value: page.previewPhone }
     signal pairRequested
 
     // Arranging the phone shown (#476): its controller and grid, set by its page.
@@ -34,7 +41,7 @@ Item {
     property HomeLayoutController menuController: null
     property string menuCardId: ""
     property bool menuFromKeyboard: false
-    property HomeLayoutController toastController: null
+    property string toastDevice: ""
     property string toastUndo: ""
 
     // A phone's Home is shown (another PC's page isn't arranged yet).
@@ -52,15 +59,14 @@ Item {
     // The paired phones' IDs ("Use for all phones" shows with 2 or more).
     function phoneIds() {
         const ids = []
-        for (let i = 0; i < deviceHomes.count; i++) {
-            const home = deviceHomes.itemAt(i)
-            if (home && !page.isPc(home.kind, home.os))
-                ids.push(home.deviceId)
+        for (let i = 0; i < DeviceList.count; i++) {
+            if (!page.isPc(DeviceList.roleAt(i, "kind"), DeviceList.roleAt(i, "os")))
+                ids.push(DeviceList.deviceIdAt(i))
         }
         return ids
     }
     function showHomeToast(controller, message, undo) {
-        toastController = controller
+        toastDevice = controller.deviceId
         toastUndo = undo
         homeToast.showWithAction(message, qsTr("Undo"))
     }
@@ -184,7 +190,10 @@ Item {
     }
     onCurrentDeviceIdChanged: AppController.watchHomeSummary(visible ? currentDeviceId : "")
     onVisibleChanged: AppController.watchHomeSummary(visible ? currentDeviceId : "")
-    Component.onDestruction: AppController.watchHomeSummary("")
+    Component.onDestruction: {
+        NotificationList.previewDevice = ""
+        AppController.watchHomeSummary("")
+    }
     Connections {
         target: DeviceList
         function onCountChanged() {
@@ -462,24 +471,94 @@ Item {
                 }
             }
 
+            // Keep role bindings on cheap loaders; only the selected row owns a grid.
             Repeater {
-                id: deviceHomes
                 model: DeviceList
-                delegate: DeviceHome {
+                delegate: Loader {
+                    id: deviceRow
                     required property int index
+                    required property string deviceId
+                    required property string name
+                    required property string rawName
+                    required property bool hasNickname
+                    required property string kind
+                    required property string osVersion
+                    required property string model
+                    required property bool online
+                    required property string path
+                    required property int rttMs
+                    required property int battery
+                    required property bool charging
+                    required property string batteryPlugged
+                    required property int batteryFullIn
+                    required property int batteryUnplugAt
+                    required property int batteryPlugInAt
+                    required property int cellBars
+                    required property string cellType
+                    required property int wifiBars
+                    required property string power
+                    required property real lastSeen
+                    required property real pairedAt
+                    required property string accent
+                    required property string screen
+                    required property bool reconnect
+                    required property string proximity
+                    required property string proximityReason
+                    required property bool notifyHeldAway
                     required property string os
-                    visible: index === page.current && !page.isPc(kind, os)
-                    width: visible ? column.width : 0
-                }
-            }
-
-            // Another PC paired with this one (#432) gets its own, smaller page.
-            Repeater {
-                model: DeviceList
-                delegate: PcHome {
-                    required property int index
-                    visible: index === page.current && page.isPc(kind, os)
-                    width: visible ? column.width : 0
+                    active: index === page.current
+                    visible: active
+                    width: column.width
+                    sourceComponent: page.isPc(kind, os) ? pcPage : phonePage
+                    Component {
+                        id: phonePage
+                        DeviceHome {
+                            deviceId: deviceRow.deviceId
+                            name: deviceRow.name
+                            rawName: deviceRow.rawName
+                            hasNickname: deviceRow.hasNickname
+                            kind: deviceRow.kind
+                            osVersion: deviceRow.osVersion
+                            model: deviceRow.model
+                            online: deviceRow.online
+                            path: deviceRow.path
+                            rttMs: deviceRow.rttMs
+                            battery: deviceRow.battery
+                            charging: deviceRow.charging
+                            batteryPlugged: deviceRow.batteryPlugged
+                            batteryFullIn: deviceRow.batteryFullIn
+                            batteryUnplugAt: deviceRow.batteryUnplugAt
+                            batteryPlugInAt: deviceRow.batteryPlugInAt
+                            cellBars: deviceRow.cellBars
+                            cellType: deviceRow.cellType
+                            wifiBars: deviceRow.wifiBars
+                            power: deviceRow.power
+                            lastSeen: deviceRow.lastSeen
+                            pairedAt: deviceRow.pairedAt
+                            accent: deviceRow.accent
+                            screen: deviceRow.screen
+                            reconnect: deviceRow.reconnect
+                            proximity: deviceRow.proximity
+                            proximityReason: deviceRow.proximityReason
+                            notifyHeldAway: deviceRow.notifyHeldAway
+                        }
+                    }
+                    Component {
+                        id: pcPage
+                        PcHome {
+                            deviceId: deviceRow.deviceId
+                            name: deviceRow.name
+                            kind: deviceRow.kind
+                            os: deviceRow.os
+                            online: deviceRow.online
+                            path: deviceRow.path
+                            rttMs: deviceRow.rttMs
+                            battery: deviceRow.battery
+                            charging: deviceRow.charging
+                            lastSeen: deviceRow.lastSeen
+                            reconnect: deviceRow.reconnect
+                        }
+                    }
                 }
             }
 
@@ -718,6 +797,7 @@ Item {
         Binding { target: page; property: "arrangeGrid"; value: grid; when: home.visible; restoreMode: Binding.RestoreNone }
         // Another phone's page, or another page: arranging this one ends.
         onVisibleChanged: if (!visible) arrange.finishEditing()
+        Component.onDestruction: arrange.finishEditing()
 
         FileDialog {
             id: filePicker
@@ -769,7 +849,7 @@ Item {
             width: parent.width
             visible: arrange.editing
             controller: arrange
-            otherPhones: DeviceList.count >= 0 ? page.phoneIds().filter(id => id !== home.deviceId) : []
+            otherPhones: DeviceList.revision >= 0 && DeviceList.count >= 0 ? page.phoneIds().filter(id => id !== home.deviceId) : []
             onAddRequested: gallerySheet.openFor(arrange, grid)
         }
 
@@ -2305,6 +2385,7 @@ Item {
                 readonly property int count: NotificationList.count >= 0 ? NotificationList.countFor(home.deviceId) : 0
                 // How many show at this size.
                 readonly property int limit: arrange.countFor("notifications", size)
+                Binding { target: NotificationList; property: "previewLimit"; value: feed.limit; when: home.visible; restoreMode: Binding.RestoreNone }
                 title: feed.count > 0 ? qsTr("Notifications · %1").arg(feed.count) : qsTr("Notifications")
                 headerActions: [
                     Button {
@@ -2419,16 +2500,11 @@ Item {
                             NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200; easing.type: Easing.OutCubic }
                         }
                         Repeater {
-                            model: NotificationList
+                            model: page.active && feed.count > 0 && NotificationList.previewDevice === home.deviceId
+                                   && NotificationList.previewLimit > 0 ? NotificationList : null
                             delegate: NotificationItem {
-                                required property int index
-                                // This phone's newest, as many as the card's size shows.
-                                readonly property int homeRank: NotificationList.count >= 0 && deviceId === home.deviceId
-                                    ? NotificationList.rankFor(home.deviceId, index) : -1
                                 width: list.width
                                 clock: feedClock.minutes
-                                visible: homeRank >= 0 && homeRank < feed.limit
-                                height: visible ? implicitHeight : 0
                                 canOpenApp: home.feature("mirroring.app_windows").state === "available" && app.length > 0
                                 onOpenAppRequested: Mirror.startAppFromNotification(deviceId, app, appName.length > 0 ? appName : app, key)
                                 onOptionsRequested: appSheet.openFor(app, appName, title, text)
@@ -3972,7 +4048,12 @@ Item {
     }
     Toast {
         id: homeToast
-        onActionTriggered: if (page.toastController) page.toastController.undoToast(page.toastUndo)
+        onActionTriggered: {
+            if (page.toastUndo === "session")
+                Preferences.revertHomeEdit(page.toastDevice)
+            else
+                Preferences.undoHomeLayout(page.toastDevice)
+        }
     }
 
     // Scrolls an added card into view, and it flashes once.
