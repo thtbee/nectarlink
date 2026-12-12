@@ -16,8 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -222,9 +220,7 @@ internal fun PrivacyChoice(@StringRes title: Int, @StringRes text: Int, answer: 
 
 /** Shows the disclosure waiting for an answer, if any. Once, at the app's root. */
 @Composable
-fun DisclosureHost() {
-    val ask by Disclosures.asking.collectAsState()
-    val current = ask ?: return
+fun DisclosureHost(current: Disclosures.Ask) {
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = { Disclosures.answer(context, current, continued = false) },

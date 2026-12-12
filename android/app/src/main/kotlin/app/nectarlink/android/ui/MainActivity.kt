@@ -40,7 +40,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -199,8 +201,20 @@ class MainActivity : ComponentActivity() {
                 // Every screen sits on the theme's background, not the
                 // window's (which can't follow the app's own light/dark choice).
                 Surface(color = MaterialTheme.colorScheme.background) {
+                    val disclosure by Disclosures.asking.collectAsState()
+                    val askStartupSync by core.askStartupSync.collectAsStateWithLifecycle()
+                    var askCount by remember { mutableStateOf(Reports.askDailyCount(this@MainActivity)) }
+                    var notificationsDone by rememberSaveable { mutableStateOf(false) }
+                    val prompt = startupPrompt(
+                        disclosing = disclosure != null,
+                        pairingLink = pendingPairingLink != null,
+                        dailyCount = askCount,
+                        clipboard = askStartupSync,
+                        notifications = state.devices.isNotEmpty() && !notificationsDone,
+                    )
                     App(
                         core = core,
+                        holdPermissionPrompts = prompt != null,
                         state = state,
                         appearance = appearance,
                         preferences = preferences,
@@ -235,19 +249,20 @@ class MainActivity : ComponentActivity() {
                         onOpenUpdateConsumed = { requestedOpenUpdate = false },
                     )
                     // What's shared, before Android's own prompt for it (Google Play build).
-                    DisclosureHost()
-                    val askStartupSync by core.askStartupSync.collectAsStateWithLifecycle()
-                    var askCount by remember { mutableStateOf(Reports.askDailyCount(this@MainActivity)) }
-                    if (askCount && pendingPairingLink == null) {
+                    disclosure?.let { DisclosureHost(it) }
+                    if (prompt == StartupPrompt.DailyCount) {
                         PrivacyChoice(R.string.settings_daily_count_title, R.string.settings_daily_count_body) {
                             Reports.setDailyCount(this@MainActivity, it)
                             askCount = false
                         }
-                    } else if (askStartupSync && pendingPairingLink == null) {
+                    } else if (prompt == StartupPrompt.Clipboard) {
                         PrivacyChoice(R.string.clipboard_startup_title, R.string.clipboard_startup_text, core::answerStartupSync)
                     }
-                    val askNotifications = state.devices.isNotEmpty() && !askCount && !askStartupSync && pendingPairingLink == null
-                    val requestNotifications = rememberNotificationRequest(!askNotifications, core::refreshNotificationAccess)
+                    val askNotifications = prompt == StartupPrompt.Notifications
+                    val requestNotifications = rememberNotificationRequest(hold = !askNotifications) {
+                        notificationsDone = true
+                        core.refreshNotificationAccess()
+                    }
                     LaunchedEffect(askNotifications) {
                         if (askNotifications) requestNotifications()
                     }
@@ -263,13 +278,13 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         if (confirmed) {
-                            if (!askingForNetwork(core::refreshNotificationAccess)) {
+                            if (!askingForNetwork(core::refreshNotificationAccess, hold = disclosure != null)) {
                                 LaunchedEffect(link) {
                                     clearPending()
                                     if (PairingLinks(this@MainActivity).consume(link)) core.joinWhenReady(link)
                                 }
                             }
-                        } else androidx.compose.material3.AlertDialog(
+                        } else if (prompt == StartupPrompt.PairingLink) androidx.compose.material3.AlertDialog(
                             onDismissRequest = clearPending,
                             title = { Text(stringResource(R.string.pair_link_title, pcName)) },
                             text = { Text(stringResource(R.string.pair_link_body)) },
@@ -512,6 +527,7 @@ internal fun pcFeatureRoute(
 @Composable
 private fun App(
     core: Core,
+    holdPermissionPrompts: Boolean,
     state: CoreState,
     appearance: Appearance,
     preferences: Preferences,
@@ -533,7 +549,7 @@ private fun App(
     slideKeyTick: Int,
     requestedOpenUpdate: Boolean,
     onOpenUpdateConsumed: () -> Unit,
-) {
+) = CompositionLocalProvider(LocalHoldPermissionPrompts provides holdPermissionPrompts) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     var pairing by rememberSaveable { mutableStateOf(false) }
     var manualWalkthroughOpen by rememberSaveable { mutableStateOf(false) }
