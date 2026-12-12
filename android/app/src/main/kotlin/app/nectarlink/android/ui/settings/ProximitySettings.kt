@@ -95,8 +95,9 @@ internal fun ProximitySection(
         scanAllowed = granted
         core.proximityAccessChanged()
     }
-    val supportsProximity = remember(device.id, device.link, device.features) { core.pcSupportsProximity(device.id) }
-    val choices = levelChoices(Build.VERSION.SDK_INT, scanAllowed, view?.pcBeacon, settings.deskEnter != null, supportsProximity)
+    var supportsProximity by remember(device.id, device.online) { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(device.id, device.online) { supportsProximity = core.pcSupportsProximity(device.id) }
+    val choices = levelChoices(Build.VERSION.SDK_INT, scanAllowed, view?.pcBeacon, settings.deskEnter != null, supportsProximity ?: return)
     val needsChoice = choices.needsNetworkChoice(settings)
     fun askScanPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) askScan.launch(Manifest.permission.BLUETOOTH_SCAN)
