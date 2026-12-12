@@ -138,9 +138,6 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         return Ok(true);
     }
     let peer_ips: Vec<IpAddr> = session.remote_ip_addrs().into_iter().map(|a| a.ip()).collect();
-    // Grants and the helper take seconds: answer from a task of its own.
-    let (shared, session, id) = (shared.clone(), session.clone(), env.id);
-    tokio::spawn(async move {
         let target = if let Some((serial, adb_addr, bridge_port)) = usb {
             Some(AdbTarget::Usb { serial, adb_addr, bridge_port })
         } else {
@@ -155,7 +152,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             matched
         };
         let reply = match target {
-            Some(target) => match launch(&shared, peer, target, &request).await {
+            Some(target) => match launch(shared, peer, target, &request).await {
                 Ok(port) => Envelope::new(types::ELEVATED_USB_READY, &ElevatedUsbReady { port })
                     .unwrap_or_else(|_| Envelope::error(ErrorCode::Internal, "can't answer")),
                 Err(reason) => {
@@ -171,8 +168,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 )
             }
         };
-        let _ = session.send(reply.reply_to(id)).await;
-    });
+    session.send(reply.reply_to(env.id)).await?;
     Ok(true)
 }
 
@@ -193,7 +189,7 @@ async fn launch(
     let stream = nectarlink_adb::shell(adb_addr, serial, &command).await.map_err(|e| e.to_string())?;
     let mut output = BufReader::new(stream);
     let mut first = String::new();
-    tokio::time::timeout(READY_TIMEOUT, output.read_line(&mut first))
+    tokio::time::timeout(READY_TIMEOUT, (&mut output).take(4096).read_line(&mut first))
         .await
         .map_err(|_| "the helper didn't start in time".to_owned())?
         .map_err(|e| e.to_string())?;
@@ -218,8 +214,7 @@ async fn launch(
 /// Runs a short command and waits for it to finish.
 async fn run_to_end(adb_addr: SocketAddr, serial: &str, command: &str) -> std::result::Result<(), String> {
     let mut stream = nectarlink_adb::shell(adb_addr, serial, command).await.map_err(|e| e.to_string())?;
-    let mut ignored = Vec::new();
-    tokio::time::timeout(GRANT_TIMEOUT, stream.read_to_end(&mut ignored))
+    tokio::time::timeout(GRANT_TIMEOUT, tokio::io::copy(&mut stream, &mut tokio::io::sink()))
         .await
         .map_err(|_| format!("{command:?} didn't finish"))?
         .map_err(|e| e.to_string())?;
@@ -233,7 +228,8 @@ fn helper_command(apk: &str, token: &str) -> String {
 
 /// The port from the helper's first line, `ready <port>`.
 fn parse_ready(line: &str) -> Option<u16> {
-    line.trim().strip_prefix("ready ")?.parse().ok().filter(|p| *p > 0)
+    line.strip_suffix('
+')?.trim().strip_prefix("ready ")?.parse().ok().filter(|p| *p > 0)
 }
 
 /// Stops any helper started on `serial` (that adb connection ended).
@@ -275,7 +271,11 @@ mod tests {
              app.nectarlink.android.elevated.InputServer 00ff"
         );
         assert_eq!(parse_ready("ready 41234\n"), Some(41234));
-        assert_eq!(parse_ready("ready 0"), None);
+        assert_eq!(parse_ready("ready 41234"), None);
+        assert_eq!(parse_ready("ready 41234
+"), Some(41234));
+        assert_eq!(parse_ready("ready 0
+"), None);
         assert_eq!(parse_ready("can't listen: denied"), None);
         assert_eq!(parse_ready(""), None);
     }

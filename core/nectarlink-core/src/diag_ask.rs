@@ -153,14 +153,11 @@ fn from_wire(part: DiagPart) -> report::DevicePart {
 pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> Result<bool> {
     match env.t.as_str() {
         types::DIAG_ASK => {
-            let (shared, session, env) = (shared.clone(), session.clone(), env.clone());
-            tokio::spawn(async move {
-                let reply = answer(&shared, &session, &env).await.unwrap_or_else(|e| {
-                    tracing::debug!(error = %e, "bad diag request");
-                    Envelope::error(ErrorCode::BadMessage, "invalid request")
-                });
-                let _ = session.send(reply.reply_to(env.id)).await;
+            let reply = answer(shared, session, env).await.unwrap_or_else(|e| {
+                tracing::debug!(error = %e, "bad diag request");
+                Envelope::error(ErrorCode::BadMessage, "invalid request")
             });
+            session.send(reply.reply_to(env.id)).await?;
             Ok(true)
         }
         types::DIAG_LOG => {
