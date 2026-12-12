@@ -20,7 +20,7 @@ use std::{
 
 use nectarlink_vcam::{
     DEFAULT_MAPPING_NAME, LOCAL_MAPPING_NAME, MAX_HEIGHT, MAX_WIDTH, SharedFrameMapping,
-    render_placeholder_bgrx,
+    render_placeholder_bgrx, shm::LiveFrame,
 };
 
 pub const FRIENDLY_NAME: &str = "NectarLink Webcam";
@@ -686,17 +686,24 @@ fn v4l2_worker_loop(stop: &AtomicBool) {
         };
 
         let (w, h) = frames.size;
-        let live_ts = map.read_live_bgrx(w, h, &mut frames.bgrx);
-        let live = live_ts.is_some();
-        if live && live_ts == last_live_ts {
-            thread::sleep(Duration::from_millis(8));
-            continue;
-        }
-        if !live && !idle_gate.should_write(Instant::now(), || camera_in_use(dev_path)) {
-            thread::sleep(IDLE_WAIT);
-            continue;
-        }
-        last_live_ts = live_ts;
+        let live = match map.read_live_bgrx_if_changed(w, h, last_live_ts, &mut frames.bgrx) {
+            LiveFrame::Frame(ts) => {
+                last_live_ts = Some(ts);
+                true
+            }
+            LiveFrame::Unchanged => {
+                thread::sleep(Duration::from_millis(8));
+                continue;
+            }
+            LiveFrame::Idle => {
+                last_live_ts = None;
+                if !idle_gate.should_write(Instant::now(), || camera_in_use(dev_path)) {
+                    thread::sleep(IDLE_WAIT);
+                    continue;
+                }
+                false
+            }
+        };
 
         let yuyv = if live {
             idle_gate.mark_live();

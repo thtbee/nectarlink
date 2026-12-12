@@ -441,6 +441,19 @@ impl SharedFrameMapping {
     }
 }
 
+/// Outcome of polling [`SharedFrameMapping::read_live_bgrx_if_changed`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LiveFrame {
+    /// A live frame was copied into `out_bgrx` with this timestamp.
+    Frame(u64),
+    /// The stream is still live on the exact frame the caller already has;
+    /// `out_bgrx` was not rewritten.
+    Unchanged,
+    /// No live frame is available; the caller supplies its own idle frame
+    /// and must not use the contents of `out_bgrx`.
+    Idle,
+}
+
 impl SharedFrameMapping {
     fn ensure_initialized(&self) {
         let h = self.header();
@@ -572,11 +585,31 @@ impl SharedFrameMapping {
     /// Returns a live frame's timestamp, including the last complete frame on
     /// writer contention. On `None`, the caller supplies its own idle frame
     /// and must not use the contents of `out_bgrx`.
-    #[allow(unsafe_code)]
     pub fn read_live_bgrx(&self, out_width: u32, out_height: u32, out_bgrx: &mut [u8]) -> Option<u64> {
+        match self.read_live_bgrx_if_changed(out_width, out_height, None, out_bgrx) {
+            LiveFrame::Frame(ts) => Some(ts),
+            LiveFrame::Unchanged | LiveFrame::Idle => None,
+        }
+    }
+
+    /// Reads a live frame into `out_bgrx` unless the stream is still live on
+    /// the exact frame identified by `last_timestamp` at the same dimensions.
+    ///
+    /// Returns [`LiveFrame::Unchanged`] without copying into `out_bgrx` on a
+    /// validated cache hit (or writer contention while the cached frame matches
+    /// `last_timestamp`), [`LiveFrame::Frame`] when a frame was written to
+    /// `out_bgrx`, and [`LiveFrame::Idle`] when the stream is idle.
+    #[allow(unsafe_code)]
+    pub fn read_live_bgrx_if_changed(
+        &self,
+        out_width: u32,
+        out_height: u32,
+        last_timestamp: Option<u64>,
+        out_bgrx: &mut [u8],
+    ) -> LiveFrame {
         let needed = (out_width as usize) * (out_height as usize) * 4;
         if out_bgrx.len() < needed || out_width == 0 || out_height == 0 {
-            return None;
+            return LiveFrame::Idle;
         }
         let mut last_read = self.last_read.lock().unwrap_or_else(|e| e.into_inner());
         let h = self.header();
@@ -592,18 +625,26 @@ impl SharedFrameMapping {
                 if h.active.load(Ordering::Acquire) != 1 {
                     break;
                 }
-                // The same frame as last time: copied from the cache, not converted
-                // again. Its timestamp too, so a restarted writer whose count
-                // happens to land on the cached one isn't taken for the old frame.
+                // The same frame as last time: skip the copy when the caller
+                // already has it, otherwise copy from the cache instead of
+                // converting again. Check the timestamp too, so a restarted
+                // writer whose count happens to land on the cached one isn't
+                // taken for the old frame.
                 if let Some(cached) = last_read.as_ref()
                     && cached.seq == seq1
                     && cached.width == out_width
                     && cached.height == out_height
                     && cached.timestamp_us == h.timestamp_us.load(Ordering::Relaxed)
-                    && h.seq.load(Ordering::Acquire) == seq1
+                    && {
+                        std::sync::atomic::fence(Ordering::Acquire);
+                        h.seq.load(Ordering::Acquire) == seq1
+                    }
                 {
+                    if last_timestamp == Some(cached.timestamp_us) {
+                        return LiveFrame::Unchanged;
+                    }
                     out_bgrx[..needed].copy_from_slice(&cached.bgrx);
-                    return Some(cached.timestamp_us);
+                    return LiveFrame::Frame(cached.timestamp_us);
                 }
                 let src_w = h.width.load(Ordering::Relaxed);
                 let src_h = h.height.load(Ordering::Relaxed);
@@ -633,7 +674,7 @@ impl SharedFrameMapping {
                         cached.timestamp_us = ts;
                         cached.bgrx.resize(needed, 0);
                         cached.bgrx.copy_from_slice(&out_bgrx[..needed]);
-                        return Some(ts);
+                        return LiveFrame::Frame(ts);
                     }
                     contended = true;
                 }
@@ -644,12 +685,15 @@ impl SharedFrameMapping {
                 && cached.width == out_width
                 && cached.height == out_height
             {
+                if last_timestamp == Some(cached.timestamp_us) {
+                    return LiveFrame::Unchanged;
+                }
                 out_bgrx[..needed].copy_from_slice(&cached.bgrx);
-                return Some(cached.timestamp_us);
+                return LiveFrame::Frame(cached.timestamp_us);
             }
         }
         *last_read = None;
-        None
+        LiveFrame::Idle
     }
 }
 
@@ -1228,6 +1272,58 @@ mod tests {
         let seq = mapping.header().seq.load(Ordering::Acquire);
         mapping.header().seq.store(seq + 1, Ordering::Release);
         assert_eq!(mapping.read_bgrx(120, 160, &mut output), (false, 0));
+    }
+
+    #[test]
+    fn unchanged_live_reads_skip_copy_and_distinguish_idle_restart_contention_and_resize() {
+        let name = format!(r"Local\NectarlinkVcamReadCache_{}_unchanged", std::process::id());
+        let mapping = SharedFrameMapping::open_or_create(&name).unwrap();
+        let first = vec![42u8; 160 * 120 * 4];
+        let second = vec![99u8; 160 * 120 * 4];
+        let mut output = vec![0u8; first.len()];
+
+        // Initial frame populates output and cache.
+        mapping.write_frame("Pixel", 160, 120, 100, &first, false);
+        let first_seq = mapping.header().seq.load(Ordering::Acquire);
+        assert_eq!(mapping.read_live_bgrx_if_changed(160, 120, None, &mut output), LiveFrame::Frame(100));
+        assert_eq!(output, first);
+
+        // Validated unchanged cache hit skips copying into `output`.
+        output.fill(0x55);
+        assert_eq!(mapping.read_live_bgrx_if_changed(160, 120, Some(100), &mut output), LiveFrame::Unchanged);
+        assert!(output.iter().all(|&b| b == 0x55), "unchanged hit must not rewrite output");
+
+        // Writer contention while matching last_timestamp stays Unchanged without copying,
+        // while a caller with `None` (e.g. after reopen) still gets the cached frame.
+        mapping.header().seq.store(first_seq + 1, Ordering::Release);
+        assert_eq!(mapping.read_live_bgrx_if_changed(160, 120, Some(100), &mut output), LiveFrame::Unchanged);
+        assert!(output.iter().all(|&b| b == 0x55));
+        assert_eq!(mapping.read_live_bgrx_if_changed(160, 120, None, &mut output), LiveFrame::Frame(100));
+        assert_eq!(output, first);
+
+        // Restarted writer landing on the same seq with a new timestamp delivers the new frame.
+        mapping.write_frame("Pixel", 160, 120, 200, &second, false);
+        mapping.header().seq.store(first_seq, Ordering::Release);
+        assert_eq!(
+            mapping.read_live_bgrx_if_changed(160, 120, Some(100), &mut output),
+            LiveFrame::Frame(200)
+        );
+        assert_eq!(output, second);
+
+        // Resizing output dimensions must re-render even for the same timestamp.
+        let mut resized = vec![0x77u8; 120 * 160 * 4];
+        assert_eq!(
+            mapping.read_live_bgrx_if_changed(120, 160, Some(200), &mut resized),
+            LiveFrame::Frame(200)
+        );
+        assert!(!resized.iter().all(|&b| b == 0x77));
+
+        // Explicit idle is distinguished from Unchanged.
+        mapping.set_idle("Pixel");
+        assert_eq!(mapping.read_live_bgrx_if_changed(120, 160, Some(200), &mut resized), LiveFrame::Idle);
+
+        #[cfg(unix)]
+        let _ = std::fs::remove_file(unix_shm_path(&name));
     }
 
     #[cfg(target_os = "linux")]
