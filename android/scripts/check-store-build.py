@@ -202,6 +202,7 @@ def check(path: str, store: str, readelf: str, aapt2: str | None, lean: bool) ->
         forbidden = forbidden + [
             b"was_wireless_debugging", b"app.nectarlink.action.BANKING_RESUME", b"was_developer",
             b"queryEvents", b"android:get_usage_stats", b"GET_USAGE_STATS allow",
+            b"Lapp/nectarlink/android/banking/OpenWithPauseActivity;", b"USAGE_ACCESS_SETTINGS",
         ]
         removed_permissions = removed_permissions + LEAN_REMOVED_PERMISSIONS
         removed_components = removed_components + LEAN_REMOVED_COMPONENTS
