@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -171,10 +172,31 @@ internal fun BankingPauseAccess(hideElevated: Boolean = false) {
                     onNotNow = { AssistOnDemand.dismissBankingOffer(context) },
                 )
             }
-            val canPin = remember { OpenWithPauseActivity.canPin(context) }
+            val localeTags = LocalConfiguration.current.locales.toLanguageTags()
+            val canPin = remember(context) { OpenWithPauseActivity.canPin(context) }
+            // Look up names and render icons off the main thread; drop removed or stale entries immediately.
+            val described by produceState(
+                initialValue = Triple(context, localeTags, emptyList<Choosable>()),
+                key1 = chosen,
+                key2 = context,
+                key3 = localeTags,
+            ) {
+                value = if (value.first === context && value.second == localeTags) {
+                    Triple(context, localeTags, value.third.filter { it.pkg in chosen })
+                } else {
+                    Triple(context, localeTags, emptyList())
+                }
+                val loaded = withContext(Dispatchers.IO) { describe(context, chosen) }
+                value = Triple(context, localeTags, loaded)
+            }
             // The shortcut is what works for apps that check as they start, so it comes first.
             if (canPin) Text(stringResource(R.string.banking_shortcut_hint), style = MaterialTheme.typography.bodyMedium)
-            for (app in remember(chosen) { describe(context, chosen) }) {
+            val visibleApps = if (described.first === context && described.second == localeTags) {
+                described.third.filter { it.pkg in chosen }
+            } else {
+                emptyList()
+            }
+            for (app in visibleApps) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     AppIcon(app.icon)
                     Text(
