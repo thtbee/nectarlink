@@ -41,7 +41,7 @@ class SoundCapture(
 ) {
     @Volatile private var running = false
     @Volatile private var elevatedSocket: ElevatedAudioStream? = null
-    private var thread: Thread? = null
+    @Volatile private var thread: Thread? = null
 
     /**
      * After [start]: whether the sound comes through Android's playback
@@ -82,10 +82,11 @@ class SoundCapture(
             if (record != null && record.state == AudioRecord.STATE_INITIALIZED) {
                 running = true
                 usesPlaybackCapture = true
-                thread = Thread({ runRecord(record) }, "sound-capture").apply {
+                val worker = Thread({ runRecord(record) }, "sound-capture").apply {
                     priority = Thread.MAX_PRIORITY
-                    start()
                 }
+                thread = worker
+                worker.start()
                 return
             }
             record?.runCatching { release() }
@@ -93,10 +94,11 @@ class SoundCapture(
 
         if (Elevated.hasCapability(NectarlinkServiceContract.CAP_DEVICE_AUDIO)) {
             running = true
-            thread = Thread({ runElevated() }, "sound-capture-elevated").apply {
+            val worker = Thread({ runElevated() }, "sound-capture-elevated").apply {
                 priority = Thread.MAX_PRIORITY
-                start()
             }
+            thread = worker
+            worker.start()
             return
         }
 
@@ -134,6 +136,7 @@ class SoundCapture(
         } finally {
             sender?.release()
             running = false
+            if (thread === Thread.currentThread()) thread = null
             runCatching { record.stop() }
             record.release()
             stream.end()
@@ -161,6 +164,7 @@ class SoundCapture(
         } finally {
             out.release()
             running = false
+            if (thread === Thread.currentThread()) thread = null
             elevatedSocket = null
             stream.end()
             onEnded()
@@ -218,7 +222,11 @@ class SoundCapture(
         running = false
         runCatching { elevatedSocket?.close() }
         elevatedSocket = null
+        val worker = thread
         thread = null
+        if (worker != null && worker !== Thread.currentThread()) {
+            worker.interrupt()
+        }
     }
 
     /**

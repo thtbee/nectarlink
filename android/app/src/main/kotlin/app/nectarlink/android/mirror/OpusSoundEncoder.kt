@@ -114,6 +114,11 @@ class OpusSoundEncoder private constructor(private val codec: MediaCodec, privat
         /** What Android's Opus encoder makes when a packet can't be read: 20 ms. */
         private const val DEFAULT_PACKET_FRAMES = 960
 
+        /** RFC 6716 §3.1 frame durations at 48 kHz: SILK, Hybrid, and CELT configs. */
+        private val SILK_FRAME_LENGTHS = intArrayOf(480, 960, 1920, 2880)
+        private val HYBRID_FRAME_LENGTHS = intArrayOf(480, 960)
+        private val CELT_FRAME_LENGTHS = intArrayOf(120, 240, 480, 960)
+
         /**
          * How many sample frames (at 48 kHz) an Opus packet holds, from its
          * table-of-contents byte (RFC 6716 §3.1): the frame length its config
@@ -125,11 +130,11 @@ class OpusSoundEncoder private constructor(private val codec: MediaCodec, privat
             val config = toc shr 3
             val frameLength = when {
                 // SILK: 10, 20, 40 or 60 ms.
-                config < 12 -> intArrayOf(480, 960, 1920, 2880)[config % 4]
+                config < 12 -> SILK_FRAME_LENGTHS[config % 4]
                 // Hybrid: 10 or 20 ms.
-                config < 16 -> intArrayOf(480, 960)[config % 2]
+                config < 16 -> HYBRID_FRAME_LENGTHS[config % 2]
                 // CELT: 2.5, 5, 10 or 20 ms.
-                else -> intArrayOf(120, 240, 480, 960)[config % 4]
+                else -> CELT_FRAME_LENGTHS[config % 4]
             }
             val count = when (toc and 0x3) {
                 0 -> 1

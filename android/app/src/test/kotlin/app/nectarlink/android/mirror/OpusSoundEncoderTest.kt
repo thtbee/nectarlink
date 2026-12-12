@@ -54,6 +54,27 @@ class OpusSoundEncoderTest {
     }
 
     @Test
+    fun `all 32 opus toc configs map to rfc 6716 frame durations`() {
+        val expected = intArrayOf(
+            // SILK NB/MB/WB (configs 0..11): 10, 20, 40, 60 ms
+            480, 960, 1920, 2880,
+            480, 960, 1920, 2880,
+            480, 960, 1920, 2880,
+            // Hybrid SWB/FB (configs 12..15): 10, 20 ms
+            480, 960, 480, 960,
+            // CELT NB/WB/SWB/FB (configs 16..31): 2.5, 5, 10, 20 ms
+            120, 240, 480, 960,
+            120, 240, 480, 960,
+            120, 240, 480, 960,
+            120, 240, 480, 960,
+        )
+        for (config in 0..31) {
+            val toc = (config shl 3).toByte()
+            assertEquals("config $config", expected[config], OpusSoundEncoder.packetFrames(byteArrayOf(toc)))
+        }
+    }
+
+    @Test
     fun `packets carry the time their sound was captured, gaps and all`() {
         val times = CaptureTimes()
         // Two 10 ms packets captured back to back, then silence the gate left
