@@ -4,7 +4,7 @@ import app.nectarlink
 
 // A modal dialog over the window: a scrim and a card that springs in.
 // Escape or a click on the scrim closes it (unless `dismissable` is false).
-Item {
+ModalLayer {
     id: sheet
     property bool opened: false
     property bool dismissable: true
@@ -18,66 +18,7 @@ Item {
     Accessible.role: Accessible.Dialog
     Accessible.focusable: topmost
     Accessible.focused: topmost && activeFocus
-    property Item previousFocus: null
-    property Item previousSheet: null
-    property Item childSheet: null
-    readonly property bool topmost: opened && visible && !childSheet
-    property bool registered: false
-
-    function inside(item) {
-        for (let p = item; p; p = p.parent)
-            if (p === sheet)
-                return true
-        return false
-    }
-
-    function enter() {
-        if (registered || !opened || !visible || !Window.window)
-            return
-        registered = true
-        previousFocus = Window.window.activeFocusItem
-        for (let p = previousFocus; p; p = p.parent) {
-            if (p !== sheet && p instanceof Sheet && p.opened) {
-                previousSheet = p
-                p.childSheet = sheet
-                break
-            }
-        }
-        sheet.forceActiveFocus(Qt.OtherFocusReason)
-    }
-
-    function leave() {
-        if (!registered)
-            return
-        registered = false
-        if (previousSheet)
-            previousSheet.childSheet = childSheet
-        if (childSheet) {
-            childSheet.previousSheet = previousSheet
-            childSheet.previousFocus = previousFocus
-        } else if (previousFocus && previousFocus.visible && previousFocus.enabled) {
-            previousFocus.forceActiveFocus(Qt.OtherFocusReason)
-        } else if (previousSheet && previousSheet.topmost) {
-            previousSheet.forceActiveFocus(Qt.OtherFocusReason)
-        }
-        previousFocus = null
-        previousSheet = null
-        childSheet = null
-    }
-
-    onOpenedChanged: opened ? enter() : leave()
-    onVisibleChanged: visible ? enter() : leave()
-    Component.onCompleted: enter()
-    Component.onDestruction: leave()
-
-    Connections {
-        target: sheet.topmost && sheet.registered ? sheet.Window.window : null
-        function onActiveFocusItemChanged() {
-            const item = sheet.Window.window.activeFocusItem
-            if (item && !sheet.inside(item))
-                sheet.forceActiveFocus(Qt.OtherFocusReason)
-        }
-    }
+    modalActive: opened && visible
 
     function collectStops(parentItem, stops) {
         for (const child of parentItem.children) {
@@ -217,6 +158,7 @@ Item {
     // A tall card can reach the top bar: there it's the card, not a drag handle.
     CaptionHole { target: card }
 
+    // Qt can move focus out of the card before Tab bubbles up to its parent.
     Shortcut {
         sequence: "Tab"
         enabled: sheet.topmost
@@ -227,7 +169,7 @@ Item {
         enabled: sheet.topmost
         onActivated: sheet.traverse(false)
     }
-    Keys.onTabPressed: traverse(true)
-    Keys.onBacktabPressed: traverse(false)
+    Keys.onTabPressed: if (topmost) traverse(true)
+    Keys.onBacktabPressed: if (topmost) traverse(false)
     Keys.onEscapePressed: if (topmost && dismissable) { close(); dismissed() }
 }

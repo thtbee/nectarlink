@@ -48,6 +48,7 @@ const QML: &[&str] = &[
     "qml/components/ContextMenu.qml",
     "qml/components/CodeDigits.qml",
     "qml/components/CommandPalette.qml",
+    "qml/components/ModalLayer.qml",
     "qml/components/DeckBadge.qml",
     "qml/components/Divider.qml",
     "qml/components/GlassRim.qml",
@@ -180,6 +181,7 @@ const QML_SINGLETONS: &[&str] = &[
     "qml/StrokeIcons.qml",
     "qml/Links.qml",
     "qml/NotificationList.qml",
+    "qml/ModalStack.qml",
 ];
 
 /// Bundled fonts (under `assets`), compiled in under `:/fonts/`: the text

@@ -1998,6 +1998,7 @@ NativeWindow {
 
     Loader {
         id: commandPaletteLoader
+        z: 150
         anchors.fill: parent
         active: AppController.commandPaletteOpen
         source: active ? "qrc:/qt/qml/app/nectarlink/qml/components/CommandPalette.qml" : ""

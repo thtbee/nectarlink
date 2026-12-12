@@ -5,8 +5,9 @@ import app.nectarlink
 // Fast, keyboard-first Command Palette modal overlay (PLAN.md §3.9 / §3.11 P1).
 // Loaded lazily via a Loader in MainWindow.qml only while open, so it costs
 // zero memory and zero CPU while closed.
-Item {
+ModalLayer {
     id: palette
+    initialFocus: searchInput
     anchors.fill: parent
     z: 150
 
@@ -59,13 +60,12 @@ Item {
     Component.onCompleted: {
         if (!Theme.reduceMotion)
             openAnim.restart()
-        searchInput.forceActiveFocus()
         Qt.callLater(() => AppController.noteCommandPaletteShown())
     }
 
     Shortcut {
         sequence: "Esc"
-        enabled: palette.visible
+        enabled: palette.topmost
         onActivated: AppController.closeCommandPalette()
     }
 
@@ -151,6 +151,7 @@ Item {
 
                     TextInput {
                         id: searchInput
+                        objectName: "commandSearch"
                         anchors.fill: parent
                         verticalAlignment: TextInput.AlignVCenter
                         font.family: Theme.fontUi
@@ -160,7 +161,6 @@ Item {
                         color: Theme.surfaceContent
                         selectionColor: Theme.primaryContainer
                         selectedTextColor: Theme.primaryContainerContent
-                        focus: true
                         clip: true
                         Accessible.name: qsTr("Command palette search")
 

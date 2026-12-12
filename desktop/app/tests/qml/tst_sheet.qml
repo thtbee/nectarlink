@@ -14,6 +14,20 @@ Item {
 
     property real spacerHeight: 0
     Button { id: launcher; text: "Open" }
+    Loader {
+        id: palette
+        anchors.fill: parent
+        active: false
+        sourceComponent: CommandPalette {}
+    }
+    Window {
+        id: other
+        transientParent: null
+        width: 500
+        height: 300
+        Sheet { id: backgroundSheet; Button { id: backgroundButton; text: "Next" } }
+        Sheet { id: prompt; Button { id: confirmPrompt; text: "Confirm" } }
+    }
     Sheet {
         id: nested
         Button { id: nestedButton; text: "Back" }
@@ -65,11 +79,63 @@ Item {
         }
 
         function cleanup() {
+            palette.active = false
+            prompt.close()
+            backgroundSheet.close()
+            other.hide()
+            root.Window.window.requestActivate()
             nested.close()
             nested.dismissable = true
             sheet.close()
             root.spacerHeight = 0
             Preferences.theme = "bloom"
+        }
+
+        function test_prompt_in_inactive_window() {
+            other.show()
+            other.requestActivate()
+            tryCompare(other, "active", true)
+            backgroundSheet.open()
+            backgroundButton.forceActiveFocus()
+            root.Window.window.requestActivate()
+            tryCompare(other, "active", false)
+            sheet.open()
+            prompt.open()
+            verify(prompt.topmost && !backgroundSheet.topmost && sheet.topmost)
+            other.requestActivate()
+            tryCompare(other, "active", true)
+            backgroundButton.forceActiveFocus()
+            verify(prompt.inside(other.activeFocusItem))
+            prompt.close()
+            tryCompare(backgroundButton, "activeFocus", true)
+        }
+
+        function test_palette_over_sheet() {
+            sheet.open()
+            allowButton.forceActiveFocus()
+            palette.active = true
+            const input = findChild(palette.item, "commandSearch")
+            tryCompare(input, "activeFocus", true)
+            verify(!sheet.topmost)
+            keyClick(Qt.Key_A)
+            compare(input.text, "a")
+            const closes = AppController.closeCommandPaletteCalls
+            keyClick(Qt.Key_Escape)
+            compare(AppController.closeCommandPaletteCalls, closes + 1)
+            verify(sheet.opened)
+            palette.active = false
+            tryCompare(allowButton, "activeFocus", true)
+        }
+
+        function test_close_parent_before_nested_sheet() {
+            launcher.forceActiveFocus()
+            sheet.open()
+            allowButton.forceActiveFocus()
+            nested.open()
+            sheet.close()
+            verify(nested.topmost)
+            nested.close()
+            verify(launcher.activeFocus)
         }
 
         function test_focus_wrap_and_nested_escape() {
