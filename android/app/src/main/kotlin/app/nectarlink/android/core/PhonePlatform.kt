@@ -6,7 +6,6 @@ import app.nectarlink.android.unlock.UnlockKeys
 import app.nectarlink.android.unlock.UnlockPrompts
 import app.nectarlink.core.LinuxUnlockAttempt
 import app.nectarlink.core.UnlockRefusal
-import android.accounts.AccountManager
 import android.app.Notification
 import android.content.Context
 import android.os.Build
@@ -212,11 +211,7 @@ internal class PhonePlatform(
      * helper runs the command on its own).
      */
     override fun appUninstallRequested(pcId: String, pkg: String): Boolean {
-        if (!app.nectarlink.services.client.NectarlinkServiceContract.isAllowedUninstallPackage(pkg, context.packageName)) return false
-        if (pkg in AppManage.protectedNow(context)) return false
-        if (runCatching { AccountManager.get(context).authenticatorTypes.any { it.packageName == pkg } }.getOrDefault(false)) {
-            return false
-        }
+        if (!AppManage.canUninstall(context, pkg)) return false
         if (BuildConfig.PLAY) return uninstallWithDialog(pcId, pkg)
         if (!Elevated.hasCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_UNINSTALL_PACKAGES)) {
             return false
@@ -629,7 +624,7 @@ internal class PhonePlatform(
                         action.title,
                     )
             }
-            Log.i(TAG, "marking ${sbn.packageName}'s conversation read ${if (buttonIndex >= 0) "with its button" else "by dismissing it"}")
+            Log.i(TAG, "marking a conversation read ${if (buttonIndex >= 0) "with its button" else "by dismissing it"}")
             done = runCatching {
                 if (buttonIndex >= 0) {
                     NotificationActions.run(context, listener, sbn.key, "$buttonIndex:read", null)

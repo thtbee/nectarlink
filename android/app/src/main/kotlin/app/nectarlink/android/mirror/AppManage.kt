@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.mirror
 
+import android.accounts.AccountManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -90,11 +91,19 @@ object AppManage {
         else -> null
     }
 
+    fun canUninstall(context: Context, pkg: String, protectedApps: Set<String> = protectedNow(context)): Boolean {
+        if (!NectarlinkServiceContract.isAllowedUninstallPackage(pkg, context.packageName) || pkg in protectedApps) return false
+        return runCatching { AccountManager.get(context).authenticatorTypes.none { it.packageName == pkg } }.getOrDefault(true)
+    }
+
     /** Does [action] to [pkg] for [pcId] and checks it's done. Blocks: the core calls it off its threads. */
     fun run(context: Context, pcId: String, pkg: String, action: String): AppManageResult {
         if (!Elevated.supportsAppManage) return AppManageResult.UNSUPPORTED
         val protectedNow = protectedNow(context)
         refusal(action, pkg, isOn(context, pcId), protectedNow)?.let { return it }
+        if ((action == NectarlinkServiceContract.APP_REMOVE || action == NectarlinkServiceContract.APP_REMOVE_KEEP_DATA) &&
+            !canUninstall(context, pkg, protectedNow)
+        ) return AppManageResult.PROTECTED
         val result = when (Elevated.manageApp(action, pkg)) {
             Elevated.ManageReply.DONE -> if (settled(context, pkg, action)) AppManageResult.DONE else AppManageResult.FAILED
             Elevated.ManageReply.REFUSED -> AppManageResult.PROTECTED
