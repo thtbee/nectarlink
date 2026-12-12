@@ -918,7 +918,7 @@ pub fn build_action(
         deck_kinds::SHUT_DOWN_PC => DeckAction::ShutDownPc,
         deck_kinds::MACRO => DeckAction::Macro { steps: build_macro_steps(param)? },
         deck_kinds::TOGGLE => build_toggle(param)?,
-        _ => return Err(format!("Unknown action type {kind:?}.")),
+        _ => return Err(tr!("Deck", "Unknown action type: %1", kind)),
     };
     if !action.is_valid() {
         return Err(match kind {

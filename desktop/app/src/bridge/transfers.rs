@@ -13,6 +13,7 @@ use nectarlink_core::{Direction, TransferFailure, TransferState};
 use super::{Edit, diff};
 use crate::{
     core_host,
+    i18n::tr,
     state::{Changes, TransferView},
     transfers,
 };
@@ -194,7 +195,7 @@ fn role_value(row: &Row, role: &str) -> QVariant {
         "recording" => QVariant::from(&t.recording),
         "title" => text(&match t.names.as_slice() {
             [one] => one.clone(),
-            [first, rest @ ..] => format!("{first} and {} more", rest.len()),
+            [first, rest @ ..] => tr!("Transfers", "%1 and %2 more", first, rest.len()),
             [] => String::new(),
         }),
         "fileCount" => QVariant::from(&i32::try_from(t.files).unwrap_or(i32::MAX)),

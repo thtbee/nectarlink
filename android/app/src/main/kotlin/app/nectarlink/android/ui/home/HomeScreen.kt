@@ -2199,6 +2199,38 @@ internal fun MoreRowsNote(count: Int) {
 }
 
 @Composable
+internal fun queueReason(reason: String): String = when {
+    reason == "Refused by receiving device" -> stringResource(R.string.queue_label_refused)
+    reason == "Device unreachable" -> stringResource(R.string.queue_label_unreachable)
+    reason == "Not enough storage space on receiving device" -> stringResource(R.string.queue_label_space)
+    reason == "Interrupted by shutdown" -> stringResource(R.string.queue_label_interrupted)
+    reason == "BLAKE3 integrity check failed" -> stringResource(R.string.queue_label_integrity)
+    reason == "File sharing is disabled for this device" -> stringResource(R.string.queue_label_disabled)
+    reason == "Cannot read source files" -> stringResource(R.string.queue_label_read_files)
+    reason == "Failed to send" -> stringResource(R.string.queue_label_send)
+    reason == "Expired (camera requests expire after 2 minutes)" -> stringResource(R.string.queue_label_camera_expiry)
+    reason == "Expired (waited more than 24 hours)" -> stringResource(R.string.queue_label_day_expiry)
+    reason == "Expired (waited more than 7 days)" -> stringResource(R.string.queue_label_week_expiry)
+    reason.startsWith("File was deleted before sending: ") -> stringResource(R.string.queue_label_deleted, reason.substringAfter(": "))
+    reason.startsWith("File was modified before sending: ") -> stringResource(R.string.queue_label_modified, reason.substringAfter(": "))
+    reason.startsWith("Cannot read source file: ") -> stringResource(R.string.queue_label_read, reason.substringAfter(": "))
+    else -> reason
+}
+
+@Composable
+internal fun queueTitle(item: QueueItemUi, fallback: String): String {
+    val title = when {
+        item.kind == FfiQueueKind.CLIPBOARD_IMAGE -> stringResource(R.string.queue_label_image)
+        item.kind == FfiQueueKind.CAMERA_REQUEST && item.title == "Take photo with phone" -> stringResource(R.string.queue_label_photo)
+        item.kind == FfiQueueKind.CAMERA_REQUEST && item.title == "Scan document with phone" -> stringResource(R.string.queue_label_scan)
+        item.kind == FfiQueueKind.FILES && item.filesTotal > 1 && item.title.endsWith(" (+${item.filesTotal - 1} more)") ->
+            stringResource(R.string.queue_label_more, item.title.substringBeforeLast(" (+"), item.filesTotal - 1)
+        else -> item.title
+    }
+    return remember(title, fallback) { formatQueueItemTitle(title, fallback) }
+}
+
+@Composable
 private fun SendQueueRow(
     item: QueueItemUi,
     transfers: List<Transfer>,
@@ -2243,7 +2275,7 @@ private fun SendQueueRow(
         null
     }
     val queueFallback = stringResource(queueKindLabel(item.kind))
-    val displayTitle = remember(item.title, queueFallback) { formatQueueItemTitle(item.title, queueFallback) }
+    val displayTitle = queueTitle(item, queueFallback)
     val statusText = when (status) {
         is FfiQueueStatus.Waiting -> stringResource(R.string.send_queue_waiting_for, item.peerName)
         is FfiQueueStatus.Sending -> if (progressPercent != null) {
@@ -2251,8 +2283,8 @@ private fun SendQueueRow(
         } else {
             stringResource(R.string.send_queue_sending)
         }
-        is FfiQueueStatus.Failed -> stringResource(R.string.send_queue_failed_reason, status.error)
-        is FfiQueueStatus.Expired -> stringResource(R.string.send_queue_expired_reason, status.error)
+        is FfiQueueStatus.Failed -> stringResource(R.string.send_queue_failed_reason, queueReason(status.error))
+        is FfiQueueStatus.Expired -> stringResource(R.string.send_queue_expired_reason, queueReason(status.error))
     }
     val statusColor = when (status) {
         is FfiQueueStatus.Failed -> MaterialTheme.colorScheme.error

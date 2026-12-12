@@ -35,17 +35,18 @@ pub fn run(command: &str, port: u16, password: Option<&str>) -> Result<(), Strin
 
     let hello = ws.read_json()?;
     if hello["op"] != 0 {
-        return Err("OBS sent an unexpected greeting.".into());
+        return Err(tr!("Obs", "OBS sent an unexpected greeting."));
     }
     let mut identify = json!({ "rpcVersion": 1, "eventSubscriptions": 0 });
     if let Some(auth) = hello["d"].get("authentication") {
         let (Some(challenge), Some(salt)) = (auth["challenge"].as_str(), auth["salt"].as_str()) else {
-            return Err("OBS sent an unreadable login challenge.".into());
+            return Err(tr!("Obs", "OBS sent an unreadable login challenge."));
         };
         let Some(password) = password.filter(|p| !p.is_empty()) else {
-            return Err(
-                "OBS asks for a password. Add it in Settings › Shortcuts & Rules › OBS Studio.".into()
-            );
+            return Err(tr!(
+                "Obs",
+                "OBS asks for a password. Add it in Settings › Shortcuts & Rules › OBS Studio."
+            ));
         };
         identify["authentication"] = json!(auth_response(password, salt, challenge));
     }
@@ -53,7 +54,7 @@ pub fn run(command: &str, port: u16, password: Option<&str>) -> Result<(), Strin
 
     let identified = ws.read_json()?;
     if identified["op"] != 2 {
-        return Err("OBS didn't accept the connection.".into());
+        return Err(tr!("Obs", "OBS didn't accept the connection."));
     }
 
     ws.write_json(&json!({
@@ -65,7 +66,8 @@ pub fn run(command: &str, port: u16, password: Option<&str>) -> Result<(), Strin
     if response["op"] == 7 && status["result"] == true {
         Ok(())
     } else {
-        let detail = status["comment"].as_str().unwrap_or("the request failed");
+        let detail =
+            status["comment"].as_str().map(str::to_owned).unwrap_or_else(|| tr!("Obs", "the request failed"));
         Err(tr!("Obs", "OBS: %1", detail))
     }
 }
@@ -120,13 +122,13 @@ impl Socket {
         let mut byte = [0u8; 1];
         while !head.ends_with(b"\r\n\r\n") {
             if head.len() > 8192 || stream.read(&mut byte).map_err(|e| e.to_string())? == 0 {
-                return Err("OBS closed the connection.".into());
+                return Err(tr!("Obs", "OBS closed the connection."));
             }
             head.push(byte[0]);
         }
         let head = String::from_utf8_lossy(&head);
         if !head.starts_with("HTTP/1.1 101") {
-            return Err("OBS refused the connection.".into());
+            return Err(tr!("Obs", "OBS refused the connection."));
         }
         let expected = BASE64.encode(&sha1(format!("{key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11").as_bytes()));
         let accepted = head.lines().any(|l| {
@@ -151,15 +153,18 @@ impl Socket {
             let (opcode, payload) = self.read_frame()?;
             match opcode {
                 0x1 => {
-                    return serde_json::from_slice(&payload).map_err(|_| "OBS sent unreadable data.".into());
+                    return serde_json::from_slice(&payload)
+                        .map_err(|_| tr!("Obs", "OBS sent unreadable data."));
                 }
                 0x8 => {
                     let code = payload.get(..2).map(|b| u16::from_be_bytes([b[0], b[1]]));
                     return Err(if code == Some(CLOSE_AUTH_FAILED) {
-                        "OBS rejected the password. Check it in Settings › Shortcuts & Rules › OBS Studio."
-                            .into()
+                        tr!(
+                            "Obs",
+                            "OBS rejected the password. Check it in Settings › Shortcuts & Rules › OBS Studio."
+                        )
                     } else {
-                        "OBS closed the connection.".into()
+                        tr!("Obs", "OBS closed the connection.")
                     });
                 }
                 0x9 => {
@@ -187,7 +192,7 @@ impl Socket {
             len = u64::from_be_bytes(b);
         }
         if len > MAX_MESSAGE {
-            return Err("OBS sent an oversized message.".into());
+            return Err(tr!("Obs", "OBS sent an oversized message."));
         }
         let mut mask = [0u8; 4];
         if masked {
@@ -204,7 +209,7 @@ impl Socket {
     }
 
     fn read_exact(&mut self, buf: &mut [u8]) -> Result<(), String> {
-        self.stream.read_exact(buf).map_err(|_| "OBS didn't answer in time.".to_owned())
+        self.stream.read_exact(buf).map_err(|_| tr!("Obs", "OBS didn't answer in time."))
     }
 }
 

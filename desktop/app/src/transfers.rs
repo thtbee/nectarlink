@@ -174,6 +174,80 @@ fn picker_problem(outcome: &str) -> Option<String> {
     }
 }
 
+// Old queue rows carry the original English messages. Match only generated
+// labels, keeping file names, links and other user text as supplied.
+fn queue_reason(reason: &str) -> String {
+    if let Some(name) = reason.strip_prefix("File was deleted before sending: ") {
+        return tr!("Transfers", "File was deleted before sending: %1", name);
+    }
+    if let Some(name) = reason.strip_prefix("File was modified before sending: ") {
+        return tr!("Transfers", "File was modified before sending: %1", name);
+    }
+    if let Some(name) = reason.strip_prefix("Cannot read source file: ") {
+        return tr!("Transfers", "Cannot read source file: %1", name);
+    }
+    match reason {
+        "Refused by receiving device" => tr!("Transfers", "Refused by receiving device"),
+        "Device unreachable" => tr!("Transfers", "Device unreachable"),
+        "Not enough storage space on receiving device" => {
+            tr!("Transfers", "Not enough storage space on receiving device")
+        }
+        "Interrupted by shutdown" => tr!("Transfers", "Interrupted by shutdown"),
+        "BLAKE3 integrity check failed" => tr!("Transfers", "BLAKE3 integrity check failed"),
+        "File sharing is disabled for this device" => {
+            tr!("Transfers", "File sharing is disabled for this device")
+        }
+        "Cannot read source files" => tr!("Transfers", "Cannot read source files"),
+        "Failed to send" => tr!("Transfers", "Failed to send"),
+        "Expired (camera requests expire after 2 minutes)" => {
+            tr!("Transfers", "Expired (camera requests expire after 2 minutes)")
+        }
+        "Expired (waited more than 24 hours)" => tr!("Transfers", "Expired (waited more than 24 hours)"),
+        "Expired (waited more than 7 days)" => tr!("Transfers", "Expired (waited more than 7 days)"),
+        _ => reason.to_owned(),
+    }
+}
+
+fn queue_labels(item: &nectarlink_core::QueueItem) -> (String, String) {
+    use nectarlink_core::QueueKind;
+    let title = match item.kind {
+        QueueKind::Files if item.files.len() > 1 => {
+            tr!("Transfers", "%1 (+%2 more)", item.files[0].name, item.files.len() - 1)
+        }
+        QueueKind::ClipboardImage => tr!("Transfers", "Copied image"),
+        QueueKind::CameraRequest if item.title == "Take photo with phone" => {
+            tr!("Transfers", "Take photo with phone")
+        }
+        QueueKind::CameraRequest if item.title == "Scan document with phone" => {
+            tr!("Transfers", "Scan document with phone")
+        }
+        _ => item.title.clone(),
+    };
+    let detail = match item.kind {
+        QueueKind::Files if item.files.len() == 1 => tr!("Transfers", "1 file"),
+        QueueKind::Files => tr!("Transfers", "%1 files", item.files.len()),
+        QueueKind::Folder if item.files.len() == 1 => tr!("Transfers", "Folder · 1 file"),
+        QueueKind::Folder => tr!("Transfers", "Folder · %1 files", item.files.len()),
+        QueueKind::Clipboard => tr!("Transfers", "Clipboard text"),
+        QueueKind::HandoffDocument => tr!("Transfers", "Document handoff"),
+        QueueKind::CameraRequest => tr!("Transfers", "Camera request"),
+        QueueKind::TaskNotify if item.detail == "Task started" => tr!("Transfers", "Task started"),
+        QueueKind::TaskNotify if item.detail == "Task finished" => tr!("Transfers", "Task finished"),
+        QueueKind::Recording if item.detail == "Voice recording" => tr!("Transfers", "Voice recording"),
+        QueueKind::Recording if item.detail == "Voice recording · 1 marker" => {
+            tr!("Transfers", "Voice recording · 1 marker")
+        }
+        QueueKind::Recording => item
+            .detail
+            .strip_prefix("Voice recording · ")
+            .and_then(|s| s.strip_suffix(" markers"))
+            .map(|count| tr!("Transfers", "Voice recording · %1 markers", count))
+            .unwrap_or_else(|| item.detail.clone()),
+        _ => item.detail.clone(),
+    };
+    (title, detail)
+}
+
 /// Serializes the current `send_queue` into `(json, waiting_count, has_failed_or_expired)`.
 pub fn send_queue_snapshot() -> (String, i32, bool) {
     use nectarlink_core::{QueueKind, QueueStatus};
@@ -202,6 +276,7 @@ pub fn send_queue_snapshot() -> (String, i32, bool) {
                     ("expired", error.as_str())
                 }
             };
+            let (title, subtitle) = queue_labels(item);
             let icon = match item.kind {
                 QueueKind::Folder => "folder",
                 QueueKind::Files | QueueKind::HandoffDocument | QueueKind::Recording => "file",
@@ -236,10 +311,10 @@ pub fn send_queue_snapshot() -> (String, i32, bool) {
                 "deviceName": device_name,
                 "kind": item.kind.as_str(),
                 "icon": icon,
-                "title": item.title,
-                "subtitle": item.detail,
+                "title": title,
+                "subtitle": subtitle,
                 "status": status_str,
-                "reason": reason,
+                "reason": queue_reason(reason),
                 "totalBytes": item.bytes_total,
                 "doneBytes": item.bytes_done,
                 "progress": progress,

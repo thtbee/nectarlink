@@ -291,11 +291,17 @@ impl qobject::DeckController {
         // window mustn't freeze meanwhile. The message is queued back to Qt.
         let spawned = std::thread::Builder::new().name("deck-test".into()).spawn(move || {
             if let Err(e) = deck::execute_tile(&id) {
-                show_message(e);
+                let message = match e.as_str() {
+                    "deck not initialized" => tr!("Deck", "Deck is not ready."),
+                    "a toggle runs from its tile" => tr!("Deck", "Run the toggle from its tile."),
+                    _ if e.starts_with("unknown tile ") => tr!("Deck", "Tile not found."),
+                    _ => tr!("Deck", "Could not run the tile: %1", e),
+                };
+                show_message(message);
             }
         });
         if let Err(e) = spawned {
-            show_message(e.to_string());
+            show_message(tr!("Deck", "Could not run the tile: %1", e));
         }
     }
 

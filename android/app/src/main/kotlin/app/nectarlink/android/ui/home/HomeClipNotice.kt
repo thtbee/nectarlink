@@ -39,7 +39,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.core.QueueItemUi
-import app.nectarlink.android.core.formatQueueItemTitle
 import app.nectarlink.android.core.isClipboard
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
@@ -131,12 +130,12 @@ private fun PendingClipRow(
     val fallback = stringResource(
         if (clip.kind == FfiQueueKind.CLIPBOARD_IMAGE) R.string.queue_kind_clipboard_image else R.string.queue_kind_clipboard,
     )
-    val title = remember(clip.title, fallback) { formatQueueItemTitle(clip.title, fallback) }
+    val title = queueTitle(clip, fallback)
     val statusText = when (status) {
         is FfiQueueStatus.Waiting -> stringResource(R.string.send_queue_waiting_for, clip.peerName)
         is FfiQueueStatus.Sending -> stringResource(R.string.send_queue_sending)
-        is FfiQueueStatus.Failed -> stringResource(R.string.send_queue_failed_reason, status.error)
-        is FfiQueueStatus.Expired -> stringResource(R.string.send_queue_expired_reason, status.error)
+        is FfiQueueStatus.Failed -> stringResource(R.string.send_queue_failed_reason, queueReason(status.error))
+        is FfiQueueStatus.Expired -> stringResource(R.string.send_queue_expired_reason, queueReason(status.error))
     }
     Row(
         modifier = Modifier
