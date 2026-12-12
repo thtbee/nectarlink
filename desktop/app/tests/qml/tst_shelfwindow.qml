@@ -332,6 +332,11 @@ Item {
             tryVerify(() => root.calls("closeShelf").length === 1)
         }
 
+        function test_opening_the_shelf_puts_typing_in_search() {
+            const field = root.findAll(shelf.contentItem, item => item.objectName === "shelfSearch")[0]
+            tryVerify(() => field.activeFocus)
+        }
+
         function test_opens_without_focus_over_a_full_screen_app() {
             loader.active = false
             AppController.shelfCalls = []

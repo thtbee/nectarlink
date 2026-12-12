@@ -977,6 +977,11 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **Type to search as soon as the Shelf opens.** Opening the Shelf from the tray or its shortcut
+  puts the cursor in its search field, so you can start typing right away. A Shelf that opens
+  without taking focus, over a full-screen app or at the screen's edge, still leaves your typing
+  where it was. Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#1390](https://github.com/thtbee/nectarlink/issues/1390)).
 - **NectarLink's Quick Settings tiles carry its mark.** The NectarLink, Send clipboard and USB only
   tiles now show the NectarLink mark together with what each does, instead of a plain power,
   clipboard or USB symbol. Thanks to the person on Discord who asked.

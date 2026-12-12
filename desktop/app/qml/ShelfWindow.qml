@@ -543,6 +543,9 @@ Window {
 
     onActiveChanged: {
         if (active) {
+            // Opened to be used: typing searches straight away.
+            if (!wasActive && !search.activeFocus)
+                search.forceActiveFocus()
             wasActive = true
             heldAway = false
             keptByDrop = false
