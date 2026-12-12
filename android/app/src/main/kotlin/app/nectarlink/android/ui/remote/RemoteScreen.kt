@@ -109,6 +109,7 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
@@ -124,6 +125,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -527,6 +529,12 @@ fun RemoteScreen(
                             showStreamQuality = false
                         }
                     }
+                    // The touchpad under the screen: watch the PC and move its pointer together.
+                    // While typing, the room goes to the screen and the field.
+                    val failedPc by core.pcMirrorCaptureFailed.collectAsStateWithLifecycle()
+                    val showTouchpad = screenControls.normal.touchpadVisible &&
+                        !screenFullScreen && sharedWindowId == null && failedPc != device.id &&
+                        !WindowInsets.isImeVisible
                     PcMirrorView(
                         pcId = device.id,
                         window = sharedWindowId,
@@ -544,21 +552,25 @@ fun RemoteScreen(
                         frameRate = streamFrameRate,
                         onStreamQuality = { showStreamQuality = true },
                         screenControls = screenControls,
-                        modifier = Modifier.weight(1f, fill = false).align(Alignment.CenterHorizontally),
+                        // With the touchpad on, the screen keeps its minimum free below it and
+                        // the touchpad then takes whatever the screen's picture didn't need.
+                        modifier = Modifier
+                            .then(
+                                if (showTouchpad) {
+                                    Modifier.leaveRoomBelow(TOUCHPAD_MIN_HEIGHT + 10.dp)
+                                } else {
+                                    Modifier.weight(1f, fill = false)
+                                },
+                            )
+                            .align(Alignment.CenterHorizontally),
                     )
-                    // The touchpad under the screen: watch the PC and move its pointer together.
-                    // While typing, the room goes to the screen and the field.
-                    val failedPc by core.pcMirrorCaptureFailed.collectAsStateWithLifecycle()
-                    if (screenControls.normal.touchpadVisible &&
-                        !screenFullScreen && sharedWindowId == null && failedPc != device.id &&
-                        !WindowInsets.isImeVisible
-                    ) {
+                    if (showTouchpad) {
                         TouchpadSurface(
                             pcId = device.id,
                             core = core,
                             sensitivity = sensitivity,
                             onStatus = onStatus,
-                            modifier = Modifier.fillMaxWidth().height(180.dp),
+                            modifier = Modifier.fillMaxWidth().weight(1f).heightIn(min = TOUCHPAD_MIN_HEIGHT),
                         )
                     }
                 }
@@ -822,6 +834,25 @@ private fun StatusBanner(title: String?, text: String) {
             Text(text, style = MaterialTheme.typography.bodySmall)
         }
     }
+}
+
+/** The least height the touchpad under the PC's screen gets; it grows into any room left. */
+private val TOUCHPAD_MIN_HEIGHT = 180.dp
+
+/**
+ * Measures within the room the column offers less [room], so whatever comes after it
+ * (here the touchpad) is always left at least that much.
+ */
+private fun Modifier.leaveRoomBelow(room: Dp): Modifier = layout { measurable, constraints ->
+    val max = if (constraints.hasBoundedHeight) {
+        (constraints.maxHeight - room.roundToPx()).coerceAtLeast(0)
+    } else {
+        constraints.maxHeight
+    }
+    val placeable = measurable.measure(
+        constraints.copy(minHeight = constraints.minHeight.coerceAtMost(max), maxHeight = max),
+    )
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
 
 /** The touchpad surface: moves, clicks, drags and scrolls the PC pointer. */
