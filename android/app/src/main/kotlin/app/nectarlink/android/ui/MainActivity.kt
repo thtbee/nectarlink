@@ -246,9 +246,10 @@ class MainActivity : ComponentActivity() {
                     } else if (askStartupSync && pendingPairingLink == null) {
                         PrivacyChoice(R.string.clipboard_startup_title, R.string.clipboard_startup_text, core::answerStartupSync)
                     }
-                    if (state.devices.isNotEmpty() && !askCount && !askStartupSync && pendingPairingLink == null) {
-                        val requestNotifications = rememberNotificationRequest()
-                        LaunchedEffect(Unit) { requestNotifications(core::refreshNotificationAccess) }
+                    val askNotifications = state.devices.isNotEmpty() && !askCount && !askStartupSync && pendingPairingLink == null
+                    val requestNotifications = rememberNotificationRequest(!askNotifications, core::refreshNotificationAccess)
+                    LaunchedEffect(askNotifications) {
+                        if (askNotifications) requestNotifications()
                     }
                     pendingPairingLink?.let { link ->
                         var confirmed by rememberSaveable(link) { mutableStateOf(false) }

@@ -106,7 +106,18 @@ fun FeaturesGuideScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val requestNotifications = rememberNotificationRequest()
+    val requestNotifications = rememberNotificationRequest {
+        scope.launch {
+            Disclosures.startingElevated(context)
+            if (Elevated.hasSystemService(context)) {
+                Elevated.start()
+            } else {
+                PairingNotification.show(context)
+                if (!Elevated.start()) openDevOptions(context)
+            }
+            onAccessChanged()
+        }
+    }
     val isGlass = LocalGlassTheme.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedAreaId by rememberSaveable { mutableStateOf(FeatureArea.All.id) }
@@ -201,20 +212,7 @@ fun FeaturesGuideScreen(
                     Disclosures.before(context, Disclosures.Kind.Control) { InputService.openSettings(context) }
                 }
                 GuideFixAction.ENABLE_ELEVATED -> Disclosures.before(context, Disclosures.Kind.Elevated) {
-                    requestNotifications {
-                        scope.launch {
-                            Disclosures.startingElevated(context)
-                            if (Elevated.hasSystemService(context)) {
-                                Elevated.start()
-                            } else {
-                                PairingNotification.show(context)
-                                if (!Elevated.start()) {
-                                    openDevOptions(context)
-                                }
-                            }
-                            onAccessChanged()
-                        }
-                    }
+                    requestNotifications()
                 }
                 GuideFixAction.ENABLE_DND -> {
                     runCatching { context.startActivity(PhoneToggles.dndSettingsIntent()) }

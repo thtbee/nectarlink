@@ -1723,7 +1723,14 @@ private fun PowerLevelStepContent(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val requestNotifications = rememberNotificationRequest()
+    val requestNotifications = rememberNotificationRequest {
+        scope.launch {
+            Disclosures.startingElevated(context)
+            PairingNotification.show(context)
+            if (!Elevated.start()) openDeveloperOptionsFromWalkthrough(context)
+            onAccessChanged()
+        }
+    }
     var showElevatedGuide by rememberSaveable { mutableStateOf(false) }
 
     val activeTierLabel = stringResource(
@@ -1848,16 +1855,7 @@ private fun PowerLevelStepContent(
                     FilledTonalButton(
                         onClick = {
                             Disclosures.before(context, Disclosures.Kind.Elevated) {
-                                requestNotifications {
-                                    scope.launch {
-                                        Disclosures.startingElevated(context)
-                                        PairingNotification.show(context)
-                                        if (!Elevated.start()) {
-                                            openDeveloperOptionsFromWalkthrough(context)
-                                        }
-                                        onAccessChanged()
-                                    }
-                                }
+                                requestNotifications()
                             }
                         },
                         modifier = Modifier.weight(1f),

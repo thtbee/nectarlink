@@ -1268,7 +1268,13 @@ internal fun PermissionsSetupCard(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val requestNotifications = rememberNotificationRequest()
+    val requestNotifications = rememberNotificationRequest {
+        scope.launch {
+            Disclosures.startingElevated(context)
+            app.nectarlink.android.elevated.PairingNotification.show(context)
+            if (!app.nectarlink.android.elevated.Elevated.start()) openDeveloperOptions(context)
+        }
+    }
     val isGlass = LocalGlassTheme.current
     var expanded by remember { mutableStateOf(false) }
     val hideLabel = stringResource(R.string.permissions_setup_hide)
@@ -1402,15 +1408,7 @@ internal fun PermissionsSetupCard(
                         },
                     ) {
                         Disclosures.before(context, Disclosures.Kind.Elevated) {
-                            requestNotifications {
-                                scope.launch {
-                                    Disclosures.startingElevated(context)
-                                    app.nectarlink.android.elevated.PairingNotification.show(context)
-                                    if (!app.nectarlink.android.elevated.Elevated.start()) {
-                                        openDeveloperOptions(context)
-                                    }
-                                }
-                            }
+                            requestNotifications()
                         }
                     }
                 }
