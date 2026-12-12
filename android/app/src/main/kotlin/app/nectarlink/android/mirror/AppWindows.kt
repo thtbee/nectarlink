@@ -16,6 +16,7 @@ import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import app.nectarlink.android.R
+import app.nectarlink.android.banking.BankingPause
 import app.nectarlink.android.elevated.AppDisplay
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.elevated.ElevatedDisplayStream
@@ -95,7 +96,7 @@ class AppWindows(
     /** Runs the PC's app on a display of its own and streams it; false if it can't. */
     fun open(pc: String, options: MirrorOptions): Boolean {
         val pkg = options.app ?: return false
-        if (pkg == context.packageName) return false
+        if (pkg == context.packageName || BankingPause.isPaused(context) || pkg in BankingPause.apps(context)) return false
         val userId = options.appUser?.toInt() ?: 0
         if (userId !in 0..MAX_APP_USER) return false
         if (userId > 0) {
@@ -125,6 +126,11 @@ class AppWindows(
             replaced
         }
         previous?.let(::close)
+        // A pause may have closed all windows while the helper was opening this one.
+        if (BankingPause.isPaused(context)) {
+            close(window)
+            return false
+        }
         updateNotification()
         if (locked()) watchLockedStart(window)
         scope.launch(Dispatchers.IO) {
