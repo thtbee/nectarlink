@@ -1034,11 +1034,17 @@ fn is_background_rpc(t: &str) -> bool {
             | types::PHOTOS_THUMBS
             | types::PHOTOS_GET
             | types::CALL_LOG
+            | types::CALL_DIAL
+            | types::CALL_SIMS
             | types::CONTACTS_LIST
             | types::SMS_THREADS
             | types::SMS_MESSAGES
             | types::SMS_SEND
             | types::SMS_PART
+            | types::SMS_SIMS
+            | types::SMS_MARK_READ
+            | types::SMS_MARK_UNREAD
+            | types::SMS_DELETE
             | types::BACKUP_LIST
             | types::BACKUP_PART
             | types::MIRROR_START

@@ -242,15 +242,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
     {
         return Ok(false);
     }
-    // Reading the phone's messages takes a moment: not on the session's loop.
-    let (shared, session, env) = (shared.clone(), session.clone(), env.clone());
-    tokio::spawn(async move {
-        let reply = answer(&shared, &session, &env).await.unwrap_or_else(|e| {
-            tracing::debug!(error = %e, "bad messages request");
-            Envelope::error(ErrorCode::BadMessage, "invalid request")
-        });
-        let _ = session.send(reply.reply_to(env.id)).await;
+    let reply = answer(shared, session, env).await.unwrap_or_else(|e| {
+        tracing::debug!(error = %e, "bad messages request");
+        Envelope::error(ErrorCode::BadMessage, "invalid request")
     });
+    session.send(reply.reply_to(env.id)).await?;
     Ok(true)
 }
 
