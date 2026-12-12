@@ -1848,6 +1848,7 @@ private fun PowerLevelStepContent(
                         onClick = {
                             Disclosures.before(context, Disclosures.Kind.Elevated) {
                                 scope.launch {
+                                    Disclosures.startingElevated(context)
                                     PairingNotification.show(context)
                                     if (!Elevated.start()) {
                                         openDeveloperOptionsFromWalkthrough(context)

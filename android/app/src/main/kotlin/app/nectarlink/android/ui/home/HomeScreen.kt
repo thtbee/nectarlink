@@ -1395,10 +1395,13 @@ internal fun PermissionsSetupCard(
                         title = stringResource(R.string.home_background_clipboard_title),
                         text = stringResource(R.string.home_background_clipboard_body),
                         secondaryLabel = stringResource(R.string.elevated_open_developer),
-                        onSecondary = { openDeveloperOptions(context) },
+                        onSecondary = {
+                            Disclosures.before(context, Disclosures.Kind.Elevated) { openDeveloperOptions(context) }
+                        },
                     ) {
                         Disclosures.before(context, Disclosures.Kind.Elevated) {
                             scope.launch {
+                                Disclosures.startingElevated(context)
                                 app.nectarlink.android.elevated.PairingNotification.show(context)
                                 if (!app.nectarlink.android.elevated.Elevated.start()) {
                                     openDeveloperOptions(context)

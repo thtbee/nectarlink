@@ -1513,6 +1513,7 @@ object Elevated {
 
     /** Forgets the pairing (the user turned Elevated off). */
     suspend fun forget() {
+        app.nectarlink.android.ui.Disclosures.forgetElevated(context)
         cancelRetry()
         stop()
         prefs().edit {

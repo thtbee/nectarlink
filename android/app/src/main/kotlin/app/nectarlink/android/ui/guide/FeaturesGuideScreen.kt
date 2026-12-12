@@ -201,6 +201,7 @@ fun FeaturesGuideScreen(
                 }
                 GuideFixAction.ENABLE_ELEVATED -> Disclosures.before(context, Disclosures.Kind.Elevated) {
                     scope.launch {
+                        Disclosures.startingElevated(context)
                         if (Elevated.hasSystemService(context)) {
                             Elevated.start()
                         } else {

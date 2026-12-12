@@ -509,14 +509,15 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
     }
     fun setUp() {
         when (method) {
-            ElevatedMethod.WirelessDebugging -> {
-                Elevated.useWirelessDebugging()
-                steps = true
-            }
+            ElevatedMethod.WirelessDebugging -> steps = true
             ElevatedMethod.Shizuku -> scope.launch {
+                Disclosures.startingElevated(context)
                 if (!Elevated.setUpWithShizuku() && !ShizukuElevated.running()) openShizuku(context)
             }
-            ElevatedMethod.Root -> scope.launch { Elevated.setUpWithRoot() }
+            ElevatedMethod.Root -> scope.launch {
+                Disclosures.startingElevated(context)
+                Elevated.setUpWithRoot()
+            }
         }
     }
     val (stateText, mark) = when (state) {
@@ -598,6 +599,7 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
                                     return@before
                                 }
                                 scope.launch {
+                                    Disclosures.startingElevated(context)
                                     if (Elevated.usesShizuku()) {
                                         if (!Elevated.start() && !ShizukuElevated.running()) openShizuku(context)
                                         return@launch
@@ -617,8 +619,11 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
                             OutlinedButton(onClick = { openShizuku(context) }) { Text(stringResource(R.string.elevated_open_shizuku)) }
                         } else {
                             OutlinedButton(onClick = {
-                                PairingNotification.show(context)
-                                openDeveloperOptionsSettings(context)
+                                Disclosures.before(context, Disclosures.Kind.Elevated) {
+                                    Disclosures.startingElevated(context)
+                                    PairingNotification.show(context)
+                                    openDeveloperOptionsSettings(context)
+                                }
                             }) { Text(stringResource(R.string.elevated_open_developer)) }
                             // Where the notification has no field for the code (#669).
                             TextButton(onClick = { runCatching { context.startActivity(PairingCodeActivity.intent(context)) } }) {
@@ -640,6 +645,8 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
             confirmButton = {
                 TextButton(onClick = {
                     steps = false
+                    Elevated.useWirelessDebugging()
+                    Disclosures.startingElevated(context)
                     PairingNotification.show(context)
                     openDeveloperOptionsSettings(context)
                 }) { Text(stringResource(R.string.elevated_open_developer)) }

@@ -43,9 +43,7 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * A disclosure shows until what it's for is granted: Continue isn't remembered
  * on its own, so backing out of Android's prompt or page shows it again next
- * time. Two are consents of their own and are remembered on Continue: the
- * installed apps list, which has no Android permission behind it, and Elevated,
- * which may then also start when the phone is plugged into a PC.
+ * time. The apps list is remembered on Continue, Elevated when setup starts.
  */
 object Disclosures {
     enum class Kind(
@@ -55,7 +53,7 @@ object Disclosures {
         val sharedWithPcs: Boolean = true,
         /** Shown on its own, never in one dialog with another kind. */
         val alone: Boolean = false,
-        /** Continue is the consent itself, and is remembered. */
+        /** Has a consent stored by NectarLink. */
         val remembered: Boolean = false,
     ) {
         Messages(R.string.disclosure_messages_title, R.string.disclosure_messages_text),
@@ -114,6 +112,14 @@ object Disclosures {
     /** Stops sharing the installed apps list, until the user allows it again (Play). */
     fun stopSharingApps(context: Context) = forget(context.applicationContext, Kind.Apps)
 
+    fun startingElevated(context: Context) {
+        if (BuildConfig.PLAY) remember(context.applicationContext, Kind.Elevated)
+    }
+
+    fun forgetElevated(context: Context) {
+        if (BuildConfig.PLAY) forget(context.applicationContext, Kind.Elevated)
+    }
+
     /** Asks before the installed apps list goes to paired PCs, then runs [then]. */
     fun shareApps(context: Context, then: () -> Unit = {}) = before(context, Kind.Apps, then = then)
 
@@ -146,7 +152,7 @@ object Disclosures {
         if (_asking.value === ask) _asking.value = null
         if (!continued) return
         val app = context.applicationContext
-        ask.kinds.filter { it.remembered }.forEach { remember(app, it) }
+        if (Kind.Apps in ask.kinds) remember(app, Kind.Apps)
         ask.then()
     }
 
