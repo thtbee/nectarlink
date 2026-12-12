@@ -25,6 +25,6 @@
 
 <p><b>Elevated</b> is optional: with the phone's own Wireless debugging, Shizuku or root, NectarLink can share the screen without asking each time, put apps in windows on the PC, carry call sound to the PC and more. You turn it on yourself.</p>
 
-<p>The F-Droid build is the same app as the one on GitHub, without its own updater: F-Droid updates it. The anonymous daily count (app version, Android version, phone model and which features worked) starts off in this build; you can turn it on under Settings, About.</p>
+<p>The F-Droid build is the same app as the one on GitHub, without its own updater: F-Droid updates it. The anonymous daily count (app version, Android version, phone model and which features worked) starts off in this build; you can turn it on under Settings, Storage and privacy.</p>
 
 <p>The PC app is at https://github.com/thtbee/nectarlink</p>

@@ -194,21 +194,24 @@ uninstalling first, as Android only accepts updates signed with the same key.
 
 ## What CI checks
 
-The **Android store builds** job (`.github/workflows/ci.yml`) runs the Play and
-F-Droid builds' unit tests and lint, builds Play's bundle (with and without
-banking pause) and APK and F-Droid's APK for arm64-v8a, armeabi-v7a and x86_64,
-and runs `android/scripts/check-store-build.py` on each:
+The **Android store builds** job (`.github/workflows/ci.yml`) currently checks
+only the Google Play build (F-Droid is paused in CI; see above): it runs Play's
+unit tests and lint, builds Play's bundle (with and without banking pause) and
+Play's APK for `arm64-v8a`, `armeabi-v7a` and `x86_64`, and runs
+`android/scripts/check-store-build.py play` on each:
 
-- the merged manifest: the permissions and components each store leaves out are
-  gone, and what it needs is there;
-- the code: no update feed, release download, donation page or (Play) GitHub
-  release or issue addresses, and no self-updater classes;
+- the merged manifest: the permissions and components Play leaves out are gone,
+  and what it needs is there;
+- the code: no update feed, release download, donation page or GitHub release
+  or issue addresses, and no self-updater classes;
 - every 64-bit native library: each LOAD segment aligned to 16 KB pages
-  (`llvm-readelf -l`), as Play requires, and stored on a 16 KB boundary in APKs;
-- F-Droid: no dependency-info block in the APK signing block.
+  (`llvm-readelf -l`), as Play requires, and stored on a 16 KB boundary in APKs.
 
-Pull requests and manual runs keep the files as the artifacts
+Pull requests and manual runs keep the files as the artifact
 `nectarlink-android-play` (the unsigned bundle, the one without banking pause,
-and an APK signed with a throwaway debug key to install for a look) and
-`nectarlink-android-fdroid` (the unsigned APK F-Droid would build, and a
-debug-signed copy).
+and an APK signed with a throwaway debug key to install for a look).
+
+When checking the F-Droid build manually (`./gradlew assembleFdroidRelease` and
+`python3 android/scripts/check-store-build.py fdroid ...`), the script runs the
+equivalent manifest, code, and 16 KB alignment checks plus verifying there is
+no dependency-info block in the APK signing block.
