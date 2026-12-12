@@ -596,8 +596,8 @@ Section "Uninstall"
     Get-AppxPackage -AllUsers -Name \"Nectarlink.Desktop\" | ForEach-Object { \
       $$package = $$_; foreach ($$user in $$package.PackageUserInformation) { \
         if ($$user.InstallState -eq \"Installed\") { \
-          try { Remove-AppxPackage -Package $$package.PackageFullName -User $$user.UserSecurityId -ErrorAction Stop } \
-          catch { Write-Warning (\"Package removal failed for \" + $$user.UserSecurityId + \": \" + $$_.Exception.Message) } \
+          try { Remove-AppxPackage -Package $$package.PackageFullName -User $$user.UserSecurityId.Sid -ErrorAction Stop } \
+          catch { Write-Warning (\"Package removal failed for \" + $$user.UserSecurityId.Sid + \": \" + $$_.Exception.Message) } \
         } \
       } \
     }"'
