@@ -592,7 +592,16 @@ Section "Uninstall"
   ${EndIf}
 
   !insertmacro Progress "step cleanup"
-  nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "try { Get-AppxPackage -AllUsers -Name \"Nectarlink.Desktop\" -ErrorAction Stop | Remove-AppxPackage -AllUsers -ErrorAction Stop } catch {}"'
+  nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "\
+    Get-AppxPackage -AllUsers -Name \"Nectarlink.Desktop\" | ForEach-Object { \
+      $$package = $$_; foreach ($$user in $$package.PackageUserInformation) { \
+        if ($$user.InstallState -eq \"Installed\") { \
+          try { Remove-AppxPackage -Package $$package.PackageFullName -User $$user.UserSecurityId -ErrorAction Stop } \
+          catch { Write-Warning (\"Package removal failed for \" + $$user.UserSecurityId + \": \" + $$_.Exception.Message) } \
+        } \
+      } \
+    }"'
+  Pop $0
   nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${FIREWALL_RULE}" dir=in'
   ; With the app gone, every other rule for it goes too: an older setup's
   ; (Nectarlink) and the ones Windows made from its prompt.
