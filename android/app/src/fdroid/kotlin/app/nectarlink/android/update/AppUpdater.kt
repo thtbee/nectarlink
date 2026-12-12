@@ -43,6 +43,9 @@ class AppUpdater(context: Context) {
 
     fun onAppResumed() = Unit
 
+    /** The store updates the app: no notification of ours to open. */
+    fun onUpdateNotificationOpened() = Unit
+
     /** The first run after an update: nothing to clean up, F-Droid installed it. */
     fun onUpdated() = Unit
 

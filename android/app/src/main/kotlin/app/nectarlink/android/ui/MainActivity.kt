@@ -340,8 +340,10 @@ class MainActivity : ComponentActivity() {
     private fun handleUpdateIntent(intent: Intent?) {
         if (intent?.getBooleanExtra(EXTRA_OPEN_UPDATE, false) != true) return
         intent.removeExtra(EXTRA_OPEN_UPDATE)
-        if ((application as NectarlinkApplication).updater.enabled) {
+        val updater = (application as NectarlinkApplication).updater
+        if (updater.enabled) {
             requestedOpenUpdate = true
+            updater.onUpdateNotificationOpened()
         }
     }
 

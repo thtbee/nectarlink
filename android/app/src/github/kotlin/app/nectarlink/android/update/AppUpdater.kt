@@ -415,7 +415,13 @@ class AppUpdater(context: Context) {
             if (canInstall()) scope.launch { install(waiting) }
             return
         }
-        // Cold start while an update notification is still standing: refresh so the card shows.
+    }
+
+    /**
+     * The "update available" notification was tapped. After a cold start the card is empty, so
+     * look again then. Only on that tap: an ordinary start never checks with automatic checks off.
+     */
+    fun onUpdateNotificationOpened() {
         if (_state.value is State.Idle && prefs.getString(NOTIFIED_VERSION, null)?.let { isNewer(it, BuildConfig.VERSION_NAME) } == true) {
             scope.launch { check() }
         }
