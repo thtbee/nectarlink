@@ -220,8 +220,10 @@ async function file(
     return issue;
   } catch (e) {
     console.error("filing failed", e instanceof Error ? e.message : "unknown");
-    if (e instanceof GitHubError && (e.status >= 500 || [401, 403, 429].includes(e.status))) return "stop";
-    return "defer";
+    if (e instanceof GitHubError && e.status >= 400 && e.status < 500 && ![401, 403, 429].includes(e.status)) {
+      return "defer";
+    }
+    return "stop";
   }
 }
 
