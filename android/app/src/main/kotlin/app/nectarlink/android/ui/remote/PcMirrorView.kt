@@ -51,6 +51,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -72,6 +73,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -97,6 +100,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -161,6 +166,8 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
@@ -172,6 +179,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
+import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.ui.SCREEN_FRAME_RATES
 import app.nectarlink.android.ui.SCREEN_RESOLUTIONS
 import app.nectarlink.android.core.Core
@@ -254,6 +262,19 @@ internal fun decideTwoFingerKind(spreadChange: Float, centroidMove: Float, slop:
         else -> TwoFingerKind.Undecided
     }
 
+/**
+ * Sizes the card to the picture's shape within the room offered, never past it: where
+ * there's no height (a very short split-screen window), it's 0 tall rather than sized from
+ * the width alone and drawn over the controls beside it.
+ */
+private fun Modifier.fitPicture(aspect: Float): Modifier = layout { measurable, constraints ->
+    val fit = PcMirrorMath.fitPicture(constraints.maxWidth, constraints.maxHeight, aspect)
+    val width = constraints.constrainWidth(fit.width)
+    val height = constraints.constrainHeight(fit.height)
+    val placeable = measurable.measure(Constraints.fixed(width, height))
+    layout(width, height) { placeable.place(0, 0) }
+}
+
 /** Which control layout full screen picks from the black space beside the picture. */
 enum class FullScreenControlsLayout { Overlay, IconRails, LabelRails }
 
@@ -274,6 +295,27 @@ object PcMirrorMath {
      * Computes the exact fitted video rectangle inside a container of `(containerWidth, containerHeight)`
      * while preserving `videoAspect` (`width / height`), letterboxing or pillarboxing as needed.
      */
+    /**
+     * The largest [aspect]-shaped size (`width / height`) inside [maxWidth] x [maxHeight]
+     * pixels, never past either: with no height to spare it's 0 tall and 0 wide. An unbounded
+     * side ([Constraints.Infinity]) follows from the other one.
+     */
+    fun fitPicture(maxWidth: Int, maxHeight: Int, aspect: Float): IntSize {
+        val a = if (aspect.isFinite() && aspect > 0f) aspect else DEFAULT_ASPECT
+        val wBounded = maxWidth != Constraints.Infinity
+        val hBounded = maxHeight != Constraints.Infinity
+        if (!wBounded && !hBounded) return IntSize.Zero
+        val w = maxWidth.coerceAtLeast(0)
+        val h = maxHeight.coerceAtLeast(0)
+        // As wide as there's room, unless that's taller than the room.
+        if (wBounded && (!hBounded || w / a <= h)) {
+            return IntSize(w, (w / a).toInt().coerceAtMost(if (hBounded) h else Int.MAX_VALUE))
+        }
+        // As tall as there's room, then as wide as that shape allows.
+        val width = (h * a).toInt()
+        return IntSize(if (wBounded) width.coerceAtMost(w) else width, h)
+    }
+
     fun computeVideoViewport(
         containerWidth: Float,
         containerHeight: Float,
@@ -383,7 +425,10 @@ object PcMirrorMath {
      * [zoom] after a pinch: scaled by [factor] around the fingers' midpoint
      * ([focusX], [focusY], in container pixels) and moved by ([panX], [panY]).
      * What's under the fingers stays under them, and the picture always fills
-     * [viewport], so no black shows at its edges.
+     * [bounds] where it's bigger than them, so no black shows at its edges.
+     * [bounds] is where the zoomed picture may show: its own frame ([viewport],
+     * the default), or the whole container in full screen, so a zoom also covers
+     * the black beside the picture.
      */
     fun pinch(
         zoom: PcZoom,
@@ -393,6 +438,7 @@ object PcMirrorMath {
         factor: Float,
         panX: Float,
         panY: Float,
+        bounds: VideoViewportRect = viewport,
     ): PcZoom {
         val vw = viewport.width.coerceAtLeast(1f)
         val vh = viewport.height.coerceAtLeast(1f)
@@ -404,12 +450,77 @@ object PcMirrorMath {
             val under = (focus - start - old * size) / zoom.scale
             // ...stays under them after it.
             val moved = focus + pan - start - under * scale
-            return (moved / size).coerceIn(1f - scale, 0f)
+            return moved / size
+        }
+        return clampZoom(
+            PcZoom(
+                scale = scale,
+                x = shift(focusX, viewport.left, vw, zoom.x, panX),
+                y = shift(focusY, viewport.top, vh, zoom.y, panY),
+            ),
+            viewport,
+            bounds,
+        )
+    }
+
+    /**
+     * [zoom] moved the least so the picture covers [bounds] on each side it's bigger
+     * than them, and sits centred in them on a side it's smaller. With [bounds] the
+     * picture's own frame this keeps it filling the frame; a zoom from another
+     * shape of view (after turning the phone) is brought back in.
+     */
+    fun clampZoom(zoom: PcZoom, viewport: VideoViewportRect, bounds: VideoViewportRect = viewport): PcZoom {
+        if (!zoom.zoomed) return PcZoom()
+        fun axis(shift: Float, start: Float, size: Float, boundStart: Float, boundSize: Float): Float {
+            val s = size.coerceAtLeast(1f)
+            val length = zoom.scale * s
+            return if (length >= boundSize) {
+                shift.coerceIn((boundStart + boundSize - length - start) / s, (boundStart - start) / s)
+            } else {
+                (boundStart + (boundSize - length) / 2f - start) / s
+            }
         }
         return PcZoom(
-            scale = scale,
-            x = shift(focusX, viewport.left, vw, zoom.x, panX),
-            y = shift(focusY, viewport.top, vh, zoom.y, panY),
+            scale = zoom.scale,
+            x = axis(zoom.x, viewport.left, viewport.width, bounds.left, bounds.width),
+            y = axis(zoom.y, viewport.top, viewport.height, bounds.top, bounds.height),
+        )
+    }
+
+    /**
+     * Where a zoomed picture may show in a ([containerWidth], [containerHeight]) container:
+     * all of it when it [spills] (full screen), else the picture's own frame [viewport].
+     */
+    fun zoomBounds(containerWidth: Float, containerHeight: Float, viewport: VideoViewportRect, spills: Boolean): VideoViewportRect =
+        if (spills) VideoViewportRect(0f, 0f, containerWidth.coerceAtLeast(1f), containerHeight.coerceAtLeast(1f)) else viewport
+
+    /** Where the zoomed picture is drawn, in container pixels; [viewport] itself when not zoomed. */
+    fun zoomedRect(viewport: VideoViewportRect, zoom: PcZoom): VideoViewportRect =
+        if (!zoom.zoomed) {
+            viewport
+        } else {
+            VideoViewportRect(
+                left = viewport.left + zoom.x * viewport.width,
+                top = viewport.top + zoom.y * viewport.height,
+                width = viewport.width * zoom.scale,
+                height = viewport.height * zoom.scale,
+            )
+        }
+
+    /** Whether a touch at ([x], [y]) lands on the picture as it's shown: zoomed, and inside [bounds]. */
+    fun touchesPicture(x: Float, y: Float, viewport: VideoViewportRect, zoom: PcZoom, bounds: VideoViewportRect = viewport): Boolean =
+        bounds.contains(x, y) && zoomedRect(viewport, zoom).contains(x, y)
+
+    /** The part of [zoomedRect] inside [bounds]: what of the picture is in view. */
+    fun shownRect(viewport: VideoViewportRect, zoom: PcZoom, bounds: VideoViewportRect = viewport): VideoViewportRect {
+        val r = zoomedRect(viewport, zoom)
+        val left = maxOf(r.left, bounds.left)
+        val top = maxOf(r.top, bounds.top)
+        return VideoViewportRect(
+            left = left,
+            top = top,
+            width = (minOf(r.right, bounds.right) - left).coerceAtLeast(0f),
+            height = (minOf(r.bottom, bounds.bottom) - top).coerceAtLeast(0f),
         )
     }
 
@@ -445,16 +556,20 @@ object PcMirrorMath {
             !suppressWhileInLandscape &&
             isPhysicalLandscape(sensorDegrees)
 
+    /**
+     * Whether turning the phone upright leaves full screen. Only a full screen that turning
+     * the phone sideways opened does: one opened with its button stays, upright or sideways,
+     * until it's closed.
+     */
     fun shouldAutoExitFullScreen(
         sensorDegrees: Int,
         autoRotateEnabled: Boolean,
         isFullScreen: Boolean,
         enteredViaButton: Boolean,
-        sawPhysicalLandscapeSinceEnter: Boolean,
     ): Boolean =
         autoRotateEnabled &&
             isFullScreen &&
-            (!enteredViaButton || sawPhysicalLandscapeSinceEnter) &&
+            !enteredViaButton &&
             isPhysicalPortrait(sensorDegrees)
 }
 
@@ -674,13 +789,13 @@ private fun ViewerButtonIcon(button: ViewerButton) {
 }
 
 @Composable
-private fun HiddenScreenControls(buttons: List<ViewerButton>) {
+private fun HiddenScreenControls(buttons: List<ViewerButton>, size: Dp = 38.dp) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(
             onClick = { expanded = true },
             colors = IconButtonDefaults.iconButtonColors(containerColor = Color.Black.copy(alpha = 0.58f), contentColor = Color.White),
-            modifier = Modifier.size(38.dp),
+            modifier = Modifier.size(size),
         ) {
             Icon(painterResource(NectarIcons.MoreVertical), stringResource(R.string.remote_more_controls))
         }
@@ -701,6 +816,67 @@ private fun HiddenScreenControls(buttons: List<ViewerButton>) {
                         button.onClick()
                     },
                 )
+            }
+        }
+    }
+}
+
+/**
+ * A bar of icon buttons that wraps onto more rows as needed, with the ⋮ menu for [menu]
+ * last. A button without an icon shows its short label (Esc, the stream quality).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun IconBar(
+    buttons: List<ViewerButton>,
+    menu: List<ViewerButton>,
+    dark: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    FlowRow(
+        // In a very short window the rows that don't fit scroll rather than hide under the touchpad.
+        modifier = modifier.verticalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(ICON_BAR_GAP, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(ICON_BAR_GAP),
+    ) {
+        for (button in buttons) IconBarButton(button, dark)
+        if (menu.isNotEmpty()) HiddenScreenControls(menu, size = ICON_BAR_BUTTON)
+    }
+}
+
+private val ICON_BAR_BUTTON = 44.dp
+private val ICON_BAR_GAP = 4.dp
+
+@Composable
+private fun IconBarButton(button: ViewerButton, dark: Boolean) {
+    val selected = button.selected == true
+    val colors = MaterialTheme.colorScheme
+    val container = when {
+        selected -> colors.secondaryContainer
+        dark -> Color.White.copy(alpha = 0.10f)
+        else -> colors.surfaceContainerHigh
+    }
+    val content = when {
+        selected -> colors.onSecondaryContainer
+        dark -> Color.White
+        else -> colors.onSurface
+    }
+    Surface(
+        onClick = button.onClick,
+        enabled = button.enabled,
+        shape = RoundedCornerShape(12.dp),
+        color = container,
+        contentColor = content.copy(alpha = if (button.enabled) 1f else 0.38f),
+        modifier = Modifier.size(ICON_BAR_BUTTON).semantics {
+            contentDescription = button.description
+            button.selected?.let { this.selected = it }
+        },
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+            if (button.icon != null) {
+                Icon(painterResource(button.icon), contentDescription = null, modifier = Modifier.size(NectarIconSize.Md))
+            } else {
+                ProvideTextStyle(MaterialTheme.typography.labelMedium) { FitLabel(button.label) }
             }
         }
     }
@@ -1033,10 +1209,12 @@ internal fun PcMirrorView(
             swipe.frameArrived()
         }
     }
-    val nextScreen = {
+    // The Screen button opens a list of the PC's screens to pick from.
+    var showScreenPicker by remember { mutableStateOf(false) }
+    val pickScreen: (Int) -> Unit = { index ->
         if (showScreens && viewingSession === session) {
-            swipe.cycle()
-            // The first tap teaches the three-finger swipe (works in both Touch and Mouse modes).
+            swipe.goTo(index)
+            // The first pick teaches the three-finger swipe (works in both Touch and Mouse modes).
             if (ScreenSwipeTips.takeButtonHint(context)) swipe.showHint()
         }
     }
@@ -1045,7 +1223,8 @@ internal fun PcMirrorView(
     var overlayVisible by remember { mutableStateOf(true) }
     var overlayRevealTick by remember { mutableIntStateOf(0) }
     var enteredViaButton by rememberSaveable { mutableStateOf(false) }
-    var sawPhysicalLandscapeSinceEnter by rememberSaveable { mutableStateOf(false) }
+    // The rotate button's choice in full screen: true sideways, false upright, null with the phone.
+    var rotateLock by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var suppressAutoEnterInLandscape by rememberSaveable { mutableStateOf(false) }
     var autoRotateEnabled by remember { mutableStateOf(isSystemAutoRotateOn(context)) }
     val accessibilityManager = remember(context) {
@@ -1079,7 +1258,6 @@ internal fun PcMirrorView(
 
     fun enterFullScreen(fromButton: Boolean) {
         enteredViaButton = fromButton
-        sawPhysicalLandscapeSinceEnter = !fromButton
         overlayVisible = true
         overlayRevealTick++
         currentOnFullScreenChange(true)
@@ -1090,8 +1268,17 @@ internal fun PcMirrorView(
             suppressAutoEnterInLandscape = true
         }
         enteredViaButton = false
-        sawPhysicalLandscapeSinceEnter = false
+        rotateLock = null
         currentOnFullScreenChange(false)
+    }
+
+    // The rotate button, only in full screen: it turns the picture the other way round and
+    // keeps it so until full screen closes.
+    fun rotate() {
+        if (!currentIsFullScreen) return
+        // Chosen by hand now, so holding the phone upright doesn't close it.
+        enteredViaButton = true
+        rotateLock = configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
     }
 
     BackHandler(enabled = isFullScreen) {
@@ -1122,7 +1309,7 @@ internal fun PcMirrorView(
     }
 
     // Listen to physical orientation via OrientationEventListener so auto-rotate into and out of
-    // full-screen works even while requestedOrientation is locked to SENSOR_LANDSCAPE.
+    // full-screen works whatever requestedOrientation is.
     DisposableEffect(context, controlsEnabled) {
         val listener = object : OrientationEventListener(context) {
             override fun onOrientationChanged(orientation: Int) {
@@ -1130,9 +1317,7 @@ internal fun PcMirrorView(
                 val sysAuto = isSystemAutoRotateOn(context)
                 autoRotateEnabled = sysAuto
                 if (PcMirrorMath.isPhysicalLandscape(orientation)) {
-                    if (currentIsFullScreen) {
-                        sawPhysicalLandscapeSinceEnter = true
-                    } else if (
+                    if (
                         PcMirrorMath.shouldAutoEnterFullScreen(
                             sensorDegrees = orientation,
                             autoRotateEnabled = sysAuto,
@@ -1156,7 +1341,6 @@ internal fun PcMirrorView(
                             autoRotateEnabled = sysAuto,
                             isFullScreen = currentIsFullScreen,
                             enteredViaButton = enteredViaButton,
-                            sawPhysicalLandscapeSinceEnter = sawPhysicalLandscapeSinceEnter,
                         )
                     ) {
                         exitFullScreen(fromManualCollapse = false)
@@ -1195,14 +1379,20 @@ internal fun PcMirrorView(
     var appliedFullScreen by remember { mutableStateOf(false) }
 
     // Apply orientation and immersive system bars for full-screen vs portrait.
-    LaunchedEffect(isFullScreen, window, autoRotateEnabled, suppressAutoEnterInLandscape, view) {
+    LaunchedEffect(isFullScreen, window, autoRotateEnabled, suppressAutoEnterInLandscape, view, rotateLock) {
         val activity = context as? Activity ?: return@LaunchedEffect
         val activityWindow = activity.window ?: return@LaunchedEffect
         val controller = WindowCompat.getInsetsController(activityWindow, view)
 
         if (isFullScreen) {
             appliedFullScreen = true
-            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            // Full screen turns with the phone, upright too, unless the rotate button chose a
+            // way round. Watching stays sideways.
+            activity.requestedOrientation = when {
+                rotateLock == true || watch != null -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                rotateLock == false -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            }
             controller.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             controller.hide(WindowInsetsCompat.Type.systemBars())
@@ -1540,6 +1730,18 @@ internal fun PcMirrorView(
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
     // A drag doesn't survive turning the phone; a move jumps to its end.
     LaunchedEffect(viewportSize) { swipe.sizeChanged() }
+    // In full screen a zoom may cover the black beside the picture (upright, that's most
+    // of the screen); in the card it stays in the picture's own frame.
+    val zoomSpills = isFullScreen
+    val currentZoomSpills by rememberUpdatedState(zoomSpills)
+    // Turning the phone or leaving full screen changes the view's shape: keep the zoom in it.
+    LaunchedEffect(viewportSize, zoomSpills, aspect) {
+        if (!zoom.zoomed || viewportSize.width <= 0 || viewportSize.height <= 0) return@LaunchedEffect
+        val cw = viewportSize.width.toFloat()
+        val ch = viewportSize.height.toFloat()
+        val viewport = PcMirrorMath.computeVideoViewport(cw, ch, aspect)
+        zoom = PcMirrorMath.clampZoom(zoom, viewport, PcMirrorMath.zoomBounds(cw, ch, viewport, zoomSpills))
+    }
     val localDensity = LocalDensity.current
     val textureRef = remember { TextureRef() }
     fun pageAspect(index: Int): Float {
@@ -1657,7 +1859,7 @@ internal fun PcMirrorView(
     // The screen on show, or on its way after a swipe.
     val shownScreen = if (showScreens) swipe.anchor.coerceIn(0, displays.size - 1) else screenIndex
     val screenLabel = stringResource(R.string.pc_mirror_screen, shownScreen + 1)
-    val screenA11yLabel = stringResource(R.string.pc_mirror_screen_desc, shownScreen + 1, displays.size)
+    val switchMonitorLabel = stringResource(R.string.screen_controls_monitor)
     val canUseVideo = canView && hasRenderedFrame && !captureFailed
     val currentCanZoom by rememberUpdatedState(canUseVideo)
     val canSendInput = controlsEnabled && canUseVideo && !swipe.awaitingFrame && secureScreen == null
@@ -1706,7 +1908,11 @@ internal fun PcMirrorView(
         Builtin.Quality to qualityButton,
     )
     if (mouseActive) buttons[Builtin.LeftClick] = ViewerButton(leftClickLabel, icon = Builtin.LeftClick.icon, onClick = ::leftClick)
-    if (showScreens) buttons[Builtin.Monitor] = ViewerButton(screenLabel, screenA11yLabel, Builtin.Monitor.icon, onClick = nextScreen)
+    if (showScreens) {
+        buttons[Builtin.Monitor] = ViewerButton(screenLabel, "$screenLabel. $switchMonitorLabel", Builtin.Monitor.icon) {
+            showScreenPicker = true
+        }
+    }
 
     if (showDeckControls && !captureFailed) {
         val resources = LocalResources.current
@@ -1766,7 +1972,12 @@ internal fun PcMirrorView(
         leftActions to rightActions
     }
     val overlayActions = (if (customFullscreen) activeActions else ScreenControls.defaultOverlay).filter { it in buttons }
-    val showOverlayControls = isFullScreen && controlsEnabled && !captureFailed && !useRails && overlayActions.isNotEmpty()
+    // Upright (the card, or full screen without room for side rails) the full-screen rails'
+    // buttons sit in a bar of icons under the picture, with the screen switch, the phone's
+    // clipboard, rotate (in full screen) and full screen: nothing sits over the picture's top
+    // edge, where a camera cutout may be. Sideways with room for them, the rails stay.
+    val useIconBar = controlsEnabled && !captureFailed && (!isFullScreen || !useRails)
+    val showOverlayControls = isFullScreen && controlsEnabled && !captureFailed && !useRails && overlayActions.isNotEmpty() && !useIconBar
     val hideSoundRow = normalActions.isEmpty() && !screenControls.normal.touchpadVisible
     val hiddenActions = if (controlsEnabled && !captureFailed) {
         val defaults = if (isFullScreen) ScreenControls.defaultOverlay else ScreenControls.Default.normal.actions
@@ -1779,19 +1990,99 @@ internal fun PcMirrorView(
     } else {
         emptyList()
     }
+    val sendClipboardLabel = stringResource(R.string.action_send_clipboard)
+    val rotateLabel = stringResource(R.string.pc_mirror_rotate)
+    val iconBarButtons = if (useIconBar) {
+        // In the card, the controls set for it in Customize screen controls when they've been
+        // changed; otherwise the full-screen rails' buttons, with the screen switch.
+        val customNormal = !isFullScreen && screenControls.normal.actions != ScreenControls.Default.normal.actions
+        val rails = if (customNormal) {
+            normalActions
+        } else {
+            (startActions + endActions).let {
+                if (Builtin.Monitor in buttons && Builtin.Monitor !in it) it + Builtin.Monitor else it
+            }
+        }
+        rails.map { buttons.getValue(it) } + listOfNotNull(
+            ViewerButton(sendClipboardLabel, icon = NectarIcons.Send) { SendActivity.sendClipboardNow(context, pcId) },
+            // Rotate only in full screen; the card turns to full screen by turning the phone.
+            if (isFullScreen) ViewerButton(rotateLabel, icon = NectarIcons.ScreenRotation, onClick = ::rotate) else null,
+            ViewerButton(
+                if (isFullScreen) exitFullScreenLabel else fullScreenLabel,
+                icon = NectarIcons.forFullScreen(isFullScreen),
+            ) {
+                if (isFullScreen) exitFullScreen(fromManualCollapse = true) else enterFullScreen(fromButton = true)
+            },
+        )
+    } else {
+        emptyList()
+    }
+    // What has no icon of its own goes in the ⋮ menu: from the card, playing the PC's sound
+    // here; in full screen, the buttons the screen controls hide.
+    val menuActions = when {
+        isFullScreen -> hiddenActions
+        useIconBar && soundOffered ->
+            listOf(ViewerButton(stringResource(R.string.pc_mirror_sound_on_phone), selected = soundOn) { setSoundOn(!soundOn) })
+        useIconBar -> emptyList()
+        else -> hiddenActions
+    }
+
+    if (showScreenPicker && showScreens) {
+        AlertDialog(
+            onDismissRequest = { showScreenPicker = false },
+            title = { Text(switchMonitorLabel) },
+            text = {
+                Column(Modifier.selectableGroup()) {
+                    displays.forEachIndexed { index, screen ->
+                        val current = index == shownScreen
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .selectable(selected = current, role = Role.RadioButton) {
+                                    showScreenPicker = false
+                                    pickScreen(index)
+                                }
+                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = current, onClick = null)
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text(stringResource(R.string.pc_mirror_screen, index + 1), style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    "${screen.width} × ${screen.height}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showScreenPicker = false }) { Text(stringResource(android.R.string.cancel)) }
+            },
+        )
+    }
 
     // Unified Box -> Row -> Column so AndroidView(TextureView) stays in the exact same
     // composition slot across portrait, overlay full-screen, and rail full-screen transitions,
     // while keeping full-screen side rails at full height beside the video and keys row.
-    val railTiles = maxOf(startActions.size, endActions.size + if (customFullscreen) 0 else 1)
+    val railTiles = maxOf(startActions.size, endActions.size + if (customFullscreen) 0 else 2)
+    // Outside full screen the card takes the picture's own shape, so no black bars show
+    // above and below it, and the viewer is only as tall as its content: what's left over
+    // goes to whatever sits under it (the touchpad). A failed capture keeps the room its
+    // message and buttons need.
+    val hugPicture = !isFullScreen && !captureFailed
     Box(
         modifier = modifier
-            .then(if (inlineWindow) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
+            .then(if (inlineWindow || hugPicture) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
             .then(if (isFullScreen) Modifier.background(Color.Black) else Modifier)
             .onSizeChanged { fullAreaSize = it }
             .then(if (isFullScreen) Modifier.imePadding() else Modifier),
     ) {
-        Row(modifier = if (inlineWindow) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) {
+        Row(modifier = if (inlineWindow || hugPicture) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) {
             if (useRails && startActions.isNotEmpty()) {
                 FullScreenRail(width = railWidth, tiles = railTiles, modifier = Modifier.palmGuard(pen) { currentPenTaken }) { h ->
                     for (id in startActions) key(id) {
@@ -1803,7 +2094,7 @@ internal fun PcMirrorView(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .then(if (inlineWindow) Modifier else Modifier.fillMaxHeight())
+                    .then(if (inlineWindow || hugPicture) Modifier else Modifier.fillMaxHeight())
                     .then(if (appHasSideControls) Modifier.padding(horizontal = appVideoPadding) else Modifier),
                 verticalArrangement = Arrangement.spacedBy(if (isFullScreen) 0.dp else 10.dp),
             ) {
@@ -1812,8 +2103,18 @@ internal fun PcMirrorView(
 
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
+                        .then(
+                            if (hugPicture) {
+                                // As wide as the column when the picture's height fits, else as
+                                // tall as the room and narrower (a portrait monitor), centred.
+                                Modifier
+                                    .weight(1f, fill = false)
+                                    .fitPicture(aspect)
+                                    .align(Alignment.CenterHorizontally)
+                            } else {
+                                Modifier.fillMaxWidth().weight(1f)
+                            },
+                        )
                         .clip(outerShape)
                         .background(Color.Black)
                         .onSizeChanged { viewportSize = it },
@@ -1835,6 +2136,7 @@ internal fun PcMirrorView(
                                     aspect = { currentAspect },
                                     zoom = { zoom },
                                     canSend = { currentCanSendInput },
+                                    zoomSpills = { currentZoomSpills },
                                     adjust = { PenMath.withPrefs(it, currentStylusPrefs) },
                                     send = { core.sendPcMirrorPen(pcId, it) },
                                     onNear = { penNear = it },
@@ -1849,11 +2151,12 @@ internal fun PcMirrorView(
                                     if (appZoomEnabled) {
                                         detectTransformGestures { centroid, pan, factor, _ ->
                                             if (currentCanZoom) {
-                                                val viewport = PcMirrorMath.computeVideoViewport(
-                                                    size.width.toFloat(), size.height.toFloat(), currentAspect,
-                                                )
+                                                val cw = size.width.toFloat()
+                                                val ch = size.height.toFloat()
+                                                val viewport = PcMirrorMath.computeVideoViewport(cw, ch, currentAspect)
                                                 zoom = PcMirrorMath.pinch(
                                                     zoom, viewport, centroid.x, centroid.y, factor, pan.x, pan.y,
+                                                    bounds = PcMirrorMath.zoomBounds(cw, ch, viewport, currentZoomSpills),
                                                 )
                                             }
                                         }
@@ -1871,6 +2174,7 @@ internal fun PcMirrorView(
                                         core = core,
                                         sensitivity = mouseSensitivity,
                                         aspect = { currentAspect },
+                                        zoomSpills = { currentZoomSpills },
                                         getZoom = { zoom },
                                         setZoom = { zoom = it },
                                         getPointer = { pointerPos },
@@ -1907,6 +2211,7 @@ internal fun PcMirrorView(
                                     val cw = size.width.toFloat().coerceAtLeast(1f)
                                     val ch = size.height.toFloat().coerceAtLeast(1f)
                                     val viewport = PcMirrorMath.computeVideoViewport(cw, ch, currentAspect)
+                                    val bounds = PcMirrorMath.zoomBounds(cw, ch, viewport, currentZoomSpills)
 
                                     // The PC's point under a finger, through the zoom.
                                     fun pcPoint(at: Offset): Pair<Float, Float>? {
@@ -1921,7 +2226,11 @@ internal fun PcMirrorView(
                                     val downTime = System.currentTimeMillis()
                                     val downPos = first.position
                                     // A touch on the black bars beside the picture doesn't click its edge.
-                                    val initialMapped = if (currentCanSendInput && viewport.contains(downPos.x, downPos.y)) {
+                                    // Zoomed in full screen, the picture covers them where it's drawn.
+                                    val initialMapped = if (
+                                        currentCanSendInput &&
+                                        PcMirrorMath.touchesPicture(downPos.x, downPos.y, viewport, zoom, bounds)
+                                    ) {
                                         pcPoint(downPos)
                                     } else null
                                     val touchStartedInVideo = initialMapped != null
@@ -2084,6 +2393,7 @@ internal fun PcMirrorView(
                                                                 factor = event.calculateZoom(),
                                                                 panX = pan.x,
                                                                 panY = pan.y,
+                                                                bounds = bounds,
                                                             )
                                                         }
                                                     }
@@ -2201,8 +2511,10 @@ internal fun PcMirrorView(
                             aspect = { aspect },
                             baseCorner = pageCorner,
                             alpha = { if (swipe.liveShowing) swipe.fade.value else 0f },
+                            clip = { !(zoomSpills && zoom.zoomed) },
                         )
-                        // Zoomed, inside the picture's own frame: the bars beside it stay put.
+                        // Zoomed in the card, inside the picture's own frame: the bars beside it stay
+                        // put. In full screen the zoom spills over them, up to the viewer's edges.
                         .graphicsLayer {
                             alpha = if (hasRenderedFrame && !captureFailed) 1f else 0f
                             transformOrigin = TransformOrigin(0f, 0f)
@@ -2259,7 +2571,13 @@ internal fun PcMirrorView(
                 if (snap != null && snap.index == swipe.anchor) {
                     SnapshotPage(
                         snap,
-                        Modifier.swipePage(swipe, neighbourPage = false, aspect = { snap.aspect }, baseCorner = pageCorner),
+                        Modifier.swipePage(
+                            swipe,
+                            neighbourPage = false,
+                            aspect = { snap.aspect },
+                            baseCorner = pageCorner,
+                            clip = { !(zoomSpills && snap.zoom.zoomed) },
+                        ),
                     )
                 }
                 // The screen beside it. With animations off, nothing slides in.
@@ -2451,14 +2769,14 @@ internal fun PcMirrorView(
                     } else {
                         Modifier
                     }
-                    val showCornerControls = if (isFullScreen) customFullscreen else !captureFailed
+                    val showCornerControls = !useIconBar && if (isFullScreen) customFullscreen else !captureFailed
                     if (controlsEnabled && showCornerControls) {
                         Row(
                             modifier = Modifier.align(if (isFullScreen) Alignment.TopEnd else Alignment.BottomEnd)
                                 .then(cornerInsets).padding(10.dp),
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            if (hiddenActions.isNotEmpty()) HiddenScreenControls(hiddenActions)
+                            if (menuActions.isNotEmpty()) HiddenScreenControls(menuActions)
                             IconButton(
                                 onClick = {
                                     if (isFullScreen) exitFullScreen(fromManualCollapse = true)
@@ -2727,26 +3045,25 @@ internal fun PcMirrorView(
                     }
                 }
 
-                // Portrait action bar
-                if (!isFullScreen && controlsEnabled && !captureFailed) {
-                    val showSound = soundOffered && !hideSoundRow
-                    if (normalActions.isNotEmpty() || showSound) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            if (normalActions.isNotEmpty()) {
-                                // Measure after the fixed input and sound rows. The video itself
-                                // still takes whatever is left in the viewer's column.
-                                PortraitActions(
-                                    actions = normalActions,
-                                    buttons = buttons,
-                                    streamAspect = streamAspect,
-                                    modifier = Modifier.weight(1f, fill = false),
-                                )
-                            }
-                            if (showSound) {
-                                SoundOnPhoneRow(checked = soundOn, onCheckedChange = ::setSoundOn)
-                            }
-                        }
-                    }
+                // The bar of icons under the picture (see useIconBar).
+                if (useIconBar) {
+                    IconBar(
+                        buttons = iconBarButtons,
+                        menu = menuActions,
+                        dark = isFullScreen,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (isFullScreen) {
+                                    Modifier
+                                        .windowInsetsPadding(safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                                        .padding(8.dp)
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .palmGuard(pen) { currentPenTaken },
+                    )
                 }
             }
 
@@ -2756,6 +3073,14 @@ internal fun PcMirrorView(
                         RailButton(buttons.getValue(id), h, iconOnly = compactRail)
                     }
                     if (!customFullscreen) {
+                        RailTile(
+                            height = h,
+                            selected = false,
+                            description = rotateLabel,
+                            onClick = ::rotate,
+                        ) {
+                            Icon(painterResource(NectarIcons.ScreenRotation), contentDescription = null)
+                        }
                         RailTile(
                             height = h,
                             selected = false,
@@ -2843,101 +3168,6 @@ internal fun screenControlRowSizes(count: Int, capacity: Int): List<Int> {
     val base = count / rows
     val remainder = count % rows
     return List(rows) { if (it < remainder) base + 1 else base }
-}
-
-@Composable
-private fun PortraitActions(
-    actions: List<ScreenAction>,
-    buttons: Map<ScreenAction, ViewerButton>,
-    streamAspect: Float,
-    modifier: Modifier,
-) {
-    val gap = 8.dp
-    val verticalPadding = 10.dp
-    val density = LocalDensity.current
-    val lineHeight = with(density) { MaterialTheme.typography.labelLarge.lineHeight.toDp() }
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        val minButtonWidth = with(density) { maxOf(48.dp, 16.dp + 36.sp.toDp()) }
-        val capacity = ((maxWidth + gap) / (minButtonWidth + gap)).toInt().coerceIn(1, 5)
-        val rowSizes = remember(actions.size, capacity) { screenControlRowSizes(actions.size, capacity) }
-        val minRowHeight = maxOf(48.dp, verticalPadding * 2 + lineHeight)
-        val available = (maxHeight - 10.dp).coerceAtLeast(0.dp) // Gap to the video.
-        val frameHeight = maxWidth / streamAspect
-        val videoRoomWithOneRow = (available - minRowHeight).coerceAtLeast(available / 3)
-        val minVideoHeight = minOf(frameHeight, 96.dp, videoRoomWithOneRow)
-        val panelHeight = minOf(available - minVideoHeight, maxOf(minRowHeight, available - frameHeight))
-
-        Column(
-            Modifier.fillMaxWidth().heightIn(max = panelHeight).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(gap),
-        ) {
-            var start = 0
-            for (size in rowSizes) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(gap),
-                ) {
-                    for (id in actions.subList(start, start + size)) key(id) {
-                        val button = buttons.getValue(id)
-                        val isDeck = id is ScreenAction.Deck
-                        val buttonModifier = Modifier.weight(1f).semantics {
-                            contentDescription = button.description
-                            if (isDeck) button.selected?.let { selected = it }
-                        }
-                        val compactLabel = id == Builtin.Monitor || id == Builtin.Quality
-                        val padding = PaddingValues(
-                            horizontal = if (compactLabel) 10.dp else 8.dp,
-                            vertical = verticalPadding,
-                        )
-                        val label: @Composable RowScope.() -> Unit = {
-                            FitLabel(button.label, overflow = if (isDeck) TextOverflow.Ellipsis else TextOverflow.Clip)
-                        }
-                        if (id == Builtin.Keyboard || button.selected == true) {
-                            FilledTonalButton(
-                                onClick = button.onClick,
-                                modifier = buttonModifier,
-                                enabled = button.enabled,
-                                contentPadding = padding,
-                                content = label,
-                            )
-                        } else {
-                            OutlinedButton(
-                                onClick = button.onClick,
-                                modifier = buttonModifier,
-                                enabled = button.enabled,
-                                contentPadding = padding,
-                                content = label,
-                            )
-                        }
-                    }
-                }
-                start += size
-            }
-        }
-    }
-}
-
-/** The Sound on phone switch under the PC's screen, with what it does to the PC. */
-@Composable
-private fun SoundOnPhoneRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(horizontal = 4.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(stringResource(R.string.pc_mirror_sound_on_phone), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                stringResource(R.string.pc_mirror_sound_on_phone_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        // The whole row is the switch, for touch and for TalkBack.
-        Switch(checked = checked, onCheckedChange = null, colors = nectarSwitchColors())
-    }
 }
 
 @Composable
@@ -3060,6 +3290,7 @@ private suspend fun PointerInputScope.mouseGestures(
     core: Core,
     sensitivity: Float,
     aspect: () -> Float,
+    zoomSpills: () -> Boolean,
     getZoom: () -> PcZoom,
     setZoom: (PcZoom) -> Unit,
     getPointer: () -> PointerPos,
@@ -3268,6 +3499,7 @@ private suspend fun PointerInputScope.mouseGestures(
                             val pan = event.calculatePan()
                             if (centroid.isSpecified && !swipe.awaitingFrame) {
                                 didPinch = true
+                                val bounds = PcMirrorMath.zoomBounds(cw, ch, viewport, zoomSpills())
                                 val nextZoom = PcMirrorMath.pinch(
                                     zoom = getZoom(),
                                     viewport = viewport,
@@ -3276,9 +3508,10 @@ private suspend fun PointerInputScope.mouseGestures(
                                     factor = event.calculateZoom(),
                                     panX = pan.x,
                                     panY = pan.y,
+                                    bounds = bounds,
                                 )
                                 setZoom(nextZoom)
-                                val clamped = MouseModeMath.clampPointerToVisible(getPointer(), nextZoom)
+                                val clamped = MouseModeMath.clampPointerToVisible(getPointer(), nextZoom, viewport, bounds)
                                 if (clamped != getPointer()) {
                                     setPointer(clamped)
                                     pendingMove = true

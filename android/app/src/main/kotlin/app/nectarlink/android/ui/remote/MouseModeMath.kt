@@ -84,13 +84,33 @@ object MouseModeMath {
     /**
      * Clamps [pos] into the portion of the PC screen currently shown by [zoom], so
      * pinching onto a different corner brings the pointer ring with the view.
+     * The view is the picture's own frame, or [bounds] (in the same pixels as
+     * [viewport]) when the zoom may spill past it, as in full screen.
      */
-    fun clampPointerToVisible(pos: PointerPos, zoom: PcZoom): PointerPos {
+    fun clampPointerToVisible(
+        pos: PointerPos,
+        zoom: PcZoom,
+        viewport: VideoViewportRect? = null,
+        bounds: VideoViewportRect? = null,
+    ): PointerPos {
         if (!zoom.zoomed) return PointerPos(pos.x.coerceIn(0f, 1f), pos.y.coerceIn(0f, 1f))
-        val minX = (-zoom.x / zoom.scale).coerceIn(0f, 1f)
-        val maxX = ((1f - zoom.x) / zoom.scale).coerceIn(minX, 1f)
-        val minY = (-zoom.y / zoom.scale).coerceIn(0f, 1f)
-        val maxY = ((1f - zoom.y) / zoom.scale).coerceIn(minY, 1f)
+        // The view's edges as fractions of the unzoomed picture.
+        var left = 0f
+        var top = 0f
+        var right = 1f
+        var bottom = 1f
+        if (viewport != null && bounds != null) {
+            val vw = viewport.width.coerceAtLeast(1f)
+            val vh = viewport.height.coerceAtLeast(1f)
+            left = (bounds.left - viewport.left) / vw
+            top = (bounds.top - viewport.top) / vh
+            right = (bounds.right - viewport.left) / vw
+            bottom = (bounds.bottom - viewport.top) / vh
+        }
+        val minX = ((left - zoom.x) / zoom.scale).coerceIn(0f, 1f)
+        val maxX = ((right - zoom.x) / zoom.scale).coerceIn(minX, 1f)
+        val minY = ((top - zoom.y) / zoom.scale).coerceIn(0f, 1f)
+        val maxY = ((bottom - zoom.y) / zoom.scale).coerceIn(minY, 1f)
         return PointerPos(
             x = pos.x.coerceIn(minX, maxX),
             y = pos.y.coerceIn(minY, maxY),

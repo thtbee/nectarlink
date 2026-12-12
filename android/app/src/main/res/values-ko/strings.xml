@@ -510,6 +510,7 @@
     <string name="pc_mirror_right_click">오른쪽 클릭</string>
     <string name="pc_mirror_task_view">작업 보기</string>
     <string name="pc_mirror_keyboard">키보드</string>
+    <string name="pc_mirror_rotate">화면 회전</string>
     <string name="pc_mirror_hide_keyboard">키 숨기기</string>
     <string name="pc_mirror_enter">Enter</string>
     <string name="pc_mirror_backspace">Backspace</string>
