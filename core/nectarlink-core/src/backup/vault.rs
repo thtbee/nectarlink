@@ -24,6 +24,13 @@ pub type Identity = [u8; 32];
 /// Written into every sealed value's associated data, with what it belongs to.
 const AAD_PREFIX: &[u8] = b"nectarlink backup v1";
 const SCHEMA_VERSION: i64 = 1;
+const SCHEMA_DDL: &str = "CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v BLOB NOT NULL);
+    CREATE TABLE IF NOT EXISTS items (
+        id BLOB PRIMARY KEY, kind TEXT NOT NULL, sealed BLOB NOT NULL);
+    CREATE INDEX IF NOT EXISTS items_kind ON items (kind);
+    CREATE TABLE IF NOT EXISTS parts (
+        item BLOB NOT NULL, idx INTEGER NOT NULL, sealed BLOB NOT NULL,
+        PRIMARY KEY (item, idx));";
 
 #[derive(Debug, thiserror::Error)]
 pub enum VaultError {
@@ -38,6 +45,9 @@ pub enum VaultError {
     /// A sealed value didn't open, or a stored row didn't read back.
     #[error("the backup is damaged")]
     Damaged,
+    /// The backup was created by a newer NectarLink schema version.
+    #[error("the backup was created by a newer NectarLink (schema {0}); please update")]
+    UnsupportedVersion(i64),
     #[error("no random numbers")]
     Random,
     /// There's no backup there (it was deleted).
@@ -180,41 +190,57 @@ impl Vault {
     /// `create`: make a key when the backup has none; otherwise one without a
     /// key is [`VaultError::Missing`] (its file was only just made).
     fn init(
-        conn: Connection,
+        mut conn: Connection,
         path: PathBuf,
         protector: &dyn KeyProtector,
         create: bool,
     ) -> Result<Vault, VaultError> {
-        conn.execute_batch(
-            "CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v BLOB NOT NULL);
-             CREATE TABLE IF NOT EXISTS items (
-                 id BLOB PRIMARY KEY, kind TEXT NOT NULL, sealed BLOB NOT NULL);
-             CREATE INDEX IF NOT EXISTS items_kind ON items (kind);
-             CREATE TABLE IF NOT EXISTS parts (
-                 item BLOB NOT NULL, idx INTEGER NOT NULL, sealed BLOB NOT NULL,
-                 PRIMARY KEY (item, idx));",
-        )?;
-        let sealed_key: Option<Vec<u8>> =
-            conn.query_row("SELECT v FROM meta WHERE k = 'key'", [], |r| r.get(0)).optional()?;
+        let (version, sealed_key) = if has_meta_table(&conn)? {
+            let version = validate_schema_version(&conn)?;
+            let sealed_key: Option<Vec<u8>> =
+                conn.query_row("SELECT v FROM meta WHERE k = 'key'", [], |r| r.get(0)).optional()?;
+            (version, sealed_key)
+        } else {
+            (None, None)
+        };
         // The raw key is wiped from memory once the keys are made from it.
         let mut raw = Zeroizing::new([0u8; KEY_LEN]);
         match sealed_key {
             Some(sealed) => {
-                let unsealed = Zeroizing::new(protector.unprotect(&sealed).map_err(|_| VaultError::Locked)?);
-                if unsealed.len() != KEY_LEN {
-                    return Err(VaultError::Locked);
+                unseal_key(protector, &sealed, &mut raw)?;
+                if create {
+                    conn.execute_batch(SCHEMA_DDL)?;
                 }
-                raw.copy_from_slice(&unsealed);
             }
             None if !create => return Err(VaultError::Missing),
+            None if version.is_some() => return Err(VaultError::Damaged),
             None => {
                 SystemRandom::new().fill(&mut raw[..]).map_err(|_| VaultError::Random)?;
                 let sealed = protector.protect(&raw[..])?;
-                conn.execute("INSERT INTO meta (k, v) VALUES ('key', ?1)", params![sealed])?;
-                conn.execute(
-                    "INSERT OR REPLACE INTO meta (k, v) VALUES ('version', ?1)",
-                    params![SCHEMA_VERSION.to_le_bytes().to_vec()],
-                )?;
+                let tx = conn.transaction()?;
+                let (tx_version, tx_key) = if has_meta_table(&tx)? {
+                    let tx_version = validate_schema_version(&tx)?;
+                    let tx_key: Option<Vec<u8>> =
+                        tx.query_row("SELECT v FROM meta WHERE k = 'key'", [], |r| r.get(0)).optional()?;
+                    (tx_version, tx_key)
+                } else {
+                    (None, None)
+                };
+                if let Some(existing) = tx_key {
+                    drop(tx);
+                    unseal_key(protector, &existing, &mut raw)?;
+                    conn.execute_batch(SCHEMA_DDL)?;
+                } else if tx_version.is_some() {
+                    return Err(VaultError::Damaged);
+                } else {
+                    tx.execute_batch(SCHEMA_DDL)?;
+                    tx.execute("INSERT INTO meta (k, v) VALUES ('key', ?1)", params![sealed])?;
+                    tx.execute(
+                        "INSERT INTO meta (k, v) VALUES ('version', ?1)",
+                        params![SCHEMA_VERSION.to_le_bytes().to_vec()],
+                    )?;
+                    tx.commit()?;
+                }
             }
         }
         let key = LessSafeKey::new(UnboundKey::new(&AES_256_GCM, &raw[..]).map_err(|_| VaultError::Locked)?);
@@ -450,6 +476,45 @@ impl Vault {
             self.key.open_in_place(nonce, Aad::from(aad), &mut out).map_err(|_| VaultError::Damaged)?;
         Ok(plain.to_vec())
     }
+}
+
+fn has_meta_table(conn: &Connection) -> Result<bool, VaultError> {
+    Ok(conn
+        .query_row("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta'", [], |_| Ok(()))
+        .optional()?
+        .is_some())
+}
+
+fn validate_schema_version(conn: &Connection) -> Result<Option<i64>, VaultError> {
+    let raw: Option<Vec<u8>> =
+        conn.query_row("SELECT v FROM meta WHERE k = 'version'", [], |r| r.get(0)).optional()?;
+    let version = raw
+        .map(|bytes| {
+            <[u8; 8]>::try_from(bytes.as_slice()).map(i64::from_le_bytes).map_err(|_| VaultError::Damaged)
+        })
+        .transpose()?;
+    if let Some(v) = version {
+        if v > SCHEMA_VERSION {
+            return Err(VaultError::UnsupportedVersion(v));
+        }
+        if v <= 0 {
+            return Err(VaultError::Damaged);
+        }
+    }
+    Ok(version)
+}
+
+fn unseal_key(
+    protector: &dyn KeyProtector,
+    sealed: &[u8],
+    raw: &mut [u8; KEY_LEN],
+) -> Result<(), VaultError> {
+    let unsealed = Zeroizing::new(protector.unprotect(sealed).map_err(|_| VaultError::Locked)?);
+    if unsealed.len() != KEY_LEN {
+        return Err(VaultError::Locked);
+    }
+    raw.copy_from_slice(&unsealed);
+    Ok(())
 }
 
 fn row_aad(set: BackupSet, id: &Identity) -> Vec<u8> {
@@ -802,5 +867,69 @@ mod tests {
         assert!(part_has_data(&cols(&[("_data", "/data/PART_1")])));
         assert!(!part_has_data(&cols(&[("text", "hi")])));
         assert!(!part_has_data(&cols(&[("_data", " ")])));
+    }
+
+    #[test]
+    fn newer_schema_version_fails_without_writing_schema_or_recreating() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("future.db");
+        {
+            let conn = Connection::open(&path).unwrap();
+            conn.execute_batch("CREATE TABLE meta (k TEXT PRIMARY KEY, v BLOB NOT NULL);").unwrap();
+            conn.execute(
+                "INSERT INTO meta (k, v) VALUES ('version', ?1)",
+                params![2i64.to_le_bytes().to_vec()],
+            )
+            .unwrap();
+        }
+        assert!(matches!(Vault::open(&path, &PlainKeyProtector), Err(VaultError::UnsupportedVersion(2))));
+        assert!(matches!(
+            Vault::open_existing(&path, &PlainKeyProtector),
+            Err(VaultError::UnsupportedVersion(2))
+        ));
+
+        let conn = Connection::open(&path).unwrap();
+        let key: Option<Vec<u8>> =
+            conn.query_row("SELECT v FROM meta WHERE k = 'key'", [], |r| r.get(0)).optional().unwrap();
+        assert_eq!(key, None, "must not recreate key on a newer schema");
+        let items_table: Option<i64> = conn
+            .query_row("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'items'", [], |r| {
+                r.get(0)
+            })
+            .optional()
+            .unwrap();
+        assert_eq!(items_table, None, "must not run DDL writes on a newer schema");
+    }
+
+    #[test]
+    fn legacy_vault_without_version_row_remains_readable() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("legacy.db");
+        let id;
+        {
+            let mut vault = Vault::open(&path, &XorProtector).unwrap();
+            let sms = StoredItem::from_row(BackupSet::Sms, &text(1, "+15550100", "hello", "0"));
+            id = vault.identity(BackupSet::Sms, &sms);
+            assert!(vault.add(BackupSet::Sms, &id, &sms, &[]).unwrap());
+        }
+        {
+            let conn = Connection::open(&path).unwrap();
+            conn.execute("DELETE FROM meta WHERE k = 'version'", []).unwrap();
+        }
+        let existing = Vault::open_existing(&path, &XorProtector).unwrap();
+        assert!(existing.has(&id).unwrap());
+        drop(existing);
+        let opened = Vault::open(&path, &XorProtector).unwrap();
+        assert!(opened.has(&id).unwrap());
+    }
+
+    #[test]
+    fn opening_empty_existing_file_returns_missing_without_writing_schema() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("empty.db");
+        drop(Connection::open(&path).unwrap());
+        assert!(matches!(Vault::open_existing(&path, &PlainKeyProtector), Err(VaultError::Missing)));
+        let conn = Connection::open(&path).unwrap();
+        assert!(!has_meta_table(&conn).unwrap());
     }
 }
