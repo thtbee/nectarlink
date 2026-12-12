@@ -12,7 +12,7 @@
 // Nothing about the sender is kept: no address, no account. Report text is
 // held only while a report waits in the queue.
 
-import { AppClient, type GitHub } from "./github";
+import { AppClient, GitHubError, type GitHub } from "./github";
 import { hex, sha256, verify } from "./pow";
 import {
   MAX_REPLY,
@@ -143,7 +143,7 @@ async function receive(request: Request, env: Env, github: GitHub, now: number):
   if (sent.meta.changes !== 1) return reply(429, { error: "limit" });
 
   const issue = await file(report, bodyHash, env, github, now);
-  if (issue !== undefined) return filed(env, issue);
+  if (typeof issue === "number") return filed(env, issue);
   const queued = await env.DB.prepare("SELECT COUNT(*) AS n FROM queue").first<{ n: number }>();
   if ((queued?.n ?? 0) >= QUEUE_MAX) return reply(503, { error: "busy" });
   await env.DB.prepare("INSERT INTO queue (rid, payload, at) VALUES (?1, ?2, ?3)")
@@ -155,7 +155,7 @@ async function receive(request: Request, env: Env, github: GitHub, now: number):
 /**
  * Files `report`: a crash whose signature has an open issue is counted on
  * it; anything else becomes a new issue, unless today's limit is reached.
- * `undefined` when it has to wait (the limit, or GitHub failing).
+ * `defer` for a rejected item, `undefined` for a shared limit or outage.
  */
 async function file(
   report: Report,
@@ -163,7 +163,7 @@ async function file(
   env: Env,
   github: GitHub,
   now: number,
-): Promise<number | undefined> {
+): Promise<number | "defer" | undefined> {
   try {
     const sig = report.sig
       ? await env.DB.prepare("SELECT * FROM sigs WHERE sig = ?1").bind(report.sig).first<SigRow>()
@@ -218,6 +218,7 @@ async function file(
     ]);
     return issue;
   } catch (e) {
+    if (e instanceof GitHubError && [400, 413, 422].includes(e.status)) return "defer";
     console.error("filing failed", e instanceof Error ? e.message : "unknown");
     return undefined;
   }
@@ -341,24 +342,31 @@ async function lookup(rid: string, env: Env): Promise<Response> {
 }
 
 /**
- * Every 15 minutes: files what's waiting, oldest first, stopping at the
- * first failure or the day's limit; then forgets what's past keeping.
+ * Every 15 minutes: files what's waiting, trying deferred rows last.
+ * Stop for a shared outage or quota; then forgets what's past keeping.
  */
 export async function sweep(env: Env, github: GitHub, now: number): Promise<void> {
-  const waiting = await env.DB.prepare("SELECT rid, payload FROM queue ORDER BY at LIMIT 20").all<{
+  const waiting = await env.DB.prepare("SELECT rid, payload FROM queue ORDER BY tries, at, rid LIMIT 20").all<{
     rid: string;
     payload: string;
   }>();
   for (const row of waiting.results) {
-    const report = parse(JSON.parse(row.payload));
+    let payload: unknown;
+    try {
+      payload = JSON.parse(row.payload);
+    } catch {
+      payload = null;
+    }
+    const report = parse(payload);
     if (typeof report === "string") {
       await env.DB.prepare("DELETE FROM queue WHERE rid = ?1").bind(row.rid).run();
       continue;
     }
     const issue = await file(report, hex(await sha256(report.body)), env, github, now);
-    if (issue === undefined) {
+    if (issue === undefined) break;
+    if (issue === "defer") {
       await env.DB.prepare("UPDATE queue SET tries = tries + 1 WHERE rid = ?1").bind(row.rid).run();
-      break;
+      continue;
     }
     await env.DB.prepare("DELETE FROM queue WHERE rid = ?1").bind(row.rid).run();
   }

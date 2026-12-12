@@ -391,6 +391,24 @@ describe("crashes", () => {
 });
 
 describe("GitHub failing", () => {
+  it("keeps a rejected report but files the next one", async () => {
+    const github = new FakeGitHub();
+    github.down = true;
+    const first = report();
+    const second = report();
+    await post(github, first);
+    await post(github, second);
+    github.down = false;
+    const create = github.createIssue.bind(github);
+    github.createIssue = async (...args) => {
+      if (args[1].includes((first.body as string).trim())) throw new GitHubError(422);
+      return create(...args);
+    };
+    await sweep(env, github, NOW + 900);
+    expect((await get(github, first.rid as string)).status).toBe(202);
+    expect((await get(github, second.rid as string)).status).toBe(200);
+  });
+
   it("queues the report and files it on the next sweep", async () => {
     const github = new FakeGitHub();
     github.down = true;
