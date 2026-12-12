@@ -115,15 +115,33 @@ fun RecorderScreen(
 
     var markerText by rememberSaveable { mutableStateOf("") }
     var playingId by remember { mutableStateOf<String?>(null) }
-    val playerRef = remember { mutableStateOf<MediaPlayer?>(null) }
+    val playbackController = remember {
+        RecordingPlaybackController(
+            createPlayer = { MediaPlayer() },
+            prepareAsync = { mp, path, onPrepared, onCompletion, onError ->
+                mp.setOnPreparedListener { onPrepared() }
+                mp.setOnCompletionListener { onCompletion() }
+                mp.setOnErrorListener { _, _, _ ->
+                    onError()
+                    true
+                }
+                mp.setDataSource(path)
+                mp.prepareAsync()
+            },
+            startPlayer = { mp -> mp.start() },
+            stopPlayer = { mp -> mp.stop() },
+            releasePlayer = { mp ->
+                mp.setOnPreparedListener(null)
+                mp.setOnCompletionListener(null)
+                mp.setOnErrorListener(null)
+                mp.release()
+            },
+            onPlayingIdChanged = { playingId = it },
+        )
+    }
 
     fun stopPlayback() {
-        playerRef.value?.let { mp ->
-            runCatching { mp.stop() }
-            runCatching { mp.release() }
-        }
-        playerRef.value = null
-        playingId = null
+        playbackController.stop()
     }
 
     fun togglePlayback(rec: SavedRecording) {
@@ -131,29 +149,16 @@ fun RecorderScreen(
             stopPlayback()
             return
         }
-        stopPlayback()
         val file = core.recordings.fileFor(rec)
-        if (!file.exists()) return
-        runCatching {
-            val mp = MediaPlayer().apply {
-                setDataSource(file.absolutePath)
-                setOnCompletionListener {
-                    runCatching { release() }
-                    if (playerRef.value === this) {
-                        playerRef.value = null
-                        playingId = null
-                    }
-                }
-                prepare()
-                start()
-            }
-            playerRef.value = mp
-            playingId = rec.id
+        if (!file.exists()) {
+            stopPlayback()
+            return
         }
+        playbackController.toggle(rec.id, file.absolutePath)
     }
 
-    DisposableEffect(Unit) {
-        onDispose { stopPlayback() }
+    DisposableEffect(playbackController) {
+        onDispose { playbackController.stop() }
     }
 
     LazyColumn(
@@ -551,6 +556,93 @@ private fun RecordingRow(
                     Text(stringResource(R.string.recorder_delete))
                 }
             }
+        }
+    }
+}
+
+/**
+ * Owns a single recording preview player across async preparation, completion,
+ * errors, switching recordings, and disposal. A monotonic generation guards
+ * against stale callbacks from a superseded or released player.
+ */
+internal class RecordingPlaybackController<P : Any>(
+    private val createPlayer: () -> P,
+    private val prepareAsync: (
+        player: P,
+        path: String,
+        onPrepared: () -> Unit,
+        onCompletion: () -> Unit,
+        onError: () -> Unit,
+    ) -> Unit,
+    private val startPlayer: (P) -> Unit,
+    private val stopPlayer: (P) -> Unit,
+    private val releasePlayer: (P) -> Unit,
+    private val onPlayingIdChanged: (String?) -> Unit,
+) {
+    private var generation = 0L
+    private var activePlayer: P? = null
+    private var activePrepared = false
+    var playingId: String? = null
+        private set
+
+    fun stop() {
+        generation++
+        val player = activePlayer
+        val wasPrepared = activePrepared
+        activePlayer = null
+        activePrepared = false
+        if (playingId != null) {
+            playingId = null
+            onPlayingIdChanged(null)
+        }
+        if (player != null) {
+            if (wasPrepared) {
+                runCatching { stopPlayer(player) }
+            }
+            runCatching { releasePlayer(player) }
+        }
+    }
+
+    fun toggle(id: String, path: String) {
+        if (playingId == id) {
+            stop()
+            return
+        }
+        stop()
+        val myGen = ++generation
+        val player = try {
+            createPlayer()
+        } catch (_: Exception) {
+            return
+        }
+        activePlayer = player
+        activePrepared = false
+        playingId = id
+        onPlayingIdChanged(id)
+        try {
+            prepareAsync(
+                player,
+                path,
+                {
+                    if (generation == myGen && activePlayer === player) {
+                        activePrepared = true
+                        runCatching { startPlayer(player) }.onFailure { stop() }
+                    }
+                },
+                {
+                    if (generation == myGen && activePlayer === player) {
+                        stop()
+                    }
+                },
+                {
+                    if (generation == myGen && activePlayer === player) {
+                        activePrepared = false
+                        stop()
+                    }
+                },
+            )
+        } catch (_: Exception) {
+            stop()
         }
     }
 }
