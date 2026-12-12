@@ -557,6 +557,21 @@ pub(crate) fn is_copied_file_uri_text(text: &str) -> bool {
     found_file_uri
 }
 
+fn read_plain_text_fallback(
+    check_privacy: bool,
+    gnome_wayland: bool,
+    read_plain: impl FnOnce() -> Option<String>,
+) -> Option<Clip> {
+    if check_privacy || gnome_wayland {
+        return None;
+    }
+    let text = read_plain()?;
+    if is_copied_file_uri_text(&text) {
+        return Some(Clip::Empty);
+    }
+    Some(enrich_with_last_written_rich(text, None, None))
+}
+
 fn read_from_os(check_privacy: bool) -> Option<Clip> {
     if cfg!(test) || !has_display_server() {
         return None;
@@ -672,15 +687,10 @@ fn read_from_os(check_privacy: bool) -> Option<Clip> {
         return Some(Clip::Empty);
     }
 
-    if !is_gnome_wayland()
-        && let Some(text) = read_os_plain_text(is_wayland())
-    {
-        if is_copied_file_uri_text(&text) {
-            return Some(Clip::Empty);
-        }
-        return Some(enrich_with_last_written_rich(text, None, None));
-    }
-    None
+    // When privacy checks are enabled and MIME targets could not be queried,
+    // fail closed rather than falling back to a plain-text read without
+    // inspecting password-manager hints.
+    read_plain_text_fallback(check_privacy, is_gnome_wayland(), || read_os_plain_text(is_wayland()))
 }
 
 /// Empties the clipboard if `text` is still what's on it.
@@ -1493,6 +1503,32 @@ mod tests {
 
         let gnome_targets = "text/plain\nx-gnome-privacy-hint\n";
         assert!(is_private_offer(gnome_targets));
+    }
+
+    #[test]
+    fn plain_text_fallback_skips_read_when_privacy_check_required() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut called = false;
+        let clip = read_plain_text_fallback(true, false, || {
+            called = true;
+            Some("fallback secret".into())
+        });
+        assert_eq!(clip, None);
+        assert!(!called, "plain-text fallback must not read when MIME targets are unavailable");
+
+        let mut called_gnome = false;
+        let gnome_clip = read_plain_text_fallback(false, true, || {
+            called_gnome = true;
+            Some("fallback plain".into())
+        });
+        assert_eq!(gnome_clip, None);
+        assert!(!called_gnome);
+
+        let allowed = read_plain_text_fallback(false, false, || Some("fallback plain".into()));
+        assert_eq!(allowed, Some(Clip::Text { text: "fallback plain".into(), html: None, rtf: None }));
+
+        let file_uri = read_plain_text_fallback(false, false, || Some("file:///tmp/example.txt".into()));
+        assert_eq!(file_uri, Some(Clip::Empty));
     }
 
     #[test]
