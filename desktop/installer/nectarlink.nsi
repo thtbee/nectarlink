@@ -625,12 +625,13 @@ Section "Uninstall"
   ; ownership and permissions checks above, even on an older installation.
   ; Machine: remove camera and Phone unlock registration and the unlock key,
   ; shared shortcuts, update task, firewall rules and package registrations.
-  ; User: --uninstall removes the invoking account's shell entries and startup.
-  ; The removal window also cleans its own account after alternate-admin UAC.
-  ; Leave other profiles, their data and their per-user settings alone.
+  ; User: only the removal window cleans its own account's Send to entries,
+  ; sync roots, notifications, startup and data after success. The silent
+  ; uninstaller leaves profiles alone, including an alternate UAC account.
   ${If} $AdminOnly == 1
   ${AndIf} ${FileExists} "$INSTDIR\${EXE}"
-    ExecWait '"$INSTDIR\${EXE}" --uninstall'
+    ExecWait '"$INSTDIR\${EXE}" --unregister-vcam'
+    ExecWait '"$INSTDIR\${EXE}" --unregister-unlock'
   ${EndIf}
 
   !insertmacro Progress "step cleanup"
