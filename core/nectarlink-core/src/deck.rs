@@ -598,15 +598,17 @@ impl DeckConfig {
 
     // Leave newer actions off the wire. Keep their original JSON in the file,
     // not in an executable placeholder tile.
-    fn readable_pages(mut raw: serde_json::Value) -> Option<Self> {
+    fn readable_pages(mut raw: serde_json::Value) -> Option<(Self, bool)> {
         let pages = raw.get_mut("pages")?.as_array_mut()?;
+        let original_count = pages.len();
         pages.retain_mut(|page| {
             if let Some(tiles) = page.get_mut("tiles").and_then(|v| v.as_array_mut()) {
                 tiles.retain(|tile| DeckTileConfig::deserialize(tile).is_ok());
             }
             DeckPageConfig::deserialize(&*page).is_ok()
         });
-        serde_json::from_value(raw).ok()
+        let skipped_pages = pages.len() < original_count;
+        Some((serde_json::from_value(raw).ok()?, skipped_pages))
     }
 
     /// Whether a layout may name pictures that aren't in the active layout.
@@ -621,15 +623,18 @@ impl DeckConfig {
     pub fn load(path: &Path) -> Self {
         let Ok(text) = std::fs::read_to_string(path) else { return Self::default_deck() };
         if let Ok(raw) = serde_json::from_str(&text)
-            && let Some(config) = Self::readable_pages(raw)
+            && let Some((config, skipped_pages)) = Self::readable_pages(raw)
         {
+            if let Some(valid) = config.sanitized() {
+                return valid;
+            }
             // The phone needs at least one page, but no default actions should
             // become active just because every page is from a newer version.
-            return config.sanitized().unwrap_or_else(|| {
+            if skipped_pages {
                 let mut empty = Self::default_deck();
                 empty.pages[0].tiles.clear();
-                empty
-            });
+                return empty;
+            }
         }
         tracing::warn!("the Deck layout can't be read; starting from the default");
         let _ = std::fs::rename(path, path.with_extension("json.bad"));
@@ -673,23 +678,22 @@ fn preserve_newer_entries(output: &mut serde_json::Value, old: serde_json::Value
         if let Some(tiles) = shell.get_mut("tiles").and_then(Value::as_array_mut) {
             for (i, tile) in tiles.drain(..).enumerate() {
                 if DeckTileConfig::deserialize(&tile).is_err() {
-                    if let Some(id) = tile["id"].as_str() {
-                        inactive.insert(id.to_owned());
-                    }
                     unknown.push((i, tile));
                 }
             }
         }
-        if DeckPageConfig::deserialize(&shell).is_err() {
+        let unreadable = DeckPageConfig::deserialize(&shell).is_err();
+        let target = pages.iter_mut().find(|p| p["id"] == page["id"]);
+        if !unreadable && target.is_none() {
+            // A readable page was explicitly deleted, including its newer tiles.
+            continue;
+        }
+        inactive.extend(unknown.iter().filter_map(|(_, tile)| tile["id"].as_str().map(str::to_owned)));
+        if unreadable {
             pages.insert(index.min(pages.len()), page.clone());
             continue;
         }
-        let pos = pages.iter().position(|p| p["id"] == page["id"]).unwrap_or_else(|| {
-            let pos = index.min(pages.len());
-            pages.insert(pos, shell);
-            pos
-        });
-        let tiles = pages[pos]["tiles"].as_array_mut().ok_or_else(invalid)?;
+        let tiles = target.ok_or_else(invalid)?["tiles"].as_array_mut().ok_or_else(invalid)?;
         for (i, tile) in unknown {
             tiles.insert(i.min(tiles.len()), tile);
         }
@@ -1576,6 +1580,30 @@ mod tests {
         config.save(&path).unwrap();
         raw["pages"][0]["name"] = "Changed".into();
         assert_eq!(serde_json::from_slice::<serde_json::Value>(&std::fs::read(path).unwrap()).unwrap(), raw);
+    }
+
+    #[test]
+    fn deleting_a_page_also_drops_its_newer_tiles() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deck.json");
+        let mut raw = serde_json::to_value(DeckConfig::default_deck()).unwrap();
+        raw["pages"][0]["tiles"][0]["action"] = serde_json::json!({"kind":"future"});
+        raw["pages"].as_array_mut().unwrap().push(serde_json::json!({"id":"keep","name":"Keep","tiles":[]}));
+        std::fs::write(&path, raw.to_string()).unwrap();
+        let mut config = DeckConfig::load(&path);
+        config.pages.remove(0);
+        config.save(&path).unwrap();
+        assert_eq!(serde_json::from_slice::<DeckConfig>(&std::fs::read(path).unwrap()).unwrap(), config);
+    }
+
+    #[test]
+    fn invalid_page_names_keep_a_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deck.json");
+        let raw = r#"{"pages":[{"id":"work","name":" ","tiles":[]}]}"#;
+        std::fs::write(&path, raw).unwrap();
+        assert_eq!(DeckConfig::load(&path), DeckConfig::default_deck());
+        assert_eq!(std::fs::read_to_string(path.with_extension("json.bad")).unwrap(), raw);
     }
 
     #[test]

@@ -121,9 +121,9 @@ pub fn load(dir: &Path, state: &mut AppState) {
             state.expanded_apps.insert(app.clone());
         }
         let rule = AppRule::deserialize(&entry.rule).unwrap_or_else(|_| {
-            // Don't show a notification if we can't tell how the user wants it handled.
+            // Keep notifications in the feed without raising an alert.
             state.newer_app_rules.insert(app.clone(), entry.rule);
-            AppRule::Hidden
+            AppRule::Quiet
         });
         if rule != AppRule::Show {
             state.app_rules.insert(app, rule);
@@ -412,14 +412,14 @@ mod tests {
     }
 
     #[test]
-    fn newer_rules_are_inactive_and_survive_other_edits() {
+    fn newer_rules_are_quiet_and_survive_other_edits() {
         let dir = tempfile::tempdir().unwrap();
         let raw = serde_json::json!({"history":false,"apps":{"a":{"rule":"future"},"b":{"rule":"quiet"}}});
         write(&dir.path().join(RULES_FILE), &raw).unwrap();
         let mut state = AppState::default();
         load(dir.path(), &mut state);
         assert!(!state.history_enabled);
-        assert_eq!(state.app_rule("a"), AppRule::Hidden);
+        assert_eq!(state.app_rule("a"), AppRule::Quiet);
         assert_eq!(state.app_rule("b"), AppRule::Quiet);
         state.set_app_rule("b", AppRule::Show);
         assert_eq!(snapshot(&state).0.apps["a"].rule, "future");

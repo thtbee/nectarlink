@@ -1006,7 +1006,7 @@ change things that need a step from you, and its notes say so.
 ### Fixed
 
 - Clipboard history retries a failed read instead of replacing your saved clips and pins.
-- An older PC app keeps Deck pages, tiles and notification rules it doesn't recognize. Those tiles stay inactive and notifications with an unknown rule stay hidden.
+- An older PC app keeps Deck pages, tiles and notification rules it doesn't recognize. Those tiles stay inactive. Apps with an unknown rule use **Quiet** so you can still see their notifications in the feed.
 - Transfer labels, queue errors and Deck messages now follow the app language.
 - Large requests for messages, contacts, call history and backups no longer pile up on the phone.
 - On Windows, **Send with NectarLink** handles selections too long for the command line. The sign-in screen skips accounts it can't read and keeps looking for yours.
