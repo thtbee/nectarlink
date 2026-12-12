@@ -1475,6 +1475,9 @@ impl cxx_qt::Initialize for qobject::AppController {
         // Round trips, battery and proximity change often and only show in the
         // tray's tooltip here, so they don't run the whole refresh.
         super::subscribe(qt.clone(), Changes::DEVICE_METRICS, Self::refresh_tray_tooltip);
+        // Laser pointer moves arrive at display refresh rate and only drive the
+        // laser overlay, so they don't fan out into the full controller refresh.
+        super::subscribe(qt.clone(), Changes::LASER, Self::refresh_laser);
         super::subscribe(qt.clone(), Changes::UPDATE, |mut object| {
             // Its name for people: "0.1.5", or "Nightly 7 (Amber Clover)".
             let version = crate::updater::available().map(|u| u.title()).unwrap_or_default();
@@ -2241,6 +2244,34 @@ impl qobject::AppController {
         QString::from(action)
     }
 
+    /// The laser pointer overlay alone, for high-rate pointer moves, hides and
+    /// disconnects without running the full controller refresh.
+    fn refresh_laser(self: Pin<&mut Self>) {
+        let laser = core_host::host().hub.read(|s| s.laser);
+        self.apply_laser(laser);
+    }
+
+    fn apply_laser(mut self: Pin<&mut Self>, laser: Option<(DeviceId, f32, f32)>) {
+        match laser {
+            Some((_, x, y)) => {
+                if self.laser_x.to_bits() != x.to_bits() {
+                    self.as_mut().set_laser_x(x);
+                }
+                if self.laser_y.to_bits() != y.to_bits() {
+                    self.as_mut().set_laser_y(y);
+                }
+                if !self.laser_active {
+                    self.as_mut().set_laser_active(true);
+                }
+            }
+            None => {
+                if self.laser_active {
+                    self.as_mut().set_laser_active(false);
+                }
+            }
+        }
+    }
+
     /// The tray's tooltip alone, for changes to round trips, battery and
     /// proximity that nothing else here shows.
     fn refresh_tray_tooltip(self: Pin<&mut Self>) {
@@ -2405,16 +2436,7 @@ impl qobject::AppController {
         self.as_mut().set_pc_audio_prompt_device_name(QString::from(&audio_prompt_name));
         self.as_mut().set_pc_mirror_active(pc_mirror_peer_name.is_some());
         self.as_mut().set_pc_mirror_device_name(QString::from(&pc_mirror_peer_name.unwrap_or_default()));
-        match laser {
-            Some((_, x, y)) => {
-                self.as_mut().set_laser_x(x);
-                self.as_mut().set_laser_y(y);
-                self.as_mut().set_laser_active(true);
-            }
-            None => {
-                self.as_mut().set_laser_active(false);
-            }
-        }
+        self.as_mut().apply_laser(laser);
         self.as_mut().set_wake_adapter(QString::from(&wake_adapter));
         self.as_mut().set_wake_state(QString::from(wake_state));
         // Truncation is fine: QML only compares revisions for equality.

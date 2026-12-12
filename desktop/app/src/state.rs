@@ -45,7 +45,7 @@ impl Changes {
     pub const CALLS: Changes = Changes(1 << 14);
     /// A phone's photo gallery (kept by crate::photos).
     pub const PHOTOS: Changes = Changes(1 << 15);
-    /// Remote input prompt or laser pointer overlay state.
+    /// Remote input, screen-mirror or audio prompt state, or AI agent updates.
     pub const REMOTE: Changes = Changes(1 << 16);
     /// A phone's quick settings toggles.
     pub const TOGGLES: Changes = Changes(1 << 17);
@@ -86,6 +86,8 @@ impl Changes {
     pub const WEB_SHARE: Changes = Changes(1 << 34);
     /// Texts and calls backup progress (kept by crate::texts_backup).
     pub const TEXTS_BACKUP: Changes = Changes(1 << 35);
+    /// Laser pointer overlay position or visibility.
+    pub const LASER: Changes = Changes(1 << 36);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0
@@ -516,7 +518,7 @@ impl AppState {
                 }
                 if self.laser.is_some_and(|(d, _, _)| d == *id) {
                     self.laser = None;
-                    changes |= Changes::REMOTE;
+                    changes |= Changes::LASER;
                 }
                 let notifications = self.notifications.len();
                 self.notifications.retain(|n| n.device != *id);
@@ -575,6 +577,10 @@ impl AppState {
                     changes |= self.set_toggles(*device, None);
                     changes |= self.set_media(*device, Vec::new());
                     changes |= self.update_device_metrics(device, |d| d.proximity = None);
+                    if self.laser.is_some_and(|(d, _, _)| d == *device) {
+                        self.laser = None;
+                        changes |= Changes::LASER;
+                    }
                 }
                 changes
             }
@@ -788,8 +794,7 @@ impl AppState {
     /// Replaces a device's players.
     pub fn set_media(&mut self, device: DeviceId, players: Vec<PlayerView>) -> Changes {
         let at = self.media.iter().position(|p| p.device == device).unwrap_or(self.media.len());
-        let before: Vec<PlayerView> = self.media.iter().filter(|p| p.device == device).cloned().collect();
-        if before.is_empty() && players.is_empty() {
+        if at == self.media.len() && players.is_empty() {
             return Changes::NONE;
         }
         self.media.retain(|p| p.device != device);
@@ -2220,5 +2225,87 @@ mod tests {
 
         s.apply(&NodeEvent::DeviceRemoved(phone));
         assert_eq!(s.last_alert_notification, None);
+    }
+
+    #[test]
+    fn offline_and_removal_clear_only_that_peers_laser_via_laser_change() {
+        let presenter = DeviceId([1; 32]);
+        let bystander = DeviceId([2; 32]);
+        let mut s = AppState::default();
+        s.apply(&NodeEvent::DeviceAdded(paired(1, 1)));
+        s.apply(&NodeEvent::DeviceAdded(paired(2, 2)));
+        // Mark both online first so Offline is a real link transition.
+        let online = LinkState::Online { path: nectarlink_core::ConnectionPath::Lan, rtt_ms: 5 };
+        s.apply(&NodeEvent::LinkChanged { device: presenter, link: online.clone() });
+        s.apply(&NodeEvent::LinkChanged { device: bystander, link: online });
+        s.laser = Some((presenter, 0.5, 0.25));
+
+        // Another peer going offline must not clear the presenter's laser.
+        let bystander_offline = s.apply(&NodeEvent::LinkChanged {
+            device: bystander,
+            link: LinkState::Offline { last_seen: None },
+        });
+        assert_eq!(s.laser, Some((presenter, 0.5, 0.25)));
+        assert!(!bystander_offline.intersects(Changes::LASER));
+        assert!(!bystander_offline.intersects(Changes::REMOTE));
+
+        // The presenter going offline clears the laser via Changes::LASER alone (not REMOTE).
+        let presenter_offline = s.apply(&NodeEvent::LinkChanged {
+            device: presenter,
+            link: LinkState::Offline { last_seen: None },
+        });
+        assert_eq!(s.laser, None);
+        assert!(presenter_offline.intersects(Changes::LASER));
+        assert!(!presenter_offline.intersects(Changes::REMOTE));
+
+        // Unpairing clears only the matching owner's laser via Changes::LASER (not REMOTE).
+        s.laser = Some((presenter, 0.3, 0.7));
+        let remove_bystander = s.apply(&NodeEvent::DeviceRemoved(bystander));
+        assert_eq!(s.laser, Some((presenter, 0.3, 0.7)));
+        assert!(!remove_bystander.intersects(Changes::LASER));
+
+        let remove_presenter = s.apply(&NodeEvent::DeviceRemoved(presenter));
+        assert_eq!(s.laser, None);
+        assert!(remove_presenter.intersects(Changes::LASER));
+        assert!(!remove_presenter.intersects(Changes::REMOTE));
+    }
+
+    #[test]
+    fn set_media_suppresses_empty_to_empty_and_preserves_device_order() {
+        let a = DeviceId([1; 32]);
+        let b = DeviceId([2; 32]);
+        let view = |device: DeviceId, id: &str| PlayerView {
+            device,
+            player: MediaPlayer {
+                id: id.into(),
+                app: id.into(),
+                title: None,
+                artist: None,
+                album: None,
+                playing: false,
+                duration: None,
+                position: None,
+                actions: Vec::new(),
+                art_key: None,
+                art: None,
+            },
+            art: None,
+            at: std::time::UNIX_EPOCH,
+        };
+        let mut s = AppState::default();
+        assert_eq!(s.set_media(a, Vec::new()), Changes::NONE);
+
+        assert_eq!(s.set_media(a, vec![view(a, "a1")]), Changes::MEDIA);
+        assert_eq!(s.set_media(b, vec![view(b, "b1")]), Changes::MEDIA);
+        // Updating a keeps a's players before b's.
+        assert_eq!(s.set_media(a, vec![view(a, "a2"), view(a, "a3")]), Changes::MEDIA);
+        let ids: Vec<&str> = s.media.iter().map(|p| p.player.id.as_str()).collect();
+        assert_eq!(ids, vec!["a2", "a3", "b1"]);
+
+        // Clearing a emits MEDIA once, then suppresses empty-to-empty.
+        assert_eq!(s.set_media(a, Vec::new()), Changes::MEDIA);
+        assert_eq!(s.set_media(a, Vec::new()), Changes::NONE);
+        let ids: Vec<&str> = s.media.iter().map(|p| p.player.id.as_str()).collect();
+        assert_eq!(ids, vec!["b1"]);
     }
 }
