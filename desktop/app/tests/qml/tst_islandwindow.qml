@@ -1600,5 +1600,125 @@ Item {
             Preferences.nectarIslandSmall = false
             verify(!island.small)
         }
+
+        function test_compact_and_expanded_media_controls_are_accessible() {
+            Preferences.nectarIslandPcMedia = true
+            player("local", "spotify", "On the PC")
+            player("phone1", "music", "On the phone")
+            island.recomputeMedia()
+            tryVerify(() => island.visible)
+            compare(island.mode, "media")
+            compare(island.expanded, false)
+
+            const cPlay = root.findByObjectName(island.contentItem, "compactMediaPlayPauseButton")
+            const cNext = root.findByObjectName(island.contentItem, "compactMediaNextButton")
+            const eSwitch = root.findByObjectName(island.contentItem, "islandSwitchSource")
+            const ePrev = root.findByObjectName(island.contentItem, "expandedMediaPrevButton")
+            const ePlay = root.findByObjectName(island.contentItem, "expandedMediaPlayPauseButton")
+            const eNext = root.findByObjectName(island.contentItem, "expandedMediaNextButton")
+            verify(cPlay && cNext && eSwitch && ePrev && ePlay && eNext)
+
+            // Compact media controls: state-aware names and press actions.
+            compare(cPlay.Accessible.role, Accessible.Button)
+            compare(cPlay.Accessible.name, "Pause")
+            compare(cNext.Accessible.role, Accessible.Button)
+            compare(cNext.Accessible.name, "Next track")
+
+            // Expanded buttons ignore pressAction while collapsed.
+            ePlay.Accessible.pressAction()
+            compare(MediaList.lastCommands.length, 0)
+
+            cPlay.Accessible.pressAction()
+            cNext.Accessible.pressAction()
+            compare(MediaList.lastCommands.length, 2)
+            compare(MediaList.lastCommands[0].action, "pause")
+            compare(MediaList.lastCommands[1].action, "next")
+
+            // Expanded media controls via the menu-bar card (expanded = true).
+            MediaList.lastCommands = []
+            inTheMenuBar()
+            AppController.islandPanelToggled()
+            verify(island.visible && island.expanded)
+
+            compare(eSwitch.Accessible.role, Accessible.Button)
+            compare(eSwitch.Accessible.name, "Switch to the next player")
+            compare(ePrev.Accessible.role, Accessible.Button)
+            compare(ePrev.Accessible.name, "Previous track")
+            compare(ePlay.Accessible.role, Accessible.Button)
+            compare(ePlay.Accessible.name, "Pause")
+            compare(eNext.Accessible.role, Accessible.Button)
+            compare(eNext.Accessible.name, "Next track")
+
+            // Compact buttons ignore pressAction while expanded.
+            cPlay.Accessible.pressAction()
+            compare(MediaList.lastCommands.length, 0)
+
+            ePrev.Accessible.pressAction()
+            ePlay.Accessible.pressAction()
+            eNext.Accessible.pressAction()
+            compare(MediaList.lastCommands.length, 3)
+            compare(MediaList.lastCommands[0].action, "previous")
+            compare(MediaList.lastCommands[1].action, "pause")
+            compare(MediaList.lastCommands[2].action, "next")
+
+            compare(island.primaryLabel, "On the phone")
+            eSwitch.Accessible.pressAction()
+            compare(island.primaryLabel, "On the PC")
+
+            // Pausing every player flips Play/Pause labels to "Play" and hides source switch.
+            MediaList.lastCommands = []
+            MediaList.setProperty(0, "playing", false)
+            MediaList.setProperty(1, "playing", false)
+            island.recomputeMedia()
+            compare(cPlay.Accessible.name, "Play")
+            compare(ePlay.Accessible.name, "Play")
+            verify(!eSwitch.visible)
+            ePlay.Accessible.pressAction()
+            compare(MediaList.lastCommands.length, 1)
+            compare(MediaList.lastCommands[0].action, "play")
+        }
+
+        function test_call_controls_expose_state_aware_accessible_names() {
+            const answer = root.findByObjectName(island.contentItem, "islandAnswer")
+            const mute = root.findByObjectName(island.contentItem, "islandMute")
+            const audio = root.findByObjectName(island.contentItem, "islandCallAudio")
+            const endCall = root.findByObjectName(island.contentItem, "islandEndCall")
+            verify(answer && mute && audio && endCall)
+
+            try {
+                PhoneCall.caller = "Ana"
+                PhoneCall.canEnd = true
+                PhoneCall.controls = true
+                PhoneCall.callAudioAvailable = true
+                PhoneCall.muted = false
+                PhoneCall.callAudio = false
+                ring(true)
+                tryVerify(() => island.visible && island.expanded)
+
+                compare(answer.Accessible.role, Accessible.Button)
+                compare(answer.Accessible.name, "Answer call")
+                compare(endCall.Accessible.role, Accessible.Button)
+                compare(endCall.Accessible.name, "Decline call")
+
+                PhoneCall.ringing = false
+                compare(endCall.Accessible.name, "End call")
+                compare(mute.Accessible.role, Accessible.Button)
+                compare(mute.Accessible.name, "Mute microphone")
+                compare(audio.Accessible.role, Accessible.Button)
+                compare(audio.Accessible.name, "On PC")
+
+                PhoneCall.muted = true
+                PhoneCall.callAudio = true
+                compare(mute.Accessible.name, "Unmute microphone")
+                compare(audio.Accessible.name, "Back to phone")
+            } finally {
+                PhoneCall.canEnd = false
+                PhoneCall.controls = false
+                PhoneCall.callAudioAvailable = false
+                PhoneCall.muted = false
+                PhoneCall.callAudio = false
+                ring(false)
+            }
+        }
     }
 }

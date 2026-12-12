@@ -1500,11 +1500,24 @@ Window {
 
                     // Quick Play/Pause button right in the compact pill
                     Rectangle {
+                        objectName: "compactMediaPlayPauseButton"
                         visible: islandWin.mode === "media" && !islandWin.small
                         width: 28; height: 28
                         radius: 14
                         anchors.verticalCenter: parent.verticalCenter
                         color: cPlayHover.hovered ? islandWin.wash(0.18) : islandWin.wash(0.08)
+                        Accessible.role: Accessible.Button
+                        Accessible.name: islandWin.mediaPlaying ? qsTr("Pause") : qsTr("Play")
+                        Accessible.onPressAction: {
+                            if (visible && !islandWin.expanded) {
+                                MediaList.command(
+                                    islandWin.mediaDeviceId,
+                                    islandWin.mediaPlayerId,
+                                    islandWin.mediaPlaying ? "pause" : "play",
+                                    0
+                                )
+                            }
+                        }
                         Icon {
                             grade: islandWin.iconGrade
                             anchors.centerIn: parent
@@ -1526,11 +1539,18 @@ Window {
 
                     // Quick Next Track button right in the compact pill
                     Rectangle {
+                        objectName: "compactMediaNextButton"
                         visible: islandWin.mode === "media" && islandWin.mediaCanNext && !islandWin.small
                         width: 28; height: 28
                         radius: 14
                         anchors.verticalCenter: parent.verticalCenter
                         color: cNextHover.hovered ? islandWin.wash(0.18) : "transparent"
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Next track")
+                        Accessible.onPressAction: {
+                            if (visible && !islandWin.expanded)
+                                MediaList.command(islandWin.mediaDeviceId, islandWin.mediaPlayerId, "next", 0)
+                        }
                         Icon {
                             grade: islandWin.iconGrade
                             anchors.centerIn: parent
@@ -1812,10 +1832,17 @@ Window {
 
                     // ---- Call controls: Answer (when ringing), Mute, Speaker, Hang up ----
                     Rectangle {
+                        objectName: "islandAnswer"
                         visible: islandWin.mode === "call" && PhoneCall.ringing && PhoneCall.canEnd
                         width: 40; height: 40; radius: 20
                         anchors.verticalCenter: parent.verticalCenter
                         color: Theme.callAccept
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Answer call")
+                        Accessible.onPressAction: {
+                            if (visible && islandWin.expanded)
+                                PhoneCall.answer()
+                        }
                         Icon {
                             grade: islandWin.iconGrade
                             anchors.centerIn: parent
@@ -1837,7 +1864,10 @@ Window {
                         color: islandWin.wash(0.12)
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Silence")
-                        Accessible.onPressAction: PhoneCall.silence()
+                        Accessible.onPressAction: {
+                            if (visible && islandWin.expanded)
+                                PhoneCall.silence()
+                        }
                         Icon {
                             grade: islandWin.iconGrade
                             anchors.centerIn: parent
@@ -1850,10 +1880,17 @@ Window {
                     }
 
                     Rectangle {
+                        objectName: "islandMute"
                         visible: islandWin.mode === "call" && !PhoneCall.ringing && PhoneCall.controls
                         width: 36; height: 36; radius: 18
                         anchors.verticalCenter: parent.verticalCenter
                         color: PhoneCall.muted ? islandWin.wash(0.26) : islandWin.wash(0.12)
+                        Accessible.role: Accessible.Button
+                        Accessible.name: PhoneCall.muted ? qsTr("Unmute microphone") : qsTr("Mute microphone")
+                        Accessible.onPressAction: {
+                            if (visible && islandWin.expanded)
+                                PhoneCall.setMute(!PhoneCall.muted)
+                        }
                         Icon {
                             grade: islandWin.iconGrade
                             anchors.centerIn: parent
@@ -1868,12 +1905,17 @@ Window {
 
                     // The call's sound on this PC (call.audio), lit while it's here.
                     Rectangle {
+                        objectName: "islandCallAudio"
                         visible: islandWin.mode === "call" && !PhoneCall.ringing && PhoneCall.callAudioAvailable
                         width: 36; height: 36; radius: 18
                         anchors.verticalCenter: parent.verticalCenter
                         color: PhoneCall.callAudio ? islandWin.wash(0.26) : islandWin.wash(0.12)
                         Accessible.role: Accessible.Button
                         Accessible.name: PhoneCall.callAudio ? qsTr("Back to phone") : qsTr("On PC")
+                        Accessible.onPressAction: {
+                            if (visible && islandWin.expanded)
+                                PhoneCall.moveCallAudio(!PhoneCall.callAudio)
+                        }
                         Icon {
                             grade: islandWin.iconGrade
                             anchors.centerIn: parent
@@ -1887,10 +1929,17 @@ Window {
                     }
 
                     Rectangle {
+                        objectName: "islandEndCall"
                         visible: islandWin.mode === "call" && PhoneCall.canEnd
                         width: 40; height: 40; radius: 20
                         anchors.verticalCenter: parent.verticalCenter
                         color: Theme.callEnd
+                        Accessible.role: Accessible.Button
+                        Accessible.name: PhoneCall.ringing ? qsTr("Decline call") : qsTr("End call")
+                        Accessible.onPressAction: {
+                            if (visible && islandWin.expanded)
+                                PhoneCall.end()
+                        }
                         Icon {
                             grade: islandWin.iconGrade
                             anchors.centerIn: parent
@@ -1905,12 +1954,17 @@ Window {
 
                     // ---- Media controls: Switch source, Previous, Play/Pause, Next ----
                     Rectangle {
+                        objectName: "islandSwitchSource"
                         visible: islandWin.mode === "media" && islandWin.mediaSources > 1
                         width: 32; height: 32; radius: 16
                         anchors.verticalCenter: parent.verticalCenter
                         color: expSwitchHover.hovered ? islandWin.wash(0.20) : "transparent"
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Switch to the next player")
+                        Accessible.onPressAction: {
+                            if (visible && islandWin.expanded)
+                                islandWin.nextMediaSource()
+                        }
                         Icon {
                             grade: islandWin.iconGrade
                             anchors.centerIn: parent
@@ -1923,10 +1977,17 @@ Window {
                     }
 
                     Rectangle {
+                        objectName: "expandedMediaPrevButton"
                         visible: islandWin.mode === "media" && islandWin.mediaCanPrev
                         width: 32; height: 32; radius: 16
                         anchors.verticalCenter: parent.verticalCenter
                         color: expPrevHover.hovered ? islandWin.wash(0.20) : islandWin.wash(0.08)
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Previous track")
+                        Accessible.onPressAction: {
+                            if (visible && islandWin.expanded)
+                                MediaList.command(islandWin.mediaDeviceId, islandWin.mediaPlayerId, "previous", 0)
+                        }
                         Icon {
                             grade: islandWin.iconGrade
                             anchors.centerIn: parent
@@ -1942,10 +2003,23 @@ Window {
                     }
 
                     Rectangle {
+                        objectName: "expandedMediaPlayPauseButton"
                         visible: islandWin.mode === "media"
                         width: 40; height: 40; radius: 20
                         anchors.verticalCenter: parent.verticalCenter
                         color: islandWin.accent
+                        Accessible.role: Accessible.Button
+                        Accessible.name: islandWin.mediaPlaying ? qsTr("Pause") : qsTr("Play")
+                        Accessible.onPressAction: {
+                            if (visible && islandWin.expanded) {
+                                MediaList.command(
+                                    islandWin.mediaDeviceId,
+                                    islandWin.mediaPlayerId,
+                                    islandWin.mediaPlaying ? "pause" : "play",
+                                    0
+                                )
+                            }
+                        }
                         Icon {
                             grade: islandWin.iconGrade
                             anchors.centerIn: parent
@@ -1968,10 +2042,17 @@ Window {
                     }
 
                     Rectangle {
+                        objectName: "expandedMediaNextButton"
                         visible: islandWin.mode === "media" && islandWin.mediaCanNext
                         width: 32; height: 32; radius: 16
                         anchors.verticalCenter: parent.verticalCenter
                         color: expNextHover.hovered ? islandWin.wash(0.20) : islandWin.wash(0.08)
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Next track")
+                        Accessible.onPressAction: {
+                            if (visible && islandWin.expanded)
+                                MediaList.command(islandWin.mediaDeviceId, islandWin.mediaPlayerId, "next", 0)
+                        }
                         Icon {
                             grade: islandWin.iconGrade
                             anchors.centerIn: parent
