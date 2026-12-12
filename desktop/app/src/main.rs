@@ -199,10 +199,16 @@ impl Platform for DesktopPlatform {
         platform::sound::stop_ringing();
     }
     fn set_clipboard(&self, text: &str) -> Result<(), String> {
-        platform::clipboard::write(text)
+        platform::clipboard::write(text)?;
+        #[cfg(target_os = "macos")]
+        mirror::note_remote_clipboard(text);
+        Ok(())
     }
     fn set_clipboard_rich(&self, text: &str, html: Option<&str>, rtf: Option<&str>) -> Result<(), String> {
-        platform::clipboard::write_rich(text, html, rtf)
+        platform::clipboard::write_rich(text, html, rtf)?;
+        #[cfg(target_os = "macos")]
+        mirror::note_remote_clipboard(text);
+        Ok(())
     }
     fn set_clipboard_private(&self, text: &str) -> Result<(), String> {
         platform::clipboard::write_private(text)
