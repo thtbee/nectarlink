@@ -96,6 +96,21 @@ function Uninstall($folder) {
     if ((Test-Path $folder) -or (Test-Path $reg)) { throw "Installation left at $folder" }
 }
 
+# After the Share package registration: the folder inherits nothing from
+# its parent, and nothing in it lets Users or Authenticated Users write.
+function Check-Closed($folder) {
+    if (!(Get-Acl -LiteralPath $folder).AreAccessRulesProtected) { throw "$folder inherits from its parent" }
+    foreach ($entry in @(Get-Item -LiteralPath $folder) + @(Get-ChildItem -LiteralPath $folder -Recurse -Force)) {
+        $sd = [Security.AccessControl.RawSecurityDescriptor]::new((Get-Acl -LiteralPath $entry.FullName).GetSecurityDescriptorBinaryForm(), 0)
+        foreach ($ace in $sd.DiscretionaryAcl) {
+            if ([string]$ace.AceType -like 'AccessAllowed*' -and !([int]$ace.AceFlags -band 8) -and
+                $ace.SecurityIdentifier.Value -in 'S-1-5-32-545', 'S-1-5-11' -and ($ace.AccessMask -band 0x500d0156)) {
+                throw ('{0} lets {1} write: 0x{2:x8}' -f $entry.FullName, $ace.SecurityIdentifier.Value, $ace.AccessMask)
+            }
+        }
+    }
+}
+
 function Set-TestOwner($path, $sid) {
     icacls.exe $path /setowner "*$sid" | Out-Null
     if ($LASTEXITCODE -or (Get-Acl $path).GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $sid) {
@@ -144,7 +159,19 @@ if (Test-Path -LiteralPath $folder) { throw "$folder is there before setup runs"
 Write-Host "starting 0.1.6 setup $([DateTime]::UtcNow.ToString('o'))"
 Invoke-Setup $OldSetup "/ADMINONLY=0 /D=$folder"
 Check-Install $folder 0
+# 0.1.6 leaves the folder inheriting from its parent: setup replaces all of it.
+$planted = Join-Path $folder 'extra.dll'
+Set-Content $planted 'planted'
 Upgrade $folder 0
+if (Test-Path -LiteralPath $planted) { throw 'Planted file left in place' }
+Check-Closed $folder
+Uninstall $folder
+Write-Host "PASS: $case"
+
+$case = 'AdminOnly=0 install under a writable parent'
+Invoke-Setup $Setup "/ADMINONLY=0 /D=$folder"
+Check-Install $folder 0
+Check-Closed $folder
 Uninstall $folder
 Write-Host "PASS: $case"
 
