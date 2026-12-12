@@ -15,8 +15,8 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: write
+# Each job asks for what it needs; nothing by default.
+permissions: {}
 
 concurrency:
   group: channels
@@ -69,16 +69,18 @@ jobs:
           esac
       - name: Build the signer
         run: bash .github/scripts/sign-feed.sh build .
-      - name: Write, sign and publish the feed
-        env:
-          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
+      - name: Write the stable feed
         run: |
           set -euo pipefail
           # The release's name ([workspace.metadata.release] in the tag's Cargo.toml), as in its title.
           name=$(git show "refs/tags/$TAG:Cargo.toml" | python3 -c 'import sys, tomllib; print(tomllib.load(sys.stdin.buffer)["workspace"]["metadata"]["release"]["name"])')
           python3 .github/scripts/write-feed.py --sums SHA256SUMS.txt stable "$TAG" "$name" stable.json
-          bash .github/scripts/sign-feed.sh seal . stable.json stable.sig.json
-          bash .github/scripts/publish-feed.sh stable stable.json stable.sig.json
+      - name: Sign the stable feed
+        env:
+          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
+        run: bash .github/scripts/sign-feed.sh seal . stable.json stable.sig.json
+      - name: Publish the stable feed
+        run: bash .github/scripts/publish-feed.sh stable stable.json stable.sig.json
       - name: Tell Discord
         # Once, when it's published; pointing the feed again posts nothing.
         if: github.event_name == 'release'
