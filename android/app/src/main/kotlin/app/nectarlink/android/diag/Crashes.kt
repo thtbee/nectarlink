@@ -13,6 +13,7 @@ import app.nectarlink.core.recordCrash
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
+import java.util.Locale
 
 /**
  * The phone's crash records, kept with the core's in `diag/crashes`
@@ -306,8 +307,30 @@ object Crashes {
             digest.update(part.toByteArray(Charsets.UTF_8))
             digest.update(0)
         }
-        return digest.digest().take(6).joinToString("") { "%02x".format(it) }
+        return digest.digest().take(6).joinToString("") { "%02x".format(Locale.ROOT, it) }
     }
+
+    /**
+     * Parses the leading decimal timestamp from a crash record filename (`<at>-<sig>.json`),
+     * accepting localized Unicode decimal digits (such as Arabic-Indic) from earlier builds.
+     * Returns null if the filename has no valid decimal prefix before `-`.
+     */
+    internal fun recordTimestamp(name: String): Long? {
+        val dash = name.indexOf('-')
+        if (dash <= 0) return null
+        var value = 0L
+        for (i in 0 until dash) {
+            val digit = Character.digit(name[i], 10)
+            if (digit < 0) return null
+            if (value > (Long.MAX_VALUE - digit) / 10L) return null
+            value = value * 10L + digit
+        }
+        return value
+    }
+
+    private val NEWEST_FIRST = compareByDescending<File> { recordTimestamp(it.name) != null }
+        .thenByDescending { recordTimestamp(it.name) ?: Long.MIN_VALUE }
+        .thenByDescending { it.name }
 
     internal fun save(crashes: File, record: Record) {
         crashes.mkdirs()
@@ -323,9 +346,9 @@ object Crashes {
         record.cause?.let { json.put("cause", it) }
         record.build?.let { json.put("build", it) }
         record.memory?.let { json.put("memory", it) }
-        crashes.resolve("%011d-%s.json".format(record.at, record.sig)).writeText(json.toString())
+        crashes.resolve("%011d-%s.json".format(Locale.ROOT, record.at, record.sig)).writeText(json.toString())
         crashes.listFiles { f -> f.name.endsWith(".json") }
-            ?.sortedByDescending { it.name }
+            ?.sortedWith(NEWEST_FIRST)
             ?.drop(KEEP)
             ?.forEach { it.delete() }
     }

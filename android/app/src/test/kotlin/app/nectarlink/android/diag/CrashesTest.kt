@@ -5,8 +5,10 @@ import android.app.ActivityManager.RunningAppProcessInfo
 import android.app.ApplicationExitInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 class CrashesTest {
     @Test
@@ -247,5 +249,49 @@ class CrashesTest {
         val unknown = IllegalStateException("Context.startForegroundService() for com.example/.SecretService user=alice")
         assertEquals(null, Crashes.foregroundTimeoutService(unknown, IllegalStateException::class.java.name))
         assertEquals(null, Crashes.foregroundTimeoutService(timeout))
+    }
+
+    @Test
+    fun recordTimestampParsesAsciiAndLegacyUnicodeDigits() {
+        assertEquals(1700000123L, Crashes.recordTimestamp("01700000123-abcdef012345.json"))
+        // Legacy Arabic-Indic (U+0660..U+0669) and Extended Arabic-Indic (U+06F0..U+06F9) digits.
+        assertEquals(103L, Crashes.recordTimestamp("\u0660\u0660\u0660\u0660\u0660\u0660\u0660\u0660\u0661\u0660\u0663-abcdef012345.json"))
+        assertEquals(104L, Crashes.recordTimestamp("\u06F0\u06F0\u06F0\u06F0\u06F0\u06F0\u06F0\u06F0\u06F1\u06F0\u06F4-abcdef012345.json"))
+        assertNull(Crashes.recordTimestamp("corrupt.json"))
+        assertNull(Crashes.recordTimestamp("-abcdef012345.json"))
+        assertNull(Crashes.recordTimestamp("12a45-abcdef012345.json"))
+        assertNull(Crashes.recordTimestamp("99999999999999999999999999-abcdef012345.json"))
+    }
+
+    @Test
+    fun saveUsesAsciiDigitsUnderArabicLocaleAndPrunesMixedLegacyNamesChronologically() {
+        val dir = java.nio.file.Files.createTempDirectory("crashes-locale").toFile()
+        val previousLocale = Locale.getDefault()
+        try {
+            // Seed legacy localized-digit filenames alongside an ASCII filename.
+            val legacy100 = "\u0660\u0660\u0660\u0660\u0660\u0660\u0660\u0660\u0661\u0660\u0660-111111111111.json"
+            val legacy101 = "\u0660\u0660\u0660\u0660\u0660\u0660\u0660\u0660\u0661\u0660\u0661-222222222222.json"
+            val ascii102 = "00000000102-333333333333.json"
+            val legacy103 = "\u0660\u0660\u0660\u0660\u0660\u0660\u0660\u0660\u0661\u0660\u0663-444444444444.json"
+            val legacy104 = "\u06F0\u06F0\u06F0\u06F0\u06F0\u06F0\u06F0\u06F0\u06F1\u06F0\u06F4-555555555555.json"
+            for (name in listOf(legacy100, legacy101, ascii102, legacy103, legacy104)) {
+                dir.resolve(name).writeText("{}")
+            }
+
+            Locale.setDefault(Locale.forLanguageTag("ar-EG"))
+            val record105 = Crashes.Record("exception", "app.nectarlink.A.b", "java.lang.IllegalStateException", "main", "0.1.7", at = 105L)
+            val record106 = Crashes.Record("exception", "app.nectarlink.A.c", "java.lang.IllegalStateException", "main", "0.1.7", at = 106L)
+            Crashes.save(dir, record105)
+            Crashes.save(dir, record106)
+
+            val expected105 = "00000000105-${record105.sig}.json"
+            val expected106 = "00000000106-${record106.sig}.json"
+            val kept = dir.listFiles()!!.map { it.name }.toSet()
+            assertEquals(5, kept.size)
+            assertEquals(setOf(ascii102, legacy103, legacy104, expected105, expected106), kept)
+        } finally {
+            Locale.setDefault(previousLocale)
+            dir.deleteRecursively()
+        }
     }
 }
