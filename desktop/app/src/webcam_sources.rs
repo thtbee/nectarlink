@@ -126,25 +126,44 @@ pub fn scale_bgrx_fit(
     (dst_w, dst_h)
 }
 
+#[cfg(any(windows, test))]
+fn video_dimensions(width: u32, height: u32) -> bool {
+    (1..=16384).contains(&width)
+        && (1..=16384).contains(&height)
+        && u64::from(width) * u64::from(height) <= 8192 * 4320
+}
+
+/// Offset of the lowest addressed row. Padding after the final row need not be present.
+#[cfg(any(windows, test))]
+fn row_start(len: usize, scan: usize, pitch: i32, row: usize, height: usize) -> Option<usize> {
+    let stride = pitch.unsigned_abs() as usize;
+    if stride < row || len > isize::MAX as usize {
+        return None;
+    }
+    let span = stride.checked_mul(height.checked_sub(1)?)?;
+    let start = if pitch < 0 { scan.checked_sub(span)? } else { scan };
+    (start.checked_add(span)?.checked_add(row)? <= len).then_some(start)
+}
+
 /// Copies a possibly padded and/or bottom-up RGB32/BGRX image buffer into
 /// tightly-packed top-down BGRX bytes (`width * height * 4`).
 #[cfg(any(windows, test))]
 pub fn copy_strided_bgrx(src: &[u8], width: u32, height: u32, stride: i32, dst: &mut Vec<u8>) -> bool {
-    let w = width as usize;
+    if !video_dimensions(width, height) {
+        return false;
+    }
     let h = height as usize;
-    let row_bytes = w.saturating_mul(4);
+    let row_bytes = width as usize * 4;
     let abs_stride = stride.unsigned_abs() as usize;
-    if w == 0 || h == 0 || abs_stride < row_bytes {
+    let size = row_bytes * h;
+    if row_start(src.len(), 0, stride.saturating_abs(), row_bytes, h).is_none()
+        || dst.try_reserve(size.saturating_sub(dst.len())).is_err()
+    {
         return false;
     }
-    let required = abs_stride.saturating_mul(h);
-    if src.len() < required {
-        return false;
-    }
-    dst.resize(row_bytes * h, 0);
-    let bottom_up = stride < 0;
+    dst.resize(size, 0);
     for y in 0..h {
-        let src_y = if bottom_up { h - 1 - y } else { y };
+        let src_y = if stride < 0 { h - 1 - y } else { y };
         let src_off = src_y * abs_stride;
         let dst_off = y * row_bytes;
         dst[dst_off..dst_off + row_bytes].copy_from_slice(&src[src_off..src_off + row_bytes]);
@@ -232,12 +251,12 @@ pub fn run_video_file(
     use windows::{
         Win32::{
             Media::MediaFoundation::{
-                IMF2DBuffer, IMFAttributes, IMFMediaType, IMFSample, IMFSourceReader, MF_MT_DEFAULT_STRIDE,
+                IMF2DBuffer2, IMFAttributes, IMFMediaType, IMFSample, IMFSourceReader, MF_MT_DEFAULT_STRIDE,
                 MF_MT_FRAME_RATE, MF_MT_FRAME_SIZE, MF_MT_MAJOR_TYPE, MF_MT_SUBTYPE,
                 MF_SOURCE_READER_ALL_STREAMS, MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING,
                 MF_SOURCE_READER_FIRST_VIDEO_STREAM, MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED,
-                MF_SOURCE_READERF_ENDOFSTREAM, MFCreateAttributes, MFCreateMediaType,
-                MFCreateSourceReaderFromURL, MFMediaType_Video, MFVideoFormat_RGB32,
+                MF_SOURCE_READERF_ENDOFSTREAM, MF2DBuffer_LockFlags_Read, MFCreateAttributes,
+                MFCreateMediaType, MFCreateSourceReaderFromURL, MFMediaType_Video, MFVideoFormat_RGB32,
             },
             System::Com::StructuredStorage::PROPVARIANT,
         },
@@ -271,8 +290,8 @@ pub fn run_video_file(
         let size = unsafe { mt.GetUINT64(&MF_MT_FRAME_SIZE) }.unwrap_or(0);
         let width = (size >> 32) as u32;
         let height = size as u32;
-        if width == 0 || height == 0 {
-            return Err("video file reported zero dimensions".into());
+        if !video_dimensions(width, height) {
+            return Err("unsupported video dimensions".into());
         }
         let stride =
             unsafe { mt.GetUINT32(&MF_MT_DEFAULT_STRIDE) }.map(|v| v as i32).unwrap_or((width * 4) as i32);
@@ -341,9 +360,10 @@ pub fn run_video_file(
         }
         if flags & (MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED.0 as u32) != 0 {
             // SAFETY: Media Foundation just updated the stream's media type.
-            if let Ok(updated) = unsafe { read_format(&reader) } {
-                fmt = updated;
-            }
+            fmt = unsafe { read_format(&reader) }.map_err(|e| {
+                tracing::warn!(error = %e, "video format change failed");
+                crate::i18n::tr!("Webcam", "Stopped reading the video file.")
+            })?;
         }
         if flags & (MF_SOURCE_READERF_ENDOFSTREAM.0 as u32) != 0 {
             if pass_frames == 0 {
@@ -388,39 +408,32 @@ pub fn run_video_file(
             let Ok(buffer) = sample.ConvertToContiguousBuffer() else {
                 continue;
             };
-            if let Ok(two_d) = buffer.cast::<IMF2DBuffer>() {
+            if let Ok(two_d) = buffer.cast::<IMF2DBuffer2>() {
                 let mut scan0 = std::ptr::null_mut();
+                let mut base = std::ptr::null_mut();
                 let mut pitch = 0i32;
-                if two_d.Lock2D(&mut scan0, &mut pitch).is_ok() {
-                    let copied = if !scan0.is_null() && pitch != 0 {
-                        let w = fmt.width as usize;
-                        let h = fmt.height as usize;
-                        let row_bytes = w * 4;
-                        let abs_pitch = pitch.unsigned_abs() as usize;
-                        if abs_pitch >= row_bytes {
-                            raw_bgrx.resize(row_bytes * h, 0);
-                            for y in 0..h {
-                                let src_ptr = scan0.offset((y as isize) * (pitch as isize));
-                                let src_row = std::slice::from_raw_parts(src_ptr, row_bytes);
-                                raw_bgrx[y * row_bytes..(y + 1) * row_bytes].copy_from_slice(src_row);
-                            }
-                            true
-                        } else {
-                            false
-                        }
-                    } else {
-                        false
-                    };
-                    let _ = two_d.Unlock2D();
-                    copied
-                } else {
-                    false
+                let mut len = 0u32;
+                if two_d
+                    .Lock2DSize(MF2DBuffer_LockFlags_Read, &mut scan0, &mut pitch, &mut base, &mut len)
+                    .is_err()
+                {
+                    continue;
                 }
+                let offset = (scan0 as usize).checked_sub(base as usize).and_then(|scan| {
+                    row_start(len as usize, scan, pitch, fmt.width as usize * 4, fmt.height as usize)
+                });
+                let copied = !base.is_null()
+                    && offset.is_some_and(|start| {
+                        let bytes = std::slice::from_raw_parts(base.add(start), len as usize - start);
+                        copy_strided_bgrx(bytes, fmt.width, fmt.height, pitch, &mut raw_bgrx)
+                    });
+                let _ = two_d.Unlock2D();
+                copied
             } else {
                 let mut ptr = std::ptr::null_mut();
                 let mut len = 0u32;
                 if buffer.Lock(&mut ptr, None, Some(&mut len)).is_ok() {
-                    let copied = if !ptr.is_null() && len > 0 {
+                    let copied = if !ptr.is_null() && len > 0 && (len as usize) <= isize::MAX as usize {
                         let bytes = std::slice::from_raw_parts(ptr, len as usize);
                         copy_strided_bgrx(bytes, fmt.width, fmt.height, fmt.stride, &mut raw_bgrx)
                     } else {
@@ -576,6 +589,20 @@ mod tests {
         assert_eq!(fit_within(1281, 721, 1920, 1080), (1280, 720));
         // Clamped to vcam MAX_WIDTH x MAX_HEIGHT.
         assert_eq!(fit_within(7680, 4320, 7680, 4320), (MAX_WIDTH, MAX_HEIGHT));
+    }
+
+    #[test]
+    fn video_rows_must_fit_the_locked_extent_in_both_directions() {
+        assert!(video_dimensions(7680, 4320));
+        assert!(!video_dimensions(16384, 16384));
+        assert!(!video_dimensions(u32::MAX, 1));
+        assert_eq!(row_start(24, 4, 12, 8, 2), Some(4));
+        assert_eq!(row_start(24, 16, -12, 8, 2), Some(4));
+        assert_eq!(row_start(23, 16, -12, 8, 2), None);
+        assert_eq!(row_start(24, 11, -12, 8, 2), None);
+        assert_eq!(row_start(24, 4, 12, 8, 3), None);
+        assert_eq!(row_start(24, usize::MAX, 12, 8, 2), None);
+        assert!(!copy_strided_bgrx(&[0; 19], 2, 2, -12, &mut Vec::new()));
     }
 
     #[test]
