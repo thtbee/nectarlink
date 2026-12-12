@@ -332,6 +332,56 @@ async fn notify_parent_changed(shared: &Arc<Shared>, path: &str) {
     notify_changed(shared, parent_dir_of(path).to_owned()).await;
 }
 
+/// Borrowed view of [`StorageEntries`] with identical CBOR wire layout, used to
+/// size and serialize paginated slices without cloning candidate pages.
+#[derive(serde::Serialize)]
+struct StorageEntriesRef<'a> {
+    entries: &'a [StorageEntry],
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    more: bool,
+}
+
+/// Sanitizes, sorts, paginates, and frames a `storage.entries` reply so it
+/// fits within `max_frame_len`.
+fn build_storage_list_reply(
+    raw_entries: Vec<StorageEntry>,
+    offset: u64,
+    reply_to: Option<u64>,
+    max_frame_len: usize,
+) -> Result<Envelope> {
+    let mut keyed: Vec<(StorageEntry, String)> = raw_entries
+        .into_iter()
+        .filter_map(StorageEntry::sanitized)
+        .map(|e| {
+            let lower = e.name.to_lowercase();
+            (e, lower)
+        })
+        .collect();
+    // Sort directories first, then case-insensitively by name with original tie-break.
+    keyed.sort_by(|(a, a_lower), (b, b_lower)| {
+        b.is_dir.cmp(&a.is_dir).then_with(|| a_lower.cmp(b_lower)).then_with(|| a.name.cmp(&b.name))
+    });
+    // From `offset`, as many as fit one frame; the rest are another page (`more`).
+    let offset = usize::try_from(offset).unwrap_or(usize::MAX);
+    let entries: Vec<StorageEntry> = keyed.into_iter().skip(offset).map(|(e, _)| e).collect();
+    let left = entries.len();
+    let mut count = left;
+    let mut frame_buf = Vec::new();
+    loop {
+        let more = count < left;
+        let body = StorageEntriesRef { entries: &entries[..count], more };
+        let candidate = Envelope::new(types::STORAGE_ENTRIES, &body)?.reply_to(reply_to);
+        frame_buf.clear();
+        candidate.write_cbor(&mut frame_buf);
+        if frame_buf.len() <= max_frame_len || count == 0 {
+            return Ok(candidate);
+        }
+        // A quarter at a time: one at a time meant thousands of
+        // 1 MiB encodings for a big folder.
+        count = (count * 3 / 4).min(count.saturating_sub(1));
+    }
+}
+
 /// Handles incoming `storage.*` messages on the control stream.
 pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> Result<bool> {
     let peer = session.peer;
@@ -368,32 +418,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 .unwrap_or_else(|e| Err(StorageError::Failed(e.to_string())));
             match res {
                 Ok(raw_entries) => {
-                    let mut entries: Vec<StorageEntry> =
-                        raw_entries.into_iter().filter_map(StorageEntry::sanitized).collect();
-                    // Sort directories first, then case-insensitively by name.
-                    entries.sort_by(|a, b| {
-                        b.is_dir
-                            .cmp(&a.is_dir)
-                            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
-                            .then_with(|| a.name.cmp(&b.name))
-                    });
-                    // From `offset`, as many as fit one frame; the rest are
-                    // another page (`more`).
-                    let mut entries: Vec<StorageEntry> =
-                        entries.into_iter().skip(usize::try_from(req.offset).unwrap_or(usize::MAX)).collect();
-                    let left = entries.len();
-                    let reply = loop {
-                        let more = entries.len() < left;
-                        let body = StorageEntries { entries: entries.clone(), more };
-                        let candidate = Envelope::new(types::STORAGE_ENTRIES, &body)?.reply_to(env.id);
-                        if candidate.to_cbor().len() <= MAX_FRAME_LEN || entries.is_empty() {
-                            break candidate;
-                        }
-                        // A quarter at a time: one at a time meant thousands of
-                        // 1 MiB encodings for a big folder.
-                        let new_len = (entries.len() * 3 / 4).min(entries.len().saturating_sub(1));
-                        entries.truncate(new_len);
-                    };
+                    let reply = build_storage_list_reply(raw_entries, req.offset, env.id, MAX_FRAME_LEN)?;
                     session.send(reply).await?;
                 }
                 Err(err) => {
@@ -1818,5 +1843,92 @@ mod tests {
         assert!(root.path().exists());
         assert_eq!(std::fs::read_to_string(root.path().join("real.jpg")).unwrap(), "photo");
         assert_eq!(std::fs::read_to_string(root.path().join("real_dir/keep.txt")).unwrap(), "safe");
+    }
+
+    #[test]
+    fn storage_list_reply_sorts_dirs_first_case_insensitively_with_tiebreak() {
+        let entry = |name: &str, is_dir: bool| StorageEntry {
+            name: name.into(),
+            size: if is_dir { 42 } else { 10 },
+            modified: 1_700_000_000_000,
+            is_dir,
+        };
+        let raw = vec![
+            entry("zeta.txt", false),
+            entry("beta.txt", false),
+            entry("Beta.txt", false),
+            entry("alpha.txt", false),
+            entry("photos", true),
+            entry("Docs", true),
+            entry("docs", true),
+            entry("../bad", false),
+        ];
+        let env = build_storage_list_reply(raw, 0, Some(7), MAX_FRAME_LEN).unwrap();
+        assert_eq!(env.re, Some(7));
+        let body: StorageEntries = env.expect_body(types::STORAGE_ENTRIES).unwrap();
+        assert!(!body.more);
+        let names: Vec<(&str, bool)> = body.entries.iter().map(|e| (e.name.as_str(), e.is_dir)).collect();
+        assert_eq!(
+            names,
+            vec![
+                ("Docs", true),
+                ("docs", true),
+                ("photos", true),
+                ("alpha.txt", false),
+                ("Beta.txt", false),
+                ("beta.txt", false),
+                ("zeta.txt", false),
+            ]
+        );
+        assert_eq!(body.entries[0].size, 0, "sanitized directories report zero size");
+    }
+
+    #[test]
+    fn storage_list_reply_pages_within_frame_limit_and_matches_wire_format() {
+        let raw: Vec<StorageEntry> = (0..25)
+            .map(|i| StorageEntry {
+                name: format!("file-{i:02}.txt"),
+                size: i as u64 * 100,
+                modified: 1_700_000_000_000 + i as i64,
+                is_dir: false,
+            })
+            .collect();
+
+        // Borrowed serialization matches owned `StorageEntries` byte for byte.
+        for more in [false, true] {
+            let owned =
+                Envelope::new(types::STORAGE_ENTRIES, &StorageEntries { entries: raw[..3].to_vec(), more })
+                    .unwrap()
+                    .reply_to(Some(9));
+            let borrowed =
+                Envelope::new(types::STORAGE_ENTRIES, &StorageEntriesRef { entries: &raw[..3], more })
+                    .unwrap()
+                    .reply_to(Some(9));
+            assert_eq!(borrowed.to_cbor(), owned.to_cbor());
+        }
+
+        // Paginating under a tight frame budget preserves offset, more, and order.
+        let limit = 256;
+        let mut collected = Vec::new();
+        let mut pages = 0usize;
+        loop {
+            let env = build_storage_list_reply(raw.clone(), collected.len() as u64, Some(1), limit).unwrap();
+            assert!(env.to_cbor().len() <= limit);
+            let body: StorageEntries = env.expect_body(types::STORAGE_ENTRIES).unwrap();
+            assert!(!body.entries.is_empty());
+            pages += 1;
+            collected.extend(body.entries);
+            if !body.more {
+                break;
+            }
+        }
+        assert!(pages > 1, "must split across multiple pages under a tight limit");
+        assert_eq!(collected, raw);
+
+        // Offset past the end returns an empty page with `more = false`.
+        let tail = build_storage_list_reply(raw, 100, Some(2), limit).unwrap();
+        let tail_body: StorageEntries = tail.expect_body(types::STORAGE_ENTRIES).unwrap();
+        assert!(tail_body.entries.is_empty());
+        assert!(!tail_body.more);
     }
 }
