@@ -1010,6 +1010,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Setup says why it can't update or remove NectarLink in a custom folder.** On Windows, when
+  something in a custom installation folder stops an update or uninstall, setup now says so
+  instead of waiting and failing without a reason.
 - **Show files opens one window on GNOME.** After saving several photos on Linux, **Show files**
   opened a Files window for every photo on GNOME. It now opens the folder once, with the first
   photo selected; other file managers still select them all. Thanks to

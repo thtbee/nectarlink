@@ -191,8 +191,16 @@ Check "the unlock event log source points to the chosen folder" (
     $null -ne $customEventLog -and
     $customEventLog.EventMessageFile -eq (Join-Path $custom 'nectarlink_credprov.dll') -and
     $customEventLog.TypesSupported -eq 7)
-Start-Process $Setup -ArgumentList '/S' -Wait
-Check "an update goes to the chosen folder" ((Test-Path $customExe) -and -not (Test-Path $dir))
+$updateLog = Join-Path ([IO.Path]::GetTempPath()) 'custom-update.progress'
+Start-Process $Setup -ArgumentList "/S /PROGRESS=$updateLog" -Wait
+if (Select-String -Path $updateLog -Pattern '^error ' -Quiet) {
+    Write-Host "update progress:"; Get-Content $updateLog | Write-Host
+    $env:NECTARLINK_INSTDIR = $custom
+    try { & (Join-Path $PSScriptRoot '..\desktop\installer\check-folder.ps1') -AdminOnly 1 -Existing; Write-Host "folder check passed when run alone" }
+    catch { Write-Host "folder check: $($_.Exception.Message)" }
+}
+Check "an update goes to the chosen folder" ((Test-Path $customExe) -and -not (Test-Path $dir) -and
+    -not (Select-String -Path $updateLog -Pattern '^error ' -Quiet))
 Check "an update keeps the update task" ($null -ne (UpdateTask))
 Start-Process (Join-Path $custom 'uninstall.exe') -ArgumentList '/S' -Wait
 $deadline = (Get-Date).AddSeconds(60)

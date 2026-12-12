@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+param([ValidateSet('0', '1')][string]$AdminOnly = '1', [switch]$Existing)
+$ErrorActionPreference = 'Stop'
+$trusted = @(
+    'S-1-5-18', 'S-1-5-32-544',
+    'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464'
+)
+
+$repair = [Collections.Generic.List[IO.FileInfo]]::new()
+
+function Check-Link([IO.FileSystemInfo]$entry) {
+    $attributes = [IO.File]::GetAttributes($entry.FullName)
+    if ($attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked folder' }
+}
+
+function Check-Entry([IO.FileSystemInfo]$entry, [bool]$inside) {
+    Check-Link $entry
+    # Updates that ask for permission don't require admin-only parents.
+    if (!$inside -and $AdminOnly -eq '0') { return }
+    $acl = $entry.GetAccessControl()
+    $sid = [Security.Principal.SecurityIdentifier]
+    if ($acl.GetOwner($sid).Value -notin $trusted) {
+        if ($entry -is [IO.DirectoryInfo]) { throw 'Unexpected folder owner' }
+        $repair.Add($entry)
+    }
+    $descriptor = [Security.AccessControl.RawSecurityDescriptor]::new($acl.GetSecurityDescriptorBinaryForm(), 0)
+    if ($null -eq $descriptor.DiscretionaryAcl) { throw 'Missing folder permissions' }
+    $mask = 0x100d0040
+    if ($inside) { $mask = $mask -bor 0x40000116 }
+    foreach ($ace in $descriptor.DiscretionaryAcl) {
+        if (([int]$ace.AceFlags -band 8) -or $ace.AceType -eq 'AccessDenied') { continue }
+        if ($ace.AceType -ne 'AccessAllowed' -or
+            ($ace.SecurityIdentifier.Value -notin $trusted -and ($ace.AccessMask -band $mask))) {
+            throw 'Unexpected folder permissions'
+        }
+    }
+}
+
+function Check-Tree([IO.DirectoryInfo]$folder) {
+    Check-Entry $folder $true
+    foreach ($entry in $folder.EnumerateFileSystemInfos()) {
+        if ($entry -is [IO.DirectoryInfo]) { Check-Tree $entry }
+        else { Check-Entry $entry $true }
+    }
+}
+
+$target = [IO.DirectoryInfo]::new($env:NECTARLINK_INSTDIR)
+if (!$target.Parent -or $target.FullName -notmatch '^[A-Za-z]:\\') { throw 'Expected a local folder' }
+$parents = [Collections.Generic.Stack[IO.DirectoryInfo]]::new()
+for ($dir = $target.Parent; $dir; $dir = $dir.Parent) { $parents.Push($dir) }
+foreach ($dir in $parents) {
+    try { Check-Entry $dir $false }
+    catch [IO.DirectoryNotFoundException], [IO.FileNotFoundException] {
+        if ($Existing) { throw }
+        exit 0
+    }
+}
+if ($Existing) {
+    Check-Tree $target
+    # Some PCs keep the creating account as file owner. Change only ownership,
+    # and only after all directories and file permissions have passed.
+    $admins = [Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')
+    foreach ($file in $repair) {
+        $owner = [Security.AccessControl.FileSecurity]::new()
+        $owner.SetOwner($admins)
+        $file.SetAccessControl($owner)
+    }
+} else {
+    # LockFolder takes ownership of an empty folder the user made.
+    try { Check-Link $target }
+    catch [IO.DirectoryNotFoundException], [IO.FileNotFoundException] { exit 0 }
+}
