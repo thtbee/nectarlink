@@ -362,11 +362,13 @@ impl ICredentialProviderSetUserArray_Impl for Provider_Impl {
             };
             // SAFETY: a valid user array from LogonUI; each string is ours to free.
             unsafe {
-                note!("user array: {} users", users.GetCount()?);
-                for i in 0..users.GetCount()? {
-                    let user = users.GetAt(i)?;
-                    let (Some(sid), Some(qualified)) =
-                        (take(user.GetSid()?), take(user.GetStringValue(&PKEY_Identity_QualifiedUserName)?))
+                let count = users.GetCount()?;
+                note!("user array: {count} users");
+                for i in 0..count {
+                    let Ok(user) = users.GetAt(i) else { continue };
+                    let Some(sid) = user.GetSid().ok().and_then(take) else { continue };
+                    let Some(qualified) =
+                        user.GetStringValue(&PKEY_Identity_QualifiedUserName).ok().and_then(take)
                     else {
                         note!("user array: user {i} has no SID or name");
                         continue;
