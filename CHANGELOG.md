@@ -1012,6 +1012,49 @@ change things that need a step from you, and its notes say so.
   or **Use USB debugging** is off, even when Wi-Fi works
   ([#1370](https://github.com/thtbee/nectarlink/issues/1370)).
 
+- **Chat image thumbnails on Android 8 and 9, and smoother phone playback, webcam, and QR scanning.**
+  Chat image attachments now show thumbnails on Android 8 and 9 instead of failing the initial size
+  check. Opening the phone app no longer probes 4K webcam encoders on the main thread, zooming the
+  webcam avoids rebuilding the notification and preview outline on every step, and the webcam GL
+  pipeline cleans up objects with an active context. Play on phone detaches the video player
+  synchronously when its surface is destroyed on rotation, Voice Recorder prepares playback off the
+  main thread and releases the player on errors, screen-mirror sound capture stops promptly during
+  retries, and storage folder watchers stop when no PC is connected. Banking Pause settings load
+  chosen app icons off the main thread and the QR scanner reuses its frame buffer per scan session.
+- **Brazilian Portuguese selection and Android crash pruning handle regional locale tags.** Android
+  now recognizes Brazilian Portuguese locale tags with calendar or numbering extensions (such as
+  `pt-BR-u-ca-gregory`), and crash logs are named with ASCII digits and pruned numerically so
+  switching locales cannot delete newer crash records first.
+- **Better keyboard navigation and screen-reader labels on desktop.** Added screen-reader labels and
+  actions to Nectar Island's call and media buttons, the phone nickname and Local API port fields,
+  and the Now Playing source dots (which now also work from the keyboard). Pressing `Tab` or
+  `Shift+Tab` in the Camera window wakes and focuses its auto-hiding toolbar, custom buttons and
+  tabs in the Features Guide are keyboard-focusable and operable, and app icons in the excluded
+  clipboard apps dialog load asynchronously.
+- **More reliable Phone as speaker, Local API, notification history, and presentation laser on desktop.**
+  Phone as speaker now switches over to a phone that connects after capture starts and no longer
+  stays stuck off if its capture thread fails to start or exits unexpectedly. Rapidly toggling or
+  changing the Local automation API port no longer lets an earlier start finish out of order,
+  delayed notification-history saves can no longer overwrite a cleared history file, and the
+  presentation laser clears right away when its phone goes offline without disturbing another
+  presenter (and no longer wakes media or agent refreshes while moving). Mirror refreshes also skip
+  rebuilding unchanged phone app lists.
+- **Linux and macOS reliability fixes.** On Linux, Wayland clipboard sync falls back cleanly if the
+  compositor clipboard connection drops, clipboard and updater helper commands are bounded and
+  reaped on error or timeout, the Linux virtual camera skips copying unchanged cached frames, X11
+  input fallback closes the display when XTEST is unavailable, and pending Bluetooth link forwards
+  cancel promptly on startup failure. On macOS, detached helper commands are reaped off the UI
+  thread and rare first-launch Keychain races fail instead of sealing data with an unsaved key.
+- **Core sync reliability, backup safety, and PowerToys clipboard fix.** Incoming control requests
+  whose bodies fail to decode now reply with a bad-message error instead of stalling the caller,
+  clipboard image replies time out cleanly, offline send-queue completion retries database writes
+  without re-sending items, duplicate-peer cleanup rolls back on failure, text backup vaults
+  validate their schema version before writing and initialize atomically, and per-session artwork
+  tracking is bounded. Saving phone files through agent actions streams asynchronously, and large
+  folder listings and clipboard/notification sync avoid extra copies. The PowerToys Run extension
+  now fails instead of overwriting the clipboard with empty text when reading from the Local API
+  fails.
+
 - **The phone picture on Home draws a round front camera on more phones.** Some phones report
   their camera hole as a plain box, and the picture drew that box as a tall rectangle. It now
   draws the round camera in the middle of it
