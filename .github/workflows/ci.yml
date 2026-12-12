@@ -576,7 +576,7 @@ jobs:
           tar -tzf dist/*.tar.gz | grep -E '^Nectarlink-[^/]+/THIRD-PARTY-NOTICES.txt$'
           # Typing through IBus and Fcitx 5 (qt-bundle.sh).
           dpkg-deb -c dist/*.deb | grep -F ./usr/lib/nectarlink/plugins/platforminputcontexts/libibusplatforminputcontextplugin.so
-          # The CLI and the headless node's units (#731).
+          # The CLI and the units of the headless node (#731).
           dpkg-deb -c dist/*.deb | grep -F ./usr/bin/nectarlink
           dpkg-deb -c dist/*.deb | grep -F ./usr/lib/systemd/user/nectarlink-node.service
           dpkg-deb -c dist/*.deb | grep -F ./usr/lib/systemd/system/nectarlink-node.service

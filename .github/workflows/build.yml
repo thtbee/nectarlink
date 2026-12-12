@@ -312,7 +312,7 @@ jobs:
             apt-get update -qq
             DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends /dist/*.deb >/dev/null
             nectarlink-desktop --version
-            # The CLI and the headless node's units (#731).
+            # The CLI and the units of the headless node (#731).
             nectarlink --version
             nectarlink daemon --check >/dev/null
             test -f /usr/lib/systemd/user/nectarlink-node.service
