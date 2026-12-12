@@ -231,6 +231,10 @@ pub(crate) struct Shared {
     discovered: Mutex<HashMap<DeviceId, DiscoveredDevice>>,
     /// Last LAN mDNS sighting per peer (timestamp and announced socket addresses).
     lan_seen: Mutex<HashMap<DeviceId, (std::time::Instant, Vec<SocketAddr>)>>,
+    /// When each peer was last heard on the network itself (an mDNS
+    /// announcement or a LocalSend sighting). Unlike `lan_seen`, a lookup
+    /// answered from mDNS's cache during a dial doesn't count.
+    lan_heard: Mutex<HashMap<DeviceId, std::time::Instant>>,
     /// Each paired device's LocalSend fingerprint, from its hello: the
     /// LocalSend nearby list leaves those devices out.
     paired_localsend: Mutex<HashMap<DeviceId, String>>,
@@ -1894,6 +1898,7 @@ impl Shared {
         .await;
         lock(&self.links).remove(peer);
         lock(&self.lan_seen).remove(peer);
+        lock(&self.lan_heard).remove(peer);
         lock(&self.dial_failures).remove(peer);
         lock(&self.declined_by_peer).remove(peer);
         lock(&self.router_peers).remove(peer);
@@ -2606,10 +2611,10 @@ fn should_restart_mdns(
 fn dial_failed(node: &Arc<Shared>, peer: DeviceId, error: &Error, backoff: Duration, timeouts: &mut u32) {
     let record = node.store.get_peer(&peer).ok().flatten();
     let saved = record.as_ref().map_or(&[][..], |r| r.last_addrs.as_slice());
-    let (seen_ago, mdns) = lock(&node.lan_seen)
-        .get(&peer)
-        .map(|(at, addrs)| (Some(at.elapsed()), addrs.clone()))
-        .unwrap_or_default();
+    let mdns = lock(&node.lan_seen).get(&peer).map(|(_, addrs)| addrs.clone()).unwrap_or_default();
+    // Dials resolve through mDNS's cache, which stamps `lan_seen` each time:
+    // only a real announcement says the peer is out there now.
+    let seen_ago = lock(&node.lan_heard).get(&peer).map(|at| at.elapsed());
     let mdns_seen_ago_secs = seen_ago.map(|age| age.as_secs());
     let addresses_match =
         !mdns.is_empty() && saved.len() == mdns.len() && saved.iter().all(|a| mdns.contains(a));
@@ -2625,7 +2630,7 @@ fn dial_failed(node: &Arc<Shared>, peer: DeviceId, error: &Error, backoff: Durat
     let mut last = lock(&node.mdns_switch);
     let Some(cadence) = lock(&node.lan_discovery).as_ref().map(|(_, c)| *c) else { return };
     let pairing = node.open_to_nearby_pairing() || node.pairing.ceremony_active();
-    let latest = lock(&node.lan_seen).get(&peer).map(|(at, _)| at.elapsed());
+    let latest = lock(&node.lan_heard).get(&peer).map(|at| at.elapsed());
     if !should_restart_mdns(*timeouts, latest, last.map(|at| at.elapsed()), pairing)
         || node.usb_only()
         || node.usb_peer_addr(&peer).is_some()
@@ -2872,6 +2877,7 @@ impl Node {
             supervisors: Mutex::new(HashMap::new()),
             discovered: Mutex::new(HashMap::new()),
             lan_seen: Mutex::new(HashMap::new()),
+            lan_heard: Mutex::new(HashMap::new()),
             paired_localsend: Mutex::new(HashMap::new()),
             update_hints: Mutex::new(HashMap::new()),
             lan_discovery: Mutex::new(None),
@@ -6755,6 +6761,7 @@ impl Node {
     /// Records a LAN discovery sighting for `peer` (e.g. from mDNS or LocalSend).
     pub fn record_lan_sighting(&self, peer: DeviceId, addrs: Vec<SocketAddr>) {
         lock(&self.shared.lan_seen).insert(peer, (std::time::Instant::now(), addrs));
+        lock(&self.shared.lan_heard).insert(peer, std::time::Instant::now());
     }
 
     /// Increments the consecutive dial failure counter for `peer`.
@@ -7194,6 +7201,7 @@ fn install_mdns_locked(shared: &Arc<Shared>, cadence: Duration, clear_discovered
             match event {
                 DiscoveryEvent::Discovered { endpoint_info, .. } => {
                     let id = record_mdns_sighting(&shared, &endpoint_info);
+                    lock(&shared.lan_heard).insert(id, std::time::Instant::now());
                     if shared.store.is_paired(&id).unwrap_or(false) {
                         shared.wake_supervisor(&id);
                         continue;
