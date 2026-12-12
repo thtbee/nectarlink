@@ -272,4 +272,55 @@ class PhoneStorageTest {
         assertFalse(PhoneStorage.isThumbnailable("README"))
         assertFalse(PhoneStorage.isThumbnailable("trailing."))
     }
+
+    @Test
+    fun matchesBlockedDirsRegardlessOfCase() {
+        val temp = Files.createTempDirectory("nectarlink-storage-case-test").toFile()
+        try {
+            val root = File(temp, "shared").apply { mkdirs() }
+            val canonRoot = root.canonicalFile
+            val lowerData = File(root, "android/data/app.nectarlink").apply { mkdirs() }
+            File(lowerData, "private.db").writeText("private")
+            val blocked = listOf(
+                File("/data"),
+                File(root, "Android/data"),
+                File(root, "Android/obb"),
+            )
+
+            assertFalse(PhoneStorage.isInsideRoot(canonRoot, blocked, File(canonRoot, "android/data")))
+            assertFalse(PhoneStorage.isInsideRoot(canonRoot, blocked, File(canonRoot, "android/data/app.nectarlink/private.db")))
+            assertFalse(PhoneStorage.isInsideRoot(canonRoot, blocked, File(canonRoot, "ANDROID/OBB/pack.obb")))
+            assertFalse(PhoneStorage.isInsideRoot(canonRoot, blocked, File(canonRoot, "AnDrOiD/DaTa")))
+            assertTrue(PhoneStorage.isInsideRoot(canonRoot, blocked, File(canonRoot, "android/media/photo.jpg")))
+            assertTrue(PhoneStorage.isInsideRoot(canonRoot, blocked, File(canonRoot, "android/data2/file.txt")))
+
+            assertTrue(PhoneStorage.containsBlockedDir(File(canonRoot, "android"), blocked))
+            assertTrue(PhoneStorage.containsBlockedDir(File(canonRoot, "ANDROID"), blocked))
+            assertTrue(PhoneStorage.containsBlockedDir(File(canonRoot, "android/data"), blocked))
+            assertTrue(PhoneStorage.containsBlockedDir(File(canonRoot, "ANDROID/OBB"), blocked))
+            assertFalse(PhoneStorage.containsBlockedDir(File(canonRoot, "android2"), blocked))
+            assertFalse(PhoneStorage.containsBlockedDir(File(canonRoot, "Documents"), blocked))
+
+            try {
+                PhoneStorage.resolveExistingInRoot(
+                    root,
+                    blocked,
+                    "android/data/app.nectarlink/private.db",
+                    allowRoot = false,
+                )
+                fail("expected Denied for lowercase android/data")
+            } catch (_: StorageFailure.Denied) {
+            }
+
+            for (target in listOf("android/data/app.nectarlink/new.db", "ANDROID/OBB/pack.obb")) {
+                try {
+                    PhoneStorage.resolveTargetInRoot(root, blocked, target)
+                    fail("expected Denied for $target")
+                } catch (_: StorageFailure.Denied) {
+                }
+            }
+        } finally {
+            temp.deleteRecursively()
+        }
+    }
 }

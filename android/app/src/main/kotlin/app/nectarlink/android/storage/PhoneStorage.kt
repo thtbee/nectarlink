@@ -1041,15 +1041,30 @@ class PhoneStorage(
         internal fun isValidDirPath(path: String): Boolean =
             path.isEmpty() || isValidPath(path)
 
+        /** Normalized path segments via [nameKey] for consistent comparison on case-insensitive storage. */
+        private fun pathKeys(path: String): List<String> {
+            val sep = File.separatorChar
+            val hasLeadingSep = path.startsWith(sep)
+            val segments = path.split(sep).filter { it.isNotEmpty() }.map(::nameKey)
+            return if (hasLeadingSep) listOf("") + segments else segments
+        }
+
+        /** Whether [path] is [ancestor] itself or inside it, comparing normalized segments. */
+        private fun isSameOrDescendant(path: List<String>, ancestor: List<String>): Boolean =
+            ancestor.isNotEmpty() &&
+                path.size >= ancestor.size &&
+                ancestor.indices.all { path[it] == ancestor[it] }
+
         internal fun isInsideRoot(canonRoot: File, blocked: List<File>, candidate: File): Boolean {
             val rootPath = canonRoot.path
             val candPath = candidate.path
             val underRoot = candPath == rootPath ||
                 candPath.startsWith(if (rootPath.endsWith(File.separator)) rootPath else "$rootPath${File.separator}")
             if (!underRoot) return false
+            val candKeys = pathKeys(candPath)
             for (b in blocked) {
                 val bp = runCatching { b.canonicalPath }.getOrDefault(b.absolutePath)
-                if (candPath == bp || candPath.startsWith("$bp${File.separator}")) {
+                if (isSameOrDescendant(candKeys, pathKeys(bp))) {
                     return false
                 }
             }
@@ -1062,10 +1077,10 @@ class PhoneStorage(
         /** True when `candidate` is or contains any directory in `blocked` (e.g. `Android` contains `Android/data`). */
         internal fun containsBlockedDir(candidate: File, blocked: List<File>): Boolean {
             val candPath = runCatching { candidate.canonicalPath }.getOrDefault(candidate.absolutePath)
-            val prefix = if (candPath.endsWith(File.separator)) candPath else "$candPath${File.separator}"
+            val candKeys = pathKeys(candPath)
             for (b in blocked) {
                 val bp = runCatching { b.canonicalPath }.getOrDefault(b.absolutePath)
-                if (bp == candPath || bp.startsWith(prefix)) {
+                if (isSameOrDescendant(pathKeys(bp), candKeys)) {
                     return true
                 }
             }
