@@ -96,7 +96,6 @@ import androidx.core.content.ContextCompat
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.calls.PhoneCalls
-import app.nectarlink.android.contacts.PhoneContacts
 import app.nectarlink.android.core.BackgroundAccess
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.PairingState
@@ -1125,7 +1124,7 @@ private fun PermissionsStepContent(
             optional = false,
             granted = state.smsAccess && state.contactsAccess,
             onGrant = {
-                smsContactsLauncher.launchDisclosed(context, PhoneSms.permissions + PhoneContacts.permissions)
+                smsContactsLauncher.launchDisclosed(context, PhoneSms.permissions)
             },
             onManage = { appInfo() },
             restrictable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM,

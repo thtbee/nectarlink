@@ -55,7 +55,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.calls.PhoneCalls
-import app.nectarlink.android.contacts.PhoneContacts
 import app.nectarlink.android.core.BackgroundAccess
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.elevated.Elevated
@@ -188,7 +187,7 @@ fun FeaturesGuideScreen(
                     callsLauncher.launchDisclosed(context, PhoneCalls.permissions)
                 }
                 GuideFixAction.GRANT_SMS_CONTACTS -> {
-                    smsContactsLauncher.launchDisclosed(context, PhoneSms.permissions + PhoneContacts.permissions)
+                    smsContactsLauncher.launchDisclosed(context, PhoneSms.permissions)
                 }
                 GuideFixAction.GRANT_PHOTOS -> {
                     photosLauncher.launchDisclosed(context, RecentPhotos.permissions)

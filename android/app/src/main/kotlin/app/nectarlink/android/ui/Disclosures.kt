@@ -68,7 +68,7 @@ object Disclosures {
     }
 
     /** Kinds waiting for an answer, together in one dialog, and what runs on Continue. */
-    class Ask(val kinds: List<Kind>, val then: () -> Unit)
+    class Ask(val kinds: List<Kind>, val declined: () -> Unit = {}, val then: () -> Unit)
 
     private const val PREFS = "disclosures"
     private val _asking = MutableStateFlow<Ask?>(null)
@@ -89,13 +89,25 @@ object Disclosures {
     }
 
     /** [before], for the kinds Android's runtime [permissions] are about (those not granted yet). */
-    fun beforePermissions(context: Context, permissions: Array<String>, then: () -> Unit) {
-        if (!BuildConfig.PLAY) return then()
+    fun beforePermissions(context: Context, permissions: Array<String>, then: (Array<String>) -> Unit) {
+        if (!BuildConfig.PLAY) return then(permissions)
         val app = context.applicationContext
         val missing = permissions.filter { ContextCompat.checkSelfPermission(app, it) != PackageManager.PERMISSION_GRANTED }
-        val due = kindsOf(missing.toTypedArray()).filterNot { it.remembered && remembered(app, it) }
-        ask(groups(due), then)
+        val due = kindsOf(missing.toTypedArray())
+        val primary = due - Kind.Contacts
+        ask(groups(primary)) {
+            if (Kind.Contacts !in due) {
+                then(permissions)
+            } else {
+                _asking.value = Ask(listOf(Kind.Contacts), declined = {
+                    if (primary.isNotEmpty()) then(withoutContacts(permissions))
+                }) { then(permissions) }
+            }
+        }
     }
+
+    internal fun withoutContacts(permissions: Array<String>) =
+        permissions.filterNot { it == Manifest.permission.READ_CONTACTS }.toTypedArray()
 
     /** Whether the user continued past [kind] (only [Kind.remembered] ones are kept). Always outside Play. */
     fun accepted(context: Context, kind: Kind): Boolean = !BuildConfig.PLAY || remembered(context.applicationContext, kind)
@@ -150,7 +162,7 @@ object Disclosures {
 
     internal fun answer(context: Context, ask: Ask, continued: Boolean) {
         if (_asking.value === ask) _asking.value = null
-        if (!continued) return
+        if (!continued) return ask.declined()
         val app = context.applicationContext
         if (Kind.Apps in ask.kinds) remember(app, Kind.Apps)
         ask.then()
@@ -195,7 +207,7 @@ object Disclosures {
 
 /** [ActivityResultLauncher.launch] for runtime permissions, after their disclosure (Google Play build). */
 fun ActivityResultLauncher<Array<String>>.launchDisclosed(context: Context, permissions: Array<String>) =
-    Disclosures.beforePermissions(context, permissions) { launch(permissions) }
+    Disclosures.beforePermissions(context, permissions) { launch(it) }
 
 @Composable
 internal fun PrivacyChoice(@StringRes title: Int, @StringRes text: Int, answer: (Boolean) -> Unit) {
