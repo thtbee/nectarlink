@@ -7,6 +7,8 @@ $trusted = @(
 )
 
 $repair = [Collections.Generic.List[IO.FileInfo]]::new()
+# The first entry that fails only because the folder inherits it from outside.
+$inherited = $null
 
 function Check-Link([IO.FileSystemInfo]$entry) {
     $attributes = [IO.File]::GetAttributes($entry.FullName)
@@ -35,8 +37,14 @@ function Check-Entry([IO.FileSystemInfo]$entry, [bool]$inside) {
         # an allow entry, so it is judged by its rights like a plain one.
         if ($type -notin 'AccessAllowed', 'AccessAllowedCallback' -or
             ($ace.SecurityIdentifier.Value -notin $trusted -and ($ace.AccessMask -band $mask))) {
-            throw ('Unexpected folder permissions on {0}: {1} {2} 0x{3:x8}' -f
-                $entry.FullName, $type, $ace.SecurityIdentifier.Value, $ace.AccessMask)
+            $problem = 'Unexpected folder permissions on {0}: {1} {2} 0x{3:x8}' -f
+                $entry.FullName, $type, $ace.SecurityIdentifier.Value, $ace.AccessMask
+            # An inherited (0x10) allow entry goes when setup locks the folder.
+            if ($inside -and ([int]$ace.AceFlags -band 0x10) -and $type -in 'AccessAllowed', 'AccessAllowedCallback') {
+                if ($null -eq $script:inherited) { $script:inherited = $problem }
+                continue
+            }
+            throw $problem
         }
     }
 }
@@ -62,6 +70,13 @@ foreach ($dir in $parents) {
 }
 if ($Existing) {
     Check-Tree $target
+    # Entries can only come in from outside through the folder's own
+    # inheritance. Exit 3: setup locks the folder and replaces all it holds.
+    if ($null -ne $inherited) {
+        if ($target.GetAccessControl().AreAccessRulesProtected) { throw $inherited }
+        Write-Output $inherited
+        exit 3
+    }
     # Some PCs keep the creating account as file owner. Change only ownership,
     # and only after all directories and file permissions have passed.
     $admins = [Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')

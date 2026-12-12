@@ -1044,7 +1044,8 @@ turn it off and back on in **System Settings › Privacy & Security**.
   PC on an older version ring again.
 - **Setup says why it can't update or remove NectarLink in a custom folder.** On Windows, when
   something in a custom installation folder stops an update or uninstall, setup now says so
-  instead of waiting and failing without a reason.
+  instead of waiting and failing without a reason. A chosen folder now stays locked after setup
+  registers the Share package, and updates in a folder an older version left open now go through.
 - **Show files opens one window on GNOME.** After saving several photos on Linux, **Show files**
   opened a Files window for every photo on GNOME. It now opens the folder once, with the first
   photo selected; other file managers still select them all. Thanks to
