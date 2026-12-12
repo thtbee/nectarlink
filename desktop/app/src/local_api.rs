@@ -82,6 +82,7 @@ pub struct ApiTokenFile {
 pub struct ServerHandle {
     port: u16,
     shutdown: Option<oneshot::Sender<()>>,
+    task: Option<tokio::task::JoinHandle<()>>,
 }
 
 impl ServerHandle {
@@ -91,6 +92,11 @@ impl ServerHandle {
             let _ = tx.send(());
         }
     }
+
+    fn stop_and_take_task(&mut self) -> Option<tokio::task::JoinHandle<()>> {
+        self.stop();
+        self.task.take()
+    }
 }
 
 impl Drop for ServerHandle {
@@ -99,10 +105,29 @@ impl Drop for ServerHandle {
     }
 }
 
-static RUNNING: OnceLock<Mutex<Option<ServerHandle>>> = OnceLock::new();
+#[derive(Default)]
+struct ServerSlot {
+    /// Bumped on every intent change (start, port change, or immediate stop)
+    /// so pending async starts from older intents never publish or overwrite
+    /// `api-token.json`.
+    generation: u64,
+    handle: Option<ServerHandle>,
+    /// Accept loops already told to stop whose listeners may still be closing.
+    stopping: Vec<tokio::task::JoinHandle<()>>,
+    /// Latest intended listening port (`None` when stopped/disabled).
+    desired: Option<u16>,
+}
 
-fn running_slot() -> &'static Mutex<Option<ServerHandle>> {
-    RUNNING.get_or_init(|| Mutex::new(None))
+static RUNNING: OnceLock<Mutex<ServerSlot>> = OnceLock::new();
+static TOKEN_LOCK: Mutex<()> = Mutex::new(());
+static LIFECYCLE_LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
+
+fn running_slot() -> &'static Mutex<ServerSlot> {
+    RUNNING.get_or_init(|| Mutex::new(ServerSlot::default()))
+}
+
+fn lifecycle_lock() -> &'static tokio::sync::Mutex<()> {
+    LIFECYCLE_LOCK.get_or_init(|| tokio::sync::Mutex::new(()))
 }
 
 /// Returns the path to `<data_dir>/api-token.json` for a specific `data_dir`.
@@ -208,10 +233,16 @@ pub fn init(settings: &Settings) {
     apply_settings(&data_dir, settings);
 }
 
-/// Stops the running localhost API server, if any.
+/// Stops the running localhost API server, if any, and invalidates any
+/// in-flight start so it cannot publish afterwards.
 pub fn stop() {
-    if let Ok(mut guard) = running_slot().lock() {
-        *guard = None;
+    let mut slot = running_slot().lock().unwrap_or_else(|e| e.into_inner());
+    slot.generation = slot.generation.wrapping_add(1);
+    slot.desired = None;
+    if let Some(mut handle) = slot.handle.take()
+        && let Some(task) = handle.stop_and_take_task()
+    {
+        slot.stopping.push(task);
     }
 }
 
@@ -233,43 +264,128 @@ fn private_epoch() -> Option<u64> {
     (now & 1 == 1).then_some(now)
 }
 
+fn is_current_generation(generation: u64) -> bool {
+    running_slot().lock().unwrap_or_else(|e| e.into_inner()).generation == generation
+}
+
+fn clear_desired_if_current(generation: u64) {
+    let mut slot = running_slot().lock().unwrap_or_else(|e| e.into_inner());
+    if slot.generation == generation {
+        slot.desired = None;
+    }
+}
+
+async fn drain_stopping() {
+    let tasks = {
+        let mut slot = running_slot().lock().unwrap_or_else(|e| e.into_inner());
+        std::mem::take(&mut slot.stopping)
+    };
+    for task in tasks {
+        let _ = task.await;
+    }
+}
+
+fn disable_and_remove_token(data_dir: &Path) {
+    let _token_guard = TOKEN_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    stop();
+    remove_token_file(data_dir);
+}
+
+fn begin_start(data_dir: &Path, port: u16) -> Option<u64> {
+    let _token_guard = TOKEN_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let has_token = read_token_file(data_dir).is_some_and(|tf| tf.port == port);
+    let mut slot = running_slot().lock().unwrap_or_else(|e| e.into_inner());
+    if slot.desired == Some(port) {
+        if slot.handle.as_ref().is_some_and(|h| h.port == port) && has_token {
+            return None;
+        }
+        if slot.handle.is_none() {
+            return None;
+        }
+    }
+    slot.generation = slot.generation.wrapping_add(1);
+    slot.desired = Some(port);
+    if let Some(mut handle) = slot.handle.take()
+        && let Some(task) = handle.stop_and_take_task()
+    {
+        slot.stopping.push(task);
+    }
+    Some(slot.generation)
+}
+
+async fn finish_start(dir: PathBuf, port: u16, generation: u64) {
+    let _serial = lifecycle_lock().lock().await;
+    if !is_current_generation(generation) {
+        return;
+    }
+    drain_stopping().await;
+    if !is_current_generation(generation) {
+        return;
+    }
+    let token = {
+        let _token_guard = TOKEN_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        match read_token_file(&dir) {
+            Some(existing) => existing.token,
+            None => match generate_token() {
+                Some(t) => t,
+                None => {
+                    clear_desired_if_current(generation);
+                    tracing::warn!("can't write api-token.json: no secure random source");
+                    return;
+                }
+            },
+        }
+    };
+    match start_on_port(port, token.clone()).await {
+        Ok((addr, handle)) => {
+            let unused = {
+                let _token_guard = TOKEN_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+                if !is_current_generation(generation) {
+                    Some(handle)
+                } else if let Err(e) = write_token_file(&dir, addr.port(), &token) {
+                    tracing::warn!(error = %e, "can't write api-token.json");
+                    clear_desired_if_current(generation);
+                    Some(handle)
+                } else {
+                    let mut slot = running_slot().lock().unwrap_or_else(|e| e.into_inner());
+                    if slot.generation == generation {
+                        slot.handle = Some(handle);
+                        None
+                    } else {
+                        let should_remove = slot.desired.is_none();
+                        drop(slot);
+                        if should_remove {
+                            remove_token_file(&dir);
+                        }
+                        Some(handle)
+                    }
+                }
+            };
+            if let Some(mut unused) = unused {
+                if let Some(task) = unused.stop_and_take_task() {
+                    let _ = task.await;
+                }
+                return;
+            }
+            tracing::info!(%addr, "started local automation API");
+        }
+        Err(e) => {
+            clear_desired_if_current(generation);
+            tracing::warn!(port, error = %e, "can't bind local automation API");
+        }
+    }
+}
+
 fn apply_settings(data_dir: &Path, settings: &Settings) {
     set_private(settings.local_api_enabled && settings.local_api_private);
     let port = if settings.local_api_port == 0 { DEFAULT_PORT } else { settings.local_api_port };
     if !settings.local_api_enabled {
-        stop();
-        remove_token_file(data_dir);
+        disable_and_remove_token(data_dir);
         return;
     }
-    if let Ok(guard) = running_slot().lock()
-        && let Some(active) = guard.as_ref()
-        && active.port == port
-        && read_token_file(data_dir).is_some()
-    {
-        return;
+    if let Some(generation) = begin_start(data_dir, port) {
+        crate::core_host::spawn(finish_start(data_dir.to_path_buf(), port, generation));
     }
-    let token_file = match ensure_token_file(data_dir, port) {
-        Ok(tf) => tf,
-        Err(e) => {
-            tracing::warn!(error = %e, "can't write api-token.json");
-            return;
-        }
-    };
-    let dir = data_dir.to_path_buf();
-    crate::core_host::spawn(async move {
-        match start_on_port(port, token_file.token.clone()).await {
-            Ok((addr, handle)) => {
-                let _ = write_token_file(&dir, addr.port(), &token_file.token);
-                if let Ok(mut guard) = running_slot().lock() {
-                    *guard = Some(handle);
-                }
-                tracing::info!(%addr, "started local automation API");
-            }
-            Err(e) => {
-                tracing::warn!(port, error = %e, "can't bind local automation API");
-            }
-        }
-    });
 }
 
 /// Starts the localhost HTTP/JSON server on `127.0.0.1:<port>` (pass `0` in
@@ -280,7 +396,7 @@ pub async fn start_on_port(port: u16, token: String) -> std::io::Result<(SocketA
     let actual_port = addr.port();
     let (tx, mut rx) = oneshot::channel::<()>();
 
-    tokio::spawn(async move {
+    let task = tokio::spawn(async move {
         loop {
             tokio::select! {
                 _ = &mut rx => break,
@@ -295,7 +411,7 @@ pub async fn start_on_port(port: u16, token: String) -> std::io::Result<(SocketA
         }
     });
 
-    Ok((addr, ServerHandle { port: actual_port, shutdown: Some(tx) }))
+    Ok((addr, ServerHandle { port: actual_port, shutdown: Some(tx), task: Some(task) }))
 }
 
 #[derive(Debug)]
@@ -1471,5 +1587,53 @@ mod tests {
         assert_eq!(code, 401);
         let (code, _, _) = answer(request(&[bearer, ("origin", "https://example.com".into())]), &token).await;
         assert_eq!(code, 403);
+    }
+
+    #[tokio::test]
+    async fn pending_starts_respect_immediate_stop_port_changes_and_same_port_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        let free_port = || async {
+            let l = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+            l.local_addr().unwrap().port()
+        };
+        let port_a = free_port().await;
+        let port_b = free_port().await;
+
+        // 1. Immediate stop invalidates a pending start before it publishes.
+        let gen_stopped = begin_start(dir.path(), port_a).expect("initial start");
+        stop();
+        finish_start(dir.path().to_path_buf(), port_a, gen_stopped).await;
+        assert!(read_token_file(dir.path()).is_none());
+        assert!(running_slot().lock().unwrap_or_else(|e| e.into_inner()).handle.is_none());
+
+        // 2. Rapid port change: newer port wins even if older start task finishes afterwards.
+        let gen_a = begin_start(dir.path(), port_a).expect("start port_a");
+        let gen_b = begin_start(dir.path(), port_b).expect("start port_b");
+        finish_start(dir.path().to_path_buf(), port_b, gen_b).await;
+        finish_start(dir.path().to_path_buf(), port_a, gen_a).await;
+        let token = read_token_file(dir.path()).expect("token for port_b");
+        assert_eq!(token.port, port_b);
+        assert_eq!(
+            running_slot().lock().unwrap_or_else(|e| e.into_inner()).handle.as_ref().map(|h| h.port),
+            Some(port_b)
+        );
+        // Same-port start short-circuits while already running with valid token file.
+        assert!(begin_start(dir.path(), port_b).is_none());
+
+        // 3. Same-port stop + restart waits for previous listener shutdown and rebinds cleanly.
+        stop();
+        let gen_re = begin_start(dir.path(), port_b).expect("same-port restart");
+        finish_start(dir.path().to_path_buf(), port_b, gen_re).await;
+        let restarted = read_token_file(dir.path()).expect("restarted token");
+        assert_eq!(restarted.port, port_b);
+        assert_eq!(restarted.token, token.token);
+        assert_eq!(
+            running_slot().lock().unwrap_or_else(|e| e.into_inner()).handle.as_ref().map(|h| h.port),
+            Some(port_b)
+        );
+
+        disable_and_remove_token(dir.path());
+        drain_stopping().await;
+        assert!(read_token_file(dir.path()).is_none());
     }
 }
