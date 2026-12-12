@@ -20,6 +20,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.finishOverlay
+import app.nectarlink.android.ui.systemDialog
 
 /** A PC asking for the screen (and its sound), or only the sound, with what it wants. */
 data class MirrorRequest(
@@ -173,7 +174,7 @@ class MirrorConsentActivity : ComponentActivity() {
         if (prompting) return
         if (asked.audio && !asked.soundOnly) {
             val name = intent.getStringExtra("pcName") ?: getString(R.string.your_pc)
-            explanation = AlertDialog.Builder(this)
+            explanation = systemDialog()
                 .setTitle(getString(R.string.mirror_request_title_both, name))
                 .setMessage(R.string.mirror_request_text_both)
                 .setPositiveButton(R.string.disclosure_continue) { _, _ -> begin(asked) }
