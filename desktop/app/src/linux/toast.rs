@@ -899,12 +899,15 @@ fn monitor_loop() {
             continue;
         };
 
+        let mut server = super::DbusNameOwner::new("org.freedesktop.Notifications");
         for msg in iter {
             let Ok(msg) = msg else {
                 let _ = reset_dbus_session();
                 break;
             };
-            if let Some(signal) = parse_dbus_signal(&msg) {
+            if server.sent(&conn, &msg)
+                && let Some(signal) = parse_dbus_signal(&msg)
+            {
                 let (event, callback) = TOASTER
                     .get()
                     .and_then(|mutex| {

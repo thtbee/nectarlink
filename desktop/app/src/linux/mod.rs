@@ -377,6 +377,48 @@ pub(crate) fn dbus_name_has_owner(conn: &zbus::blocking::Connection, bus_name: &
     reply.body().deserialize::<bool>().unwrap_or(false)
 }
 
+/// The unique name that owns a well-known D-Bus name. Signals sent straight
+/// to us arrive whatever the match rule's sender says, so each one is checked
+/// against the owner here.
+#[derive(Debug)]
+pub(crate) struct DbusNameOwner {
+    name: &'static str,
+    owner: Option<String>,
+}
+
+impl DbusNameOwner {
+    pub(crate) fn new(name: &'static str) -> Self {
+        Self { name, owner: None }
+    }
+
+    /// Whether `msg` came from the name's owner. A sender other than the one
+    /// known so far asks the bus again, so a restarted service is followed.
+    pub(crate) fn sent(&mut self, conn: &zbus::blocking::Connection, msg: &zbus::message::Message) -> bool {
+        let header = msg.header();
+        let Some(sender) = header.sender().map(|s| s.as_str()) else {
+            return false;
+        };
+        if self.owner.as_deref() != Some(sender) {
+            self.owner = dbus_name_owner(conn, self.name);
+        }
+        self.owner.as_deref() == Some(sender)
+    }
+}
+
+fn dbus_name_owner(conn: &zbus::blocking::Connection, bus_name: &str) -> Option<String> {
+    conn.call_method(
+        Some("org.freedesktop.DBus"),
+        "/org/freedesktop/DBus",
+        Some("org.freedesktop.DBus"),
+        "GetNameOwner",
+        &(bus_name,),
+    )
+    .ok()?
+    .body()
+    .deserialize::<String>()
+    .ok()
+}
+
 /// Runs a short-lived helper command with `PR_SET_PDEATHSIG(SIGTERM)` and a
 /// strict wall-clock timeout, killing and reaping the child if it does not
 /// finish within `timeout`.
