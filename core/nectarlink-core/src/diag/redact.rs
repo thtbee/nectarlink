@@ -111,12 +111,62 @@ pub fn text(text: &str) -> String {
     masked.chars().map(|c| if c.is_control() { ' ' } else { c }).collect()
 }
 
-/// Cuts every path in `text` that isn't inside one of the app's own folders
-/// down to its kind: `<home>\…\<file>.jpg` under the home folder,
-/// `<file>.jpg` anywhere else. A path is taken to run to the next quote, line
-/// break, `: `, `, `, `; ` or ` -> `, or to the end, since paths may have
-/// spaces in them; when that swallows words after a path, those go too,
-/// which errs on the side of writing less.
+#[derive(Clone, Copy)]
+enum PathPrefix {
+    /// `<home>`
+    Home,
+    /// `<data>/incoming` or `<data>/queue_staging` (either separator).
+    DataSubdir(&'static str),
+    /// Any other absolute user path.
+    Other,
+}
+
+/// If `text` starts with `<data>/incoming` or `<data>/queue_staging` (with
+/// either `/` or `\`, ending there or followed by a separator), returns that
+/// subfolder name.
+fn data_user_subdir(text: &str) -> Option<&'static str> {
+    let after_data = text.strip_prefix("<data>")?;
+    let after_sep = after_data.strip_prefix(['\\', '/'])?;
+    for subdir in ["incoming", "queue_staging"] {
+        if let Some(rest) = strip_prefix_dir(after_sep, subdir)
+            && (rest.is_empty() || rest.starts_with(['\\', '/']))
+        {
+            return Some(subdir);
+        }
+    }
+    None
+}
+
+fn strip_prefix_dir<'a>(text: &'a str, dir: &str) -> Option<&'a str> {
+    let head = text.get(..dir.len())?;
+    let matches = if cfg!(windows) { head.eq_ignore_ascii_case(dir) } else { head == dir };
+    matches.then(|| &text[dir.len()..])
+}
+
+fn format_data_subdir_path(path: &str, subdir: &str) -> String {
+    let sep = if path.contains('\\') { '\\' } else { '/' };
+    let prefix_len = "<data>".len() + 1 + subdir.len();
+    let mut out = String::with_capacity(prefix_len + 16);
+    out.push_str("<data>");
+    out.push(sep);
+    out.push_str(subdir);
+    // The staging folder itself names nothing more.
+    if path.trim_start_matches('/').len() > prefix_len + 1 {
+        out.push(sep);
+        out.push('…');
+        out.push(sep);
+        out.push_str(&file_kind(path));
+    }
+    out
+}
+
+/// Cuts every user-named path in `text` down to its kind: `<home>\…\<file>.jpg`
+/// under the home folder, `<data>\incoming\…\<file>.jpg` and
+/// `<data>\queue_staging\…\<file>.jpg` under transfer staging folders, and
+/// `<file>.jpg` anywhere else outside the app's own folders. A path is taken
+/// to run to the next quote, line break, `: `, `, `, `; ` or ` -> `, or to the
+/// end, since paths may have spaces in them; when that swallows words after a
+/// path, those go too, which errs on the side of writing less.
 fn collapse_paths(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut i = 0;
@@ -133,23 +183,29 @@ fn collapse_paths(text: &str) -> String {
         } else {
             None
         };
-        if let Some(home) = start {
+        if let Some(kind) = start {
             let len = path_len(rest);
             let path = &rest[..len];
             if is_build_path(path) {
                 out.push_str(path);
-            } else if home {
-                let sep = if path.contains('\\') { '\\' } else { '/' };
-                out.push_str("<home>");
-                // The home folder itself names nothing more.
-                if path.trim_start_matches('/').len() > "<home>".len() + 1 {
-                    out.push(sep);
-                    out.push('…');
-                    out.push(sep);
-                    out.push_str(&file_kind(path));
-                }
             } else {
-                out.push_str(&file_kind(path));
+                match kind {
+                    PathPrefix::Home => {
+                        let sep = if path.contains('\\') { '\\' } else { '/' };
+                        out.push_str("<home>");
+                        // The home folder itself names nothing more.
+                        if path.trim_start_matches('/').len() > "<home>".len() + 1 {
+                            out.push(sep);
+                            out.push('…');
+                            out.push(sep);
+                            out.push_str(&file_kind(path));
+                        }
+                    }
+                    PathPrefix::DataSubdir(subdir) => {
+                        out.push_str(&format_data_subdir_path(path, subdir));
+                    }
+                    PathPrefix::Other => out.push_str(&file_kind(path)),
+                }
             }
             i += len;
             continue;
@@ -161,27 +217,30 @@ fn collapse_paths(text: &str) -> String {
     out
 }
 
-/// Whether a user's path starts `text`: `Some(true)` for one under the home
-/// folder (already named `<home>`), `Some(false)` for any other absolute
-/// path that isn't inside the app's own folders.
-fn path_start(text: &str) -> Option<bool> {
+/// Whether a user-named path starts `text`: `Home` for one under `<home>`,
+/// `DataSubdir` for one under `<data>/incoming` or `<data>/queue_staging`,
+/// and `Other` for any other absolute path outside the app's own folders.
+fn path_start(text: &str) -> Option<PathPrefix> {
     let b = text.as_bytes();
     if let Some(after) = text.strip_prefix("<home>") {
-        return (after.is_empty() || after.starts_with(['\\', '/'])).then_some(true);
+        return (after.is_empty() || after.starts_with(['\\', '/'])).then_some(PathPrefix::Home);
+    }
+    if let Some(subdir) = data_user_subdir(text) {
+        return Some(PathPrefix::DataSubdir(subdir));
     }
     // C:\ or C:/
     if b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/') {
-        return Some(false);
+        return Some(PathPrefix::Other);
     }
     // \\server\share
     if text.starts_with(r"\\") && b.get(2).is_some_and(u8::is_ascii_alphanumeric) {
-        return Some(false);
+        return Some(PathPrefix::Other);
     }
     // /home/..., /media/... : two parts at least, so `/os2` or `1/2` aren't paths.
     if b.first() == Some(&b'/') && b.get(1).is_some_and(|c| c.is_ascii_alphanumeric() || *c == b'.') {
         let first_part = text[1..].split(['/', ' ', ':', ',', '"', '\'']).next().unwrap_or("");
         if text[1 + first_part.len()..].starts_with('/') {
-            return Some(false);
+            return Some(PathPrefix::Other);
         }
     }
     None
@@ -190,11 +249,11 @@ fn path_start(text: &str) -> Option<bool> {
 /// [`path_start`] for what follows `file://`: `/home/...`, `/C:/...` (or
 /// `/<home>/...` once named) for a local file, `server/share/...` for a
 /// network one.
-fn file_url_path_start(text: &str) -> Option<bool> {
+fn file_url_path_start(text: &str) -> Option<PathPrefix> {
     let local = text.strip_prefix('/').filter(|p| p.starts_with('<') || p.as_bytes().get(1) == Some(&b':'));
     match local {
         Some(path) => path_start(path),
-        None if text.starts_with(|c: char| c.is_ascii_alphanumeric()) => Some(false),
+        None if text.starts_with(|c: char| c.is_ascii_alphanumeric()) => Some(PathPrefix::Other),
         None => path_start(text),
     }
 }
@@ -381,13 +440,21 @@ pub fn peer(id: &DeviceId) -> String {
 }
 
 /// A file or folder as the log writes it: inside one of this device's
-/// folders, that folder's name and the rest (`<data>\cache\x.bin`);
-/// anywhere else, only what kind of file it is (`<file>.jpg`), since its
-/// name and folders are the user's.
+/// folders, that folder's name and the rest (`<data>\cache\x.bin`), except
+/// transfer staging folders (`<data>\incoming\…\<file>.jpg`,
+/// `<data>\queue_staging\…\<file>.jpg`); anywhere else, only what kind of file
+/// it is (`<file>.jpg`), since its name and folders are the user's.
 pub fn path(path: &Path) -> String {
+    redact_path_with(path, ROOTS.get())
+}
+
+fn redact_path_with(path: &Path, roots: Option<&Roots>) -> String {
     let full = path.to_string_lossy();
-    if let Some(roots) = ROOTS.get() {
+    if let Some(roots) = roots {
         let named = roots.replace(&full);
+        if let Some(subdir) = data_user_subdir(&named) {
+            return format_data_subdir_path(&named, subdir);
+        }
         // Only a path that starts inside a known app folder keeps its
         // name; under <home> the rest is the user's own folders and files.
         let app_owned = ["<data>", "<install>", "<temp>"].iter().any(|r| named.starts_with(r));
@@ -589,6 +656,70 @@ mod tests {
     fn a_users_file_shows_only_its_kind() {
         assert_eq!(path(Path::new("/somewhere/Holiday Photos/IMG_2041.JPG")), "<file>.jpg");
         assert_eq!(path(Path::new("/somewhere/secret-plans")), "<file>");
+    }
+
+    #[test]
+    fn incoming_and_queue_staging_paths_are_collapsed_for_both_separators() {
+        // collapse_paths with forward and backslashes
+        assert_eq!(
+            collapse_paths("failed to open <data>/incoming/t1/Holiday Photo.JPG: denied"),
+            "failed to open <data>/incoming/…/<file>.jpg: denied"
+        );
+        assert_eq!(
+            collapse_paths(r"failed to open <data>\incoming\t1\Holiday Photo.JPG: denied"),
+            r"failed to open <data>\incoming\…\<file>.jpg: denied"
+        );
+        assert_eq!(
+            collapse_paths("staged <data>/queue_staging/q9/tax_return.PDF, done"),
+            "staged <data>/queue_staging/…/<file>.pdf, done"
+        );
+        assert_eq!(
+            collapse_paths(r"staged <data>\queue_staging\q9\notes"),
+            r"staged <data>\queue_staging\…\<file>"
+        );
+        assert_eq!(collapse_paths("dir=<data>/incoming"), "dir=<data>/incoming");
+        assert_eq!(collapse_paths(r"dir=<data>\queue_staging"), r"dir=<data>\queue_staging");
+        assert_eq!(
+            collapse_paths("file:///<data>/incoming/t1/clip.MP4"),
+            "file://<data>/incoming/…/<file>.mp4"
+        );
+        // Other folders under <data> stay readable.
+        assert_eq!(collapse_paths("open <data>/logs/app.log: ok"), "open <data>/logs/app.log: ok");
+        assert_eq!(collapse_paths(r"open <data>\cache\x.bin: ok"), r"open <data>\cache\x.bin: ok");
+        assert_eq!(collapse_paths("open <data>/incoming2/x.bin"), "open <data>/incoming2/x.bin");
+
+        // path() helper with configured <data> root for both slash styles
+        let r = roots();
+        let data_slash = if cfg!(windows) {
+            "C:/Users/Alice/AppData/Local/Nectarlink"
+        } else {
+            "/home/alice/.local/share/nectarlink"
+        };
+        let data_backslash = if cfg!(windows) {
+            r"C:\Users\Alice\AppData\Local\Nectarlink"
+        } else {
+            r"\home\alice\.local\share\nectarlink"
+        };
+        assert_eq!(
+            redact_path_with(Path::new(&format!("{data_slash}/incoming/peer1/a, b.PNG")), Some(&r)),
+            "<data>/incoming/…/<file>.png"
+        );
+        assert_eq!(
+            redact_path_with(Path::new(&format!("{data_backslash}\\incoming\\peer1\\a, b.PNG")), Some(&r)),
+            r"<data>\incoming\…\<file>.png"
+        );
+        assert_eq!(
+            redact_path_with(Path::new(&format!("{data_slash}/queue_staging/q1/invoice.pdf")), Some(&r)),
+            "<data>/queue_staging/…/<file>.pdf"
+        );
+        assert_eq!(
+            redact_path_with(Path::new(&format!("{data_backslash}\\queue_staging\\q1\\invoice")), Some(&r)),
+            r"<data>\queue_staging\…\<file>"
+        );
+        assert_eq!(
+            redact_path_with(Path::new(&format!("{data_slash}/logs/app.log")), Some(&r)),
+            "<data>/logs/app.log"
+        );
     }
 
     #[test]
