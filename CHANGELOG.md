@@ -1010,14 +1010,22 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
-- You can keep typing while Messages prepares a large photo for MMS.
-- On Linux, you can stop sharing a window as your webcam even if ImageMagick stops responding.
-- Removing or changing a folder during sync no longer brings back its old sync history.
-- Webcam settings on Windows now suggest a restart if other apps show a still image after an update.
-- After a background update on Windows, NectarLink now refreshes the registration needed for browser tab previews.
-- Switching back to Stable on the PC clears the Nightly update offer.
-- When you set up away limits with an older PC, the phone asks you to choose the same network first.
-- Silencing a call on your phone no longer makes an older PC ring again.
+- **Messages stays responsive while a large photo is prepared for MMS.** You can keep typing
+  while it gets the photo ready.
+- **Stopping a window webcam on Linux always works.** You can stop sharing a window as your
+  webcam even if ImageMagick stops responding.
+- **Folder sync forgets a removed folder for good.** Removing or changing a folder while it syncs
+  no longer brings back its old sync history.
+- **The webcam says when a restart is needed after an update.** On Windows, if other apps show a
+  still picture after NectarLink updates, the webcam settings suggest restarting the PC.
+- **Browser tab previews keep working after a background update.** On Windows, NectarLink now
+  refreshes the registration they need after an update installs on its own.
+- **Switching back to Stable clears the Nightly offer.** On the PC, a Nightly update that was
+  waiting no longer installs after you switch to Stable.
+- **Away limits with an older PC ask for the network first.** When you set them up with a PC on
+  an older version, the phone asks you to pick the same network, which that PC needs.
+- **Silencing a call stays silent on older PCs.** Silencing a call on the phone no longer makes a
+  PC on an older version ring again.
 
 - **Show files opens one window on GNOME.** After saving several photos on Linux, **Show files**
   opened a Files window for every photo on GNOME. It now opens the folder once, with the first
