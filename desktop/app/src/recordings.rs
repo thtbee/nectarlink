@@ -387,7 +387,12 @@ fn demux_m4a_aac(bytes: &[u8]) -> Option<DemuxedM4a> {
         None
     }
 
-    fn walk_boxes(data: &[u8], tables: &mut TrackTables) {
+    fn walk_boxes(data: &[u8], total_len: usize, depth: usize, tables: &mut TrackTables) {
+        const MAX_BOX_DEPTH: usize = 16;
+        const MAX_SAMPLE_COUNT: usize = 2_000_000;
+        if depth > MAX_BOX_DEPTH {
+            return;
+        }
         let mut pos = 0usize;
         while pos + 8 <= data.len() {
             let size32 =
@@ -406,27 +411,32 @@ fn demux_m4a_aac(bytes: &[u8]) -> Option<DemuxedM4a> {
                     data[pos + 13],
                     data[pos + 14],
                     data[pos + 15],
-                ]) as usize;
+                ]);
+                let Ok(size64) = usize::try_from(size64) else {
+                    break;
+                };
                 (16usize, size64)
             } else if size32 == 0 {
                 (8usize, data.len() - pos)
             } else {
                 (8usize, size32)
             };
-            if box_len < header_len || pos + box_len > data.len() {
+            if box_len < header_len || pos.checked_add(box_len).is_none_or(|end| end > data.len()) {
                 break;
             }
             let body = &data[pos + header_len..pos + box_len];
             match fourcc {
-                b"moov" | b"trak" | b"mdia" | b"minf" | b"stbl" => walk_boxes(body, tables),
-                b"stsd" if body.len() >= 8 => walk_boxes(&body[8..], tables),
+                b"moov" | b"trak" | b"mdia" | b"minf" | b"stbl" => {
+                    walk_boxes(body, total_len, depth + 1, tables)
+                }
+                b"stsd" if body.len() >= 8 => walk_boxes(&body[8..], total_len, depth + 1, tables),
                 b"mp4a" if body.len() >= 28 => {
                     tables.channels = u16::from_be_bytes([body[16], body[17]]).clamp(1, 2) as u8;
                     let sr = u32::from_be_bytes([body[24], body[25], body[26], body[27]]) >> 16;
                     if sr > 0 {
                         tables.sample_rate = sr;
                     }
-                    walk_boxes(&body[28..], tables);
+                    walk_boxes(&body[28..], total_len, depth + 1, tables);
                 }
                 b"esds" => {
                     if let Some(asc) = parse_esds_asc(body) {
@@ -437,7 +447,12 @@ fn demux_m4a_aac(bytes: &[u8]) -> Option<DemuxedM4a> {
                     let fixed_size = u32::from_be_bytes([body[4], body[5], body[6], body[7]]);
                     let count = u32::from_be_bytes([body[8], body[9], body[10], body[11]]) as usize;
                     if fixed_size > 0 {
-                        tables.sample_sizes = vec![fixed_size; count];
+                        let total_sample_bytes = u64::from(fixed_size).saturating_mul(count as u64);
+                        if count <= MAX_SAMPLE_COUNT && total_sample_bytes <= total_len as u64 {
+                            tables.sample_sizes = vec![fixed_size; count];
+                        } else {
+                            tables.sample_sizes.clear();
+                        }
                     } else if body.len() >= 12 + count.saturating_mul(4) {
                         tables.sample_sizes = (0..count)
                             .map(|i| {
@@ -505,7 +520,7 @@ fn demux_m4a_aac(bytes: &[u8]) -> Option<DemuxedM4a> {
     }
 
     let mut tables = TrackTables::default();
-    walk_boxes(bytes, &mut tables);
+    walk_boxes(bytes, bytes.len(), 0, &mut tables);
     if tables.sample_sizes.is_empty() || tables.chunk_offsets.is_empty() {
         return None;
     }
@@ -1565,5 +1580,75 @@ mod tests {
             let bytes = fs::read(&dest).unwrap();
             assert!(bytes.len() > 100);
         }
+    }
+
+    #[cfg(all(target_os = "linux", linux_ffmpeg_video))]
+    fn make_mp4_box(fourcc: &[u8; 4], body: &[u8]) -> Vec<u8> {
+        let len = (8 + body.len()) as u32;
+        let mut out = Vec::with_capacity(8 + body.len());
+        out.extend_from_slice(&len.to_be_bytes());
+        out.extend_from_slice(fourcc);
+        out.extend_from_slice(body);
+        out
+    }
+
+    #[cfg(all(target_os = "linux", linux_ffmpeg_video))]
+    #[test]
+    fn demux_m4a_rejects_deeply_nested_containers() {
+        let mut stsz_body = Vec::new();
+        stsz_body.extend_from_slice(&0u32.to_be_bytes());
+        stsz_body.extend_from_slice(&4u32.to_be_bytes());
+        stsz_body.extend_from_slice(&1u32.to_be_bytes());
+
+        let mut stco_body = Vec::new();
+        stco_body.extend_from_slice(&0u32.to_be_bytes());
+        stco_body.extend_from_slice(&1u32.to_be_bytes());
+        stco_body.extend_from_slice(&8u32.to_be_bytes());
+
+        let mut inner = Vec::new();
+        inner.extend_from_slice(&make_mp4_box(b"stsz", &stsz_body));
+        inner.extend_from_slice(&make_mp4_box(b"stco", &stco_body));
+
+        let mut nested = inner;
+        for _ in 0..24 {
+            nested = make_mp4_box(b"moov", &nested);
+        }
+
+        let mut file = make_mp4_box(b"mdat", &[1, 2, 3, 4]);
+        file.extend_from_slice(&nested);
+
+        assert!(demux_m4a_aac(&file).is_none());
+    }
+
+    #[cfg(all(target_os = "linux", linux_ffmpeg_video))]
+    #[test]
+    fn demux_m4a_rejects_oversized_fixed_stsz_count_and_accepts_valid() {
+        let build = |fixed_size: u32, count: u32| -> Vec<u8> {
+            let mut stsz_body = Vec::new();
+            stsz_body.extend_from_slice(&0u32.to_be_bytes());
+            stsz_body.extend_from_slice(&fixed_size.to_be_bytes());
+            stsz_body.extend_from_slice(&count.to_be_bytes());
+
+            let mut stco_body = Vec::new();
+            stco_body.extend_from_slice(&0u32.to_be_bytes());
+            stco_body.extend_from_slice(&1u32.to_be_bytes());
+            stco_body.extend_from_slice(&8u32.to_be_bytes());
+
+            let mut stbl_body = Vec::new();
+            stbl_body.extend_from_slice(&make_mp4_box(b"stsz", &stsz_body));
+            stbl_body.extend_from_slice(&make_mp4_box(b"stco", &stco_body));
+
+            let mut file = make_mp4_box(b"mdat", &[1, 2, 3, 4, 5, 6, 7, 8]);
+            file.extend_from_slice(&make_mp4_box(b"moov", &make_mp4_box(b"stbl", &stbl_body)));
+            file
+        };
+
+        // Count far larger than buffer or cap must fail without huge allocation.
+        assert!(demux_m4a_aac(&build(4, u32::MAX)).is_none());
+        assert!(demux_m4a_aac(&build(1024, 10_000)).is_none());
+
+        // Valid fixed-size samples within buffer bounds continue to demux.
+        let valid = demux_m4a_aac(&build(4, 2)).expect("valid fixed-size m4a should demux");
+        assert_eq!(valid.frames, vec![vec![1, 2, 3, 4], vec![5, 6, 7, 8]]);
     }
 }
