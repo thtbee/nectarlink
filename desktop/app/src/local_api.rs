@@ -32,7 +32,7 @@ use std::{
     net::SocketAddr,
     path::{Path, PathBuf},
     sync::{
-        Mutex, OnceLock,
+        Arc, Mutex, OnceLock,
         atomic::{AtomicU64, Ordering},
     },
     time::{Duration, SystemTime, UNIX_EPOCH},
@@ -45,7 +45,7 @@ use serde_json::{Value, json};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
-    sync::oneshot,
+    sync::{Semaphore, oneshot},
 };
 
 use crate::settings::{DEFAULT_LOCAL_API_PORT, Settings};
@@ -62,6 +62,8 @@ pub const API_LEVEL: u32 = 2;
 pub const TOKEN_FILE_NAME: &str = "api-token.json";
 
 const MAX_REQUEST_BYTES: usize = 256 * 1024;
+/// Maximum concurrent accepted connections handled at once.
+const MAX_CONCURRENT_CONNECTIONS: usize = 64;
 /// How long a client gets to send its request, and to take the answer.
 const IO_TIMEOUT: Duration = Duration::from_secs(5);
 /// How long a route gets to answer: a page waits up to 20 seconds for a phone.
@@ -395,6 +397,7 @@ pub async fn start_on_port(port: u16, token: String) -> std::io::Result<(SocketA
     let addr = listener.local_addr()?;
     let actual_port = addr.port();
     let (tx, mut rx) = oneshot::channel::<()>();
+    let permits = Arc::new(Semaphore::new(MAX_CONCURRENT_CONNECTIONS));
 
     let task = tokio::spawn(async move {
         loop {
@@ -402,8 +405,13 @@ pub async fn start_on_port(port: u16, token: String) -> std::io::Result<(SocketA
                 _ = &mut rx => break,
                 accepted = listener.accept() => {
                     let Ok((stream, _peer)) = accepted else { continue };
+                    let Ok(permit) = permits.clone().try_acquire_owned() else {
+                        drop(stream);
+                        continue;
+                    };
                     let expected_token = token.clone();
                     tokio::spawn(async move {
+                        let _permit = permit;
                         let _ = handle_connection(stream, &expected_token).await;
                     });
                 }

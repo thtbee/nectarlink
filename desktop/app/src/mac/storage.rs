@@ -782,10 +782,26 @@ impl Drop for StageFile {
     }
 }
 
+/// Reads one line of at most `max_bytes` bytes (including its line ending),
+/// returning `Ok(None)` if the line exceeds `max_bytes` or `Ok(Some(0))` on EOF.
+fn read_bounded_line(
+    reader: &mut BufReader<TcpStream>,
+    buf: &mut String,
+    max_bytes: usize,
+) -> std::io::Result<Option<usize>> {
+    buf.clear();
+    let limit = max_bytes.saturating_add(1) as u64;
+    let n = reader.by_ref().take(limit).read_line(buf)?;
+    if n > max_bytes {
+        return Ok(None);
+    }
+    Ok(Some(n))
+}
+
 fn read_request_head(reader: &mut BufReader<TcpStream>) -> Option<RequestHead> {
     let mut request_line = String::new();
-    let n = reader.read_line(&mut request_line).ok()?;
-    if n == 0 || n > MAX_HEADER_BYTES {
+    let n = read_bounded_line(reader, &mut request_line, MAX_HEADER_BYTES).ok()??;
+    if n == 0 {
         return None;
     }
     let request_line = request_line.trim_end_matches(['\r', '\n']);
@@ -798,14 +814,12 @@ fn read_request_head(reader: &mut BufReader<TcpStream>) -> Option<RequestHead> {
     let mut header_bytes = n;
     loop {
         let mut line = String::new();
-        let read = reader.read_line(&mut line).ok()?;
+        let remaining = MAX_HEADER_BYTES.saturating_sub(header_bytes);
+        let read = read_bounded_line(reader, &mut line, remaining).ok()??;
         if read == 0 {
             return None;
         }
         header_bytes += read;
-        if header_bytes > MAX_HEADER_BYTES {
-            return None;
-        }
         let trimmed = line.trim_end_matches(['\r', '\n']);
         if trimmed.is_empty() {
             break;
@@ -890,20 +904,27 @@ fn read_chunked_bytes(reader: &mut BufReader<TcpStream>, max_len: usize) -> Resu
     let mut out = Vec::new();
     loop {
         let mut size_line = String::new();
-        if reader.read_line(&mut size_line).map_err(|_| BodyReadError::Io)? == 0 {
+        let read = read_bounded_line(reader, &mut size_line, MAX_HEADER_BYTES)
+            .map_err(|_| BodyReadError::Io)?
+            .ok_or(BodyReadError::TooLarge)?;
+        if read == 0 {
             return Err(BodyReadError::Io);
         }
         let hex = size_line.trim().split(';').next().unwrap_or("").trim();
         let chunk_len = usize::from_str_radix(hex, 16).map_err(|_| BodyReadError::Io)?;
         if chunk_len == 0 {
             // Consume trailing headers/CRLF.
+            let mut trailer_bytes = 0usize;
             loop {
                 let mut trailer = String::new();
-                if reader.read_line(&mut trailer).map_err(|_| BodyReadError::Io)? == 0
-                    || trailer.trim().is_empty()
-                {
+                let remaining = MAX_HEADER_BYTES.saturating_sub(trailer_bytes);
+                let read = read_bounded_line(reader, &mut trailer, remaining)
+                    .map_err(|_| BodyReadError::Io)?
+                    .ok_or(BodyReadError::TooLarge)?;
+                if read == 0 || trailer.trim().is_empty() {
                     break;
                 }
+                trailer_bytes += read;
             }
             break;
         }
@@ -929,19 +950,26 @@ fn read_chunked_to_tempfile(
     let mut total: u64 = 0;
     loop {
         let mut size_line = String::new();
-        if reader.read_line(&mut size_line).map_err(|_| BodyReadError::Io)? == 0 {
+        let read = read_bounded_line(reader, &mut size_line, MAX_HEADER_BYTES)
+            .map_err(|_| BodyReadError::Io)?
+            .ok_or(BodyReadError::TooLarge)?;
+        if read == 0 {
             return Err(BodyReadError::Io);
         }
         let hex = size_line.trim().split(';').next().unwrap_or("").trim();
         let mut remaining = u64::from_str_radix(hex, 16).map_err(|_| BodyReadError::Io)?;
         if remaining == 0 {
+            let mut trailer_bytes = 0usize;
             loop {
                 let mut trailer = String::new();
-                if reader.read_line(&mut trailer).map_err(|_| BodyReadError::Io)? == 0
-                    || trailer.trim().is_empty()
-                {
+                let left = MAX_HEADER_BYTES.saturating_sub(trailer_bytes);
+                let read = read_bounded_line(reader, &mut trailer, left)
+                    .map_err(|_| BodyReadError::Io)?
+                    .ok_or(BodyReadError::TooLarge)?;
+                if read == 0 || trailer.trim().is_empty() {
                     break;
                 }
+                trailer_bytes += read;
             }
             break;
         }
@@ -1859,5 +1887,31 @@ mod tests {
         drop(second);
         drop(third);
         assert_eq!(active.load(Ordering::Acquire), 0);
+    }
+
+    #[test]
+    fn oversized_request_and_chunk_lines_are_rejected() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+
+        let writer = std::thread::spawn(move || {
+            let mut s = TcpStream::connect(addr).unwrap();
+            let oversized = vec![b'A'; MAX_HEADER_BYTES + 128];
+            let _ = s.write_all(&oversized);
+        });
+        let (sock, _) = listener.accept().unwrap();
+        let mut reader = BufReader::new(sock);
+        assert!(read_request_head(&mut reader).is_none());
+        writer.join().unwrap();
+
+        let writer = std::thread::spawn(move || {
+            let mut s = TcpStream::connect(addr).unwrap();
+            let oversized = vec![b'0'; MAX_HEADER_BYTES + 128];
+            let _ = s.write_all(&oversized);
+        });
+        let (sock, _) = listener.accept().unwrap();
+        let mut reader = BufReader::new(sock);
+        assert!(matches!(read_chunked_bytes(&mut reader, 1024), Err(BodyReadError::TooLarge)));
+        writer.join().unwrap();
     }
 }

@@ -23,7 +23,10 @@ use nectarlink_actions::{
 };
 use nectarlink_core::{DeviceId, MediaPlayer, NodeEvent, Notification, PowerAction};
 use serde_json::{Value, json};
-use tokio::{net::TcpListener, sync::oneshot};
+use tokio::{
+    net::TcpListener,
+    sync::{Semaphore, oneshot},
+};
 
 use crate::{
     core_host,
@@ -36,8 +39,12 @@ use crate::{
 pub const DEFAULT_PORT: u16 = 53321;
 /// How long reading a request may take.
 const READ_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long writing a response may take.
+const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 /// How long a call may take, confirmation included.
 const CALL_TIMEOUT: Duration = Duration::from_secs(60);
+/// Maximum concurrent accepted connections handled at once.
+const MAX_CONCURRENT_CONNECTIONS: usize = 64;
 
 struct Agents {
     gateway: Arc<Gateway>,
@@ -282,6 +289,7 @@ fn serve(listener: std::net::TcpListener, gateway: Arc<Gateway>) -> std::io::Res
     listener.set_nonblocking(true)?;
     let port = listener.local_addr()?.port();
     let (stop_tx, mut stop_rx) = oneshot::channel::<()>();
+    let permits = Arc::new(Semaphore::new(MAX_CONCURRENT_CONNECTIONS));
     core_host::spawn(async move {
         let listener = match TcpListener::from_std(listener) {
             Ok(l) => l,
@@ -295,8 +303,13 @@ fn serve(listener: std::net::TcpListener, gateway: Arc<Gateway>) -> std::io::Res
                 _ = &mut stop_rx => break,
                 accepted = listener.accept() => {
                     let Ok((mut stream, _)) = accepted else { continue };
+                    let Ok(permit) = permits.clone().try_acquire_owned() else {
+                        drop(stream);
+                        continue;
+                    };
                     let gateway = gateway.clone();
                     tokio::spawn(async move {
+                        let _permit = permit;
                         let Ok(Ok(Some(req))) = tokio::time::timeout(READ_TIMEOUT, read_http_request(&mut stream)).await else {
                             return;
                         };
@@ -304,7 +317,11 @@ fn serve(listener: std::net::TcpListener, gateway: Arc<Gateway>) -> std::io::Res
                             Ok(r) => r,
                             Err(_) => (504, "Gateway Timeout", ActionError::new(Code::Timeout, "It took too long.").to_json()),
                         };
-                        let _ = write_json_response(&mut stream, status, reason, &body).await;
+                        let _ = tokio::time::timeout(
+                            WRITE_TIMEOUT,
+                            write_json_response(&mut stream, status, reason, &body),
+                        )
+                        .await;
                     });
                 }
             }
