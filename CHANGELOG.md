@@ -1014,6 +1014,9 @@ turn it off and back on in **System Settings › Privacy & Security**.
 
 ### Fixed
 
+- **Camera and microphone starts on Android.** If Android refuses to start the webcam, mic
+  or recorder, you can try again without a second background launch. Android refusing a
+  pause, resume or stop request no longer closes the app.
 - **Show files opens one window on GNOME.** After saving several photos on Linux, **Show files**
   opened a Files window for every photo on GNOME. It now opens the folder once, with the first
   photo selected; other file managers still select them all. Thanks to

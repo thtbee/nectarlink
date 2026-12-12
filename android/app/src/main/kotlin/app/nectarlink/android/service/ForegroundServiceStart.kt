@@ -3,7 +3,9 @@ package app.nectarlink.android.service
 
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import androidx.core.content.ContextCompat
+import app.nectarlink.android.R
 
 /**
  * Starts a service that promotes itself to the foreground via `startForeground()`,
@@ -19,6 +21,15 @@ import androidx.core.content.ContextCompat
  */
 internal object ForegroundServiceStart {
     internal const val EXTRA_FOREGROUND_START = "app.nectarlink.extra.FOREGROUND_START"
+
+    // Camera and microphone promotion can be denied even after launch. Never
+    // arm the foreground deadline for these services, including control intents.
+    fun capture(context: Context, intent: Intent): Result<ConnectionService.StartStrategy> =
+        start(context, intent, allowForegroundFallback = false)
+
+    fun showRetry(context: Context) {
+        Toast.makeText(context, R.string.action_try_again, Toast.LENGTH_SHORT).show()
+    }
 
     internal fun start(
         context: Context,

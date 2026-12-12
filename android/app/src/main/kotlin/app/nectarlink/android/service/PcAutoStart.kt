@@ -139,8 +139,9 @@ class PcStartActivity : Activity() {
             PcAutoStart.Kind.WEBCAM -> {
                 val webcam = state.webcamRequest?.takeIf { it.pcId == request.pcId } ?: return
                 if (!WebcamService.hasPermission(this)) return
-                WebcamService.start(this, webcam.pcId, webcam.height, webcam.fps, webcam.camera)
-                core.clearWebcamRequest(webcam.pcId)
+                if (WebcamService.start(this, webcam.pcId, webcam.height, webcam.fps, webcam.camera)) {
+                    core.clearWebcamRequest(webcam.pcId)
+                }
             }
             PcAutoStart.Kind.MIC -> {
                 if (state.micRequestFrom != request.pcId || !MicService.hasPermission(this)) return

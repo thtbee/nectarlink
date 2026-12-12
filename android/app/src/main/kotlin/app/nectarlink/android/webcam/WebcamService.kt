@@ -169,6 +169,7 @@ class WebcamService : LifecycleService() {
             Log.w(TAG, "can't enter camera foreground service", e)
         }.isSuccess
         if (!startedFg) {
+            ForegroundServiceStart.showRetry(this)
             stopStreaming()
             return
         }
@@ -409,8 +410,9 @@ class WebcamService : LifecycleService() {
                 .putExtra(EXTRA_HEIGHT, height)
                 .putExtra(EXTRA_FPS, fps)
                 .putExtra(EXTRA_CAMERA, camera)
-            return ForegroundServiceStart.start(context, intent).onFailure {
+            return ForegroundServiceStart.capture(context, intent).onFailure {
                 Log.w(TAG, "can't start webcam service", it)
+                if (context is android.app.Activity) ForegroundServiceStart.showRetry(context)
             }.isSuccess
         }
 

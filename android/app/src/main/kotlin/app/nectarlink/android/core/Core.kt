@@ -175,14 +175,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         },
         onWebcam = { pc, request ->
             val session = WebcamService.session.value
-            if (session.active && session.pcId == pc && WebcamService.hasPermission(this.context)) {
+            val updated = session.active && session.pcId == pc &&
                 WebcamService.start(this.context, pc, request.height, request.fps, request.camera)
-            } else {
+            if (!updated) {
                 _state.update { it.copy(webcamRequest = request) }
                 WebcamRequests.show(this.context, request, _state.value.nameOf(pc).orEmpty())
                 PcAutoStart.tryStart(this.context, PcAutoStart.Kind.WEBCAM, pc)
-                true
             }
+            true
         },
         appWindows = AppWindows(
             this.context,
