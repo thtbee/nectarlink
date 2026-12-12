@@ -325,7 +325,7 @@
     <string name="action_hibernate_pc">최대 절전 모드</string>
     <string name="action_phone_sound_on_pc">PC에서 휴대폰 소리 재생</string>
     <string name="action_phone_sound_back">휴대폰에서 다시 소리 재생</string>
-    <string name="phone_sound_on_pc_off">%1$s에서 이 휴대폰의 소리를 재생하지 않습니다. PC의 설정 › 기기에서 이 휴대폰의 화면 미러링을 켜세요.</string>
+    <string name="phone_sound_on_pc_off">%1$s에서 이 휴대폰의 소리를 재생하지 않습니다. PC의 설정 › 화면에서 이 휴대폰의 화면 미러링을 켜세요.</string>
     <string name="action_shutdown_pc">시스템 종료</string>
     <string name="action_restart_pc">다시 시작</string>
     <string name="action_screen_off_pc">화면 끄기</string>
@@ -487,7 +487,7 @@
     <string name="remote_dictate_error">음성 인식을 완료할 수 없습니다. 음성 입력을 탭하거나 길게 눌러 다시 시도하세요.</string>
     <string name="remote_dictate_permission_needed">%1$s에 음성으로 입력하려면 NectarLink에 마이크 권한이 필요합니다.</string>
     <string name="remote_denied_title">%1$s에서 제어 허용</string>
-    <string name="remote_denied_text">%1$s의 NectarLink 확인 창 또는 설정 › 기기에서 이 휴대폰의 제어를 허용하세요.</string>
+    <string name="remote_denied_text">%1$s의 NectarLink 확인 창 또는 설정 › 제어 › 원격 마우스, 키보드 및 Deck에서 이 휴대폰의 제어를 허용하세요.</string>
     <string name="remote_offline_text">%1$s이(가) 현재 연결되어 있지 않습니다.</string>
     <string name="remote_unsupported_text">이 휴대폰에서 제어하려면 %1$s의 NectarLink를 업데이트하세요.</string>
     <string name="remote_slide_next">다음 슬라이드</string>
@@ -630,7 +630,7 @@
     <string name="deck_volume_percent">%1$d%%</string>
     <string name="deck_empty_page">이 페이지에 아직 타일이 없습니다. %1$s의 NectarLink에서 타일을 추가하세요.</string>
     <string name="deck_commands_denied_title">%1$s에서 명령 허용</string>
-    <string name="deck_commands_denied_text">이 휴대폰에서 셸 명령을 실행하려면 %1$s의 NectarLink › 설정 › 기기에서 이 휴대폰의 “Deck 명령 실행”을 켜세요.</string>
+    <string name="deck_commands_denied_text">이 휴대폰에서 셸 명령을 실행하려면 %1$s의 NectarLink › 설정 › 제어에서 이 휴대폰의 “Deck 셸 명령 실행”을 켜세요.</string>
     <string name="deck_hint">%1$s의 Deck에서 타일을 사용자 지정하세요</string>
     <string name="pc_audio_volume">음량</string>
     <string name="pc_audio_mute">음소거</string>

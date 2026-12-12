@@ -313,7 +313,7 @@
     <string name="action_hibernate_pc">Veille prolongée</string>
     <string name="action_phone_sound_on_pc">Lire le son du téléphone sur le PC</string>
     <string name="action_phone_sound_back">Rétablir le son sur le téléphone</string>
-    <string name="phone_sound_on_pc_off">%1$s ne lit pas le son de ce téléphone. Sur le PC, activez Recopie d\'écran pour ce téléphone dans Paramètres › Appareils.</string>
+    <string name="phone_sound_on_pc_off">%1$s ne lit pas le son de ce téléphone. Sur le PC, activez Recopie d\'écran pour ce téléphone dans Paramètres › Écran.</string>
     <string name="action_shutdown_pc">Éteindre</string>
     <string name="action_restart_pc">Redémarrer</string>
     <string name="action_screen_off_pc">Éteindre l\'écran</string>
@@ -453,7 +453,7 @@
     <string name="remote_dictate_error">La reconnaissance vocale n\'a pas pu aboutir. Touchez ou maintenez Dicter pour réessayer.</string>
     <string name="remote_dictate_permission_needed">NectarLink a besoin de l\'accès au microphone pour dicter sur %1$s.</string>
     <string name="remote_denied_title">Autoriser le contrôle sur %1$s</string>
-    <string name="remote_denied_text">Sur %1$s, autorisez le contrôle depuis ce téléphone dans la fenêtre NectarLink ou dans Paramètres › Appareils.</string>
+    <string name="remote_denied_text">Sur %1$s, autorisez le contrôle depuis ce téléphone dans la fenêtre NectarLink ou dans Paramètres › Contrôle › Souris, clavier et Deck à distance.</string>
     <string name="remote_offline_text">%1$s n\'est pas connecté actuellement.</string>
     <string name="remote_unsupported_text">Mettez à jour NectarLink sur %1$s pour le contrôler depuis ce téléphone.</string>
     <string name="remote_slide_next">Diapositive suivante</string>
@@ -588,7 +588,7 @@
     <string name="deck_volume_percent">%1$d%%</string>
     <string name="deck_empty_page">Aucune tuile sur cette page. Ajoutez des tuiles dans NectarLink sur %1$s.</string>
     <string name="deck_commands_denied_title">Autoriser les commandes sur %1$s</string>
-    <string name="deck_commands_denied_text">Pour exécuter des commandes shell depuis ce téléphone, activez « Exécuter les commandes Deck » pour ce téléphone dans NectarLink › Paramètres › Appareils sur %1$s.</string>
+    <string name="deck_commands_denied_text">Pour exécuter des commandes shell depuis ce téléphone, activez «Exécuter les commandes shell Deck» pour ce téléphone dans NectarLink › Paramètres › Contrôle sur %1$s.</string>
     <string name="deck_hint">Personnalisez les tuiles dans Deck sur %1$s</string>
     <string name="pc_audio_volume">Volume</string>
     <string name="pc_audio_mute">Couper le son</string>

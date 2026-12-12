@@ -314,7 +314,7 @@
     <string name="action_hibernate_pc">休眠</string>
     <string name="action_phone_sound_on_pc">在电脑上播放手机声音</string>
     <string name="action_phone_sound_back">在手机上重新播放声音</string>
-    <string name="phone_sound_on_pc_off">%1$s 不播放此手机的声音。请在电脑的 设置 › 设备 中为此手机开启屏幕镜像。</string>
+    <string name="phone_sound_on_pc_off">%1$s 不播放此手机的声音。请在电脑的 设置 › 屏幕 中为此手机开启屏幕镜像。</string>
     <string name="action_shutdown_pc">关机</string>
     <string name="action_restart_pc">重启</string>
     <string name="action_screen_off_pc">关闭屏幕</string>
@@ -474,7 +474,7 @@
     <string name="remote_dictate_error">语音识别未能完成。请点按或按住“语音输入”重试。</string>
     <string name="remote_dictate_permission_needed">NectarLink 需要麦克风权限才能向 %1$s 语音输入。</string>
     <string name="remote_denied_title">在 %1$s 上允许控制</string>
-    <string name="remote_denied_text">请在 %1$s 上通过 NectarLink 的提示或“设置 › 设备”允许本手机进行控制。</string>
+    <string name="remote_denied_text">请在 %1$s 上通过 NectarLink 的提示或“设置 › 控制 › 远程鼠标、键盘与 Deck”允许本手机进行控制。</string>
     <string name="remote_offline_text">%1$s 当前未连接。</string>
     <string name="remote_unsupported_text">请更新 %1$s 上的 NectarLink，以便用本手机控制它。</string>
     <string name="remote_slide_next">下一张</string>
@@ -613,7 +613,7 @@
     <string name="deck_volume_percent">%1$d%%</string>
     <string name="deck_empty_page">此页面还没有磁贴。请在 %1$s 上的 NectarLink 中添加磁贴。</string>
     <string name="deck_commands_denied_title">在 %1$s 上允许执行命令</string>
-    <string name="deck_commands_denied_text">要从本手机运行 shell 命令，请在 %1$s 上的 NectarLink › 设置 › 设备中为本手机开启“运行 Deck 命令”。</string>
+    <string name="deck_commands_denied_text">要从本手机运行 shell 命令，请在 %1$s 上的 NectarLink › 设置 › 控制中为本手机开启“运行 Deck shell 命令”。</string>
     <string name="deck_hint">在 %1$s 的 Deck 中自定义磁贴</string>
     <string name="pc_audio_volume">音量</string>
     <string name="pc_audio_mute">静音</string>

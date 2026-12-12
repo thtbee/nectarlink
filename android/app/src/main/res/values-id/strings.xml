@@ -14,7 +14,7 @@
     <string name="core_failed">NectarLink tidak dapat dimulai: %1$s</string>
     <string name="peer_kind_phone">Ponsel</string>
     <string name="peer_kind_tablet">Tablet</string>
-    <string name="phone_sound_on_pc_off">%1$s tidak memutar suara ponsel ini. Di PC, aktifkan Screen mirroring untuk ponsel ini di Pengaturan › Perangkat.</string>
+    <string name="phone_sound_on_pc_off">%1$s tidak memutar suara ponsel ini. Di PC, aktifkan Screen mirroring untuk ponsel ini di Pengaturan › Layar.</string>
     <string name="restart_pc_title">Mulai ulang %1$s?</string>
     <string name="restart_pc_text">Aplikasi yang terbuka ditutup dan PC dimulai ulang. Aplikasi dengan pekerjaan yang belum disimpan masih dapat menghentikannya.</string>
     <string name="shutdown_pc_title">Matikan %1$s?</string>
@@ -753,7 +753,7 @@
     <string name="remote_dictate_error">Pengenalan suara tidak dapat selesai. Ketuk atau tahan Dikte untuk mencoba lagi.</string>
     <string name="remote_dictate_permission_needed">NectarLink memerlukan akses mikrofon untuk mendikte ke %1$s.</string>
     <string name="remote_denied_title">Izinkan kendali di %1$s</string>
-    <string name="remote_denied_text">Di %1$s, izinkan kendali dari ponsel ini lewat permintaan NectarLink atau di Pengaturan › Perangkat.</string>
+    <string name="remote_denied_text">Di %1$s, izinkan kendali dari ponsel ini lewat permintaan NectarLink atau di Pengaturan › Kontrol › Mouse, keyboard &amp; Deck jarak jauh.</string>
     <string name="remote_offline_text">%1$s sedang tidak terhubung.</string>
     <string name="remote_unsupported_text">Perbarui NectarLink di %1$s untuk mengendalikannya dari ponsel ini.</string>
     <string name="remote_unsupported_device_text">Aktifkan Elevated di %1$s untuk mengendalikannya dari ponsel ini.</string>
@@ -870,7 +870,7 @@
     <string name="deck_volume_percent">%1$d%%</string>
     <string name="deck_empty_page">Belum ada ubin di halaman ini. Tambahkan ubin di NectarLink pada %1$s.</string>
     <string name="deck_commands_denied_title">Izinkan perintah di %1$s</string>
-    <string name="deck_commands_denied_text">Untuk menjalankan perintah shell dari ponsel ini, aktifkan “Run Deck commands” untuk ponsel ini di NectarLink › Pengaturan › Perangkat pada %1$s.</string>
+    <string name="deck_commands_denied_text">Untuk menjalankan perintah shell dari ponsel ini, aktifkan “Jalankan perintah shell Deck” untuk ponsel ini di NectarLink › Pengaturan › Kontrol pada %1$s.</string>
     <string name="deck_hint">Sesuaikan ubin di Deck pada %1$s</string>
     <string name="deck_tile_with_badge">%1$s, %2$s</string>
     <string name="deck_default_page_main">Utama</string>

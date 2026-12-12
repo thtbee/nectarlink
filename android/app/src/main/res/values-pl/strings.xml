@@ -324,7 +324,7 @@
     <string name="action_hibernate_pc">Hibernuj</string>
     <string name="action_phone_sound_on_pc">Odtwarzaj dźwięk telefonu na komputerze</string>
     <string name="action_phone_sound_back">Odtwarzaj dźwięk znowu na telefonie</string>
-    <string name="phone_sound_on_pc_off">%1$s nie odtwarza dźwięku z tego telefonu. Na komputerze włącz lustro ekranu dla tego telefonu w Ustawienia › Urządzenia.</string>
+    <string name="phone_sound_on_pc_off">%1$s nie odtwarza dźwięku z tego telefonu. Na komputerze włącz lustro ekranu dla tego telefonu w Ustawienia › Ekran.</string>
     <string name="action_shutdown_pc">Wyłącz</string>
     <string name="action_restart_pc">Uruchom ponownie</string>
     <string name="action_screen_off_pc">Wyłącz ekran</string>
@@ -498,7 +498,7 @@
     <string name="remote_dictate_error">Nie udało się dokończyć rozpoznawania mowy. Dotknij lub przytrzymaj przycisk Dyktuj, aby spróbować ponownie.</string>
     <string name="remote_dictate_permission_needed">NectarLink potrzebuje dostępu do mikrofonu telefonu, aby dyktować tekst na %1$s.</string>
     <string name="remote_denied_title">Zezwól na sterowanie na %1$s</string>
-    <string name="remote_denied_text">Na %1$s zezwól na sterowanie z tego telefonu w oknie NectarLink lub w Ustawienia › Urządzenia.</string>
+    <string name="remote_denied_text">Na %1$s zezwól na sterowanie z tego telefonu w oknie NectarLink lub w Ustawienia › Sterowanie › Zdalna mysz, klawiatura i Deck.</string>
     <string name="remote_offline_text">%1$s nie jest teraz połączony.</string>
     <string name="remote_unsupported_text">Zaktualizuj NectarLink na %1$s, aby sterować nim z tego telefonu.</string>
     <string name="remote_slide_next">Następny slajd</string>
@@ -644,7 +644,7 @@
     <string name="deck_volume_percent">%1$d%%</string>
     <string name="deck_empty_page">Na tej stronie nie ma jeszcze kafelków. Dodaj je w NectarLink na %1$s.</string>
     <string name="deck_commands_denied_title">Zezwól na polecenia na %1$s</string>
-    <string name="deck_commands_denied_text">Aby uruchamiać polecenia powłoki z tego telefonu, włącz dla niego opcję „Uruchamiaj polecenia Deck” w NectarLink › Ustawienia › Urządzenia na %1$s.</string>
+    <string name="deck_commands_denied_text">Aby uruchamiać polecenia powłoki z tego telefonu, włącz dla niego opcję „Uruchamianie poleceń powłoki z Deck” w NectarLink › Ustawienia › Sterowanie na %1$s.</string>
     <string name="deck_hint">Dostosuj kafelki w Deck na %1$s</string>
     <string name="pc_audio_volume">Głośność</string>
     <string name="pc_audio_mute">Wycisz</string>

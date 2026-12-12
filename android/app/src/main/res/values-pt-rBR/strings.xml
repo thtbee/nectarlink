@@ -322,7 +322,7 @@
     <string name="action_hibernate_pc">Hibernar</string>
     <string name="action_phone_sound_on_pc">Tocar o som do celular no PC</string>
     <string name="action_phone_sound_back">Voltar o som para o celular</string>
-    <string name="phone_sound_on_pc_off">%1$s não toca o som deste celular. No PC, ative Espelhamento de tela para este celular em Configurações › Dispositivos.</string>
+    <string name="phone_sound_on_pc_off">%1$s não toca o som deste celular. No PC, ative Espelhamento de tela para este celular em Configurações › Tela.</string>
     <string name="action_shutdown_pc">Desligar</string>
     <string name="action_restart_pc">Reiniciar</string>
     <string name="action_screen_off_pc">Desligar tela</string>
@@ -489,7 +489,7 @@
     <string name="remote_dictate_error">O reconhecimento de fala não terminou. Toque ou segure Ditar para tentar de novo.</string>
     <string name="remote_dictate_permission_needed">O NectarLink precisa de acesso ao microfone para ditar em %1$s.</string>
     <string name="remote_denied_title">Permita o controle em %1$s</string>
-    <string name="remote_denied_text">Em %1$s, permita o controle deste celular no aviso do NectarLink ou em Configurações › Dispositivos.</string>
+    <string name="remote_denied_text">Em %1$s, permita o controle deste celular no aviso do NectarLink ou em Configurações › Controle › Mouse, teclado e Deck remotos.</string>
     <string name="remote_offline_text">%1$s não está conectado agora.</string>
     <string name="remote_unsupported_text">Atualize o NectarLink em %1$s para controlá-lo por este celular.</string>
     <string name="remote_slide_next">Próximo slide</string>
@@ -633,7 +633,7 @@
     <string name="deck_volume_percent">%1$d%%</string>
     <string name="deck_empty_page">Ainda não há botões nesta página. Adicione botões no NectarLink em %1$s.</string>
     <string name="deck_commands_denied_title">Permitir comandos em %1$s</string>
-    <string name="deck_commands_denied_text">Para executar comandos do shell por este celular, ative “Executar comandos do shell do Deck” para este celular em NectarLink › Configurações › Dispositivos em %1$s.</string>
+    <string name="deck_commands_denied_text">Para executar comandos do shell por este celular, ative “Executar comandos do shell do Deck” para este celular em NectarLink › Configurações › Controle em %1$s.</string>
     <string name="deck_hint">Personalize os botões do Deck em %1$s</string>
     <string name="pc_audio_volume">Volume</string>
     <string name="pc_audio_mute">Silenciar</string>

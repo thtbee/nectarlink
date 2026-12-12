@@ -314,7 +314,7 @@
     <string name="action_hibernate_pc">休眠</string>
     <string name="action_phone_sound_on_pc">在電腦上播放手機聲音</string>
     <string name="action_phone_sound_back">在手機上重新播放聲音</string>
-    <string name="phone_sound_on_pc_off">%1$s 不播放此手機的聲音。請在電腦的設定 › 裝置中為此手機開啟螢幕鏡射。</string>
+    <string name="phone_sound_on_pc_off">%1$s 不播放此手機的聲音。請在電腦的設定 › 螢幕中為此手機開啟螢幕鏡射。</string>
     <string name="action_shutdown_pc">關機</string>
     <string name="action_restart_pc">重新啟動</string>
     <string name="action_screen_off_pc">關閉螢幕</string>
@@ -474,7 +474,7 @@
     <string name="remote_dictate_error">語音辨識未能完成。請輕觸或按住「語音輸入」重試。</string>
     <string name="remote_dictate_permission_needed">NectarLink 需要麥克風權限才能向 %1$s 語音輸入。</string>
     <string name="remote_denied_title">在 %1$s 上允許控制</string>
-    <string name="remote_denied_text">請在 %1$s 上透過 NectarLink 的提示或「設定 › 裝置」允許本手機進行控制。</string>
+    <string name="remote_denied_text">請在 %1$s 上透過 NectarLink 的提示或「設定 › 控制 › 遠端滑鼠、鍵盤與 Deck」允許本手機進行控制。</string>
     <string name="remote_offline_text">%1$s 目前未連線。</string>
     <string name="remote_unsupported_text">請更新 %1$s 上的 NectarLink，以便用本手機控制它。</string>
     <string name="remote_slide_next">下一張</string>
@@ -613,7 +613,7 @@
     <string name="deck_volume_percent">%1$d%%</string>
     <string name="deck_empty_page">此頁面還沒有圖塊。請在 %1$s 上的 NectarLink 中新增圖塊。</string>
     <string name="deck_commands_denied_title">在 %1$s 上允許執行指令</string>
-    <string name="deck_commands_denied_text">要從本手機執行 shell 指令，請在 %1$s 上的 NectarLink › 設定 › 裝置中為本手機開啟「執行 Deck 指令」。</string>
+    <string name="deck_commands_denied_text">要從本手機執行 shell 指令，請在 %1$s 上的 NectarLink › 設定 › 控制中為本手機開啟「執行 Deck shell 指令」。</string>
     <string name="deck_hint">在 %1$s 的 Deck 中自訂圖塊</string>
     <string name="pc_audio_volume">音量</string>
     <string name="pc_audio_mute">靜音</string>

@@ -324,7 +324,7 @@
     <string name="action_hibernate_pc">Глибокий сон</string>
     <string name="action_phone_sound_on_pc">Відтворювати звук телефона на ПК</string>
     <string name="action_phone_sound_back">Знову відтворювати звук на телефоні</string>
-    <string name="phone_sound_on_pc_off">%1$s не відтворює звук цього телефона. На ПК увімкніть «Дублювання екрана» для цього телефона в Налаштування › Пристрої.</string>
+    <string name="phone_sound_on_pc_off">%1$s не відтворює звук цього телефона. На ПК увімкніть «Дублювання екрана» для цього телефона в Налаштування › Екран.</string>
     <string name="action_shutdown_pc">Вимкнути</string>
     <string name="action_restart_pc">Перезавантажити</string>
     <string name="action_screen_off_pc">Вимкнути екран</string>
@@ -498,7 +498,7 @@
     <string name="remote_dictate_error">Розпізнавання мовлення не завершилося. Натисніть або утримуйте «Диктувати», щоб спробувати ще раз.</string>
     <string name="remote_dictate_permission_needed">NectarLink потребує доступу до мікрофона, щоб диктувати в %1$s.</string>
     <string name="remote_denied_title">Дозвольте керування на %1$s</string>
-    <string name="remote_denied_text">На %1$s дозвольте керування з цього телефона в запиті NectarLink або в Налаштування › Пристрої.</string>
+    <string name="remote_denied_text">На %1$s дозвольте керування з цього телефона в запиті NectarLink або в Налаштування › Керування › Віддалена миша, клавіатура й Deck.</string>
     <string name="remote_offline_text">%1$s зараз не підключено.</string>
     <string name="remote_unsupported_text">Оновіть NectarLink на %1$s, щоб керувати ним із цього телефона.</string>
     <string name="remote_slide_next">Наступний слайд</string>
@@ -644,7 +644,7 @@
     <string name="deck_volume_percent">%1$d%%</string>
     <string name="deck_empty_page">На цій сторінці ще немає плиток. Додайте їх у NectarLink на %1$s.</string>
     <string name="deck_commands_denied_title">Дозвольте команди на %1$s</string>
-    <string name="deck_commands_denied_text">Щоб виконувати команди оболонки з цього телефона, увімкніть «Виконувати команди Deck» для цього телефона в NectarLink › Налаштування › Пристрої на %1$s.</string>
+    <string name="deck_commands_denied_text">Щоб виконувати команди оболонки з цього телефона, увімкніть «Виконувати команди оболонки з Deck» для цього телефона в NectarLink › Налаштування › Керування на %1$s.</string>
     <string name="deck_hint">Налаштовуйте плитки в Deck на %1$s</string>
     <string name="pc_audio_volume">Гучність</string>
     <string name="pc_audio_mute">Вимкнути звук</string>

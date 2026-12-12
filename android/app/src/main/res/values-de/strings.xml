@@ -322,7 +322,7 @@
     <string name="action_hibernate_pc">Ruhezustand</string>
     <string name="action_phone_sound_on_pc">Smartphone-Ton auf dem PC abspielen</string>
     <string name="action_phone_sound_back">Ton wieder auf dem Smartphone abspielen</string>
-    <string name="phone_sound_on_pc_off">%1$s spielt den Ton dieses Smartphones nicht ab. Schalte am PC unter Einstellungen › Geräte die Bildschirmspiegelung für dieses Smartphone ein.</string>
+    <string name="phone_sound_on_pc_off">%1$s spielt den Ton dieses Smartphones nicht ab. Schalte am PC unter Einstellungen › Bildschirm die Bildschirmspiegelung für dieses Smartphone ein.</string>
     <string name="action_shutdown_pc">Herunterfahren</string>
     <string name="action_restart_pc">Neu starten</string>
     <string name="action_screen_off_pc">Bildschirm aus</string>
@@ -488,7 +488,7 @@
     <string name="remote_dictate_error">Die Spracherkennung konnte nicht abgeschlossen werden. Tippe oder halte „Diktieren“, um es erneut zu versuchen.</string>
     <string name="remote_dictate_permission_needed">NectarLink benötigt Mikrofonzugriff, um auf %1$s zu diktieren.</string>
     <string name="remote_denied_title">Steuerung auf %1$s erlauben</string>
-    <string name="remote_denied_text">Erlaube auf %1$s die Steuerung durch dieses Gerät im NectarLink-Hinweis oder unter „Einstellungen › Geräte“.</string>
+    <string name="remote_denied_text">Erlaube auf %1$s die Steuerung durch dieses Gerät im NectarLink-Hinweis oder unter „Einstellungen › Steuerung › Remote-Maus, -Tastatur &amp; Deck“.</string>
     <string name="remote_offline_text">%1$s ist momentan nicht verbunden.</string>
     <string name="remote_unsupported_text">Aktualisiere NectarLink auf %1$s, um ihn von diesem Gerät aus zu steuern.</string>
     <string name="remote_slide_next">Nächste Folie</string>
@@ -632,7 +632,7 @@
     <string name="deck_volume_percent">%1$d%%</string>
     <string name="deck_empty_page">Noch keine Kacheln auf dieser Seite. Füge Kacheln in NectarLink auf %1$s hinzu.</string>
     <string name="deck_commands_denied_title">Befehle auf %1$s erlauben</string>
-    <string name="deck_commands_denied_text">Um Shell-Befehle von diesem Gerät auszuführen, aktiviere „Deck-Befehle ausführen“ für dieses Gerät unter „NectarLink › Einstellungen › Geräte“ auf %1$s.</string>
+    <string name="deck_commands_denied_text">Um Shell-Befehle von diesem Gerät auszuführen, aktiviere „Deck-Shell-Befehle ausführen“ für dieses Gerät unter „NectarLink › Einstellungen › Steuerung“ auf %1$s.</string>
     <string name="deck_hint">Kacheln im Deck auf %1$s anpassen</string>
     <string name="pc_audio_volume">Lautstärke</string>
     <string name="pc_audio_mute">Stummschalten</string>

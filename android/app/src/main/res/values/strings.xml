@@ -328,7 +328,7 @@
     <string name="action_hibernate_pc">Hibernate</string>
     <string name="action_phone_sound_on_pc">Play phone sound on the PC</string>
     <string name="action_phone_sound_back">Play the sound on the phone again</string>
-    <string name="phone_sound_on_pc_off">%1$s doesn\'t play this phone\'s sound. On the PC, turn on Screen mirroring for this phone in Settings › Devices.</string>
+    <string name="phone_sound_on_pc_off">%1$s doesn\'t play this phone\'s sound. On the PC, turn on Screen mirroring for this phone in Settings › Screen.</string>
     <string name="action_shutdown_pc">Shut down</string>
     <string name="action_restart_pc">Restart</string>
     <string name="action_screen_off_pc">Screen off</string>
@@ -499,7 +499,7 @@
     <string name="remote_dictate_error">Speech recognition couldn\'t finish. Tap or hold Dictate to try again.</string>
     <string name="remote_dictate_permission_needed">NectarLink needs microphone access to dictate into %1$s.</string>
     <string name="remote_denied_title">Allow control on %1$s</string>
-    <string name="remote_denied_text">On %1$s, allow control from this phone in NectarLink\'s prompt or in Settings › Devices.</string>
+    <string name="remote_denied_text">On %1$s, allow control from this phone in NectarLink\'s prompt or in Settings › Control › Remote mouse, keyboard &amp; Deck.</string>
     <string name="remote_offline_text">%1$s isn\'t connected right now.</string>
     <string name="remote_unsupported_text">Update NectarLink on %1$s to control it from this phone.</string>
     <string name="remote_slide_next">Next slide</string>
@@ -643,7 +643,7 @@
     <string name="deck_volume_percent">%1$d%%</string>
     <string name="deck_empty_page">No tiles on this page yet. Add tiles in NectarLink on %1$s.</string>
     <string name="deck_commands_denied_title">Allow commands on %1$s</string>
-    <string name="deck_commands_denied_text">To run shell commands from this phone, turn on “Run Deck commands” for this phone in NectarLink › Settings › Devices on %1$s.</string>
+    <string name="deck_commands_denied_text">To run shell commands from this phone, turn on “Run Deck shell commands” for this phone in NectarLink › Settings › Control on %1$s.</string>
     <string name="deck_hint">Customize tiles in Deck on %1$s</string>
     <string name="pc_audio_volume">Volume</string>
     <string name="pc_audio_mute">Mute</string>

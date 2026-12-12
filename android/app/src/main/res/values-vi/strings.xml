@@ -319,7 +319,7 @@
 <string name="action_hibernate_pc">Ngủ đông</string>
 <string name="action_phone_sound_on_pc">Phát âm thanh điện thoại trên PC</string>
 <string name="action_phone_sound_back">Phát lại âm thanh trên điện thoại</string>
-<string name="phone_sound_on_pc_off">%1$s không phát âm thanh của điện thoại này. Trên PC, hãy bật Phản chiếu màn hình cho điện thoại này trong Cài đặt › Thiết bị.</string>
+<string name="phone_sound_on_pc_off">%1$s không phát âm thanh của điện thoại này. Trên PC, hãy bật Phản chiếu màn hình cho điện thoại này trong Cài đặt › Màn hình.</string>
 <string name="action_shutdown_pc">Tắt máy</string>
 <string name="action_restart_pc">Khởi động lại</string>
 <string name="action_screen_off_pc">Tắt màn hình</string>
@@ -482,7 +482,7 @@
 <string name="remote_dictate_error">Nhận dạng giọng nói không hoàn tất được. Chạm hoặc giữ Nhập giọng nói để thử lại.</string>
 <string name="remote_dictate_permission_needed">NectarLink cần quyền truy cập micrô để nhập giọng nói vào %1$s.</string>
 <string name="remote_denied_title">Cho phép điều khiển trên %1$s</string>
-<string name="remote_denied_text">Trên %1$s, hãy cho phép điều khiển từ điện thoại này trong lời nhắc của NectarLink hoặc trong Cài đặt › Thiết bị.</string>
+<string name="remote_denied_text">Trên %1$s, hãy cho phép điều khiển từ điện thoại này trong lời nhắc của NectarLink hoặc trong Cài đặt › Điều khiển › Chuột, bàn phím và Deck từ xa.</string>
 <string name="remote_offline_text">%1$s hiện chưa kết nối.</string>
 <string name="remote_unsupported_text">Cập nhật NectarLink trên %1$s để điều khiển từ điện thoại này.</string>
 <string name="remote_slide_next">Trang tiếp theo</string>
@@ -624,7 +624,7 @@
 <string name="deck_volume_percent">%1$d%%</string>
 <string name="deck_empty_page">Chưa có ô nào trên trang này. Hãy thêm ô trong NectarLink trên %1$s.</string>
 <string name="deck_commands_denied_title">Cho phép lệnh trên %1$s</string>
-<string name="deck_commands_denied_text">Để chạy lệnh shell từ điện thoại này, hãy bật “Run Deck commands” cho điện thoại này trong NectarLink › Cài đặt › Thiết bị trên %1$s.</string>
+<string name="deck_commands_denied_text">Để chạy lệnh shell từ điện thoại này, hãy bật “Chạy lệnh shell của Deck” cho điện thoại này trong NectarLink › Cài đặt › Điều khiển trên %1$s.</string>
 <string name="deck_hint">Tùy chỉnh các ô trong Deck trên %1$s</string>
 <string name="pc_audio_volume">Âm lượng</string>
 <string name="pc_audio_mute">Tắt tiếng</string>

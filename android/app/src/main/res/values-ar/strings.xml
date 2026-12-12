@@ -320,7 +320,7 @@
     <string name="action_hibernate_pc">إسبات</string>
     <string name="action_phone_sound_on_pc">تشغيل صوت الهاتف على الكمبيوتر</string>
     <string name="action_phone_sound_back">تشغيل الصوت على الهاتف مرة أخرى</string>
-    <string name="phone_sound_on_pc_off">\u200F%1$s لا يشغّل صوت هذا الهاتف. على الكمبيوتر، فعّل نسخ الشاشة لهذا الهاتف من الإعدادات › الأجهزة.</string>
+    <string name="phone_sound_on_pc_off">\u200F%1$s لا يشغّل صوت هذا الهاتف. على الكمبيوتر، فعّل نسخ الشاشة لهذا الهاتف من الإعدادات › الشاشة.</string>
     <string name="action_shutdown_pc">إيقاف التشغيل</string>
     <string name="action_restart_pc">إعادة التشغيل</string>
     <string name="action_screen_off_pc">إطفاء الشاشة</string>
@@ -494,7 +494,7 @@
     <string name="remote_dictate_error">تعذّر إكمال التعرف على الكلام. انقر على \"إملاء\" أو اضغط عليه مع الاستمرار للمحاولة مرة أخرى.</string>
     <string name="remote_dictate_permission_needed">يحتاج NectarLink إلى الوصول إلى الميكروفون للإملاء على %1$s.</string>
     <string name="remote_denied_title">السماح بالتحكم على %1$s</string>
-    <string name="remote_denied_text">على %1$s، اسمح بالتحكم من هذا الهاتف في رسالة NectarLink أو في الإعدادات › الأجهزة.</string>
+    <string name="remote_denied_text">على %1$s، اسمح بالتحكم من هذا الهاتف في رسالة NectarLink أو في الإعدادات › التحكم › الماوس ولوحة المفاتيح وDeck عن بُعد.</string>
     <string name="remote_offline_text">\u200F%1$s غير متصل الآن.</string>
     <string name="remote_unsupported_text">حدّث NectarLink على %1$s للتحكم فيه من هذا الهاتف.</string>
     <string name="remote_slide_next">الشريحة التالية</string>
@@ -637,7 +637,7 @@
     <string name="deck_volume_percent">%1$d%%</string>
     <string name="deck_empty_page">لا توجد مربعات في هذه الصفحة بعد. أضف مربعات في NectarLink على %1$s.</string>
     <string name="deck_commands_denied_title">السماح بالأوامر على %1$s</string>
-    <string name="deck_commands_denied_text">لتشغيل أوامر shell من هذا الهاتف، فعّل \"تشغيل أوامر Deck\" لهذا الهاتف في NectarLink › الإعدادات › الأجهزة على %1$s.</string>
+    <string name="deck_commands_denied_text">لتشغيل أوامر shell من هذا الهاتف، فعّل \"تشغيل أوامر shell من Deck\" لهذا الهاتف في NectarLink › الإعدادات › التحكم على %1$s.</string>
     <string name="deck_hint">تخصيص المربعات في Deck على %1$s</string>
     <string name="pc_audio_volume">مستوى الصوت</string>
     <string name="pc_audio_mute">كتم الصوت</string>

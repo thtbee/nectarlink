@@ -322,7 +322,7 @@
     <string name="action_hibernate_pc">Hazırda beklet</string>
     <string name="action_phone_sound_on_pc">Telefon sesini bilgisayarda çal</string>
     <string name="action_phone_sound_back">Sesi yeniden telefonda çal</string>
-    <string name="phone_sound_on_pc_off">%1$s bu telefonun sesini çalmıyor. Bilgisayarda Ayarlar › Cihazlar bölümünden bu telefon için Ekran yansıtmayı açın.</string>
+    <string name="phone_sound_on_pc_off">%1$s bu telefonun sesini çalmıyor. Bilgisayarda Ayarlar › Ekran bölümünden bu telefon için Ekran yansıtmayı açın.</string>
     <string name="action_shutdown_pc">Kapat</string>
     <string name="action_restart_pc">Yeniden başlat</string>
     <string name="action_screen_off_pc">Ekranı kapat</string>
@@ -488,7 +488,7 @@
     <string name="remote_dictate_error">Konuşma tanıma tamamlanamadı. Tekrar denemek için Dikte et\'e dokunun veya basılı tutun.</string>
     <string name="remote_dictate_permission_needed">NectarLink\'in %1$s cihazına dikte edebilmesi için mikrofon erişimine ihtiyacı var.</string>
     <string name="remote_denied_title">%1$s üzerinde kontrole izin verin</string>
-    <string name="remote_denied_text">%1$s üzerinde, NectarLink\'in sorduğu pencerede veya Ayarlar › Cihazlar bölümünde bu telefondan kontrole izin verin.</string>
+    <string name="remote_denied_text">%1$s üzerinde, NectarLink\'in sorduğu pencerede veya Ayarlar › Kontrol › Uzaktan fare, klavye ve Deck bölümünde bu telefondan kontrole izin verin.</string>
     <string name="remote_offline_text">%1$s şu anda bağlı değil.</string>
     <string name="remote_unsupported_text">Bu telefondan kontrol etmek için %1$s cihazındaki NectarLink\'i güncelleyin.</string>
     <string name="remote_slide_next">Sonraki slayt</string>
@@ -632,7 +632,7 @@
     <string name="deck_volume_percent">%%%1$d</string>
     <string name="deck_empty_page">Bu sayfada henüz kutucuk yok. %1$s üzerindeki NectarLink\'ten kutucuk ekleyin.</string>
     <string name="deck_commands_denied_title">%1$s üzerinde komutlara izin verin</string>
-    <string name="deck_commands_denied_text">Bu telefondan kabuk komutları çalıştırmak için %1$s üzerinde NectarLink › Ayarlar › Cihazlar bölümünde bu telefon için “Deck kabuk komutlarını çalıştır” seçeneğini açın.</string>
+    <string name="deck_commands_denied_text">Bu telefondan kabuk komutları çalıştırmak için %1$s üzerinde NectarLink › Ayarlar › Kontrol bölümünde bu telefon için “Deck kabuk komutlarını çalıştır” seçeneğini açın.</string>
     <string name="deck_hint">Kutucukları %1$s üzerindeki Deck\'ten özelleştirin</string>
     <string name="pc_audio_volume">Ses düzeyi</string>
     <string name="pc_audio_mute">Sesi kapat</string>

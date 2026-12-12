@@ -321,7 +321,7 @@
     <string name="action_hibernate_pc">ハイバネート</string>
     <string name="action_phone_sound_on_pc">スマートフォンの音声をPCで再生</string>
     <string name="action_phone_sound_back">音声をスマートフォンに戻す</string>
-    <string name="phone_sound_on_pc_off">%1$s はこのスマートフォンの音声を再生しません。PCの「設定」›「デバイス」で、このスマートフォンの「画面ミラーリング」をオンにしてください。</string>
+    <string name="phone_sound_on_pc_off">%1$s はこのスマートフォンの音声を再生しません。PCの「設定」›「画面」で、このスマートフォンの「画面ミラーリング」をオンにしてください。</string>
     <string name="action_shutdown_pc">シャットダウン</string>
     <string name="action_restart_pc">再起動</string>
     <string name="action_screen_off_pc">画面オフ</string>
@@ -483,7 +483,7 @@
     <string name="remote_dictate_error">音声認識を完了できませんでした。「音声入力」をタップまたは長押しして、もう一度お試しください。</string>
     <string name="remote_dictate_permission_needed">NectarLinkが%1$sに音声入力を行うには、マイクへのアクセス権限が必要です。</string>
     <string name="remote_denied_title">%1$sの操作を許可する</string>
-    <string name="remote_denied_text">%1$s では、NectarLink のプロンプトまたは「設定」 › 「デバイス」で、このスマートフォンからの操作を許可してください。</string>
+    <string name="remote_denied_text">%1$s では、NectarLink のプロンプトまたは「設定」 › 「操作 › リモートマウス、キーボード＆Deck」で、このスマートフォンからの操作を許可してください。</string>
     <string name="remote_offline_text">%1$sは現在接続されていません。</string>
     <string name="remote_unsupported_text">このスマートフォンから操作するには、%1$sでNectarLinkを更新してください。</string>
     <string name="remote_slide_next">次のスライド</string>
@@ -626,7 +626,7 @@
     <string name="deck_volume_percent">%1$d%%</string>
     <string name="deck_empty_page">このページにはまだタイルがありません。%1$s の NectarLink でタイルを追加してください。</string>
     <string name="deck_commands_denied_title">%1$s でのコマンドを許可する</string>
-    <string name="deck_commands_denied_text">このスマートフォンでシェルコマンドを実行するには、NectarLink › 設定 › デバイスの %1$s で、このスマートフォンの「Deck コマンドを実行」をオンにしてください。</string>
+    <string name="deck_commands_denied_text">このスマートフォンでシェルコマンドを実行するには、NectarLink › 設定 › 操作の %1$s で、このスマートフォンの「Deck のシェルコマンドを実行」をオンにしてください。</string>
     <string name="deck_hint">%1$s の Deck でタイルをカスタマイズする</string>
     <string name="pc_audio_volume">音量</string>
     <string name="pc_audio_mute">ミュート</string>
