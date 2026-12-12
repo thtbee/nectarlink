@@ -6,6 +6,8 @@
 
 **Your Android phone and your PC, working as one.**
 
+**[nectarlink.org](https://nectarlink.org)**
+
 Notifications, messages, calls, clipboard, files, photos, screen mirroring and
 phone apps in windows, between Android and Windows 10 (2004+), Windows 11, Linux or a Mac (preview). Free and open source.
 Local-first, end-to-end encrypted, no account and no cloud.
@@ -15,6 +17,7 @@ in the open on [𝕏 @thtbee_](https://x.com/thtbee_), so come see what's next.
 Feedback, bugs or ideas? DM me directly, or come hang out in the
 [Hive on Discord](https://discord.gg/nectarlink).
 
+[![Website: nectarlink.org](https://img.shields.io/badge/website-nectarlink.org-F5A623)](https://nectarlink.org)
 [![Latest release](https://img.shields.io/github/v/release/thtbee/nectarlink?label=download)](https://github.com/thtbee/nectarlink/releases/latest)
 [![CI](https://github.com/thtbee/nectarlink/actions/workflows/ci.yml/badge.svg)](https://github.com/thtbee/nectarlink/actions/workflows/ci.yml)
 [![Apps: GPL-3.0-or-later](https://img.shields.io/badge/apps-GPL--3.0--or--later-blue)](LICENSE)
