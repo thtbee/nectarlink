@@ -11,7 +11,7 @@ use ring::{
     aead::{AES_256_GCM, Aad, LessSafeKey, NONCE_LEN, Nonce, UnboundKey},
     rand::{SecureRandom, SystemRandom},
 };
-use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
+use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
@@ -217,7 +217,7 @@ impl Vault {
             None => {
                 SystemRandom::new().fill(&mut raw[..]).map_err(|_| VaultError::Random)?;
                 let sealed = protector.protect(&raw[..])?;
-                let tx = conn.transaction()?;
+                let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
                 let (tx_version, tx_key) = if has_meta_table(&tx)? {
                     let tx_version = validate_schema_version(&tx)?;
                     let tx_key: Option<Vec<u8>> =
