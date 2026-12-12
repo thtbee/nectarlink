@@ -656,6 +656,7 @@ struct X11TestApi {
     _x11_lib: *mut c_void,
     _xtst_lib: *mut c_void,
     open_display: unsafe extern "C" fn(*const c_char) -> *mut c_void,
+    close_display: unsafe extern "C" fn(*mut c_void) -> c_int,
     flush: unsafe extern "C" fn(*mut c_void) -> c_int,
     string_to_keysym: unsafe extern "C" fn(*const c_char) -> c_ulong,
     keysym_to_keycode: unsafe extern "C" fn(*mut c_void, c_ulong) -> u8,
@@ -701,6 +702,7 @@ fn x11_test_api() -> Option<&'static X11TestApi> {
             _x11_lib: x11_lib,
             _xtst_lib: xtst_lib,
             open_display: load_sym(x11_lib, c"XOpenDisplay")?,
+            close_display: load_sym(x11_lib, c"XCloseDisplay")?,
             flush: load_sym(x11_lib, c"XFlush")?,
             string_to_keysym: load_sym(x11_lib, c"XStringToKeysym")?,
             keysym_to_keycode: load_sym(x11_lib, c"XKeysymToKeycode")?,
@@ -716,6 +718,22 @@ fn x11_test_api() -> Option<&'static X11TestApi> {
     .as_ref()
 }
 
+fn open_xtest_display(
+    open: impl FnOnce() -> *mut c_void,
+    query: impl FnOnce(*mut c_void) -> c_int,
+    close: impl FnOnce(*mut c_void),
+) -> Option<X11Display> {
+    let dpy = open();
+    if dpy.is_null() {
+        return None;
+    }
+    if query(dpy) == 0 {
+        close(dpy);
+        return None;
+    }
+    Some(X11Display(dpy))
+}
+
 fn with_xtest<F: FnOnce(&X11TestApi, *mut c_void)>(f: F) -> bool {
     if std::env::var_os("DISPLAY").is_none() {
         return false;
@@ -727,20 +745,27 @@ fn with_xtest<F: FnOnce(&X11TestApi, *mut c_void)>(f: F) -> bool {
     let mutex = DISPLAY_CONN.get_or_init(|| Mutex::new(None));
     let mut guard = mutex.lock().unwrap_or_else(|e| e.into_inner());
     if guard.is_none() {
-        // SAFETY: XOpenDisplay(NULL) connects to $DISPLAY; XTestQueryExtension checks XTEST support.
-        let dpy = unsafe { (api.open_display)(std::ptr::null()) };
-        if dpy.is_null() {
+        let Some(display) = open_xtest_display(
+            // SAFETY: XOpenDisplay(NULL) connects to $DISPLAY.
+            || unsafe { (api.open_display)(std::ptr::null()) },
+            |dpy| {
+                let mut ev = 0;
+                let mut err = 0;
+                let mut maj = 0;
+                let mut min = 0;
+                // SAFETY: `dpy` is a non-null Display pointer opened above.
+                unsafe { (api.query_extension)(dpy, &mut ev, &mut err, &mut maj, &mut min) }
+            },
+            |dpy| {
+                // SAFETY: `dpy` was opened above and is not stored when XTEST is absent.
+                unsafe {
+                    let _ = (api.close_display)(dpy);
+                }
+            },
+        ) else {
             return false;
-        }
-        let mut ev = 0;
-        let mut err = 0;
-        let mut maj = 0;
-        let mut min = 0;
-        let ok = unsafe { (api.query_extension)(dpy, &mut ev, &mut err, &mut maj, &mut min) };
-        if ok == 0 {
-            return false;
-        }
-        *guard = Some(X11Display(dpy));
+        };
+        *guard = Some(display);
     }
     if let Some(X11Display(dpy)) = *guard {
         f(api, dpy);
@@ -2081,5 +2106,22 @@ mod tests {
         assert_eq!(parse_idle_output_ms("(uint64 4250,)", false), Some(4250));
         assert_eq!(parse_idle_output_ms("(uint32 19,)", true), Some(19_000));
         assert_eq!(parse_idle_output_ms("12", true), Some(12_000));
+    }
+
+    #[test]
+    fn open_xtest_display_closes_connection_when_extension_query_fails() {
+        let mut dummy = 0u8;
+        let fake_dpy = (&raw mut dummy).cast::<c_void>();
+        let mut closed: Vec<*mut c_void> = Vec::new();
+
+        assert!(open_xtest_display(|| std::ptr::null_mut(), |_| 1, |d| closed.push(d)).is_none());
+        assert!(closed.is_empty());
+
+        assert!(open_xtest_display(|| fake_dpy, |_| 0, |d| closed.push(d)).is_none());
+        assert_eq!(closed, vec![fake_dpy]);
+
+        let opened = open_xtest_display(|| fake_dpy, |_| 1, |d| closed.push(d));
+        assert!(opened.is_some());
+        assert_eq!(closed.len(), 1);
     }
 }
