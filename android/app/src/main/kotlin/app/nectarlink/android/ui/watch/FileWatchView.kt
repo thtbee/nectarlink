@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -149,6 +150,7 @@ fun FileWatchView(
     modifier: Modifier = Modifier,
 ) {
     var surface by remember { mutableStateOf<Surface?>(null) }
+    var surfaceGen by remember { mutableIntStateOf(0) }
     val activeSession = remember { WatchSessionSlot() }
     var videoSize by remember { mutableStateOf<IntSize?>(null) }
     var failed by remember { mutableStateOf(false) }
@@ -156,7 +158,7 @@ fun FileWatchView(
     val reader by rememberUpdatedState(read)
 
     // A player for as long as there is a picture to draw on.
-    DisposableEffect(surface) {
+    DisposableEffect(surface, surfaceGen) {
         val target = surface ?: return@DisposableEffect onDispose {}
         val source = PcFileSource(file.size.toLong()) { offset, length -> reader(offset, length) }
         val player = MediaPlayer()
@@ -234,6 +236,7 @@ fun FileWatchView(
                         object : SurfaceHolder.Callback {
                             override fun surfaceCreated(holder: SurfaceHolder) {
                                 surface = holder.surface
+                                surfaceGen++
                             }
 
                             override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {}
