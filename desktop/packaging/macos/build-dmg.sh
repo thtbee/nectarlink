@@ -80,7 +80,7 @@ fi
 # Matches LSMinimumSystemVersion in Info.plist, and Qt 6.12's own floor.
 export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-14.4}"
 
-if [[ -z "${MACDEPLOYQT:-}" ]]; then
+if [[ -z "${SIGN_BUNDLE:-}" && -z "${MACDEPLOYQT:-}" ]]; then
     if [[ -n "${QT_ROOT_DIR:-}" && -x "${QT_ROOT_DIR}/bin/macdeployqt" ]]; then
         MACDEPLOYQT="${QT_ROOT_DIR}/bin/macdeployqt"
     elif command -v macdeployqt >/dev/null 2>&1; then
@@ -151,6 +151,33 @@ notarize() {
 
 # --- Binaries ----------------------------------------------------------------
 
+STAGE_DIR="$(mktemp -d -t nectarlink-macos-XXXXXX)"
+trap 'rm -rf "${STAGE_DIR}"' EXIT
+
+APP_DIR="${STAGE_DIR}/NectarLink.app"
+CONTENTS_DIR="${APP_DIR}/Contents"
+MACOS_DIR="${CONTENTS_DIR}/MacOS"
+RESOURCES_DIR="${CONTENTS_DIR}/Resources"
+
+# --- Virtual camera extension ------------------------------------------------
+
+HOST_BUNDLE_ID="app.nectarlink.desktop"
+VCAM_DIR="${REPO_ROOT}/desktop/vcam/macos"
+VCAM_BUILD="${STAGE_DIR}/vcam"
+EXT_NAME="${HOST_BUNDLE_ID}.camera-extension.systemextension"
+EXT_DEST="${CONTENTS_DIR}/Library/SystemExtensions/${EXT_NAME}"
+HOST_ENTITLEMENTS="${ENTITLEMENTS}"
+VCAM_PROFILES=0
+
+profile_team_id() {
+    security cms -D -i "$1" 2>/dev/null | plutil -extract 'TeamIdentifier.0' raw -o - - 2>/dev/null || true
+}
+
+# Release builds pass only the prepared app to the signing step.
+if [[ -n "${SIGN_BUNDLE:-}" ]]; then
+    ditto "${SIGN_BUNDLE}" "${APP_DIR}"
+    mkdir -p "${VCAM_BUILD}"
+else
 for target in "${RUST_TARGETS[@]}"; do
     if command -v rustup >/dev/null 2>&1 && ! rustup target list --installed | grep -qx "${target}"; then
         rustup target add "${target}"
@@ -169,14 +196,6 @@ for target in "${RUST_TARGETS[@]}"; do
         (cd "${REPO_ROOT}" && cargo build --locked --release --target "${target}" -p nectarlink-desktop -p nectarlink-mcp)
     fi
 done
-
-STAGE_DIR="$(mktemp -d -t nectarlink-macos-XXXXXX)"
-trap 'rm -rf "${STAGE_DIR}"' EXIT
-
-APP_DIR="${STAGE_DIR}/NectarLink.app"
-CONTENTS_DIR="${APP_DIR}/Contents"
-MACOS_DIR="${CONTENTS_DIR}/MacOS"
-RESOURCES_DIR="${CONTENTS_DIR}/Resources"
 
 mkdir -p "${MACOS_DIR}" "${RESOURCES_DIR}"
 
@@ -212,19 +231,7 @@ install_binary() {
 install_binary nectarlink-desktop "${MACOS_DIR}/nectarlink-desktop" required
 install_binary nectarlink-agent "${MACOS_DIR}/nectarlink-agent" optional
 
-# --- Virtual camera extension ------------------------------------------------
-
-HOST_BUNDLE_ID="app.nectarlink.desktop"
-VCAM_DIR="${REPO_ROOT}/desktop/vcam/macos"
-VCAM_BUILD="${STAGE_DIR}/vcam"
-EXT_NAME="${HOST_BUNDLE_ID}.camera-extension.systemextension"
-EXT_DEST="${CONTENTS_DIR}/Library/SystemExtensions/${EXT_NAME}"
-HOST_ENTITLEMENTS="${ENTITLEMENTS}"
-VCAM_PROFILES=0
-
-profile_team_id() {
-    security cms -D -i "$1" 2>/dev/null | plutil -extract 'TeamIdentifier.0' raw -o - - 2>/dev/null || true
-}
+fi
 
 if [[ "${SKIP_VCAM:-0}" != "1" ]]; then
     HOST_PROFILE="${HOST_PROVISIONING_PROFILE:-}"
@@ -266,8 +273,11 @@ if [[ "${SKIP_VCAM:-0}" != "1" ]]; then
         exit 1
     fi
 
-    echo "Building the virtual camera extension (${DMG_ARCH}${TEAM_ID:+, team ${TEAM_ID}})..."
-    ARCHS="${DMG_ARCH}" VERSION="${VERSION}" BUNDLE_VERSION="${BUNDLE_VERSION}" TEAM_ID="${TEAM_ID}" \
+    if [[ -n "${SIGN_BUNDLE:-}" ]]; then
+        test -x "${EXT_DEST}/Contents/MacOS/${EXT_NAME%.systemextension}"
+        mv "${EXT_DEST}" "${VCAM_BUILD}/${EXT_NAME}"
+    fi
+    SIGN_BUNDLE="${SIGN_BUNDLE:-}" ARCHS="${DMG_ARCH}" VERSION="${VERSION}" BUNDLE_VERSION="${BUNDLE_VERSION}" TEAM_ID="${TEAM_ID}" \
         HOST_BUNDLE_ID="${HOST_BUNDLE_ID}" EXT_PROFILE="${VCAM_PROFILE}" \
         PROFILE_KEYS="$([[ "${VCAM_PROFILES}" == "1" ]] && echo 1 || echo 0)" \
         bash "${VCAM_DIR}/build-vcam-extension.sh" "${VCAM_BUILD}"
@@ -286,6 +296,7 @@ if [[ "${SKIP_VCAM:-0}" != "1" ]]; then
     fi
 fi
 
+if [[ -z "${SIGN_BUNDLE:-}" ]]; then
 # Translations go in Resources: Contents/MacOS is for code only, which
 # is what codesign expects there. Compiled here from the catalogues with
 # Qt's lrelease; the ones the build left next to the binary otherwise.
@@ -434,6 +445,12 @@ echo "The newest macOS the bundle's code needs: ${NEWEST_MACOS} (${NEWEST_FILE})
 if version_gt "${NEWEST_MACOS}" "${MIN_MACOS}"; then
     echo "error: ${NEWEST_FILE} needs macOS ${NEWEST_MACOS}, newer than LSMinimumSystemVersion ${MIN_MACOS}" >&2
     exit 1
+fi
+
+if [[ -n "${PREPARE_BUNDLE:-}" ]]; then
+    ditto "${APP_DIR}" "${PREPARE_BUNDLE}"
+    exit 0
+fi
 fi
 
 # --- Signing -----------------------------------------------------------------

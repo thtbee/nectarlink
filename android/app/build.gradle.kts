@@ -157,7 +157,11 @@ android {
             buildConfigField("boolean", "BANKING_PAUSE_OTHER_ACCESSIBILITY", "true")
             buildConfigField("boolean", "DAILY_COUNT_DEFAULT", "true")
             proguardFiles("proguard-services.pro")
-            signingConfig = if (keystore != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+            signingConfig = when {
+                providers.gradleProperty("nectarlink.unsigned").orNull == "true" -> null
+                keystore != null -> signingConfigs.getByName("release")
+                else -> signingConfigs.getByName("debug")
+            }
         }
         create("play") {
             dimension = "store"

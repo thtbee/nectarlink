@@ -48,6 +48,7 @@ case "${ARCHS:-$(uname -m)}" in
         ;;
 esac
 
+if [[ -z "${SIGN_BUNDLE:-}" ]]; then
 rm -rf "${EXT_BUNDLE}"
 mkdir -p "${EXT_MACOS}"
 WORK_DIR="$(mktemp -d -t nectarlink-vcam-XXXXXX)"
@@ -80,6 +81,9 @@ swift_build "${EXT_MACOS}/${EXT_ID}" 12.3 \
     "${SCRIPT_DIR}/NectarLinkCamera/CameraProvider.swift" \
     "${SCRIPT_DIR}/NectarLinkCamera/main.swift"
 
+fi
+
+# The signing team determines the App Group and entitlements.
 sed -e "s/@VERSION@/${VERSION}/g" \
     -e "s/@BUNDLE_VERSION@/${BUNDLE_VERSION}/g" \
     -e "s/@APP_GROUP_ID@/${GROUP_ID}/g" \
