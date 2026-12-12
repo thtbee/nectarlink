@@ -182,7 +182,8 @@ Item {
 
             sheet.show()
             tryVerify(() => sheet.opened)
-            tryVerify(() => findChild(sheet, "excludedAppIconImage:Bitwarden.exe") !== null)
+            tryVerify(() => findChild(sheet, "excludedAppIconImage:Bitwarden.exe") !== null
+                      && findChild(sheet, "excludedAppIconImage:notepad.exe") !== null)
             const excludedImg = findChild(sheet, "excludedAppIconImage:Bitwarden.exe")
             const excludedPlaceholder = findChild(sheet, "excludedAppIconPlaceholder:Bitwarden.exe")
             const emptyExcludedImg = findChild(sheet, "excludedAppIconImage:notepad.exe")
@@ -196,7 +197,8 @@ Item {
 
             sheet.openPicker()
             tryVerify(() => sheet.picking)
-            tryVerify(() => findChild(sheet, "pickAppIconImage:KeePassXC.exe") !== null)
+            tryVerify(() => findChild(sheet, "pickAppIconImage:KeePassXC.exe") !== null
+                      && findChild(sheet, "pickAppIconImage:chrome.exe") !== null)
             const pickImg = findChild(sheet, "pickAppIconImage:KeePassXC.exe")
             const pickPlaceholder = findChild(sheet, "pickAppIconPlaceholder:KeePassXC.exe")
             const emptyPickImg = findChild(sheet, "pickAppIconImage:chrome.exe")
