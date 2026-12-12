@@ -263,9 +263,12 @@ fn overlapped(
     Ok(n)
 }
 
-/// Use the same server checks for tile visibility and for a request.
+/// Check visibility without taking the only pipe instance from a request.
 pub fn server_present() -> bool {
-    connect(20).is_ok()
+    let Ok((name, _, _)) = session_pipe() else { return false };
+    // SAFETY: `name` outlives the call.
+    unsafe { WaitNamedPipeW(&name, 1) }.as_bool()
+        || open_failure(windows::core::Error::from_thread().code()) == AskError::Busy
 }
 
 fn instance(user: &str, session: u32) -> Option<u128> {
@@ -333,16 +336,20 @@ pub fn tell_rejected(user: &str) -> Result<(), AskError> {
     Ok(())
 }
 
-/// Opens this session's unlock pipe, served by the NectarLink installed next to
-/// this DLL and nothing else. Waits at most about `wait` ms for it to be free.
-fn connect(wait: u32) -> Result<Handle, AskError> {
+fn session_pipe() -> Result<(HSTRING, u32, String), AskError> {
     let mut session = 0u32;
     // SAFETY: valid out pointer.
     unsafe { ProcessIdToSessionId(GetCurrentProcessId(), &mut session) }
         .map_err(|_| AskError::Unchecked("this session"))?;
     let user = crate::session::signed_in_sid().ok_or(AskError::Unchecked("who is signed in"))?;
     let instance = instance(&user, session).ok_or(AskError::NotRunning)?;
-    let name = HSTRING::from(wire::pipe_name(session, instance));
+    Ok((HSTRING::from(wire::pipe_name(session, instance)), session, user))
+}
+
+/// Opens this session's unlock pipe, served by the NectarLink installed next to
+/// this DLL and nothing else. Waits at most about `wait` ms for it to be free.
+fn connect(wait: u32) -> Result<Handle, AskError> {
+    let (name, session, user) = session_pipe()?;
     let deadline = std::time::Instant::now() + std::time::Duration::from_millis(u64::from(wait));
     // The pipe has one instance, which the lock screen's own check for a request
     // from the phone also uses: another client can take it between the wait
