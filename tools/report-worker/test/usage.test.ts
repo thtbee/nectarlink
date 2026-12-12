@@ -24,6 +24,12 @@ function ping(over: Record<string, unknown> = {}): Record<string, unknown> {
   };
 }
 
+it("counts Canary separately from the Nightly it was built on", () => {
+  const app = "0.1.7-nightly.12+canary.ab123ef";
+  expect(parsePing(ping({ app, channel: "nightly" }))).toMatchObject({ app, channel: "canary" });
+  expect(parsePing(ping({ app: app + "x" }))).toBe("app");
+});
+
 async function send(value: unknown, ip = "198.51.100.7", now = NOW, to: Env = env): Promise<Response> {
   const text = JSON.stringify(value);
   const proof = await solve(hex(await sha256(text)), BITS, now);

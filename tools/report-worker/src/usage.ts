@@ -20,6 +20,7 @@ const KEEP_DAYS = 400;
 
 const PLATFORMS = ["windows", "linux", "macos", "android"];
 const CHANNELS = ["stable", "nightly", "dev"];
+const CANARY = /^\d{1,3}\.\d{1,3}\.\d{1,4}-nightly\.\d{1,10}\+canary\.[a-f0-9]{7}$/;
 const VERSION = /^\d{1,3}\.\d{1,3}\.\d{1,4}(-[0-9A-Za-z.]{1,20})?$/;
 const TEXT = /^[0-9A-Za-z ._()+/-]{0,60}$/;
 const NAME = /^[a-z][a-z0-9_]{0,23}$/;
@@ -43,7 +44,7 @@ export function parsePing(value: unknown): Ping | string {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return "not an object";
   const v = value as Record<string, unknown>;
   if (v.v !== 1) return "v";
-  if (typeof v.app !== "string" || !VERSION.test(v.app)) return "app";
+  if (typeof v.app !== "string" || (!VERSION.test(v.app) && !CANARY.test(v.app))) return "app";
   if (typeof v.channel !== "string" || !CHANNELS.includes(v.channel)) return "channel";
   if (typeof v.platform !== "string" || !PLATFORMS.includes(v.platform)) return "platform";
   if (typeof v.os !== "string" || !TEXT.test(v.os)) return "os";
@@ -65,7 +66,7 @@ export function parsePing(value: unknown): Ping | string {
       features[feature][code] = n;
     }
   }
-  const ping: Ping = { app: v.app, channel: v.channel, platform: v.platform, os: v.os.trim(), hardware: hardware.trim(), features };
+  const ping: Ping = { app: v.app, channel: CANARY.test(v.app) ? "canary" : v.channel, platform: v.platform, os: v.os.trim(), hardware: hardware.trim(), features };
   if (typeof v.id === "string") ping.id = v.id;
   return ping;
 }
