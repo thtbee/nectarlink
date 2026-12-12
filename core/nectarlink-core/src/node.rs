@@ -12,7 +12,10 @@ use std::{
 use iroh::{
     Endpoint, EndpointAddr, RelayMap, RelayMode, Watcher,
     address_lookup::{DnsAddressLookup, MemoryLookup, PkarrResolver},
-    endpoint::{Connection, PortmapperConfig, QuicTransportConfig, VarInt, presets},
+    endpoint::{
+        ConnectError, ConnectingError, Connection, ConnectionError, PortmapperConfig, QuicTransportConfig,
+        VarInt, presets,
+    },
     endpoint_info::{EndpointInfo, UserData},
     protocol::{AcceptError, ProtocolHandler, Router},
 };
@@ -243,7 +246,8 @@ pub(crate) struct Shared {
     /// mDNS announcements/queries slow to [`MDNS_SCREEN_OFF`].
     screen_interactive: std::sync::atomic::AtomicBool,
     /// Serializes starting, stopping, and cadence-swapping mDNS.
-    mdns_switch: Mutex<()>,
+    /// Holds the last forced restart attempt across all peer supervisors.
+    mdns_switch: Mutex<Option<std::time::Instant>>,
     /// LAN discovery should be running (it may have failed to start, #466).
     lan_wanted: std::sync::atomic::AtomicBool,
     /// A task is trying to start LAN discovery again.
@@ -2176,7 +2180,7 @@ impl Shared {
     }
 
     /// Dials a paired device and runs the handshake.
-    async fn dial(self: &Arc<Self>, peer: DeviceId) -> Result<Arc<Session>> {
+    async fn dial(self: &Arc<Self>, peer: DeviceId, lan_timeouts: &mut u32) -> Result<Arc<Session>> {
         struct CloseOnDrop(Option<Connection>);
         impl Drop for CloseOnDrop {
             fn drop(&mut self) {
@@ -2186,8 +2190,11 @@ impl Shared {
             }
         }
 
+        // Only a connect timeout continues the streak, not a stalled hello.
+        let previous = std::mem::take(lan_timeouts);
+        let usb = self.usb_peer_addr(&peer);
         let mut addr = EndpointAddr::new(crate::public_key(&peer)?);
-        if let Some(usb_addr) = self.usb_peer_addr(&peer) {
+        if let Some(usb_addr) = usb {
             addr = addr.with_ip_addr(usb_addr);
         } else if self.usb_only() {
             // No cable, and nothing else may be tried.
@@ -2195,13 +2202,23 @@ impl Shared {
         }
         let conn = match tokio::time::timeout(DIAL_TIMEOUT, self.endpoint.connect(addr, ALPN_SESSION)).await {
             Ok(Ok(conn)) => conn,
+            Err(_)
+            | Ok(Err(
+                ConnectError::Connection { source: ConnectionError::TimedOut, .. }
+                | ConnectError::Connecting {
+                    source: ConnectingError::ConnectionError { source: ConnectionError::TimedOut, .. },
+                    ..
+                },
+            )) => {
+                if usb.is_none() && self.local_network.load(std::sync::atomic::Ordering::Relaxed) {
+                    *lan_timeouts = previous.saturating_add(1);
+                }
+                self.count_unreached_dial(peer);
+                return Err(Error::Timeout);
+            }
             Ok(Err(e)) => {
                 self.count_unreached_dial(peer);
                 return Err(crate::error::net(e));
-            }
-            Err(_) => {
-                self.count_unreached_dial(peer);
-                return Err(Error::Timeout);
             }
         };
         let mut guard = CloseOnDrop(Some(conn));
@@ -2378,15 +2395,26 @@ async fn dial_with_usb_interrupt(
     node: &Arc<Shared>,
     peer: DeviceId,
     wake: &Notify,
-) -> Option<Result<Arc<Session>>> {
-    let had_usb = node.usb_peer_addr(&peer).is_some();
-    if had_usb {
-        return Some(node.dial(peer).await);
+    lan_timeouts: &mut u32,
+    backoff: Duration,
+) -> bool {
+    let result = if node.usb_peer_addr(&peer).is_some() {
+        node.dial(peer, lan_timeouts).await
+    } else {
+        let Some(result) = await_dial_with_wake(node.dial(peer, lan_timeouts), wake, || {
+            node.usb_peer_addr(&peer).is_some() && node.session(&peer).is_none()
+        })
+        .await
+        else {
+            return true;
+        };
+        result
+    };
+    if let Err(error) = result {
+        dial_failed(node, peer, &error, backoff, lan_timeouts);
+        return false;
     }
-    await_dial_with_wake(node.dial(peer), wake, || {
-        node.usb_peer_addr(&peer).is_some() && node.session(&peer).is_none()
-    })
-    .await
+    true
 }
 
 /// Minimum gap between wake-triggered backoff resets for one peer, so repeated
@@ -2438,6 +2466,7 @@ fn after_session(lived: Duration, backoff: Duration) -> Option<(Duration, Durati
 /// otherwise dials with exponential backoff. Woken early by LAN discovery.
 async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cancel: CancellationToken) {
     let mut backoff = BACKOFF_MIN;
+    let mut lan_timeouts = 0;
     let mut last_wake_reset: Option<std::time::Instant> = None;
     // Set once this phone has given its PC the chance to dial through the cable.
     let mut waited_for_usb = false;
@@ -2449,6 +2478,7 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cance
         // Reconnecting is off for this device, or there's no network it could
         // be on: don't dial until that changes (which wakes this loop).
         if node.session(&peer).is_none() && (!node.reconnects(&peer) || node.nothing_to_dial(&peer)) {
+            lan_timeouts = 0;
             drop(node);
             tokio::select! {
                 _ = wake.notified() => {}
@@ -2481,6 +2511,7 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cance
             continue;
         }
         if let Some(session) = node.session(&peer) {
+            lan_timeouts = 0;
             waited_for_usb = false;
             drop(node);
             tokio::select! {
@@ -2537,19 +2568,13 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cance
             if again.session(&peer).is_some() || !again.reconnects(&peer) {
                 continue;
             }
-            let Some(result) = dial_with_usb_interrupt(&again, peer, &wake).await else {
-                continue;
-            };
-            let ok = handle_dial_result(result, peer, &mut backoff);
+            let ok = dial_with_usb_interrupt(&again, peer, &wake, &mut lan_timeouts, backoff).await;
             drop(again);
             if ok {
                 continue;
             }
         } else {
-            let Some(result) = dial_with_usb_interrupt(&node, peer, &wake).await else {
-                continue;
-            };
-            let ok = handle_dial_result(result, peer, &mut backoff);
+            let ok = dial_with_usb_interrupt(&node, peer, &wake, &mut lan_timeouts, backoff).await;
             drop(node);
             if ok {
                 continue;
@@ -2566,15 +2591,60 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cance
     }
 }
 
-/// Returns true if the dial succeeded (backoff is reset once the session stays up >= 15s).
-fn handle_dial_result(result: Result<Arc<Session>>, peer: DeviceId, backoff: &mut Duration) -> bool {
-    match result {
-        Ok(_) => true,
-        Err(e) => {
-            tracing::debug!(peer = %peer.short(), error = %e, retry_in = ?backoff, "dial failed");
-            false
-        }
+fn should_restart_mdns(
+    timeouts: u32,
+    seen_ago: Option<Duration>,
+    restart_ago: Option<Duration>,
+    pairing: bool,
+) -> bool {
+    !pairing
+        && timeouts >= 3
+        && seen_ago.is_none_or(|age| age >= Duration::from_secs(60))
+        && restart_ago.is_none_or(|age| age >= Duration::from_secs(120))
+}
+
+fn dial_failed(node: &Arc<Shared>, peer: DeviceId, error: &Error, backoff: Duration, timeouts: &mut u32) {
+    let record = node.store.get_peer(&peer).ok().flatten();
+    let saved = record.as_ref().map_or(&[][..], |r| r.last_addrs.as_slice());
+    let (seen_ago, mdns) = lock(&node.lan_seen)
+        .get(&peer)
+        .map(|(at, addrs)| (Some(at.elapsed()), addrs.clone()))
+        .unwrap_or_default();
+    let mdns_seen_ago_secs = seen_ago.map(|age| age.as_secs());
+    let addresses_match =
+        !mdns.is_empty() && saved.len() == mdns.len() && saved.iter().all(|a| mdns.contains(a));
+    let local = node.local_nets.get(crate::usb_net::LIVE_FRESH);
+    let interfaces = local.nets.chunk_by(|a, b| a.index == b.index).count();
+    tracing::debug!(peer = %peer.short(), error = %error, retry_in = ?backoff,
+        saved_addrs = saved.len(), ?mdns_seen_ago_secs, mdns_addrs = mdns.len(), addresses_match,
+        interfaces, "dial failed");
+
+    if record.is_none() || !should_restart_mdns(*timeouts, seen_ago, None, false) {
+        return;
     }
+    let mut last = lock(&node.mdns_switch);
+    let Some(cadence) = lock(&node.lan_discovery).as_ref().map(|(_, c)| *c) else { return };
+    let pairing = node.open_to_nearby_pairing() || node.pairing.ceremony_active();
+    let latest = lock(&node.lan_seen).get(&peer).map(|(at, _)| at.elapsed());
+    if !should_restart_mdns(*timeouts, latest, last.map(|at| at.elapsed()), pairing)
+        || node.usb_only()
+        || node.usb_peer_addr(&peer).is_some()
+        || node.session(&peer).is_some()
+        || !node.reconnects(&peer)
+        || node.cancel.is_cancelled()
+    {
+        return;
+    }
+    // Charge failed attempts too. A bad interface must not cause a restart loop.
+    *last = Some(std::time::Instant::now());
+    *timeouts = 0;
+    if install_mdns_locked(node, cadence, false).is_err() {
+        tracing::debug!(peer = %peer.short(), "could not restart mDNS after dial timeouts");
+        return;
+    }
+    tracing::info!(peer = %peer.short(), saved_addrs = saved.len(), ?mdns_seen_ago_secs,
+        mdns_addrs = mdns.len(), addresses_match, interfaces, "restarted mDNS after LAN dial timeouts");
+    node.wake_supervisor(&peer);
 }
 
 /// Whether the other device closed `conn` because reconnecting to this one is
@@ -2807,7 +2877,7 @@ impl Node {
             lan_discovery: Mutex::new(None),
             discovery_fast: std::sync::atomic::AtomicBool::new(false),
             screen_interactive: std::sync::atomic::AtomicBool::new(true),
-            mdns_switch: Mutex::new(()),
+            mdns_switch: Mutex::new(None),
             lan_wanted: std::sync::atomic::AtomicBool::new(false),
             lan_retrying: std::sync::atomic::AtomicBool::new(false),
             incoming_turns: Mutex::new(HashMap::new()),
@@ -7087,11 +7157,11 @@ fn install_mdns_locked(shared: &Arc<Shared>, cadence: Duration, clear_discovered
     let lookups = shared.endpoint.address_lookup().map_err(crate::error::net)?;
     let cancel = shared.cancel.child_token();
     let previous = lock(&shared.lan_discovery).replace((cancel.clone(), cadence));
+    let replacing = previous.is_some();
     if let Some((old, _)) = previous {
         old.cancel();
         lookups.clear();
         lookups.add(shared.memory.clone());
-        restore_internet_lookups(shared)?;
         // A nearby list just opened: start it fresh rather than keep what the
         // old mDNS saw, which will never expire now.
         if clear_discovered {
@@ -7140,6 +7210,10 @@ fn install_mdns_locked(shared: &Arc<Shared>, cadence: Duration, clear_discovered
             }
         }
     });
+    // A failed internet lookup must not leave the replacement mDNS task absent.
+    if replacing {
+        restore_internet_lookups(shared)?;
+    }
     Ok(())
 }
 
@@ -8006,6 +8080,24 @@ mod away_tests {
         settled(&node).await;
         assert!(running(&node), "mDNS is back once USB only is off");
         node.shutdown().await;
+    }
+
+    #[test]
+    fn mdns_recovery_needs_three_timeouts_and_a_minute_without_a_sighting() {
+        let seconds = |s| Some(Duration::from_secs(s));
+        assert!(!should_restart_mdns(2, None, None, false));
+        assert!(should_restart_mdns(3, None, None, false));
+        assert!(!should_restart_mdns(8, seconds(59), None, false));
+        assert!(should_restart_mdns(3, seconds(60), None, false));
+    }
+
+    #[test]
+    fn mdns_recovery_respects_pairing_and_the_node_cooldown() {
+        let seconds = |s| Some(Duration::from_secs(s));
+        assert!(!should_restart_mdns(3, None, None, true));
+        assert!(!should_restart_mdns(8, seconds(90), seconds(120), true));
+        assert!(!should_restart_mdns(8, None, seconds(119), false));
+        assert!(should_restart_mdns(8, None, seconds(120), false));
     }
 
     #[test]
