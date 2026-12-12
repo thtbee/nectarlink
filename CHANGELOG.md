@@ -1005,6 +1005,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The Paired banner in PC setup follows your theme** instead of always turning green.
+
 - **USB only explains what it's waiting for.** With a cable plugged in, the phone points you
   to USB debugging or the PC. Connection Doctor now tells you if the PC's USB tools are missing
   or **Use USB debugging** is off, even when Wi-Fi works

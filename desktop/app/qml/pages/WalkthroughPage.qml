@@ -811,11 +811,11 @@ FocusScope {
                                 implicitHeight: 40
                                 radius: Theme.radiusSm
                                 color: walkthrough.hasPairedDevice
-                                    ? Qt.rgba(0.18, 0.72, 0.42, 0.12)
+                                    ? Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.12)
                                     : Theme.surfaceContainerLow
                                 border.width: 1
                                 border.color: walkthrough.hasPairedDevice
-                                    ? Qt.rgba(0.18, 0.72, 0.42, 0.35)
+                                    ? Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.35)
                                     : Theme.outlineVariant
 
                                 RowLayout {
@@ -1111,9 +1111,9 @@ FocusScope {
                                 implicitHeight: 42
                                 radius: Theme.radiusSm
                                 visible: walkthrough.hasPairedDevice
-                                color: Qt.rgba(0.18, 0.72, 0.42, 0.14)
+                                color: Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.14)
                                 border.width: 1
-                                border.color: Qt.rgba(0.18, 0.72, 0.42, 0.40)
+                                border.color: Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.40)
 
                                 RowLayout {
                                     anchors.fill: parent
