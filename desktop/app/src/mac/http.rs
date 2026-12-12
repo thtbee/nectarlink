@@ -3,11 +3,59 @@
 
 use std::path::Path;
 
+fn validate_https(url: &str) -> Result<(), String> {
+    if !url.get(..8).is_some_and(|p| p.eq_ignore_ascii_case("https://")) {
+        return Err("only https".into());
+    }
+    Ok(())
+}
+
+fn curl_get_args(url: &str) -> [&str; 13] {
+    [
+        "-s",
+        "-L",
+        "-f",
+        "--proto",
+        "=https",
+        "--proto-redir",
+        "=https",
+        "--connect-timeout",
+        "15",
+        "--max-time",
+        "30",
+        "--",
+        url,
+    ]
+}
+
+fn curl_download_args(limit_str: &str) -> [&str; 19] {
+    [
+        "-s",
+        "-L",
+        "-f",
+        "--proto",
+        "=https",
+        "--proto-redir",
+        "=https",
+        "--connect-timeout",
+        "15",
+        "--max-time",
+        "600",
+        "--speed-time",
+        "60",
+        "--speed-limit",
+        "1",
+        "-C",
+        "-",
+        "--max-filesize",
+        limit_str,
+    ]
+}
+
 pub fn get(url: &str, limit: usize) -> Result<Vec<u8>, String> {
-    let output = std::process::Command::new("curl")
-        .args(["-s", "-L", "-f", "--max-time", "30", url])
-        .output()
-        .map_err(|e| e.to_string())?;
+    validate_https(url)?;
+    let output =
+        std::process::Command::new("curl").args(curl_get_args(url)).output().map_err(|e| e.to_string())?;
     if !output.status.success() {
         return Err(format!("curl error: {}", String::from_utf8_lossy(&output.stderr)));
     }
@@ -48,11 +96,19 @@ fn curl_status(url: &str, extra: &[String], stdin: &[u8], limit: usize) -> Resul
         io::Write as _,
         process::{Command, Stdio},
     };
-    if !url.get(..8).is_some_and(|p| p.eq_ignore_ascii_case("https://")) {
-        return Err("only https".into());
-    }
+    validate_https(url)?;
     let mut child = Command::new("curl")
-        .args(["-sS", "--proto", "=https", "--connect-timeout", "30", "--max-time", "60"])
+        .args([
+            "-sS",
+            "--proto",
+            "=https",
+            "--proto-redir",
+            "=https",
+            "--connect-timeout",
+            "30",
+            "--max-time",
+            "60",
+        ])
         .args(["-H", "Accept: application/json", "-w", "\n%{http_code}"])
         .args(extra)
         .args(["--", url])
@@ -114,13 +170,17 @@ pub fn download(
     limit: u64,
     mut progress: impl FnMut(u64, u64),
 ) -> Result<(), String> {
+    validate_https(url)?;
     let have = file.metadata().map(|m| m.len()).unwrap_or(0);
     if have > limit {
         return Err("too large".into());
     }
     let limit_str = limit.to_string();
     let status = std::process::Command::new("curl")
-        .args(["-s", "-L", "-f", "-C", "-", "--max-filesize", &limit_str, "-o", &file.to_string_lossy(), url])
+        .args(curl_download_args(&limit_str))
+        .arg("-o")
+        .arg(file)
+        .args(["--", url])
         .status()
         .map_err(|e| e.to_string())?;
     let len = file.metadata().map(|m| m.len()).unwrap_or(0);
@@ -137,4 +197,28 @@ pub fn download(
     }
     progress(len, len);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn curl_args_enforce_https_and_timeouts() {
+        assert!(validate_https("https://example.com/file").is_ok());
+        assert!(validate_https("http://example.com/file").is_err());
+        assert!(validate_https("file:///etc/passwd").is_err());
+
+        let get_args = curl_get_args("https://example.com/a");
+        assert!(get_args.windows(2).any(|w| w == ["--proto", "=https"]));
+        assert!(get_args.windows(2).any(|w| w == ["--proto-redir", "=https"]));
+        assert!(get_args.windows(2).any(|w| w == ["--connect-timeout", "15"]));
+        assert_eq!(get_args[get_args.len() - 2..], ["--", "https://example.com/a"]);
+
+        let dl_args = curl_download_args("1024");
+        assert!(dl_args.windows(2).any(|w| w == ["--proto", "=https"]));
+        assert!(dl_args.windows(2).any(|w| w == ["--proto-redir", "=https"]));
+        assert!(dl_args.windows(2).any(|w| w == ["--connect-timeout", "15"]));
+        assert!(dl_args.windows(2).any(|w| w == ["--max-time", "600"]));
+    }
 }
