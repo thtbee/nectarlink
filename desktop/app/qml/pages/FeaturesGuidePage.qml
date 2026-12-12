@@ -290,8 +290,8 @@ Item {
             capKey: "pc_mirror",
             toggleKey: "pc_mirror",
             summary: qsTr("Stream this PC monitor to your phone and control the cursor or laser pointer from your phone."),
-            whereLabel: qsTr("Phone app › Home, and Settings › Devices"),
-            needsLabel: qsTr("Opt-in Screen mirroring toggle on Home"),
+            whereLabel: qsTr("Settings › Screen › Share PC screen to phone"),
+            needsLabel: qsTr("Paired phone"),
             targetId: "home:pc_mirror",
             docKey: "pc-mirror"
         },
@@ -316,7 +316,7 @@ Item {
             capKey: "webcam",
             toggleKey: "",
             summary: qsTr("Capture a photo or scan a document with your phone and paste it into the active PC window."),
-            whereLabel: qsTr("Home › Continuity Camera (Ctrl+Alt+C / Ctrl+Alt+D)"),
+            whereLabel: qsTr("Home › Continuity camera"),
             needsLabel: qsTr("Camera permission on phone"),
             targetId: "home:continuity",
             docKey: "continuity-camera"
@@ -343,7 +343,7 @@ Item {
             capKey: "files",
             toggleKey: "files",
             summary: qsTr("Record voice notes on your phone and save them automatically to your PC in M4A, MP3, WAV, or FLAC."),
-            whereLabel: qsTr("Settings › Files & Sync › Voice recordings"),
+            whereLabel: qsTr("Settings › Files › Voice recordings"),
             needsLabel: qsTr("Microphone permission on phone"),
             targetId: "settings:files:recordings",
             docKey: "recordings"
@@ -363,16 +363,16 @@ Item {
         },
         {
             id: "desk_mode",
-            name: qsTr("Desk mode"),
+            name: qsTr("Desk clock"),
             icon: Icons.history,
             area: "surfaces",
             capKey: "media_view",
             toggleKey: "media",
-            summary: qsTr("Turn your phone or PC window into a glanceable desk display with clock, media, and live status."),
-            whereLabel: qsTr("Left rail › Deck › Desk mode"),
-            needsLabel: qsTr("Paired phone"),
-            targetId: "deck:main",
-            docKey: "deck"
+            summary: qsTr("On Home, tap Desk clock on your paired PC card and place your phone on a stand or charger."),
+            whereLabel: qsTr("Home › Paired PC card › Desk clock"),
+            needsLabel: qsTr("Paired PC"),
+            targetId: "",
+            docKey: ""
         },
         {
             id: "remote_input",
@@ -383,7 +383,7 @@ Item {
             toggleKey: "remote_input",
             summary: qsTr("Use your phone as a wireless trackpad, keyboard, media remote, and presentation pointer."),
             whereLabel: qsTr("Phone app › Home › Control PC"),
-            needsLabel: qsTr("Opt-in Remote input toggle on Home"),
+            needsLabel: qsTr("Settings › Control › Remote mouse, keyboard & Deck"),
             targetId: "home:remote_input",
             docKey: "remote-input"
         },
@@ -415,17 +415,17 @@ Item {
         },
         {
             id: "shelf",
-            name: qsTr("Drop shelf"),
+            name: qsTr("Shelf"),
             icon: Icons.shelf,
             area: "surfaces",
             capKey: "",
             toggleKey: "",
             pcLocal: true,
             localAlways: true,
-            summary: qsTr("Slide-out top screen-edge shelf with your latest phone photo, clipboard items, and file drop zone."),
-            whereLabel: qsTr("Top screen edge or Ctrl+Alt+S"),
+            summary: qsTr("Clipboard history, photos and files. On Windows, you can open the Shelf from the left or right screen edge."),
+            whereLabel: qsTr("Command palette › Open Shelf"),
             needsLabel: qsTr("Always available on PC"),
-            targetId: "settings:shortcuts:shelf",
+            targetId: "settings:clipboard",
             docKey: "shelf"
         },
         {
@@ -468,9 +468,9 @@ Item {
             pcLocal: true,
             localAlways: true,
             summary: qsTr("Keyboard-first search over actions, contacts, message threads, mirrorable apps, and quick toggles."),
-            whereLabel: qsTr("Top bar › Commands, or Ctrl+K (Ctrl+Alt+Space anywhere)"),
+            whereLabel: qsTr("Commands (Ctrl+K)"),
             needsLabel: qsTr("Always available on PC"),
-            targetId: "settings:shortcuts:palette",
+            targetId: Qt.platform.os === "osx" ? "" : "settings:shortcuts:palette",
             docKey: "command-palette"
         },
         {
@@ -482,8 +482,8 @@ Item {
             toggleKey: "storage",
             pcLocal: true,
             summary: qsTr("Share selected PC folders with your phone or sync folders in one-way or two-way mode."),
-            whereLabel: qsTr("Settings › Files & Sync › Synced folders"),
-            needsLabel: qsTr("Opt-in Share PC folders toggle on Home"),
+            whereLabel: qsTr("Settings › Files › Synced folders"),
+            needsLabel: qsTr("Settings › Files › Your PC in your pocket"),
             targetId: "settings:files:folder_sync",
             docKey: "folder-sync"
         },
@@ -497,7 +497,7 @@ Item {
             pcLocal: true,
             wolCheck: true,
             summary: qsTr("Let your paired phone wake this PC from sleep over your local network using Wake-on-LAN."),
-            whereLabel: qsTr("Settings › Connection & About › Wake from your phone"),
+            whereLabel: qsTr("Settings › Lock, unlock and wake › Wake from your phone"),
             needsLabel: Qt.platform.os === "windows"
                 ? qsTr("Network adapter with Wake-on-LAN enabled in Windows")
                 : qsTr("Network adapter with Wake-on-LAN enabled"),
@@ -518,7 +518,7 @@ Item {
                 : Qt.platform.os === "osx"
                     ? qsTr("Diagnose network and local discovery issues.")
                     : qsTr("Diagnose and fix firewall rules, network zones, and local discovery issues."),
-            whereLabel: qsTr("Settings › Connection & About › Connection Doctor"),
+            whereLabel: qsTr("Settings › Connection › Connection Doctor"),
             needsLabel: qsTr("Always available on PC"),
             targetId: "doctor:open",
             docKey: "doctor"
@@ -545,6 +545,8 @@ Item {
         let out = []
         for (let i = 0; i < allFeatures.length; i++) {
             let item = allFeatures[i]
+            if (Qt.platform.os === "osx" && ["deck", "remote_input", "pc_mirror"].includes(item.id))
+                continue
             if (area !== "all" && item.area !== area)
                 continue
             if (q !== "") {
@@ -583,13 +585,13 @@ Item {
         }
         if (item.pcLocal && item.toggleKey === "storage") {
             if (!guide.hasConnectedPhone)
-                return { label: qsTr("Opt-in on Home"), tone: "off", visible: true }
+                return { label: "", tone: "neutral", visible: false }
         }
         if (!guide.hasConnectedPhone)
             return { label: "", tone: "neutral", visible: false }
         if (item.toggleKey && item.toggleKey !== "") {
             if (!guide.deviceTogglesMap[item.toggleKey])
-                return { label: qsTr("Off on Home"), tone: "off", visible: true }
+                return { label: qsTr("Off in Settings"), tone: "off", visible: true }
         }
         if (item.capKey && item.capKey !== "") {
             // The names AppController.featureState gives (bridge/app.rs).
@@ -603,7 +605,7 @@ Item {
                 return { label: qsTr("Basic mode"), tone: "basic", visible: true }
             if (stateName === "locked") {
                 if (actionName === "enableToggle")
-                    return { label: qsTr("Off on Home"), tone: "off", visible: true }
+                    return { label: qsTr("Off in Settings"), tone: "off", visible: true }
                 if (actionName === "raisePower" && target === "elevated")
                     return { label: qsTr("Needs Elevated"), tone: "basic", visible: true }
                 if (actionName === "raisePower")
@@ -924,6 +926,7 @@ Item {
 
                             GuideAction {
                                 id: showBtn
+                                visible: modelData.targetId !== ""
                                 objectName: "showMeButton:" + modelData.id
                                 implicitWidth: showLabel.implicitWidth + 24
                                 implicitHeight: 30
@@ -946,6 +949,7 @@ Item {
 
                             GuideAction {
                                 id: learnBtn
+                                visible: modelData.docKey !== ""
                                 objectName: "learnMoreButton:" + modelData.id
                                 implicitWidth: learnLabel.implicitWidth + 12
                                 implicitHeight: 30

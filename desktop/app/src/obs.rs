@@ -43,10 +43,7 @@ pub fn run(command: &str, port: u16, password: Option<&str>) -> Result<(), Strin
             return Err(tr!("Obs", "OBS sent an unreadable login challenge."));
         };
         let Some(password) = password.filter(|p| !p.is_empty()) else {
-            return Err(tr!(
-                "Obs",
-                "OBS asks for a password. Add it in Settings › Shortcuts & Rules › OBS Studio."
-            ));
+            return Err(tr!("Obs", "OBS asks for a password. Add it in Settings › Control › OBS Studio."));
         };
         identify["authentication"] = json!(auth_response(password, salt, challenge));
     }
@@ -159,10 +156,7 @@ impl Socket {
                 0x8 => {
                     let code = payload.get(..2).map(|b| u16::from_be_bytes([b[0], b[1]]));
                     return Err(if code == Some(CLOSE_AUTH_FAILED) {
-                        tr!(
-                            "Obs",
-                            "OBS rejected the password. Check it in Settings › Shortcuts & Rules › OBS Studio."
-                        )
+                        tr!("Obs", "OBS rejected the password. Check it in Settings › Control › OBS Studio.")
                     } else {
                         tr!("Obs", "OBS closed the connection.")
                     });

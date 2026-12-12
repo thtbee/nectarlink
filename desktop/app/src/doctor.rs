@@ -367,7 +367,7 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
             "adb",
             Outcome::Warn,
             tr!("Doctor", "Use USB debugging is off"),
-            tr!("Doctor", "Turn it on in Settings › Connection & About, then restart NectarLink."),
+            tr!("Doctor", "Turn it on in Settings › Connection, then restart NectarLink."),
             None,
         )),
         None => {}

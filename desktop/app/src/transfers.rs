@@ -556,7 +556,7 @@ pub fn on_event(event: &NodeEvent) {
     if core_host::take_passed_over_notice() {
         show_message(tr!(
             "Transfers",
-            "The folder chosen for received files isn't available, so they're saved in %1. Check Settings › Files & Sync.",
+            "The folder chosen for received files isn't available, so they're saved in %1. Check Settings › Files.",
             folder
         ));
     }

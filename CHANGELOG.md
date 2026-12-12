@@ -1014,6 +1014,10 @@ turn it off and back on in **System Settings › Privacy & Security**.
 
 ### Fixed
 
+- **Mac controls.** Deck shows which actions you can test locally. Settings no longer offers
+  global shortcuts, phone control of the Mac or pausing Mac players when a call comes in.
+- **Finding settings.** The guides and phone prompts now point to the sections where the
+  switches live. The desk clock directions take you to the phone instead of the PC's Deck.
 - **Camera and microphone starts on Android.** If Android refuses to start the webcam, mic
   or recorder, you can try again without a second background launch. Android refusing a
   pause, resume or stop request no longer closes the app.
