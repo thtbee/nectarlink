@@ -96,10 +96,9 @@ PLAY_FORBIDDEN_TEXT = SELF_UPDATE_TEXT + [
     # manifest, and so out of the code too.
     b"Lapp/nectarlink/android/service/PcStartActivity;",
     b"paused_other_services", b"original_services",
-    # Not yet: the Nectarlink Services add-on's client is inert on Play (it never
-    # binds, and `<queries>` for the add-on is gone), but Elevated still names its
-    # types, so R8 keeps the class. Moving it to the github/fdroid source sets
-    # with a Play stub is the follow-up that lets this check forbid it.
+    b"sn.nectarlink.services", b"Lapp/nectarlink/services/INectarlinkService;",
+    # System apps (#762): the helper uses separate argv entries, not shell lines.
+    b"ALLAPPS", b"pm disable-user", b"disable-user", b"pm clear", b"install-existing",
 ]
 FDROID_FORBIDDEN_TEXT = SELF_UPDATE_TEXT + [b"play.google.com", b"market://"]
 

@@ -190,6 +190,13 @@ android {
             signingConfig = if (keystore != null) signingConfigs.getByName("release") else null
         }
     }
+    for (flavor in listOf("github", "fdroid")) {
+        sourceSets.getByName(flavor).apply {
+            kotlin.srcDir("src/servicesAddon/kotlin")
+            aidl.srcDir("src/servicesAddon/aidl")
+        }
+        sourceSets.getByName("test${flavor.replaceFirstChar { it.uppercase() }}").kotlin.srcDir("src/testServicesAddon/kotlin")
+    }
     // Play and F-Droid update the app themselves, so both builds share the
     // update card that shows nothing (src/storeUpdates).
     for (store in listOf("play", "fdroid")) {

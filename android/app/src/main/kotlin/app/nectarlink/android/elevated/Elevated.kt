@@ -2268,6 +2268,7 @@ object Elevated {
      * Null when the helper isn't running or didn't answer.
      */
     fun listAllApps(): List<AllApp>? {
+        if (BuildConfig.PLAY) return null
         val (port, token) = helper ?: return null
         return runCatching {
             HelperProof.open(port, token, "ALLAPPS", PROOF_MS)
