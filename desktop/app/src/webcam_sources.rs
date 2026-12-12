@@ -148,27 +148,47 @@ fn row_start(len: usize, scan: usize, pitch: i32, row: usize, height: usize) -> 
 /// Copies a possibly padded and/or bottom-up RGB32/BGRX image buffer into
 /// tightly-packed top-down BGRX bytes (`width * height * 4`).
 #[cfg(any(windows, test))]
-pub fn copy_strided_bgrx(src: &[u8], width: u32, height: u32, stride: i32, dst: &mut Vec<u8>) -> bool {
+fn copy_rows(
+    len: usize,
+    width: u32,
+    height: u32,
+    stride: i32,
+    dst: &mut Vec<u8>,
+    mut copy: impl FnMut(usize, &mut [u8]),
+) -> bool {
     if !video_dimensions(width, height) {
         return false;
     }
     let h = height as usize;
-    let row_bytes = width as usize * 4;
-    let abs_stride = stride.unsigned_abs() as usize;
-    let size = row_bytes * h;
-    if row_start(src.len(), 0, stride.saturating_abs(), row_bytes, h).is_none()
-        || dst.try_reserve(size.saturating_sub(dst.len())).is_err()
+    let row = width as usize * 4;
+    let Some(pitch) = stride.checked_abs() else { return false };
+    let size = row * h;
+    if row_start(len, 0, pitch, row, h).is_none() || dst.try_reserve(size.saturating_sub(dst.len())).is_err()
     {
         return false;
     }
     dst.resize(size, 0);
-    for y in 0..h {
+    for (y, line) in dst.chunks_exact_mut(row).enumerate() {
         let src_y = if stride < 0 { h - 1 - y } else { y };
-        let src_off = src_y * abs_stride;
-        let dst_off = y * row_bytes;
-        dst[dst_off..dst_off + row_bytes].copy_from_slice(&src[src_off..src_off + row_bytes]);
+        copy(src_y * pitch as usize, line);
     }
     true
+}
+
+#[cfg(windows)]
+unsafe fn copy_locked(
+    base: *const u8,
+    len: usize,
+    width: u32,
+    height: u32,
+    pitch: i32,
+    dst: &mut Vec<u8>,
+) -> bool {
+    !base.is_null()
+        && copy_rows(len, width, height, pitch, dst, |offset, line| {
+            // SAFETY: copy_rows checked every row against the lock. Padding may be uninitialized.
+            unsafe { std::ptr::copy_nonoverlapping(base.add(offset), line.as_mut_ptr(), line.len()) };
+        })
 }
 
 // ============================================================================
@@ -424,8 +444,14 @@ pub fn run_video_file(
                 });
                 let copied = !base.is_null()
                     && offset.is_some_and(|start| {
-                        let bytes = std::slice::from_raw_parts(base.add(start), len as usize - start);
-                        copy_strided_bgrx(bytes, fmt.width, fmt.height, pitch, &mut raw_bgrx)
+                        copy_locked(
+                            base.add(start),
+                            len as usize - start,
+                            fmt.width,
+                            fmt.height,
+                            pitch,
+                            &mut raw_bgrx,
+                        )
                     });
                 let _ = two_d.Unlock2D();
                 copied
@@ -433,12 +459,8 @@ pub fn run_video_file(
                 let mut ptr = std::ptr::null_mut();
                 let mut len = 0u32;
                 if buffer.Lock(&mut ptr, None, Some(&mut len)).is_ok() {
-                    let copied = if !ptr.is_null() && len > 0 && (len as usize) <= isize::MAX as usize {
-                        let bytes = std::slice::from_raw_parts(ptr, len as usize);
-                        copy_strided_bgrx(bytes, fmt.width, fmt.height, fmt.stride, &mut raw_bgrx)
-                    } else {
-                        false
-                    };
+                    let copied =
+                        copy_locked(ptr, len as usize, fmt.width, fmt.height, fmt.stride, &mut raw_bgrx);
                     let _ = buffer.Unlock();
                     copied
                 } else {
@@ -591,6 +613,12 @@ mod tests {
         assert_eq!(fit_within(7680, 4320, 7680, 4320), (MAX_WIDTH, MAX_HEIGHT));
     }
 
+    fn copy_strided_bgrx(src: &[u8], width: u32, height: u32, stride: i32, dst: &mut Vec<u8>) -> bool {
+        copy_rows(src.len(), width, height, stride, dst, |offset, line| {
+            line.copy_from_slice(&src[offset..offset + line.len()]);
+        })
+    }
+
     #[test]
     fn video_rows_must_fit_the_locked_extent_in_both_directions() {
         assert!(video_dimensions(7680, 4320));
@@ -601,6 +629,7 @@ mod tests {
         assert_eq!(row_start(23, 16, -12, 8, 2), None);
         assert_eq!(row_start(24, 11, -12, 8, 2), None);
         assert_eq!(row_start(24, 4, 12, 8, 3), None);
+        assert!(!copy_rows(u32::MAX as usize, 1, 2, i32::MIN, &mut Vec::new(), |_, _| panic!()));
         assert_eq!(row_start(24, usize::MAX, 12, 8, 2), None);
         assert!(!copy_strided_bgrx(&[0; 19], 2, 2, -12, &mut Vec::new()));
     }
