@@ -349,6 +349,31 @@ Function OpenApp
   Exec '"$WINDIR\explorer.exe" "$INSTDIR\${EXE}"'
 FunctionEnd
 
+; Validate the whole existing tree before running the app or changing files.
+; Don't reset a populated folder to the parent's inherited permissions.
+!macro CheckCustomFolder mode
+  InitPluginsDir
+  File /oname=$PLUGINSDIR\check-folder.ps1 "check-folder.ps1"
+  System::Call 'kernel32::SetEnvironmentVariableW(w "NECTARLINK_INSTDIR", w "$INSTDIR") i .r0'
+  ${If} $0 != 0
+    nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\check-folder.ps1" ${mode}'
+    Pop $0
+  ${Else}
+    StrCpy $0 1
+  ${EndIf}
+  !if "${mode}" == "-Existing"
+    ${If} $0 == 0
+      nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX *S-1-15-2-1:(OI)(CI)RX'
+      Pop $0
+    ${EndIf}
+  !endif
+  ${If} $0 != 0
+    !insertmacro Progress "error Setup couldn't make that folder safe for NectarLink. Choose another folder."
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
+!macroend
+
 Section "Install"
   ${If} $Interactive == 1
     InitPluginsDir
@@ -384,6 +409,7 @@ Section "Install"
         StrCpy $AdminOnly 0
       ${EndIf}
       ${If} $INSTDIR != $PreviousDir
+        !insertmacro CheckCustomFolder ""
         Call CreateLockedInstallDir
         ${If} ${Errors}
           !insertmacro Progress "error Setup couldn't make that folder safe for NectarLink. Choose another folder."
@@ -391,6 +417,7 @@ Section "Install"
           Quit
         ${EndIf}
       ${EndIf}
+      !insertmacro CheckCustomFolder "-Existing"
     ${EndIf}
     !insertmacro Progress "step closing"
     !insertmacro QuitRunningApp
@@ -578,6 +605,19 @@ Section "Install"
 SectionEnd
 
 Section "Uninstall"
+  ReadRegStr $PreviousDir HKLM "Software\${APP}" "InstallDir"
+  ${If} $INSTDIR != $PreviousDir
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
+  StrLen $0 "$PROGRAMFILES64\"
+  StrCpy $1 "$INSTDIR" $0
+  StrLen $0 "$PROGRAMFILES\"
+  StrCpy $2 "$INSTDIR" $0
+  ${If} $1 != "$PROGRAMFILES64\"
+  ${AndIf} $2 != "$PROGRAMFILES\"
+    !insertmacro CheckCustomFolder "-Existing"
+  ${EndIf}
   !insertmacro Progress "step closing"
   !insertmacro QuitRunningApp
   ; What the app set up for this user: Send to entries, sign-in start,
