@@ -40,6 +40,10 @@ import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 
+/** One positive idle reading is enough unless the other service sees a live call. */
+internal fun phoneIdle(state: Int?, inCall: Boolean?): Boolean =
+    (state == TelephonyManager.CALL_STATE_IDLE || state == null && inCall == false) && inCall != true
+
 /**
  * A stable SIM/calling-account ID within the protocol's 64-byte limit. Long
  * Android account IDs, and any with control characters (which a PC refuses),
@@ -508,6 +512,20 @@ internal class PhoneCalls(
         return da.isNotEmpty() && da == db
     }
 
+    /** Recover a missed IDLE without letting a slow system query end a newer call. */
+    @SuppressLint("MissingPermission")
+    @Suppress("DEPRECATION") // Aggregate call state, not just the default SIM.
+    fun endCallIfIdle(id: String): Boolean {
+        val call = current?.takeIf { it.id == id } ?: return false
+        if (!canFollow(context)) return false
+        val state = runCatching { context.getSystemService(TelephonyManager::class.java)?.callState }.getOrNull()
+        val inCall = runCatching { context.getSystemService(TelecomManager::class.java)?.isInCall }.getOrNull()
+        if (!phoneIdle(state, inCall)) return false
+        return main.post {
+            if (current === call) stateChanged(TelephonyManager.EXTRA_STATE_IDLE, null)
+        }
+    }
+
     /**
      * Runs what a PC asked; false if the phone couldn't. The companion
      * (when Telecom has bound it) controls the call itself; otherwise
@@ -516,7 +534,7 @@ internal class PhoneCalls(
     @SuppressLint("MissingPermission")
     fun command(id: String, command: CallCommand): Boolean {
         val call = current?.takeIf { it.id == id } ?: return false
-        return runCatching {
+        val done = runCatching {
             when (command) {
                 CallCommand.Answer -> CallCompanion.answer() || telecom()?.let {
                     // Deprecated for dialer apps, which get the call directly;
@@ -543,10 +561,8 @@ internal class PhoneCalls(
                     true
                 }
             }
-        }.getOrElse {
-            Log.w(TAG, "a call action failed", it)
-            false
-        }
+        }.onFailure { Log.w(TAG, "a call action failed", it) }.getOrDefault(false)
+        return done || (command == CallCommand.Decline && endCallIfIdle(id))
     }
 
     /** Recent calls from the phone's call history (`call.log`). */

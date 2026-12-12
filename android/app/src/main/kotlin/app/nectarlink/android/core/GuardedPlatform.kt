@@ -168,6 +168,7 @@ internal class GuardedPlatform internal constructor(
 
     override fun photoDelete(ids: List<String>): UInt = guard("photoDelete", 0u) { inner.photoDelete(ids) }
 
+    override fun endCallIfIdle(id: String): Boolean = guard("endCallIfIdle", false) { inner.endCallIfIdle(id) }
     override fun callCommand(id: String, command: CallCommand): Boolean = guard("callCommand", false) { inner.callCommand(id, command) }
 
     override fun callLog(before: Long?, limit: UInt): List<CallLogEntry> = guard("callLog", emptyList()) { inner.callLog(before, limit) }

@@ -1017,6 +1017,10 @@ turn it off and back on in **System Settings › Privacy & Security**.
 
 ### Fixed
 
+- **A call that ended on the phone doesn't stay on the PC.** If the phone missed the end of a
+  call, pressing **Hang up** or reconnecting now clears it. When the phone really can't hang up,
+  the PC says to end the call on the phone. Tapping call twice no longer dials twice. Thanks to
+  the person who reported it in #1405.
 - **The PC's screen fills the phone in portrait.** On the phone's Screen page, the picture no
   longer sits between black bars. The touchpad under it gets the extra room, and zooming in
   fills the whole card. Thanks to [@lsgrrd](https://github.com/lsgrrd) for the fix.

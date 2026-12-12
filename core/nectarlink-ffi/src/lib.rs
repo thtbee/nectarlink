@@ -3553,6 +3553,8 @@ pub trait Platform: Send + Sync {
     fn photo_thumbs(&self, ids: Vec<String>) -> Vec<PhotoThumb>;
     /// A PC asked to move these gallery items to the trash. Returns how many went.
     fn photo_delete(&self, ids: Vec<String>) -> u32;
+    /// Check for a missed idle broadcast before replaying a cellular call.
+    fn end_call_if_idle(&self, id: String) -> bool;
     /// A PC asked to answer, decline or silence call `id` (the call in
     /// progress). False if the phone couldn't.
     fn call_command(&self, id: String, command: CallCommand) -> bool;
@@ -4286,6 +4288,9 @@ impl core::Platform for PlatformAdapter {
         let mut data = chunk.data;
         data.truncate(max as usize);
         Ok((chunk.size, data))
+    }
+    fn end_call_if_idle(&self, id: &str) -> bool {
+        self.0.end_call_if_idle(id.to_owned())
     }
     fn call_command(&self, id: &str, command: core::CallCommand) -> Result<(), String> {
         let command = match command {
