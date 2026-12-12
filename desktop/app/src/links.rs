@@ -26,12 +26,20 @@ use crate::{
 /// The toast "device" for link notices.
 pub const TOAST_GROUP: &str = "links";
 
+/// Resolves `url` for [`open_here`], converting `geo:` URIs to HTTPS map links
+/// and rejecting invalid `geo:` URIs instead of passing them to the OS handler.
+fn resolve_open_url(url: &str) -> Result<String, String> {
+    let trimmed = url.trim();
+    if trimmed.get(..4).is_some_and(|scheme| scheme.eq_ignore_ascii_case("geo:")) {
+        return geo_to_maps_https(trimmed).ok_or_else(|| "invalid geo URI".into());
+    }
+    Ok(url.to_owned())
+}
+
 /// Opens a link a phone sent (`http://`, `https://`, or `geo:`), in the default browser.
 pub fn open_here(url: &str) -> Result<(), String> {
-    if let Some(maps_url) = geo_to_maps_https(url) {
-        return shell::open_url(&maps_url);
-    }
-    shell::open_url(url)
+    let target = resolve_open_url(url)?;
+    shell::open_url(&target)
 }
 
 /// Locks this PC, puts it to sleep, hibernates, restarts or shuts it down, or
@@ -269,5 +277,14 @@ mod tests {
         assert_eq!(handoff_text("javascript:alert(1)"), None);
         assert_eq!(handoff_text(""), None);
         assert_eq!(handoff_text(&format!("https://example.com/{}", "a".repeat(5000))), None);
+    }
+
+    #[test]
+    fn open_here_refuses_unconvertible_geo_uris() {
+        assert!(open_here("geo:0,0").is_err());
+        assert!(open_here("GEO:").is_err());
+        assert!(open_here("  geo:0,0?q=  ").is_err());
+        assert!(resolve_open_url("geo:37.7749,-122.4194").is_ok_and(|u| u.starts_with("https://")));
+        assert_eq!(resolve_open_url("https://example.com/a").as_deref(), Ok("https://example.com/a"));
     }
 }
