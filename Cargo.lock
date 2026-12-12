@@ -2726,6 +2726,7 @@ dependencies = [
 name = "nectarlink-shellmenu"
 version = "0.1.6"
 dependencies = [
+ "tempfile",
  "windows 0.101.0",
  "windows-core 0.101.0",
 ]

@@ -21,6 +21,8 @@ pub use self::com::*;
 #[allow(unsafe_code)]
 mod com {
     use std::{
+        io::{Seek, Write},
+        os::windows::ffi::OsStrExt,
         panic::{AssertUnwindSafe, catch_unwind},
         path::PathBuf,
         sync::atomic::{AtomicU32, AtomicUsize, Ordering},
@@ -190,11 +192,24 @@ mod com {
             return Ok(());
         }
         let exe = own_dir().ok_or(E_FAIL)?.join(APP_EXE);
-        std::process::Command::new(&exe)
-            .args(send_args(device, &paths))
-            .spawn()
-            .map(drop)
-            .map_err(|_| E_FAIL.into())
+        let mut command = std::process::Command::new(&exe);
+        let units = exe.as_os_str().encode_wide().count()
+            + device.encode_utf16().count()
+            + paths.iter().map(|p| p.as_os_str().encode_wide().count() + 4).sum::<usize>();
+        if units < 32_000 {
+            command.args(send_args(device, &paths));
+        } else {
+            // Pass the open, delete-on-close list as stdin, never a file name.
+            // The new process forwards the usual Send request to an older app.
+            let mut list = tempfile::tempfile().map_err(|_| E_FAIL)?;
+            for path in &paths {
+                let path = path.to_str().ok_or(E_FAIL)?;
+                list.write_all(path.as_bytes()).and_then(|()| list.write_all(&[0])).map_err(|_| E_FAIL)?;
+            }
+            list.rewind().map_err(|_| E_FAIL)?;
+            command.args(["--send-list", device]).stdin(list);
+        }
+        command.spawn().map(drop).map_err(|_| E_FAIL.into())
     }
 
     /// The entry in the menu's first level.

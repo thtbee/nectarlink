@@ -23,6 +23,7 @@ windows = { workspace = true, features = [
     "Win32_UI_Shell_Common",
 ] }
 windows-core.workspace = true
+tempfile.workspace = true
 
 [lints]
 workspace = true

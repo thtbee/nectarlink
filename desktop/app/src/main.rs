@@ -528,6 +528,24 @@ fn ui_check_seconds() -> u64 {
         .map_or(UI_CHECK_SECONDS, |s| s.clamp(1, 600))
 }
 
+#[cfg(windows)]
+fn explorer_paths(mut input: impl std::io::BufRead) -> std::io::Result<Vec<PathBuf>> {
+    let mut paths = Vec::new();
+    let mut bytes = Vec::new();
+    while input.read_until(0, &mut bytes)? != 0 {
+        if bytes.pop() != Some(0) || bytes.is_empty() {
+            return Err(std::io::ErrorKind::InvalidData.into());
+        }
+        let path = PathBuf::from(std::str::from_utf8(&bytes).map_err(std::io::Error::other)?);
+        if !path.is_absolute() {
+            return Err(std::io::ErrorKind::InvalidData.into());
+        }
+        paths.push(path);
+        bytes.clear();
+    }
+    Ok(paths)
+}
+
 fn parse_options() -> Options {
     parse_options_from(std::env::args_os().skip(1))
 }
@@ -649,6 +667,17 @@ fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(iter: I) -> Op
             Some(platform::widget::ARG) => {
                 in_share = false;
                 options.widget_provider = true;
+            }
+            #[cfg(windows)]
+            Some("--send-list") => {
+                if let Some(device) = args.next()
+                    && let Ok(list) = explorer_paths(std::io::stdin().lock())
+                    && !list.is_empty()
+                {
+                    options.send_to = Some((device.to_string_lossy().into_owned(), Vec::new()));
+                    paths = list;
+                }
+                break;
             }
             Some(send_to::ARG) => {
                 in_share = false;
@@ -1448,6 +1477,14 @@ mod tests {
         assert_eq!(malformed.tel, Some(Err(())));
         assert!(!malformed.quit);
         assert_eq!(parse(&["--tel"]).tel, Some(Err(())));
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn explorer_list_keeps_long_selections_and_rejects_partial_lists() {
+        let list = "C:/My files/photo.jpg\0".repeat(3000);
+        assert_eq!(super::explorer_paths(list.as_bytes()).unwrap().len(), 3000);
+        assert!(super::explorer_paths(&list.as_bytes()[..list.len() - 1]).is_err());
     }
 
     #[test]
