@@ -28,10 +28,15 @@ function Check-Entry([IO.FileSystemInfo]$entry, [bool]$inside) {
     $mask = 0x100d0040
     if ($inside) { $mask = $mask -bor 0x40000116 }
     foreach ($ace in $descriptor.DiscretionaryAcl) {
-        if (([int]$ace.AceFlags -band 8) -or $ace.AceType -eq 'AccessDenied') { continue }
-        if ($ace.AceType -ne 'AccessAllowed' -or
+        $type = [string]$ace.AceType
+        if (([int]$ace.AceFlags -band 8) -or $type -in 'AccessDenied', 'AccessDeniedCallback') { continue }
+        # Registering the Share package (Add-AppxPackage -ExternalLocation) adds
+        # conditional read access for the package. A condition can only narrow
+        # an allow entry, so it is judged by its rights like a plain one.
+        if ($type -notin 'AccessAllowed', 'AccessAllowedCallback' -or
             ($ace.SecurityIdentifier.Value -notin $trusted -and ($ace.AccessMask -band $mask))) {
-            throw 'Unexpected folder permissions'
+            throw ('Unexpected folder permissions on {0}: {1} {2} 0x{3:x8}' -f
+                $entry.FullName, $type, $ace.SecurityIdentifier.Value, $ace.AccessMask)
         }
     }
 }
