@@ -30,6 +30,14 @@ const CLEARED_FILE: &str = "notification-cleared.json";
 /// Changes come in bursts (a phone reconnecting resends everything).
 const SAVE_DELAY: Duration = Duration::from_secs(2);
 
+/// Serializes snapshot-through-write/remove for `notification-rules.json` and
+/// `notification-history.json`, including `clear_disk`, so a slow save can
+/// never overlap or overwrite a newer clear.
+static RULES_HISTORY_LOCK: Mutex<()> = Mutex::new(());
+/// Serializes snapshot-through-write/remove for `notification-cleared.json`
+/// and tracks the last persisted set.
+static SAVED_CLEARED: Mutex<Option<Vec<Cleared>>> = Mutex::new(None);
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 struct Rules {
@@ -143,9 +151,53 @@ pub fn load(dir: &Path, state: &mut AppState) {
 /// and cached notification images in `cache/images/`.
 pub fn clear_disk() {
     let data_dir = &core_host::host().data_dir;
-    let _ = remove(&data_dir.join(HISTORY_FILE));
-    let _ = remove(&data_dir.join(CLEARED_FILE));
+    clear_disk_in(data_dir);
     crate::notifications::clear_cached_images();
+}
+
+fn clear_disk_in(data_dir: &Path) {
+    {
+        let _guard = RULES_HISTORY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _ = remove(&data_dir.join(HISTORY_FILE));
+    }
+    {
+        let mut saved = SAVED_CLEARED.lock().unwrap_or_else(|e| e.into_inner());
+        let _ = remove(&data_dir.join(CLEARED_FILE));
+        if saved.is_some() {
+            *saved = Some(Vec::new());
+        }
+    }
+}
+
+fn flush_rules_and_history(dir: &Path, read_state: impl FnOnce() -> (Rules, Vec<HistoryEntry>)) {
+    let _guard = RULES_HISTORY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let (rules, history) = read_state();
+    if let Err(e) = write(&dir.join(RULES_FILE), &rules) {
+        tracing::warn!(error = %e, "can't save notification rules");
+    }
+    let history_file = dir.join(HISTORY_FILE);
+    let saved = if rules.history && !history.is_empty() {
+        write(&history_file, &history)
+    } else {
+        remove(&history_file)
+    };
+    if let Err(e) = saved {
+        tracing::warn!(error = %e, "can't save notification history");
+    }
+}
+
+fn flush_cleared(dir: &Path, read_state: impl FnOnce() -> Vec<Cleared>) {
+    let mut saved = SAVED_CLEARED.lock().unwrap_or_else(|e| e.into_inner());
+    let cleared = read_state();
+    if saved.as_ref() == Some(&cleared) {
+        return;
+    }
+    let file = dir.join(CLEARED_FILE);
+    let written = if cleared.is_empty() { remove(&file) } else { write(&file, &cleared) };
+    match written {
+        Ok(()) => *saved = Some(cleared),
+        Err(e) => tracing::warn!(error = %e, "can't save the cleared notifications"),
+    }
 }
 
 fn snapshot(state: &AppState) -> (Rules, Vec<HistoryEntry>) {
@@ -190,19 +242,7 @@ pub fn start(dir: PathBuf) {
             let spawned = std::thread::Builder::new().name("save-notifications".into()).spawn(move || {
                 std::thread::sleep(SAVE_DELAY);
                 PENDING.store(false, Ordering::Release);
-                let (rules, history) = core_host::host().hub.read(snapshot);
-                if let Err(e) = write(&dir.join(RULES_FILE), &rules) {
-                    tracing::warn!(error = %e, "can't save notification rules");
-                }
-                let history_file = dir.join(HISTORY_FILE);
-                let saved = if rules.history && !history.is_empty() {
-                    write(&history_file, &history)
-                } else {
-                    remove(&history_file)
-                };
-                if let Err(e) = saved {
-                    tracing::warn!(error = %e, "can't save notification history");
-                }
+                flush_rules_and_history(&dir, || core_host::host().hub.read(snapshot));
             });
             if spawned.is_err() {
                 PENDING.store(false, Ordering::Release);
@@ -216,25 +256,15 @@ pub fn start(dir: PathBuf) {
 /// notification changes, which are frequent, so only a different set is written.
 fn save_cleared_on_change(dir: PathBuf) {
     static PENDING: AtomicBool = AtomicBool::new(false);
-    static SAVED: Mutex<Option<Vec<Cleared>>> = Mutex::new(None);
-    *SAVED.lock().unwrap_or_else(|e| e.into_inner()) = Some(core_host::host().hub.read(cleared_snapshot));
+    *SAVED_CLEARED.lock().unwrap_or_else(|e| e.into_inner()) =
+        Some(core_host::host().hub.read(cleared_snapshot));
     core_host::host().hub.subscribe(Changes::NOTIFICATIONS, move || {
         if !PENDING.swap(true, Ordering::AcqRel) {
             let dir = dir.clone();
             let spawned = std::thread::Builder::new().name("save-cleared".into()).spawn(move || {
                 std::thread::sleep(SAVE_DELAY);
                 PENDING.store(false, Ordering::Release);
-                let cleared = core_host::host().hub.read(cleared_snapshot);
-                let mut saved = SAVED.lock().unwrap_or_else(|e| e.into_inner());
-                if saved.as_ref() == Some(&cleared) {
-                    return;
-                }
-                let file = dir.join(CLEARED_FILE);
-                let written = if cleared.is_empty() { remove(&file) } else { write(&file, &cleared) };
-                match written {
-                    Ok(()) => *saved = Some(cleared),
-                    Err(e) => tracing::warn!(error = %e, "can't save the cleared notifications"),
-                }
+                flush_cleared(&dir, || core_host::host().hub.read(cleared_snapshot));
             });
             if spawned.is_err() {
                 PENDING.store(false, Ordering::Release);
@@ -382,5 +412,70 @@ mod tests {
         let mut state = AppState::default();
         load(dir.path(), &mut state);
         assert!(state.app_rules.is_empty());
+    }
+
+    #[test]
+    fn clear_disk_serializes_with_inflight_history_and_cleared_flushes() {
+        let dir = tempfile::tempdir().unwrap();
+        let dir_path = dir.path().to_path_buf();
+        let phone = DeviceId([3; 32]);
+        let mut state = AppState { history_enabled: true, ..AppState::default() };
+        state.history.push(HistoryEntry {
+            device: phone,
+            notification: note("a", "com.chat"),
+            removed_at: unix_ms(SystemTime::now()),
+        });
+        let (rules, history) = snapshot(&state);
+
+        // Hold RULES_HISTORY_LOCK inside flush_rules_and_history while clear_disk_in starts;
+        // clear_disk_in must wait for the in-flight write and remove the stale history file.
+        let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+        let (proceed_tx, proceed_rx) = std::sync::mpsc::channel();
+        let write_dir = dir_path.clone();
+        let writer = std::thread::spawn(move || {
+            flush_rules_and_history(&write_dir, || {
+                entered_tx.send(()).unwrap();
+                proceed_rx.recv().unwrap();
+                (rules, history)
+            });
+        });
+        entered_rx.recv().unwrap();
+        let clear_dir = dir_path.clone();
+        let clearer = std::thread::spawn(move || clear_disk_in(&clear_dir));
+        // Give clearer a moment to block on RULES_HISTORY_LOCK, then release the writer.
+        std::thread::sleep(Duration::from_millis(20));
+        proceed_tx.send(()).unwrap();
+        writer.join().unwrap();
+        clearer.join().unwrap();
+        assert!(
+            !dir_path.join(HISTORY_FILE).exists(),
+            "clear_disk_in must not be overwritten by an in-flight history flush"
+        );
+
+        // Same for cleared notifications: an in-flight flush followed by clear_disk_in leaves no file.
+        *SAVED_CLEARED.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        let cleared = vec![Cleared { device: phone.to_string(), key: "k".into(), when: 1 }];
+        let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+        let (proceed_tx, proceed_rx) = std::sync::mpsc::channel();
+        let write_dir = dir_path.clone();
+        let writer = std::thread::spawn(move || {
+            flush_cleared(&write_dir, || {
+                entered_tx.send(()).unwrap();
+                proceed_rx.recv().unwrap();
+                cleared
+            });
+        });
+        entered_rx.recv().unwrap();
+        let clear_dir = dir_path.clone();
+        let clearer = std::thread::spawn(move || clear_disk_in(&clear_dir));
+        std::thread::sleep(Duration::from_millis(20));
+        proceed_tx.send(()).unwrap();
+        writer.join().unwrap();
+        clearer.join().unwrap();
+        assert!(
+            !dir_path.join(CLEARED_FILE).exists(),
+            "clear_disk_in must not be overwritten by an in-flight cleared flush"
+        );
+        *SAVED_CLEARED.lock().unwrap_or_else(|e| e.into_inner()) = None;
     }
 }
