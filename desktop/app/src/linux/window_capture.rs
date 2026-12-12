@@ -371,7 +371,13 @@ fn read_frame(cmd: &mut Command, expected: usize, out: &mut Vec<u8>, stopped: im
                     out.extend_from_slice(&chunk[..n]);
                     continue;
                 }
-                Err(e) if e.kind() == ErrorKind::WouldBlock => (),
+                Err(e) if e.kind() == ErrorKind::WouldBlock => {
+                    // Wake as soon as another chunk arrives, not once per timer tick.
+                    let mut fd = libc::pollfd { fd: pipe.as_raw_fd(), events: libc::POLLIN, revents: 0 };
+                    // SAFETY: one live descriptor and a single writable pollfd.
+                    unsafe { libc::poll(&mut fd, 1, 10) };
+                    continue;
+                }
                 _ => break,
             }
             std::thread::sleep(Duration::from_millis(5));
