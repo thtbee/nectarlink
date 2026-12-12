@@ -195,7 +195,7 @@ in light and dark. In English, German, Turkish, Simplified Chinese, Traditional 
   provider's servers.
 
 The daily count sends the app version and channel, platform, OS version,
-phone make and model or PC graphics, and yesterday's feature outcome counts.
+phone make and model on Android, and yesterday's feature outcome counts.
 It includes a random 128-bit ID used only to count installs. It starts on for
 PC, GitHub and Google Play builds and off for F-Droid. Turn off **Send an
 anonymous daily count** in **Settings > Storage and privacy** to delete the ID.

@@ -102,7 +102,7 @@ These come from the plan and will grow into a full style guide:
 - **One bridge.** Only `desktop/app/src/bridge` (cxx-qt) connects Rust to Qt.
 - **Privacy first.** Never log notification text, message content, file names
   or keys. The [daily count](core/nectarlink-core/src/diag/usage.rs) sends
-  version, channel, platform, OS version, phone make and model or PC graphics,
+  version, channel, platform, OS version, phone make and model on Android,
   yesterday's feature outcome counts and a random 128-bit ID only for counting
   installs. It defaults on for PC, GitHub and Google Play and off for F-Droid.
   Turning it off in Settings > Storage and privacy deletes the ID. Turning it
