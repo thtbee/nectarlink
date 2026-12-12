@@ -197,6 +197,17 @@ object Disclosures {
 fun ActivityResultLauncher<Array<String>>.launchDisclosed(context: Context, permissions: Array<String>) =
     Disclosures.beforePermissions(context, permissions) { launch(permissions) }
 
+@Composable
+internal fun PrivacyChoice(@StringRes title: Int, @StringRes text: Int, answer: (Boolean) -> Unit) {
+    AlertDialog(
+        onDismissRequest = { answer(false) },
+        title = { Text(stringResource(title)) },
+        text = { Text(stringResource(text)) },
+        confirmButton = { Button(onClick = { answer(true) }) { Text(stringResource(R.string.action_allow)) } },
+        dismissButton = { TextButton(onClick = { answer(false) }) { Text(stringResource(R.string.action_decline)) } },
+    )
+}
+
 /** Shows the disclosure waiting for an answer, if any. Once, at the app's root. */
 @Composable
 fun DisclosureHost() {

@@ -98,6 +98,8 @@
     <string name="write_settings_title">Screen brightness</string>
     <string name="write_settings_off">Let your PC adjust this phone\'s screen brightness.</string>
     <string name="local_network_title">Reach your PC on this network</string>
+    <string name="clipboard_startup_title">Share the last copy on startup?</string>
+    <string name="clipboard_startup_text">When NectarLink starts or Elevated reconnects, send the last text you copied to paired PCs with clipboard sharing on? Text marked sensitive stays on this phone.</string>
     <string name="local_network_text">Android asks before an app talks to devices on your network. NectarLink needs it to reach your PC.</string>
     <string name="channel_elevated">Wireless debugging setup</string>
     <string name="elevated_title">Elevated</string>

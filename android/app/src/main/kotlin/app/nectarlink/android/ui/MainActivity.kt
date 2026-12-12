@@ -254,6 +254,10 @@ class MainActivity : ComponentActivity() {
                     )
                     // What's shared, before Android's own prompt for it (Google Play build).
                     DisclosureHost()
+                    val askStartupSync by core.askStartupSync.collectAsStateWithLifecycle()
+                    if (askStartupSync) {
+                        PrivacyChoice(R.string.clipboard_startup_title, R.string.clipboard_startup_text, core::answerStartupSync)
+                    }
                     pendingPairingLink?.let { link ->
                         val pcName = remember(link) {
                             android.net.Uri.parse(link).getQueryParameter("n")?.trim()?.takeIf { it.isNotEmpty() }

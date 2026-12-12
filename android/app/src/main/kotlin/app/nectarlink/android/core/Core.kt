@@ -2554,6 +2554,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     @Volatile private var lastAutoSentAtMs: Long = 0L
     private val startupClipboardRunSeq = AtomicLong(0L)
     private val startupClipboardGate = StartupClipboardSync.Gate()
+    private val _askStartupSync = MutableStateFlow(false)
+    val askStartupSync = _askStartupSync.asStateFlow()
+
+    fun answerStartupSync(allow: Boolean) {
+        PhoneClipboard.setStartupSync(context, allow)
+        _askStartupSync.value = false
+        if (allow) trySyncStartupClipboard()
+    }
 
     /** Called when Elevated connects or changes state; checks once for a pre-start clip (#1315). */
     fun onElevatedChanged() {
@@ -2576,6 +2584,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             val currentNode = node ?: return@launch
             if (!Elevated.helperRunning || Elevated.helperGeneration != helperGen) return@launch
             val targets = autoClipboardTargets()
+            // Ask before reading the clipboard or opening the short connection window.
+            if (BuildConfig.PLAY && PhoneClipboard.startupSync(context) != true) {
+                if (targets.isNotEmpty() && !startupClipboardGate.isSettled(runId, helperGen)) {
+                    _askStartupSync.value = PhoneClipboard.startupSync(context) == null
+                }
+                return@launch
+            }
             val nowElapsed = android.os.SystemClock.elapsedRealtime()
             if (!startupClipboardGate.beginAttempt(
                     coreRunId = runId,
@@ -2625,6 +2640,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     lastSynced = lastSynced,
                     recentEcho = recentEcho,
                     syncPasswords = PhoneClipboard.syncPasswords(context),
+                    play = BuildConfig.PLAY,
                 )
                 when (decision) {
                     is StartupClipboardSync.Decision.SyncText -> {
