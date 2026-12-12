@@ -3,6 +3,7 @@ package app.nectarlink.android.mirror
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -84,7 +85,9 @@ object MirrorRequests {
             return false
         }
         createChannel(context)
+        val name = pcName.ifEmpty { context.getString(R.string.your_pc) }
         val activityIntent = request.toIntent(Intent(context, MirrorConsentActivity::class.java))
+            .putExtra("pcName", name)
             .addFlags(CONSENT_INTENT_FLAGS)
         val open = PendingIntent.getActivity(
             context,
@@ -96,8 +99,12 @@ object MirrorRequests {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(
                 context.getString(
-                    if (request.soundOnly) R.string.mirror_request_title_sound else R.string.mirror_request_title,
-                    pcName.ifEmpty { context.getString(R.string.your_pc) },
+                    when {
+                        request.soundOnly -> R.string.mirror_request_title_sound
+                        request.audio -> R.string.mirror_request_title_both
+                        else -> R.string.mirror_request_title
+                    },
+                    name,
                 ),
             )
             .setContentText(
@@ -140,6 +147,8 @@ object MirrorRequests {
  */
 class MirrorConsentActivity : ComponentActivity() {
     private var request: MirrorRequest? = null
+    private var prompting = false
+    private var explanation: AlertDialog? = null
 
     private val sound = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         // Only the sound was asked for, and it can't be captured without this.
@@ -160,7 +169,32 @@ class MirrorConsentActivity : ComponentActivity() {
         request = MirrorRequest.of(intent)
         val asked = request ?: return finishOverlay()
         MirrorRequests.dismiss(this, asked.pcId)
-        if (savedInstanceState != null) return
+        prompting = savedInstanceState?.getBoolean("prompting") == true
+        if (prompting) return
+        if (asked.audio && !asked.soundOnly) {
+            val name = intent.getStringExtra("pcName") ?: getString(R.string.your_pc)
+            explanation = AlertDialog.Builder(this)
+                .setTitle(getString(R.string.mirror_request_title_both, name))
+                .setMessage(R.string.mirror_request_text_both)
+                .setPositiveButton(R.string.disclosure_continue) { _, _ -> begin(asked) }
+                .setNegativeButton(R.string.action_cancel) { _, _ -> finishOverlay() }
+                .setOnCancelListener { finishOverlay() }
+                .show()
+        } else begin(asked)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("prompting", prompting)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onDestroy() {
+        explanation?.dismiss()
+        super.onDestroy()
+    }
+
+    private fun begin(asked: MirrorRequest) {
+        prompting = true
         val wantsSound = asked.audio && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
         if (wantsSound) sound.launch(Manifest.permission.RECORD_AUDIO) else askForScreen()
