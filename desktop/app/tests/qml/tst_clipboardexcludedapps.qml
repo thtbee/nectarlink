@@ -168,5 +168,45 @@ Item {
             tryVerify(() => findChild(sheet, "excludedAppMode:chrome.exe")?.value === "excluded")
             compare(sheet.excludedApps[1].mode, "excluded")
         }
+
+        function test_app_icons_load_asynchronously_with_placeholder() {
+            const tinyPng = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGP4v4DhPwgzwBgAX4oKeUfxrOMAAAAASUVORK5CYII="
+            Preferences.stubRunningClipboardApps = [
+                { exe: "KeePassXC.exe", name: "KeePassXC", icon: tinyPng },
+                { exe: "chrome.exe", name: "Google Chrome", icon: "" }
+            ]
+            Preferences.clipboardExcludedApps = JSON.stringify([
+                { exe: "Bitwarden.exe", name: "Bitwarden", icon: tinyPng, mode: "excluded" },
+                { exe: "notepad.exe", name: "Notepad", icon: "", mode: "excluded" }
+            ])
+
+            sheet.show()
+            tryVerify(() => sheet.opened)
+            tryVerify(() => findChild(sheet, "excludedAppIconImage:Bitwarden.exe") !== null)
+            const excludedImg = findChild(sheet, "excludedAppIconImage:Bitwarden.exe")
+            const excludedPlaceholder = findChild(sheet, "excludedAppIconPlaceholder:Bitwarden.exe")
+            const emptyExcludedImg = findChild(sheet, "excludedAppIconImage:notepad.exe")
+            const emptyExcludedPlaceholder = findChild(sheet, "excludedAppIconPlaceholder:notepad.exe")
+            verify(excludedImg && excludedPlaceholder && emptyExcludedImg && emptyExcludedPlaceholder)
+            compare(excludedImg.asynchronous, true)
+            compare(emptyExcludedImg.asynchronous, true)
+            verify(!emptyExcludedImg.visible && emptyExcludedPlaceholder.visible)
+            tryVerify(() => excludedImg.status === Image.Ready)
+            verify(excludedImg.visible && !excludedPlaceholder.visible)
+
+            sheet.openPicker()
+            tryVerify(() => sheet.picking)
+            tryVerify(() => findChild(sheet, "pickAppIconImage:KeePassXC.exe") !== null)
+            const pickImg = findChild(sheet, "pickAppIconImage:KeePassXC.exe")
+            const pickPlaceholder = findChild(sheet, "pickAppIconPlaceholder:KeePassXC.exe")
+            const emptyPickImg = findChild(sheet, "pickAppIconImage:chrome.exe")
+            const emptyPickPlaceholder = findChild(sheet, "pickAppIconPlaceholder:chrome.exe")
+            verify(pickImg && pickPlaceholder && emptyPickImg && emptyPickPlaceholder)
+            compare(pickImg.asynchronous, true)
+            compare(emptyPickImg.asynchronous, true)
+            verify(!emptyPickImg.visible && emptyPickPlaceholder.visible)
+            tryVerify(() => pickImg.status === Image.Ready)
+            verify(pickImg.visible && !pickPlaceholder.visible)
+        }
     }
 }

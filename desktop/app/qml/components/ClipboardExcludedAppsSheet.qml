@@ -140,11 +140,14 @@ Sheet {
                         width: 24
                         height: 24
                         Image {
+                            id: entryIconImage
+                            objectName: "excludedAppIconImage:" + entryRow.exeName
                             anchors.centerIn: parent
                             width: 20
                             height: 20
-                            visible: entryRow.iconSource.length > 0
+                            visible: entryRow.iconSource.length > 0 && status === Image.Ready
                             source: entryRow.iconSource
+                            asynchronous: true
                             fillMode: Image.PreserveAspectFit
                             smooth: true
                             mipmap: true
@@ -152,8 +155,9 @@ Sheet {
                             sourceSize.height: 40
                         }
                         Icon {
+                            objectName: "excludedAppIconPlaceholder:" + entryRow.exeName
                             anchors.centerIn: parent
-                            visible: entryRow.iconSource.length === 0
+                            visible: !(entryRow.iconSource.length > 0 && entryIconImage.status === Image.Ready)
                             size: Theme.iconMd
                             name: Icons.window
                             color: Theme.surfaceContentVariant
@@ -323,11 +327,14 @@ Sheet {
                         width: 24
                         height: 24
                         Image {
+                            id: pickIconImage
+                            objectName: "pickAppIconImage:" + pickRow.exeName
                             anchors.centerIn: parent
                             width: 20
                             height: 20
-                            visible: pickRow.iconSource.length > 0
+                            visible: pickRow.iconSource.length > 0 && status === Image.Ready
                             source: pickRow.iconSource
+                            asynchronous: true
                             fillMode: Image.PreserveAspectFit
                             smooth: true
                             mipmap: true
@@ -335,8 +342,9 @@ Sheet {
                             sourceSize.height: 40
                         }
                         Icon {
+                            objectName: "pickAppIconPlaceholder:" + pickRow.exeName
                             anchors.centerIn: parent
-                            visible: pickRow.iconSource.length === 0
+                            visible: !(pickRow.iconSource.length > 0 && pickIconImage.status === Image.Ready)
                             size: Theme.iconMd
                             name: Icons.window
                             color: Theme.surfaceContentVariant
