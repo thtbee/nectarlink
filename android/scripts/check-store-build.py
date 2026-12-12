@@ -95,6 +95,7 @@ PLAY_FORBIDDEN_TEXT = SELF_UPDATE_TEXT + [
     # The screen that started the camera or microphone without a tap: out of the
     # manifest, and so out of the code too.
     b"Lapp/nectarlink/android/service/PcStartActivity;",
+    b"paused_other_services", b"original_services",
     # Not yet: the Nectarlink Services add-on's client is inert on Play (it never
     # binds, and `<queries>` for the add-on is gone), but Elevated still names its
     # types, so R8 keeps the class. Moving it to the github/fdroid source sets
@@ -197,6 +198,7 @@ def check(path: str, store: str, readelf: str, aapt2: str | None, lean: bool) ->
     removed_text = PLAY_REMOVED_MANIFEST_TEXT if play else []
     forbidden = PLAY_FORBIDDEN_TEXT if play else FDROID_FORBIDDEN_TEXT
     if play and lean:
+        forbidden = forbidden + [b"was_wireless_debugging", b"app.nectarlink.action.BANKING_RESUME", b"was_developer"]
         removed_permissions = removed_permissions + LEAN_REMOVED_PERMISSIONS
         removed_components = removed_components + LEAN_REMOVED_COMPONENTS
 

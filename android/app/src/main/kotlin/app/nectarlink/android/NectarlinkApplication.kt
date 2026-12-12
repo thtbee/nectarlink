@@ -64,8 +64,10 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         // Before the core starts: its network code reads the phone's DNS servers.
         app.nectarlink.android.core.AndroidContext.install(this)
         // Before Elevated: it waits while paused for a banking app.
-        BankingPause.init(this)
-        BankingPause.restoreIfStranded(this)
+        if (BuildConfig.BANKING_PAUSE) {
+            BankingPause.init(this)
+            BankingPause.restoreIfStranded(this)
+        }
         // The media volume, if the app stopped while the phone's sound played on the PC.
         app.nectarlink.android.mirror.PhoneQuiet.end(this)
         // The call volume, if it stopped while a call's sound was on a PC (#133).
