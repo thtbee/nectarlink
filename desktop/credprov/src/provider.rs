@@ -463,8 +463,10 @@ impl Credential {
         let Some(mut password) = opened else {
             return Err(Text::Failed);
         };
-        let mut wide: Vec<u16> =
-            std::str::from_utf8(&password).map(|p| p.encode_utf16().collect()).unwrap_or_default();
+        let mut wide = Vec::with_capacity(password.len() + 1);
+        if let Ok(p) = std::str::from_utf8(&password) {
+            wide.extend(p.encode_utf16());
+        }
         wire::wipe(&mut password);
         if wide.is_empty() {
             return Err(Text::Failed);
@@ -476,8 +478,7 @@ impl Credential {
             kerb::Kind::Logon
         };
         let packed = kerb::pack_unlock(kind, domain, user, &wide);
-        wide.fill(0);
-        std::hint::black_box(&wide);
+        wire::wipe_u16(&mut wide);
         let mut packed = packed.map_err(|_| Text::Failed)?;
         let package = kerb::negotiate_package().map_err(|_| {
             wire::wipe(&mut packed);

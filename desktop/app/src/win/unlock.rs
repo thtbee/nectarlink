@@ -788,7 +788,9 @@ pub fn password_ok(password: &str) -> Result<bool, String> {
     let qualified = user_name(NameSamCompatible).ok_or("can't tell who's signed in")?;
     let (domain, user) = wire::split_qualified(&qualified);
     let (domain, user) = (HSTRING::from(domain), HSTRING::from(user));
-    let mut wide: Vec<u16> = password.encode_utf16().chain(std::iter::once(0)).collect();
+    let mut wide = Vec::with_capacity(password.len() + 1);
+    wide.extend(password.encode_utf16());
+    wide.push(0);
     let mut last = String::new();
     let mut outcomes = Vec::new();
     // A network check first (no session made); Microsoft accounts may only take
@@ -815,7 +817,7 @@ pub fn password_ok(password: &str) -> Result<bool, String> {
             }
         }
     }
-    wide.fill(0);
+    wire::wipe_u16(&mut wide);
     match password_verdict(&outcomes) {
         PasswordVerdict::Accepted => Ok(true),
         PasswordVerdict::Rejected => Ok(false),

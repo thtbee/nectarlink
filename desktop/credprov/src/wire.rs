@@ -155,7 +155,15 @@ pub fn parse_answer(bytes: &[u8]) -> Option<(Status, Vec<u8>)> {
 /// Overwrites `bytes` so a secret doesn't linger in memory.
 pub fn wipe(bytes: &mut [u8]) {
     bytes.fill(0);
+    std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
     std::hint::black_box(bytes);
+}
+
+/// Overwrites `units` so a UTF-16 secret doesn't linger in memory.
+pub fn wipe_u16(units: &mut [u16]) {
+    units.fill(0);
+    std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
+    std::hint::black_box(units);
 }
 
 /// `DOMAIN\user` split for Kerberos: `("MicrosoftAccount", "me@example.com")`
@@ -240,5 +248,16 @@ mod tests {
     fn pipe_names_are_per_session() {
         assert_eq!(pipe_name(1), r"\\.\pipe\NectarLink.Unlock.1");
         assert_ne!(pipe_name(1), pipe_name(2));
+    }
+
+    #[test]
+    fn wiping_clears_byte_and_utf16_buffers() {
+        let mut bytes = b"secret".to_vec();
+        wipe(&mut bytes);
+        assert!(bytes.iter().all(|&b| b == 0));
+
+        let mut units: Vec<u16> = "secret".encode_utf16().collect();
+        wipe_u16(&mut units);
+        assert!(units.iter().all(|&u| u == 0));
     }
 }
