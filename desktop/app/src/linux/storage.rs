@@ -1008,27 +1008,47 @@ fn recv_fd_via_scm_rights(sock_fd: i32) -> Option<OwnedFd> {
     msg.msg_controllen = cmsg_space as _;
 
     // SAFETY: `msg` references live stack buffers and `sock_fd` is open.
-    let n = unsafe { libc::recvmsg(sock_fd, &mut msg, 0) };
+    let n = unsafe { libc::recvmsg(sock_fd, &mut msg, libc::MSG_CMSG_CLOEXEC) };
     if n < 0 {
         return None;
     }
 
+    let truncated = (msg.msg_flags & libc::MSG_CTRUNC) != 0;
+    // SAFETY: `CMSG_LEN` is a pure size calculation macro.
+    let min_cmsg_len = unsafe { libc::CMSG_LEN(std::mem::size_of::<i32>() as u32) as usize };
+
     // SAFETY: walking the kernel-populated control message headers.
+    let mut received: Option<OwnedFd> = None;
     unsafe {
         let mut cmsg = libc::CMSG_FIRSTHDR(&msg);
         while !cmsg.is_null() {
-            if (*cmsg).cmsg_level == libc::SOL_SOCKET && (*cmsg).cmsg_type == libc::SCM_RIGHTS {
+            #[allow(clippy::unnecessary_cast)]
+            let cmsg_len = (*cmsg).cmsg_len as usize;
+            if (*cmsg).cmsg_level == libc::SOL_SOCKET
+                && (*cmsg).cmsg_type == libc::SCM_RIGHTS
+                && cmsg_len >= min_cmsg_len
+            {
+                let data_len = cmsg_len - min_cmsg_len + std::mem::size_of::<i32>();
+                let fd_count = data_len / std::mem::size_of::<i32>();
                 let fd_ptr = libc::CMSG_DATA(cmsg).cast::<i32>();
-                let received_fd = std::ptr::read_unaligned(fd_ptr);
-                if received_fd >= 0 {
-                    let _ = libc::fcntl(received_fd, libc::F_SETFD, libc::FD_CLOEXEC);
-                    return Some(OwnedFd::from_raw_fd(received_fd));
+                for i in 0..fd_count {
+                    let received_fd = std::ptr::read_unaligned(fd_ptr.add(i));
+                    if received_fd >= 0 {
+                        let _ = libc::fcntl(received_fd, libc::F_SETFD, libc::FD_CLOEXEC);
+                        let owned = OwnedFd::from_raw_fd(received_fd);
+                        if !truncated && received.is_none() {
+                            received = Some(owned);
+                        }
+                    }
                 }
             }
             cmsg = libc::CMSG_NXTHDR(&msg, cmsg);
         }
     }
-    None
+    if truncated {
+        return None;
+    }
+    received
 }
 
 fn open_fuse_mount(mount_path: &Path) -> Option<OwnedFd> {
@@ -2417,5 +2437,66 @@ mod tests {
         assert_eq!(parse_cstr(b".\0"), None);
         assert_eq!(parse_cstr(b"sub/dir\0"), None);
         assert_eq!(parse_cstr(b"photo.jpg\0"), Some("photo.jpg"));
+    }
+
+    #[test]
+    fn scm_rights_sets_cloexec_and_rejects_truncated_control_messages() {
+        let mut sv = [0i32; 2];
+        // SAFETY: creating a connected Unix stream socket pair for the test.
+        assert_eq!(
+            unsafe {
+                libc::socketpair(libc::AF_UNIX, libc::SOCK_STREAM | libc::SOCK_CLOEXEC, 0, sv.as_mut_ptr())
+            },
+            0
+        );
+        // SAFETY: both socket fds were just created by `socketpair`.
+        let recv_sock = unsafe { OwnedFd::from_raw_fd(sv[0]) };
+        let send_sock = unsafe { OwnedFd::from_raw_fd(sv[1]) };
+
+        let send_fds = |fds: &[i32]| {
+            let mut byte = [b'x'];
+            let mut iov = libc::iovec { iov_base: byte.as_mut_ptr().cast(), iov_len: byte.len() };
+            let mut cmsg_storage = CmsgAligned { buf: [0u8; 64] };
+            let payload_len = std::mem::size_of_val(fds) as u32;
+            // SAFETY: `CMSG_SPACE` is a pure size calculation macro.
+            let cmsg_space = unsafe { libc::CMSG_SPACE(payload_len) as usize };
+            assert!(cmsg_space <= 64);
+
+            // SAFETY: zero-initializing `msghdr` and populating pointers to live stack buffers.
+            let mut msg: libc::msghdr = unsafe { std::mem::zeroed() };
+            msg.msg_iov = &raw mut iov;
+            msg.msg_iovlen = 1;
+            // SAFETY: accessing the aligned byte buffer for `msg_control`.
+            msg.msg_control = unsafe { cmsg_storage.buf.as_mut_ptr().cast() };
+            msg.msg_controllen = cmsg_space as _;
+
+            // SAFETY: writing a single `SCM_RIGHTS` control message within `cmsg_storage`.
+            unsafe {
+                let cmsg = libc::CMSG_FIRSTHDR(&msg);
+                assert!(!cmsg.is_null());
+                (*cmsg).cmsg_level = libc::SOL_SOCKET;
+                (*cmsg).cmsg_type = libc::SCM_RIGHTS;
+                (*cmsg).cmsg_len = libc::CMSG_LEN(payload_len) as _;
+                std::ptr::copy_nonoverlapping(
+                    fds.as_ptr().cast::<u8>(),
+                    libc::CMSG_DATA(cmsg),
+                    payload_len as usize,
+                );
+                assert!(libc::sendmsg(send_sock.as_raw_fd(), &msg, 0) >= 0);
+            }
+        };
+
+        // Single fd is received with FD_CLOEXEC set.
+        send_fds(&[send_sock.as_raw_fd()]);
+        let got = recv_fd_via_scm_rights(recv_sock.as_raw_fd()).expect("single fd");
+        // SAFETY: querying flags on a valid owned file descriptor.
+        let fd_flags = unsafe { libc::fcntl(got.as_raw_fd(), libc::F_GETFD) };
+        assert!(fd_flags >= 0);
+        assert_ne!(fd_flags & libc::FD_CLOEXEC, 0);
+
+        // Sending more fds than fit in a 1-fd control buffer sets MSG_CTRUNC and is rejected.
+        let raw = send_sock.as_raw_fd();
+        send_fds(&[raw, raw, raw]);
+        assert!(recv_fd_via_scm_rights(recv_sock.as_raw_fd()).is_none());
     }
 }
