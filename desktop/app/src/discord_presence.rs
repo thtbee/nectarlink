@@ -38,8 +38,8 @@ use serde_json::{Value, json};
 
 use crate::{i18n::tr, state::PlayerView};
 
-// Set by the owner: the Discord application's id (developer portal).
-pub const DISCORD_APP_ID: &str = "";
+// The NectarLink application on the Discord developer portal.
+pub const DISCORD_APP_ID: &str = "1581099485755473922";
 
 /// The Rich Presence art asset's key for NectarLink's icon, uploaded to the
 /// Discord application (developer portal › Rich Presence › Art Assets).
