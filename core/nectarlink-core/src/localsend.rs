@@ -2306,11 +2306,12 @@ async fn read_http_body<S: AsyncRead + Unpin>(stream: &mut S, head: &HttpHead) -
     if head.chunked {
         return read_chunked_vec(stream, &head.prefetched_body, MAX_JSON_BODY_BYTES).await;
     }
-    let expected = head.content_length.unwrap_or(0) as usize;
-    if expected > MAX_JSON_BODY_BYTES {
+    let expected_u64 = head.content_length.unwrap_or(0);
+    if expected_u64 > MAX_JSON_BODY_BYTES as u64 {
         return Err(std::io::Error::new(ErrorKind::InvalidData, "HTTP JSON body too large"));
     }
-    let mut out = Vec::with_capacity(expected);
+    let expected = expected_u64 as usize;
+    let mut out = Vec::with_capacity(expected.min(16 * 1024));
     let take_pre = head.prefetched_body.len().min(expected);
     out.extend_from_slice(&head.prefetched_body[..take_pre]);
     while out.len() < expected {
@@ -3453,5 +3454,31 @@ mod tests {
         }
         assert!(limiter.try_allow(Ipv4Addr::new(10, 1, 0, 1).into(), LOCALSEND_DEFAULT_PORT, start));
         assert!(limiter.recent_targets.len() <= MAX_CALLBACK_TRACKED);
+    }
+
+    #[tokio::test]
+    async fn read_http_body_rejects_oversized_content_length() {
+        for oversized in [MAX_JSON_BODY_BYTES as u64 + 1, u32::MAX as u64 + 2, u64::MAX] {
+            let head = HttpHead {
+                method: "POST".into(),
+                target: "/api/localsend/v2/prepare-upload".into(),
+                content_length: Some(oversized),
+                chunked: false,
+                prefetched_body: b"{}".to_vec(),
+            };
+            let mut stream = tokio::io::empty();
+            let err = read_http_body(&mut stream, &head).await.unwrap_err();
+            assert_eq!(err.kind(), ErrorKind::InvalidData, "content_length={oversized}");
+        }
+
+        let head = HttpHead {
+            method: "POST".into(),
+            target: "/api/localsend/v2/register".into(),
+            content_length: Some(2),
+            chunked: false,
+            prefetched_body: b"{}".to_vec(),
+        };
+        let mut stream = tokio::io::empty();
+        assert_eq!(read_http_body(&mut stream, &head).await.unwrap(), b"{}");
     }
 }
