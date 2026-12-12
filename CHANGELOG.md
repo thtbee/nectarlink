@@ -1005,6 +1005,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Show files opens one window on GNOME.** After saving several photos on Linux, **Show files**
+  opened a Files window for every photo on GNOME. It now opens the folder once, with the first
+  photo selected; other file managers still select them all. Thanks to
+  [@doodoobug-dot](https://github.com/doodoobug-dot)
+  ([#1342](https://github.com/thtbee/nectarlink/issues/1342)).
+
 - **The phone stays cool after Quit.** Quitting NectarLink, from the app or the new NectarLink
   tile, could leave Android's notification service binding and unbinding NectarLink without
   end, keeping the phone's system busy and warm. It now lets go and stays quiet until you start

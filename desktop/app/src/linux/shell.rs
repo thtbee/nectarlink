@@ -271,10 +271,12 @@ pub fn select_in_explorer(path: &Path) -> Result<(), String> {
 /// `org.freedesktop.FileManager1.ShowItems`, or just opens `folder` with
 /// [`open_folder`] when no file manager offers it (#1342).
 pub fn select_in_folder(folder: &Path, files: &[&Path]) -> Result<(), String> {
-    let uris: Vec<String> = files
+    let all: Vec<String> = files
         .iter()
         .map(|file| format_file_uri(&fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf())))
         .collect();
+    let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
+    let uris = items_to_show(all, &desktop);
     if !uris.is_empty()
         && !cfg!(test)
         && super::non_tokio(|| {
@@ -297,6 +299,17 @@ pub fn select_in_folder(folder: &Path, files: &[&Path]) -> Result<(), String> {
         return Ok(());
     }
     open_folder(folder)
+}
+
+/// The files to hand to `ShowItems`. GNOME's Files opens a window for every item
+/// it's given, so there it gets only the first, which opens the folder once with that
+/// file selected (#1342). Other file managers select them all in one window.
+fn items_to_show(mut uris: Vec<String>, desktop: &str) -> Vec<String> {
+    let gnome = desktop.split(':').any(|d| d.eq_ignore_ascii_case("gnome"));
+    if gnome {
+        uris.truncate(1);
+    }
+    uris
 }
 
 fn split_args(arguments: &str) -> Vec<String> {
@@ -944,6 +957,15 @@ fn recycle_file_in(trash_dir: &Path, path: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn gnome_files_gets_one_item_so_it_opens_one_window() {
+        let uris = vec!["file:///a/1.jpg".to_owned(), "file:///a/2.jpg".to_owned()];
+        assert_eq!(items_to_show(uris.clone(), "GNOME"), ["file:///a/1.jpg"]);
+        assert_eq!(items_to_show(uris.clone(), "ubuntu:GNOME"), ["file:///a/1.jpg"]);
+        assert_eq!(items_to_show(uris.clone(), "KDE"), uris);
+        assert_eq!(items_to_show(uris.clone(), ""), uris);
+    }
 
     #[test]
     fn screens_go_off_only_where_the_session_turns_them_back_on() {
