@@ -345,13 +345,7 @@ impl RemoteDesktopPortal {
         if !super::dbus_name_has_owner(&conn, "org.freedesktop.portal.Desktop") {
             return None;
         }
-        let rule = zbus::MatchRule::builder()
-            .msg_type(zbus::message::Type::Signal)
-            .interface("org.freedesktop.portal.Request")
-            .and_then(|b| b.member("Response"))
-            .map(|b| b.build())
-            .ok()?;
-        let mut iter = zbus::blocking::MessageIterator::for_match_rule(rule, &conn, None).ok()?.into_inner();
+        let mut iter = super::portal_responses(&conn)?;
 
         let pid = std::process::id();
         let session_token = format!("nectarlink_rd_sess_{pid}");

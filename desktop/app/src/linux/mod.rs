@@ -362,19 +362,43 @@ pub(crate) fn non_tokio<T: Send>(f: impl FnOnce() -> T + Send) -> T {
     }
 }
 
+// Like MessageIterator, unregister the match inside zbus's runtime, including
+// on early returns between CreateSession, SelectDevices and Start.
+struct PortalResponses(Option<zbus::MessageStream>);
+
+impl Drop for PortalResponses {
+    fn drop(&mut self) {
+        if let Some(stream) = self.0.take() {
+            zbus::block_on(zbus::AsyncDrop::async_drop(stream));
+        }
+    }
+}
+
+fn portal_responses(conn: &zbus::blocking::Connection) -> Option<PortalResponses> {
+    let rule = zbus::MatchRule::builder()
+        .msg_type(zbus::message::Type::Signal)
+        .interface("org.freedesktop.portal.Request")
+        .ok()?
+        .member("Response")
+        .ok()?
+        .build();
+    let iter = zbus::blocking::MessageIterator::for_match_rule(rule, conn, None).ok()?;
+    Some(PortalResponses(Some(iter.into_inner())))
+}
+
 /// The blocking iterator has no deadline. Poll its stream instead so an idle
 /// portal and a stream of unrelated signals have the same elapsed limit.
 fn portal_response(
     conn: &zbus::blocking::Connection,
-    stream: &mut zbus::MessageStream,
+    responses: &mut PortalResponses,
     reply: &zbus::Message,
 ) -> Option<(u32, std::collections::HashMap<String, zbus::zvariant::OwnedValue>)> {
     use std::{future::poll_fn, pin::Pin, time::Duration};
     use zbus::export::futures_core::Stream;
 
     let path = reply.body().deserialize::<zbus::zvariant::OwnedObjectPath>().ok()?;
-    let runtime = tokio::runtime::Builder::new_current_thread().enable_time().build().ok()?;
-    let result = runtime.block_on(async {
+    let stream = responses.0.as_mut()?;
+    let result = zbus::block_on(async {
         tokio::time::timeout(Duration::from_secs(60), async {
             loop {
                 let message = poll_fn(|cx| Pin::new(&mut *stream).poll_next(cx)).await?.ok()?;

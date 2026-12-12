@@ -538,15 +538,7 @@ fn screenshot_via_portal(save_path: &Path) -> Result<bool, String> {
     else {
         return Ok(false);
     };
-    let Ok(rule) = zbus::MatchRule::builder()
-        .msg_type(zbus::message::Type::Signal)
-        .interface("org.freedesktop.portal.Request")
-        .and_then(|b| b.member("Response"))
-        .map(|b| b.build())
-    else {
-        return Ok(false);
-    };
-    let Ok(iter) = zbus::blocking::MessageIterator::for_match_rule(rule, &conn, None) else {
+    let Some(mut iter) = super::portal_responses(&conn) else {
         return Ok(false);
     };
 
@@ -563,7 +555,7 @@ fn screenshot_via_portal(save_path: &Path) -> Result<bool, String> {
         return Ok(false);
     };
 
-    let Some((code, results)) = super::portal_response(&conn, &mut iter.into_inner(), &reply) else {
+    let Some((code, results)) = super::portal_response(&conn, &mut iter, &reply) else {
         return Err(CAPTURE_STOPPED.into());
     };
     if code == 1 {
