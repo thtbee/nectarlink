@@ -6,6 +6,12 @@ change things that need a step from you, and its notes say so.
 
 ## 0.1.7 (unreleased)
 
+You can now draw on your PC with your phone's stylus and find earlier copies in the Shelf's
+clipboard history. **Mac users need macOS 14.4 or newer.** When updating from 0.1.6, macOS may
+ask for Keychain access again. Choose **Always Allow** for NectarLink to use your existing
+pairings. If you declined, reopen NectarLink and try again. If a permission stops working,
+turn it off and back on in **System Settings › Privacy & Security**.
+
 ### New
 
 - **Update notifications on the phone, hourly Nightly checks, and Update always installs the newest build.**
@@ -170,8 +176,6 @@ change things that need a step from you, and its notes say so.
   tap asks which one it's for. It says when the PC isn't connected or unlocking is off, and why
   the PC won't unlock. Thanks to the person who asked in
   [#1341](https://github.com/thtbee/nectarlink/issues/1341).
-- **French.** The phone and the PC apps speak French (Français). It's picked for you on a phone or
-  PC set to French, or under Settings › Appearance › Language. Thanks to
 - **NectarLink in French.** The phone and the PC apps speak French (Français). It's picked for you
   on a phone or PC set to French, or under Settings › Appearance › Language. Thanks to
   [@Marigo001](https://github.com/Marigo001) for asking
@@ -246,7 +250,7 @@ change things that need a step from you, and its notes say so.
 - **Draw on a Windows or Linux PC with your phone's or tablet's stylus.** Viewing the PC's screen,
   the stylus is the PC's own pen: drawing apps get its pressure, tilt, hover, eraser end and side
   button through Windows Ink or libinput, and a palm resting on the screen presses nothing. On the
-  phone, **Settings › Control your PC › Stylus** picks what the side button does and how hard to
+  phone, **Settings › Screen and control › Stylus** picks what the side button does and how hard to
   press, or makes the stylus a finger again. Thanks to
   [@pseudofractal](https://github.com/pseudofractal)
   ([#1247](https://github.com/thtbee/nectarlink/issues/1247)).
@@ -357,7 +361,7 @@ change things that need a step from you, and its notes say so.
   It still needs Assist on the phone. Thanks to [@jed84](https://github.com/jed84)
   ([#1191](https://github.com/thtbee/nectarlink/issues/1191)).
 - **Show received files in your own file manager on the phone.** A received file's notification
-  has **Show in folder**, and Android **Settings › Photos and videos › Show received files in**
+  has **Show in folder**, and Android **Settings › Files and photos › Show received files in**
   picks the app it opens: `Download/Nectarlink`, or the folder the PC sent, opens there. The
   Timeline's **Show in folder** uses it too. Until you pick one, it's Android's Downloads list.
   Thanks to [@yibanm](https://github.com/yibanm)
@@ -428,7 +432,7 @@ change things that need a step from you, and its notes say so.
   Screen**, **Choose what to share** shows each of the PC's screens with a preview, and its
   **Applications** tab lists the open app windows: pick one and the phone shows only that app,
   view-only and without sound. The quality button sets 480p, 720p or 1080p at 15, 30 or 60 fps,
-  the phone's **Settings › Screen** sets what a stream starts with, and the PC can set its own
+  the phone's **Settings › Screen and control** sets what a stream starts with, and the PC can set its own
   under **Settings › Screen**. Thanks to [@w-rakeeb](https://github.com/w-rakeeb)
   ([#968](https://github.com/thtbee/nectarlink/pull/968)).
 - **A scroll wheel beside the touchpad.** In **Control PC**, the Touchpad and Air mouse pads have a
@@ -436,7 +440,7 @@ change things that need a step from you, and its notes say so.
   gets **Scroll up** and **Scroll down** actions on it. Thanks to
   [@m-uvex](https://github.com/m-uvex) ([#978](https://github.com/thtbee/nectarlink/pull/978)).
 - **Keep PC media out of the phone's notifications.** Turn off **Show PC media in notifications**
-  in the phone's **Settings › Control your PC**. **Now playing** and the widgets still work, and
+  in the phone's **Settings › Sound and media**. **Now playing** and the widgets still work, and
   the volume buttons stop controlling the PC while it's off. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1012](https://github.com/thtbee/nectarlink/pull/1012)).
@@ -797,8 +801,8 @@ change things that need a step from you, and its notes say so.
   from the last 2 minutes into the field you're in, without the clipboard. Thanks to
   [@aihehye](https://github.com/aihehye) for the idea
   ([Discussion #744](https://github.com/thtbee/nectarlink/discussions/744)).
-- **Quit NectarLink, on the phone and on the PC.** On the phone, **Quit** in the app's
-  **More options** menu stops NectarLink until you open it again, from its icon or by sharing
+- **Quit NectarLink, on the phone and on the PC.** On the phone, **Settings › Help and about ›
+  Quit NectarLink** stops NectarLink until you open it again, from its icon or by sharing
   something to it, so your PCs stop getting its calls, messages and notifications. On the PC,
   quit from the foot of **Settings › General**, the tray, a right-click on Nectar Island, the
   Command Palette, or Ctrl+Q (Cmd+Q on a Mac). It only asks first when quitting would stop

@@ -208,7 +208,12 @@ def changelog_summary(version: str, body: list[str]) -> str:
             counts[-1] = (heading, counts[-1][1] + 1)
             if heading.lower() == "new" and (m := BOLD.match(line)):
                 new.append(m.group(1))
-    words = {"new": ("new feature", "new features"), "fixed": ("fix", "fixes"), "faster": ("speed-up", "speed-ups")}
+    words = {
+        "new": ("new feature", "new features"),
+        "changed": ("change", "changes"),
+        "fixed": ("fix", "fixes"),
+        "faster": ("speed-up", "speed-ups"),
+    }
     parts = []
     for heading, n in counts:
         if n == 0:
