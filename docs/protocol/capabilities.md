@@ -12,7 +12,9 @@ meaning.
 
 The capability matrix (`docs/architecture/capabilities.md`) turns these into
 feature states. "Unlocked by" is what the matrix offers the user when the
-capability is missing.
+capability is missing. Wire capability IDs are distinct from local settings
+(such as `localsend.enabled`) and per-device policy toggles (`DEVICE_TOGGLES`,
+documented in `docs/architecture/capabilities.md`).
 
 A server without a screen (`kind: "server"`, `nectarlink daemon`, 0.1.7)
 announces only `core.ping`, `device.ring`, `files.transfer`, `update.hint`,
@@ -55,6 +57,7 @@ rest on a server.
 | `notify.reply` | Accepts inline replies and actions on notifications | notification access |
 | `notify.sensitive` | Forwards notifications Android hides as sensitive (e.g. one-time codes) | Elevated |
 | `notify.show` | Shows a paired phone's or tablet's notifications ([notifications service](notifications.md)) | app update |
+| `unlock.key` | Holds a wrapped unlock key for a paired Windows PC and releases it after a strong biometric ([unlock](unlock.md)) | app update (Android 11+ with a strong biometric) |
 | `unlock.linux.key` | Authorizes a paired Linux PC's session-unlock challenge with a biometric-backed signing key ([Linux session unlock](linux-unlock.md)) | Android 11 or newer with a strong biometric |
 | `sms.read` | Lists conversations and messages ([messages](sms.md)) | SMS permission |
 | `sms.send` | Sends texts when a PC asks ([messages](sms.md)) | SMS permission |
@@ -121,6 +124,8 @@ rest on a server.
 | `pc.power.hibernate` | Can hibernate on request now ([actions](actions.md)); not while hibernation is off on the PC | app update |
 | `pc.power.shutdown` | Can be shut down on request ([actions](actions.md)); Windows and Linux | app update |
 | `pc.wake` | Shares network adapter addresses (`pc.wake_info`) so a paired phone can wake it with Wake-on-LAN ([actions](actions.md)) | app update |
+| `unlock.pc` | Unlocks its locked Windows session with a paired phone ([unlock](unlock.md)) | app update |
+| `unlock.pc.from-phone` | Takes `unlock.from-phone` so a paired phone can start a Windows unlock ([unlock](unlock.md)) | app update |
 | `unlock.linux.pc` | Requests a biometric signature to unlock a Linux session ([Linux session unlock](linux-unlock.md)) | Linux PAM service and desktop unlock relay |
 | `photos.show` | Shows a phone's new photos and gallery ([photos](photos.md)) | app update |
 | `call.show` | Shows a phone's calls, recent calls and dialer ([calls](calls.md)) | app update |

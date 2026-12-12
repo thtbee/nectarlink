@@ -174,7 +174,7 @@ powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -Android -Arm64
 # Protocol framing, pairing SAS/QR proofs, and video packetization tests
 cargo test -p nectarlink-protocol
 
-# Core unit tests (SQLite store v7, send_queue FIFO/TTL/replacement, ADB/USB tunnel, OKLab palette, clipboard vault)
+# Core unit tests (SQLite store v12, send_queue FIFO/TTL/replacement, ADB/USB tunnel, OKLab palette, clipboard vault)
 cargo test -p nectarlink-core --lib
 
 # End-to-end two-device QUIC integration tests (pairing, capabilities, transfers, pause/resume)

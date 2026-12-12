@@ -10,7 +10,7 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 ```text
 <data_dir>/
 ├── identity.key                  Ed25519 secret key (NLK1 header + DPAPI/Keystore ciphertext)
-├── nectarlink.db                 SQLite database (WAL mode, schema v8)
+├── nectarlink.db                 SQLite database (WAL mode, schema v12)
 ├── clipboard_history.enc         KeyProtector-encrypted clipboard index (NLCB\x01 header)
 ├── clipboard_images/
 │   └── <clip_id>.enc             KeyProtector-encrypted PNG/image payloads (NLCI\x01 header)
@@ -23,23 +23,38 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 └── api-token.json                256-bit Bearer token for opt-in localhost HTTP API (desktop)
 ```
 
-## SQLite Schema (`SCHEMA_VERSION = 7`)
+## SQLite Schema (v12)
 
-Configured in `core/nectarlink-core/src/store.rs` with `PRAGMA journal_mode = WAL`, `PRAGMA foreign_keys = ON`, and `PRAGMA user_version = 7`. All 7 tables use SQLite `STRICT` typing:
+Configured in `core/nectarlink-core/src/store.rs` with `PRAGMA journal_mode = WAL`, `PRAGMA synchronous = NORMAL`, `PRAGMA busy_timeout = 5000`, `PRAGMA journal_size_limit = 1048576`, `PRAGMA temp_store = MEMORY`, `PRAGMA foreign_keys = ON`, `PRAGMA secure_delete = ON`, and `PRAGMA user_version = 12` (`MIGRATIONS.len()`). The database contains 9 application tables: 6 use SQLite `STRICT` typing (`peers`, `peer_toggles`, `timeline`, `meta`, `unlock_vault`, `unlock_forget_pending`) and 3 do not (`chat_threads`, `chat_messages`, `send_queue`):
 
-| Table | Primary Key | Purpose | Retention & Bounding Policy |
-|---|---|---|---|
-| `meta` | `key TEXT` | Local device name (`device_name`) and global key-value settings | Permanent per installation |
-| `peers` | `id BLOB` | Paired devices (32-byte Ed25519 `id`, `name`, `kind`, `paired_at_ms`, `last_seen_ms`, `last_addrs`) | Removed immediately upon `unpair` (`ON DELETE CASCADE` cleans child rows) |
-| `peer_toggles` | `(peer, toggle)` | Per-device capability toggle overrides (`peer BLOB`, `toggle TEXT`, `enabled INTEGER`) | Cascade-deleted when parent `peers` row is removed |
-| `timeline` | `id INTEGER` | Unified cross-device activity log (`ts_ms`, `peer BLOB`, `kind`, `direction`, `summary`, `payload BLOB`) | Indexed by `ts_ms DESC`; supports substring filtering (`search_timeline`) and clear actions |
-| `chat_threads` | `(peer, thread_id)` | Unified `MessagingStyle` notification conversations (`app_pkg`, `app_name`, `conv_key`, `title`, `is_group`, `last_sender`, `last_text`, `last_ts_ms`, `unread_count`, `reply_notif_id`, `updated_at_ms`) | Pruned after 90 days (`CHAT_RETENTION_MS`) and capped at `MAX_CHAT_THREADS_PER_PEER = 200` |
-| `chat_messages` | `id INTEGER` | Individual messages within `chat_threads` (`peer BLOB`, `thread_id`, `msg_key`, `sender`, `is_self`, `text`, `ts_ms`, `notif_id`) | Unique on `(peer, thread_id, msg_key)`; capped at `MAX_CHAT_MESSAGES_PER_THREAD = 200` and pruned with parent thread |
-| `send_queue` | `id TEXT` | Persistent bidirectional FIFO outbound delivery queue (`seq`, `peer BLOB`, `kind`, `status`, `created_at_ms`, `expires_at_ms`, `retry_count`, `next_retry_ms`, `last_error`, `total_bytes`, `sent_bytes`, `transfer_id`, `summary`, `payload_json`) | Active items capped at `200` items / `10 GiB`; terminal history pruned at `100` rows (`MAX_QUEUE_HISTORY_ITEMS`) |
+| Table | `STRICT` | Primary Key | Purpose | Retention & Bounding Policy |
+|---|---|---|---|---|
+| `peers` | Yes | `id BLOB` | Paired devices (32-byte Ed25519 `id`, `name`, `kind`, `os`, `os_ver`, `model`, `accent`, `paired_at`, `last_seen`, `last_addrs`, `caps`, `power`, `wake_info`, `screen`, `install_id`) | Removed immediately upon `unpair` (`ON DELETE CASCADE` cleans child rows in `peer_toggles`, `unlock_vault`, and `unlock_forget_pending`) |
+| `peer_toggles` | Yes | `(peer, toggle)` | Per-device capability toggle overrides (`peer BLOB`, `toggle TEXT`, `enabled INTEGER`) | Cascade-deleted when parent `peers` row is removed |
+| `timeline` | Yes | `id INTEGER` | Unified cross-device activity log (`kind`, `device_id BLOB`, `device_name`, `incoming`, `timestamp`, `title`, `detail`, `target`, `size_bytes`, `duration_secs`, `ref_id`) | Indexed by `(timestamp DESC, id DESC)`; supports substring filtering (`search_timeline`) and clear actions |
+| `meta` | Yes | `key TEXT` | Local device name (`device_name`) and global key-value settings | Permanent per installation |
+| `chat_threads` | No | `(peer, thread_id)` | Unified `MessagingStyle` notification conversations (`app`, `app_name`, `notification_key`, `reply_action_id`, `title`, `is_group`, `snippet`, `last_sender`, `updated_ms`, `unread`, `active`, `avatar`, `app_icon`) | Pruned after 90 days (`CHAT_RETENTION_MS`) and capped at `MAX_CHAT_THREADS_PER_PEER = 200` |
+| `chat_messages` | No | `id INTEGER` | Individual messages within `chat_threads` (`peer`, `thread_id`, `sender`, `text`, `time_ms`, `self_sent`, `avatar`, `deleted`) | Capped at `MAX_CHAT_MESSAGES_PER_THREAD = 200` per thread, pruned with parent thread; `deleted` hides user-deleted rows so repeated notifications do not re-add them |
+| `send_queue` | No | `id TEXT` | Persistent bidirectional FIFO outbound delivery queue (`seq`, `peer_id`, `kind`, `status`, `created_at`, `expires_at`, `next_retry_ms`, `attempts`, `title`, `detail`, `payload_json`, `payload_blob`, `bytes_total`, `bytes_done`, `files_total`, `files_done`, `error_msg`, `staged_bytes`) | Active items capped at `200` items / `10 GiB` of `staged_bytes`; terminal history pruned at `100` rows (`MAX_QUEUE_HISTORY_ITEMS`) |
+| `unlock_vault` | Yes | `(peer, user)` | Sealed Windows unlock password and phone-wrapped key per paired phone and Windows user (`nonce`, `sealed`, `wrapped`, `enrolled_at`; ADR 0009) | Cascade-deleted on unpair or removed when unlock enrollment is forgotten |
+| `unlock_forget_pending` | Yes | `id INTEGER` | Pending unlock-key forget notifications (`peer`, `kind`, `user`, unique on `(peer, kind, user)`) queued while the peer is offline and delivered on next connect | Cascade-deleted on unpair; each row is removed once delivered |
 
-### Schema Migrations (`Store::migrate`)
+### Schema Migrations (`migrate`)
 
-`Store::open` inspects `PRAGMA user_version` inside a transaction and applies incremental migrations (`v1` → … → `v8`) non-destructively using `CREATE TABLE IF NOT EXISTS` and column checks before setting `PRAGMA user_version = 8`. Version 8 added `peers.install_id`: the install ID the other device gave this one (from 0.1.7 made for this device alone, from a secret it keeps; before that, one salted hash of its Android ID or Windows machine GUID for every peer; protocol §9.6), used only to replace the old entry when the same device is paired again (`cleanup_peers` merges by install ID and device kind, never by name).
+`Store::open` checks `PRAGMA user_version` and refuses to open a database created by a newer schema (`user_version > MIGRATIONS.len()`). Otherwise it applies each pending migration in `MIGRATIONS` (`v1` → `v12`) inside its own transaction and bumps `PRAGMA user_version`:
+
+- **v1**: `peers` (`STRICT`).
+- **v2**: `peers.caps`, `peers.power`, and `peer_toggles` (`STRICT`).
+- **v3**: `peers.wake_info` (Wake-on-LAN adapter MAC and broadcast addresses).
+- **v4**: `peers.screen` (measured front-screen geometry).
+- **v5**: `timeline` (`STRICT`) and `meta` (`STRICT`).
+- **v6**: `chat_threads` and `chat_messages`.
+- **v7**: `send_queue`.
+- **v8**: `peers.install_id` — the install ID the other device gave this one (from 0.1.7 made for this device alone, from a secret it keeps; before that, one salted hash of its Android ID or Windows machine GUID for every peer; protocol §9.6), used only to replace the old entry when the same device is paired again (`cleanup_peers` merges by install ID and device kind, never by name).
+- **v9**: `unlock_vault` (`STRICT`, ADR 0009).
+- **v10**: `chat_messages.deleted` (keeps rows deleted on the PC hidden so repeated notifications do not bring them back).
+- **v11**: `send_queue.staged_bytes` (counts only bytes NectarLink holds copies of toward the 10 GiB cap, backfilling existing active/history file rows).
+- **v12**: `unlock_forget_pending` (`STRICT`, queues Windows/Linux unlock key forgets for offline peers).
 
 ## Unified Conversations (`chat_threads` & `chat_messages`)
 

@@ -176,11 +176,17 @@ a message of its own. A core test keeps the list in step with `FEATURES`.
 
 ## Per-device toggles
 
-`notifications`, `messages`, `calls`, `contacts`, `clipboard`, `files`,
+`DEVICE_TOGGLES` (`core/nectarlink-core/src/features.rs`) defines 24 per-device
+policy toggles — 17 on by default (`notifications`, `messages`, `calls`,
+`call_audio`, `contacts`, `clipboard`, `clipboard_receive`, `files`, `links`,
 `media`, `photos`, `recordings`, `toggles`, `pc_actions`, `mirroring`,
-`webcam` (on by default) and `storage`, `remote_input`, `commands`, `remote_files`, `backup` (off by default). Toggles are this
-device's policy for that peer and are stored locally, so a feature the PC
-user switched off is Locked on the PC while the phone may still show it as
+`webcam`, `mic`) and 7 off by default (`storage`, `pc_mirror`, `remote_input`,
+`commands`, `remote_files`, `unlock`, `backup`). Toggles are this device's
+local policy settings for a peer (distinct from wire capabilities in
+`hello.caps`, which declare what a device can technically provide) and are
+stored locally in `peer_toggles` (with enabled switches shared via
+`hello.update.allows` where `PhoneAllows` applies). A feature the PC user
+switched off is Locked on the PC while the phone may still show it as
 Available. Everything else in the matrix is identical on both devices.
 
 ## Examples (phone at Basic, all Basic permissions granted)

@@ -1,6 +1,6 @@
 # Performance Budgets
 
-NectarLink treats startup latency, idle resource consumption, UI frame pacing, and bulk transfer throughput as regression-tested engineering budgets. Every metric below is taken from [`docs/PERFORMANCE.md`](../PERFORMANCE.md) and verified on hardware (`Windows 11 desktop + Samsung SM-S908E Android 14`).
+NectarLink treats startup latency, idle resource consumption, UI frame pacing, and bulk transfer throughput as regression-tested engineering budgets. Every metric below is taken from [`docs/PERFORMANCE.md`](../PERFORMANCE.md) (Windows 11 desktop; Android figures measured on an Android emulator, as no physical phone was connected during that run).
 
 ## Target Budgets vs Measured Results
 
@@ -34,15 +34,17 @@ cargo test -p nectarlink-core --release --features perf-tests --test scale_tests
 | `scale_5000_timeline_entries_and_200_chat_threads`: 5,000 timeline entries and 200 chat threads | Page and thread queries `< 50 ms`, search `< 100 ms` | **`0.89 ms`** page, **`4.60 ms`** search, **`0.37 ms`** threads, **`0.06 ms`** messages |
 | `scale_50_large_clips_encrypted_history`: 50 clipboard items of 64 KiB each, encrypted at rest | Reopen, decrypt, list and search `< 250 ms` (release) | **`3.06 s`** to write all 50, **`182 ms`** to reopen and search |
 
-### Android Client (`app.nectarlink.android`)
+### Android Client (`app.nectarlink`, Kotlin namespace `app.nectarlink.android`)
+
+Measured on an Android emulator (no physical phone connected during the run recorded in [`docs/PERFORMANCE.md`](../PERFORMANCE.md)):
 
 | Metric | Budget | Measured | Verification Method |
 |---|---|---|---|
-| Cold start (`TotalTime` via `am start -W`) | `< 1,000 ms` | **`479 ms - 750 ms`** | `adb shell am start -W -S app.nectarlink.android/.MainActivity` |
-| Warm start (`TotalTime` via `am start -W`) | `< 100 ms` | **`14 ms - 30 ms`** | `adb shell am start -W app.nectarlink.android/.MainActivity` |
-| Memory footprint (`TOTAL PSS`) | `< 110 MB` | **`75.66 MB - 86.48 MB`** | `adb shell dumpsys meminfo app.nectarlink.android` |
-| Home tab scroll jank (`gfxinfo`) | `< 5.0%` | **`0.26%`** (`1 / 382` frames) | `adb shell dumpsys gfxinfo app.nectarlink.android` |
-| Settings tab scroll jank (`gfxinfo`) | `< 5.0%` | **`4.09%`** (`11 / 269` frames, `p95 = 11 ms`) | `adb shell dumpsys gfxinfo app.nectarlink.android` |
+| Cold start (`TotalTime` via `am start -W`) | `< 1,000 ms` | **`479 ms - 750 ms`** | `adb shell am start -W -S app.nectarlink/app.nectarlink.android.ui.MainActivity` |
+| Warm start (`WaitTime` via `am start -W`) | `< 100 ms` | **`14 ms - 30 ms`** | `adb shell am start -W app.nectarlink/app.nectarlink.android.ui.MainActivity` |
+| Memory footprint (`TOTAL PSS`) | `< 110 MB` | **`75.66 MB - 86.48 MB`** | `adb shell dumpsys meminfo app.nectarlink` |
+| Home tab scroll jank (`gfxinfo`, Bloom) | `< 5.0%` | **`0.26%`** (`1 / 383` frames, `p95 = 18 ms`) | `adb shell dumpsys gfxinfo app.nectarlink` |
+| Settings tab scroll jank (`gfxinfo`, Bloom) | `< 5.0%` | **`4.09%`** (`15 / 367` frames, `p95 = 19 ms`) | `adb shell dumpsys gfxinfo app.nectarlink` |
 | Idle background CPU (screen off, connected) | `< 0.5%` | **`0.0% - 0.1%`** | `adb shell top -n 1 -b` |
 
 ## Key Engineering Optimizations

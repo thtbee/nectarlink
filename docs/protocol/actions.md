@@ -190,13 +190,14 @@ place with a high-importance completion alert (`"<title> finished"` or
 
 ### 2.5 `elevated.usb` (USB Elevated helper launch)
 
-When a phone is connected to a paired PC over an authenticated USB ADB tunnel,
-it can send `elevated.usb { apk, token, grants? }` to ask the PC to grant the
-listed `android.permission.*` permissions via `pm grant` and start the phone
-app's `ElevatedHelperMain` entry point via `adb shell app_process`. Once the
-helper prints `NECTARLINK_ELEVATED_READY <port>`, the PC replies with
-`elevated.usb.ready { port }` and holds the ADB shell open until the USB
-tunnel disconnects.
+A phone connected to a paired PC over USB adb (or verified wireless adb) can
+ask the PC to apply Elevated permission grants and launch the Elevated helper
+using capability `elevated.usb` and messages `elevated.usb.start` /
+`elevated.usb.ready`.
+
+See the canonical specification in [`elevated-usb.md`](elevated-usb.md) for the
+exact message bodies, allowlisted grants, helper launch command, readiness
+handshake, and lifetime rules.
 
 ## 3. Rules
 

@@ -78,14 +78,22 @@ Linux install takes its own kind of package.
 ## Channels and nightlies
 
 Installs follow a channel, picked in Settings: **Stable** (releases) or
-**Nightly**. Each channel has a feed, a small JSON file on the `channels`
-branch (`stable.json`, `nightly.json`), with the newest build's version,
-name, notes page, and each file's download address and SHA-256
-(`.github/scripts/write-feed.py`; the format is in
-`desktop/app/src/feed.rs`). The apps read it with a conditional request, so
-an unchanged feed costs a few hundred bytes; until a feed exists they fall
-back to GitHub's latest release. A Nightly install reads both feeds, so it
-takes a release that's newer than its nightly.
+**Nightly**. Each channel has a signed feed on the `channels` branch
+(`stable.sig.json`, `nightly.sig.json`), carrying the newest build's version,
+name, notes page, each file's download address and SHA-256, and its monotonic
+`seq` and `signed_at` timestamp (`.github/scripts/write-feed.py`; the format
+and verification are in `desktop/app/src/feed.rs` and
+`core/nectarlink-feed-signature`). Current apps read only the signed
+`<channel>.sig.json` feed with a conditional request (`If-None-Match`), so an
+unchanged feed costs a few hundred bytes; they verify both Ed25519 and ML-DSA-65
+signatures and the feed's `seq`/freshness, and never fall back to the GitHub
+Releases API (which would bypass the signature). The unsigned `stable.json` and
+`nightly.json` files are still published beside them for legacy 0.1.6 and older
+installs, which read the unsigned feed and fell back to GitHub's latest release.
+See the [security model](security-model.md#automatic-updates-and-release-verification)
+for signing, key pinning, `seq`, and freshness details. A Nightly install reads
+both channels' signed feeds, so it takes a release that's newer than its
+nightly.
 
 `nightly.yml` runs only when started by hand (Actions, or
 `gh workflow run Nightly`, with `-f summary="..."` for the paragraph that

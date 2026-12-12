@@ -5,8 +5,12 @@ and these guidelines still change often.
 
 ## Before you start
 
-- Read [docs/PLAN.md](docs/PLAN.md) to understand the goals, the architecture
-  and the roadmap.
+- Read [docs/technical/architecture.md](docs/technical/architecture.md),
+  [docs/technical/security-model.md](docs/technical/security-model.md),
+  [docs/technical/protocol-overview.md](docs/technical/protocol-overview.md), and
+  [docs/technical/building-and-testing.md](docs/technical/building-and-testing.md)
+  to understand how NectarLink works today. See [docs/PLAN.md](docs/PLAN.md)
+  for the original product roadmap and historical design notes.
 - For anything bigger than a small fix, open an issue first so we can agree on
   the approach.
 - Be kind. Everyone is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
