@@ -1354,6 +1354,8 @@
     <string name="pair_link_unknown_pc">cet appareil</string>
     <string name="data_clear_failed">Une partie de l\'historique n\'a pas pu être effacée. Réessayez.</string>
     <string name="channel_updates">Mises à jour</string>
+    <string name="channel_update_available">Mise à jour disponible</string>
+    <string name="update_available_text">Touchez pour ouvrir et mettre à jour.</string>
     <string name="update_ready_title">NectarLink %1$s est prêt</string>
     <string name="update_ready_text">Touchez pour installer la mise à jour.</string>
     <string name="update_done_title">NectarLink est mis à jour vers %1$s</string>
@@ -1361,7 +1363,7 @@
     <string name="update_auto_title">Installer les mises à jour automatiquement</string>
     <string name="update_auto_text">Les nouvelles versions depuis GitHub s\'installent en arrière-plan.</string>
     <string name="update_check_auto_title">Rechercher les mises à jour automatiquement</string>
-    <string name="update_check_auto_text">Recherche une nouvelle version sur GitHub une fois par jour, ou toutes les six heures sur Nightly.</string>
+    <string name="update_check_auto_text">Recherche une nouvelle version sur GitHub une fois par jour, ou toutes les heures sur Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Canal de mise à jour</string>

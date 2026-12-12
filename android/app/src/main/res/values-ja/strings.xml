@@ -1518,6 +1518,8 @@
     <string name="pair_link_unknown_pc">このデバイス</string>
     <string name="data_clear_failed">履歴の一部をクリアできませんでした。もう一度お試しください。</string>
     <string name="channel_updates">アップデート</string>
+    <string name="channel_update_available">アップデートがあります</string>
+    <string name="update_available_text">タップして開き、アップデートします。</string>
     <string name="update_ready_title">NectarLink %1$s の準備ができました</string>
     <string name="update_ready_text">タップしてアップデートをインストールしてください。</string>
     <string name="update_done_title">NectarLinkが%1$sに更新されました</string>
@@ -1525,7 +1527,7 @@
     <string name="update_auto_title">アップデートを自動的にインストールする</string>
     <string name="update_auto_text">GitHubからの新バージョンはバックグラウンドでインストールされます。</string>
     <string name="update_check_auto_title">アップデートを自動的に確認する</string>
-    <string name="update_check_auto_text">GitHubで新しいバージョンを1日1回（Nightlyでは6時間ごとに）確認します。</string>
+    <string name="update_check_auto_text">GitHubで新しいバージョンを1日1回（Nightlyでは1時間ごとに）確認します。</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">更新チャネル</string>

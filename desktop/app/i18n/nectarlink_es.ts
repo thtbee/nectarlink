@@ -8469,14 +8469,14 @@ Qué necesitas
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="500"/>
-        <location filename="../qml/pages/HomePage.qml" line="3431"/>
+        <location filename="../qml/pages/HomePage.qml" line="3454"/>
         <source>Transfers</source>
         <translation>Transferencias</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="509"/>
         <location filename="../qml/pages/HomePage.qml" line="1150"/>
-        <location filename="../qml/pages/HomePage.qml" line="3448"/>
+        <location filename="../qml/pages/HomePage.qml" line="3471"/>
         <source>Clear finished</source>
         <translation>Borrar finalizadas</translation>
     </message>
@@ -8510,13 +8510,13 @@ Qué necesitas
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="678"/>
-        <location filename="../qml/pages/HomePage.qml" line="3325"/>
+        <location filename="../qml/pages/HomePage.qml" line="3348"/>
         <source>Away · %1 ms</source>
         <translation>Fuera de casa · %1 ms</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="678"/>
-        <location filename="../qml/pages/HomePage.qml" line="3325"/>
+        <location filename="../qml/pages/HomePage.qml" line="3348"/>
         <source>Away</source>
         <translation>Fuera de casa</translation>
     </message>
@@ -8539,13 +8539,13 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/HomePage.qml" line="685"/>
         <location filename="../qml/pages/HomePage.qml" line="690"/>
-        <location filename="../qml/pages/HomePage.qml" line="1526"/>
-        <location filename="../qml/pages/HomePage.qml" line="1532"/>
+        <location filename="../qml/pages/HomePage.qml" line="1549"/>
+        <location filename="../qml/pages/HomePage.qml" line="1555"/>
         <source>Wi‑Fi</source>
         <translation>Wi‑Fi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1380"/>
+        <location filename="../qml/pages/HomePage.qml" line="1403"/>
         <source>Cellular</source>
         <translation>Datos móviles</translation>
     </message>
@@ -8556,43 +8556,43 @@ Qué necesitas
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="691"/>
-        <location filename="../qml/pages/HomePage.qml" line="3327"/>
+        <location filename="../qml/pages/HomePage.qml" line="3350"/>
         <source>Not reconnecting</source>
         <translation>No se está reconectando</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="692"/>
-        <location filename="../qml/pages/HomePage.qml" line="3328"/>
+        <location filename="../qml/pages/HomePage.qml" line="3351"/>
         <source>Offline · %1</source>
         <translation>Sin conexión · %1</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="693"/>
-        <location filename="../qml/pages/HomePage.qml" line="3329"/>
+        <location filename="../qml/pages/HomePage.qml" line="3352"/>
         <source>Offline</source>
         <translation>Desconectado</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1232"/>
-        <location filename="../qml/pages/HomePage.qml" line="1360"/>
+        <location filename="../qml/pages/HomePage.qml" line="1384"/>
         <source>Troubleshoot</source>
         <translation>Solucionar problemas</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1224"/>
-        <location filename="../qml/pages/HomePage.qml" line="1352"/>
+        <location filename="../qml/pages/HomePage.qml" line="1376"/>
         <source>Stop reconnecting</source>
         <translation>Dejar de reconectar</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1224"/>
-        <location filename="../qml/pages/HomePage.qml" line="1352"/>
+        <location filename="../qml/pages/HomePage.qml" line="1353"/>
         <source>Disconnect</source>
         <translation>Desconectar</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1232"/>
-        <location filename="../qml/pages/HomePage.qml" line="1360"/>
+        <location filename="../qml/pages/HomePage.qml" line="1384"/>
         <source>Reconnect</source>
         <translation>Reconectar</translation>
     </message>
@@ -8607,56 +8607,56 @@ Qué necesitas
         <translation>Sin reproducción</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1843"/>
+        <location filename="../qml/pages/HomePage.qml" line="1866"/>
         <source>Mirror screen</source>
         <translation>Duplicar pantalla</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1849"/>
-        <location filename="../qml/pages/HomePage.qml" line="1924"/>
+        <location filename="../qml/pages/HomePage.qml" line="1872"/>
+        <location filename="../qml/pages/HomePage.qml" line="1947"/>
         <source>Open an app</source>
         <translation>Abrir una aplicación</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1844"/>
-        <location filename="../qml/pages/HomePage.qml" line="3351"/>
-        <location filename="../qml/pages/HomePage.qml" line="3904"/>
+        <location filename="../qml/pages/HomePage.qml" line="1867"/>
+        <location filename="../qml/pages/HomePage.qml" line="3374"/>
+        <location filename="../qml/pages/HomePage.qml" line="3927"/>
         <source>Send files</source>
         <translation>Enviar archivos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1850"/>
-        <location filename="../qml/pages/HomePage.qml" line="1925"/>
-        <location filename="../qml/pages/HomePage.qml" line="3357"/>
+        <location filename="../qml/pages/HomePage.qml" line="1873"/>
+        <location filename="../qml/pages/HomePage.qml" line="1948"/>
+        <location filename="../qml/pages/HomePage.qml" line="3380"/>
         <source>Send a folder</source>
         <translation>Enviar una carpeta</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1845"/>
-        <location filename="../qml/pages/HomePage.qml" line="3363"/>
+        <location filename="../qml/pages/HomePage.qml" line="1868"/>
+        <location filename="../qml/pages/HomePage.qml" line="3386"/>
         <source>Send clipboard</source>
         <translation>Enviar portapapeles</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1926"/>
-        <location filename="../qml/pages/HomePage.qml" line="2996"/>
+        <location filename="../qml/pages/HomePage.qml" line="1949"/>
+        <location filename="../qml/pages/HomePage.qml" line="3019"/>
         <source>Clipboard history</source>
         <translation>Historial del portapapeles</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1846"/>
-        <location filename="../qml/pages/HomePage.qml" line="3382"/>
+        <location filename="../qml/pages/HomePage.qml" line="1869"/>
+        <location filename="../qml/pages/HomePage.qml" line="3405"/>
         <source>Stop ringing</source>
         <translation>Dejar de sonar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1846"/>
+        <location filename="../qml/pages/HomePage.qml" line="1869"/>
         <source>Find phone</source>
         <translation>Encontrar teléfono</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="724"/>
-        <location filename="../qml/pages/HomePage.qml" line="3406"/>
+        <location filename="../qml/pages/HomePage.qml" line="3429"/>
         <source>Send to %1</source>
         <translation>Enviar a %1</translation>
     </message>
@@ -8667,7 +8667,7 @@ Qué necesitas
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="754"/>
-        <location filename="../qml/pages/HomePage.qml" line="3412"/>
+        <location filename="../qml/pages/HomePage.qml" line="3435"/>
         <source>Send a folder to %1</source>
         <translation>Enviar una carpeta a %1</translation>
     </message>
@@ -8733,9 +8733,9 @@ Qué necesitas
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1116"/>
-        <location filename="../qml/pages/HomePage.qml" line="1736"/>
-        <location filename="../qml/pages/HomePage.qml" line="1927"/>
-        <location filename="../qml/pages/HomePage.qml" line="2836"/>
+        <location filename="../qml/pages/HomePage.qml" line="1759"/>
+        <location filename="../qml/pages/HomePage.qml" line="1950"/>
+        <location filename="../qml/pages/HomePage.qml" line="2859"/>
         <location filename="../qml/ShelfWindow.qml" line="2063"/>
         <location filename="../qml/ShelfWindow.qml" line="2105"/>
         <source>Cancel</source>
@@ -8743,42 +8743,42 @@ Qué necesitas
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1142"/>
-        <location filename="../qml/pages/HomePage.qml" line="3440"/>
+        <location filename="../qml/pages/HomePage.qml" line="3463"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2285"/>
+        <location filename="../qml/pages/HomePage.qml" line="2308"/>
         <source>Notifications · %1</source>
         <translation>Notificaciones · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2285"/>
+        <location filename="../qml/pages/HomePage.qml" line="2308"/>
         <source>Notifications</source>
         <translation>Notificaciones</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2292"/>
+        <location filename="../qml/pages/HomePage.qml" line="2315"/>
         <source>Resume pop-ups</source>
         <translation>Reanudar ventanas emergentes</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2292"/>
+        <location filename="../qml/pages/HomePage.qml" line="2315"/>
         <source>Pause pop-ups</source>
         <translation>Pausar ventanas emergentes</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2300"/>
+        <location filename="../qml/pages/HomePage.qml" line="2323"/>
         <source>History</source>
         <translation>Historial</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2301"/>
+        <location filename="../qml/pages/HomePage.qml" line="2324"/>
         <source>Notification history (last 24 hours)</source>
         <translation>Historial de notificaciones (últimas 24 horas)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2314"/>
+        <location filename="../qml/pages/HomePage.qml" line="2337"/>
         <source>Clear all</source>
         <translation>Borrar todo</translation>
     </message>
@@ -8788,32 +8788,32 @@ Qué necesitas
         <translation>Deshacer</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2433"/>
+        <location filename="../qml/pages/HomePage.qml" line="2456"/>
         <source>No notifications</source>
         <translation>Sin notificaciones</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2435"/>
+        <location filename="../qml/pages/HomePage.qml" line="2458"/>
         <source>Notifications unavailable</source>
         <translation>Notificaciones no disponibles</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2436"/>
+        <location filename="../qml/pages/HomePage.qml" line="2459"/>
         <source>Connect %1 to view notifications</source>
         <translation>Conecta %1 para ver las notificaciones</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2464"/>
+        <location filename="../qml/pages/HomePage.qml" line="2487"/>
         <source>Desktop notifications are off. Turn them on in your system&apos;s notification settings.</source>
         <translation>Las notificaciones de escritorio están desactivadas. Actívalas en la configuración de notificaciones del sistema.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2463"/>
+        <location filename="../qml/pages/HomePage.qml" line="2486"/>
         <source>Windows notifications are off.</source>
         <translation>Las notificaciones de Windows están desactivadas.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2471"/>
+        <location filename="../qml/pages/HomePage.qml" line="2494"/>
         <source>Turn on</source>
         <translation>Activar</translation>
     </message>
@@ -8829,7 +8829,7 @@ Qué necesitas
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="893"/>
-        <location filename="../qml/pages/HomePage.qml" line="2098"/>
+        <location filename="../qml/pages/HomePage.qml" line="2121"/>
         <source>Stop</source>
         <translation>Detener</translation>
     </message>
@@ -8853,59 +8853,59 @@ Qué necesitas
         <translation type="vanished">Controles del teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1454"/>
+        <location filename="../qml/pages/HomePage.qml" line="1477"/>
         <source>Less</source>
         <translation>Menos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1454"/>
+        <location filename="../qml/pages/HomePage.qml" line="1477"/>
         <source>Sound &amp; display</source>
         <translation>Sonido y pantalla</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1526"/>
+        <location filename="../qml/pages/HomePage.qml" line="1549"/>
         <source>DND</source>
         <translation>No molestar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1532"/>
+        <location filename="../qml/pages/HomePage.qml" line="1555"/>
         <source>Do Not Disturb</source>
         <translation>No molestar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1526"/>
+        <location filename="../qml/pages/HomePage.qml" line="1549"/>
         <source>Torch</source>
         <translation>Linterna</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1532"/>
+        <location filename="../qml/pages/HomePage.qml" line="1555"/>
         <source>Flashlight</source>
         <translation>Linterna</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1527"/>
+        <location filename="../qml/pages/HomePage.qml" line="1550"/>
         <source>BT</source>
         <translation>BT</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1527"/>
-        <location filename="../qml/pages/HomePage.qml" line="1533"/>
+        <location filename="../qml/pages/HomePage.qml" line="1550"/>
+        <location filename="../qml/pages/HomePage.qml" line="1556"/>
         <source>Location</source>
         <translation>Ubicación</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1533"/>
+        <location filename="../qml/pages/HomePage.qml" line="1556"/>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="689"/>
-        <location filename="../qml/pages/HomePage.qml" line="1527"/>
+        <location filename="../qml/pages/HomePage.qml" line="1550"/>
         <source>Hotspot</source>
         <translation>Punto de acceso</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1533"/>
+        <location filename="../qml/pages/HomePage.qml" line="1556"/>
         <source>Instant Hotspot</source>
         <translation>Punto de acceso instantáneo</translation>
     </message>
@@ -8946,121 +8946,121 @@ Qué necesitas
         <translation type="vanished">Permítelo en %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1676"/>
-        <location filename="../qml/pages/HomePage.qml" line="1691"/>
+        <location filename="../qml/pages/HomePage.qml" line="1699"/>
+        <location filename="../qml/pages/HomePage.qml" line="1714"/>
         <source>Phone sound volume</source>
         <translation>Volumen del teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1727"/>
+        <location filename="../qml/pages/HomePage.qml" line="1750"/>
         <source>Turning off Wi‑Fi may disconnect %1.</source>
         <translation>Desactivar el Wi‑Fi puede desconectar %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1742"/>
+        <location filename="../qml/pages/HomePage.qml" line="1765"/>
         <source>Turn off</source>
         <translation>Desactivar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1767"/>
+        <location filename="../qml/pages/HomePage.qml" line="1790"/>
         <source>Ring</source>
         <translation>Sonido</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1768"/>
+        <location filename="../qml/pages/HomePage.qml" line="1791"/>
         <source>Vibrate</source>
         <translation>Vibrar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1769"/>
+        <location filename="../qml/pages/HomePage.qml" line="1792"/>
         <source>Silent</source>
         <translation>Silencioso</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1786"/>
+        <location filename="../qml/pages/HomePage.qml" line="1809"/>
         <source>Volume</source>
         <translation>Volumen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1797"/>
+        <location filename="../qml/pages/HomePage.qml" line="1820"/>
         <source>Brightness</source>
         <translation>Brillo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1847"/>
+        <location filename="../qml/pages/HomePage.qml" line="1870"/>
         <source>Continuity Camera</source>
         <translation>Cámara de continuidad</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1927"/>
+        <location filename="../qml/pages/HomePage.qml" line="1950"/>
         <source>Scan document</source>
         <translation>Escanear documento</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1848"/>
+        <location filename="../qml/pages/HomePage.qml" line="1871"/>
         <source>Phone as webcam</source>
         <translation>Teléfono como cámara web</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1884"/>
+        <location filename="../qml/pages/HomePage.qml" line="1907"/>
         <source>Streaming</source>
         <translation>Transmitiendo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2154"/>
+        <location filename="../qml/pages/HomePage.qml" line="2177"/>
         <source>Type on phone</source>
         <translation>Escribir en el teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2123"/>
+        <location filename="../qml/pages/HomePage.qml" line="2146"/>
         <source>Sent: %1</source>
         <translation>Enviado: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1583"/>
-        <location filename="../qml/pages/HomePage.qml" line="2125"/>
-        <location filename="../qml/pages/HomePage.qml" line="3590"/>
+        <location filename="../qml/pages/HomePage.qml" line="1606"/>
+        <location filename="../qml/pages/HomePage.qml" line="2148"/>
+        <location filename="../qml/pages/HomePage.qml" line="3613"/>
         <source>When connected</source>
         <translation>Cuando está conectado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2098"/>
+        <location filename="../qml/pages/HomePage.qml" line="2121"/>
         <source>Start</source>
         <translation>Iniciar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2169"/>
-        <location filename="../qml/pages/HomePage.qml" line="2264"/>
+        <location filename="../qml/pages/HomePage.qml" line="2192"/>
+        <location filename="../qml/pages/HomePage.qml" line="2287"/>
         <source>Clipboard</source>
         <translation>Portapapeles</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2244"/>
+        <location filename="../qml/pages/HomePage.qml" line="2267"/>
         <source>Type here: keys go to %1</source>
         <translation>Escribe aquí: las pulsaciones se envían a %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2245"/>
+        <location filename="../qml/pages/HomePage.qml" line="2268"/>
         <source>Click to focus keyboard</source>
         <translation>Haz clic para activar el teclado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2252"/>
+        <location filename="../qml/pages/HomePage.qml" line="2275"/>
         <source>Ctrl+V pastes · Esc stops</source>
         <translation>Ctrl+V para pegar · Esc para detener</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2261"/>
+        <location filename="../qml/pages/HomePage.qml" line="2284"/>
         <source>Paste</source>
         <translation>Pegar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2615"/>
+        <location filename="../qml/pages/HomePage.qml" line="2638"/>
         <source>View all</source>
         <translation>Ver todo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2629"/>
+        <location filename="../qml/pages/HomePage.qml" line="2652"/>
         <source>No recent activity</source>
         <translation>Ninguna actividad reciente</translation>
     </message>
@@ -9069,28 +9069,28 @@ Qué necesitas
         <translation type="vanished">Chat</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2510"/>
+        <location filename="../qml/pages/HomePage.qml" line="2533"/>
         <source>Open</source>
         <translation>Abrir</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2511"/>
+        <location filename="../qml/pages/HomePage.qml" line="2534"/>
         <source>Chat with %1</source>
         <translation>Chat con %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2575"/>
+        <location filename="../qml/pages/HomePage.qml" line="2598"/>
         <source>Write a note to %1</source>
         <translation>Escribe una nota para %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2586"/>
+        <location filename="../qml/pages/HomePage.qml" line="2609"/>
         <source>From %1 · %2</source>
         <translation>De %1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2573"/>
-        <location filename="../qml/pages/HomePage.qml" line="2587"/>
+        <location filename="../qml/pages/HomePage.qml" line="2596"/>
+        <location filename="../qml/pages/HomePage.qml" line="2610"/>
         <source>You · %1</source>
         <translation>Tú · %1</translation>
     </message>
@@ -9131,7 +9131,7 @@ Qué necesitas
         <translation type="vanished">Se muestra en Inicio y como ventanas emergentes del escritorio.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3399"/>
+        <location filename="../qml/pages/HomePage.qml" line="3422"/>
         <source>Sync clipboard is off in Settings, so copies only go over with Send clipboard.</source>
         <translation>Sincronizar portapapeles está desactivado en Ajustes, así que lo copiado solo pasa con Enviar portapapeles.</translation>
     </message>
@@ -9140,13 +9140,13 @@ Qué necesitas
         <translation type="vanished">Se muestra en Inicio y como ventanas emergentes de Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2972"/>
-        <location filename="../qml/pages/HomePage.qml" line="3238"/>
+        <location filename="../qml/pages/HomePage.qml" line="2995"/>
+        <location filename="../qml/pages/HomePage.qml" line="3261"/>
         <source>Done</source>
         <translation>Listo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2841"/>
+        <location filename="../qml/pages/HomePage.qml" line="2864"/>
         <location filename="../qml/ShelfWindow.qml" line="2065"/>
         <source>Save</source>
         <translation>Guardar</translation>
@@ -9173,7 +9173,7 @@ Qué necesitas
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="883"/>
-        <location filename="../qml/pages/HomePage.qml" line="1928"/>
+        <location filename="../qml/pages/HomePage.qml" line="1951"/>
         <source>Open in a window</source>
         <translation>Abrir en una ventana</translation>
     </message>
@@ -9203,105 +9203,105 @@ Qué necesitas
         <translation>Conectado mediante el anclaje USB del teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1377"/>
+        <location filename="../qml/pages/HomePage.qml" line="1400"/>
         <source>Battery</source>
         <translation>Batería</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1379"/>
+        <location filename="../qml/pages/HomePage.qml" line="1402"/>
         <source>Mobile signal</source>
         <translation>Señal móvil</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1380"/>
+        <location filename="../qml/pages/HomePage.qml" line="1403"/>
         <source>%1 · %2 of 4 bars</source>
         <translation>%1 · %2 de 4 barras</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1382"/>
+        <location filename="../qml/pages/HomePage.qml" line="1405"/>
         <source>Wi‑Fi signal</source>
         <translation>Señal Wi‑Fi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1382"/>
+        <location filename="../qml/pages/HomePage.qml" line="1405"/>
         <source>%1 of 4 bars</source>
         <translation>%1 de 4 barras</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1384"/>
+        <location filename="../qml/pages/HomePage.qml" line="1407"/>
         <source>Paired</source>
         <translation>Emparejado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1813"/>
+        <location filename="../qml/pages/HomePage.qml" line="1836"/>
         <source>Shows when something plays</source>
         <translation>Aparece cuando se reproduce algo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2038"/>
+        <location filename="../qml/pages/HomePage.qml" line="2061"/>
         <source>Shows while a LocalSend device is near</source>
         <translation>Aparece mientras haya un dispositivo LocalSend cerca</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2126"/>
+        <location filename="../qml/pages/HomePage.qml" line="2149"/>
         <source>Keys you type here go to %1</source>
         <translation>Las teclas que pulses aquí van a %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2572"/>
+        <location filename="../qml/pages/HomePage.qml" line="2595"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2742"/>
+        <location filename="../qml/pages/HomePage.qml" line="2765"/>
         <source>Nothing on Home yet</source>
         <translation>Aún no hay nada en Inicio</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2750"/>
+        <location filename="../qml/pages/HomePage.qml" line="2773"/>
         <source>Add cards, or reset to the default layout.</source>
         <translation>Añade tarjetas o restablece el diseño predeterminado.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2758"/>
+        <location filename="../qml/pages/HomePage.qml" line="2781"/>
         <source>Reset</source>
         <translation>Restablecer</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2763"/>
+        <location filename="../qml/pages/HomePage.qml" line="2786"/>
         <source>Add cards</source>
         <translation>Añadir tarjetas</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2862"/>
+        <location filename="../qml/pages/HomePage.qml" line="2885"/>
         <source>Notification history</source>
         <translation>Historial de notificaciones</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2870"/>
-        <location filename="../qml/pages/HomePage.qml" line="3007"/>
+        <location filename="../qml/pages/HomePage.qml" line="2893"/>
+        <location filename="../qml/pages/HomePage.qml" line="3030"/>
         <source>Clear history</source>
         <translation>Borrar historial</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2880"/>
+        <location filename="../qml/pages/HomePage.qml" line="2903"/>
         <source>Dismissed notifications from the last 24 hours.</source>
         <translation>Notificaciones descartadas de las últimas 24 horas.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2881"/>
+        <location filename="../qml/pages/HomePage.qml" line="2904"/>
         <source>No recent notifications.</source>
         <translation>No hay notificaciones recientes.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2925"/>
-        <location filename="../qml/pages/HomePage.qml" line="2931"/>
+        <location filename="../qml/pages/HomePage.qml" line="2948"/>
+        <location filename="../qml/pages/HomePage.qml" line="2954"/>
         <source>Search notification history</source>
         <translation>Buscar en el historial de notificaciones</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2968"/>
-        <location filename="../qml/pages/HomePage.qml" line="3234"/>
+        <location filename="../qml/pages/HomePage.qml" line="2991"/>
+        <location filename="../qml/pages/HomePage.qml" line="3257"/>
         <source>Nothing matches “%1”.</source>
         <translation>Nada coincide con “%1”.</translation>
     </message>
@@ -9310,168 +9310,168 @@ Qué necesitas
         <translation type="vanished">Últimos 50 elementos compartidos.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3018"/>
+        <location filename="../qml/pages/HomePage.qml" line="3041"/>
         <location filename="../qml/ShelfWindow.qml" line="1513"/>
         <source>No shared clips yet.</source>
         <translation>Aún no hay elementos compartidos.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3060"/>
-        <location filename="../qml/pages/HomePage.qml" line="3066"/>
+        <location filename="../qml/pages/HomePage.qml" line="3083"/>
+        <location filename="../qml/pages/HomePage.qml" line="3089"/>
         <source>Search clipboard history</source>
         <translation>Buscar en el historial del portapapeles</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3089"/>
+        <location filename="../qml/pages/HomePage.qml" line="3112"/>
         <location filename="../qml/ShelfWindow.qml" line="204"/>
         <source>From %1</source>
         <translation>De %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3089"/>
+        <location filename="../qml/pages/HomePage.qml" line="3112"/>
         <location filename="../qml/ShelfWindow.qml" line="205"/>
         <source>From phone</source>
         <translation>Desde el teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3090"/>
+        <location filename="../qml/pages/HomePage.qml" line="3113"/>
         <location filename="../qml/ShelfWindow.qml" line="206"/>
         <source>Sent to %1</source>
         <translation>Enviado a %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3090"/>
+        <location filename="../qml/pages/HomePage.qml" line="3113"/>
         <location filename="../qml/ShelfWindow.qml" line="207"/>
         <source>From this PC</source>
         <translation>Desde este PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3096"/>
+        <location filename="../qml/pages/HomePage.qml" line="3119"/>
         <location filename="../qml/ShelfWindow.qml" line="246"/>
         <location filename="../qml/ShelfWindow.qml" line="1403"/>
         <source>Image</source>
         <translation>Imagen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3147"/>
+        <location filename="../qml/pages/HomePage.qml" line="3170"/>
         <location filename="../qml/ShelfWindow.qml" line="218"/>
         <source>Pinned</source>
         <translation>Fijado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3192"/>
+        <location filename="../qml/pages/HomePage.qml" line="3215"/>
         <source>Open on phone</source>
         <translation>Abrir en el teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3201"/>
+        <location filename="../qml/pages/HomePage.qml" line="3224"/>
         <source>Send to phone</source>
         <translation>Enviar al teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3209"/>
+        <location filename="../qml/pages/HomePage.qml" line="3232"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3215"/>
+        <location filename="../qml/pages/HomePage.qml" line="3238"/>
         <location filename="../qml/ShelfWindow.qml" line="1483"/>
         <source>Unpin</source>
         <translation>Dejar de fijar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3215"/>
+        <location filename="../qml/pages/HomePage.qml" line="3238"/>
         <location filename="../qml/ShelfWindow.qml" line="1484"/>
         <source>Pin</source>
         <translation>Fijar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3220"/>
+        <location filename="../qml/pages/HomePage.qml" line="3243"/>
         <location filename="../qml/ShelfWindow.qml" line="1494"/>
         <source>Delete</source>
         <translation>Eliminar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3326"/>
+        <location filename="../qml/pages/HomePage.qml" line="3349"/>
         <source>Connected · %1 ms</source>
         <translation>Conectado · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3326"/>
+        <location filename="../qml/pages/HomePage.qml" line="3349"/>
         <source>Connected</source>
         <translation>Conectado</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="701"/>
-        <location filename="../qml/pages/HomePage.qml" line="3331"/>
+        <location filename="../qml/pages/HomePage.qml" line="3354"/>
         <source>%1% · charging</source>
         <translation>%1% · cargando</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="699"/>
-        <location filename="../qml/pages/HomePage.qml" line="1684"/>
-        <location filename="../qml/pages/HomePage.qml" line="1692"/>
-        <location filename="../qml/pages/HomePage.qml" line="3332"/>
-        <location filename="../qml/pages/HomePage.qml" line="3666"/>
-        <location filename="../qml/pages/HomePage.qml" line="3677"/>
+        <location filename="../qml/pages/HomePage.qml" line="1707"/>
+        <location filename="../qml/pages/HomePage.qml" line="1715"/>
+        <location filename="../qml/pages/HomePage.qml" line="3355"/>
+        <location filename="../qml/pages/HomePage.qml" line="3689"/>
+        <location filename="../qml/pages/HomePage.qml" line="3700"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3373"/>
+        <location filename="../qml/pages/HomePage.qml" line="3396"/>
         <source>Open a link</source>
         <translation>Abrir un enlace</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3382"/>
+        <location filename="../qml/pages/HomePage.qml" line="3405"/>
         <source>Ring PC</source>
         <translation>Hacer sonar el PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3398"/>
+        <location filename="../qml/pages/HomePage.qml" line="3421"/>
         <source>What you copy here also goes to %1, and what you copy there comes here.</source>
         <translation>Lo que copies aquí también va a %1, y lo que copies allí llega aquí.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2040"/>
-        <location filename="../qml/pages/HomePage.qml" line="3818"/>
+        <location filename="../qml/pages/HomePage.qml" line="2063"/>
+        <location filename="../qml/pages/HomePage.qml" line="3841"/>
         <source>LocalSend nearby · %1</source>
         <translation>LocalSend cercano · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2041"/>
-        <location filename="../qml/pages/HomePage.qml" line="3819"/>
+        <location filename="../qml/pages/HomePage.qml" line="2064"/>
+        <location filename="../qml/pages/HomePage.qml" line="3842"/>
         <source>LocalSend nearby</source>
         <translation>Dispositivos LocalSend cercanos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2047"/>
-        <location filename="../qml/pages/HomePage.qml" line="3828"/>
+        <location filename="../qml/pages/HomePage.qml" line="2070"/>
+        <location filename="../qml/pages/HomePage.qml" line="3851"/>
         <source>Refresh</source>
         <translation>Actualizar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3017"/>
+        <location filename="../qml/pages/HomePage.qml" line="3040"/>
         <source>Recent shared clips.</source>
         <translation>Elementos compartidos recientes.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3494"/>
+        <location filename="../qml/pages/HomePage.qml" line="3517"/>
         <source>+%1 more</source>
         <translation>+%1 más</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3846"/>
+        <location filename="../qml/pages/HomePage.qml" line="3869"/>
         <source>Listening for LocalSend devices on your Wi‑Fi network.</source>
         <translation>Buscando dispositivos LocalSend en tu red Wi-Fi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3847"/>
+        <location filename="../qml/pages/HomePage.qml" line="3870"/>
         <source>LocalSend port 53317 is busy on this PC (another LocalSend app may be running).</source>
         <translation>El puerto 53317 de LocalSend está ocupado en este PC (puede que se esté ejecutando otra aplicación de LocalSend).</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3886"/>
+        <location filename="../qml/pages/HomePage.qml" line="3909"/>
         <source>Nearby device</source>
         <translation>Dispositivo cercano</translation>
     </message>
@@ -9498,17 +9498,17 @@ Qué necesitas
         <translation>Cambiar apodo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2124"/>
+        <location filename="../qml/pages/HomePage.qml" line="2147"/>
         <source>Tap a text box on the phone, then type</source>
         <translation>Toca un cuadro de texto en el teléfono y luego escribe</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2800"/>
+        <location filename="../qml/pages/HomePage.qml" line="2823"/>
         <source>Phone nickname</source>
         <translation>Apodo del teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2808"/>
+        <location filename="../qml/pages/HomePage.qml" line="2831"/>
         <source>Set a custom name for this phone on your PC. Leave blank to use &quot;%1&quot;.</source>
         <translation>Establece un nombre personalizado para este teléfono en tu PC. Déjalo en blanco para usar &quot;%1&quot;.</translation>
     </message>
@@ -9518,37 +9518,37 @@ Qué necesitas
         <translation>Bluetooth: notificaciones, mensajes y llamadas</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2421"/>
+        <location filename="../qml/pages/HomePage.qml" line="2444"/>
         <source>See all</source>
         <translation>Ver todo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2422"/>
+        <location filename="../qml/pages/HomePage.qml" line="2445"/>
         <source>See all notifications</source>
         <translation>Ver todas las notificaciones</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2352"/>
+        <location filename="../qml/pages/HomePage.qml" line="2375"/>
         <source>Notifications held while %1 is away</source>
         <translation>Notificaciones retenidas mientras %1 está lejos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2361"/>
+        <location filename="../qml/pages/HomePage.qml" line="2384"/>
         <source>Can&apos;t tell: Bluetooth is off on %1</source>
         <translation>No se puede saber: el Bluetooth está desactivado en %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2362"/>
+        <location filename="../qml/pages/HomePage.qml" line="2385"/>
         <source>Can&apos;t tell: %1 isn&apos;t allowed to find nearby devices</source>
         <translation>No se puede saber: %1 no tiene permiso para buscar dispositivos cercanos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2363"/>
+        <location filename="../qml/pages/HomePage.qml" line="2386"/>
         <source>Can&apos;t tell: this PC isn&apos;t sending its Bluetooth signal</source>
         <translation>No se puede saber: este PC no está enviando su señal Bluetooth</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2364"/>
+        <location filename="../qml/pages/HomePage.qml" line="2387"/>
         <source>Can&apos;t tell if %1 is near</source>
         <translation>No se puede saber si %1 está cerca</translation>
     </message>
@@ -19570,9 +19570,8 @@ Qué necesitas
         <translation>Las herramientas que usan la API también pueden leer las notificaciones, conversaciones, el historial de llamadas y las fotos de tus teléfonos. Las aplicaciones que ocultas siguen ocultas.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6331"/>
         <source>Looks for a new build every couple of hours, and tells your phone.</source>
-        <translation>Busca una nueva compilación cada pocas horas y avisa a tu teléfono.</translation>
+        <translation type="vanished">Busca una nueva compilación cada pocas horas y avisa a tu teléfono.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="6332"/>
@@ -20795,6 +20794,11 @@ Qué necesitas
         <location filename="../qml/pages/SettingsPage.qml" line="6087"/>
         <source>Pair over Bluetooth</source>
         <translation>Emparejar por Bluetooth</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="6331"/>
+        <source>Looks for a new build every hour, and tells your phone.</source>
+        <translation>Busca una nueva compilación cada hora y avisa a tu teléfono.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="6627"/>
@@ -23972,102 +23976,102 @@ Qué necesitas
         <translation>Elegir archivos</translation>
     </message>
     <message>
-        <location filename="../qml/components/WebShareSheet.qml" line="187"/>
+        <location filename="../qml/components/WebShareSheet.qml" line="188"/>
         <source>QR code for the link</source>
         <translation>Código QR del enlace</translation>
     </message>
     <message>
-        <location filename="../qml/components/WebShareSheet.qml" line="202"/>
+        <location filename="../qml/components/WebShareSheet.qml" line="203"/>
         <source>Scan it with a phone&apos;s camera, or open this link in a browser on the same network:</source>
         <translation>Escanéalo con la cámara de un teléfono o abre este enlace en un navegador de la misma red:</translation>
     </message>
     <message>
-        <location filename="../qml/components/WebShareSheet.qml" line="203"/>
+        <location filename="../qml/components/WebShareSheet.qml" line="204"/>
         <source>This link has ended.</source>
         <translation>Este enlace ha terminado.</translation>
     </message>
     <message>
-        <location filename="../qml/components/WebShareSheet.qml" line="222"/>
+        <location filename="../qml/components/WebShareSheet.qml" line="223"/>
         <source>Copy link</source>
         <translation>Copiar enlace</translation>
     </message>
     <message>
-        <location filename="../qml/components/WebShareSheet.qml" line="230"/>
+        <location filename="../qml/components/WebShareSheet.qml" line="231"/>
         <source>Try another address</source>
         <translation>Probar otra dirección</translation>
     </message>
     <message>
-        <location filename="../qml/components/WebShareSheet.qml" line="249"/>
+        <location filename="../qml/components/WebShareSheet.qml" line="250"/>
         <source>More time</source>
         <translation>Más tiempo</translation>
     </message>
     <message>
-        <location filename="../qml/components/WebShareSheet.qml" line="262"/>
+        <location filename="../qml/components/WebShareSheet.qml" line="263"/>
         <source>Anyone on this network with the link can use it until it ends, so share it on networks you trust. Files sent here go to %1.</source>
         <translation>Cualquiera en esta red con el enlace puede usarlo hasta que termine, así que compártelo solo en redes de confianza. Los archivos enviados aquí van a %1.</translation>
     </message>
     <message>
-        <location filename="../qml/components/WebShareSheet.qml" line="263"/>
+        <location filename="../qml/components/WebShareSheet.qml" line="264"/>
         <source>Anyone on this network with the link can use it until it ends, so share it on networks you trust.</source>
         <translation>Cualquiera en esta red con el enlace puede usarlo hasta que termine, así que compártelo solo en redes de confianza.</translation>
     </message>
     <message>
-        <location filename="../qml/components/WebShareSheet.qml" line="281"/>
+        <location filename="../qml/components/WebShareSheet.qml" line="282"/>
         <source>Other devices may not be able to open the link: Windows treats this network as public, or its firewall doesn&apos;t let NectarLink in.</source>
         <translation>Puede que otros dispositivos no puedan abrir el enlace: Windows trata esta red como pública o su firewall no deja pasar a NectarLink.</translation>
     </message>
     <message>
-        <location filename="../qml/components/WebShareSheet.qml" line="290"/>
+        <location filename="../qml/components/WebShareSheet.qml" line="291"/>
         <source>Connection Doctor</source>
         <translation>Diagnóstico de conexión</translation>
     </message>
     <message>
-        <location filename="../qml/components/WebShareSheet.qml" line="319"/>
+        <location filename="../qml/components/WebShareSheet.qml" line="320"/>
         <source>Shared files</source>
         <translation>Archivos compartidos</translation>
     </message>
     <message>
-        <location filename="../qml/components/WebShareSheet.qml" line="330"/>
+        <location filename="../qml/components/WebShareSheet.qml" line="331"/>
         <source>Add files</source>
         <translation>Añadir archivos</translation>
     </message>
     <message>
-        <location filename="../qml/components/WebShareSheet.qml" line="340"/>
+        <location filename="../qml/components/WebShareSheet.qml" line="341"/>
         <source>None. The other device can still send files here.</source>
         <translation>Ninguno. El otro dispositivo aún puede enviar archivos aquí.</translation>
     </message>
     <message>
-        <location filename="../qml/components/WebShareSheet.qml" line="382"/>
+        <location filename="../qml/components/WebShareSheet.qml" line="383"/>
         <source>Stop sharing %1</source>
         <translation>Dejar de compartir %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/WebShareSheet.qml" line="393"/>
+        <location filename="../qml/components/WebShareSheet.qml" line="394"/>
         <source>Transfers</source>
         <translation>Transferencias</translation>
     </message>
     <message>
-        <location filename="../qml/components/WebShareSheet.qml" line="455"/>
+        <location filename="../qml/components/WebShareSheet.qml" line="456"/>
         <source>Open</source>
         <translation>Abrir</translation>
     </message>
     <message>
-        <location filename="../qml/components/WebShareSheet.qml" line="461"/>
+        <location filename="../qml/components/WebShareSheet.qml" line="462"/>
         <source>Show in folder</source>
         <translation>Mostrar en la carpeta</translation>
     </message>
     <message>
-        <location filename="../qml/components/WebShareSheet.qml" line="478"/>
+        <location filename="../qml/components/WebShareSheet.qml" line="479"/>
         <source>Share again</source>
         <translation>Volver a compartir</translation>
     </message>
     <message>
-        <location filename="../qml/components/WebShareSheet.qml" line="483"/>
+        <location filename="../qml/components/WebShareSheet.qml" line="484"/>
         <source>Stop sharing</source>
         <translation>Dejar de compartir</translation>
     </message>
     <message>
-        <location filename="../qml/components/WebShareSheet.qml" line="483"/>
+        <location filename="../qml/components/WebShareSheet.qml" line="484"/>
         <source>Done</source>
         <translation>Listo</translation>
     </message>

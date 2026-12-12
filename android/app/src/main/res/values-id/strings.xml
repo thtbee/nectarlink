@@ -314,7 +314,7 @@
     <string name="update_auto_title">Instal pembaruan otomatis</string>
     <string name="update_auto_text">Versi baru dari GitHub diinstal di latar belakang.</string>
     <string name="update_check_auto_title">Periksa pembaruan otomatis</string>
-    <string name="update_check_auto_text">Mencari versi baru di GitHub sekali sehari, atau setiap enam jam di Nightly.</string>
+    <string name="update_check_auto_text">Mencari versi baru di GitHub sekali sehari, atau setiap jam di Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Kanal pembaruan</string>
@@ -684,6 +684,8 @@
     <string name="channel_pc_notifications">Notifikasi PC</string>
     <string name="channel_peer_notifications">Notifikasi dari ponsel atau tablet Anda yang lain</string>
     <string name="channel_updates">Pembaruan</string>
+    <string name="channel_update_available">Pembaruan tersedia</string>
+    <string name="update_available_text">Ketuk untuk membuka dan memperbarui.</string>
     <string name="channel_report_requests">Permintaan laporan masalah</string>
     <string name="channel_report_replies">Balasan atas laporan Anda</string>
     <string name="channel_pc_battery">Baterai perangkat</string>

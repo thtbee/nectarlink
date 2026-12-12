@@ -1525,6 +1525,8 @@
     <string name="pair_link_unknown_pc">bu cihaz</string>
     <string name="data_clear_failed">Geçmişin bir kısmı temizlenemedi. Tekrar deneyin.</string>
     <string name="channel_updates">Güncellemeler</string>
+    <string name="channel_update_available">Güncelleme var</string>
+    <string name="update_available_text">Açıp güncellemek için dokunun.</string>
     <string name="update_ready_title">NectarLink %1$s hazır</string>
     <string name="update_ready_text">Güncellemeyi kurmak için dokunun.</string>
     <string name="update_done_title">NectarLink %1$s sürümüne güncellendi</string>
@@ -1532,7 +1534,7 @@
     <string name="update_auto_title">Güncellemeleri otomatik kur</string>
     <string name="update_auto_text">GitHub\'daki yeni sürümler arka planda kurulur.</string>
     <string name="update_check_auto_title">Güncellemeleri otomatik denetle</string>
-    <string name="update_check_auto_text">GitHub\'da günde bir kez, Nightly\'de altı saatte bir yeni sürüm arar.</string>
+    <string name="update_check_auto_text">GitHub\'da günde bir kez, Nightly\'de saatte bir yeni sürüm arar.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Güncelleme kanalı</string>

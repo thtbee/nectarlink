@@ -1453,6 +1453,8 @@
 <string name="pair_link_unknown_pc">thiết bị này</string>
 <string name="data_clear_failed">Không thể xóa một phần lịch sử. Vui lòng thử lại.</string>
 <string name="channel_updates">Cập nhật</string>
+<string name="channel_update_available">Có bản cập nhật</string>
+<string name="update_available_text">Chạm để mở và cập nhật.</string>
 <string name="update_ready_title">NectarLink %1$s đã sẵn sàng</string>
 <string name="update_ready_text">Chạm để cài đặt bản cập nhật.</string>
 <string name="update_done_title">NectarLink đã được cập nhật lên %1$s</string>
@@ -1460,7 +1462,7 @@
 <string name="update_auto_title">Tự động cài đặt cập nhật</string>
 <string name="update_auto_text">Các phiên bản mới từ GitHub được cài đặt ở chế độ nền.</string>
 <string name="update_check_auto_title">Tự động kiểm tra cập nhật</string>
-<string name="update_check_auto_text">Tìm phiên bản mới trên GitHub mỗi ngày một lần, hoặc sáu giờ một lần với Nightly.</string>
+<string name="update_check_auto_text">Tìm phiên bản mới trên GitHub mỗi ngày một lần, hoặc mỗi giờ một lần với Nightly.</string>
 <string name="update_nightly">Nightly %1$d</string>
 <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
 <string name="update_channel_title">Kênh cập nhật</string>

@@ -1539,6 +1539,8 @@
     <string name="pair_link_unknown_pc">tym urządzeniem</string>
     <string name="data_clear_failed">Nie udało się wyczyścić części historii. Spróbuj ponownie.</string>
     <string name="channel_updates">Aktualizacje</string>
+    <string name="channel_update_available">Dostępna aktualizacja</string>
+    <string name="update_available_text">Dotknij, aby otworzyć i zaktualizować.</string>
     <string name="update_ready_title">NectarLink %1$s jest gotowy</string>
     <string name="update_ready_text">Dotknij, aby zainstalować aktualizację.</string>
     <string name="update_done_title">Zaktualizowano NectarLink do wersji %1$s</string>
@@ -1546,7 +1548,7 @@
     <string name="update_auto_title">Instaluj aktualizacje automatycznie</string>
     <string name="update_auto_text">Nowe wersje z GitHub są instalowane w tle.</string>
     <string name="update_check_auto_title">Sprawdzaj aktualizacje automatycznie</string>
-    <string name="update_check_auto_text">Szuka nowej wersji na GitHubie raz dziennie, a na kanale Nightly co sześć godzin.</string>
+    <string name="update_check_auto_text">Szuka nowej wersji na GitHubie raz dziennie, a na kanale Nightly co godzinę.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Kanał aktualizacji</string>

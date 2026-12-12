@@ -1415,6 +1415,8 @@
     <string name="pair_link_unknown_pc">هذا الجهاز</string>
     <string name="data_clear_failed">تعذّر محو بعض السجل. حاول مرة أخرى.</string>
     <string name="channel_updates">التحديثات</string>
+    <string name="channel_update_available">تحديث متاح</string>
+    <string name="update_available_text">انقر للفتح والتحديث.</string>
     <string name="update_ready_title">\u200FNectarLink %1$s جاهز</string>
     <string name="update_ready_text">انقر لتثبيت التحديث.</string>
     <string name="update_done_title">تم تحديث NectarLink إلى %1$s</string>
@@ -1422,7 +1424,7 @@
     <string name="update_auto_title">تثبيت التحديثات تلقائيًا</string>
     <string name="update_auto_text">تُثبَّت الإصدارات الجديدة من GitHub في الخلفية.</string>
     <string name="update_check_auto_title">التحقق من التحديثات تلقائيًا</string>
-    <string name="update_check_auto_text">يبحث عن إصدار جديد على GitHub مرة يوميًا، أو كل ست ساعات على Nightly.</string>
+    <string name="update_check_auto_text">يبحث عن إصدار جديد على GitHub مرة يوميًا، أو كل ساعة على Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">قناة التحديث</string>

@@ -1522,6 +1522,8 @@
     <string name="pair_link_unknown_pc">이 기기</string>
     <string name="data_clear_failed">일부 기록을 삭제하지 못했습니다. 다시 시도하세요.</string>
     <string name="channel_updates">업데이트</string>
+    <string name="channel_update_available">업데이트 있음</string>
+    <string name="update_available_text">탭하여 열고 업데이트하세요.</string>
     <string name="update_ready_title">NectarLink %1$s 준비 완료</string>
     <string name="update_ready_text">탭하여 업데이트를 설치하세요.</string>
     <string name="update_done_title">NectarLink가 %1$s(으)로 업데이트되었습니다</string>
@@ -1529,7 +1531,7 @@
     <string name="update_auto_title">업데이트 자동 설치</string>
     <string name="update_auto_text">GitHub의 새 버전이 백그라운드에서 설치됩니다.</string>
     <string name="update_check_auto_title">업데이트 자동 확인</string>
-    <string name="update_check_auto_text">GitHub에서 하루에 한 번, Nightly에서는 6시간마다 새 버전을 확인합니다.</string>
+    <string name="update_check_auto_text">GitHub에서 하루에 한 번, Nightly에서는 1시간마다 새 버전을 확인합니다.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d(%2$s)</string>
     <string name="update_channel_title">업데이트 채널</string>

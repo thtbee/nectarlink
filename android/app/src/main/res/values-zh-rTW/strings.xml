@@ -1387,6 +1387,8 @@
     <string name="pair_link_unknown_pc">此裝置</string>
     <string name="data_clear_failed">部分歷史紀錄無法清除。請重試。</string>
     <string name="channel_updates">更新</string>
+    <string name="channel_update_available">有可用更新</string>
+    <string name="update_available_text">輕觸開啟並更新。</string>
     <string name="update_ready_title">NectarLink %1$s 已就緒</string>
     <string name="update_ready_text">輕觸安裝更新。</string>
     <string name="update_done_title">NectarLink 已更新至 %1$s</string>
@@ -1394,7 +1396,7 @@
     <string name="update_auto_title">自動安裝更新</string>
     <string name="update_auto_text">來自 GitHub 的新版本會在背景安裝。</string>
     <string name="update_check_auto_title">自動檢查更新</string>
-    <string name="update_check_auto_text">每天在 GitHub 上尋找一次新版本，Nightly 頻道每六小時一次。</string>
+    <string name="update_check_auto_text">每天在 GitHub 上尋找一次新版本，Nightly 頻道每小時一次。</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d（%2$s）</string>
     <string name="update_channel_title">更新頻道</string>

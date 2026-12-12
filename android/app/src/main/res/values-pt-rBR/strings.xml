@@ -1526,6 +1526,8 @@
     <string name="pair_link_unknown_pc">este dispositivo</string>
     <string name="data_clear_failed">Não foi possível apagar parte do histórico. Tente de novo.</string>
     <string name="channel_updates">Atualizações</string>
+    <string name="channel_update_available">Atualização disponível</string>
+    <string name="update_available_text">Toque para abrir e atualizar.</string>
     <string name="update_ready_title">O NectarLink %1$s está pronto para instalar</string>
     <string name="update_ready_text">Toque para instalar a atualização.</string>
     <string name="update_done_title">O NectarLink foi atualizado para a versão %1$s</string>
@@ -1533,7 +1535,7 @@
     <string name="update_auto_title">Instalar atualizações automaticamente</string>
     <string name="update_auto_text">Novas versões do GitHub são instaladas em segundo plano.</string>
     <string name="update_check_auto_title">Verificar atualizações automaticamente</string>
-    <string name="update_check_auto_text">Procura uma nova versão no GitHub uma vez por dia, ou a cada seis horas no Nightly.</string>
+    <string name="update_check_auto_text">Procura uma nova versão no GitHub uma vez por dia, ou a cada hora no Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Canal de atualização</string>

@@ -1535,6 +1535,8 @@
     <string name="pair_link_unknown_pc">este dispositivo</string>
     <string name="data_clear_failed">No se pudo borrar parte del historial. Inténtalo de nuevo.</string>
     <string name="channel_updates">Actualizaciones</string>
+    <string name="channel_update_available">Actualización disponible</string>
+    <string name="update_available_text">Toca para abrir y actualizar.</string>
     <string name="update_ready_title">NectarLink %1$s está listo</string>
     <string name="update_ready_text">Toca para instalar la actualización.</string>
     <string name="update_done_title">NectarLink se ha actualizado a %1$s</string>
@@ -1542,7 +1544,7 @@
     <string name="update_auto_title">Instalar actualizaciones automáticamente</string>
     <string name="update_auto_text">Las nuevas versiones de GitHub se instalan en segundo plano.</string>
     <string name="update_check_auto_title">Buscar actualizaciones automáticamente</string>
-    <string name="update_check_auto_text">Busca una versión nueva en GitHub una vez al día, o cada seis horas en Nightly.</string>
+    <string name="update_check_auto_text">Busca una versión nueva en GitHub una vez al día, o cada hora en Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Canal de actualización</string>

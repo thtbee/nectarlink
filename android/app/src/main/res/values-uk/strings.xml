@@ -1539,6 +1539,8 @@
     <string name="pair_link_unknown_pc">цей пристрій</string>
     <string name="data_clear_failed">Частину історії не вдалося очистити. Спробуйте ще раз.</string>
     <string name="channel_updates">Оновлення</string>
+    <string name="channel_update_available">Доступне оновлення</string>
+    <string name="update_available_text">Натисніть, щоб відкрити й оновити.</string>
     <string name="update_ready_title">NectarLink %1$s готовий</string>
     <string name="update_ready_text">Натисніть, щоб встановити оновлення.</string>
     <string name="update_done_title">NectarLink оновлено до %1$s</string>
@@ -1546,7 +1548,7 @@
     <string name="update_auto_title">Встановлювати оновлення автоматично</string>
     <string name="update_auto_text">Нові версії з GitHub встановлюються у фоні.</string>
     <string name="update_check_auto_title">Перевіряти оновлення автоматично</string>
-    <string name="update_check_auto_text">Шукає нову версію на GitHub раз на день, а на каналі Nightly кожні шість годин.</string>
+    <string name="update_check_auto_text">Шукає нову версію на GitHub раз на день, а на каналі Nightly щогодини.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Канал оновлень</string>

@@ -1526,6 +1526,8 @@
     <string name="pair_link_unknown_pc">diesem Gerät</string>
     <string name="data_clear_failed">Einige Verlaufsdaten konnten nicht gelöscht werden. Versuche es erneut.</string>
     <string name="channel_updates">Updates</string>
+    <string name="channel_update_available">Update verfügbar</string>
+    <string name="update_available_text">Tippe zum Öffnen und Aktualisieren.</string>
     <string name="update_ready_title">NectarLink %1$s ist bereit</string>
     <string name="update_ready_text">Tippe, um das Update zu installieren.</string>
     <string name="update_done_title">NectarLink wurde auf %1$s aktualisiert</string>
@@ -1533,7 +1535,7 @@
     <string name="update_auto_title">Updates automatisch installieren</string>
     <string name="update_auto_text">Neue Versionen von GitHub werden im Hintergrund installiert.</string>
     <string name="update_check_auto_title">Automatisch nach Updates suchen</string>
-    <string name="update_check_auto_text">Sucht einmal am Tag auf GitHub nach einer neuen Version, auf Nightly alle sechs Stunden.</string>
+    <string name="update_check_auto_text">Sucht einmal am Tag auf GitHub nach einer neuen Version, auf Nightly jede Stunde.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Update-Kanal</string>
