@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import pwd
+import signal
 import socket
 import subprocess as sp
 import sys
@@ -27,6 +28,7 @@ PAM_AUTHINFO_UNAVAIL = 9
 
 
 def authenticate(confdir, service, account, remote, account_only=False):
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)  # Like a screen locker that leaves it at the default.
     pam = c.CDLL("libpam.so.0")
     handler = c.c_void_p()
     callback_type = c.CFUNCTYPE(c.c_int, c.c_int, c.c_void_p, c.c_void_p, c.c_void_p)
@@ -87,6 +89,16 @@ def relay(path, attempts):
             if response:
                 stream.sendall(bytes.fromhex(response))
             stream.shutdown(socket.SHUT_WR)
+
+
+def hangup(path, _attempts):
+    with socket.socket(socket.AF_UNIX) as listener:
+        listener.bind(path)
+        os.chmod(path, 0o600)
+        listener.listen()
+        listener.settimeout(8)
+        print("ready", flush=True)
+        listener.accept()[0].close()  # Like a busy or quitting relay.
 
 
 def exercise(module):
@@ -150,9 +162,9 @@ def exercise(module):
             return json.dumps(dict(version=2, signature=list(signature))).encode()
 
         @contextlib.contextmanager
-        def broker(attempts=1, credentials=USER):
+        def broker(attempts=1, credentials=USER, mode="relay"):
             with sp.Popen(
-                SCRIPT + ["relay", str(socket_path), str(attempts)],
+                SCRIPT + [mode, str(socket_path), str(attempts)],
                 stdin=sp.PIPE, stdout=sp.PIPE, text=True, **credentials
             ) as server:
                 try:
@@ -209,6 +221,8 @@ def exercise(module):
                 json.loads(server.stdout.readline())
                 send(server, malformed)
                 result(client, PAM_AUTH_ERR)
+        with broker(mode="hangup"):
+            result(pam(), PAM_AUTH_ERR)  # Relay closed without reading: a denial, and the host keeps running.
         for revoke in (False, True):
             with broker() as server:
                 client = pam()
@@ -247,7 +261,7 @@ def exercise(module):
             socket_path.symlink_to(alternate_socket)
             result(pam(), PAM_AUTH_ERR)
             alternate_socket.unlink()
-        print("Temporary PAM service accepted one fresh signature, also under an allowed kde-fingerprint service, reported a missing relay or enrollment as unavailable, and rejected replay, malformed replies, revoked or replaced enrollment, and mismatched bindings.")
+        print("Temporary PAM service accepted one fresh signature, also under an allowed kde-fingerprint service, reported a missing relay or enrollment as unavailable, and rejected replay, malformed replies, a relay that hung up, revoked or replaced enrollment, and mismatched bindings.")
 
 
 if __name__ == "__main__":
@@ -257,5 +271,7 @@ if __name__ == "__main__":
         authenticate(*sys.argv[2:], account_only=True)
     elif sys.argv[1] == "relay":
         relay(*sys.argv[2:])
+    elif sys.argv[1] == "hangup":
+        hangup(*sys.argv[2:])
     else:
         exercise(Path(sys.argv[1]).resolve())
