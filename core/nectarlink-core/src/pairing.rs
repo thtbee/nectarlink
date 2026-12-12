@@ -51,8 +51,10 @@ pub(crate) const PAIRING_TTL: Duration = Duration::from_secs(5 * 60);
 const SAS_DECISION_TIMEOUT: Duration = Duration::from_secs(120);
 /// How long each pairing message may take to arrive.
 const STEP_TIMEOUT: Duration = Duration::from_secs(20);
-/// Wrong proofs tolerated before pairing mode ends.
+/// Wrong proofs tolerated per peer before pairing mode ends.
 const MAX_FAILED_ATTEMPTS: u32 = 5;
+/// Wrong proofs tolerated across all peers before pairing mode ends.
+const MAX_TOTAL_FAILED_ATTEMPTS: u32 = 2 * MAX_FAILED_ATTEMPTS;
 const DIAL_TIMEOUT: Duration = Duration::from_secs(15);
 /// How long the initiator waits for the host to store the pairing and close.
 const FINISH_TIMEOUT: Duration = Duration::from_secs(10);
@@ -72,6 +74,7 @@ struct HostMode {
     secret: [u8; SECRET_LEN],
     expires_at: Instant,
     failures_by_peer: std::collections::HashMap<DeviceId, u32>,
+    total_failures: u32,
     /// Which showing of a QR code this is: a ceremony that proved itself
     /// against one may only finish while that one is still shown.
     generation: u64,
@@ -225,9 +228,10 @@ impl PairingState {
     fn record_failure(&self, peer: DeviceId) -> bool {
         let mut host = lock(&self.host);
         if let Some(mode) = host.as_mut() {
+            mode.total_failures = mode.total_failures.saturating_add(1);
             let count = mode.failures_by_peer.entry(peer).or_insert(0);
             *count += 1;
-            if *count >= MAX_FAILED_ATTEMPTS {
+            if *count >= MAX_FAILED_ATTEMPTS || mode.total_failures >= MAX_TOTAL_FAILED_ATTEMPTS {
                 *host = None;
                 return true;
             }
@@ -296,6 +300,7 @@ pub(crate) async fn start_host(shared: &Arc<Shared>) -> Result<PairingUri> {
         secret,
         expires_at: Instant::now() + PAIRING_TTL,
         failures_by_peer: std::collections::HashMap::new(),
+        total_failures: 0,
         generation: shared.pairing.next_generation(),
         claimed_by: None,
     });
@@ -1004,6 +1009,7 @@ mod tests {
             secret: [7; SECRET_LEN],
             expires_at: Instant::now() + PAIRING_TTL,
             failures_by_peer: std::collections::HashMap::new(),
+            total_failures: 0,
             generation,
             claimed_by: None,
         });
@@ -1050,6 +1056,7 @@ mod tests {
             secret: [7; SECRET_LEN],
             expires_at: Instant::now() + PAIRING_TTL,
             failures_by_peer: std::collections::HashMap::new(),
+            total_failures: 0,
             generation: 1,
             claimed_by: None,
         });
@@ -1066,5 +1073,19 @@ mod tests {
         let mut rx = state.await_decision(peer_a).unwrap();
         state.cancel_nearby();
         assert_eq!(rx.try_recv(), Ok(false));
+    }
+
+    #[test]
+    fn total_failures_across_peers_end_pairing_mode() {
+        let state = PairingState::default();
+        hosting(&state);
+        for i in 0..(MAX_TOTAL_FAILED_ATTEMPTS - 1) {
+            let peer = DeviceId([i as u8 + 10; 32]);
+            assert!(!state.record_failure(peer));
+        }
+        assert!(state.is_hosting(), "just below the total failure limit stays open");
+        let last_peer = DeviceId([99; 32]);
+        assert!(state.record_failure(last_peer), "reaching the total failure limit ends hosting");
+        assert!(!state.is_hosting());
     }
 }
