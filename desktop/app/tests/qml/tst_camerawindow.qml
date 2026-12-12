@@ -163,5 +163,65 @@ Item {
             compare(again.x, 40)
             compare(again.y, 30)
         }
+
+        function test_tab_and_backtab_wake_hidden_toolbar() {
+            const savedReduceMotion = AppController.reduceMotion
+            AppController.reduceMotion = true
+            try {
+                win.requestActivate()
+                tryVerify(() => win.active)
+                const content = find(win.contentItem, (i) => i.objectName === "cameraContent")
+                const toolbar = find(win.contentItem, (i) => i.objectName === "cameraToolbar")
+                const wakeTimer = findChild(content, "cameraWakeTimer")
+                verify(content && toolbar && wakeTimer)
+
+                // Streaming with wakeTimer stopped and no focused button hides the toolbar.
+                wakeTimer.stop()
+                tryVerify(() => !content.controlsShown && !toolbar.visible)
+
+                // Tab wakes the toolbar and focuses the first visible button (camera switch).
+                const tabEv = { key: Qt.Key_Tab, modifiers: Qt.NoModifier, accepted: false }
+                content.handleKey(tabEv)
+                verify(tabEv.accepted)
+                verify(content.controlsShown && toolbar.visible)
+                const switchBtn = button(win, "Use the front camera")
+                verify(switchBtn && switchBtn.activeFocus)
+
+                // While the toolbar is shown, Tab is left to Qt's normal focus chain.
+                const shownTabEv = { key: Qt.Key_Tab, modifiers: Qt.NoModifier, accepted: false }
+                content.handleKey(shownTabEv)
+                verify(!shownTabEv.accepted)
+
+                // Hide again with phone screen streaming (switchBtn hidden): Tab skips to turnBtn.
+                switchBtn.focus = false
+                wakeTimer.stop()
+                Webcam.activeSource = "screen"
+                tryVerify(() => !content.controlsShown && !toolbar.visible)
+                const tabEv2 = { key: Qt.Key_Tab, modifiers: Qt.NoModifier, accepted: false }
+                content.handleKey(tabEv2)
+                verify(tabEv2.accepted)
+                const turnBtn = button(win, "Turn the picture (Ctrl+R)")
+                verify(turnBtn && turnBtn.activeFocus)
+
+                // Backtab from hidden focuses the last visible button (Close).
+                turnBtn.focus = false
+                wakeTimer.stop()
+                tryVerify(() => !content.controlsShown && !toolbar.visible)
+                const backEv = { key: Qt.Key_Backtab, modifiers: Qt.ShiftModifier, accepted: false }
+                content.handleKey(backEv)
+                verify(backEv.accepted)
+                const closeBtn = button(win, "Close")
+                verify(closeBtn && closeBtn.activeFocus)
+
+                // Ctrl+R shortcut still turns the picture.
+                const ctrlR = { key: Qt.Key_R, modifiers: Qt.ControlModifier, accepted: false }
+                content.handleKey(ctrlR)
+                verify(ctrlR.accepted)
+                compare(win.turn, 90)
+            } finally {
+                Webcam.activeSource = "camera"
+                AppController.reduceMotion = savedReduceMotion
+            }
+        }
     }
 }

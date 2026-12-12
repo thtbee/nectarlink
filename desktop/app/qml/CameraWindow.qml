@@ -215,16 +215,43 @@ Window {
         onActivated: win.close()
     }
 
-    Item {
+    FocusScope {
         id: content
+        objectName: "cameraContent"
         anchors.fill: parent
         focus: true
-        Keys.onPressed: (event) => {
+
+        function focusToolbarEdge(fromEnd) {
+            wakeTimer.restart()
+            const list = [switchBtn, turnBtn, pinBtn, minimizeBtn, closeBtn]
+            const step = fromEnd ? -1 : 1
+            for (let i = fromEnd ? list.length - 1 : 0; i >= 0 && i < list.length; i += step) {
+                const btn = list[i]
+                if (btn.visible && btn.enabled) {
+                    btn.forceActiveFocus(fromEnd ? Qt.BacktabFocusReason : Qt.TabFocusReason)
+                    return true
+                }
+            }
+            return false
+        }
+
+        function handleKey(event) {
             if (event.key === Qt.Key_R && event.modifiers === Qt.ControlModifier) {
                 win.turnPicture()
                 event.accepted = true
+                return
+            }
+            const isTab = event.key === Qt.Key_Tab && event.modifiers === Qt.NoModifier
+            const isBacktab = (event.key === Qt.Key_Backtab
+                && (event.modifiers === Qt.NoModifier || event.modifiers === Qt.ShiftModifier))
+                || (event.key === Qt.Key_Tab && event.modifiers === Qt.ShiftModifier)
+            if (!content.controlsShown && (isTab || isBacktab)) {
+                if (content.focusToolbarEdge(isBacktab))
+                    event.accepted = true
             }
         }
+
+        Keys.onPressed: (event) => content.handleKey(event)
 
         HoverHandler {
             id: windowHover
@@ -306,6 +333,7 @@ Window {
         // Shown for a moment when the window opens, then while the pointer is over it.
         Timer {
             id: wakeTimer
+            objectName: "cameraWakeTimer"
             interval: 2500
             running: true
         }
@@ -341,6 +369,7 @@ Window {
         // Controls at the trailing edge.
         Rectangle {
             id: toolbar
+            objectName: "cameraToolbar"
             anchors.right: parent.right
             anchors.rightMargin: Math.min(10, parent.width - width - 2)
             y: 10
@@ -349,8 +378,15 @@ Window {
             radius: 20
             color: Qt.rgba(0, 0, 0, 0.68)
             opacity: content.controlsShown ? 1 : 0
-            visible: opacity > 0
+            visible: content.controlsShown || opacity > 0
             Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
+            onVisibleChanged: {
+                if (!visible) {
+                    const list = [switchBtn, turnBtn, pinBtn, minimizeBtn, closeBtn]
+                    for (let i = 0; i < list.length; ++i)
+                        list[i].focus = false
+                }
+            }
 
             Row {
                 id: buttons
