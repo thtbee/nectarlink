@@ -260,11 +260,22 @@ pub fn suggested_pc_folder(phone_folder: &str) -> Option<PathBuf> {
     Some(base.join(format!("Phone {name}")))
 }
 
-/// Drops what a removed rule last synced.
-pub fn forget_rule(rule_id: &str) {
-    baselines().lock().unwrap_or_else(|e| e.into_inner()).remove(rule_id);
-    backoff().forget_rule(rule_id);
-    save_baselines();
+/// Publish the new folders and forget the old baseline together, before another pass can commit.
+pub fn replace_rules(rules: Vec<FolderSyncRule>, forgotten: &str) {
+    let mut map = baselines().lock().unwrap_or_else(|e| e.into_inner());
+    settings::set_folder_sync_rules(rules);
+    map.remove(forgotten);
+    backoff().forget_rule(forgotten);
+    save_baselines(&map);
+}
+
+fn still_syncing(rule: &FolderSyncRule, rules: &[FolderSyncRule]) -> bool {
+    rules.iter().any(|r| {
+        r.id == rule.id
+            && r.phone_id == rule.phone_id
+            && r.phone_folder == rule.phone_folder
+            && r.pc_folder == rule.pc_folder
+    })
 }
 
 fn baselines() -> &'static Mutex<RuleBaselineMap> {
@@ -302,11 +313,9 @@ fn baselines_path() -> PathBuf {
 
 /// Kept across restarts, so a file removed while the app was closed is still
 /// recognised as removed rather than as one that was never synced.
-fn save_baselines() {
-    let bytes = {
-        let map = baselines().lock().unwrap_or_else(|e| e.into_inner());
-        serde_json::to_vec(&*map)
-    };
+fn save_baselines(map: &std::sync::MutexGuard<'_, RuleBaselineMap>) {
+    // Keep the map locked from snapshot through rename so saves cannot overtake one another.
+    let bytes = serde_json::to_vec(&**map);
     let path = baselines_path();
     let tmp = path.with_extension("json.tmp");
     let saved = bytes
@@ -1488,8 +1497,11 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
             }
         }
 
-        baselines().lock().unwrap_or_else(|e| e.into_inner()).insert(rule.id, updated_baseline);
-        save_baselines();
+        let mut map = baselines().lock().unwrap_or_else(|e| e.into_inner());
+        if still_syncing(&rule, &settings::folder_sync_rules()) {
+            map.insert(rule.id, updated_baseline);
+            save_baselines(&map);
+        }
     }
 
     report
@@ -1874,6 +1886,18 @@ mod tests {
         )
         .unwrap();
         assert!(!rule.remove_deleted);
+    }
+
+    #[test]
+    fn a_completed_pass_cannot_restore_removed_or_retargeted_folders() {
+        let rule: FolderSyncRule = serde_json::from_str(
+            r#"{"id":"r","phoneId":"p","phoneFolder":"Download","pcFolder":"d","mode":"two_way","enabled":true}"#,
+        ).unwrap();
+        assert!(still_syncing(&rule, std::slice::from_ref(&rule)));
+        assert!(!still_syncing(&rule, &[]));
+        let mut changed = rule.clone();
+        changed.pc_folder = "new".into();
+        assert!(!still_syncing(&rule, &[changed]));
     }
 
     #[test]
