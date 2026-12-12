@@ -105,21 +105,27 @@ pub fn open_url(url: &str) -> Result<(), String> {
     spawn_detached("xdg-open", &[validated])
 }
 
-/// Opens the default mail client for an email address (`mailto:<email>`).
-pub fn open_mailto(email: &str) -> Result<(), String> {
+fn mailto_uri(email: &str) -> Result<String, String> {
     let trimmed = email.trim();
-    if trimmed.is_empty()
-        || trimmed.starts_with('-')
-        || !trimmed.contains('@')
-        || trimmed.chars().any(|c| c.is_whitespace() || c.is_control())
+    let addr =
+        trimmed.get(..7).filter(|p| p.eq_ignore_ascii_case("mailto:")).map_or(trimmed, |_| &trimmed[7..]);
+    let lower = addr.to_ascii_lowercase();
+    if addr.is_empty()
+        || addr.starts_with('-')
+        || !addr.contains('@')
+        || addr.contains(['?', '&'])
+        || addr.chars().any(|c| c.is_whitespace() || c.is_control())
+        || lower.contains("%0a")
+        || lower.contains("%0d")
     {
         return Err("invalid email address".into());
     }
-    let uri = if trimmed.get(..7).is_some_and(|p| p.eq_ignore_ascii_case("mailto:")) {
-        trimmed.to_owned()
-    } else {
-        format!("mailto:{trimmed}")
-    };
+    Ok(format!("mailto:{addr}"))
+}
+
+/// Opens the default mail client for an email address (`mailto:<email>`).
+pub fn open_mailto(email: &str) -> Result<(), String> {
+    let uri = mailto_uri(email)?;
     open_url(&uri)
 }
 
@@ -1066,5 +1072,26 @@ Exec=/usr/lib/firefox/firefox --private-window %u
         );
         fs::write(&desktop_path, desktop_contents).unwrap();
         assert!(launch_app(&desktop_path).is_ok());
+    }
+
+    #[test]
+    fn mailto_uri_validates_address() {
+        assert_eq!(mailto_uri("  alice@example.com  ").as_deref(), Ok("mailto:alice@example.com"));
+        assert_eq!(mailto_uri("MAILTO:alice+tag@example.com").as_deref(), Ok("mailto:alice+tag@example.com"));
+        for bad in [
+            "",
+            "   ",
+            "mailto:",
+            "not-an-email",
+            "-alice@example.com",
+            "alice@example.com?subject=hi",
+            "alice@example.com&cc=bob@example.com",
+            "alice @example.com",
+            "alice@example.com\r\nbcc:bob@example.com",
+            "alice@example.com%0Abcc:bob@example.com",
+            "alice@example.com%0d%0a",
+        ] {
+            assert!(mailto_uri(bad).is_err(), "{bad:?}");
+        }
     }
 }
