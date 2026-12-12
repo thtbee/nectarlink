@@ -352,6 +352,8 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Deck", "Choose a key for the shortcut."), // desktop/app/src/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Choose an application (.exe or .lnk) on this PC."), // desktop/app/src/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Choose what turning it on does, and what turning it off does."), // desktop/app/src/deck.rs
+    QT_TRANSLATE_NOOP("Deck", "Could not run the tile: %1"), // desktop/app/src/bridge/deck.rs
+    QT_TRANSLATE_NOOP("Deck", "Deck is not ready."), // desktop/app/src/bridge/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Enter a command to run on this PC."), // desktop/app/src/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Enter an application path (/usr/bin/..., .desktop, or .AppImage)."), // desktop/app/src/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Enter an http:// or https:// web address."), // desktop/app/src/deck.rs
@@ -363,6 +365,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Deck", "On"), // desktop/app/src/bridge/deck.rs
     QT_TRANSLATE_NOOP("Deck", "On / off"), // desktop/app/src/bridge/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Page not found."), // desktop/app/src/deck.rs
+    QT_TRANSLATE_NOOP("Deck", "Run the toggle from its tile."), // desktop/app/src/bridge/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Screen magnifier"), // desktop/app/src/bridge/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Step %1: %2"), // desktop/app/src/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Step %1: restart, shut down and macros can't be steps."), // desktop/app/src/deck.rs
@@ -371,9 +374,10 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Deck", "That picture is over 20 MB. Choose a smaller one."), // desktop/app/src/deck_images.rs
     QT_TRANSLATE_NOOP("Deck", "The picture is missing. Choose it again."), // desktop/app/src/deck.rs
     QT_TRANSLATE_NOOP("Deck", "This page already has the maximum number of tiles (24)."), // desktop/app/src/deck.rs
-    QT_TRANSLATE_NOOP("Deck", "Tile not found."), // desktop/app/src/deck.rs
+    QT_TRANSLATE_NOOP("Deck", "Tile not found."), // desktop/app/src/bridge/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Turning off"), // desktop/app/src/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Turning on"), // desktop/app/src/deck.rs
+    QT_TRANSLATE_NOOP("Deck", "Unknown action type: %1"), // desktop/app/src/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Use a single key (a-z, 0-9, f1-f12, enter, tab, space, escape, arrows, etc.)."), // desktop/app/src/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Web address must start with http:// or https://."), // desktop/app/src/deck.rs
     QT_TRANSLATE_NOOP("DisconnectAlerts", "%1 disconnected"), // desktop/app/src/disconnect_alerts.rs
@@ -749,9 +753,20 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Notifications", "Reply"), // desktop/app/src/linux/toast.rs
     QT_TRANSLATE_NOOP("Notifications", "Send"), // desktop/app/src/mac/toast.rs
     QT_TRANSLATE_NOOP("Notifications", "That notification is gone from the phone."), // desktop/app/src/notifications.rs
+    QT_TRANSLATE_NOOP("Obs", "OBS asks for a password. Add it in Settings › Shortcuts & Rules › OBS Studio."), // desktop/app/src/obs.rs
+    QT_TRANSLATE_NOOP("Obs", "OBS closed the connection."), // desktop/app/src/obs.rs
+    QT_TRANSLATE_NOOP("Obs", "OBS didn't accept the connection."), // desktop/app/src/obs.rs
+    QT_TRANSLATE_NOOP("Obs", "OBS didn't answer in time."), // desktop/app/src/obs.rs
     QT_TRANSLATE_NOOP("Obs", "OBS isn't reachable on port %1. Turn on its WebSocket server."), // desktop/app/src/obs.rs
+    QT_TRANSLATE_NOOP("Obs", "OBS refused the connection."), // desktop/app/src/obs.rs
+    QT_TRANSLATE_NOOP("Obs", "OBS rejected the password. Check it in Settings › Shortcuts & Rules › OBS Studio."), // desktop/app/src/obs.rs
+    QT_TRANSLATE_NOOP("Obs", "OBS sent an oversized message."), // desktop/app/src/obs.rs
+    QT_TRANSLATE_NOOP("Obs", "OBS sent an unexpected greeting."), // desktop/app/src/obs.rs
+    QT_TRANSLATE_NOOP("Obs", "OBS sent an unreadable login challenge."), // desktop/app/src/obs.rs
+    QT_TRANSLATE_NOOP("Obs", "OBS sent unreadable data."), // desktop/app/src/obs.rs
     QT_TRANSLATE_NOOP("Obs", "OBS: %1"), // desktop/app/src/obs.rs
     QT_TRANSLATE_NOOP("Obs", "The service on that port isn't OBS."), // desktop/app/src/obs.rs
+    QT_TRANSLATE_NOOP("Obs", "the request failed"), // desktop/app/src/obs.rs
     QT_TRANSLATE_NOOP("PcAudio", "Phone as speaker turned off: it needs parec or pw-record to record this PC's sound. Install pulseaudio-utils or pipewire-bin, then turn it on again."), // desktop/app/src/pc_audio_stream.rs
     QT_TRANSLATE_NOOP("PcAudio", "Phone as speaker turned off: this PC's sound couldn't be recorded. Check that PipeWire or PulseAudio is running, then turn it on again."), // desktop/app/src/pc_audio_stream.rs
     QT_TRANSLATE_NOOP("PcMirror", "Can't find the player's window. Play the video on this PC again, then turn on Play on phone."), // desktop/app/src/pc_mirror.rs
@@ -1016,22 +1031,52 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Timeline", "Voice recording"), // desktop/app/src/bridge/timeline.rs
     QT_TRANSLATE_NOOP("Timeline", "With %1"), // desktop/app/src/bridge/timeline.rs
     QT_TRANSLATE_NOOP("Timeline", "device"), // desktop/app/src/bridge/timeline.rs
+    QT_TRANSLATE_NOOP("Transfers", "%1 (+%2 more)"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "%1 and %2 more"), // desktop/app/src/bridge/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "%1 files"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "%1 items"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "%1 wants to send %2"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "1 file"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Accept"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Accept in NectarLink to save to %1"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "BLAKE3 integrity check failed"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Camera request"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Cannot read source file: %1"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Cannot read source files"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Clipboard text"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Copied image"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Decline"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Device unreachable"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Document handoff"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Expired (camera requests expire after 2 minutes)"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Expired (waited more than 24 hours)"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Expired (waited more than 7 days)"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Failed to send"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "File sharing is disabled for this device"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "File was deleted before sending: %1"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "File was modified before sending: %1"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Files are turned off for that device."), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Folder · %1 files"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Folder · 1 file"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "From %1, opened from %2"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "From %1, saved in %2"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Interrupted by shutdown"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Nearby device"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Not enough storage space on receiving device"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Open"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Refused by receiving device"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Scan document with phone"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Show in folder"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Take photo with phone"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Task finished"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Task started"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "That's too many files to send at once."), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "The file picker didn't open. You can drag files onto this window instead."), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "The folder chosen for received files isn't available, so they're saved in %1. Check Settings › Files & Sync."), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "There's nothing to send in there."), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Voice recording"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Voice recording · %1 markers"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Voice recording · 1 marker"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Unlock", "Set up unlocking with %1 again"), // desktop/app/src/win/unlock.rs
     QT_TRANSLATE_NOOP("Unlock", "Windows didn't accept the password saved for it, so it was probably changed. Set it up again under Unlock this PC with the phone."), // desktop/app/src/win/unlock.rs
     QT_TRANSLATE_NOOP("Updater", "Couldn't check for updates. Check your internet connection."), // desktop/app/src/updater.rs
