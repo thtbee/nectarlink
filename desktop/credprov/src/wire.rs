@@ -20,7 +20,7 @@ pub fn pipe_key(session: u32) -> String {
 
 /// Only the instance number comes from the signed-in account.
 pub fn pipe_name(session: u32, instance: u128) -> String {
-    format!(r"\.\pipe\NectarLink.Unlock.{session}.{instance:032x}")
+    format!(r"\\.\pipe\NectarLink.Unlock.{session}.{instance:032x}")
 }
 
 /// Starts every request, so a stray connection isn't read as one.
@@ -252,6 +252,7 @@ mod tests {
 
     #[test]
     fn pipe_names_are_per_session() {
+        assert!(pipe_name(1, 7).starts_with(r"\\.\pipe\NectarLink.Unlock.1."));
         assert_ne!(pipe_name(1, 7), pipe_name(2, 7));
         assert_ne!(pipe_name(1, 7), pipe_name(1, 8));
     }
