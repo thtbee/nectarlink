@@ -986,7 +986,7 @@
     <string name="walkthrough_perm_calls_requires">Android требует разрешения на телефон и журнал вызовов.</string>
     <string name="walkthrough_perm_sms_title">Сообщения</string>
     <string name="walkthrough_perm_sms_does">Читайте и отправляйте SMS и MMS с ПК с именами контактов.</string>
-    <string name="walkthrough_perm_sms_requires">Android требует разрешения на SMS и контакты.</string>
+    <string name="walkthrough_perm_sms_requires">Android требует разрешение на SMS. Контакты добавляют имена.</string>
     <string name="walkthrough_perm_photos_title">Фото</string>
     <string name="walkthrough_perm_photos_does">Просматривайте недавние фото телефона на ПК и сохраняйте оригиналы.</string>
     <string name="walkthrough_perm_photos_requires">Android требует доступ к фото и видео.</string>
@@ -1084,7 +1084,7 @@
     <string name="guide_req_notification_access">Доступ к уведомлениям</string>
     <string name="guide_req_unrestricted_battery">Батарея без ограничений</string>
     <string name="guide_req_calls">Телефон и журнал вызовов</string>
-    <string name="guide_req_sms_contacts">SMS и контакты</string>
+    <string name="guide_req_sms_contacts">SMS</string>
     <string name="guide_req_photos">Фото</string>
     <string name="guide_req_storage">Доступ ко всем файлам</string>
     <string name="guide_req_dnd">Доступ к «Не беспокоить»</string>
@@ -1113,7 +1113,7 @@
     <string name="guide_calls_title">Вызовы</string>
     <string name="guide_calls_summary">Видите входящие вызовы на ПК, отвечайте или отклоняйте их и набирайте номера с компьютера.</string>
     <string name="guide_calls_where">Настройки › Вызовы и сообщения</string>
-    <string name="guide_calls_needs">Разрешения на телефон, журнал вызовов и контакты</string>
+    <string name="guide_calls_needs">Разрешения на телефон и журнал вызовов</string>
     <string name="guide_calls_need_1">Разрешения на телефон и журнал вызовов даны в Android.</string>
     <string name="guide_calls_need_2">Разрешение на контакты дано для имён и фото звонящих.</string>
     <string name="guide_calls_phone_1">Откройте Настройки › Вызовы и сообщения и нажмите «Разрешить».</string>
@@ -1140,7 +1140,7 @@
     <string name="guide_sms_title">Сообщения</string>
     <string name="guide_sms_summary">Читайте переписки, смотрите вложения MMS и отправляйте сообщения с ПК.</string>
     <string name="guide_sms_where">Настройки › Вызовы и сообщения</string>
-    <string name="guide_sms_needs">Разрешения на SMS и контакты</string>
+    <string name="guide_sms_needs">Разрешение на SMS</string>
     <string name="guide_sms_need_1">Разрешение на SMS дано в Android.</string>
     <string name="guide_sms_need_2">Разрешение на контакты дано для имён и аватаров.</string>
     <string name="guide_sms_phone_1">Откройте Настройки › Вызовы и сообщения и разрешите «Сообщения с ПК» и «Контакты».</string>
@@ -2138,4 +2138,9 @@
     <string name="settings_device_backup">Резервная копия</string>
     <string name="backup_pc_toggle">Копировать SMS и звонки на этот ПК</string>
     <string name="backup_pc_toggle_hint">По умолчанию выключено. Этот ПК хранит зашифрованную копию SMS, MMS и журнала звонков. Он только читает их: на телефоне ничего не меняется.</string>
+    <string name="connection_notifications_text">NectarLink показывает в уведомлениях подключение, запросы с ПК и запрос кода сопряжения.</string>
+    <string name="clipboard_startup_title">Отправлять последнее скопированное при запуске?</string>
+    <string name="clipboard_startup_text">Когда NectarLink запускается или Elevated снова подключается, отправлять последний скопированный текст на сопряжённые ПК с общим буфером обмена? Текст, отмеченный как конфиденциальный, остаётся на этом телефоне.</string>
+    <string name="mirror_request_title_both">Показать экран и звук на %1$s?</string>
+    <string name="mirror_request_text_both">ПК получает ваш экран и звук, который играет на этом телефоне, но не микрофон. Чтобы закончить показ, нажмите «Стоп» в уведомлении.</string>
 </resources>

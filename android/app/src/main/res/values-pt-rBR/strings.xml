@@ -1041,8 +1041,7 @@
 
     <string name="walkthrough_perm_sms_title">Mensagens</string>
     <string name="walkthrough_perm_sms_does">Leia e envie SMS e MMS pelo PC, com os nomes dos contatos.</string>
-    <string name="walkthrough_perm_sms_requires">O Android exige as permissões de SMS e Contatos.</string>
-
+    <string name="walkthrough_perm_sms_requires">O Android exige a permissão de SMS. Contatos adiciona os nomes.</string>
     <string name="walkthrough_perm_photos_title">Fotos</string>
     <string name="walkthrough_perm_photos_does">Veja as fotos recentes do celular no PC e salve os arquivos originais.</string>
     <string name="walkthrough_perm_photos_requires">O Android exige acesso a Fotos e vídeos.</string>
@@ -1150,7 +1149,7 @@
     <string name="guide_req_notification_access">Acesso a notificações</string>
     <string name="guide_req_unrestricted_battery">Bateria sem restrições</string>
     <string name="guide_req_calls">Telefone e Registro de chamadas</string>
-    <string name="guide_req_sms_contacts">SMS e Contatos</string>
+    <string name="guide_req_sms_contacts">SMS</string>
     <string name="guide_req_photos">Fotos</string>
     <string name="guide_req_storage">Acesso a todos os arquivos</string>
     <string name="guide_req_dnd">Acesso ao Não perturbe</string>
@@ -1185,7 +1184,7 @@
     <string name="guide_calls_title">Chamadas</string>
     <string name="guide_calls_summary">Veja as chamadas recebidas no PC, atenda ou recuse e ligue para qualquer número pelo computador.</string>
     <string name="guide_calls_where">Configurações › Chamadas e mensagens</string>
-    <string name="guide_calls_needs">Permissões de Telefone, Registro de chamadas e Contatos</string>
+    <string name="guide_calls_needs">Permissões de Telefone e Registro de chamadas</string>
     <string name="guide_calls_need_1">Permissões de Telefone e Registro de chamadas concedidas no Android.</string>
     <string name="guide_calls_need_2">Permissão de Contatos concedida para mostrar nomes e fotos de quem está ligando.</string>
     <string name="guide_calls_phone_1">Abra Configurações › Chamadas e mensagens e toque em Permitir.</string>
@@ -1216,7 +1215,7 @@
     <string name="guide_sms_title">Mensagens</string>
     <string name="guide_sms_summary">Leia conversas, veja anexos MMS e envie mensagens pelo PC.</string>
     <string name="guide_sms_where">Configurações › Chamadas e mensagens</string>
-    <string name="guide_sms_needs">Permissões de SMS e Contatos</string>
+    <string name="guide_sms_needs">Permissão de SMS</string>
     <string name="guide_sms_need_1">Permissão de SMS concedida no Android.</string>
     <string name="guide_sms_need_2">Permissão de Contatos concedida para os nomes e fotos dos contatos.</string>
     <string name="guide_sms_phone_1">Abra Configurações › Chamadas e mensagens e permita Mensagens pelo PC e Contatos.</string>
@@ -2258,4 +2257,9 @@
     <string name="settings_device_backup">Backup</string>
     <string name="backup_pc_toggle">Fazer backup de SMS e chamadas neste PC</string>
     <string name="backup_pc_toggle_hint">Desativado por padrão. Este PC guarda uma cópia criptografada dos seus SMS, MMS e histórico de chamadas. Ele só lê: nada muda neste telefone.</string>
+    <string name="connection_notifications_text">O NectarLink mostra sua conexão, os pedidos do PC e o pedido do código de pareamento nas notificações.</string>
+    <string name="clipboard_startup_title">Compartilhar a última cópia ao iniciar?</string>
+    <string name="clipboard_startup_text">Quando o NectarLink iniciar ou o Elevated se reconectar, enviar o último texto copiado para os PCs pareados com o compartilhamento da área de transferência ativado? Texto marcado como confidencial fica neste celular.</string>
+    <string name="mirror_request_title_both">Compartilhar sua tela e o som com %1$s?</string>
+    <string name="mirror_request_text_both">O PC recebe sua tela e o som que toca neste celular, não o microfone. Toque em Parar na notificação para encerrar o compartilhamento.</string>
 </resources>

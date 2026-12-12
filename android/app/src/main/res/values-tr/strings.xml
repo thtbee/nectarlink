@@ -1040,8 +1040,7 @@
 
     <string name="walkthrough_perm_sms_title">Mesajlar</string>
     <string name="walkthrough_perm_sms_does">Kişi adlarıyla birlikte SMS ve MMS mesajlarını bilgisayarınızdan okuyun ve gönderin.</string>
-    <string name="walkthrough_perm_sms_requires">Android, SMS ve Kişiler izinleri gerektirir.</string>
-
+    <string name="walkthrough_perm_sms_requires">Android, SMS izni gerektirir. Kişiler adları ekler.</string>
     <string name="walkthrough_perm_photos_title">Fotoğraflar</string>
     <string name="walkthrough_perm_photos_does">Son telefon fotoğraflarına bilgisayarınızdan göz atın ve orijinallerini kaydedin.</string>
     <string name="walkthrough_perm_photos_requires">Android, Fotoğraflar ve videolar erişimi gerektirir.</string>
@@ -1149,7 +1148,7 @@
     <string name="guide_req_notification_access">Bildirim erişimi</string>
     <string name="guide_req_unrestricted_battery">Kısıtlanmamış pil</string>
     <string name="guide_req_calls">Telefon ve Arama kayıtları</string>
-    <string name="guide_req_sms_contacts">SMS ve Kişiler</string>
+    <string name="guide_req_sms_contacts">SMS</string>
     <string name="guide_req_photos">Fotoğraflar</string>
     <string name="guide_req_storage">Tüm dosyalara erişim</string>
     <string name="guide_req_dnd">Rahatsız Etmeyin erişimi</string>
@@ -1184,7 +1183,7 @@
     <string name="guide_calls_title">Aramalar</string>
     <string name="guide_calls_summary">Gelen aramaları bilgisayarınızda görün, yanıtlayın veya reddedin ve masaüstünüzden numara arayın.</string>
     <string name="guide_calls_where">Ayarlar › Aramalar ve mesajlar</string>
-    <string name="guide_calls_needs">Telefon, Arama kayıtları ve Kişiler izinleri</string>
+    <string name="guide_calls_needs">Telefon ve Arama kayıtları izinleri</string>
     <string name="guide_calls_need_1">Android\'de Telefon ve Arama kayıtları izinleri verilmiş.</string>
     <string name="guide_calls_need_2">Arayan adları ve fotoğrafları için Kişiler izni verilmiş.</string>
     <string name="guide_calls_phone_1">Ayarlar › Aramalar ve mesajlar\'ı açın ve İzin ver\'e dokunun.</string>
@@ -1215,7 +1214,7 @@
     <string name="guide_sms_title">Mesajlar</string>
     <string name="guide_sms_summary">Konuşmaları okuyun, MMS eklerini görüntüleyin ve bilgisayarınızdan mesaj gönderin.</string>
     <string name="guide_sms_where">Ayarlar › Aramalar ve mesajlar</string>
-    <string name="guide_sms_needs">SMS ve Kişiler izinleri</string>
+    <string name="guide_sms_needs">SMS izni</string>
     <string name="guide_sms_need_1">Android\'de SMS izni verilmiş.</string>
     <string name="guide_sms_need_2">Kişi adları ve profil resimleri için Kişiler izni verilmiş.</string>
     <string name="guide_sms_phone_1">Ayarlar › Aramalar ve mesajlar\'ı açın; Bilgisayarınızdan mesajlaşın ve Kişiler için izin verin.</string>
@@ -2257,4 +2256,9 @@
     <string name="settings_device_backup">Yedek</string>
     <string name="backup_pc_toggle">SMS ve aramaları bu PC\'ye yedekle</string>
     <string name="backup_pc_toggle_hint">Varsayılan olarak kapalı. Bu PC, SMS, MMS ve arama geçmişinizin şifreli bir kopyasını tutar. Yalnızca okur: bu telefonda hiçbir şey değişmez.</string>
+    <string name="connection_notifications_text">NectarLink bağlantınızı, bilgisayarınızdan gelen istekleri ve eşleme kodu istemini bildirimlerde gösterir.</string>
+    <string name="clipboard_startup_title">Başlarken son kopyalanan paylaşılsın mı?</string>
+    <string name="clipboard_startup_text">NectarLink başladığında veya Elevated yeniden bağlandığında, son kopyaladığınız metin pano paylaşımı açık olan eşlenmiş bilgisayarlara gönderilsin mi? Hassas olarak işaretlenen metin bu telefonda kalır.</string>
+    <string name="mirror_request_title_both">Ekranınız ve ses %1$s ile paylaşılsın mı?</string>
+    <string name="mirror_request_text_both">Bilgisayar ekranınızı ve bu telefonda çalan sesi alır, mikrofonunuzu değil. Paylaşımı bitirmek için bildirimde Durdur\'a dokunun.</string>
 </resources>

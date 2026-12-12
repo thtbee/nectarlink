@@ -1041,8 +1041,7 @@
 
     <string name="walkthrough_perm_sms_title">Nachrichten</string>
     <string name="walkthrough_perm_sms_does">SMS- und MMS-Nachrichten mit Kontaktnamen auf deinem PC lesen und senden.</string>
-    <string name="walkthrough_perm_sms_requires">Android benötigt die Berechtigungen für SMS und Kontakte.</string>
-
+    <string name="walkthrough_perm_sms_requires">Android benötigt die SMS-Berechtigung. Kontakte ergänzen die Namen.</string>
     <string name="walkthrough_perm_photos_title">Fotos</string>
     <string name="walkthrough_perm_photos_does">Aktuelle Gerätefotos auf deinem PC durchsuchen und Originale speichern.</string>
     <string name="walkthrough_perm_photos_requires">Android benötigt den Zugriff auf Fotos und Videos.</string>
@@ -1150,7 +1149,7 @@
     <string name="guide_req_notification_access">Benachrichtigungszugriff</string>
     <string name="guide_req_unrestricted_battery">Uneingeschränkte Akkunutzung</string>
     <string name="guide_req_calls">Telefon und Anrufliste</string>
-    <string name="guide_req_sms_contacts">SMS und Kontakte</string>
+    <string name="guide_req_sms_contacts">SMS</string>
     <string name="guide_req_photos">Fotos</string>
     <string name="guide_req_storage">Zugriff auf alle Dateien</string>
     <string name="guide_req_dnd">Zugriff auf „Bitte nicht stören“</string>
@@ -1185,7 +1184,7 @@
     <string name="guide_calls_title">Anrufe</string>
     <string name="guide_calls_summary">Eingehende Anrufe auf deinem PC sehen, annehmen oder ablehnen und Rufnummern vom Desktop aus wählen.</string>
     <string name="guide_calls_where">Einstellungen › Anrufe und Nachrichten</string>
-    <string name="guide_calls_needs">Berechtigungen für Telefon, Anrufliste und Kontakte</string>
+    <string name="guide_calls_needs">Berechtigungen für Telefon und Anrufliste</string>
     <string name="guide_calls_need_1">Berechtigungen für Telefon und Anrufliste unter Android erteilt.</string>
     <string name="guide_calls_need_2">Kontakte-Berechtigung für Anrufernamen und Fotos erteilt.</string>
     <string name="guide_calls_phone_1">Öffne Einstellungen › Anrufe und Nachrichten und tippe auf „Erlauben“.</string>
@@ -1216,7 +1215,7 @@
     <string name="guide_sms_title">Nachrichten</string>
     <string name="guide_sms_summary">Unterhaltungen lesen, MMS-Anhänge ansehen und SMS direkt vom PC aus senden.</string>
     <string name="guide_sms_where">Einstellungen › Anrufe und Nachrichten</string>
-    <string name="guide_sms_needs">Berechtigungen für SMS und Kontakte</string>
+    <string name="guide_sms_needs">SMS-Berechtigung</string>
     <string name="guide_sms_need_1">SMS-Berechtigung unter Android erteilt.</string>
     <string name="guide_sms_need_2">Kontakte-Berechtigung für Kontaktnamen und Profilbilder erteilt.</string>
     <string name="guide_sms_phone_1">Öffne Einstellungen › Anrufe und Nachrichten und erlaube „SMS vom PC senden“ und „Kontakte“.</string>
@@ -2258,4 +2257,9 @@
     <string name="settings_device_backup">Sicherung</string>
     <string name="backup_pc_toggle">SMS und Anrufe auf diesem PC sichern</string>
     <string name="backup_pc_toggle_hint">Standardmäßig aus. Dieser PC behält eine verschlüsselte Kopie deiner SMS, MMS und Anrufliste. Er liest sie nur: Auf diesem Telefon ändert sich nichts.</string>
+    <string name="connection_notifications_text">NectarLink zeigt deine Verbindung, Anfragen von deinem PC und die Abfrage des Kopplungscodes in Benachrichtigungen.</string>
+    <string name="clipboard_startup_title">Zuletzt Kopiertes beim Start teilen?</string>
+    <string name="clipboard_startup_text">Wenn NectarLink startet oder Elevated sich neu verbindet, den zuletzt kopierten Text an gekoppelte PCs mit Zwischenablage-Freigabe senden? Als vertraulich markierter Text bleibt auf diesem Telefon.</string>
+    <string name="mirror_request_title_both">Bildschirm und Ton mit %1$s teilen?</string>
+    <string name="mirror_request_text_both">Der PC bekommt deinen Bildschirm und den Ton, der auf diesem Telefon läuft, nicht dein Mikrofon. Tippe in der Benachrichtigung auf Stopp, um das Teilen zu beenden.</string>
 </resources>

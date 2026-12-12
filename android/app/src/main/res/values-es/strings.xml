@@ -1050,8 +1050,7 @@
 
     <string name="walkthrough_perm_sms_title">Mensajes</string>
     <string name="walkthrough_perm_sms_does">Lee y envía mensajes SMS y MMS desde tu PC con los nombres de los contactos.</string>
-    <string name="walkthrough_perm_sms_requires">Android requiere permisos de SMS y Contactos.</string>
-
+    <string name="walkthrough_perm_sms_requires">Android requiere el permiso de SMS. Contactos añade los nombres.</string>
     <string name="walkthrough_perm_photos_title">Fotos</string>
     <string name="walkthrough_perm_photos_does">Explora las fotos recientes del teléfono en tu PC y guarda las originales.</string>
     <string name="walkthrough_perm_photos_requires">Android requiere acceso a fotos y vídeos.</string>
@@ -1159,7 +1158,7 @@
     <string name="guide_req_notification_access">Acceso a notificaciones</string>
     <string name="guide_req_unrestricted_battery">Batería sin restricciones</string>
     <string name="guide_req_calls">Teléfono y registro de llamadas</string>
-    <string name="guide_req_sms_contacts">SMS y contactos</string>
+    <string name="guide_req_sms_contacts">SMS</string>
     <string name="guide_req_photos">Fotos</string>
     <string name="guide_req_storage">Acceso a todos los archivos</string>
     <string name="guide_req_dnd">Acceso a No molestar</string>
@@ -1194,7 +1193,7 @@
     <string name="guide_calls_title">Llamadas</string>
     <string name="guide_calls_summary">Mira las llamadas entrantes en tu PC, respóndelas o recházalas y marca números desde el ordenador.</string>
     <string name="guide_calls_where">Ajustes › Llamadas y mensajes</string>
-    <string name="guide_calls_needs">Permisos de teléfono, registro de llamadas y contactos</string>
+    <string name="guide_calls_needs">Permisos de teléfono y registro de llamadas</string>
     <string name="guide_calls_need_1">Permisos de Teléfono y Registro de llamadas concedidos en Android.</string>
     <string name="guide_calls_need_2">Permiso de Contactos concedido para mostrar los nombres y las fotos de quien llama.</string>
     <string name="guide_calls_phone_1">Abre Ajustes › Llamadas y mensajes y toca Permitir.</string>
@@ -1225,7 +1224,7 @@
     <string name="guide_sms_title">Mensajes</string>
     <string name="guide_sms_summary">Lee conversaciones, consulta archivos adjuntos MMS y envía mensajes de texto desde tu PC.</string>
     <string name="guide_sms_where">Ajustes › Llamadas y mensajes</string>
-    <string name="guide_sms_needs">Permisos de SMS y contactos</string>
+    <string name="guide_sms_needs">Permiso de SMS</string>
     <string name="guide_sms_need_1">Permiso de SMS concedido en Android.</string>
     <string name="guide_sms_need_2">Permiso de contactos concedido para mostrar nombres y avatares de los contactos.</string>
     <string name="guide_sms_phone_1">Abre Ajustes › Llamadas y mensajes y permite Enviar mensajes desde tu PC y Contactos.</string>
@@ -2272,4 +2271,9 @@
     <string name="settings_device_backup">Copia de seguridad</string>
     <string name="backup_pc_toggle">Copiar mensajes y llamadas en este PC</string>
     <string name="backup_pc_toggle_hint">Desactivado por defecto. Permite que este PC guarde una copia cifrada de tus SMS, MMS e historial de llamadas. Solo los lee: nada cambia en este teléfono.</string>
+    <string name="connection_notifications_text">NectarLink muestra tu conexión, las solicitudes de tu PC y la solicitud del código de emparejamiento en las notificaciones.</string>
+    <string name="clipboard_startup_title">¿Compartir lo último que copiaste al iniciar?</string>
+    <string name="clipboard_startup_text">Cuando NectarLink se inicie o Elevated se vuelva a conectar, ¿enviar el último texto que copiaste a los PC emparejados que comparten el portapapeles? El texto marcado como confidencial se queda en este teléfono.</string>
+    <string name="mirror_request_title_both">¿Compartir tu pantalla y el sonido con %1$s?</string>
+    <string name="mirror_request_text_both">El PC recibe tu pantalla y el sonido que se reproduce en este teléfono, no tu micrófono. Toca Detener en la notificación para dejar de compartir.</string>
 </resources>

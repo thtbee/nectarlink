@@ -1033,8 +1033,7 @@
 
     <string name="walkthrough_perm_sms_title">メッセージ</string>
     <string name="walkthrough_perm_sms_does">連絡先名付きのSMSおよびMMSメッセージをPCから送受信できます。</string>
-    <string name="walkthrough_perm_sms_requires">AndroidではSMSおよび連絡先の権限が必要です。</string>
-
+    <string name="walkthrough_perm_sms_requires">Android では SMS の権限が必要です。連絡先を許可すると名前が表示されます。</string>
     <string name="walkthrough_perm_photos_title">写真</string>
     <string name="walkthrough_perm_photos_does">スマートフォンで撮った最近の写真をPCで閲覧し、オリジナルを保存できます。</string>
     <string name="walkthrough_perm_photos_requires">Androidでは写真と動画へのアクセス権限が必要です。</string>
@@ -1142,7 +1141,7 @@
     <string name="guide_req_notification_access">通知へのアクセス</string>
     <string name="guide_req_unrestricted_battery">バッテリーの制限なし</string>
     <string name="guide_req_calls">電話と通話履歴</string>
-    <string name="guide_req_sms_contacts">SMSと連絡先</string>
+    <string name="guide_req_sms_contacts">SMS</string>
     <string name="guide_req_photos">写真</string>
     <string name="guide_req_storage">すべてのファイルへのアクセス</string>
     <string name="guide_req_dnd">サイレント モードへのアクセス</string>
@@ -1177,7 +1176,7 @@
     <string name="guide_calls_title">通話</string>
     <string name="guide_calls_summary">PCで着信を確認し、応答や拒否を行い、デスクトップから電話番号をダイヤルできます。</string>
     <string name="guide_calls_where">設定 › 通話とメッセージ</string>
-    <string name="guide_calls_needs">電話、通話履歴、および連絡先の権限</string>
+    <string name="guide_calls_needs">電話と通話履歴の権限</string>
     <string name="guide_calls_need_1">Androidで電話と通話履歴の権限が許可されています。</string>
     <string name="guide_calls_need_2">発信者名と写真を表示するための連絡先権限が付与されていること。</string>
     <string name="guide_calls_phone_1">「設定」›「通話とメッセージ」を開き、「許可」をタップします。</string>
@@ -1208,7 +1207,7 @@
     <string name="guide_sms_title">メッセージ</string>
     <string name="guide_sms_summary">PCから会話スレッドの閲覧、MMS添付ファイルの表示、テキストメッセージの送信が可能です。</string>
     <string name="guide_sms_where">設定 › 通話とメッセージ</string>
-    <string name="guide_sms_needs">SMSおよび連絡先の権限</string>
+    <string name="guide_sms_needs">SMS の権限</string>
     <string name="guide_sms_need_1">AndroidでSMS権限が許可されています。</string>
     <string name="guide_sms_need_2">連絡先の名前とアバターを表示するための連絡先権限が付与されていること。</string>
     <string name="guide_sms_phone_1">「設定」›「通話とメッセージ」を開き、「PCからのテキスト」と「連絡先」を許可してください。</string>
@@ -2244,4 +2243,9 @@
     <string name="settings_device_backup">バックアップ</string>
     <string name="backup_pc_toggle">このPCにSMSと通話をバックアップ</string>
     <string name="backup_pc_toggle_hint">既定ではオフです。このPCにSMS、MMS、通話履歴の暗号化されたコピーを保存します。読み取るだけで、このスマートフォンでは何も変わりません。</string>
+    <string name="connection_notifications_text">NectarLink は接続状態、PC からのリクエスト、ペアリングコードの入力を通知に表示します。</string>
+    <string name="clipboard_startup_title">起動時に最後にコピーした内容を共有しますか？</string>
+    <string name="clipboard_startup_text">NectarLink の起動時や Elevated の再接続時に、最後にコピーしたテキストをクリップボード共有がオンのペアリング済み PC に送りますか？機密として指定されたテキストはこのスマートフォンに残ります。</string>
+    <string name="mirror_request_title_both">%1$s と画面と音声を共有しますか？</string>
+    <string name="mirror_request_text_both">PC にはこのスマートフォンの画面と再生中の音声が送られます。マイクは使いません。共有を終えるには通知の「停止」をタップしてください。</string>
 </resources>

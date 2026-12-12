@@ -1054,8 +1054,7 @@
 
     <string name="walkthrough_perm_sms_title">Повідомлення</string>
     <string name="walkthrough_perm_sms_does">Читайте й надсилайте SMS і MMS з ПК з іменами контактів.</string>
-    <string name="walkthrough_perm_sms_requires">Android вимагає дозволів на SMS і контакти.</string>
-
+    <string name="walkthrough_perm_sms_requires">Android вимагає дозволу на SMS. Контакти додають імена.</string>
     <string name="walkthrough_perm_photos_title">Фото</string>
     <string name="walkthrough_perm_photos_does">Переглядайте нещодавні фото з телефона на ПК і зберігайте оригінали.</string>
     <string name="walkthrough_perm_photos_requires">Android вимагає доступу до фото й відео.</string>
@@ -1163,7 +1162,7 @@
     <string name="guide_req_notification_access">Доступ до сповіщень</string>
     <string name="guide_req_unrestricted_battery">Батарея без обмежень</string>
     <string name="guide_req_calls">Телефон і журнал дзвінків</string>
-    <string name="guide_req_sms_contacts">SMS і контакти</string>
+    <string name="guide_req_sms_contacts">SMS</string>
     <string name="guide_req_photos">Фото</string>
     <string name="guide_req_storage">Доступ до всіх файлів</string>
     <string name="guide_req_dnd">Доступ до «Не турбувати»</string>
@@ -1198,7 +1197,7 @@
     <string name="guide_calls_title">Дзвінки</string>
     <string name="guide_calls_summary">Бачте вхідні дзвінки на ПК, відповідайте чи відхиляйте їх і набирайте номери з комп\'ютера.</string>
     <string name="guide_calls_where">Налаштування › Дзвінки й повідомлення</string>
-    <string name="guide_calls_needs">Дозволи на телефон, журнал дзвінків і контакти</string>
+    <string name="guide_calls_needs">Дозволи на телефон і журнал дзвінків</string>
     <string name="guide_calls_need_1">Дозволи на телефон і журнал дзвінків надано в Android.</string>
     <string name="guide_calls_need_2">Дозвіл на контакти надано для імен і фото абонентів.</string>
     <string name="guide_calls_phone_1">Відкрийте Налаштування › Дзвінки й повідомлення й натисніть «Дозволити».</string>
@@ -1229,7 +1228,7 @@
     <string name="guide_sms_title">Повідомлення</string>
     <string name="guide_sms_summary">Читайте розмови, переглядайте вкладення MMS і надсилайте SMS з ПК.</string>
     <string name="guide_sms_where">Налаштування › Дзвінки й повідомлення</string>
-    <string name="guide_sms_needs">Дозволи на SMS і контакти</string>
+    <string name="guide_sms_needs">Дозвіл на SMS</string>
     <string name="guide_sms_need_1">Дозвіл на SMS надано в Android.</string>
     <string name="guide_sms_need_2">Дозвіл на контакти надано для імен і аватарів контактів.</string>
     <string name="guide_sms_phone_1">Відкрийте Налаштування › Дзвінки й повідомлення й дозвольте «SMS з ПК» і «Контакти».</string>
@@ -2281,4 +2280,9 @@
     <string name="settings_device_backup">Резервна копія</string>
     <string name="backup_pc_toggle">Копіювати SMS і дзвінки на цей ПК</string>
     <string name="backup_pc_toggle_hint">Типово вимкнено. Цей ПК зберігає зашифровану копію SMS, MMS та журналу дзвінків. Він лише читає їх: на телефоні нічого не змінюється.</string>
+    <string name="connection_notifications_text">NectarLink показує в сповіщеннях підключення, запити з ПК і запит коду спряження.</string>
+    <string name="clipboard_startup_title">Надсилати останнє скопійоване під час запуску?</string>
+    <string name="clipboard_startup_text">Коли NectarLink запускається або Elevated знову підключається, надсилати останній скопійований текст на спряжені ПК зі спільним буфером обміну? Текст, позначений як конфіденційний, лишається на цьому телефоні.</string>
+    <string name="mirror_request_title_both">Показати екран і звук на %1$s?</string>
+    <string name="mirror_request_text_both">ПК отримує ваш екран і звук, що грає на цьому телефоні, але не мікрофон. Щоб завершити показ, натисніть «Стоп» у сповіщенні.</string>
 </resources>

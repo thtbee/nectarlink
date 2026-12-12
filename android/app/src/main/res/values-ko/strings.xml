@@ -1037,8 +1037,7 @@
 
     <string name="walkthrough_perm_sms_title">메시지</string>
     <string name="walkthrough_perm_sms_does">PC에서 연락처 이름과 함께 SMS 및 MMS 메시지를 읽고 보냅니다.</string>
-    <string name="walkthrough_perm_sms_requires">Android에서 SMS 및 연락처 권한이 필요합니다.</string>
-
+    <string name="walkthrough_perm_sms_requires">Android에서 SMS 권한이 필요합니다. 연락처를 허용하면 이름이 표시됩니다.</string>
     <string name="walkthrough_perm_photos_title">사진</string>
     <string name="walkthrough_perm_photos_does">PC에서 휴대폰의 최근 사진을 보고 원본을 저장합니다.</string>
     <string name="walkthrough_perm_photos_requires">Android에서 사진 및 동영상 접근 권한이 필요합니다.</string>
@@ -1146,7 +1145,7 @@
     <string name="guide_req_notification_access">알림 접근 권한</string>
     <string name="guide_req_unrestricted_battery">배터리 제한 없음</string>
     <string name="guide_req_calls">전화 및 통화 기록</string>
-    <string name="guide_req_sms_contacts">SMS 및 연락처</string>
+    <string name="guide_req_sms_contacts">SMS</string>
     <string name="guide_req_photos">사진</string>
     <string name="guide_req_storage">모든 파일 접근 권한</string>
     <string name="guide_req_dnd">방해 금지 접근 권한</string>
@@ -1181,7 +1180,7 @@
     <string name="guide_calls_title">전화</string>
     <string name="guide_calls_summary">PC에서 수신 전화를 확인하고 받거나 거절하며 전화를 걸 수 있습니다.</string>
     <string name="guide_calls_where">설정 › 전화 및 메시지</string>
-    <string name="guide_calls_needs">전화, 통화 기록 및 연락처 권한</string>
+    <string name="guide_calls_needs">전화 및 통화 기록 권한</string>
     <string name="guide_calls_need_1">Android에서 전화 및 통화 기록 권한이 허용되어 있어야 합니다.</string>
     <string name="guide_calls_need_2">발신자 이름과 사진을 표시하려면 연락처 권한이 허용되어 있어야 합니다.</string>
     <string name="guide_calls_phone_1">설정 › 전화 및 메시지를 열고 허용을 탭하세요.</string>
@@ -1212,7 +1211,7 @@
     <string name="guide_sms_title">메시지</string>
     <string name="guide_sms_summary">PC에서 대화 스레드를 읽고, MMS 첨부 파일을 보고, 문자를 보낼 수 있습니다.</string>
     <string name="guide_sms_where">설정 › 전화 및 메시지</string>
-    <string name="guide_sms_needs">SMS 및 연락처 권한</string>
+    <string name="guide_sms_needs">SMS 권한</string>
     <string name="guide_sms_need_1">Android에서 SMS 권한이 허용되어 있어야 합니다.</string>
     <string name="guide_sms_need_2">연락처 이름과 프로필 사진을 표시하려면 연락처 권한이 허용되어 있어야 합니다.</string>
     <string name="guide_sms_phone_1">설정 › 전화 및 메시지를 열고 PC에서 문자 보내기와 연락처를 허용하세요.</string>
@@ -2245,4 +2244,9 @@
     <string name="settings_device_backup">백업</string>
     <string name="backup_pc_toggle">이 PC에 문자와 통화 백업</string>
     <string name="backup_pc_toggle_hint">기본값은 꺼짐입니다. 이 PC가 문자, MMS, 통화 기록의 암호화된 사본을 보관합니다. 읽기만 하며 이 휴대폰에서는 아무것도 바뀌지 않습니다.</string>
+    <string name="connection_notifications_text">NectarLink는 연결 상태, PC의 요청, 페어링 코드 입력을 알림에 표시합니다.</string>
+    <string name="clipboard_startup_title">시작할 때 마지막으로 복사한 내용을 공유할까요?</string>
+    <string name="clipboard_startup_text">NectarLink가 시작되거나 Elevated가 다시 연결될 때, 마지막으로 복사한 텍스트를 클립보드 공유가 켜진 페어링된 PC로 보낼까요? 민감한 정보로 표시된 텍스트는 이 휴대폰에 남습니다.</string>
+    <string name="mirror_request_title_both">%1$s와(과) 화면과 소리를 공유할까요?</string>
+    <string name="mirror_request_text_both">PC는 이 휴대폰의 화면과 재생 중인 소리를 받으며, 마이크는 사용하지 않습니다. 공유를 끝내려면 알림에서 중지를 탭하세요.</string>
 </resources>
