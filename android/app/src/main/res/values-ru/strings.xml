@@ -792,6 +792,7 @@
     <string name="deck_default_switch_window">Переключить окно</string>
     <string name="deck_default_screenshot">Снимок экрана</string>
     <string name="deck_default_lock_pc">Заблокировать ПК</string>
+    <string name="deck_default_screen_off">Выключить экраны</string>
     <string name="remote_key_ctrl">Ctrl</string>
     <string name="remote_key_alt">Alt</string>
     <string name="remote_key_shift">Shift</string>

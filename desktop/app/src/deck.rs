@@ -140,7 +140,7 @@ pub fn init(data_dir: &Path) {
         bluetooth: None,
         locked: None,
     };
-    let wire_layout = config.to_wire_layout();
+    let wire_layout = phone_layout(&config, platform::shell::can_screen_off());
     {
         let mut guard = lock(&DECK);
         *guard = Some(RuntimeState { config, state: initial_state, path: Some(path), last_mtime: mtime });
@@ -281,12 +281,33 @@ fn reload_from_disk_if_modified() {
             return;
         }
         rt.config = fresh;
-        Some(rt.config.to_wire_layout())
+        Some(phone_layout(&rt.config, platform::shell::can_screen_off()))
     };
     if let Some(wire) = updated_wire {
         core_host::host().hub.update(|_| Changes::DECK);
         publish(wire);
     }
+}
+
+fn needs_screen_off(action: &DeckAction) -> bool {
+    match action {
+        DeckAction::ScreenOff => true,
+        DeckAction::Macro { steps } => steps.iter().any(|s| needs_screen_off(&s.action)),
+        DeckAction::Toggle { on, off } => needs_screen_off(on) || needs_screen_off(off),
+        _ => false,
+    }
+}
+
+// A Deck copied from another PC can contain actions this PC can't run.
+// Keep those tiles and their pictures on disk, but don't offer a partial macro or toggle.
+fn phone_layout(config: &DeckConfig, can_screen_off: bool) -> DeckLayout {
+    let mut layout = config.to_wire_layout();
+    if !can_screen_off {
+        for page in &mut layout.pages {
+            page.tiles.retain(|t| config.tile(&t.id).is_some_and(|tile| !needs_screen_off(&tile.action)));
+        }
+    }
+    layout
 }
 
 /// The folder deck.json and the tile pictures are in.
@@ -401,7 +422,7 @@ pub fn state() -> DeckState {
 }
 
 fn commit_config(mutate: impl FnOnce(&mut DeckConfig)) {
-    let (wire, dir) = {
+    let (wire, dir, pictures) = {
         let mut guard = lock(&DECK);
         let rt = guard.get_or_insert_with(|| RuntimeState {
             config: DeckConfig::default_deck(),
@@ -419,13 +440,16 @@ fn commit_config(mutate: impl FnOnce(&mut DeckConfig)) {
             }
             rt.last_mtime = file_mtime(path);
         }
-        (rt.config.to_wire_layout(), rt.path.as_deref().and_then(Path::parent).map(Path::to_path_buf))
+        let pictures =
+            rt.config.pages.iter().flat_map(|p| &p.tiles).filter_map(|t| t.image.clone()).collect();
+        let dir = rt.path.as_deref().and_then(Path::parent).map(Path::to_path_buf);
+        (phone_layout(&rt.config, platform::shell::can_screen_off()), dir, pictures)
     };
     // Pictures no tile names any more go.
     if let Some(dir) = dir
         && !DeckConfig::has_unreadable_entries(&dir.join(FILE_NAME))
     {
-        deck_images::prune(&dir, &named_images(&wire));
+        deck_images::prune(&dir, &pictures);
     }
     core_host::host().hub.update(|_| Changes::DECK);
     publish(wire);
@@ -562,6 +586,9 @@ fn run_tile(tile_id: &str, peer: Option<&DeviceId>) -> Result<(), String> {
             None => local_tile(&rt.config, tile_id),
         }
         .ok_or_else(|| format!("unknown tile {tile_id:?}"))?;
+        if needs_screen_off(&tile.action) && !platform::shell::can_screen_off() {
+            return Err(tr!("Deck", "Turning the screens off isn't available on this PC."));
+        }
         let (action, toggled) = match rt.config.toggle_press(&tile.id) {
             Some((action, on_after)) => (action, Some(on_after)),
             None => (tile.action.clone(), None),
@@ -622,6 +649,7 @@ fn execute_action(action: &DeckAction) -> Result<(), String> {
         DeckAction::VolumeMute => platform::audio::toggle_speaker_mute().map(|_| ()),
         DeckAction::MicMute => platform::audio::toggle_mic_mute().map(|_| ()),
         DeckAction::LockPc => platform::shell::lock(),
+        DeckAction::ScreenOff => platform::shell::screen_off(),
         DeckAction::ShowDesktop => {
             platform::input::press_key("d", &[KeyMod::Win]);
             Ok(())
@@ -858,6 +886,7 @@ pub fn build_action(
         deck_kinds::VOLUME_MUTE => DeckAction::VolumeMute,
         deck_kinds::MIC_MUTE => DeckAction::MicMute,
         deck_kinds::LOCK_PC => DeckAction::LockPc,
+        deck_kinds::SCREEN_OFF => DeckAction::ScreenOff,
         deck_kinds::SHOW_DESKTOP => DeckAction::ShowDesktop,
         deck_kinds::SWITCH_WINDOW => DeckAction::SwitchWindow,
         deck_kinds::SCREENSHOT => DeckAction::Screenshot,
@@ -1100,6 +1129,21 @@ pub fn save_tile(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unavailable_screen_off_hides_whole_tiles_without_changing_the_deck() {
+        let mut config = DeckConfig::default_deck();
+        let off = build_action("screen_off", "", false, false, false, false).unwrap();
+        let tiles = &mut config.pages[0].tiles;
+        tiles[0].action = off.clone();
+        tiles[1].action = DeckAction::Macro {
+            steps: vec![nectarlink_core::MacroStep { action: off.clone(), delay_ms: 0 }],
+        };
+        tiles[2].action = DeckAction::Toggle { on: Box::new(DeckAction::MicMute), off: Box::new(off) };
+        let filtered = phone_layout(&config, false);
+        assert_eq!(filtered.pages[0].tiles, config.to_wire_layout().pages[0].tiles[3..]);
+        assert_eq!(phone_layout(&config, true), config.to_wire_layout());
+    }
 
     #[test]
     fn the_magnifier_tiles_build_from_the_editor() {

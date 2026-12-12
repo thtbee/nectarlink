@@ -885,6 +885,7 @@
     <string name="deck_default_switch_window">Ganti jendela</string>
     <string name="deck_default_screenshot">Tangkapan layar</string>
     <string name="deck_default_lock_pc">Kunci PC</string>
+    <string name="deck_default_screen_off">Matikan layar</string>
     <string name="deck_default_restart">Mulai ulang</string>
     <string name="deck_default_shut_down">Matikan</string>
     <string name="deck_default_macro">Makro</string>

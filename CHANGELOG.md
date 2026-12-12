@@ -8,6 +8,9 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Turn the PC's screens off from the Deck.** Add **Turn the screens off** to your Deck
+  to leave the PC running with the screens off. Move the mouse or press a key to wake them.
+  Thanks to the person on Discord who asked.
 - **Update notifications on the phone, hourly Nightly checks, and Update always installs the newest build.**
   On the GitHub phone app with **Install updates automatically** off, a quiet notification
   ("NectarLink <version> is available") now lets you know once per version when an update is out,

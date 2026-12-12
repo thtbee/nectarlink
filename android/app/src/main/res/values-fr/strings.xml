@@ -748,6 +748,7 @@
     <string name="deck_default_switch_window">Changer de fenêtre</string>
     <string name="deck_default_screenshot">Capture d\'écran</string>
     <string name="deck_default_lock_pc">Verrouiller le PC</string>
+    <string name="deck_default_screen_off">Éteindre les écrans</string>
     <string name="remote_key_ctrl">Ctrl</string>
     <string name="remote_key_alt">Alt</string>
     <string name="remote_key_shift">Maj</string>

@@ -915,6 +915,7 @@ internal fun defaultDeckLabel(label: String): Int? = when (label) {
     "Switch window" -> R.string.deck_default_switch_window
     "Screenshot" -> R.string.deck_default_screenshot
     "Lock PC" -> R.string.deck_default_lock_pc
+    "Turn the screens off" -> R.string.deck_default_screen_off
     "Restart" -> R.string.deck_default_restart
     "Shut down" -> R.string.deck_default_shut_down
     "Macro" -> R.string.deck_default_macro

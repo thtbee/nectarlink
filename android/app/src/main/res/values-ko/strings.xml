@@ -813,6 +813,7 @@
     <string name="deck_default_switch_window">창 전환</string>
     <string name="deck_default_screenshot">스크린샷</string>
     <string name="deck_default_lock_pc">PC 잠금</string>
+    <string name="deck_default_screen_off">화면 끄기</string>
 
     <!-- Remote special keys -->
     <string name="remote_key_ctrl">Ctrl</string>

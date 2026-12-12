@@ -122,6 +122,7 @@ Item {
         { id: "switch_window",    group: qsTr("System"), label: qsTr("Switch window (Alt+Tab)") },
         { id: "screenshot",       group: qsTr("System"), label: Qt.platform.os === "linux" ? qsTr("Screenshot") : qsTr("Screenshot (Win+Shift+S)") },
         { id: "lock_pc",          group: qsTr("System"), label: qsTr("Lock PC") },
+        { id: "screen_off",       group: qsTr("System"), label: qsTr("Turn the screens off"), hidden: !DeckController.canScreenOff() },
         // The screen magnifier: not on macOS, which takes no input from the phone yet.
         { id: "zoom_in",          group: qsTr("System"), label: qsTr("Zoom in (magnifier)"), hidden: Qt.platform.os === "osx" },
         { id: "zoom_out",         group: qsTr("System"), label: qsTr("Zoom out (magnifier)"), hidden: Qt.platform.os === "osx" },
@@ -137,8 +138,9 @@ Item {
         { id: "restart_pc",       group: qsTr("Power"),  label: qsTr("Restart PC"), hidden: Qt.platform.os === "osx" },
         { id: "shut_down_pc",     group: qsTr("Power"),  label: qsTr("Shut down PC"), hidden: Qt.platform.os === "osx" }
     ]
+    readonly property var availableChoices: actionChoices.filter(c => !c.hidden)
     // What a macro step can be: the plain actions (#490).
-    readonly property var stepChoices: actionChoices.filter(c => c.id !== "macro" && c.id !== "toggle" && c.id !== "restart_pc" && c.id !== "shut_down_pc")
+    readonly property var stepChoices: availableChoices.filter(c => c.id !== "macro" && c.id !== "toggle" && c.id !== "restart_pc" && c.id !== "shut_down_pc")
     function choiceLabel(kind) {
         const c = actionChoices.find(x => x.id === kind)
         return c ? c.label : kind
@@ -848,7 +850,7 @@ Item {
                     spacing: 6
 
                     Repeater {
-                        model: page.actionChoices.filter(c => !c.hidden)
+                        model: page.availableChoices
                         delegate: Chip {
                             required property var modelData
                             interactive: true

@@ -809,6 +809,7 @@
     <string name="deck_default_switch_window">ウィンドウを切り替える</string>
     <string name="deck_default_screenshot">スクリーンショット</string>
     <string name="deck_default_lock_pc">PCをロック</string>
+    <string name="deck_default_screen_off">画面をオフにする</string>
 
     <!-- Remote special keys -->
     <string name="remote_key_ctrl">Ctrl</string>
