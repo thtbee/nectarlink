@@ -216,6 +216,7 @@ pub fn compute_capabilities(
         nectarlink_core::PHOTOS_SHOW.into(),
         nectarlink_core::CAMERA_CONTINUITY.into(),
         nectarlink_core::CALLS_SHOW.into(),
+        nectarlink_core::CALLS_SILENCED.into(),
         nectarlink_core::CONTACTS_SHOW.into(),
         nectarlink_core::SMS_SHOW.into(),
         // Keeps a backup of a phone's texts and calls, once both allow it (#755).
@@ -1206,6 +1207,7 @@ mod tests {
         assert!(caps.contains(&nectarlink_core::PHOTOS_SHOW.into()));
         assert!(caps.contains(&nectarlink_core::CAMERA_CONTINUITY.into()));
         assert!(caps.contains(&nectarlink_core::CALLS_SHOW.into()));
+        assert!(caps.contains(&nectarlink_core::CALLS_SILENCED.into()));
         assert!(caps.contains(&nectarlink_core::CONTACTS_SHOW.into()));
         assert!(caps.contains(&nectarlink_core::SMS_SHOW.into()));
         assert!(caps.contains(&nectarlink_core::TOGGLES_SHOW.into()));

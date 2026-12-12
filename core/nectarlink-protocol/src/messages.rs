@@ -3473,6 +3473,8 @@ pub mod calls {
     pub const CONTROL: &str = "call.control";
     /// Offered by PCs that show calls.
     pub const SHOW: &str = "call.show";
+    /// Shows a silenced ringing call without playing the ringtone again.
+    pub const SILENCED: &str = "call.silenced";
     /// Offered by phones that control a call in progress (mute, speaker,
     /// hold, keypad) when a PC asks.
     pub const IN_CALL: &str = "call.incall";
