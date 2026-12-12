@@ -765,13 +765,36 @@ private suspend fun loadThumbnail(
 }
 
 /** An image decoded at about [THUMB_PX] on its longest side; [open] gives its bytes, once per read. */
-private fun decodeSampled(open: () -> InputStream?): android.graphics.Bitmap? {
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    open()?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+private fun decodeSampled(open: () -> InputStream?): android.graphics.Bitmap? = decodeSampledWith(
+    open = open,
+    readBounds = { stream ->
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeStream(stream, null, bounds)
+        bounds.outWidth to bounds.outHeight
+    },
+    decode = { stream, sample ->
+        BitmapFactory.decodeStream(stream, null, BitmapFactory.Options().apply { inSampleSize = sample })
+    },
+)
+
+/**
+ * Two-pass sampled image decode: reads dimensions from a first stream, computes the power-of-two
+ * sample size for [maxSide], and decodes from a fresh second stream. Returns null when either
+ * stream is unavailable or the decoded bounds are non-positive.
+ */
+internal fun <T> decodeSampledWith(
+    open: () -> InputStream?,
+    readBounds: (InputStream) -> Pair<Int, Int>,
+    decode: (InputStream, Int) -> T?,
+    maxSide: Int = THUMB_PX,
+): T? {
+    val boundsStream = open() ?: return null
+    val (width, height) = boundsStream.use(readBounds)
+    if (width <= 0 || height <= 0) return null
     var sample = 1
-    while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= THUMB_PX) sample *= 2
-    return open()?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
+    while (maxOf(width, height) / (sample * 2) >= maxSide) sample *= 2
+    val imageStream = open() ?: return null
+    return imageStream.use { decode(it, sample) }
 }
 
 @Composable
