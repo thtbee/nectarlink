@@ -105,6 +105,7 @@ These come from the plan and will grow into a full style guide:
   version, channel, platform, OS version, phone make and model on Android,
   yesterday's feature outcome counts and a random 128-bit ID only for counting
   installs. It defaults on for PC, GitHub and Google Play and off for F-Droid.
+  Debug builds skip it. Google Play waits a day before the first count.
   Turning it off in Settings > Storage and privacy deletes the ID. Turning it
   back on creates a new one. PCs also honor `NECTARLINK_NO_DAILY_COUNT=1`.
 - **All user-facing strings are translatable**: `qsTr` in QML,
