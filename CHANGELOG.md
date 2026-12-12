@@ -1010,6 +1010,7 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- On Linux, you can stop sharing a window as your webcam even if ImageMagick stops responding.
 - Removing or changing a folder during sync no longer brings back its old sync history.
 - Webcam settings on Windows now suggest a restart if other apps show a still image after an update.
 - After a background update on Windows, NectarLink now refreshes the registration needed for browser tab previews.

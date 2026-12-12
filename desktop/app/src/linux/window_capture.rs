@@ -4,7 +4,12 @@
 
 #![allow(unsafe_code)]
 
-use std::process::Command;
+use std::{
+    io::{ErrorKind, Read},
+    os::fd::AsRawFd,
+    process::{Command, Stdio},
+    time::{Duration, Instant},
+};
 
 use super::browser::{HWND, RECT, frame_of};
 
@@ -176,6 +181,7 @@ pub fn is_available() -> bool {
 pub struct WindowCapture {
     hwnd: HWND,
     rgba: Vec<u8>,
+    import_after: Instant,
 }
 
 // SAFETY: WindowCapture only holds a window XID and an owned byte buffer.
@@ -189,7 +195,7 @@ impl WindowCapture {
         if !is_available() {
             return Err("X11 window capture unavailable".to_owned());
         }
-        Ok(WindowCapture { hwnd, rgba: Vec::new() })
+        Ok(WindowCapture { hwnd, rgba: Vec::new(), import_after: Instant::now() })
     }
 
     pub fn window(&self) -> HWND {
@@ -199,11 +205,24 @@ impl WindowCapture {
     /// Capture `self.hwnd`, optionally cropped to `crop` (in window-relative coordinates),
     /// and scale the result into `bgra` (`dst_w` x `dst_h`, tightly packed BGRA).
     pub fn capture(&mut self, crop: RECT, dst_w: u32, dst_h: u32, bgra: &mut Vec<u8>) -> bool {
+        self.capture_until(crop, dst_w, dst_h, bgra, || false)
+    }
+
+    pub fn capture_until(
+        &mut self,
+        crop: RECT,
+        dst_w: u32,
+        dst_h: u32,
+        bgra: &mut Vec<u8>,
+        stopped: impl Fn() -> bool,
+    ) -> bool {
         if dst_w == 0 || dst_h == 0 {
             return false;
         }
         let xid = self.hwnd.0 as usize;
-        if let Some((src_w, src_h)) = capture_x11_window_bgra(self.hwnd, xid, &mut self.rgba) {
+        if let Some((src_w, src_h)) =
+            capture_x11_window_bgra(self.hwnd, xid, &mut self.rgba, &mut self.import_after, stopped)
+        {
             let (cx0, cy0, cw, ch) = compute_window_crop(crop, src_w, src_h);
             scale_bgra(&self.rgba, src_w, src_w * 4, cx0, cy0, cw, ch, dst_w, dst_h, bgra);
             return true;
@@ -297,13 +316,23 @@ fn capture_x11_window_in_process(xid: usize, out: &mut Vec<u8>) -> Option<(u32, 
     })
 }
 
-fn capture_x11_window_bgra(hwnd: HWND, xid: usize, out: &mut Vec<u8>) -> Option<(u32, u32)> {
+fn capture_x11_window_bgra(
+    hwnd: HWND,
+    xid: usize,
+    out: &mut Vec<u8>,
+    import_after: &mut Instant,
+    stopped: impl Fn() -> bool,
+) -> Option<(u32, u32)> {
     if std::env::var_os("DISPLAY").is_none() || xid == 0 {
         return None;
     }
     if let Some(dims) = capture_x11_window_in_process(xid, out) {
         return Some(dims);
     }
+    if Instant::now() < *import_after || stopped() {
+        return None;
+    }
+    *import_after = Instant::now() + Duration::from_secs(1);
     let frame = frame_of(hwnd)?;
     let w = (frame.right - frame.left).max(0) as u32;
     let h = (frame.bottom - frame.top).max(0) as u32;
@@ -311,16 +340,46 @@ fn capture_x11_window_bgra(hwnd: HWND, xid: usize, out: &mut Vec<u8>) -> Option<
         return None;
     }
     let expected = (w as usize).checked_mul(h as usize)?.checked_mul(4)?;
-    let output = Command::new("import")
-        .args(["-silent", "-window", &xid.to_string(), "-depth", "8", "bgra:-"])
-        .output()
-        .ok()?;
-    if !output.status.success() || output.stdout.len() < expected {
+    if expected > 8192 * 4320 * 4 {
         return None;
     }
+    let mut cmd = Command::new("import");
+    cmd.args(["-silent", "-window", &xid.to_string(), "-depth", "8", "bgra:-"]);
+    let ok = read_frame(&mut cmd, expected, out, stopped);
+    *import_after = Instant::now() + Duration::from_millis(if ok { 200 } else { 1000 });
+    ok.then_some((w, h))
+}
+
+fn read_frame(cmd: &mut Command, expected: usize, out: &mut Vec<u8>, stopped: impl Fn() -> bool) -> bool {
+    let Ok(mut child) = cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() else {
+        return false;
+    };
+    let deadline = Instant::now() + Duration::from_secs(2);
+    let mut pipe = child.stdout.take().expect("piped stdout");
     out.clear();
-    out.extend_from_slice(&output.stdout[..expected]);
-    Some((w, h))
+    // Only the parent reads this pipe. Never wait on a read, even if a descendant keeps it open.
+    if unsafe { libc::fcntl(pipe.as_raw_fd(), libc::F_SETFL, libc::O_NONBLOCK) } != -1 {
+        let mut chunk = [0u8; 65536];
+        while !stopped() && Instant::now() < deadline {
+            match pipe.read(&mut chunk) {
+                Ok(0) => match child.try_wait() {
+                    Ok(Some(status)) => return status.success() && out.len() == expected,
+                    Ok(None) => (),
+                    Err(_) => break,
+                },
+                Ok(n) if n <= expected - out.len() => {
+                    out.extend_from_slice(&chunk[..n]);
+                    continue;
+                }
+                Err(e) if e.kind() == ErrorKind::WouldBlock => (),
+                _ => break,
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    false
 }
 
 /// Area-averaging box filter from a cropped BGRA region `(crop_x, crop_y, crop_w, crop_h)`
@@ -396,6 +455,18 @@ pub(crate) fn scale_bgra(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn import_reads_exactly_one_frame_and_stops_while_waiting() {
+        let mut out = Vec::new();
+        assert!(read_frame(Command::new("printf").arg("abcd"), 4, &mut out, || false));
+        assert_eq!(out, b"abcd");
+        assert!(!read_frame(Command::new("printf").arg("abcde"), 4, &mut out, || false));
+        let now = Instant::now();
+        assert!(!read_frame(Command::new("sleep").arg("10"), 4, &mut out, || now.elapsed()
+            > Duration::from_millis(25)));
+        assert!(now.elapsed() < Duration::from_secs(1));
+    }
 
     #[test]
     fn same_size_is_a_copy() {

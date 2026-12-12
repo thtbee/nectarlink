@@ -562,7 +562,7 @@ fn run_pc_window_linux(
             let (max_w, max_h) = target_dims();
             let (dst_w, dst_h) = fit_within(win_w, win_h, max_w, max_h);
             let crop = RECT { left: 0, top: 0, right: win_w as i32, bottom: win_h as i32 };
-            if capture.capture(crop, dst_w, dst_h, &mut bgrx) {
+            if capture.capture_until(crop, dst_w, dst_h, &mut bgrx, || stop.is_stopped()) {
                 let time_us = started.elapsed().as_micros() as u64;
                 on_frame(dst_w, dst_h, 30, time_us, &bgrx);
             }
