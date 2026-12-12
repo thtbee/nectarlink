@@ -417,7 +417,7 @@ ModalLayer {
                     anchors.rightMargin: 16
                     anchors.verticalCenter: parent.verticalCenter
                     text: {
-                        const hk = Preferences.commandPaletteHotkey.length > 0
+                        const hk = Qt.platform.os !== "osx" && Preferences.commandPaletteHotkey.length > 0
                             ? Preferences.commandPaletteHotkey
                             : "Ctrl+K"
                         if (AppController.commandPaletteOpenMs <= 0)

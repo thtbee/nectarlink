@@ -110,49 +110,68 @@ Item {
         "zoom_in", "zoom_out", "magnifier_off"
     ]
 
+    property bool onMac: Qt.platform.os === "osx"
+    readonly property string macNote: qsTr("On macOS, Deck works locally only. Keyboard and media keys are unavailable.")
     readonly property var actionChoices: [
-        { id: "media_play_pause", group: qsTr("Media"), label: qsTr("Play / pause") },
-        { id: "media_previous",   group: qsTr("Media"), label: qsTr("Previous track") },
-        { id: "media_next",       group: qsTr("Media"), label: qsTr("Next track") },
+        { id: "media_play_pause", hidden: page.onMac, group: qsTr("Media"), label: qsTr("Play / pause") },
+        { id: "media_previous", hidden: page.onMac,   group: qsTr("Media"), label: qsTr("Previous track") },
+        { id: "media_next", hidden: page.onMac,       group: qsTr("Media"), label: qsTr("Next track") },
         { id: "volume_down",      group: qsTr("Audio"), label: qsTr("Volume down") },
         { id: "volume_up",        group: qsTr("Audio"), label: qsTr("Volume up") },
         { id: "volume_mute",      group: qsTr("Audio"), label: qsTr("Mute speaker") },
         { id: "mic_mute",         group: qsTr("Audio"), label: qsTr("Mute microphone") },
-        { id: "show_desktop",     group: qsTr("System"), label: Qt.platform.os === "linux" ? qsTr("Show desktop (Super+D)") : qsTr("Show desktop (Win+D)") },
-        { id: "switch_window",    group: qsTr("System"), label: qsTr("Switch window (Alt+Tab)") },
-        { id: "screenshot",       group: qsTr("System"), label: Qt.platform.os === "linux" ? qsTr("Screenshot") : qsTr("Screenshot (Win+Shift+S)") },
+        { id: "show_desktop", hidden: page.onMac,     group: qsTr("System"), label: Qt.platform.os === "linux" ? qsTr("Show desktop (Super+D)") : qsTr("Show desktop (Win+D)") },
+        { id: "switch_window", hidden: page.onMac,    group: qsTr("System"), label: qsTr("Switch window (Alt+Tab)") },
+        { id: "screenshot", hidden: page.onMac,       group: qsTr("System"), label: Qt.platform.os === "linux" ? qsTr("Screenshot") : qsTr("Screenshot (Win+Shift+S)") },
         { id: "lock_pc",          group: qsTr("System"), label: qsTr("Lock PC") },
         // The screen magnifier: not on macOS, which takes no input from the phone yet.
-        { id: "zoom_in",          group: qsTr("System"), label: qsTr("Zoom in (magnifier)"), hidden: Qt.platform.os === "osx" },
-        { id: "zoom_out",         group: qsTr("System"), label: qsTr("Zoom out (magnifier)"), hidden: Qt.platform.os === "osx" },
-        { id: "magnifier_off",    group: qsTr("System"), label: qsTr("Magnifier off"), hidden: Qt.platform.os === "osx" },
-        { id: "shortcut",         group: qsTr("Custom"), label: qsTr("Keyboard shortcut") },
+        { id: "zoom_in",          group: qsTr("System"), label: qsTr("Zoom in (magnifier)"), hidden: page.onMac },
+        { id: "zoom_out",         group: qsTr("System"), label: qsTr("Zoom out (magnifier)"), hidden: page.onMac },
+        { id: "magnifier_off",    group: qsTr("System"), label: qsTr("Magnifier off"), hidden: page.onMac },
+        { id: "shortcut", hidden: page.onMac,         group: qsTr("Custom"), label: qsTr("Keyboard shortcut") },
         { id: "open_url",         group: qsTr("Custom"), label: qsTr("Open website") },
-        { id: "type_text",        group: qsTr("Custom"), label: qsTr("Type text snippet") },
-        { id: "launch_app",       group: qsTr("Apps"),   label: Qt.platform.os === "linux" ? qsTr("Launch application (.desktop / binary)") : qsTr("Launch application (.exe / .lnk)") },
+        { id: "type_text", hidden: page.onMac,        group: qsTr("Custom"), label: qsTr("Type text snippet") },
+        { id: "launch_app",       group: qsTr("Apps"),   label: page.onMac ? qsTr("Launch app") : Qt.platform.os === "linux" ? qsTr("Launch application (.desktop / binary)") : qsTr("Launch application (.exe / .lnk)") },
         { id: "run_command",      group: qsTr("Apps"),   label: qsTr("Run shell command") },
         { id: "macro",            group: qsTr("Custom"), label: qsTr("Macro (several actions)") },
         { id: "toggle",           group: qsTr("Custom"), label: qsTr("On / off (two actions in turn)") },
         // Not on macOS yet: the Mac app doesn't restart or shut down the Mac.
-        { id: "restart_pc",       group: qsTr("Power"),  label: qsTr("Restart PC"), hidden: Qt.platform.os === "osx" },
-        { id: "shut_down_pc",     group: qsTr("Power"),  label: qsTr("Shut down PC"), hidden: Qt.platform.os === "osx" }
+        { id: "restart_pc",       group: qsTr("Power"),  label: qsTr("Restart PC"), hidden: page.onMac },
+        { id: "shut_down_pc",     group: qsTr("Power"),  label: qsTr("Shut down PC"), hidden: page.onMac }
     ]
     // What a macro step can be: the plain actions (#490).
-    readonly property var stepChoices: actionChoices.filter(c => c.id !== "macro" && c.id !== "toggle" && c.id !== "restart_pc" && c.id !== "shut_down_pc")
+    readonly property var stepChoices: actionChoices.filter(c => !c.hidden && c.id !== "macro" && c.id !== "toggle" && c.id !== "restart_pc" && c.id !== "shut_down_pc")
     function choiceLabel(kind) {
         const c = actionChoices.find(x => x.id === kind)
-        return c ? c.label : kind
+        return c && !c.hidden ? c.label : kind
+    }
+
+    // Test runs the saved tile, not the changes in the open editor.
+    function canTest(tile) {
+        if (!tile || tile.kind === "restart_pc" || tile.kind === "shut_down_pc")
+            return false
+        if (!onMac)
+            return true
+        if (tile.kind !== "macro" && tile.kind !== "toggle")
+            return stepChoices.some(c => c.id === tile.kind)
+        try {
+            const steps = JSON.parse(tile.param)
+            return steps.every(s => s && stepChoices.some(c => c.id === s.kind))
+        } catch (e) {
+            return false
+        }
     }
 
     function openAddTile() {
         editorSheet.tileId = ""
-        editorSheet.actionKind = "shortcut"
-        editorSheet.tileLabel = DeckController.defaultLabelFor("shortcut")
+        const initial = onMac ? "volume_up" : "shortcut"
+        editorSheet.actionKind = initial
+        editorSheet.tileLabel = DeckController.defaultLabelFor(initial)
         editorSheet.labelCustomized = false
-        editorSheet.tileIcon = DeckController.defaultIconFor("shortcut")
-        editorSheet.tileColor = DeckController.defaultColorFor("shortcut")
-        editorSheet.paramValue = "c"
-        editorSheet.modCtrl = true
+        editorSheet.tileIcon = DeckController.defaultIconFor(initial)
+        editorSheet.tileColor = DeckController.defaultColorFor(initial)
+        editorSheet.paramValue = onMac ? "" : "c"
+        editorSheet.modCtrl = !onMac
         editorSheet.modAlt = false
         editorSheet.modShift = false
         editorSheet.modWin = false
@@ -218,7 +237,7 @@ Item {
     FileDialog {
         id: appFilePicker
         title: qsTr("Choose an application or shortcut")
-        nameFilters: Qt.platform.os === "linux"
+        nameFilters: page.onMac ? [qsTr("All files (*)")] : Qt.platform.os === "linux"
             ? [qsTr("Applications and launchers (*.desktop *.AppImage *)"), qsTr("All files (*)")]
             : [qsTr("Applications and shortcuts (*.exe *.lnk)")]
         onAccepted: {
@@ -270,7 +289,7 @@ Item {
                                 wrapMode: Text.WordWrap
                                 role: "bodySmall"
                                 muted: true
-                                text: qsTr("Drag to reorder · click to edit.")
+                                text: page.onMac ? page.macNote : qsTr("Drag to reorder · click to edit.")
                             }
                         }
                         Row {
@@ -336,6 +355,7 @@ Item {
                             }
                         }
                         Row {
+                            visible: !page.onMac
                             spacing: 6
                             Icon {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -492,7 +512,7 @@ Item {
 
                                 // Live status pill (e.g. "74%", "Muted", "Playing", "Live")
                                 Rectangle {
-                                    visible: statusLabel.text.length > 0
+                                    visible: statusLabel.text.length > 0 && (!page.onMac || testBtn.visible)
                                     anchors.left: iconBadge.right
                                     anchors.leftMargin: 8
                                     anchors.verticalCenter: parent.verticalCenter
@@ -513,6 +533,8 @@ Item {
                                 // Quick "Test" button in top-right corner
                                 Rectangle {
                                     id: testBtn
+                                    visible: page.canTest(tileSlot.modelData)
+                                    enabled: visible
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 28; height: 28
@@ -563,7 +585,7 @@ Item {
                                     color: Theme.surfaceContent
                                 }
                                 Txt {
-                                    visible: (tileSlot.modelData.subtitle || "").length > 0
+                                    visible: (tileSlot.modelData.subtitle || "").length > 0 && (!page.onMac || testBtn.visible)
                                     width: parent.width
                                     text: tileSlot.modelData.subtitle || ""
                                     role: "bodySmall"
@@ -797,7 +819,7 @@ Item {
                         wrapMode: Text.WordWrap
                         role: "bodySmall"
                         muted: true
-                        text: qsTr("Phones see only each tile's label, icon and picture. Paths and commands stay on this PC.")
+                        text: page.onMac ? page.macNote : qsTr("Phones see only each tile's label, icon and picture. Paths and commands stay on this PC.")
                     }
                 }
 
@@ -864,9 +886,9 @@ Item {
             Column {
                 width: parent.width
                 spacing: 6
-                visible: editorSheet.actionKind === "shortcut"
+                visible: (!page.onMac && editorSheet.actionKind === "shortcut")
                       || editorSheet.actionKind === "open_url"
-                      || editorSheet.actionKind === "type_text"
+                      || (!page.onMac && editorSheet.actionKind === "type_text")
                       || editorSheet.actionKind === "launch_app"
                       || editorSheet.actionKind === "run_command"
 
@@ -906,7 +928,7 @@ Item {
                     text: editorSheet.actionKind === "shortcut" ? qsTr("Key (e.g. c, v, z, f5, tab, enter, space, escape, up, down):")
                         : editorSheet.actionKind === "open_url" ? qsTr("Website address (https://…):")
                         : editorSheet.actionKind === "type_text" ? qsTr("Text snippet to type:")
-                        : editorSheet.actionKind === "launch_app" ? (Qt.platform.os === "linux" ? qsTr("Application or launcher path (/usr/bin/…, .desktop, or .AppImage):") : qsTr("Application or shortcut path (.exe or .lnk):"))
+                        : editorSheet.actionKind === "launch_app" ? (page.onMac ? qsTr("Launch app") : Qt.platform.os === "linux" ? qsTr("Application or launcher path (/usr/bin/…, .desktop, or .AppImage):") : qsTr("Application or shortcut path (.exe or .lnk):"))
                         : qsTr("Shell command to run on this PC:")
                 }
 
@@ -954,12 +976,12 @@ Item {
                 }
 
                 Txt {
-                    visible: editorSheet.actionKind === "run_command"
+                    visible: !page.onMac && editorSheet.actionKind === "run_command"
                     width: parent.width
                     wrapMode: Text.WordWrap
                     role: "bodySmall"
                     color: Theme.warning
-                    text: qsTr("Requires \"Allow running Deck commands\" to be turned on for the phone in Settings → Devices.")
+                    text: qsTr("Settings › Control › Run Deck shell commands")
                 }
             }
 
@@ -975,6 +997,7 @@ Item {
                     wrapMode: Text.WordWrap
                     role: "bodySmall"
                     muted: true
+                    visible: !page.onMac || !editorSheet.isToggle
                     text: editorSheet.isToggle
                         ? qsTr("Each press runs one, then the other the next time. The tile on the phone shows whether it's on.")
                         : qsTr("The steps run in order. Up to 16, with up to 10 seconds of waiting after each and 30 in all.")
@@ -1045,7 +1068,7 @@ Item {
                             }
 
                             Row {
-                                visible: stepRow.kind === "shortcut"
+                                visible: !page.onMac && stepRow.kind === "shortcut"
                                 spacing: 6
                                 Chip {
                                     interactive: true
@@ -1077,7 +1100,7 @@ Item {
                                 width: parent.width
                                 spacing: 8
                                 Rectangle {
-                                    visible: stepRow.hasParam
+                                    visible: stepRow.hasParam && (!page.onMac || page.canTest(stepRow.modelData))
                                     width: parent.width - (waitBox.visible ? waitBox.width + 8 : 0)
                                     height: 32
                                     radius: Theme.radiusSm
@@ -1182,17 +1205,17 @@ Item {
                     }
                 }
                 Txt {
-                    visible: editorSheet.macroSteps.some(s => s && s.kind === "run_command")
+                    visible: !page.onMac && editorSheet.macroSteps.some(s => s && s.kind === "run_command")
                     width: parent.width
                     wrapMode: Text.WordWrap
                     role: "bodySmall"
                     color: Theme.warning
-                    text: qsTr("Requires \"Allow running Deck commands\" to be turned on for the phone in Settings → Devices.")
+                    text: qsTr("Settings › Control › Run Deck shell commands")
                 }
             }
 
             Txt {
-                visible: editorSheet.actionKind === "restart_pc" || editorSheet.actionKind === "shut_down_pc"
+                visible: !page.onMac && (editorSheet.actionKind === "restart_pc" || editorSheet.actionKind === "shut_down_pc")
                 width: parent.width
                 wrapMode: Text.WordWrap
                 role: "bodySmall"
@@ -1309,7 +1332,7 @@ Item {
                         role: "bodySmall"
                         muted: true
                         text: editorSheet.choosingImage ? qsTr("Getting the picture ready…")
-                            : editorSheet.tileImage.length > 0 ? qsTr("Shown instead of the icon, here and on phones.")
+                            : !page.onMac && editorSheet.tileImage.length > 0 ? qsTr("Shown instead of the icon, here and on phones.")
                             : qsTr("Optional. Square pictures look best.")
                     }
                 }
@@ -1347,7 +1370,7 @@ Item {
                     }
                     Button {
                         // Testing one of these would really restart or shut down this PC.
-                        visible: editorSheet.actionKind !== "restart_pc" && editorSheet.actionKind !== "shut_down_pc"
+                        visible: page.canTest(page.currentTiles.find(tile => tile.id === editorSheet.tileId))
                         variant: "tonal"
                         size: "sm"
                         iconPath: Icons.bolt

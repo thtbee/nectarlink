@@ -1338,7 +1338,7 @@ NativeWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     iconPath: Icons.search
                     text: qsTr("Commands")
-                    label: Preferences.commandPaletteHotkey.length > 0
+                    label: Qt.platform.os !== "osx" && Preferences.commandPaletteHotkey.length > 0
                         ? qsTr("Command palette (%1)").arg(Preferences.commandPaletteHotkey)
                         : qsTr("Command palette (Ctrl+K)")
                     onClicked: AppController.openCommandPalette()

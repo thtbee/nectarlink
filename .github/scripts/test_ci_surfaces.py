@@ -83,7 +83,13 @@ class PullRequests(unittest.TestCase):
         self.assertNotIn("desktop", ran(result))
 
     def test_mac_code_runs_the_macos_release_build(self):
-        for path in ("desktop/app/src/mac/share.rs", "desktop/app/cpp/mac_window.mm", "desktop/packaging/macos/build-dmg.sh"):
+        for path in (
+            "desktop/app/src/mac/share.rs",
+            "desktop/app/cpp/mac_window.mm",
+            "desktop/packaging/macos/build-dmg.sh",
+            "desktop/vcam/macos/NectarLinkCamera/main.swift",
+            "desktop/vcam/macos/HostApp.entitlements",
+        ):
             self.assertIn("macos_release", ran(pr(path)), path)
         self.assertNotIn("macos_release", ran(pr("desktop/app/src/main.rs")))
 

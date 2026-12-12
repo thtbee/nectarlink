@@ -4281,7 +4281,7 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             tr!(
                 "Guide",
                 "If your phone and PC do not see each other:\n\n\
-             1. Open Connection Doctor from Settings › Connection & About or the Command Palette.\n\
+             1. Open Connection Doctor from Settings › Connection or the Command Palette.\n\
              2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Fix in Connection Doctor to allow NectarLink through Windows Firewall.\n\
              3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.\n\
              4. You can also connect over a USB cable with USB debugging enabled; NectarLink automatically sets up a local tunnel."
@@ -4308,7 +4308,7 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              Where to find it\n\
              - Home › Notifications.\n\
              - Settings › Notifications for per-app rules (Show, Silent, or Hidden) and Do Not Disturb sync.\n\
-             - Settings › General › Copy one-time codes.\n\n\
+             - Settings › Clipboard › Copy one-time codes.\n\n\
              What it needs\n\
              - Notification Access permission enabled for NectarLink on your Android phone.\n\
              - The per-device Notifications toggle enabled on your PC."
@@ -4322,7 +4322,7 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              Lets you read and send SMS and MMS conversations, plus reply to notification-backed chat threads from messaging apps such as WhatsApp, Signal, and Telegram.\n\n\
              Where to find it\n\
              - Left navigation rail › Messages.\n\
-             - Command Palette (Ctrl+Alt+Space) › type Text followed by a contact name.\n\n\
+             - Command Palette (Ctrl+K) › type Text followed by a contact name.\n\n\
              What it needs\n\
              - SMS and Contacts permissions on your phone for SMS/MMS threads.\n\
              - Notification Access on your phone for messaging app conversations."
@@ -4350,7 +4350,7 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              Shares copied text, rich HTML/RTF text, images, and small copied file sets between your PC and phone. Keeps an encrypted local history of up to 50 items with pinning and smart context chips for links, phone numbers, addresses, and tracking codes.\n\n\
              Where to find it\n\
              - Home › Send clipboard.\n\
-             - Settings › General › Sync clipboard to phone.\n\n\
+             - Settings › Clipboard › Sync clipboard.\n\n\
              What it needs\n\
              - Automatic PC-to-phone clipboard send works whenever your phone is connected.\n\
              - Background phone-to-PC clipboard sync on Android 10+ uses notifications, the NectarLink quick tile, or Elevated mode."
@@ -4377,7 +4377,7 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              Browses recent photos, camera shots, and screenshots on your phone without copying your entire library first. You can view full-resolution images, copy them to the clipboard, save them to disk, or drag them directly into other Windows apps.\n\n\
              Where to find it\n\
              - Left navigation rail › Photos.\n\
-             - Shelf edge panel (Ctrl+Alt+S) › Latest photo and screenshot.\n\n\
+             - Shelf › Latest photo and screenshot.\n\n\
              What it needs\n\
              - Photos and Media permission granted on your Android phone."
             ),
@@ -4405,7 +4405,7 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              Streams your PC's screen to your phone so you can view your desktop from across the room and use your phone as a trackpad or laser pointer.\n\n\
              Where to find it\n\
              - Started from the NectarLink app on your phone.\n\
-             - Settings › Devices › Share PC screen to phone.\n\n\
+             - Settings › Screen › Share PC screen to phone.\n\n\
              What it needs\n\
              - The per-device Share PC screen to phone switch on your PC, or one-time approval when your phone requests to view your screen."
             ),
@@ -4418,10 +4418,10 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              Streams your phone camera into the NectarLink Virtual Camera on Windows so Zoom, Teams, Meet, Discord, and OBS can use your phone's rear or front camera at up to 4K.\n\n\
              Where to find it\n\
              - Home › Phone as webcam.\n\
-             - Settings › Camera & Audio › Start webcam.\n\n\
+             - Settings › Camera › Start webcam.\n\n\
              What it needs\n\
              - Camera permission on your phone.\n\
-             - For other apps to see it: Virtual camera add-on in Settings › Camera & Audio."
+             - For other apps to see it: Virtual camera add-on in Settings › Camera."
             ),
         ),
         "continuity-camera" => (
@@ -4431,7 +4431,6 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
                 "What it does\n\
              Triggers your phone camera from any Windows app to snap a photo or scan a document, then copies the result to the Windows clipboard and pastes it into the active window.\n\n\
              Where to find it\n\
-             - Global hotkeys Ctrl+Alt+C (Take photo with phone) and Ctrl+Alt+D (Scan document with phone).\n\
              - Home › Continuity Camera.\n\n\
              What it needs\n\
              - Camera permission on your phone."
@@ -4445,7 +4444,7 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              Streams your PC system audio to your connected phone in real time over the encrypted connection so you can listen through your phone speakers or headphones.\n\n\
              Where to find it\n\
              - Home › Phone as speaker.\n\
-             - Settings › Camera & Audio › Stream PC audio to phone.\n\n\
+             - Settings › Sound and media › Stream PC audio to phone.\n\n\
              What it needs\n\
              - Paired phone connected over local Wi-Fi or USB."
             ),
@@ -4458,7 +4457,7 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              Receives voice notes recorded on your phone and saves them to your PC in your chosen audio format (M4A, MP3, WAV, or FLAC).\n\n\
              Where to find it\n\
              - On your phone: Home › Record.\n\
-             - Settings › Files & Sync › Voice recordings.\n\n\
+             - Settings › Files › Voice recordings.\n\n\
              What it needs\n\
              - Microphone permission on your phone when recording a voice note."
             ),
@@ -4483,7 +4482,7 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              Lets your phone act as a wireless trackpad, keyboard, presentation clicker, and on-screen laser pointer for your PC.\n\n\
              Where to find it\n\
              - On your phone: Home › Control PC.\n\
-             - Settings › Devices › Remote mouse, keyboard & Deck.\n\n\
+             - Settings › Control › Remote mouse, keyboard & Deck.\n\n\
              What it needs\n\
              - The per-device Remote mouse, keyboard & Deck switch on your PC (or approved from the one-time prompt when your phone requests control)."
             ),
@@ -4515,15 +4514,14 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             ),
         ),
         "shelf" => (
-            tr!("Guide", "Drop shelf"),
+            tr!("Guide", "Shelf"),
             tr!(
                 "Guide",
                 "What it does\n\
-             Opens a lightweight slide-out panel at the edge of your monitor showing your phone's latest photo, latest screenshot, recent clipboard items, and recent received files. Drag items out into any app, or drop files onto the Shelf to send them to your phone.\n\n\
+             Clipboard history, photos and files. On Windows, you can open the Shelf from the left or right screen edge.\n\n\
              Where to find it\n\
-             - Global hotkey Ctrl+Alt+S.\n\
              - Command Palette › Open Shelf.\n\
-             - Settings › Shortcuts & Rules › File shelf, to change the hotkey.\n\n\
+             - Settings › Clipboard › Shelf.\n\n\
              What it needs\n\
              - Paired phone; Photos permission on your phone for the latest photo and screenshot tiles."
             ),
@@ -4550,7 +4548,7 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              - Top bar › Timeline.\n\
              - Home › Timeline.\n\n\
              What it needs\n\
-             - Works automatically for all paired devices; retention period can be adjusted in Settings › Storage & Privacy."
+             - Works automatically for all paired devices; retention period can be adjusted in Settings › Storage and privacy."
             ),
         ),
         "command-palette" => (
@@ -4560,7 +4558,7 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
                 "What it does\n\
              Opens a keyboard-first search bar over actions, contacts, message threads, mirrorable apps, phone quick toggles, clipboard history, and navigation pages.\n\n\
              Where to find it\n\
-             - Global hotkey Ctrl+Alt+Space (or Ctrl+K inside the NectarLink window).\n\
+             - Ctrl+K.\n\
              - Commands in the top bar.\n\n\
              What it needs\n\
              - Works at any time with zero background memory cost when closed."
@@ -4585,7 +4583,7 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
                 "What it does\n\
              Lets your paired phone wake this PC from sleep or soft power-off over your local network using a Wake-on-LAN packet.\n\n\
              Where to find it\n\
-             - Settings › Connection & About › Wake from your phone.\n\
+             - Settings › Lock, unlock and wake › Wake from your phone.\n\
              - On your phone: Home › Wake, shown while the PC is offline.\n\n\
              What it needs\n\
              - A network adapter with Wake-on-LAN enabled in Windows Device Manager and BIOS/UEFI (wired Ethernet is most reliable)."
@@ -4598,8 +4596,8 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
                 "What it does\n\
              Keeps selected folders on your phone (such as DCIM/Camera or Download) and folders on your PC in sync in one-way or two-way mode, and lets your phone browse shared PC folders.\n\n\
              Where to find it\n\
-             - Settings › Files & Sync › Synced folders.\n\
-             - Settings › Devices › Remote PC file access, for browsing PC folders from the phone.\n\n\
+             - Settings › Files › Synced folders.\n\
+             - Settings › Files › Your PC in your pocket.\n\n\
              What it needs\n\
              - Files and media access on your phone and at least one folder sync rule configured in Settings."
             ),
@@ -4611,7 +4609,7 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
                 "What it does\n\
              Runs automatic trigger-action rules such as locking your PC when your phone disconnects, pausing media when a call arrives, or running a command when your phone connects.\n\n\
              Where to find it\n\
-             - Settings › Shortcuts & Rules › Trigger-action rules.\n\n\
+             - Settings › Shortcuts and rules › Trigger-action rules.\n\n\
              What it needs\n\
              - Add and turn on one or more rules there."
             ),
@@ -4624,9 +4622,9 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              Discovers and exchanges files with nearby devices running LocalSend v2 on your local network without requiring pairing.\n\n\
              Where to find it\n\
              - Home › LocalSend nearby, while LocalSend is on.\n\
-             - Settings › Files & Sync › LocalSend on local network.\n\n\
+             - Settings › Files › LocalSend on local network.\n\n\
              What it needs\n\
-             - LocalSend on local network turned on in Settings › Files & Sync, and both devices on the same local network."
+             - LocalSend on local network turned on in Settings › Files, and both devices on the same local network."
             ),
         ),
         "local-api" => (
@@ -4636,9 +4634,9 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
                 "What it does\n\
              Exposes an opt-in localhost HTTP/JSON and Server-Sent Events API on 127.0.0.1 (default port 53320) protected by a bearer token so scripts, CLI tools, and Stream Deck plugins can trigger NectarLink actions.\n\n\
              Where to find it\n\
-             - Settings › Connection & About › Local automation API.\n\n\
+             - Settings › Connection › Local automation API.\n\n\
              What it needs\n\
-             - Turn on Local automation API in Settings › Connection & About and read the bearer token from api-token.json."
+             - Turn on Local automation API in Settings › Connection and read the bearer token from api-token.json."
             ),
         ),
         "doctor" => (
@@ -4648,7 +4646,7 @@ fn load_guide_doc_content(raw_key: &str) -> (String, String) {
                 "What it does\n\
              Inspects Windows Firewall rules, network profile type (Private vs Public), UDP discovery sockets, and paired phone reachability, and offers one-click fixes.\n\n\
              Where to find it\n\
-             - Settings › Connection & About › Connection Doctor.\n\
+             - Settings › Connection › Connection Doctor.\n\
              - Command Palette › Connection Doctor.\n\n\
              What it needs\n\
              - Always available on your PC."

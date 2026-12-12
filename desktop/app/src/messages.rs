@@ -8,10 +8,11 @@
 use crate::i18n::tr;
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
+    io::Read,
     path::{Path, PathBuf},
     sync::{
         Mutex,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
 };
 
@@ -78,6 +79,7 @@ impl Status {
 /// An image staged in the composer to be sent as an MMS attachment.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 struct StagedAttachment {
+    pending: Option<u64>,
     name: String,
     mime: String,
     data: Vec<u8>,
@@ -2187,6 +2189,13 @@ fn detect_or_convert_attachment(path: &Path, raw: Vec<u8>) -> Result<(String, Ve
 }
 
 fn stage_attachment_bytes(name: String, mime: String, data: Vec<u8>) -> bool {
+    let attachment = attachment_bytes(name, mime, data);
+    state(|s| s.staged_attachment = Some(attachment));
+    changed();
+    true
+}
+
+fn attachment_bytes(name: String, mime: String, data: Vec<u8>) -> StagedAttachment {
     let size_text = format_attachment_size(data.len());
     let is_audio = mime.starts_with("audio/");
     let ext = if mime.contains("png") {
@@ -2225,12 +2234,7 @@ fn stage_attachment_bytes(name: String, mime: String, data: Vec<u8>) -> bool {
     } else {
         (data, String::new())
     };
-    state(|s| {
-        s.staged_attachment =
-            Some(StagedAttachment { name, mime, data, preview_path, preview_url, size_text, error });
-    });
-    changed();
-    true
+    StagedAttachment { pending: None, name, mime, data, preview_path, preview_url, size_text, error }
 }
 
 /// A JPEG of `data`, a picture too big for a message, that fits one: smaller
@@ -2253,71 +2257,108 @@ fn shrink_to_fit(mime: &str, data: &[u8]) -> Option<Vec<u8>> {
     None
 }
 
-/// Stages an image or audio file from disk (via drag-and-drop or file picker) as an MMS attachment.
+/// Accept a picker or drop immediately. The placeholder belongs to this composer only.
 pub fn attach_file(path_or_url: String) -> bool {
     let path = url_to_path(&path_or_url);
+    if !path.is_absolute() || path.file_name().is_none() {
+        return false;
+    }
+    let pending = prepare_attachment(path);
+    core_host::spawn(async move {
+        pending.await;
+    });
+    true
+}
+
+/// Reserve before dispatch so even a second pick of the same file replaces this one.
+/// The phone picker awaits completion before removing its temporary file.
+pub fn prepare_attachment(path: PathBuf) -> impl Future<Output = bool> {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    static DECODER: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+    let id = NEXT.fetch_add(1, Ordering::Relaxed);
     let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("attachment").to_owned();
-    // Images are made smaller to fit, but no picture needs more than this:
-    // a video, say, isn't read into memory to find out.
+    state(|s| {
+        s.staged_attachment =
+            Some(StagedAttachment { pending: Some(id), name: name.clone(), ..Default::default() })
+    });
+    changed();
+    async move {
+        let _permit = DECODER.acquire().await.expect("attachment decoder stays open");
+        if !state(|s| s.pending_attachment(id)) {
+            return false;
+        }
+        let attachment = tokio::task::spawn_blocking(move || match load_attachment(&path) {
+            Ok((mime, data)) => match shrink_to_fit(&mime, &data) {
+                Some(smaller) => {
+                    let name = Path::new(&name).with_extension("jpg").to_string_lossy().into_owned();
+                    attachment_bytes(name, "image/jpeg".into(), smaller)
+                }
+                None => attachment_bytes(name, mime, data),
+            },
+            Err(error) => StagedAttachment { name, error, ..Default::default() },
+        })
+        .await
+        .ok();
+        let current = state(|s| s.finish_attachment(id, attachment));
+        if current {
+            changed();
+        }
+        current
+    }
+}
+
+impl State {
+    fn pending_attachment(&self, id: u64) -> bool {
+        self.staged_attachment.as_ref().is_some_and(|a| a.pending == Some(id))
+    }
+
+    fn finish_attachment(&mut self, id: u64, attachment: Option<StagedAttachment>) -> bool {
+        if !self.pending_attachment(id) {
+            return false;
+        }
+        self.staged_attachment = attachment;
+        true
+    }
+}
+
+fn read_attachment(reader: impl Read, limit: u64) -> std::io::Result<Vec<u8>> {
+    let mut raw = Vec::new();
+    reader.take(limit + 1).read_to_end(&mut raw)?;
+    Ok(raw)
+}
+
+fn load_attachment(path: &Path) -> Result<(String, Vec<u8>), String> {
     const LARGEST_SOURCE: u64 = 50 * 1024 * 1024;
-    let size = std::fs::metadata(&path).map_or(0, |m| m.len());
-    let converted = if size > LARGEST_SOURCE {
-        Err(tr!(
+    let failed = || tr!("PhonePicker", "That file can't be attached.");
+    let too_large = |size| {
+        tr!(
             "Messages",
             "Attachment is %1 (MMS supports up to 900 KB)",
             format_attachment_size(usize::try_from(size).unwrap_or(usize::MAX))
-        ))
-    } else {
-        match std::fs::read(&path) {
-            Ok(raw) if !raw.is_empty() => detect_or_convert_attachment(&path, raw),
-            _ => return false,
-        }
+        )
     };
-    match converted {
-        Ok((mime, data)) => {
-            // A phone's photo is several MB: a picture is made smaller to fit.
-            match shrink_to_fit(&mime, &data) {
-                Some(smaller) => {
-                    let name = Path::new(&name).with_extension("jpg").to_string_lossy().into_owned();
-                    stage_attachment_bytes(name, "image/jpeg".into(), smaller)
-                }
-                None => stage_attachment_bytes(name, mime, data),
-            }
-        }
-        Err(error) => {
-            stage_error(name, error);
-            false
-        }
+    let info = std::fs::metadata(path).map_err(|_| failed())?;
+    if !info.is_file() || info.len() == 0 {
+        return Err(failed());
     }
+    if info.len() > LARGEST_SOURCE {
+        return Err(too_large(info.len()));
+    }
+    let raw = std::fs::File::open(path)
+        .and_then(|file| read_attachment(file, LARGEST_SOURCE))
+        .map_err(|_| failed())?;
+    if raw.is_empty() {
+        return Err(failed());
+    }
+    if raw.len() as u64 > LARGEST_SOURCE {
+        return Err(too_large(raw.len() as u64));
+    }
+    detect_or_convert_attachment(path, raw)
 }
 
-/// Stages `name` as an attachment that can't be sent, with `error` as the
-/// reason the composer shows.
 pub fn stage_error(name: String, error: String) {
-    state(|s| {
-        s.staged_attachment = Some(StagedAttachment {
-            name,
-            mime: String::new(),
-            data: Vec::new(),
-            preview_path: None,
-            preview_url: String::new(),
-            size_text: String::new(),
-            error,
-        });
-    });
+    state(|s| s.staged_attachment = Some(StagedAttachment { name, error, ..Default::default() }));
     changed();
-}
-
-/// Whether the composer shows `name` as an attachment that can't be sent
-/// (a picture too big for a message, say), not one staged before it.
-pub fn attachment_refused(name: &str) -> bool {
-    state(|s| s.staged_attachment.as_ref().is_some_and(|a| a.refused(name)))
-}
-
-impl StagedAttachment {
-    fn refused(&self, name: &str) -> bool {
-        self.name == name && !self.error.is_empty()
-    }
 }
 
 /// Whether a file with this name can be sent as an attachment: a picture or
@@ -2478,6 +2519,9 @@ pub fn send_to(to: Vec<String>, body: String) {
     let seq = NEXT_LOCAL.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let local_id = format!("local:{now}:{seq}");
     let Some((device, attachments, unsent, sim)) = state(|s| {
+        if s.staged_attachment.as_ref().is_some_and(|a| a.pending.is_some()) {
+            return None;
+        }
         let valid_att =
             s.staged_attachment.as_ref().filter(|a| a.error.is_empty() && !a.data.is_empty()).cloned();
         if body.trim().is_empty() && valid_att.is_none() {
@@ -3134,21 +3178,23 @@ mod tests {
     }
 
     #[test]
-    fn only_the_file_just_picked_counts_as_refused() {
-        let staged = |name: &str, error: &str| StagedAttachment {
-            name: name.into(),
-            mime: String::new(),
-            data: Vec::new(),
-            preview_path: None,
-            preview_url: String::new(),
-            size_text: String::new(),
-            error: error.into(),
-        };
-        assert!(staged("big.jpg", "Attachment is 60 MB").refused("big.jpg"));
-        // One staged before, sendable or refused, isn't the file that just failed.
-        assert!(!staged("earlier.jpg", "").refused("empty.jpg"));
-        assert!(!staged("earlier.jpg", "Attachment is 60 MB").refused("empty.jpg"));
-        assert!(!staged("same.jpg", "").refused("same.jpg"));
+    fn only_the_latest_pick_can_finish_in_the_same_composer() {
+        let pending =
+            |id| StagedAttachment { pending: Some(id), name: "same.jpg".into(), ..Default::default() };
+        let mut s = State { staged_attachment: Some(pending(2)), ..Default::default() };
+        assert!(!s.finish_attachment(1, Some(StagedAttachment::default())));
+        assert!(s.pending_attachment(2));
+        s.staged_attachment = None;
+        assert!(!s.finish_attachment(2, Some(StagedAttachment::default())));
+        s.staged_attachment = Some(pending(3));
+        assert!(s.finish_attachment(3, Some(StagedAttachment::default())));
+        assert!(!s.pending_attachment(3));
+    }
+
+    #[test]
+    fn a_growing_attachment_stops_after_the_first_excess_byte() {
+        assert_eq!(read_attachment(std::io::repeat(1), 9).unwrap().len(), 10);
+        assert_eq!(read_attachment(&b"fits"[..], 9).unwrap(), b"fits");
     }
 
     #[test]

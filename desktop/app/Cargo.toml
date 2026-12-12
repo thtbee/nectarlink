@@ -85,6 +85,7 @@ windows = { workspace = true, features = [
     "Graphics_DirectX_Direct3D11",
     "UI_Notifications",
     "Win32_Devices_DeviceAndDriverInstallation",
+    "Win32_Devices_Display",
     "Win32_Foundation",
     "Win32_UI_Input_XboxController",
     "Win32_Graphics_Direct3D",
@@ -163,6 +164,9 @@ anyhow.workspace = true
 zbus.workspace = true
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+
+[target.'cfg(windows)'.build-dependencies]
+windows = { workspace = true, features = ["Win32_Graphics_Direct3D_Fxc"] }
 
 [build-dependencies]
 cc = "1"

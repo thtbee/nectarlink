@@ -883,19 +883,27 @@ fn write_text_marked(
         let html_str = html_owned.as_deref().unwrap_or("");
         let rtf_str = rtf_owned.as_deref().unwrap_or("");
         if !crate::bridge::native::ffi::linux_clipboard_write_text(text, html_str, rtf_str, private) {
-            if private {
-                let _ = pipe_to_cmd("wl-copy", &["--sensitive"], text.as_bytes())
-                    .or_else(|_| pipe_to_cmd("wl-copy", &[], text.as_bytes()))
-                    .or_else(|_| pipe_to_cmd("xclip", &["-selection", "clipboard"], text.as_bytes()))
-                    .or_else(|_| pipe_to_cmd("xsel", &["--clipboard", "--input"], text.as_bytes()));
-            } else {
-                let _ = pipe_to_cmd("wl-copy", &[], text.as_bytes())
-                    .or_else(|_| pipe_to_cmd("xclip", &["-selection", "clipboard"], text.as_bytes()))
-                    .or_else(|_| pipe_to_cmd("xsel", &["--clipboard", "--input"], text.as_bytes()));
+            let written = fallback_writers(private)
+                .iter()
+                .any(|(program, args)| pipe_to_cmd(program, args, text.as_bytes()).is_ok());
+            if !written && private {
+                tracing::warn!(
+                    "can't copy a password without the hint that keeps it out of clipboard history"
+                );
             }
         }
     }
     Ok(None)
+}
+
+/// Command-line tools to try when the marked writes fail. Only `wl-copy --sensitive` can mark a
+/// password, so a private copy never falls back to a plain one that history managers keep.
+fn fallback_writers(private: bool) -> &'static [(&'static str, &'static [&'static str])] {
+    if private {
+        &[("wl-copy", &["--sensitive"])]
+    } else {
+        &[("wl-copy", &[]), ("xclip", &["-selection", "clipboard"]), ("xsel", &["--clipboard", "--input"])]
+    }
 }
 
 /// Longest edge (in pixels) for the `image/png` clipboard offer when the
@@ -1247,6 +1255,14 @@ pub(crate) fn decode_cf_rtf(bytes: &[u8]) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_private_copy_never_falls_back_to_an_unmarked_tool() {
+        assert_eq!(super::fallback_writers(true), [("wl-copy", ["--sensitive"].as_slice())]);
+        let plain: Vec<_> = super::fallback_writers(false).iter().map(|(program, _)| *program).collect();
+        assert_eq!(plain, ["wl-copy", "xclip", "xsel"]);
+        assert!(super::fallback_writers(false).iter().all(|(_, args)| !args.contains(&"--sensitive")));
+    }
+
     #[test]
     fn text_offers_carry_rich_types_and_private_hints() {
         let names = |offers: Vec<(String, Vec<u8>)>| offers.into_iter().map(|(m, _)| m).collect::<Vec<_>>();

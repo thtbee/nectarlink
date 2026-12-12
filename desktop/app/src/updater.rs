@@ -125,6 +125,18 @@ static CHECKING: AtomicBool = AtomicBool::new(false);
 /// in the data folder across restarts for Settings (#558).
 static LAST_CHECKED: AtomicU64 = AtomicU64::new(0);
 const LAST_CHECKED_FILE: &str = "last-update-check";
+// Order channel switches and offer publication, never holding this over a fetch or download.
+static CHANNEL_REVISION: Mutex<u64> = Mutex::new(0);
+
+fn revision() -> MutexGuard<'static, u64> {
+    CHANNEL_REVISION.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn eligible(started: u64, current: u64, channel: Channel, update: &Update) -> bool {
+    started == current
+        && (channel == Channel::Nightly || version::channel_of(&update.version) == Channel::Stable)
+}
+
 static FOUND: Mutex<Option<Update>> = Mutex::new(None);
 /// The channel picked in Settings; `None` follows the build's own.
 static CHANNEL: Mutex<Option<Channel>> = Mutex::new(None);
@@ -152,9 +164,15 @@ pub fn channel() -> Channel {
 /// Follows `channel` from now on, and checks it soon. On Windows the update
 /// task reads it too, from a file beside the downloads.
 pub fn set_channel(channel: Channel) {
+    let mut current = revision();
     let changed = CHANNEL.lock().unwrap_or_else(|e| e.into_inner()).replace(channel) != Some(channel);
     write_service_channel(channel);
     if changed {
+        *current += 1;
+        if found().take().is_some() {
+            toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
+            core_host::host().hub.update(|_| Changes::UPDATE);
+        }
         check_soon();
     }
 }
@@ -455,19 +473,22 @@ pub fn start() {
                     && task_may_install()
                 {
                     tracing::info!("installing the update at a quiet moment");
-                    let staged = available().map(|remembered| {
-                        let (update, refreshed) = refresh_before_install(remembered, latest);
-                        if refreshed {
-                            *found() = Some(update.clone());
-                            mark_checked();
+                    if let Some((started, update)) = prepare_install() {
+                        match stage(&update, |_, _| {}) {
+                            Err(e) => {
+                                tracing::info!(error = %e, "the automatic update couldn't be downloaded yet")
+                            }
+                            Ok(_)
+                                if eligible(started, *revision(), channel(), &update)
+                                    && AUTO.load(Ordering::Relaxed)
+                                    && AUTO_INSTALL.load(Ordering::Relaxed) =>
+                            {
+                                if let Err(e) = install_with_task(false) {
+                                    tracing::warn!(error = e, "the automatic update didn't start");
+                                }
+                            }
+                            Ok(_) => {}
                         }
-                        toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
-                        stage(&update, |_, _| {})
-                    });
-                    if let Some(Err(e)) = staged {
-                        tracing::info!(error = %e, "the automatic update couldn't be downloaded yet");
-                    } else if let Err(e) = install_with_task(false) {
-                        tracing::warn!(error = e, "the automatic update didn't start");
                     }
                 }
                 if wait_for_soon(left.min(LOOK_FOR_QUIET)) {
@@ -491,8 +512,13 @@ pub fn check_now(told: bool) -> Option<String> {
     if CHECKING.swap(true, Ordering::AcqRel) {
         return None;
     }
+    let started = *revision();
     let result = latest();
+    let current = revision();
     CHECKING.store(false, Ordering::Release);
+    if *current != started || matches!(&result, Ok(Some(u)) if !eligible(started, *current, channel(), u)) {
+        return None;
+    }
     match result {
         Ok(Some(update)) => {
             mark_checked();
@@ -904,23 +930,37 @@ fn refresh_before_install(
     }
 }
 
+fn prepare_install() -> Option<(u64, Update)> {
+    let started = *revision();
+    let remembered = available()?;
+    let (update, refreshed) = refresh_before_install(remembered, latest);
+    let current = revision();
+    if !eligible(started, *current, channel(), &update) {
+        return None;
+    }
+    if refreshed {
+        *found() = Some(update.clone());
+        mark_checked();
+    }
+    toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
+    Some((started, update))
+}
+
 /// Installs the update found: re-checks the signed feed so it always downloads
 /// the newest build (reporting `progress(done, total)`), then installs with
 /// [`TASK`] when it's there (no prompt), otherwise by running the installer,
 /// which asks for administrator rights. Blocking. Returns what went wrong, in
 /// words for the user. On success the app is about to quit for the installer.
 pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
-    let remembered = available().ok_or_else(|| tr!("Updater", "There's no update to install."))?;
-    let (update, refreshed) = refresh_before_install(remembered, latest);
-    if refreshed {
-        *found() = Some(update.clone());
-        mark_checked();
-    }
-    toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
+    let no_update = || tr!("Updater", "There's no update to install.");
+    let (started, update) = prepare_install().ok_or_else(no_update)?;
     let staged = stage(&update, progress).map_err(|e| {
         tracing::warn!(error = %e, "update download failed");
         e.for_user()
     })?;
+    if !eligible(started, *revision(), channel(), &update) {
+        return Err(no_update());
+    }
     // With automatic updates off on this PC (any account's choice) the task
     // installs nothing, so the installer asks for an administrator instead.
     if task_registered() && task_may_install() {
@@ -930,6 +970,9 @@ pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
                 tracing::warn!(error = e, "the update task didn't start; asking for permission instead")
             }
         }
+    }
+    if !eligible(started, *revision(), channel(), &update) {
+        return Err(no_update());
     }
     install_with_prompt(&update, &staged)
 }
@@ -1185,7 +1228,11 @@ fn spawn_relauncher(exe: &Path, version: &str, shown: bool) -> Result<(), String
 #[cfg(windows)]
 fn hidden_powershell(script: &str) -> std::process::Command {
     let encoded: Vec<u8> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
-    let mut cmd = std::process::Command::new("powershell.exe");
+    // From the Windows folder, never whatever comes first on PATH: the update task runs as SYSTEM.
+    let exe = crate::platform::admin_folder::windows_dir()
+        .map(|windows| windows.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"))
+        .unwrap_or_else(|| "powershell.exe".into());
+    let mut cmd = std::process::Command::new(exe);
     cmd.args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand"])
         .arg(data_encoding::BASE64.encode(&encoded))
         .stdin(std::process::Stdio::null())
@@ -2710,6 +2757,20 @@ mod tests {
         assert_eq!(check_every_for(Channel::Stable, true), Duration::from_secs(24 * 3600));
         // Canary builds carry `+canary.<commit>` metadata on a nightly version and follow Nightly.
         assert_eq!(version::channel_of("0.1.7-nightly.3+canary.abc"), Channel::Nightly);
+    }
+
+    #[test]
+    fn a_channel_switch_retires_in_flight_checks_and_downloads() {
+        let nightly = service_update("0.1.7-nightly.8");
+        let stable = service_update("0.1.7");
+        assert!(!eligible(1, 2, Channel::Stable, &stable));
+        assert!(!eligible(1, 3, Channel::Nightly, &nightly));
+        for result in [Ok(None), Err("offline".into())] {
+            let (fallback, _) = refresh_before_install(nightly.clone(), || result);
+            assert!(!eligible(1, 1, Channel::Stable, &fallback));
+            assert!(eligible(1, 1, Channel::Nightly, &fallback));
+        }
+        assert!(eligible(1, 1, Channel::Nightly, &stable));
     }
 
     #[test]

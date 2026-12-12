@@ -115,19 +115,20 @@ pub fn text(text: &str) -> String {
 enum PathPrefix {
     /// `<home>`
     Home,
-    /// `<data>/incoming` or `<data>/queue_staging` (either separator).
+    /// `<data>/incoming`, `<data>/queue_staging` or `<data>/texts-backup` (either separator).
     DataSubdir(&'static str),
     /// Any other absolute user path.
     Other,
 }
 
-/// If `text` starts with `<data>/incoming` or `<data>/queue_staging` (with
-/// either `/` or `\`, ending there or followed by a separator), returns that
-/// subfolder name.
+/// If `text` starts with `<data>/incoming`, `<data>/queue_staging` or
+/// `<data>/texts-backup` (with either `/` or `\`, ending there or followed by a
+/// separator), returns that subfolder name. Backup databases are named after
+/// the phone.
 fn data_user_subdir(text: &str) -> Option<&'static str> {
     let after_data = text.strip_prefix("<data>")?;
     let after_sep = after_data.strip_prefix(['\\', '/'])?;
-    for subdir in ["incoming", "queue_staging"] {
+    for subdir in ["incoming", "queue_staging", "texts-backup"] {
         if let Some(rest) = strip_prefix_dir(after_sep, subdir)
             && (rest.is_empty() || rest.starts_with(['\\', '/']))
         {
@@ -682,6 +683,14 @@ mod tests {
         assert_eq!(
             collapse_paths("file:///<data>/incoming/t1/clip.MP4"),
             "file://<data>/incoming/…/<file>.mp4"
+        );
+        assert_eq!(
+            collapse_paths("unable to open database file: <data>/texts-backup/AB12CD34EF56.db"),
+            "unable to open database file: <data>/texts-backup/…/<file>.db"
+        );
+        assert_eq!(
+            collapse_paths(r"open <data>\texts-backup\AB12CD34EF56.db-journal: denied"),
+            r"open <data>\texts-backup\…\<file>: denied"
         );
         // Other folders under <data> stay readable.
         assert_eq!(collapse_paths("open <data>/logs/app.log: ok"), "open <data>/logs/app.log: ok");

@@ -36,7 +36,7 @@ You can send files or entire folders from your PC using any of these entry point
 
 Received files on your phone are saved to `Download/Nectarlink` (preserving subfolder structure when you send a folder).
 
-The phone's notification for them has **Show in folder**, and tapping it after a folder came opens that folder. To have that open in your own file manager, pick it in Android **Settings › Photos and videos › Show received files in**: the list has the apps on the phone that can show a folder. NectarLink remembers the app and opens `Download/Nectarlink`, or the folder you sent, in it. **Show in folder** on a received file in the Timeline uses it too. Until you pick one, or if that app is uninstalled, it's Android's Downloads list.
+The phone's notification for them has **Show in folder**, and tapping it after a folder came opens that folder. To have that open in your own file manager, pick it in Android **Settings › Files and photos › Show received files in**: the list has the apps on the phone that can show a folder. NectarLink remembers the app and opens `Download/Nectarlink`, or the folder you sent, in it. **Show in folder** on a received file in the Timeline uses it too. Until you pick one, or if that app is uninstalled, it's Android's Downloads list.
 
 ### Sending Files and Folders from Phone to PC
 
@@ -126,7 +126,7 @@ On Linux, NectarLink mounts your phone's storage as a folder you can open in any
 1. Do steps 1 and 2 of the Windows instructions above on your phone (allow **All files access** or pick folders, then turn on **Browse this phone's storage** for your PC).
 2. On your PC, open **Settings › Files** and turn on **Show the phone in the file manager** (`storage`, off by default) on your phone's card.
 
-   ![The File manager integration toggle and Open button for a paired phone in Settings › Devices](images/linux-file-manager-integration.png)
+   ![The File manager integration toggle and Open button for a paired phone](images/linux-file-manager-integration.png)
 
 3. NectarLink mounts the phone at `~/Nectarlink/<Phone name>` using FUSE, and adds a **<Phone name> (NectarLink)** bookmark for file managers that read GTK bookmarks (`~/.config/gtk-3.0/bookmarks`) or KDE places (`~/.local/share/user-places.xbel`).
 
@@ -186,7 +186,7 @@ On Windows, if the PC is on a network Windows calls public, or its firewall does
 - **LocalSend on local network** (`Settings › Files` on PC and `Settings › Files and photos › LocalSend` on Android, default: **Off**): Enables un-paired LAN file sharing with LocalSend devices.
 - **Synced folders** (`Settings › Files` on PC): Manages one-way and two-way folder synchronization rules.
 - **Check synced folders every** (`Settings › Files` on PC, default: **1 min**): Sets how often this PC checks synced folders while connected (**15 s**, **30 s**, **1 min**, **5 min**, or **15 min**). Shorter intervals slow down to every 10 minutes while nothing changes to save phone battery.
-- **Show received files in** (`Settings › Photos and videos` on Android, default: **Android's Downloads**): The file manager that **Show in folder** opens on the phone, from a received file's notification or the Timeline.
+- **Show received files in** (`Settings › Files and photos` on Android, default: **Android's Downloads**): The file manager that **Show in folder** opens on the phone, from a received file's notification or the Timeline.
 - **Copy received files** (`Settings › Files` on PC, default: **On**): Places small incoming files on the Windows clipboard for immediate `Ctrl+V` pasting.
 - **Transfer history** (`Settings › Storage and privacy` on PC and `Settings › Storage and privacy` on Android): Clears the record of completed transfers without deleting any saved files in your `Downloads` folder.
 

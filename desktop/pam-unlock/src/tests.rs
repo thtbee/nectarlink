@@ -2,7 +2,8 @@
 use std::{
     io::Write,
     net::Shutdown,
-    os::unix::net::UnixStream,
+    os::{fd::AsRawFd, unix::net::UnixStream},
+    sync::atomic::{AtomicBool, AtomicUsize, Ordering},
     thread,
     time::{Duration, Instant},
 };
@@ -13,7 +14,7 @@ use ring::{
     signature::{ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair, KeyPair},
 };
 
-use crate::relay::{read_signature, verify_signature};
+use crate::relay::{read_signature, send_all, verify_signature};
 
 #[test]
 fn only_a_signature_over_this_attempt_authenticates() {
@@ -64,4 +65,64 @@ fn relay_deadline_counts_time_spent_reading_each_fragment() {
     assert!(Instant::now() < deadline + Duration::from_secs(1));
     drop(client);
     worker.join().unwrap();
+}
+
+static SIGPIPE_THREAD: AtomicUsize = AtomicUsize::new(0);
+static SIGPIPE_RAISED: AtomicBool = AtomicBool::new(false);
+
+extern "C" fn note_sigpipe(_: libc::c_int) {
+    if current_thread() == SIGPIPE_THREAD.load(Ordering::SeqCst) {
+        SIGPIPE_RAISED.store(true, Ordering::SeqCst);
+    }
+}
+
+#[allow(unsafe_code)]
+fn current_thread() -> usize {
+    unsafe { libc::pthread_self() as usize }
+}
+
+#[test]
+#[allow(unsafe_code)]
+fn writing_to_a_relay_that_closed_its_end_returns_an_error_without_sigpipe() {
+    // The test harness ignores SIGPIPE, which would hide a raised signal, so note it instead.
+    SIGPIPE_THREAD.store(current_thread(), Ordering::SeqCst);
+    let mut previous = unsafe { std::mem::zeroed::<libc::sigaction>() };
+    unsafe {
+        let mut action = std::mem::zeroed::<libc::sigaction>();
+        action.sa_sigaction = note_sigpipe as extern "C" fn(libc::c_int) as libc::sighandler_t;
+        libc::sigemptyset(&mut action.sa_mask);
+        assert_eq!(libc::sigaction(libc::SIGPIPE, &action, &mut previous), 0);
+    }
+
+    let (server, client) = UnixStream::pair().unwrap();
+    drop(server);
+    let error = send_all(&client, &[0; 4096]).unwrap_err();
+    let raised_by_send_all = SIGPIPE_RAISED.swap(false, Ordering::SeqCst);
+
+    // A plain write(2) on the same kind of socket does raise it, so the check above is real.
+    let (server, client) = UnixStream::pair().unwrap();
+    drop(server);
+    let plain_write = unsafe { libc::write(client.as_raw_fd(), [0u8; 16].as_ptr().cast(), 16) };
+    let raised_by_plain_write = SIGPIPE_RAISED.swap(false, Ordering::SeqCst);
+
+    unsafe { libc::sigaction(libc::SIGPIPE, &previous, std::ptr::null_mut()) };
+    assert_eq!(error.kind(), std::io::ErrorKind::BrokenPipe);
+    assert!(!raised_by_send_all, "send_all raised SIGPIPE");
+    assert_eq!(plain_write, -1);
+    assert!(raised_by_plain_write);
+}
+
+#[test]
+fn send_all_delivers_every_byte_across_short_writes() {
+    let (mut server, client) = UnixStream::pair().unwrap();
+    client.set_write_timeout(Some(Duration::from_secs(5))).unwrap();
+    let payload: Vec<u8> = (0..4 << 20).map(|i: u32| i as u8).collect();
+    let reader = thread::spawn(move || {
+        let mut received = Vec::new();
+        std::io::Read::read_to_end(&mut server, &mut received).unwrap();
+        received
+    });
+    send_all(&client, &payload).unwrap();
+    drop(client);
+    assert_eq!(reader.join().unwrap(), payload);
 }

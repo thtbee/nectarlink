@@ -73,7 +73,7 @@ POWERTOYS = re.compile(r"^tools/powertoys-extension/")
 # The DMG's icon comes from assets/brand. The notices read the bundled Qt's
 # bill of materials, which differs by OS.
 MACOS_DESKTOP = re.compile(
-    r"^(desktop/(packaging/macos/|app/src/mac/|app/cpp/mac_|.*\.mm$)|assets/brand/"
+    r"^(desktop/(packaging/macos/|vcam/macos/|app/src/mac/|app/cpp/mac_|.*\.mm$)|assets/brand/"
     r"|tools/xtask/src/(notices|qt_sbom)\.rs$)"
 )
 LINUX_DESKTOP = re.compile(

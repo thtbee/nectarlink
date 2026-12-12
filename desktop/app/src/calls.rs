@@ -60,7 +60,7 @@ fn ongoing_calls<T>(f: impl FnOnce(&mut HashMap<DeviceId, bool>) -> T) -> T {
 }
 
 fn note_call_ongoing(device: DeviceId, call: &CallState) {
-    let media = call_media();
+    let media = crate::media_interruptions::effective(call_media(), !cfg!(target_os = "macos"));
     let skip_quiet = CALL_MEDIA_SKIP_QUIET.load(Ordering::Relaxed);
     let quiet_ringing = media != CallMedia::Nothing
         && skip_quiet

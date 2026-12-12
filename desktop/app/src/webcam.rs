@@ -759,9 +759,33 @@ pub fn open_approval_settings() {
     vcam::open_approval_settings();
 }
 
+#[cfg(any(windows, test))]
+fn previous_camera_file(name: &str) -> bool {
+    name.strip_prefix("nectarlink_vcam.dll.")
+        .and_then(|rest| rest.strip_suffix(".old"))
+        .is_some_and(|n| n.parse::<u32>().is_ok_and(|n| n > 0))
+}
+
+#[cfg(windows)]
+fn camera_was_updated() -> bool {
+    static UPDATED: OnceLock<bool> = OnceLock::new();
+    *UPDATED.get_or_init(|| {
+        std::env::current_exe().ok().and_then(|exe| std::fs::read_dir(exe.parent()?).ok()).is_some_and(
+            |entries| entries.flatten().any(|e| previous_camera_file(&e.file_name().to_string_lossy())),
+        )
+    })
+}
+
 /// What the virtual camera set-up is waiting for or why it failed (macOS: the
 /// approval prompt, a missing entitlement); empty when there is nothing to say.
 pub fn addon_status() -> String {
+    // No mapping is normal until another app opens the camera. Offer troubleshooting only.
+    #[cfg(windows)]
+    if state(|s| !s.mapping_global && s.vcam_handle.as_ref().and_then(|h| h.channel()).is_some())
+        && camera_was_updated()
+    {
+        return tr!("Webcam", "If other apps only show a still image after updating, restart your PC.");
+    }
     #[cfg(target_os = "macos")]
     {
         vcam::setup_status()
@@ -2122,6 +2146,14 @@ fn decode(device: DeviceId, source: Source, items: &Receiver<Item>, waiting: &At
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_numbered_camera_copies_indicate_an_update() {
+        assert!(previous_camera_file("nectarlink_vcam.dll.12.old"));
+        assert!(!previous_camera_file("nectarlink_vcam.dll"));
+        assert!(!previous_camera_file("nectarlink_vcam.dll.backup.old"));
+        assert!(!previous_camera_file("other.dll.1.old"));
+    }
 
     #[test]
     fn hiding_one_preview_does_not_disable_another_visible_view() {

@@ -10,6 +10,8 @@ use std::{
 };
 
 use cxx_qt_build::{CxxQtBuilder, QmlFile, QmlModule};
+#[cfg(windows)]
+use windows::{Win32::Graphics::Direct3D::Fxc::D3DCompile, core::s};
 
 // The mark the app draws at runtime, rendered here for the .exe's icon.
 #[path = "src/mark.rs"]
@@ -647,6 +649,40 @@ fn prepare_shelf_focus_grab(out_dir: &Path) -> Option<(PathBuf, pkg_config::Libr
     Some((private_gui, wayland))
 }
 
+#[cfg(windows)]
+#[allow(unsafe_code)]
+fn capture_shaders() {
+    println!("cargo:rerun-if-changed=src/win/hdr.hlsl");
+    let source = include_bytes!("src/win/hdr.hlsl");
+    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    for (entry, profile, file) in
+        [(s!("vertex"), s!("vs_4_0"), "hdr.vs"), (s!("pixel"), s!("ps_4_0"), "hdr.ps")]
+    {
+        let mut code = None;
+        // SAFETY: the compiler reads the static source and writes an owned blob.
+        unsafe {
+            D3DCompile(
+                source.as_ptr().cast(),
+                source.len(),
+                s!("hdr.hlsl"),
+                None,
+                None,
+                entry,
+                profile,
+                0,
+                0,
+                &mut code,
+                None,
+            )
+            .expect("compile HDR capture shader");
+            let code = code.expect("compiled shader");
+            let bytes =
+                std::slice::from_raw_parts(code.GetBufferPointer().cast::<u8>(), code.GetBufferSize());
+            fs::write(out.join(file), bytes).expect("write HDR capture shader");
+        }
+    }
+}
+
 fn main() {
     println!("cargo::rustc-check-cfg=cfg(linux_ffmpeg_video)");
     println!("cargo::rustc-check-cfg=cfg(linux_gst_nvenc)");
@@ -686,6 +722,8 @@ fn main() {
     }
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         windows_resources();
+        #[cfg(windows)]
+        capture_shaders();
     }
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
         compile_translations();

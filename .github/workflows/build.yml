@@ -94,6 +94,13 @@ jobs:
         run: ./scripts/package.ps1
       - name: Check the packaged QML modules have what they import
         run: python scripts/check-qml-modules.py --qml target/package/Nectarlink/qml --os windows --app-qml desktop/app/qml
+      - name: Check the staged Qt notices
+        shell: pwsh
+        run: |
+          if (-not (Select-String -Path target/package/Nectarlink/THIRD-PARTY-NOTICES.txt -Pattern '^Third-party code inside Qt$' -Quiet)) { exit 1 }
+      - name: Open the main window, with no QML warnings
+        shell: pwsh
+        run: ./scripts/ui-check.ps1
       - name: Keep the debug symbols
         shell: pwsh
         run: |
@@ -157,6 +164,10 @@ jobs:
         run: ./scripts/package.ps1 -Arch arm64
       - name: Check the packaged QML modules have what they import
         run: python scripts/check-qml-modules.py --qml target/package/Nectarlink/qml --os windows --app-qml desktop/app/qml
+      - name: Check the staged Qt notices
+        shell: pwsh
+        run: |
+          if (-not (Select-String -Path target/package/Nectarlink/THIRD-PARTY-NOTICES.txt -Pattern '^Third-party code inside Qt$' -Quiet)) { exit 1 }
       - name: Keep the debug symbols
         shell: pwsh
         run: |
@@ -459,6 +470,10 @@ jobs:
           "$tools/apksigner" sign --v4-signing-enabled false --ks "$key" --ks-key-alias nectarlink \
             --ks-pass env:STORE_PASSWORD --key-pass env:STORE_PASSWORD --out "$out" "$RUNNER_TEMP/aligned.apk"
           "$tools/apksigner" verify --print-certs "$out"
+      - name: Check 16 KB ELF alignment in the signed APK
+        run: |
+          python3 .github/scripts/check_apk_alignment.py "out/Nectarlink-${VERSION}-android.apk" \
+            "$ANDROID_HOME/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
       - name: Keep the code map
         # The release APK is minified, so a crash report from the phone names
         # classes like HomeScreenKt$$ExternalSyntheticLambda120. R8's mapping

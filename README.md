@@ -272,6 +272,7 @@ core/
   nectarlink-protocol/   Message types, framing, pairing cryptography      (MPL-2.0)
   nectarlink-core/       Identity, trust store, pairing, sessions, features (MPL-2.0)
   nectarlink-ffi/        UniFFI bindings used by the Android app          (MPL-2.0)
+  nectarlink-feed-signature/ Signing and verification for update feeds    (MPL-2.0)
   nectarlink-adb/        Client for the PC's adb, for USB connections      (MPL-2.0)
   nectarlink-actions/    Agent action registry and gateway                 (MPL-2.0)
   nectarlink-mcp/        MCP server and CLI for AI agents (`nectarlink-agent`) (GPL)

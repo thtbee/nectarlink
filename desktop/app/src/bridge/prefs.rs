@@ -2540,15 +2540,17 @@ impl qobject::Preferences {
         let mut rules = crate::settings::folder_sync_rules();
         let Some(rule) = rules.iter_mut().find(|r| r.id == id) else { return };
         // Other folders: what was synced before says nothing about them.
-        if rule.phone_folder != phone_trimmed || rule.pc_folder != pc_trimmed {
-            crate::folder_sync::forget_rule(&id);
-        }
+        let moved = rule.phone_folder != phone_trimmed || rule.pc_folder != pc_trimmed;
         rule.phone_folder = phone_trimmed;
         rule.pc_folder = pc_trimmed;
         rule.remove_deleted = remove_deleted && mode != crate::folder_sync::MODE_PC_TO_PHONE;
         rule.mode = mode;
         let json = serde_json::to_string(&rules).unwrap_or_else(|_| "[]".into());
-        crate::settings::set_folder_sync_rules(rules);
+        if moved {
+            crate::folder_sync::replace_rules(rules, &id);
+        } else {
+            crate::settings::set_folder_sync_rules(rules);
+        }
         self.as_mut().set_folder_sync_rules_json(QString::from(&json));
         self.save();
     }
@@ -2567,9 +2569,8 @@ impl qobject::Preferences {
         let id = String::from(rule_id);
         let mut rules = crate::settings::folder_sync_rules();
         rules.retain(|r| r.id != id);
-        crate::folder_sync::forget_rule(&id);
         let json = serde_json::to_string(&rules).unwrap_or_else(|_| "[]".into());
-        crate::settings::set_folder_sync_rules(rules);
+        crate::folder_sync::replace_rules(rules, &id);
         self.as_mut().set_folder_sync_rules_json(QString::from(&json));
         self.save();
     }

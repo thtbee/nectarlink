@@ -181,7 +181,15 @@ impl Shown {
     }
 }
 
+fn can_show_state(call: &CallState, supports_silence: impl FnOnce() -> bool) -> bool {
+    call.state != calls::RINGING || !call.silenced || supports_silence()
+}
+
 impl Shared {
+    fn can_send_state(&self, session: &Session, call: &CallState) -> bool {
+        can_show_state(call, || self.offers(&session.peer, calls::SILENCED).unwrap_or(false))
+    }
+
     /// Whether this PC takes calls from `session`'s phone.
     fn call_target(&self, session: &Session) -> bool {
         self.is_desktop(&session.peer)
@@ -204,7 +212,9 @@ impl Shared {
         }
         let env = Envelope::new(types::CALL_STATE, &call)?;
         for session in self.live_sessions().into_iter().filter(|s| self.call_target(s)) {
-            let _ = session.send(env.clone()).await;
+            if self.can_send_state(&session, &call) {
+                let _ = session.send(env.clone()).await;
+            }
         }
         Ok(())
     }
@@ -229,7 +239,9 @@ impl Shared {
             None if self.reports_calls() => CallState::no_call(),
             None => return,
         };
-        if let Ok(env) = Envelope::new(types::CALL_STATE, &call) {
+        if self.can_send_state(session, &call)
+            && let Ok(env) = Envelope::new(types::CALL_STATE, &call)
+        {
             let _ = session.send(env).await;
         }
     }
@@ -568,6 +580,18 @@ mod tests {
             app: None,
             quiet: Some(false),
             silenced: false,
+        }
+    }
+
+    #[test]
+    fn only_silenced_ringing_needs_a_new_pc() {
+        let mut state = call("7", calls::RINGING);
+        assert!(can_show_state(&state, || false));
+        state.silenced = true;
+        assert_eq!([false, true].map(|pc| can_show_state(&state, || pc)), [false, true]);
+        for next in [calls::ACTIVE, calls::ENDED] {
+            state.state = next.into();
+            assert!(can_show_state(&state, || false));
         }
     }
 
