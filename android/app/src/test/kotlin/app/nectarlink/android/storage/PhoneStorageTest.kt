@@ -323,4 +323,20 @@ class PhoneStorageTest {
             temp.deleteRecursively()
         }
     }
+
+    @Test
+    fun aFolderWatcherReportsOnlyRealChanges() {
+        // FileObserver's CREATE, DELETE, MOVED_FROM, MOVED_TO and CLOSE_WRITE.
+        val mask = 0x100 or 0x200 or 0x40 or 0x80 or 0x8
+        assertTrue(PhoneStorage.isFolderChange(0x100, mask, "photo.jpg"))
+        assertTrue(PhoneStorage.isFolderChange(0x8, mask, "notes.txt"))
+        // A stopped watcher's IGNORED (0x8000) isn't a change: reporting it made the PC
+        // list the folder again and push out the next watcher, without end.
+        assertFalse(PhoneStorage.isFolderChange(0x8000, mask, null))
+        // Reads aren't changes either.
+        assertFalse(PhoneStorage.isFolderChange(0x1, mask, "photo.jpg"))
+        assertFalse(PhoneStorage.isFolderChange(0x20, mask, "photo.jpg"))
+        // NectarLink's own temporary files don't count.
+        assertFalse(PhoneStorage.isFolderChange(0x100, mask, ".nectarlink-part"))
+    }
 }

@@ -1053,7 +1053,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                             },
                         )
                     }
-                    if (granted && NotificationListener.instance == null) {
+                    if (granted && NotificationListener.instance == null &&
+                        NotificationListener.shouldRebind(quit = app.nectarlink.android.ui.Preferences.isAppQuit(context), allowed = true)
+                    ) {
                         NotificationListenerService.requestRebind(NotificationListener.component(context))
                     } else if (becameSensitive) {
                         NotificationListener.instance?.refreshActive()

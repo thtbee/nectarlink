@@ -494,7 +494,7 @@ class PhoneStorage(
         @Suppress("DEPRECATION")
         val observer = object : FileObserver(dir.absolutePath, mask) {
             override fun onEvent(event: Int, file: String?) {
-                if (file != null && file.startsWith(".nectarlink")) return
+                if (!isFolderChange(event, mask, file)) return
                 onChanged(relPath)
             }
         }
@@ -803,6 +803,15 @@ class PhoneStorage(
         private const val PREFS_NAME = "nectarlink_storage_saf"
         private const val KEY_TREES = "trees"
         private const val MAX_WATCHED_DIRS = 16
+
+        /**
+         * Whether a folder watcher's event is a change to report. Android also delivers
+         * events outside the mask, such as IGNORED when a watcher stops: reporting that one
+         * had the PC list the folder again, which pushed out the next watcher, and so on.
+         * NectarLink's own temporary files don't count either.
+         */
+        internal fun isFolderChange(event: Int, mask: Int, file: String?): Boolean =
+            (event and mask) != 0 && !(file != null && file.startsWith(".nectarlink"))
         private const val THUMB_POOL_THREADS = 4
         private const val THUMB_MAX_QUEUED = 8
         private const val THUMB_TIMEOUT_MS = 5_000L

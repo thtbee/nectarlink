@@ -1005,6 +1005,14 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The phone stays cool after Quit.** Quitting NectarLink, from the app or the new NectarLink
+  tile, could leave Android's notification service binding and unbinding NectarLink without
+  end, keeping the phone's system busy and warm. It now lets go and stays quiet until you start
+  it again.
+- **No more folder re-listing after reconnecting.** With many phone folders open on the PC, the
+  phone reported a folder as changed whenever it stopped watching it, so the PC listed it again
+  and the next folder was pushed out, over and over. Only real changes are reported now.
+
 - Clipboard history retries a failed read instead of replacing your saved clips and pins.
 - An older PC app keeps Deck pages, tiles and notification rules it doesn't recognize. Those tiles stay inactive. Apps with an unknown rule use **Quiet** so you can still see their notifications in the feed.
 - Transfer labels, queue errors and Deck messages now follow the app language.
