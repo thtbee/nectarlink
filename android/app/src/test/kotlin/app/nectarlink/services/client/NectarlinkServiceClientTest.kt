@@ -51,6 +51,8 @@ class NectarlinkServiceClientTest {
         assertEquals("sn.nectarlink.services.ACTION_SETTINGS", NectarlinkServiceContract.ACTION_SETTINGS)
         assertTrue(NectarlinkServiceContract.isAllowedUninstallPackage("com.example.app", "app.nectarlink"))
         assertTrue(NectarlinkServiceContract.isAllowedUninstallPackage("org.Some_App.v2", "app.nectarlink"))
+        assertFalse(NectarlinkServiceContract.isAllowedUninstallPackage("com.android.settings"))
+        assertFalse(NectarlinkServiceContract.isAllowedUninstallPackage("com.google.android.apps.authenticator2"))
         assertFalse(NectarlinkServiceContract.isAllowedUninstallPackage("app.nectarlink", "app.nectarlink"))
         assertFalse(NectarlinkServiceContract.isAllowedUninstallPackage("app.nectarlink.dev", "app.nectarlink"))
         assertFalse(NectarlinkServiceContract.isAllowedUninstallPackage("app.nectarlink.services", "app.nectarlink"))

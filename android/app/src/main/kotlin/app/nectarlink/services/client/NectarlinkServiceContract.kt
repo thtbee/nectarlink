@@ -54,10 +54,20 @@ object NectarlinkServiceContract {
 
     fun isAllowedUninstallPackage(pkg: String, extraForbiddenPackage: String? = null): Boolean {
         if (!isValidPackageName(pkg)) return false
-        if (isNectarlinkPackage(pkg) || pkg == SERVICE_PACKAGE || pkg.startsWith("$SERVICE_PACKAGE.")) return false
+        if (isProtectedApp(pkg) || pkg in AUTHENTICATOR_PACKAGES) return false
         if (extraForbiddenPackage != null && pkg == extraForbiddenPackage) return false
         return true
     }
+
+    // Standalone code generators need not register an Android account.
+    private val AUTHENTICATOR_PACKAGES = setOf(
+        "com.google.android.apps.authenticator2",
+        "com.azure.authenticator",
+        "com.beemdevelopment.aegis",
+        "com.authy.authy",
+        "com.duosecurity.duomobile",
+        "io.ente.auth",
+    )
 
     /** What a PC may ask the Elevated helper to do to one of the phone's apps (`mirror.apps.manage`, #762). */
     const val APP_INFO = "info"
