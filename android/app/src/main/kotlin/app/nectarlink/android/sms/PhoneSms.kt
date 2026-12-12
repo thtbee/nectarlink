@@ -64,7 +64,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
         }.onFailure {
             observer?.let { obs -> runCatching { resolver.unregisterContentObserver(obs) } }
             observer = null
-            Log.w(TAG, "couldn't watch messages", it)
+            Log.w(TAG, "couldn't watch messages: ${it.javaClass.name}")
         }
     }
 
@@ -415,7 +415,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
                 CallSim(id = info.subscriptionId.toString(), label = label, isDefault = info.subscriptionId == default)
             }
         }.getOrElse {
-            Log.w(TAG, "can't list the SIMs", it)
+            Log.w(TAG, "can't list the SIMs: ${it.javaClass.name}")
             emptyList()
         }
     }
@@ -423,7 +423,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
     private inline fun <T> guarded(fallback: T, block: () -> T): T = try {
         block()
     } catch (e: Exception) {
-        Log.w(TAG, "can't read or send messages", e)
+        Log.w(TAG, "can't read or send messages: ${e.javaClass.name}")
         fallback
     }
 
@@ -658,7 +658,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "can't send message", e)
+            Log.w(TAG, "can't send message: ${e.javaClass.name}")
             false
         }
 
@@ -683,7 +683,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
                 else -> sendMms(context, managerFor(context, sim), recipients, body, attachments)
             }
         } catch (e: Exception) {
-            Log.w(TAG, "can't send group message", e)
+            Log.w(TAG, "can't send group message: ${e.javaClass.name}")
             false
         }
 

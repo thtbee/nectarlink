@@ -2217,12 +2217,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 for (id in plan.drop) {
                     clipsResent.remove(id)
                     runCatching { currentNode.cancelQueueItem(id) }
-                        .onFailure { Log.d(TAG, "old clip not dropped from the queue: $it") }
+                        .onFailure { Log.d(TAG, "old clip not dropped from the queue: ${it.javaClass.name}") }
                 }
                 if (plan.resend != null && epoch != null) {
                     clipsResent[plan.resend] = epoch
                     runCatching { currentNode.retryQueueItem(plan.resend) }
-                        .onFailure { Log.d(TAG, "failed clip not sent again: $it") }
+                        .onFailure { Log.d(TAG, "failed clip not sent again: ${it.javaClass.name}") }
                 }
                 refreshSendQueue()
             } finally {
@@ -2634,7 +2634,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                                     noteClipSent(pc.id, startedAtMs)
                                     sentAny = true
                                 }
-                                .onFailure { Log.d(TAG, "startup clipboard not sent to ${pc.id}: $it") }
+                                .onFailure { Log.d(TAG, "startup clipboard not sent: ${it.javaClass.name}") }
                         }
                         if (sentAny) {
                             PhoneClipboard.recordSyncedText(
@@ -2655,7 +2655,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                                     noteClipSent(pc.id, startedAtMs)
                                     sentAny = true
                                 }
-                                .onFailure { Log.d(TAG, "startup private clip not sent to ${pc.id}") }
+                                .onFailure { Log.d(TAG, "startup private clip not sent: ${it.javaClass.name}") }
                         }
                         if (sentAny) {
                             PhoneClipboard.recordSyncedText(
@@ -2715,7 +2715,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                         noteClipSent(pc.id, startedAtMs)
                         sentAny = true
                     }
-                    .onFailure { Log.d(TAG, "private clip not sent to ${pc.id}") }
+                    .onFailure { Log.d(TAG, "private clip not sent: ${it.javaClass.name}") }
             }
             if (sentAny) {
                 PhoneClipboard.recordSyncedText(context, text, null, maxOf(System.currentTimeMillis(), timestampMs))
@@ -2768,7 +2768,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                         noteClipSent(pc.id, startedAtMs)
                         sentAny = true
                     }
-                    .onFailure { Log.d(TAG, "auto clipboard not sent to ${pc.id}: $it") }
+                    .onFailure { Log.d(TAG, "auto clipboard not sent: ${it.javaClass.name}") }
             }
             if (sentAny) {
                 PhoneClipboard.recordSyncedText(context, text, html, maxOf(System.currentTimeMillis(), timestampMs))

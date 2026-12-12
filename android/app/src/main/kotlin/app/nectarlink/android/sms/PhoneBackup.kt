@@ -59,10 +59,10 @@ internal object PhoneBackup {
             }
             BackupPage(readable = true, rows = rows)
         } catch (e: SecurityException) {
-            Log.w(TAG, "may not read ${set.name.lowercase()} for a backup", e)
+            Log.w(TAG, "may not read ${set.name.lowercase()} for a backup: ${e.javaClass.name}")
             BackupPage(readable = false, rows = emptyList())
         } catch (e: Exception) {
-            Log.w(TAG, "can't read ${set.name.lowercase()} for a backup", e)
+            Log.w(TAG, "can't read ${set.name.lowercase()} for a backup: ${e.javaClass.name}")
             null
         }
     }
@@ -103,7 +103,7 @@ internal object PhoneBackup {
                 BackupPartChunk(size = current.size.toULong(), data = data)
             } catch (e: Exception) {
                 closePart()
-                Log.w(TAG, "can't read a picture message's part for a backup", e)
+                Log.w(TAG, "can't read a picture message's part for a backup: ${e.javaClass.name}")
                 null
             }
         }

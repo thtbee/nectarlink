@@ -173,7 +173,7 @@ object Crashes {
      * though nothing closed.
      */
     fun caught(context: Context, where: String, error: Throwable) {
-        android.util.Log.w("NectarLink", "caught in $where", error)
+        android.util.Log.w("NectarLink", "caught exception: ${error.javaClass.name}")
         if (systemDying(error)) return
         runCatching {
             val record = exceptionRecord(
