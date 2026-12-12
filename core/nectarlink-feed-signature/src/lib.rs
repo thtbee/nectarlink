@@ -209,14 +209,17 @@ pub fn max_age(channel: &str) -> u64 {
 }
 
 /// Judges a feed's stamp against the highest `seq` this install took for
-/// the channel before, at `now` (Unix seconds). A feed without a `seq` or a
-/// `signed_at` passes that check, as feeds did before them; a clock behind
-/// the signer's makes nothing stale.
+/// the channel before, at `now` (Unix seconds). A feed without a `seq` is
+/// accepted only before any stamped feed has been seen for the channel; a
+/// feed without a `signed_at` passes the age check, and a clock behind the
+/// signer's makes nothing stale.
 pub fn freshness(stamp: Stamp, highest: Option<u64>, now: u64, max_age: u64) -> Freshness {
-    if let (Some(seq), Some(highest)) = (stamp.seq, highest)
-        && seq < highest
-    {
-        return Freshness::Replayed { seq, highest };
+    if let Some(highest) = highest {
+        match stamp.seq {
+            Some(seq) if seq < highest => return Freshness::Replayed { seq, highest },
+            None => return Freshness::Replayed { seq: 0, highest },
+            Some(_) => {}
+        }
     }
     match stamp.signed_at {
         Some(signed_at) if now.saturating_sub(signed_at) > max_age => {
@@ -527,11 +530,22 @@ mod tests {
 
     #[test]
     fn an_unstamped_feed_is_read_as_before() {
-        assert_eq!(freshness(Stamp::default(), Some(NOW), NOW, NIGHTLY_MAX_AGE), Freshness::Fresh);
         assert_eq!(freshness(Stamp::default(), None, NOW, NIGHTLY_MAX_AGE), Freshness::Fresh);
         // And it doesn't forget the highest seen.
         assert_eq!(highest_after(Stamp::default(), Some(NOW)), Some(NOW));
         assert_eq!(highest_after(Stamp::default(), None), None);
+    }
+
+    #[test]
+    fn unstamped_feed_rejected_after_stamped_seen() {
+        assert_eq!(
+            freshness(Stamp::default(), Some(NOW), NOW, NIGHTLY_MAX_AGE),
+            Freshness::Replayed { seq: 0, highest: NOW }
+        );
+        assert_eq!(
+            freshness(Stamp { seq: None, signed_at: Some(NOW) }, Some(NOW), NOW, NIGHTLY_MAX_AGE),
+            Freshness::Replayed { seq: 0, highest: NOW }
+        );
     }
 
     #[test]

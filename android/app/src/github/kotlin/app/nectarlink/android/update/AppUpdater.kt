@@ -366,7 +366,8 @@ class AppUpdater(context: Context) {
     /**
      * The feed if it's news, or null (with a log line) when it's older than one
      * already taken for the channel (served again) or was signed too long ago.
-     * Neither fails the check. A feed from before stamps is taken as before.
+     * Neither fails the check. A feed without a stamp is only taken before any
+     * stamped feed has been seen.
      */
     private fun takeFeed(channel: Channel, feed: JSONObject): JSONObject? {
         val seqKey = "$FEED_SEQ${channel.key}"
@@ -948,11 +949,15 @@ class AppUpdater(context: Context) {
 
         /**
          * Judges a stamp against the highest `seq` taken for the channel before, at
-         * `now`. A feed without a `seq` or `signed_at` passes that check; a clock
-         * behind the signer's makes nothing stale.
+         * `now`. Once a stamped feed has been taken, a feed without a `seq` is
+         * refused as older than [highest]; before that, an unstamped feed still
+         * passes. A clock behind the signer's makes nothing stale.
          */
         internal fun freshness(stamp: Stamp, highest: Long?, now: Long, maxAge: Long): Freshness {
-            if (stamp.seq != null && highest != null && stamp.seq < highest) return Freshness.Replayed(stamp.seq, highest)
+            if (highest != null) {
+                val seq = stamp.seq ?: return Freshness.Replayed(0L, highest)
+                if (seq < highest) return Freshness.Replayed(seq, highest)
+            }
             val signedAt = stamp.signedAt ?: return Freshness.Fresh
             return if (now - signedAt > maxAge) Freshness.Stale((now - signedAt) / DAY_SECONDS) else Freshness.Fresh
         }

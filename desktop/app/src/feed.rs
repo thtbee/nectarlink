@@ -350,9 +350,18 @@ mod tests {
             judge(&mut highest, Channel::Stable, stamped(NOW - 60, NOW - 60), NOW),
             (Freshness::Fresh, true)
         );
-        // A feed from before stamps is read, and forgets nothing.
-        assert_eq!(judge(&mut highest, Channel::Nightly, Stamp::default(), NOW), (Freshness::Fresh, false));
+        // Once a stamped feed has been seen on a channel, an unstamped one is
+        // refused and forgets nothing; an unseen channel still accepts it.
+        assert_eq!(
+            judge(&mut highest, Channel::Nightly, Stamp::default(), NOW),
+            (Freshness::Replayed { seq: 0, highest: NOW }, false)
+        );
         assert_eq!(highest.get(&Channel::Nightly), Some(&NOW));
+        let mut fresh_channel = HashMap::new();
+        assert_eq!(
+            judge(&mut fresh_channel, Channel::Nightly, Stamp::default(), NOW),
+            (Freshness::Fresh, false)
+        );
     }
 
     #[test]

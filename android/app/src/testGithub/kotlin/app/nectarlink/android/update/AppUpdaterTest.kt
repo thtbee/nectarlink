@@ -263,9 +263,20 @@ class AppUpdaterTest {
     }
 
     @Test
-    fun anUnstampedFeedIsTakenAsBeforeAndTheHighestOnlyGrows() {
+    fun unstampedFeedAcceptedOnlyBeforeStampedSeenAndHighestOnlyGrows() {
         val none = AppUpdater.Stamp(null, null)
-        assertEquals(AppUpdater.Freshness.Fresh, AppUpdater.freshness(none, now, now, AppUpdater.NIGHTLY_MAX_AGE))
+        // Before any stamped feed has been taken, an unstamped feed is still accepted.
+        assertEquals(AppUpdater.Freshness.Fresh, AppUpdater.freshness(none, null, now, AppUpdater.NIGHTLY_MAX_AGE))
+        // Once a highest sequence number exists, a missing seq is refused (even if signedAt is set or old).
+        assertEquals(AppUpdater.Freshness.Replayed(0L, now), AppUpdater.freshness(none, now, now, AppUpdater.NIGHTLY_MAX_AGE))
+        assertEquals(
+            AppUpdater.Freshness.Replayed(0L, now),
+            AppUpdater.freshness(AppUpdater.Stamp(null, now), now, now, AppUpdater.NIGHTLY_MAX_AGE),
+        )
+        assertEquals(
+            AppUpdater.Freshness.Replayed(0L, now),
+            AppUpdater.freshness(AppUpdater.Stamp(null, now - 100 * day), now, now, AppUpdater.NIGHTLY_MAX_AGE),
+        )
         assertEquals(now, AppUpdater.highestAfter(none, now))
         assertNull(AppUpdater.highestAfter(none, null))
         assertEquals(now, AppUpdater.highestAfter(stamp(now), null))
