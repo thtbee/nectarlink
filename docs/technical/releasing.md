@@ -186,7 +186,7 @@ Signing. Either plugs in after `package.ps1` builds the installer, before
 ## How the apps update
 
 - **Windows** (`desktop/app/src/updater.rs`): checks its channel's feed 30
-  seconds after start, then every 12 hours on Stable and every 2 hours on
+  seconds after start, then every 12 hours on Stable and every hour on
   Nightly (twice as long on battery), and sooner when a phone tells it of a
   build (`update_relay.rs`, `event.update`); it tells its phones when it sees
   one. The **Nectarlink Update** task reads the channel from
@@ -200,7 +200,7 @@ Signing. Either plugs in after `package.ps1` builds the installer, before
   install folder. Details and the security reasoning:
   [security model](security-model.md#automatic-updates-and-release-verification).
 - **Android** (`update/AppUpdater.kt`): hears of new builds from its PC
-  (`onHint`), and checks on its own daily on Stable or every six hours on
+  (`onHint`), and checks on its own daily on Stable or every hour on
   Nightly, and when the app opens; installs through `PackageInstaller`.
   Android 12 and later skip the confirmation once NectarLink installed the
   running version itself; the first update after a manual install asks once.

@@ -237,3 +237,7 @@ internal fun settingsLinkFor(target: GuideHighlightTarget, row: String? = null, 
 /** A PC's "Ask on phone" for its away limits (#862): that PC's own page for them. */
 internal fun awayLinkFor(pcId: String): SettingsLink =
     SettingsLink(SettingsPage.Sub(SettingsSub.AWAY, pcId), SettingRow.AWAY_NOTIFY.key)
+
+/** An "update available" notification: Help and about, landed on the update card. */
+internal fun updateLink(): SettingsLink =
+    SettingsLink(SettingsPage.Section(SettingsSection.HELP), SettingRow.UPDATE_CHECK.key)

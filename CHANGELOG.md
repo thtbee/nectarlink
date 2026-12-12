@@ -8,6 +8,14 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Update notifications on the phone, hourly Nightly checks, and Update always installs the newest build.**
+  On the GitHub phone app with **Install updates automatically** off, a quiet notification
+  ("NectarLink <version> is available") now lets you know once per version when an update is out,
+  with its own **Update available** notification category in Android settings; tapping it opens
+  the update card in **Settings › Help and about**. Both the PC and phone apps now check every hour
+  on **Nightly** (instead of every 2 hours on PC and every 6 hours on the phone), and tapping
+  **Update** on either app re-checks the signed update list first so it always installs the newest
+  build instead of an older remembered one. Thanks to randoom on Discord for asking.
 - **Photos and videos show thumbnails in Windows File Explorer.** Your phone's photos and videos
   in File Explorer now show thumbnails without downloading the whole file, using the same cache as
   the Files view. If NectarLink isn't running, or the phone doesn't answer within a few seconds,

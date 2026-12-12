@@ -144,7 +144,7 @@ class ConnectionService : LifecycleService() {
             }
         }
         // Updates while the app is in the background (they install by themselves when
-        // allowed). AppUpdater checks at most once a day, so waking now and then is cheap.
+        // allowed). AppUpdater checks hourly on Nightly and daily on Stable, so waking hourly is cheap.
         lifecycleScope.launch {
             val updater = (application as NectarlinkApplication).updater
             while (true) {
@@ -492,7 +492,7 @@ class ConnectionService : LifecycleService() {
 
     companion object {
         private const val TAG = "Nectarlink"
-        private const val UPDATE_WAKE_MS = 6L * 3600 * 1000
+        private const val UPDATE_WAKE_MS = 1L * 3600 * 1000
         /** How often to look at the app in front while the screen is on and Pause for banking apps is set up. */
         private const val BANKING_POLL_MS = 800L
         /** Screen off while a banking pause is on, so the pause still ends after the screen goes off. */

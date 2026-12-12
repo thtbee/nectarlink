@@ -6328,7 +6328,7 @@ Item {
                             iconPath: Icons.refresh
                             title: qsTr("Check for updates")
                             description: Preferences.updateChannel === "nightly"
-                                         ? qsTr("Looks for a new build every couple of hours, and tells your phone.")
+                                         ? qsTr("Looks for a new build every hour, and tells your phone.")
                                          : qsTr("Looks for a new release twice a day, and tells your phone.")
                             Toggle {
                                 label: qsTr("Check for updates")

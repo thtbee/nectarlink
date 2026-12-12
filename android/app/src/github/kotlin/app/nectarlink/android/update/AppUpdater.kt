@@ -23,6 +23,7 @@ import androidx.core.net.toUri
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.core.openSignedFeed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -149,6 +150,7 @@ class AppUpdater(context: Context) {
     fun setAutoInstall(on: Boolean) {
         prefs.edit { putBoolean(AUTO_INSTALL, on) }
         _autoInstall.value = on
+        if (on && _autoCheck.value) cancelAvailableNotification()
     }
 
     private val _autoCheck = MutableStateFlow(prefs.getBoolean(AUTO_CHECK, true))
@@ -162,6 +164,7 @@ class AppUpdater(context: Context) {
     fun setAutoCheck(on: Boolean) {
         prefs.edit { putBoolean(AUTO_CHECK, on) }
         _autoCheck.value = on
+        if (on && _autoInstall.value) cancelAvailableNotification()
     }
 
     // Kept from the first run: going by the version alone, a nightly install would leave
@@ -233,7 +236,7 @@ class AppUpdater(context: Context) {
     @Volatile private var availableFor: Channel? = null
 
     /**
-     * Checks when due: daily on Stable, every six hours on Nightly (call when the
+     * Checks when due: daily on Stable, hourly on Nightly (call when the
      * app comes to the front). A paired PC's hints ([onHint]) come sooner. Never with
      * automatic checks off.
      */
@@ -262,6 +265,13 @@ class AppUpdater(context: Context) {
                 onSuccess = { update -> update?.let { State.Available(it) } ?: State.UpToDate },
                 onFailure = { State.Failed(null, if (it is UnverifiedFeed) Reason.Unverified else Reason.Offline) },
             )
+            found.onSuccess { update ->
+                if (update != null) {
+                    notifyAvailableIfNeeded(update)
+                } else {
+                    cancelAvailableNotification(clearRemembered = true)
+                }
+            }
             return _state.value is State.Available
         }
     }
@@ -400,11 +410,18 @@ class AppUpdater(context: Context) {
 
     /** The app is in front again: carries on an update the user was allowing. */
     fun onAppResumed() {
-        val waiting = (_state.value as? State.NeedsPermission)?.update ?: return
-        if (canInstall()) scope.launch { install(waiting) }
+        val waiting = (_state.value as? State.NeedsPermission)?.update
+        if (waiting != null) {
+            if (canInstall()) scope.launch { install(waiting) }
+            return
+        }
+        // Cold start while an update notification is still standing: refresh so the card shows.
+        if (_state.value is State.Idle && prefs.getString(NOTIFIED_VERSION, null)?.let { isNewer(it, BuildConfig.VERSION_NAME) } == true) {
+            scope.launch { check() }
+        }
     }
 
-    /** Downloads, checks and hands the update to Android's installer. */
+    /** Re-checks the signed feed, downloads, checks and hands the newest update to Android's installer. */
     suspend fun install(update: Update, automatic: Boolean = false) {
         if (!busy.tryLock()) return
         try {
@@ -413,16 +430,30 @@ class AppUpdater(context: Context) {
                 _state.value = State.NeedsPermission(update)
                 return
             }
+            val channel = _channel.value
             _state.value = State.Downloading(update, 0, 0, waitingForNetwork = false)
-            val apk = withContext(Dispatchers.IO) { runCatching { download(update) } }.getOrElse {
+            val (target, refreshed) = withContext(Dispatchers.IO) {
+                resolveInstallUpdate(
+                    remembered = update,
+                    onError = { Log.i(TAG, "couldn't re-check for updates before installing; using ${update.version}", it) },
+                ) { latest(channel) }
+            }
+            if (refreshed) {
+                prefs.edit { putLong(LAST_CHECK, System.currentTimeMillis()) }
+                availableFor = channel
+                _state.value = State.Available(target)
+            }
+            cancelAvailableNotification()
+            _state.value = State.Downloading(target, 0, 0, waitingForNetwork = false)
+            val apk = withContext(Dispatchers.IO) { runCatching { download(target) } }.getOrElse {
                 Log.w(TAG, "update download failed", it)
-                _state.value = State.Failed(update, if (it is DamagedException) Reason.Damaged else Reason.Offline)
+                _state.value = State.Failed(target, if (it is DamagedException) Reason.Damaged else Reason.Offline)
                 return
             }
-            _state.value = State.Installing(update)
+            _state.value = State.Installing(target)
             withContext(Dispatchers.IO) { runCatching { commit(apk) } }.onFailure {
                 Log.w(TAG, "couldn't start the install", it)
-                _state.value = State.Failed(update, Reason.Install)
+                _state.value = State.Failed(target, Reason.Install)
             }
         } finally {
             busy.unlock()
@@ -623,9 +654,60 @@ class AppUpdater(context: Context) {
         )
     }
 
+    private fun availableChannel(manager: NotificationManager) {
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_AVAILABLE,
+                context.getString(R.string.channel_update_available),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                setSound(null, null)
+                enableVibration(false)
+            },
+        )
+    }
+
     private fun mayNotify(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Quiet "NectarLink <version> is available" notification when automatic updates
+     * are off: once per version, replaced in place when a newer version arrives.
+     */
+    private fun notifyAvailableIfNeeded(update: Update) {
+        val autoUpdates = _autoCheck.value && _autoInstall.value
+        val lastNotified = prefs.getString(NOTIFIED_VERSION, null)
+        if (!shouldNotifyAvailable(BuildConfig.STORE, enabled, autoUpdates, update.version, lastNotified)) return
+        if (!mayNotify()) return
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        availableChannel(manager)
+        val open = Intent(context, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_OPEN_UPDATE, true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val tap = PendingIntent.getActivity(
+            context,
+            AVAILABLE_ID,
+            open,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_AVAILABLE)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.update_title, update.title(context)))
+            .setContentText(context.getString(R.string.update_available_text))
+            .setContentIntent(tap)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .build()
+        manager.notify(AVAILABLE_ID, notification)
+        prefs.edit { putString(NOTIFIED_VERSION, update.version) }
+    }
+
+    private fun cancelAvailableNotification(clearRemembered: Boolean = false) {
+        context.getSystemService(NotificationManager::class.java)?.cancel(AVAILABLE_ID)
+        if (clearRemembered) prefs.edit { remove(NOTIFIED_VERSION) }
+    }
 
     /** "NectarLink 0.2.0 is ready", opening Android's install prompt when tapped. */
     internal fun notifyReady(confirm: Intent) {
@@ -654,10 +736,12 @@ class AppUpdater(context: Context) {
      */
     fun onUpdated() {
         runCatching { File(context.cacheDir, UPDATES_DIR).deleteRecursively() }
-        if (!mayNotify()) return
         val manager = context.getSystemService(NotificationManager::class.java)
+        manager?.cancel(READY_ID)
+        manager?.cancel(AVAILABLE_ID)
+        prefs.edit { remove(NOTIFIED_VERSION) }
+        if (!mayNotify() || manager == null) return
         channel(manager)
-        manager.cancel(READY_ID)
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
         val tap = PendingIntent.getActivity(
             context,
@@ -707,12 +791,15 @@ class AppUpdater(context: Context) {
         private const val AUTO_INSTALL = "autoInstall"
         private const val AUTO_CHECK = "autoCheck"
         private const val LAST_AUTOMATIC = "lastAutomatic"
+        private const val NOTIFIED_VERSION = "notifiedVersion"
         private const val UPDATES_DIR = "updates"
         private const val CHANNEL = "updates"
+        private const val CHANNEL_AVAILABLE = "update_available"
         private const val READY_ID = 0x0D47
         private const val UPDATED_ID = 0x0D48
+        private const val AVAILABLE_ID = 0x0D49
         private const val CHECK_EVERY_MS = 24L * 3600 * 1000
-        private const val NIGHTLY_CHECK_EVERY_MS = 6L * 3600 * 1000
+        private const val NIGHTLY_CHECK_EVERY_MS = 1L * 3600 * 1000
 
         /** Hints from paired devices start a check at most this often. */
         private const val HINT_EVERY_MS = 10L * 60 * 1000
@@ -766,12 +853,47 @@ class AppUpdater(context: Context) {
 
         /**
          * Whether a scheduled check is due at `now`: automatic checks are on and the last
-         * check was longer ago than the channel checks (daily on Stable, six-hourly on Nightly).
+         * check was longer ago than the channel checks (daily on Stable, hourly on Nightly).
          */
         internal fun checkDue(autoCheck: Boolean, channel: Channel, lastCheck: Long, now: Long): Boolean {
             if (!autoCheck) return false
             val every = if (channel == Channel.Nightly) NIGHTLY_CHECK_EVERY_MS else CHECK_EVERY_MS
             return now - lastCheck >= every
+        }
+
+        /**
+         * Whether to post the quiet "update available" notification for [version]:
+         * only in self-updating GitHub builds, only when automatic installs are off,
+         * and once per version (never repeated for [lastNotifiedVersion], replaced
+         * when a newer version arrives).
+         */
+        internal fun shouldNotifyAvailable(
+            store: String,
+            enabled: Boolean,
+            autoInstall: Boolean,
+            version: String,
+            lastNotifiedVersion: String?,
+        ): Boolean = store == "github" &&
+            enabled &&
+            !autoInstall &&
+            version.isNotEmpty() &&
+            version != lastNotifiedVersion
+
+        /**
+         * Picks the build to install after re-checking the signed feeds before downloading:
+         * the freshly fetched build when one is returned, otherwise [remembered] silently
+         * (for example when offline). Returns the chosen build and whether the feed answered.
+         */
+        internal fun resolveInstallUpdate(
+            remembered: Update,
+            onError: (Exception) -> Unit = {},
+            fetchLatest: () -> Update?,
+        ): Pair<Update, Boolean> = try {
+            val fresh = fetchLatest()
+            if (fresh != null) fresh to true else remembered to false
+        } catch (e: Exception) {
+            onError(e)
+            remembered to false
         }
 
         /** A file name to save under: plain characters only, never a path. */

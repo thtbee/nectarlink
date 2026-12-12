@@ -97,6 +97,7 @@ import app.nectarlink.android.ui.settings.SettingsLink
 import app.nectarlink.android.ui.settings.SettingsScreen
 import app.nectarlink.android.ui.settings.awayLinkFor
 import app.nectarlink.android.ui.settings.settingsLinkFor
+import app.nectarlink.android.ui.settings.updateLink
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.theme.GlassBackdrop
 import app.nectarlink.android.ui.theme.LocalHiveAmoled
@@ -135,6 +136,7 @@ class MainActivity : ComponentActivity() {
     private var requestedWebcamAutoStart by mutableStateOf(false)
     private var requestedWebcamHeight by mutableStateOf<Int?>(null)
     private var requestedWebcamCamera by mutableStateOf<String?>(null)
+    private var requestedOpenUpdate by mutableStateOf(false)
 
     private val permissions =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -185,6 +187,7 @@ class MainActivity : ComponentActivity() {
             handleChatIntent(intent)
             handlePermissionAskIntent(intent)
             handleProximityIntent(intent)
+            handleUpdateIntent(intent)
         }
 
         setContent {
@@ -246,6 +249,8 @@ class MainActivity : ComponentActivity() {
                         },
                         onActiveRemoteChanged = { activeRemotePcId = it },
                         slideKeyTick = slideKeyTick,
+                        requestedOpenUpdate = requestedOpenUpdate,
+                        onOpenUpdateConsumed = { requestedOpenUpdate = false },
                     )
                     // What's shared, before Android's own prompt for it (Google Play build).
                     DisclosureHost()
@@ -328,6 +333,16 @@ class MainActivity : ComponentActivity() {
         handleChatIntent(intent)
         handlePermissionAskIntent(intent)
         handleProximityIntent(intent)
+        handleUpdateIntent(intent)
+    }
+
+    /** An "update available" notification: Settings › Help and about opens at the update card. */
+    private fun handleUpdateIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_UPDATE, false) != true) return
+        intent.removeExtra(EXTRA_OPEN_UPDATE)
+        if ((application as NectarlinkApplication).updater.enabled) {
+            requestedOpenUpdate = true
+        }
     }
 
     /** A PC's ask to allow something: where to allow it opens. */
@@ -444,8 +459,9 @@ class MainActivity : ComponentActivity() {
         pendingPairingLink = link
     }
 
-    private companion object {
-        const val STATE_PENDING_PAIRING_LINK = "pending_pairing_link"
+    companion object {
+        const val EXTRA_OPEN_UPDATE = "open_update"
+        private const val STATE_PENDING_PAIRING_LINK = "pending_pairing_link"
     }
 }
 
@@ -511,6 +527,8 @@ private fun App(
     onWebcamConsumed: () -> Unit,
     onActiveRemoteChanged: (String?) -> Unit,
     slideKeyTick: Int,
+    requestedOpenUpdate: Boolean,
+    onOpenUpdateConsumed: () -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     var pairing by rememberSaveable { mutableStateOf(false) }
@@ -602,6 +620,26 @@ private fun App(
             settingsLink = awayLinkFor(it)
             app.nectarlink.android.proximity.ProximitySettingsAsks.opened()
             app.nectarlink.android.proximity.ProximitySettingsAsks.dismiss(appContext, it)
+        }
+    }
+    LaunchedEffect(requestedOpenUpdate) {
+        if (requestedOpenUpdate) {
+            if (pairing) {
+                core.resetPairing()
+                pairing = false
+            }
+            featuresGuideOpen = false
+            reportOpen = false
+            yourReports = null
+            remotePcId = null
+            deckPcId = null
+            deskPcId = null
+            recordPcId = null
+            webcamPcId = null
+            chatDeviceId = null
+            tab = Tab.Settings
+            settingsLink = updateLink()
+            onOpenUpdateConsumed()
         }
     }
     var webcamAutoStart by rememberSaveable { mutableStateOf(false) }

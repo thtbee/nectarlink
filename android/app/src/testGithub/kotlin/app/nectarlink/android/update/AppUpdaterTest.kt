@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 class AppUpdaterTest {
     @Test
@@ -75,16 +76,124 @@ class AppUpdaterTest {
 
     @Test
     fun scheduledChecksFollowTheChannelAndStopWhenTurnedOff() {
-        val hour = 3600L * 1000
+        val minute = 60L * 1000
+        val hour = 60 * minute
         val now = 100 * 24 * hour
         assertTrue(AppUpdater.checkDue(true, AppUpdater.Channel.Stable, lastCheck = now - 24 * hour, now = now))
         assertFalse(AppUpdater.checkDue(true, AppUpdater.Channel.Stable, lastCheck = now - 23 * hour, now = now))
-        assertTrue(AppUpdater.checkDue(true, AppUpdater.Channel.Nightly, lastCheck = now - 6 * hour, now = now))
-        assertFalse(AppUpdater.checkDue(true, AppUpdater.Channel.Nightly, lastCheck = now - 5 * hour, now = now))
+        assertTrue(AppUpdater.checkDue(true, AppUpdater.Channel.Nightly, lastCheck = now - hour, now = now))
+        assertFalse(AppUpdater.checkDue(true, AppUpdater.Channel.Nightly, lastCheck = now - 59 * minute, now = now))
         assertTrue("never checked", AppUpdater.checkDue(true, AppUpdater.Channel.Stable, lastCheck = 0, now = now))
         // Off: never due, however long ago the last check was.
         assertFalse(AppUpdater.checkDue(false, AppUpdater.Channel.Stable, lastCheck = 0, now = now))
         assertFalse(AppUpdater.checkDue(false, AppUpdater.Channel.Nightly, lastCheck = now - 30 * 24 * hour, now = now))
+    }
+
+    @Test
+    fun availableNotificationRespectsAutoUpdatesStoreAndDeduplication() {
+        // Auto off + new version on GitHub build -> notify.
+        assertTrue(
+            AppUpdater.shouldNotifyAvailable(
+                store = "github",
+                enabled = true,
+                autoInstall = false,
+                version = "0.1.7-nightly.8",
+                lastNotifiedVersion = null,
+            ),
+        )
+        // Same version again -> no.
+        assertFalse(
+            AppUpdater.shouldNotifyAvailable(
+                store = "github",
+                enabled = true,
+                autoInstall = false,
+                version = "0.1.7-nightly.8",
+                lastNotifiedVersion = "0.1.7-nightly.8",
+            ),
+        )
+        // Newer version replaces the earlier notification -> notify.
+        assertTrue(
+            AppUpdater.shouldNotifyAvailable(
+                store = "github",
+                enabled = true,
+                autoInstall = false,
+                version = "0.1.7-nightly.9",
+                lastNotifiedVersion = "0.1.7-nightly.8",
+            ),
+        )
+        // Auto on -> no.
+        assertFalse(
+            AppUpdater.shouldNotifyAvailable(
+                store = "github",
+                enabled = true,
+                autoInstall = true,
+                version = "0.1.7-nightly.9",
+                lastNotifiedVersion = null,
+            ),
+        )
+        // Play and F-Droid builds never notify (their stores update the app).
+        assertFalse(
+            AppUpdater.shouldNotifyAvailable(
+                store = "play",
+                enabled = true,
+                autoInstall = false,
+                version = "0.1.7-nightly.9",
+                lastNotifiedVersion = null,
+            ),
+        )
+        assertFalse(
+            AppUpdater.shouldNotifyAvailable(
+                store = "fdroid",
+                enabled = true,
+                autoInstall = false,
+                version = "0.1.7-nightly.9",
+                lastNotifiedVersion = null,
+            ),
+        )
+        // Debug / self-update disabled -> no.
+        assertFalse(
+            AppUpdater.shouldNotifyAvailable(
+                store = "github",
+                enabled = false,
+                autoInstall = false,
+                version = "0.1.7-nightly.9",
+                lastNotifiedVersion = null,
+            ),
+        )
+    }
+
+    @Test
+    fun recheckOnTapTakesNewerBuildAndFallsBackOnError() {
+        val old = AppUpdater.Update(
+            version = "0.1.7-nightly.8",
+            notesUrl = "https://github.com/thtbee/nectarlink/releases/tag/v0.1.7-nightly.8",
+            apkUrl = "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.8/Nectarlink-0.1.7-nightly.8-android.apk",
+            apkName = "Nectarlink-0.1.7-nightly.8-android.apk",
+            sha256 = "a".repeat(64),
+        )
+        val newer = old.copy(
+            version = "0.1.7-nightly.9",
+            notesUrl = "https://github.com/thtbee/nectarlink/releases/tag/v0.1.7-nightly.9",
+            apkUrl = "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.9/Nectarlink-0.1.7-nightly.9-android.apk",
+            apkName = "Nectarlink-0.1.7-nightly.9-android.apk",
+            sha256 = "b".repeat(64),
+        )
+
+        val (picked, refreshed) = AppUpdater.resolveInstallUpdate(old) { newer }
+        assertEquals(newer, picked)
+        assertTrue(refreshed)
+
+        var sawError = false
+        val (kept, refreshedErr) = AppUpdater.resolveInstallUpdate(old, onError = { sawError = true }) {
+            throw IOException("offline")
+        }
+        assertEquals(old, kept)
+        assertFalse(refreshedErr)
+        assertTrue(sawError)
+
+        val (keptNull, refreshedNull) = AppUpdater.resolveInstallUpdate(old) { null }
+        assertEquals(old, keptNull)
+        assertFalse(refreshedNull)
     }
 
     @Test

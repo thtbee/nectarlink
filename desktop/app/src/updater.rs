@@ -55,9 +55,9 @@ use crate::{
 };
 
 const FIRST_CHECK: Duration = Duration::from_secs(30);
-/// How often a nightly install checks: nightlies are built at most every two
-/// hours. A check is a conditional GET, a few hundred bytes when unchanged.
-const NIGHTLY_EVERY: Duration = Duration::from_secs(2 * 3600);
+/// How often a nightly install checks: hourly. A check is a conditional GET,
+/// a few hundred bytes when unchanged.
+const NIGHTLY_EVERY: Duration = Duration::from_secs(3600);
 const STABLE_EVERY: Duration = Duration::from_secs(12 * 3600);
 /// A check asked for early (a phone heard of a new build, the channel
 /// changed) waits at least this long after the last one.
@@ -74,6 +74,7 @@ const ELEVATED_WAIT: Duration = Duration::from_secs(10 * 60);
 /// The toast "device" for update notices.
 pub const TOAST_GROUP: &str = "update";
 pub const ACTION_UPDATE: &str = "update";
+const AVAILABLE_TOAST_KEY: &str = "available";
 
 /// A newer build.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -344,11 +345,15 @@ fn wait_for_soon(limit: Duration) -> bool {
 
 /// How long until the next check: by channel, and twice as long on battery.
 fn check_every() -> Duration {
-    let every = match channel() {
+    check_every_for(channel(), crate::platform::on_battery())
+}
+
+fn check_every_for(channel: Channel, on_battery: bool) -> Duration {
+    let every = match channel {
         Channel::Nightly => NIGHTLY_EVERY,
         Channel::Stable => STABLE_EVERY,
     };
-    if crate::platform::on_battery() { every * 2 } else { every }
+    if on_battery { every * 2 } else { every }
 }
 
 pub fn set_auto(on: bool) {
@@ -449,7 +454,15 @@ pub fn start() {
                     && task_may_install()
                 {
                     tracing::info!("installing the update at a quiet moment");
-                    let staged = available().map(|update| stage(&update, |_, _| {}));
+                    let staged = available().map(|remembered| {
+                        let (update, refreshed) = refresh_before_install(remembered, latest);
+                        if refreshed {
+                            *found() = Some(update.clone());
+                            mark_checked();
+                        }
+                        toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
+                        stage(&update, |_, _| {})
+                    });
                     if let Some(Err(e)) = staged {
                         tracing::info!(error = %e, "the automatic update couldn't be downloaded yet");
                     } else if let Err(e) = install_with_task(false) {
@@ -495,6 +508,7 @@ pub fn check_now(told: bool) -> Option<String> {
             // Nothing newer on this channel now (it may have just changed):
             // what was found before isn't for this install anymore.
             if found().take().is_some() {
+                toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
                 core_host::host().hub.update(|_| Changes::UPDATE);
             }
             told.then(|| tr!("Updater", "NectarLink is up to date."))
@@ -532,7 +546,7 @@ fn mark_checked() {
 fn announce(update: &Update) {
     toast::show(toast::Toast {
         device: TOAST_GROUP.into(),
-        key: update.version.clone(),
+        key: AVAILABLE_TOAST_KEY.into(),
         title: tr!("Updater", "NectarLink %1 is available", update.title()),
         body: tr!("Updater", "Update now, or later from Settings."),
         attribution: "NectarLink".into(),
@@ -869,13 +883,39 @@ fn task_registered() -> bool {
     false
 }
 
-/// Installs the update found: downloads it (reporting `progress(done,
-/// total)`), then installs with [`TASK`] when it's there (no prompt),
-/// otherwise by running the installer, which asks for administrator rights.
-/// Blocking. Returns what went wrong, in words for the user. On success the
-/// app is about to quit for the installer.
+/// Re-checks the signed update feeds before downloading, so an install always
+/// takes the newest build instead of a remembered older one. On a fetch error
+/// (offline), falls back to `remembered` silently.
+fn refresh_before_install(
+    remembered: Update,
+    fetch: impl FnOnce() -> Result<Option<Update>, String>,
+) -> (Update, bool) {
+    match fetch() {
+        Ok(Some(fresh)) => (fresh, true),
+        Ok(None) => (remembered, false),
+        Err(e) => {
+            tracing::info!(
+                error = %e,
+                "couldn't re-check for updates before installing; using the remembered build"
+            );
+            (remembered, false)
+        }
+    }
+}
+
+/// Installs the update found: re-checks the signed feed so it always downloads
+/// the newest build (reporting `progress(done, total)`), then installs with
+/// [`TASK`] when it's there (no prompt), otherwise by running the installer,
+/// which asks for administrator rights. Blocking. Returns what went wrong, in
+/// words for the user. On success the app is about to quit for the installer.
 pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
-    let update = available().ok_or_else(|| tr!("Updater", "There's no update to install."))?;
+    let remembered = available().ok_or_else(|| tr!("Updater", "There's no update to install."))?;
+    let (update, refreshed) = refresh_before_install(remembered, latest);
+    if refreshed {
+        *found() = Some(update.clone());
+        mark_checked();
+    }
+    toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
     let staged = stage(&update, progress).map_err(|e| {
         tracing::warn!(error = %e, "update download failed");
         e.for_user()
@@ -1872,6 +1912,7 @@ pub fn new_release_line(previous: &str, current: &str) -> bool {
 pub fn announce_update(previous: String, shown: bool) {
     let current = env!("CARGO_PKG_VERSION");
     tracing::info!(from = previous, to = current, "updated");
+    toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
     after_start(
         shown,
         tr!("Updater", "NectarLink is updated to %1", current),
@@ -2556,5 +2597,33 @@ mod tests {
         found.files[0].size = 47_240_305;
         let update = feed_update_for(&found, "0.0.1", &["-x64-setup.exe"]).unwrap();
         assert_eq!(update.size, 47_240_305);
+    }
+
+    #[test]
+    fn check_schedule_is_hourly_on_nightly_and_twelve_hours_on_stable() {
+        assert_eq!(check_every_for(Channel::Nightly, false), Duration::from_secs(3600));
+        assert_eq!(check_every_for(Channel::Stable, false), Duration::from_secs(12 * 3600));
+        // Battery doubles the interval on either channel.
+        assert_eq!(check_every_for(Channel::Nightly, true), Duration::from_secs(2 * 3600));
+        assert_eq!(check_every_for(Channel::Stable, true), Duration::from_secs(24 * 3600));
+        // Canary builds carry `+canary.<commit>` metadata on a nightly version and follow Nightly.
+        assert_eq!(version::channel_of("0.1.7-nightly.3+canary.abc"), Channel::Nightly);
+    }
+
+    #[test]
+    fn install_recheck_takes_newer_build_and_falls_back_on_error() {
+        let old = service_update("0.1.7-nightly.8");
+        let newer = service_update("0.1.7-nightly.9");
+        let (picked, refreshed) = refresh_before_install(old.clone(), || Ok(Some(newer.clone())));
+        assert_eq!(picked, newer);
+        assert!(refreshed);
+
+        let (kept, refreshed) = refresh_before_install(old.clone(), || Err("offline".into()));
+        assert_eq!(kept, old);
+        assert!(!refreshed);
+
+        let (kept_none, refreshed) = refresh_before_install(old.clone(), || Ok(None));
+        assert_eq!(kept_none, old);
+        assert!(!refreshed);
     }
 }

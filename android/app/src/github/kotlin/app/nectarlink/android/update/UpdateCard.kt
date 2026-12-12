@@ -125,7 +125,7 @@ internal fun SettingsCardScope.UpdateCheckRow(updater: AppUpdater) {
     val state by updater.state.collectAsStateWithLifecycle()
     val update = state.update
     if (update != null) {
-        BlockRow("help.update") { UpdatePanel(updater, state, update, Modifier.fillMaxWidth()) }
+        BlockRow(SettingRow.UPDATE_CHECK.key) { UpdatePanel(updater, state, update, Modifier.fillMaxWidth()) }
         return
     }
     val result = when (val shown = state) {
