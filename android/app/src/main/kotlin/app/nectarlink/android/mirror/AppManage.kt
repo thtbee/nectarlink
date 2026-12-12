@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.mirror
 
-import android.accounts.AccountManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -92,8 +91,7 @@ object AppManage {
     }
 
     fun canUninstall(context: Context, pkg: String, protectedApps: Set<String> = protectedNow(context)): Boolean {
-        if (!NectarlinkServiceContract.isAllowedUninstallPackage(pkg, context.packageName) || pkg in protectedApps) return false
-        return runCatching { AccountManager.get(context).authenticatorTypes.none { it.packageName == pkg } }.getOrDefault(true)
+        return NectarlinkServiceContract.isAllowedUninstallPackage(pkg, context.packageName) && pkg !in protectedApps
     }
 
     /** Does [action] to [pkg] for [pcId] and checks it's done. Blocks: the core calls it off its threads. */
