@@ -288,7 +288,7 @@ object CargoPath {
 /** Builds the Rust core into `<outputDir>/<abi>/libnectarlink_ffi.so`. */
 abstract class CargoNdkBuild : DefaultTask() {
     @get:Inject abstract val exec: ExecOperations
-    @get:Internal abstract val cargoBinary: Property<String>
+    @get:Input abstract val cargoBinary: Property<String>
     @get:Input abstract val abis: ListProperty<String>
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val crates: DirectoryProperty
     @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val lockFile: RegularFileProperty
@@ -322,7 +322,7 @@ abstract class CargoNdkBuild : DefaultTask() {
 /** Generates the Kotlin bindings from a built core library. */
 abstract class UniffiBindgen : DefaultTask() {
     @get:Inject abstract val exec: ExecOperations
-    @get:Internal abstract val cargoBinary: Property<String>
+    @get:Input abstract val cargoBinary: Property<String>
     @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val library: RegularFileProperty
     @get:Internal abstract val workspace: DirectoryProperty
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
@@ -369,15 +369,26 @@ androidComponents {
         val cargo = tasks.register<CargoNdkBuild>("cargoNdkBuild$suffix") {
             description = "Builds the Rust core for Android."
             cargoBinary.set(cargoCommand)
+            inputs.files(workspaceDir.file("Cargo.toml"), workspaceDir.file("rust-toolchain.toml"))
+                .withPathSensitivity(PathSensitivity.RELATIVE)
+            inputs.dir(workspaceDir.dir("third_party/iroh-mdns-address-lookup"))
+                .withPathSensitivity(PathSensitivity.RELATIVE)
             abis.set(rustAbis)
             crates.set(workspaceDir.dir("core"))
             lockFile.set(workspaceDir.file("Cargo.lock"))
             workspace.set(workspaceDir)
             ndk.set(androidComponents.sdkComponents.ndkDirectory)
+            inputs.file(ndk.file("source.properties")).withPathSensitivity(PathSensitivity.ABSOLUTE)
         }
         val bindgen = tasks.register<UniffiBindgen>("uniffiBindgen$suffix") {
             description = "Generates the Kotlin bindings for the Rust core."
             cargoBinary.set(cargoCommand)
+            inputs.files(workspaceDir.file("Cargo.toml"), workspaceDir.file("rust-toolchain.toml"))
+                .withPathSensitivity(PathSensitivity.RELATIVE)
+            inputs.dir(workspaceDir.dir("third_party/iroh-mdns-address-lookup"))
+                .withPathSensitivity(PathSensitivity.RELATIVE)
+            inputs.file(workspaceDir.file("Cargo.lock")).withPathSensitivity(PathSensitivity.NONE)
+            inputs.dir(workspaceDir.dir("core/nectarlink-ffi")).withPathSensitivity(PathSensitivity.RELATIVE)
             library.set(cargo.flatMap { it.outputDir.file("${rustAbis.first()}/libnectarlink_ffi.so") })
             workspace.set(workspaceDir)
         }
