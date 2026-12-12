@@ -803,6 +803,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                             signal.stop()
                             toggles.stop()
                             wallpaper.stop()
+                            storage.stopWatching()
                             NotificationListener.setPcActive(false)
                         }
                         applyWatchers(PhoneWatchers.of(anyOnline, hasPhotoAccess, hasContactsAccess, PhoneSms.canRead(context)))
@@ -858,6 +859,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 proximityMonitor?.stop()
                 proximityMonitor = null
                 activeNode?.let { shutdownAndCloseNode(it) }
+                storage.stopWatching()
                 _state.value.devices.forEach { pcMedia.update(it.id, "", emptyList()) }
                 app.nectarlink.android.mirror.SoftKeyboardHider.onReset()
                 _state.value.keyboardFromPc.forEach { pcId ->
@@ -1063,6 +1065,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                             if (granted) phoneMedia.start() else phoneMedia.stop()
                             if (anyOnline) toggles.start() else toggles.stop()
                             if (anyOnline) wallpaper.start() else wallpaper.stop()
+                            if (!anyOnline) storage.stopWatching()
                             if (PhoneCalls.canFollow(context) || PhoneCalls.canReadLog(context)) calls.start() else calls.stop()
                             applyWatchers(PhoneWatchers.of(anyOnline, photoAccess, contactsAccess, PhoneSms.canRead(context)))
                         }
