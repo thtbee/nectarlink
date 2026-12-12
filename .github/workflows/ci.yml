@@ -123,6 +123,9 @@ jobs:
       - name: Format
         if: matrix.os == 'ubuntu-latest'
         run: cargo fmt --all --check
+      - name: Check the workflow shell scripts
+        if: matrix.os == 'ubuntu-latest'
+        run: shellcheck .github/scripts/*.sh
       - name: Log lines keep personal details out
         if: matrix.os == 'ubuntu-latest'
         run: |
@@ -613,9 +616,15 @@ jobs:
           sudo apt-get install -y --no-install-recommends rpm shellcheck qt6-l10n-tools python3
       - name: Check the scripts
         run: |
-          shellcheck -s sh desktop/packaging/linux/install.sh
-          shellcheck desktop/packaging/linux/build-rpm.sh desktop/packaging/linux/build-translations.sh desktop/packaging/linux/test-install.sh desktop/packaging/linux/build-cli-tarball.sh \
-            desktop/packaging/linux/qt-bundle.sh desktop/packaging/linux/write-notices.sh desktop/packaging/linux/check-libraries.sh
+          for script in desktop/packaging/linux/*.sh; do
+            # Existing unused DESKTOP_DIR and AppImage's inline QMAKE exports.
+            case "${script##*/}" in
+              build-appimage.sh) shellcheck -e SC2034,SC2155 "$script" ;;
+              build-deb.sh|build-tarball.sh) shellcheck -e SC2034 "$script" ;;
+              install.sh) shellcheck -s sh "$script" ;;
+              *) shellcheck "$script" ;;
+            esac
+          done
       - name: Install and remove each package with install.sh
         run: desktop/packaging/linux/test-install.sh
 
