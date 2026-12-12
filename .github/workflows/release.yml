@@ -21,9 +21,10 @@ env:
 
 jobs:
   version:
-    name: The tag matches the version
+    name: The tag matches the version and passed CI on main
     permissions:
       contents: read
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -38,6 +39,10 @@ jobs:
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Require successful builds on the tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/check_release_ci.py "$(git rev-parse --verify 'HEAD^{commit}')"
 
   build:
     name: Build
