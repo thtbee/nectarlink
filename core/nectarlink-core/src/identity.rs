@@ -404,16 +404,30 @@ mod keychain {
         if let Some(key) = KEY.get() {
             return Ok(key);
         }
-        let key = match read_kek()? {
-            Some(key) => key,
+        let key = resolve_kek(read_kek, write_kek, rand::random::<[u8; KEY_LEN]>)?;
+        Ok(KEY.get_or_init(|| key))
+    }
+
+    fn resolve_kek(
+        mut read: impl FnMut() -> io::Result<Option<[u8; KEY_LEN]>>,
+        mut write: impl FnMut(&[u8; KEY_LEN]) -> io::Result<bool>,
+        fresh: impl FnOnce() -> [u8; KEY_LEN],
+    ) -> io::Result<[u8; KEY_LEN]> {
+        match read()? {
+            Some(key) => Ok(key),
             None => {
-                let fresh: [u8; KEY_LEN] = rand::random();
+                let fresh = fresh();
                 // `false`: another process created the item first, and the
                 // key it wrote is the one that opens this install's data.
-                if write_kek(&fresh)? { fresh } else { read_kek()?.unwrap_or(fresh) }
+                if write(&fresh)? {
+                    Ok(fresh)
+                } else {
+                    read()?.ok_or_else(|| {
+                        io::Error::other("the Keychain key already existed but could not be read back")
+                    })
+                }
             }
-        };
-        Ok(KEY.get_or_init(|| key))
+        }
     }
 
     fn read_kek() -> io::Result<Option<[u8; KEY_LEN]>> {
@@ -560,6 +574,54 @@ mod keychain {
             assert!(open(&key, &sealed).is_err(), "tampered tag must fail");
             assert!(open(&key_of(8), &seal(&key, b"x").unwrap()).is_err(), "another key must fail");
             assert!(open(&key, &[0u8; 4]).is_err(), "short input must fail");
+        }
+
+        #[test]
+        fn duplicate_write_with_missing_reread_fails_instead_of_using_unsaved_key() {
+            let mut calls = 0usize;
+            let err = resolve_kek(
+                || {
+                    calls += 1;
+                    Ok(None)
+                },
+                |_| Ok(false),
+                || key_of(9),
+            )
+            .unwrap_err();
+            assert_eq!(calls, 2);
+            assert!(err.to_string().contains("could not be read back"), "{err}");
+
+            let existing = key_of(4);
+            let mut calls = 0usize;
+            let resolved = resolve_kek(
+                || {
+                    calls += 1;
+                    if calls == 1 { Ok(None) } else { Ok(Some(existing)) }
+                },
+                |_| Ok(false),
+                || key_of(9),
+            )
+            .unwrap();
+            assert_eq!(calls, 2);
+            assert_eq!(resolved, existing);
+
+            let fresh = key_of(5);
+            assert_eq!(resolve_kek(|| Ok(None), |_| Ok(true), || fresh).unwrap(), fresh);
+
+            let mut wrote = false;
+            assert_eq!(
+                resolve_kek(
+                    || Ok(Some(existing)),
+                    |_| {
+                        wrote = true;
+                        Ok(true)
+                    },
+                    || panic!("should not generate a fresh key when one exists"),
+                )
+                .unwrap(),
+                existing
+            );
+            assert!(!wrote);
         }
 
         #[test]
