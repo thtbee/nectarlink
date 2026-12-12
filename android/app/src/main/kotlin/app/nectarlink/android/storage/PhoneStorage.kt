@@ -68,6 +68,7 @@ class PhoneStorage(
 ) {
     private val context = context.applicationContext
     private val observers = LinkedHashMap<String, FileObserver>()
+    private var watchEpoch = 0L
 
     /** Lists entries in `path` (`""` for the root). */
     fun list(path: String): List<StorageEntry> {
@@ -75,12 +76,13 @@ class PhoneStorage(
             throw StorageFailure.Invalid("invalid directory path")
         }
         if (hasAllFilesAccess(context)) {
+            val epoch = currentWatchEpoch()
             val volumes = removableVolumes()
             val (root, rel) = locate(volumes, path)
             val blocked = blockedDirs(context, root)
             val dir = resolveExistingInRoot(root, blocked, rel, allowRoot = true)
             if (!dir.isDirectory) throw StorageFailure.NotFound()
-            watchDirectory(path, dir)
+            watchDirectory(path, dir, epoch)
             val children = dir.listFiles() ?: throw StorageFailure.Denied()
             val canonRoot = runCatching { root.canonicalFile }.getOrElse { throw StorageFailure.NotFound() }
             val out = ArrayList<StorageEntry>(children.size + volumes.size)
@@ -465,6 +467,7 @@ class PhoneStorage(
 
     @Synchronized
     fun stopWatching() {
+        watchEpoch++
         for (obs in observers.values) {
             obs.stopWatching()
         }
@@ -472,8 +475,12 @@ class PhoneStorage(
     }
 
     @Synchronized
-    private fun watchDirectory(relPath: String, dir: File) {
-        if (observers.containsKey(relPath)) return
+    private fun currentWatchEpoch(): Long = watchEpoch
+
+    /** A listing begun before [stopWatching] adds no watcher after it. */
+    @Synchronized
+    private fun watchDirectory(relPath: String, dir: File, epoch: Long) {
+        if (epoch != watchEpoch || observers.containsKey(relPath)) return
         if (observers.size >= MAX_WATCHED_DIRS) {
             val eldest = observers.entries.iterator().next()
             eldest.value.stopWatching()
