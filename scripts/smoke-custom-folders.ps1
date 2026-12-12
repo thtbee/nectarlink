@@ -12,7 +12,27 @@ $ErrorActionPreference = 'Stop'
 $reg = 'HKLM:\Software\Nectarlink'
 $expected = (Get-FileHash "$Staged\nectarlink-desktop.exe").Hash
 $case = 'AdminOnly=1 with creator-owned files'
-trap { throw "$case - $_" }
+$folder = $null
+
+# Setup's progress says only that a folder failed; show what it found there.
+function Describe-Folder($path) {
+    if (!$path) { return }
+    try {
+        if (!(Test-Path -LiteralPath $path)) { Write-Host "$path doesn't exist"; return }
+        $item = Get-Item -LiteralPath $path -Force
+        $volume = Get-Volume -DriveLetter $item.FullName[0] -ErrorAction SilentlyContinue
+        Write-Host "$path ($($item.Attributes), $($volume.FileSystemType)), $(@(Get-ChildItem -LiteralPath $path -Force).Count) entries"
+        icacls.exe $path | Write-Host
+    } catch {
+        Write-Host "Couldn't describe ${path}: $_"
+    }
+}
+
+trap {
+    Describe-Folder $folder
+    if ($folder) { Describe-Folder (Split-Path $folder) }
+    throw "$case - $_"
+}
 
 function Invoke-Setup($program, $options = '', $refusal = '') {
     $log = Join-Path $Work "$([guid]::NewGuid()).progress"
@@ -94,7 +114,8 @@ try {
 Write-Host "PASS: $case"
 
 $case = 'AdminOnly=0 upgrade under a writable parent'
-$parent = Join-Path $Work 'Shared Apps'
+# On the system drive, where people pick folders; the runner's work drive is a temporary disk.
+$parent = "C:\nl-$id\Shared Apps"
 New-Item -ItemType Directory -Path $parent | Out-Null
 icacls.exe $parent /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
 if ($LASTEXITCODE) { throw 'Could not grant Users modify access' }
