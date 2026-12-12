@@ -1117,6 +1117,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Webcam", "Couldn't open that video file. Try an MP4, MOV, or WMV video."), // desktop/app/src/webcam_sources.rs
     QT_TRANSLATE_NOOP("Webcam", "Couldn't start capturing that window."), // desktop/app/src/webcam_sources.rs
     QT_TRANSLATE_NOOP("Webcam", "Couldn't start that webcam source."), // desktop/app/src/webcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "If other apps only show a still image after updating, restart your PC."), // desktop/app/src/webcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Looping %1 · %2 × %3 · %4 fps"), // desktop/app/src/bridge/webcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Move NectarLink.app to the Applications folder, then try again."), // desktop/app/src/mac/vcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Opening video file…"), // desktop/app/src/bridge/webcam.rs

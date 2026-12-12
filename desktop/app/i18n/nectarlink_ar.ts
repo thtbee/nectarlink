@@ -2849,47 +2849,47 @@
 <context>
     <name>CommandPalette</name>
     <message>
-        <location filename="../qml/components/CommandPalette.qml" line="147"/>
+        <location filename="../qml/components/CommandPalette.qml" line="151"/>
         <source>Type a command, contact, or app…</source>
         <translation>اكتب أمرًا أو جهة اتصال أو تطبيقًا...</translation>
     </message>
     <message>
-        <location filename="../qml/components/CommandPalette.qml" line="165"/>
+        <location filename="../qml/components/CommandPalette.qml" line="169"/>
         <source>Command palette search</source>
         <translation>بحث لوحة الأوامر</translation>
     </message>
     <message>
-        <location filename="../qml/components/CommandPalette.qml" line="219"/>
+        <location filename="../qml/components/CommandPalette.qml" line="223"/>
         <source>Clear search</source>
         <translation>مسح البحث</translation>
     </message>
     <message>
-        <location filename="../qml/components/CommandPalette.qml" line="219"/>
+        <location filename="../qml/components/CommandPalette.qml" line="223"/>
         <source>Close command palette</source>
         <translation>إغلاق لوحة الأوامر</translation>
     </message>
     <message>
-        <location filename="../qml/components/CommandPalette.qml" line="242"/>
+        <location filename="../qml/components/CommandPalette.qml" line="246"/>
         <source>Clear</source>
         <translation>مسح</translation>
     </message>
     <message>
-        <location filename="../qml/components/CommandPalette.qml" line="242"/>
+        <location filename="../qml/components/CommandPalette.qml" line="246"/>
         <source>Esc</source>
         <translation>Esc</translation>
     </message>
     <message>
-        <location filename="../qml/components/CommandPalette.qml" line="388"/>
+        <location filename="../qml/components/CommandPalette.qml" line="392"/>
         <source>No matching commands</source>
         <translation>لا توجد أوامر مطابقة</translation>
     </message>
     <message>
-        <location filename="../qml/components/CommandPalette.qml" line="405"/>
+        <location filename="../qml/components/CommandPalette.qml" line="409"/>
         <source>↑↓ to navigate · Enter to run · Esc to close</source>
         <translation>↑↓ للتنقل · Enter للتشغيل · Esc للإغلاق</translation>
     </message>
     <message>
-        <location filename="../qml/components/CommandPalette.qml" line="424"/>
+        <location filename="../qml/components/CommandPalette.qml" line="428"/>
         <source>%1 · %2 ms</source>
         <translation>‏%1 · %2 ملّي ثانية</translation>
     </message>
@@ -8667,8 +8667,8 @@ What it needs
         <location filename="../qml/pages/HomePage.qml" line="1837"/>
         <location filename="../qml/pages/HomePage.qml" line="2028"/>
         <location filename="../qml/pages/HomePage.qml" line="2937"/>
-        <location filename="../qml/ShelfWindow.qml" line="2063"/>
-        <location filename="../qml/ShelfWindow.qml" line="2105"/>
+        <location filename="../qml/ShelfWindow.qml" line="2066"/>
+        <location filename="../qml/ShelfWindow.qml" line="2108"/>
         <source>Cancel</source>
         <translation>إلغاء</translation>
     </message>
@@ -9115,7 +9115,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="2942"/>
-        <location filename="../qml/ShelfWindow.qml" line="2065"/>
+        <location filename="../qml/ShelfWindow.qml" line="2068"/>
         <source>Save</source>
         <translation>حفظ</translation>
     </message>
@@ -9158,7 +9158,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="3119"/>
-        <location filename="../qml/ShelfWindow.qml" line="1513"/>
+        <location filename="../qml/ShelfWindow.qml" line="1516"/>
         <source>No shared clips yet.</source>
         <translation>لا توجد عناصر حافظة مشتركة بعد.</translation>
     </message>
@@ -9195,7 +9195,7 @@ What it needs
     <message>
         <location filename="../qml/pages/HomePage.qml" line="3197"/>
         <location filename="../qml/ShelfWindow.qml" line="246"/>
-        <location filename="../qml/ShelfWindow.qml" line="1403"/>
+        <location filename="../qml/ShelfWindow.qml" line="1406"/>
         <source>Image</source>
         <translation>صورة</translation>
     </message>
@@ -9222,19 +9222,19 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="3316"/>
-        <location filename="../qml/ShelfWindow.qml" line="1483"/>
+        <location filename="../qml/ShelfWindow.qml" line="1486"/>
         <source>Unpin</source>
         <translation>إزالة التثبيت</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="3316"/>
-        <location filename="../qml/ShelfWindow.qml" line="1484"/>
+        <location filename="../qml/ShelfWindow.qml" line="1487"/>
         <source>Pin</source>
         <translation>تثبيت</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="3321"/>
-        <location filename="../qml/ShelfWindow.qml" line="1494"/>
+        <location filename="../qml/ShelfWindow.qml" line="1497"/>
         <source>Delete</source>
         <translation>حذف</translation>
     </message>
@@ -16010,13 +16010,13 @@ What it needs
     <name>RailDeviceStack</name>
     <message>
         <location filename="../qml/components/RailDeviceStack.qml" line="180"/>
-        <location filename="../qml/ShelfWindow.qml" line="1488"/>
+        <location filename="../qml/ShelfWindow.qml" line="1491"/>
         <source>Move up</source>
         <translation>نقل للأعلى</translation>
     </message>
     <message>
         <location filename="../qml/components/RailDeviceStack.qml" line="182"/>
-        <location filename="../qml/ShelfWindow.qml" line="1489"/>
+        <location filename="../qml/ShelfWindow.qml" line="1492"/>
         <source>Move down</source>
         <translation>نقل للأسفل</translation>
     </message>
@@ -19648,7 +19648,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4099"/>
-        <location filename="../qml/ShelfWindow.qml" line="931"/>
+        <location filename="../qml/ShelfWindow.qml" line="934"/>
         <source>Text</source>
         <translation>النص</translation>
     </message>
@@ -21665,153 +21665,153 @@ What it needs
         <translation>‏%1 غيغابايت</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="770"/>
+        <location filename="../qml/ShelfWindow.qml" line="773"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="854"/>
+        <location filename="../qml/ShelfWindow.qml" line="857"/>
         <source>No phone connected</source>
         <translation>لا يوجد هاتف متصل</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="781"/>
+        <location filename="../qml/ShelfWindow.qml" line="784"/>
         <source>Refresh Shelf</source>
         <translation>تحديث Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="790"/>
+        <location filename="../qml/ShelfWindow.qml" line="793"/>
         <source>Incognito mode</source>
         <translation>وضع التصفح المتخفي</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="812"/>
+        <location filename="../qml/ShelfWindow.qml" line="815"/>
         <source>Close Shelf</source>
         <translation>إغلاق Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="834"/>
+        <location filename="../qml/ShelfWindow.qml" line="837"/>
         <source>Incognito is on. New clips aren&apos;t saved.</source>
         <translation>وضع التصفح المتخفي مفعّل. لا تُحفظ العناصر الجديدة.</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1806"/>
+        <location filename="../qml/ShelfWindow.qml" line="1809"/>
         <source>Clear history</source>
         <translation>مسح السجل</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1808"/>
+        <location filename="../qml/ShelfWindow.qml" line="1811"/>
         <source>Last 15 minutes</source>
         <translation>آخر 15 دقيقة</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1809"/>
+        <location filename="../qml/ShelfWindow.qml" line="1812"/>
         <source>Last hour</source>
         <translation>آخر ساعة</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1810"/>
+        <location filename="../qml/ShelfWindow.qml" line="1813"/>
         <source>Last 8 hours</source>
         <translation>آخر 8 ساعات</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1811"/>
+        <location filename="../qml/ShelfWindow.qml" line="1814"/>
         <source>Last 24 hours</source>
         <translation>آخر 24 ساعة</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1813"/>
-        <location filename="../qml/ShelfWindow.qml" line="2108"/>
+        <location filename="../qml/ShelfWindow.qml" line="1816"/>
+        <location filename="../qml/ShelfWindow.qml" line="2111"/>
         <source>Clear all history</source>
         <translation>مسح السجل كله</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1866"/>
+        <location filename="../qml/ShelfWindow.qml" line="1869"/>
         <source>Release to send to %1</source>
         <translation>أفلِت للإرسال إلى %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1869"/>
+        <location filename="../qml/ShelfWindow.qml" line="1872"/>
         <source>Sent to %1</source>
         <translation>تم الإرسال إلى %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1870"/>
+        <location filename="../qml/ShelfWindow.qml" line="1873"/>
         <source>Queued for %1</source>
         <translation>في قائمة الانتظار لـ %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1872"/>
+        <location filename="../qml/ShelfWindow.qml" line="1875"/>
         <source>Send cancelled</source>
         <translation>تم إلغاء الإرسال</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1873"/>
+        <location filename="../qml/ShelfWindow.qml" line="1876"/>
         <source>Drop or flick items here to send</source>
         <translation>أفلِت العناصر هنا أو اسحبها إلى هنا سريعًا لإرسالها</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1907"/>
+        <location filename="../qml/ShelfWindow.qml" line="1910"/>
         <source>Sending %1 to %2…</source>
         <translation>جارٍ إرسال %1 إلى %2…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1908"/>
+        <location filename="../qml/ShelfWindow.qml" line="1911"/>
         <source>Sending to %1…</source>
         <translation>جارٍ الإرسال إلى %1…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1918"/>
+        <location filename="../qml/ShelfWindow.qml" line="1921"/>
         <source>Undo</source>
         <translation>تراجع</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2083"/>
+        <location filename="../qml/ShelfWindow.qml" line="2086"/>
         <source>Clear all clipboard history?</source>
         <translation>هل تريد مسح سجل الحافظة كله؟</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2088"/>
+        <location filename="../qml/ShelfWindow.qml" line="2091"/>
         <source>Deletes all the clips kept on this PC, pinned ones too. What&apos;s on the clipboard now and received files stay.</source>
         <translation>يحذف كل العناصر المحفوظة على هذا الكمبيوتر، ومنها المثبّتة. يبقى ما في الحافظة الآن والملفات المستلمة.</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2089"/>
+        <location filename="../qml/ShelfWindow.qml" line="2092"/>
         <source>Deletes the clips kept on this PC. Pinned clips, what&apos;s on the clipboard now and received files stay.</source>
         <translation>يحذف العناصر المحفوظة على هذا الكمبيوتر. تبقى العناصر المثبّتة وما في الحافظة الآن والملفات المستلمة.</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2095"/>
+        <location filename="../qml/ShelfWindow.qml" line="2098"/>
         <source>Also remove pinned clips</source>
         <translation>إزالة العناصر المثبّتة أيضًا</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="978"/>
+        <location filename="../qml/ShelfWindow.qml" line="981"/>
         <source>Latest photo</source>
         <translation>أحدث صورة</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="979"/>
+        <location filename="../qml/ShelfWindow.qml" line="982"/>
         <source>No recent photo</source>
         <translation>لا توجد صورة حديثة</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="985"/>
+        <location filename="../qml/ShelfWindow.qml" line="988"/>
         <source>Latest screenshot</source>
         <translation>أحدث لقطة شاشة</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="986"/>
+        <location filename="../qml/ShelfWindow.qml" line="989"/>
         <source>No recent screenshot</source>
         <translation>لا توجد لقطة شاشة حديثة</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1228"/>
+        <location filename="../qml/ShelfWindow.qml" line="1231"/>
         <source>Copy</source>
         <translation>نسخ</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1240"/>
+        <location filename="../qml/ShelfWindow.qml" line="1243"/>
         <source>Open</source>
         <translation>فتح</translation>
     </message>
@@ -21828,17 +21828,17 @@ What it needs
         <translation type="vanished">إرسال محتوى الحافظة إلى الهاتف</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2000"/>
+        <location filename="../qml/ShelfWindow.qml" line="2003"/>
         <source>the copied image</source>
         <translation>الصورة المنسوخة</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2000"/>
+        <location filename="../qml/ShelfWindow.qml" line="2003"/>
         <source>the copied text</source>
         <translation>النص المنسوخ</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1454"/>
+        <location filename="../qml/ShelfWindow.qml" line="1457"/>
         <source>Copy clip</source>
         <translation>نسخ محتوى الحافظة</translation>
     </message>
@@ -21851,43 +21851,43 @@ What it needs
         <translation type="vanished">محتوى الحافظة الحالي: %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1556"/>
+        <location filename="../qml/ShelfWindow.qml" line="1559"/>
         <source>Recent received files</source>
         <translation>الملفات المستلمة مؤخرًا</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1571"/>
+        <location filename="../qml/ShelfWindow.qml" line="1574"/>
         <source>No received files yet</source>
         <translation>لم تُستلم أي ملفات بعد</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1479"/>
-        <location filename="../qml/ShelfWindow.qml" line="1755"/>
+        <location filename="../qml/ShelfWindow.qml" line="1482"/>
+        <location filename="../qml/ShelfWindow.qml" line="1758"/>
         <source>Send to %1</source>
         <translation>إرسال إلى %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1756"/>
+        <location filename="../qml/ShelfWindow.qml" line="1759"/>
         <source>Send to phone</source>
         <translation>إرسال إلى الهاتف</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1767"/>
+        <location filename="../qml/ShelfWindow.qml" line="1770"/>
         <source>Open file</source>
         <translation>فتح الملف</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1775"/>
+        <location filename="../qml/ShelfWindow.qml" line="1778"/>
         <source>Show in folder</source>
         <translation>عرض في المجلد</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1793"/>
+        <location filename="../qml/ShelfWindow.qml" line="1796"/>
         <source>Flick any card up to send to %1, drag out to use, or drop files in</source>
         <translation>اسحب أي بطاقة سريعًا لأعلى لإرسالها إلى %1، أو اسحبها للخارج لاستخدامها، أو أفلِت الملفات هنا</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1794"/>
+        <location filename="../qml/ShelfWindow.qml" line="1797"/>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation>اسحب أي بطاقة سريعًا لأعلى لإرسالها إلى الهاتف، أو اسحبها للخارج لاستخدامها، أو أفلِت الملفات هنا</translation>
     </message>
@@ -21897,44 +21897,44 @@ What it needs
         <translation>الحافظة الحالية</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="803"/>
+        <location filename="../qml/ShelfWindow.qml" line="806"/>
         <source>Unpin Shelf</source>
         <translation>إلغاء تثبيت Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="803"/>
+        <location filename="../qml/ShelfWindow.qml" line="806"/>
         <source>Keep Shelf open</source>
         <translation>إبقاء Shelf مفتوحًا</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="896"/>
-        <location filename="../qml/ShelfWindow.qml" line="903"/>
+        <location filename="../qml/ShelfWindow.qml" line="899"/>
+        <location filename="../qml/ShelfWindow.qml" line="906"/>
         <source>Search Shelf</source>
         <translation>البحث في Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="933"/>
+        <location filename="../qml/ShelfWindow.qml" line="936"/>
         <source>Images</source>
         <translation>الصور</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1470"/>
+        <location filename="../qml/ShelfWindow.qml" line="1473"/>
         <source>Clip actions</source>
         <translation>إجراءات عنصر الحافظة</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1486"/>
-        <location filename="../qml/ShelfWindow.qml" line="2020"/>
+        <location filename="../qml/ShelfWindow.qml" line="1489"/>
+        <location filename="../qml/ShelfWindow.qml" line="2023"/>
         <source>Edit clip</source>
         <translation>تعديل عنصر الحافظة</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1514"/>
+        <location filename="../qml/ShelfWindow.qml" line="1517"/>
         <source>No matching clips</source>
         <translation>لا توجد عناصر مطابقة في الحافظة</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1571"/>
+        <location filename="../qml/ShelfWindow.qml" line="1574"/>
         <source>No matching files</source>
         <translation>لا توجد ملفات مطابقة</translation>
     </message>
@@ -21943,7 +21943,7 @@ What it needs
         <translation type="vanished">مسح العناصر الأخيرة</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2049"/>
+        <location filename="../qml/ShelfWindow.qml" line="2052"/>
         <source>Clip text</source>
         <translation>نص عنصر الحافظة</translation>
     </message>
@@ -22290,13 +22290,13 @@ What it needs
     <name>TimelinePage</name>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="30"/>
-        <location filename="../qml/ShelfWindow.qml" line="930"/>
+        <location filename="../qml/ShelfWindow.qml" line="933"/>
         <source>All</source>
         <translation>الكل</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="31"/>
-        <location filename="../qml/ShelfWindow.qml" line="934"/>
+        <location filename="../qml/ShelfWindow.qml" line="937"/>
         <source>Files</source>
         <translation>الملفات</translation>
     </message>
@@ -22307,7 +22307,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="33"/>
-        <location filename="../qml/ShelfWindow.qml" line="932"/>
+        <location filename="../qml/ShelfWindow.qml" line="935"/>
         <source>Links</source>
         <translation>الروابط</translation>
     </message>
@@ -24000,206 +24000,211 @@ What it needs
     </message>
     <message>
         <location filename="rust_strings.h" line="1120"/>
+        <source>If other apps only show a still image after updating, restart your PC.</source>
+        <translation>إذا بقيت صورة الكاميرا ثابتة في التطبيقات الأخرى بعد التحديث، فأعد تشغيل الكمبيوتر.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1121"/>
         <source>Looping %1 · %2 × %3 · %4 fps</source>
         <translation>تكرار %1 · %2 × %3 · %4 إطار/ث</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1121"/>
+        <location filename="rust_strings.h" line="1122"/>
         <source>Move NectarLink.app to the Applications folder, then try again.</source>
         <translation>انقل NectarLink.app إلى مجلد التطبيقات، ثم حاول مرة أخرى.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1122"/>
+        <location filename="rust_strings.h" line="1123"/>
         <source>Opening video file…</source>
         <translation>جارٍ فتح ملف الفيديو…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1123"/>
+        <location filename="rust_strings.h" line="1124"/>
         <source>PC window</source>
         <translation>نافذة الكمبيوتر</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1124"/>
+        <location filename="rust_strings.h" line="1125"/>
         <source>Phone camera</source>
         <translation>كاميرا الهاتف</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1125"/>
+        <location filename="rust_strings.h" line="1126"/>
         <source>Phone screen</source>
         <translation>شاشة الهاتف</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1126"/>
+        <location filename="rust_strings.h" line="1127"/>
         <source>Playing a video file needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>يتطلب تشغيل ملف فيديو Media Feature Pack من Windows. أضفه من الإعدادات › النظام › الميزات الاختيارية.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1127"/>
+        <location filename="rust_strings.h" line="1128"/>
         <source>Screen mirroring is turned off for this phone.</source>
         <translation>نسخ الشاشة متوقف لهذا الهاتف.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1128"/>
+        <location filename="rust_strings.h" line="1129"/>
         <source>Starting camera on %1…</source>
         <translation>جارٍ بدء تشغيل الكاميرا على %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1129"/>
+        <location filename="rust_strings.h" line="1130"/>
         <source>Starting window capture…</source>
         <translation>جارٍ بدء التقاط النافذة…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1130"/>
+        <location filename="rust_strings.h" line="1131"/>
         <source>Stopped reading the video file.</source>
         <translation>توقفت قراءة ملف الفيديو.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1131"/>
+        <location filename="rust_strings.h" line="1132"/>
         <source>Streaming %1 · %2 × %3 · %4 fps</source>
         <translation>بث %1 · %2 × %3 · %4 إطار/ث</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1132"/>
+        <location filename="rust_strings.h" line="1133"/>
         <source>Streaming %1 × %2 · %3 fps from %4</source>
         <translation>بث %1 × %2 · %3 إطار/ث من %4</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1133"/>
+        <location filename="rust_strings.h" line="1134"/>
         <source>Streaming %1&apos;s screen · %2 × %3 · %4 fps</source>
         <translation>بث شاشة %1 · %2 × %3 · %4 إطار/ث</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1134"/>
+        <location filename="rust_strings.h" line="1135"/>
         <source>That file didn&apos;t produce any video frames.</source>
         <translation>لم ينتج هذا الملف أي إطارات فيديو.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1135"/>
+        <location filename="rust_strings.h" line="1136"/>
         <source>That file doesn&apos;t have a video track this PC can read.</source>
         <translation>لا يحتوي هذا الملف على مسار فيديو يستطيع هذا الكمبيوتر قراءته.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1136"/>
+        <location filename="rust_strings.h" line="1137"/>
         <source>That window is no longer open.</source>
         <translation>تلك النافذة لم تعد مفتوحة.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1137"/>
+        <location filename="rust_strings.h" line="1138"/>
         <source>The camera extension isn&apos;t inside this copy of NectarLink.app.</source>
         <translation>امتداد الكاميرا غير موجود داخل هذه النسخة من NectarLink.app.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1138"/>
+        <location filename="rust_strings.h" line="1139"/>
         <source>The camera extension request failed (%1).</source>
         <translation>فشل طلب امتداد الكاميرا (%1).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1139"/>
+        <location filename="rust_strings.h" line="1140"/>
         <source>The camera extension request failed: %1</source>
         <translation>فشل طلب امتداد الكاميرا: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1140"/>
+        <location filename="rust_strings.h" line="1141"/>
         <source>The camera extension request was canceled.</source>
         <translation>تم إلغاء طلب امتداد الكاميرا.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1141"/>
+        <location filename="rust_strings.h" line="1142"/>
         <source>The camera extension wasn&apos;t approved in time. Click Set up again, then turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>لم تتم الموافقة على امتداد الكاميرا في الوقت المحدد. انقر على «إعداد» مرة أخرى، ثم فعّل NectarLink Webcam في إعدادات النظام › عام › عناصر تسجيل الدخول والامتدادات › امتدادات الكاميرا.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1142"/>
+        <location filename="rust_strings.h" line="1143"/>
         <source>The camera extension will be ready after you restart your Mac.</source>
         <translation>سيكون امتداد الكاميرا جاهزًا بعد إعادة تشغيل جهاز Mac.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1143"/>
+        <location filename="rust_strings.h" line="1144"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>الهاتف غير متصل.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1144"/>
+        <location filename="rust_strings.h" line="1145"/>
         <source>The selected video file couldn&apos;t be found.</source>
         <translation>تعذّر العثور على ملف الفيديو المحدد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1145"/>
+        <location filename="rust_strings.h" line="1146"/>
         <source>The selected window was closed.</source>
         <translation>أُغلقت النافذة المحددة.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1146"/>
+        <location filename="rust_strings.h" line="1147"/>
         <source>This PC can&apos;t decode that video file&apos;s format.</source>
         <translation>لا يستطيع هذا الكمبيوتر فك ترميز تنسيق ملف الفيديو هذا.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1147"/>
+        <location filename="rust_strings.h" line="1148"/>
         <source>This PC can&apos;t decode the phone&apos;s camera video.</source>
         <translation>لا يستطيع هذا الكمبيوتر فك تشفير فيديو كاميرا الهاتف.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1148"/>
+        <location filename="rust_strings.h" line="1149"/>
         <source>This copy of NectarLink doesn&apos;t include the camera extension. Install NectarLink from its DMG into the Applications folder.</source>
         <translation>لا تتضمن هذه النسخة من NectarLink امتداد الكاميرا. ثبّت NectarLink من ملف DMG الخاص به في مجلد التطبيقات.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1149"/>
+        <location filename="rust_strings.h" line="1150"/>
         <source>This phone can&apos;t share its screen. Update NectarLink on the phone.</source>
         <translation>لا يستطيع هذا الهاتف مشاركة شاشته. حدّث NectarLink على الهاتف.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1150"/>
+        <location filename="rust_strings.h" line="1151"/>
         <source>This phone&apos;s app doesn&apos;t support Webcam yet. Update NectarLink on the phone.</source>
         <translation>تطبيق هذا الهاتف لا يدعم كاميرا الويب بعد. حدّث NectarLink على الهاتف.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1151"/>
+        <location filename="rust_strings.h" line="1152"/>
         <source>To use this phone&apos;s screen as a webcam, turn on Screen mirroring and Webcam for it.</source>
         <translation>لاستخدام شاشة هذا الهاتف ككاميرا ويب، شغّل نسخ الشاشة وكاميرا الويب له.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1152"/>
+        <location filename="rust_strings.h" line="1153"/>
         <source>Video file</source>
         <translation>ملف فيديو</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1153"/>
+        <location filename="rust_strings.h" line="1154"/>
         <source>Waiting for %1 to share its screen…</source>
         <translation>في انتظار أن يشارك %1 شاشته…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1154"/>
+        <location filename="rust_strings.h" line="1155"/>
         <source>Waiting for your approval: turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>في انتظار موافقتك: فعّل NectarLink Webcam في إعدادات النظام › عام › عناصر تسجيل الدخول والامتدادات › امتدادات الكاميرا.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1155"/>
+        <location filename="rust_strings.h" line="1156"/>
         <source>Webcam is turned off for this phone.</source>
         <translation>كاميرا الويب متوقفة لهذا الهاتف.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1156"/>
+        <location filename="rust_strings.h" line="1157"/>
         <source>Window capture isn&apos;t available on macOS yet.</source>
         <translation>التقاط النوافذ غير متاح على macOS بعد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1157"/>
+        <location filename="rust_strings.h" line="1158"/>
         <source>macOS didn&apos;t let this copy of NectarLink install the camera extension: its signature or provisioning profile doesn&apos;t allow system extensions.</source>
         <translation>لم يسمح macOS لهذه النسخة من NectarLink بتثبيت امتداد الكاميرا: توقيعها أو ملف التزويد الخاص بها لا يسمح بامتدادات النظام.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1158"/>
+        <location filename="rust_strings.h" line="1159"/>
         <source>macOS rejected the camera extension: %1</source>
         <translation>رفض macOS امتداد الكاميرا: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1159"/>
+        <location filename="rust_strings.h" line="1160"/>
         <source>video file</source>
         <translation>ملف فيديو</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1160"/>
+        <location filename="rust_strings.h" line="1161"/>
         <source>window</source>
         <translation>نافذة</translation>
     </message>

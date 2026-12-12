@@ -1010,6 +1010,7 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- Webcam settings on Windows now suggest a restart if other apps show a still image after an update.
 - After a background update on Windows, NectarLink now refreshes the registration needed for browser tab previews.
 - Switching back to Stable on the PC clears the Nightly update offer.
 - When you set up away limits with an older PC, the phone asks you to choose the same network first.

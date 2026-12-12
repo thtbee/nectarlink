@@ -2821,47 +2821,47 @@
 <context>
     <name>CommandPalette</name>
     <message>
-        <location filename="../../qml/components/CommandPalette.qml" line="147"/>
+        <location filename="../../qml/components/CommandPalette.qml" line="151"/>
         <source>Type a command, contact, or app…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/components/CommandPalette.qml" line="165"/>
+        <location filename="../../qml/components/CommandPalette.qml" line="169"/>
         <source>Command palette search</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/components/CommandPalette.qml" line="219"/>
+        <location filename="../../qml/components/CommandPalette.qml" line="223"/>
         <source>Clear search</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/components/CommandPalette.qml" line="219"/>
+        <location filename="../../qml/components/CommandPalette.qml" line="223"/>
         <source>Close command palette</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/components/CommandPalette.qml" line="242"/>
+        <location filename="../../qml/components/CommandPalette.qml" line="246"/>
         <source>Clear</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/components/CommandPalette.qml" line="242"/>
+        <location filename="../../qml/components/CommandPalette.qml" line="246"/>
         <source>Esc</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/components/CommandPalette.qml" line="388"/>
+        <location filename="../../qml/components/CommandPalette.qml" line="392"/>
         <source>No matching commands</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/components/CommandPalette.qml" line="405"/>
+        <location filename="../../qml/components/CommandPalette.qml" line="409"/>
         <source>↑↓ to navigate · Enter to run · Esc to close</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/components/CommandPalette.qml" line="424"/>
+        <location filename="../../qml/components/CommandPalette.qml" line="428"/>
         <source>%1 · %2 ms</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8323,8 +8323,8 @@ What it needs
         <location filename="../../qml/pages/HomePage.qml" line="1837"/>
         <location filename="../../qml/pages/HomePage.qml" line="2028"/>
         <location filename="../../qml/pages/HomePage.qml" line="2937"/>
-        <location filename="../../qml/ShelfWindow.qml" line="2063"/>
-        <location filename="../../qml/ShelfWindow.qml" line="2105"/>
+        <location filename="../../qml/ShelfWindow.qml" line="2066"/>
+        <location filename="../../qml/ShelfWindow.qml" line="2108"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8771,7 +8771,7 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/pages/HomePage.qml" line="2942"/>
-        <location filename="../../qml/ShelfWindow.qml" line="2065"/>
+        <location filename="../../qml/ShelfWindow.qml" line="2068"/>
         <source>Save</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8810,7 +8810,7 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/pages/HomePage.qml" line="3119"/>
-        <location filename="../../qml/ShelfWindow.qml" line="1513"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1516"/>
         <source>No shared clips yet.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8847,7 +8847,7 @@ What it needs
     <message>
         <location filename="../../qml/pages/HomePage.qml" line="3197"/>
         <location filename="../../qml/ShelfWindow.qml" line="246"/>
-        <location filename="../../qml/ShelfWindow.qml" line="1403"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1406"/>
         <source>Image</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8874,19 +8874,19 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/pages/HomePage.qml" line="3316"/>
-        <location filename="../../qml/ShelfWindow.qml" line="1483"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1486"/>
         <source>Unpin</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../qml/pages/HomePage.qml" line="3316"/>
-        <location filename="../../qml/ShelfWindow.qml" line="1484"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1487"/>
         <source>Pin</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../qml/pages/HomePage.qml" line="3321"/>
-        <location filename="../../qml/ShelfWindow.qml" line="1494"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1497"/>
         <source>Delete</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15542,13 +15542,13 @@ What it needs
     <name>RailDeviceStack</name>
     <message>
         <location filename="../../qml/components/RailDeviceStack.qml" line="180"/>
-        <location filename="../../qml/ShelfWindow.qml" line="1488"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1491"/>
         <source>Move up</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../qml/components/RailDeviceStack.qml" line="182"/>
-        <location filename="../../qml/ShelfWindow.qml" line="1489"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1492"/>
         <source>Move down</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19166,7 +19166,7 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/pages/SettingsPage.qml" line="4099"/>
-        <location filename="../../qml/ShelfWindow.qml" line="931"/>
+        <location filename="../../qml/ShelfWindow.qml" line="934"/>
         <source>Text</source>
         <translation type="unfinished"></translation>
     </message>
@@ -21148,209 +21148,209 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="770"/>
+        <location filename="../../qml/ShelfWindow.qml" line="773"/>
         <source>Shelf</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="854"/>
+        <location filename="../../qml/ShelfWindow.qml" line="857"/>
         <source>No phone connected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="781"/>
+        <location filename="../../qml/ShelfWindow.qml" line="784"/>
         <source>Refresh Shelf</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="790"/>
+        <location filename="../../qml/ShelfWindow.qml" line="793"/>
         <source>Incognito mode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="812"/>
+        <location filename="../../qml/ShelfWindow.qml" line="815"/>
         <source>Close Shelf</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="834"/>
+        <location filename="../../qml/ShelfWindow.qml" line="837"/>
         <source>Incognito is on. New clips aren&apos;t saved.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1806"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1809"/>
         <source>Clear history</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1808"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1811"/>
         <source>Last 15 minutes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1809"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1812"/>
         <source>Last hour</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1810"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1813"/>
         <source>Last 8 hours</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1811"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1814"/>
         <source>Last 24 hours</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1813"/>
-        <location filename="../../qml/ShelfWindow.qml" line="2108"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1816"/>
+        <location filename="../../qml/ShelfWindow.qml" line="2111"/>
         <source>Clear all history</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1866"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1869"/>
         <source>Release to send to %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1869"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1872"/>
         <source>Sent to %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1870"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1873"/>
         <source>Queued for %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1872"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1875"/>
         <source>Send cancelled</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1873"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1876"/>
         <source>Drop or flick items here to send</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1907"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1910"/>
         <source>Sending %1 to %2…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1908"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1911"/>
         <source>Sending to %1…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1918"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1921"/>
         <source>Undo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="2083"/>
+        <location filename="../../qml/ShelfWindow.qml" line="2086"/>
         <source>Clear all clipboard history?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="2088"/>
+        <location filename="../../qml/ShelfWindow.qml" line="2091"/>
         <source>Deletes all the clips kept on this PC, pinned ones too. What&apos;s on the clipboard now and received files stay.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="2089"/>
+        <location filename="../../qml/ShelfWindow.qml" line="2092"/>
         <source>Deletes the clips kept on this PC. Pinned clips, what&apos;s on the clipboard now and received files stay.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="2095"/>
+        <location filename="../../qml/ShelfWindow.qml" line="2098"/>
         <source>Also remove pinned clips</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="978"/>
+        <location filename="../../qml/ShelfWindow.qml" line="981"/>
         <source>Latest photo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="979"/>
+        <location filename="../../qml/ShelfWindow.qml" line="982"/>
         <source>No recent photo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="985"/>
+        <location filename="../../qml/ShelfWindow.qml" line="988"/>
         <source>Latest screenshot</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="986"/>
+        <location filename="../../qml/ShelfWindow.qml" line="989"/>
         <source>No recent screenshot</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1228"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1231"/>
         <source>Copy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1240"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1243"/>
         <source>Open</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="2000"/>
+        <location filename="../../qml/ShelfWindow.qml" line="2003"/>
         <source>the copied image</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="2000"/>
+        <location filename="../../qml/ShelfWindow.qml" line="2003"/>
         <source>the copied text</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1454"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1457"/>
         <source>Copy clip</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1556"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1559"/>
         <source>Recent received files</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1571"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1574"/>
         <source>No received files yet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1479"/>
-        <location filename="../../qml/ShelfWindow.qml" line="1755"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1482"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1758"/>
         <source>Send to %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1756"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1759"/>
         <source>Send to phone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1767"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1770"/>
         <source>Open file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1775"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1778"/>
         <source>Show in folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1793"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1796"/>
         <source>Flick any card up to send to %1, drag out to use, or drop files in</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1794"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1797"/>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation type="unfinished"></translation>
     </message>
@@ -21360,49 +21360,49 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="803"/>
+        <location filename="../../qml/ShelfWindow.qml" line="806"/>
         <source>Unpin Shelf</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="803"/>
+        <location filename="../../qml/ShelfWindow.qml" line="806"/>
         <source>Keep Shelf open</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="896"/>
-        <location filename="../../qml/ShelfWindow.qml" line="903"/>
+        <location filename="../../qml/ShelfWindow.qml" line="899"/>
+        <location filename="../../qml/ShelfWindow.qml" line="906"/>
         <source>Search Shelf</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="933"/>
+        <location filename="../../qml/ShelfWindow.qml" line="936"/>
         <source>Images</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1470"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1473"/>
         <source>Clip actions</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1486"/>
-        <location filename="../../qml/ShelfWindow.qml" line="2020"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1489"/>
+        <location filename="../../qml/ShelfWindow.qml" line="2023"/>
         <source>Edit clip</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1514"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1517"/>
         <source>No matching clips</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="1571"/>
+        <location filename="../../qml/ShelfWindow.qml" line="1574"/>
         <source>No matching files</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/ShelfWindow.qml" line="2049"/>
+        <location filename="../../qml/ShelfWindow.qml" line="2052"/>
         <source>Clip text</source>
         <translation type="unfinished"></translation>
     </message>
@@ -21741,13 +21741,13 @@ What it needs
     <name>TimelinePage</name>
     <message>
         <location filename="../../qml/pages/TimelinePage.qml" line="30"/>
-        <location filename="../../qml/ShelfWindow.qml" line="930"/>
+        <location filename="../../qml/ShelfWindow.qml" line="933"/>
         <source>All</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../qml/pages/TimelinePage.qml" line="31"/>
-        <location filename="../../qml/ShelfWindow.qml" line="934"/>
+        <location filename="../../qml/ShelfWindow.qml" line="937"/>
         <source>Files</source>
         <translation type="unfinished"></translation>
     </message>
@@ -21758,7 +21758,7 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/pages/TimelinePage.qml" line="33"/>
-        <location filename="../../qml/ShelfWindow.qml" line="932"/>
+        <location filename="../../qml/ShelfWindow.qml" line="935"/>
         <source>Links</source>
         <translation type="unfinished"></translation>
     </message>
@@ -23444,206 +23444,211 @@ What it needs
     </message>
     <message>
         <location filename="../rust_strings.h" line="1120"/>
-        <source>Looping %1 · %2 × %3 · %4 fps</source>
+        <source>If other apps only show a still image after updating, restart your PC.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1121"/>
-        <source>Move NectarLink.app to the Applications folder, then try again.</source>
+        <source>Looping %1 · %2 × %3 · %4 fps</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1122"/>
-        <source>Opening video file…</source>
+        <source>Move NectarLink.app to the Applications folder, then try again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1123"/>
-        <source>PC window</source>
+        <source>Opening video file…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1124"/>
-        <source>Phone camera</source>
+        <source>PC window</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1125"/>
-        <source>Phone screen</source>
+        <source>Phone camera</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1126"/>
-        <source>Playing a video file needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
+        <source>Phone screen</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1127"/>
-        <source>Screen mirroring is turned off for this phone.</source>
+        <source>Playing a video file needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1128"/>
-        <source>Starting camera on %1…</source>
+        <source>Screen mirroring is turned off for this phone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1129"/>
-        <source>Starting window capture…</source>
+        <source>Starting camera on %1…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1130"/>
-        <source>Stopped reading the video file.</source>
+        <source>Starting window capture…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1131"/>
-        <source>Streaming %1 · %2 × %3 · %4 fps</source>
+        <source>Stopped reading the video file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1132"/>
-        <source>Streaming %1 × %2 · %3 fps from %4</source>
+        <source>Streaming %1 · %2 × %3 · %4 fps</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1133"/>
-        <source>Streaming %1&apos;s screen · %2 × %3 · %4 fps</source>
+        <source>Streaming %1 × %2 · %3 fps from %4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1134"/>
-        <source>That file didn&apos;t produce any video frames.</source>
+        <source>Streaming %1&apos;s screen · %2 × %3 · %4 fps</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1135"/>
-        <source>That file doesn&apos;t have a video track this PC can read.</source>
+        <source>That file didn&apos;t produce any video frames.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1136"/>
-        <source>That window is no longer open.</source>
+        <source>That file doesn&apos;t have a video track this PC can read.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1137"/>
-        <source>The camera extension isn&apos;t inside this copy of NectarLink.app.</source>
+        <source>That window is no longer open.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1138"/>
-        <source>The camera extension request failed (%1).</source>
+        <source>The camera extension isn&apos;t inside this copy of NectarLink.app.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1139"/>
-        <source>The camera extension request failed: %1</source>
+        <source>The camera extension request failed (%1).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1140"/>
-        <source>The camera extension request was canceled.</source>
+        <source>The camera extension request failed: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1141"/>
-        <source>The camera extension wasn&apos;t approved in time. Click Set up again, then turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
+        <source>The camera extension request was canceled.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1142"/>
-        <source>The camera extension will be ready after you restart your Mac.</source>
+        <source>The camera extension wasn&apos;t approved in time. Click Set up again, then turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1143"/>
-        <source>The phone isn&apos;t connected.</source>
+        <source>The camera extension will be ready after you restart your Mac.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1144"/>
-        <source>The selected video file couldn&apos;t be found.</source>
+        <source>The phone isn&apos;t connected.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1145"/>
-        <source>The selected window was closed.</source>
+        <source>The selected video file couldn&apos;t be found.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1146"/>
-        <source>This PC can&apos;t decode that video file&apos;s format.</source>
+        <source>The selected window was closed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1147"/>
-        <source>This PC can&apos;t decode the phone&apos;s camera video.</source>
+        <source>This PC can&apos;t decode that video file&apos;s format.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1148"/>
-        <source>This copy of NectarLink doesn&apos;t include the camera extension. Install NectarLink from its DMG into the Applications folder.</source>
+        <source>This PC can&apos;t decode the phone&apos;s camera video.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1149"/>
-        <source>This phone can&apos;t share its screen. Update NectarLink on the phone.</source>
+        <source>This copy of NectarLink doesn&apos;t include the camera extension. Install NectarLink from its DMG into the Applications folder.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1150"/>
-        <source>This phone&apos;s app doesn&apos;t support Webcam yet. Update NectarLink on the phone.</source>
+        <source>This phone can&apos;t share its screen. Update NectarLink on the phone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1151"/>
-        <source>To use this phone&apos;s screen as a webcam, turn on Screen mirroring and Webcam for it.</source>
+        <source>This phone&apos;s app doesn&apos;t support Webcam yet. Update NectarLink on the phone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1152"/>
-        <source>Video file</source>
+        <source>To use this phone&apos;s screen as a webcam, turn on Screen mirroring and Webcam for it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1153"/>
-        <source>Waiting for %1 to share its screen…</source>
+        <source>Video file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1154"/>
-        <source>Waiting for your approval: turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
+        <source>Waiting for %1 to share its screen…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1155"/>
-        <source>Webcam is turned off for this phone.</source>
+        <source>Waiting for your approval: turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1156"/>
-        <source>Window capture isn&apos;t available on macOS yet.</source>
+        <source>Webcam is turned off for this phone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1157"/>
-        <source>macOS didn&apos;t let this copy of NectarLink install the camera extension: its signature or provisioning profile doesn&apos;t allow system extensions.</source>
+        <source>Window capture isn&apos;t available on macOS yet.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1158"/>
-        <source>macOS rejected the camera extension: %1</source>
+        <source>macOS didn&apos;t let this copy of NectarLink install the camera extension: its signature or provisioning profile doesn&apos;t allow system extensions.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1159"/>
-        <source>video file</source>
+        <source>macOS rejected the camera extension: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="1160"/>
+        <source>video file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../rust_strings.h" line="1161"/>
         <source>window</source>
         <translation type="unfinished"></translation>
     </message>
