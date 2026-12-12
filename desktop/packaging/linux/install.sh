@@ -254,9 +254,9 @@ fetch() {
     if [ -n "${NECTARLINK_ASSETS_DIR:-}" ]; then
         cp "$NECTARLINK_ASSETS_DIR/${1##*/}" "$2"
     elif has curl; then
-        curl -fsSL --retry 3 -o "$2" "$1"
+        curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$2" "$1"
     elif has wget; then
-        wget -q -O "$2" "$1"
+        wget -q --https-only -O "$2" "$1"
     else
         fail "this needs curl or wget to download NectarLink." "Install one of them and run this again."
     fi
