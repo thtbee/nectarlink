@@ -162,6 +162,14 @@ fn manifest_name(manifest: &str) -> Option<String> {
     (!name.is_empty()).then(|| name.to_owned())
 }
 
+/// Windows PowerShell 5.1 from the Windows folder, never whatever `powershell.exe` comes first
+/// on PATH: the package registration can run elevated.
+fn powershell_exe() -> std::io::Result<PathBuf> {
+    super::admin_folder::windows_dir()
+        .map(|windows| windows.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"))
+        .ok_or_else(|| std::io::Error::other("Windows didn't say where it is"))
+}
+
 /// Runs `script` in a hidden Windows PowerShell. Its stdout is UTF-8 (without
 /// a byte order mark): left alone, PowerShell writes redirected output in the
 /// console code page (CP866 on Russian Windows, for one), and Windows' error
@@ -170,7 +178,7 @@ fn powershell(script: &str, dir: Option<&Path>, name: Option<&str>) -> std::io::
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let script = format!("[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; {script}");
-    let mut command = std::process::Command::new("powershell.exe");
+    let mut command = std::process::Command::new(powershell_exe()?);
     command
         .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", &script])
         .stdin(std::process::Stdio::null())
@@ -434,6 +442,13 @@ mod tests {
     #[test]
     fn a_package_that_isnt_there_is_not_registered() {
         assert!(!registered("Nectarlink.NoSuchPackage"));
+    }
+
+    #[test]
+    fn powershell_comes_from_the_windows_folder() {
+        let exe = powershell_exe().unwrap();
+        assert!(exe.is_absolute() && exe.is_file(), "{}", exe.display());
+        assert!(exe.starts_with(super::super::admin_folder::windows_dir().unwrap()));
     }
 
     #[test]
