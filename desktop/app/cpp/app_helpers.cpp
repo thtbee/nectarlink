@@ -1266,6 +1266,12 @@ rust::Vec<uint8_t> shrink_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t m
     QImageReader reader(&input);
     // A photo's orientation is in its metadata; the copy has none, so apply it.
     reader.setAutoTransform(true);
+    constexpr qint64 MAX_PIXELS = 100000000;
+    const QSize size = reader.size();
+    if (size.isEmpty() || static_cast<qint64>(size.width()) * size.height() > MAX_PIXELS)
+        return result;
+    if (size.width() > max_side || size.height() > max_side)
+        reader.setScaledSize(size.scaled(max_side, max_side, Qt::KeepAspectRatio));
     QImage image = reader.read();
     if (image.isNull())
         return result;

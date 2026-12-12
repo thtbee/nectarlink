@@ -598,17 +598,11 @@ pub(crate) fn failed(token: u64, error: &Error) {
 /// it (and what it came in).
 pub(crate) fn downloaded(token: u64, path: PathBuf) {
     let current = state(|s| s.finish(token));
+    let pending = current.then(|| messages::prepare_attachment(path.clone()));
     core_host::spawn(async move {
-        let staged = current && {
-            let path = path.clone();
-            tokio::task::spawn_blocking(move || {
-                let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("attachment").to_owned();
-                let kept = messages::attach_file(path.to_string_lossy().into_owned());
-                // A picture too big for a message is staged too, to say so.
-                kept || messages::attachment_refused(&name)
-            })
-            .await
-            .unwrap_or(false)
+        let staged = match pending {
+            Some(work) => work.await,
+            None => false,
         };
         let _ = tokio::fs::remove_file(&path).await;
         if let Some(dir) = path.parent().filter(|d| d.starts_with(pick_dir())) {
