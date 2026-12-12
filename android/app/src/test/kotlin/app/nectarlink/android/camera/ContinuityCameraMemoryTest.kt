@@ -7,6 +7,19 @@ import org.junit.Test
 
 class ContinuityCameraMemoryTest {
     @Test
+    fun `recreation keeps edits only for the same capture`() {
+        val model = CaptureModel()
+        val first = model.edits("pc", "one", "scan")
+        first.enhanceScan.value = false
+        first.showRectifiedPreview.value = true
+        val restored = model.edits("pc", "one", "scan")
+        assertTrue(restored.showRectifiedPreview.value)
+        assertTrue(!restored.enhanceScan.value)
+        assertTrue(model.edits("other", "one", "scan").enhanceScan.value)
+        assertTrue(model.edits("other", "two", "photo").mode.value == "photo")
+    }
+
+    @Test
     fun `camera captures are sampled near the output size`() {
         assertEquals(1, cameraJpegSampleSize(4000, 3000, 2400))
         assertEquals(2, cameraJpegSampleSize(8192, 6144, 2400))

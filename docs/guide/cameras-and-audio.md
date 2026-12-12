@@ -75,7 +75,7 @@ When you need to insert a photo of a physical object, whiteboard, or multi-corne
    - Capture the page or receipt.
    - Drag the four corner handles (**Adjust corners**) to match the edges of the document. NectarLink corrects the perspective geometry into a flat rectangle.
    - Toggle **Enhance document** to apply high-contrast black-and-white document enhancement for crisp, readable text.
-   - Tap **Send scan**.
+   - You can turn the phone without losing your crop or edits. Tap **Send scan** when ready.
 5. The captured photo or enhanced scan arrives on your PC in the folder chosen in **Settings › Files › Save received files in** (`Downloads\Nectarlink` by default) and is automatically placed onto your Windows clipboard so you can press `Ctrl+V` straight into Word, Notion, Slack, email, or any image editor.
 
 ### 3. Phone as Speaker: Listening to PC Audio on Your Phone
