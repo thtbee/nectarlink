@@ -857,8 +857,8 @@ handler!(events_wait, EventsArgs, |ctx, a| {
 });
 
 /// Re-checks notification-derived buffered events (`sms.changed` for `chat:`
-/// threads and `notification.removed`) against the current `notifications`
-/// device toggle and `AppRule::Hidden` rules.
+/// threads, `notification.posted`, and `notification.removed`) against the
+/// current `notifications` device toggle and `AppRule::Hidden` rules.
 fn notification_event_allowed(ctx: &Ctx, e: &Event) -> bool {
     match e.kind {
         "sms.changed" => {
@@ -874,6 +874,22 @@ fn notification_event_allowed(ctx: &Ctx, e: &Event) -> bool {
                 return true;
             };
             e.device.is_none_or(|d| ctx.may_see(d, Scope::Notifications)) && !ctx.host.is_app_hidden(app)
+        }
+        "notification.posted" => {
+            let app_hidden = e
+                .data
+                .get("app")
+                .and_then(Value::as_str)
+                .filter(|app| !app.is_empty())
+                .is_some_and(|app| ctx.host.is_app_hidden(app));
+            if app_hidden {
+                return false;
+            }
+            let key_hidden = e
+                .device
+                .zip(e.data.get("key").and_then(Value::as_str))
+                .is_some_and(|(device, key)| ctx.host.is_notification_hidden(device, key));
+            !key_hidden
         }
         "notification.removed" => {
             let Some((device, key)) = e.device.zip(e.data.get("key").and_then(Value::as_str)) else {
@@ -998,5 +1014,73 @@ mod tests {
         assert!(names[1].as_str().unwrap().ends_with(" [cut]"));
         assert_eq!(out["data"]["nested"]["title"], "Note");
         assert!(!out["data"]["nested"]["body"].as_str().unwrap().contains("482913"));
+    }
+
+    #[test]
+    fn notification_posted_events_respect_hidden_rules() {
+        use std::{collections::BTreeSet, sync::Arc};
+
+        use nectarlink_core::DeviceId;
+        use nectarlink_protocol::messages::{MediaPlayer, Notification};
+
+        use crate::host::{ActionHost, BoxFuture, ConfirmRequest, Decision};
+
+        #[derive(Debug)]
+        struct FilterHost {
+            hidden_app: &'static str,
+            hidden_key: (DeviceId, &'static str),
+        }
+
+        impl ActionHost for FilterHost {
+            fn confirm(&self, _: ConfirmRequest, _: u64) -> BoxFuture<Decision> {
+                Box::pin(async { Decision::Deny })
+            }
+            fn notifications(&self) -> Vec<(DeviceId, Notification)> {
+                Vec::new()
+            }
+            fn is_app_hidden(&self, app: &str) -> bool {
+                app == self.hidden_app
+            }
+            fn is_notification_hidden(&self, device: DeviceId, key: &str) -> bool {
+                device == self.hidden_key.0 && key == self.hidden_key.1
+            }
+            fn media_players(&self) -> Vec<(Option<DeviceId>, MediaPlayer)> {
+                Vec::new()
+            }
+            fn pc_clipboard_read(&self) -> Result<String, String> {
+                Err(UNSUPPORTED.into())
+            }
+            fn pc_clipboard_write(&self, _: &str) -> Result<(), String> {
+                Err(UNSUPPORTED.into())
+            }
+            fn pc_lock(&self) -> Result<(), String> {
+                Err(UNSUPPORTED.into())
+            }
+            fn transfers(&self) -> Vec<Value> {
+                Vec::new()
+            }
+            fn calls(&self) -> Vec<(DeviceId, Value)> {
+                Vec::new()
+            }
+        }
+
+        let dev_a = DeviceId([1; 32]);
+        let dev_b = DeviceId([2; 32]);
+        let host = Arc::new(FilterHost { hidden_app: "com.hidden.app", hidden_key: (dev_a, "hidden-key") });
+        let ctx = Ctx::for_test(host, None, BTreeSet::new());
+
+        let posted = |device, app, key| Event {
+            seq: 1,
+            ts: 1,
+            kind: "notification.posted",
+            scope: Scope::Notifications,
+            device: Some(device),
+            data: json!({ "app": app, "key": key, "title": "t", "body": "b" }),
+        };
+
+        assert!(!notification_event_allowed(&ctx, &posted(dev_a, "com.hidden.app", "ok-key")));
+        assert!(!notification_event_allowed(&ctx, &posted(dev_a, "com.visible.app", "hidden-key")));
+        assert!(notification_event_allowed(&ctx, &posted(dev_a, "com.visible.app", "ok-key")));
+        assert!(notification_event_allowed(&ctx, &posted(dev_b, "com.visible.app", "hidden-key")));
     }
 }
