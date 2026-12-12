@@ -28,7 +28,7 @@ fn curl_get_args(url: &str) -> [&str; 13] {
     ]
 }
 
-fn curl_download_args(limit_str: &str) -> [&str; 19] {
+fn curl_download_args(limit_str: &str) -> [&str; 17] {
     [
         "-s",
         "-L",
@@ -39,8 +39,6 @@ fn curl_download_args(limit_str: &str) -> [&str; 19] {
         "=https",
         "--connect-timeout",
         "15",
-        "--max-time",
-        "600",
         "--speed-time",
         "60",
         "--speed-limit",
@@ -219,6 +217,7 @@ mod tests {
         assert!(dl_args.windows(2).any(|w| w == ["--proto", "=https"]));
         assert!(dl_args.windows(2).any(|w| w == ["--proto-redir", "=https"]));
         assert!(dl_args.windows(2).any(|w| w == ["--connect-timeout", "15"]));
-        assert!(dl_args.windows(2).any(|w| w == ["--max-time", "600"]));
+        assert!(!dl_args.contains(&"--max-time"));
+        assert!(dl_args.windows(2).any(|w| w == ["--speed-time", "60"]));
     }
 }
