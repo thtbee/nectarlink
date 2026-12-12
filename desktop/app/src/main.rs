@@ -911,6 +911,10 @@ fn run_setup_window(mode: setup::Mode) -> ExitCode {
 }
 
 fn main() -> ExitCode {
+    #[cfg(windows)]
+    if std::env::args_os().skip(1).eq([std::ffi::OsString::from(platform::doctor::FIX_FIREWALL)]) {
+        return if platform::doctor::allow_this_copy() { ExitCode::SUCCESS } else { ExitCode::FAILURE };
+    }
     // Before any thread uses WinRT, so a cached factory never outlives its
     // apartment (#1099).
     #[cfg(windows)]
