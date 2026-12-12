@@ -42,9 +42,10 @@ CHECKS_ONLY = re.compile(
     r"|rustfmt\.toml|flake\.(nix|lock))$)"
 )
 
-# Core crates, by who builds them. The desktop app links protocol, core, adb
-# and actions, and its installers ship mcp; the Android app links ffi, which
-# links core. Files outside a part's directories that it reads go with it:
+# Core crates, by who builds them. The desktop app links protocol, core, adb,
+# actions and feed-signature, and its installers ship mcp; the Android app
+# links ffi, which links core and feed-signature. Files outside a part's
+# directories that it reads go with it:
 # the core embeds the design tokens and the changelog (its tests check both),
 # the Linux app embeds its tray icon from the Linux packaging, and the Windows
 # installers run `cargo xtask notices`.
@@ -52,11 +53,14 @@ CORE = re.compile(r"^(core/|tools/xtask/|docs/design/tokens\.json$|CHANGELOG\.md
 DESKTOP = re.compile(
     r"^(desktop/(?!packaging/)|scripts/|assets/|tools/xtask/"
     r"|desktop/packaging/linux/nectarlink-symbolic\.svg$"
-    r"|core/nectarlink-(protocol|core|adb|actions|mcp)/)"
+    r"|core/nectarlink-(protocol|core|adb|actions|mcp|feed-signature)/)"
 )
 # The F-Droid recipe (metadata/) and store texts (fastlane/) go with the Android
 # app, whose store builds CI checks.
-ANDROID = re.compile(r"^(android/|assets/|metadata/|fastlane/|core/nectarlink-(protocol|core|adb|ffi)/)")
+ANDROID = re.compile(
+    r"^(android/|assets/|metadata/|fastlane/"
+    r"|core/nectarlink-(protocol|core|adb|ffi|feed-signature)/)"
+)
 # build-translations.sh reads the offered languages from i18n.rs.
 LINUX_PACKAGES = re.compile(
     r"^(desktop/packaging/linux/|desktop/app/i18n/|desktop/app/src/i18n\.rs$|assets/)"

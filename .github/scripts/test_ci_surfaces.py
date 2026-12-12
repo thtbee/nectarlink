@@ -62,6 +62,11 @@ class PullRequests(unittest.TestCase):
         self.assertTrue({"core", "desktop", "android"} <= ran(result))
         self.assertEqual(result["core_os"], ["ubuntu-latest", "windows-latest"])
 
+    def test_feed_signature_reaches_both_apps(self):
+        result = pr("core/nectarlink-feed-signature/src/lib.rs")
+        self.assertTrue({"core", "desktop", "android"} <= ran(result))
+        self.assertEqual(result["core_os"], ["ubuntu-latest", "windows-latest"])
+
     def test_ffi_reaches_android_not_desktop(self):
         result = pr("core/nectarlink-ffi/src/lib.rs")
         self.assertIn("android", ran(result))
