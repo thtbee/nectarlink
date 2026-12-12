@@ -40,6 +40,48 @@ Item {
         AppController.openGuideDoc(key)
     }
 
+    component GuideAction: Rectangle {
+        id: actionRoot
+        readonly property alias hovered: actionHover.hovered
+        signal activated()
+
+        activeFocusOnTab: visible && enabled
+        Accessible.role: Accessible.Button
+        Accessible.onPressAction: {
+            if (visible && enabled)
+                actionRoot.activated()
+        }
+        Keys.onPressed: (event) => {
+            if (visible && enabled
+                && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
+                actionRoot.activated()
+                event.accepted = true
+            }
+        }
+
+        HoverHandler {
+            id: actionHover
+            cursorShape: Qt.PointingHandCursor
+        }
+        TapHandler {
+            gesturePolicy: TapHandler.ReleaseWithinBounds
+            onTapped: {
+                if (actionRoot.enabled)
+                    actionRoot.activated()
+            }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -3
+            radius: actionRoot.radius + 3
+            color: "transparent"
+            border.width: 2
+            border.color: Theme.primary
+            visible: Theme.focusVisible(actionRoot)
+        }
+    }
+
     function syncSelectedDevice() {
         let _caps = AppController.capsRevision
         let _toggles = AppController.togglesRevision
@@ -601,25 +643,18 @@ Item {
                 wrapMode: Text.WordWrap
             }
 
-            Rectangle {
+            GuideAction {
+                id: fullGuideBtn
+                objectName: "fullGuideButton"
                 implicitWidth: fullGuideRow.implicitWidth + 16
                 implicitHeight: 32
                 radius: Theme.radiusSm
-                color: fullGuideHover.hovered
+                color: fullGuideBtn.hovered
                     ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.12)
                     : "transparent"
 
-                HoverHandler {
-                    id: fullGuideHover
-                    cursorShape: Qt.PointingHandCursor
-                }
-
-                TapHandler {
-                    onTapped: guide.openDoc("overview")
-                }
-
-                Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Read the full guide")
+                onActivated: guide.openDoc("overview")
 
                 RowLayout {
                     id: fullGuideRow
@@ -751,9 +786,11 @@ Item {
 
                 Repeater {
                     model: guide.areaChips
-                    delegate: Rectangle {
+                    delegate: GuideAction {
+                        id: areaChip
                         required property var modelData
                         readonly property bool selected: guide.selectedArea === modelData.id
+                        objectName: "areaChip:" + modelData.id
                         height: 30
                         width: chipText.implicitWidth + 24
                         implicitWidth: chipText.implicitWidth + 24
@@ -763,21 +800,18 @@ Item {
                         border.width: 1
                         border.color: selected ? Theme.primary : Theme.outlineVariant
 
+                        Accessible.name: qsTr("Filter by %1").arg(modelData.label)
+                        Accessible.checkable: true
+                        Accessible.checked: selected
+                        onActivated: guide.selectedArea = areaChip.modelData.id
+
                         Txt {
                             id: chipText
                             anchors.centerIn: parent
-                            text: parent.modelData.label
+                            text: areaChip.modelData.label
                             role: "caption"
-                            weight: parent.selected ? 600 : 500
-                            color: parent.selected ? Theme.secondaryContainerContent : Theme.surfaceContentVariant
-                        }
-
-                        Accessible.role: Accessible.Button
-                        Accessible.name: qsTr("Filter by %1").arg(modelData.label)
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: guide.selectedArea = parent.modelData.id
+                            weight: areaChip.selected ? 600 : 500
+                            color: areaChip.selected ? Theme.secondaryContainerContent : Theme.surfaceContentVariant
                         }
                     }
                 }
@@ -887,26 +921,18 @@ Item {
                         RowLayout {
                             spacing: 10
 
-                            Rectangle {
+                            GuideAction {
                                 id: showBtn
+                                objectName: "showMeButton:" + modelData.id
                                 implicitWidth: showLabel.implicitWidth + 24
                                 implicitHeight: 30
                                 radius: Theme.radiusSm
-                                color: showHover.hovered
+                                color: showBtn.hovered
                                     ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.18)
                                     : Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.10)
 
-                                HoverHandler {
-                                    id: showHover
-                                    cursorShape: Qt.PointingHandCursor
-                                }
-
-                                TapHandler {
-                                    onTapped: guide.showMeRequested(modelData.targetId)
-                                }
-
-                                Accessible.role: Accessible.Button
                                 Accessible.name: qsTr("Show me %1").arg(modelData.name)
+                                onActivated: guide.showMeRequested(modelData.targetId)
 
                                 Txt {
                                     id: showLabel
@@ -917,31 +943,23 @@ Item {
                                 }
                             }
 
-                            Rectangle {
+                            GuideAction {
                                 id: learnBtn
+                                objectName: "learnMoreButton:" + modelData.id
                                 implicitWidth: learnLabel.implicitWidth + 12
                                 implicitHeight: 30
                                 radius: Theme.radiusSm
                                 color: "transparent"
 
-                                HoverHandler {
-                                    id: learnHover
-                                    cursorShape: Qt.PointingHandCursor
-                                }
-
-                                TapHandler {
-                                    onTapped: guide.openDoc(modelData.docKey)
-                                }
-
-                                Accessible.role: Accessible.Button
                                 Accessible.name: qsTr("Learn more about %1").arg(modelData.name)
+                                onActivated: guide.openDoc(modelData.docKey)
 
                                 Txt {
                                     id: learnLabel
                                     anchors.centerIn: parent
                                     text: qsTr("Learn more ›")
                                     role: "label"
-                                    color: learnHover.hovered ? Theme.primary : Theme.surfaceContentVariant
+                                    color: learnBtn.hovered ? Theme.primary : Theme.surfaceContentVariant
                                 }
                             }
                         }
@@ -1088,9 +1106,11 @@ Item {
 
                 Repeater {
                     model: guide.guideChapters
-                    delegate: Rectangle {
+                    delegate: GuideAction {
+                        id: chapterTab
                         required property var modelData
                         readonly property bool activeTab: guide.activeDocKey === modelData.key
+                        objectName: "chapterTab:" + modelData.key
                         implicitWidth: tabTxt.implicitWidth + 20
                         implicitHeight: 28
                         radius: 14
@@ -1100,24 +1120,18 @@ Item {
                         border.width: 1
                         border.color: activeTab ? Theme.primary : Theme.outlineVariant
 
-                        HoverHandler {
-                            cursorShape: Qt.PointingHandCursor
-                        }
-
-                        TapHandler {
-                            onTapped: guide.openDoc(modelData.key)
-                        }
-
-                        Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Read %1").arg(modelData.label + " chapter")
+                        Accessible.checkable: true
+                        Accessible.checked: activeTab
+                        onActivated: guide.openDoc(chapterTab.modelData.key)
 
                         Txt {
                             id: tabTxt
                             anchors.centerIn: parent
-                            text: modelData.label
+                            text: chapterTab.modelData.label
                             role: "caption"
-                            weight: activeTab ? 600 : 500
-                            color: activeTab ? Theme.primary : Theme.surfaceContentVariant
+                            weight: chapterTab.activeTab ? 600 : 500
+                            color: chapterTab.activeTab ? Theme.primary : Theme.surfaceContentVariant
                         }
                     }
                 }
