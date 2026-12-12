@@ -72,8 +72,11 @@ pub fn export_part_path(path: &Path) -> PathBuf {
 fn create_export_file(path: &Path) -> std::io::Result<std::fs::File> {
     #[cfg(unix)]
     {
-        use std::os::unix::fs::OpenOptionsExt;
-        std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(path)
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        let file =
+            std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(path)?;
+        file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+        Ok(file)
     }
     #[cfg(not(unix))]
     {
@@ -201,6 +204,9 @@ mod tests {
         let vault = Vault::in_memory(&PlainKeyProtector).unwrap();
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("backup.json");
+        let leftover = export_part_path(&path);
+        std::fs::write(&leftover, "old").unwrap();
+        std::fs::set_permissions(&leftover, std::fs::Permissions::from_mode(0o644)).unwrap();
         export(&vault, "Pixel", 1_734_000_000_000, &path).unwrap();
         let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode, 0o600);
