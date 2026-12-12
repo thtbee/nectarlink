@@ -18,6 +18,18 @@ fn pick_target(
     }
 }
 
+/// Whether a running capture for `wanted` should stop so the worker can
+/// switch to a newly requested target `current` that is currently online.
+/// Offline and unknown devices never displace working playback.
+#[cfg_attr(not(any(windows, target_os = "linux", target_os = "macos")), allow(dead_code))]
+fn should_switch_target(
+    wanted: Option<nectarlink_core::DeviceId>,
+    current: Option<nectarlink_core::DeviceId>,
+    online: &[nectarlink_core::DeviceId],
+) -> bool {
+    current != wanted && current.is_some_and(|t| online.contains(&t))
+}
+
 /// The recorders tried in turn for this PC's sound on Linux: PulseAudio's
 /// `parec`, then PipeWire's `pw-record`.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
@@ -276,6 +288,22 @@ mod tests {
     }
 
     #[test]
+    fn target_switch_requires_changed_and_currently_online_peer() {
+        use super::should_switch_target;
+        let (a, b, unknown) = (DeviceId([1; 32]), DeviceId([2; 32]), DeviceId([9; 32]));
+        // Newly online phone requesting audio switches even if it wasn't in the initial peer list.
+        assert!(should_switch_target(Some(a), Some(b), &[a, b]));
+        assert!(should_switch_target(None, Some(b), &[a, b]));
+        // Offline or unknown requested target must not displace working playback.
+        assert!(!should_switch_target(Some(a), Some(b), &[a]));
+        assert!(!should_switch_target(Some(a), Some(unknown), &[a]));
+        // Unchanged or cleared target does not trigger a switch.
+        assert!(!should_switch_target(Some(a), Some(a), &[a, b]));
+        assert!(!should_switch_target(Some(a), None, &[a, b]));
+        assert!(!should_switch_target(None, None, &[a, b]));
+    }
+
+    #[test]
     fn a_recorder_that_gives_no_sound_hands_over_to_the_next() {
         use super::{RecorderPick, Run};
         let mut pick = RecorderPick::default();
@@ -421,8 +449,8 @@ mod imp {
 
     /// Enables or disables PC-to-phone audio loopback streaming.
     pub fn set_enabled(enabled: bool) {
-        let prev = ENABLED.swap(enabled, Ordering::SeqCst);
-        if enabled && !prev && core_host::node().is_some() {
+        ENABLED.store(enabled, Ordering::SeqCst);
+        if enabled && core_host::node().is_some() {
             ensure_worker();
         }
     }
@@ -580,17 +608,71 @@ mod imp {
         }
     }
 
+    /// Clears the worker latch when dropped so an unwinding worker never
+    /// leaves PC audio streaming permanently wedged.
+    struct WorkerRunningGuard(&'static AtomicBool);
+
+    impl Drop for WorkerRunningGuard {
+        fn drop(&mut self) {
+            self.0.store(false, Ordering::SeqCst);
+        }
+    }
+
     fn ensure_worker() {
         if WORKER_RUNNING.compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst).is_err() {
             return;
         }
-        std::thread::Builder::new()
-            .name("nectarlink-pc-audio-loopback".into())
-            .spawn(|| {
-                run_loopback_worker();
-                WORKER_RUNNING.store(false, Ordering::SeqCst);
-            })
-            .ok();
+        let spawned = std::thread::Builder::new().name("nectarlink-pc-audio-loopback".into()).spawn(|| {
+            let _running = WorkerRunningGuard(&WORKER_RUNNING);
+            run_loopback_worker();
+        });
+        if let Err(e) = spawned {
+            WORKER_RUNNING.store(false, Ordering::SeqCst);
+            tracing::warn!(error = %e, "can't start PC audio loopback worker");
+        }
+    }
+
+    fn online_peers(node: &nectarlink_core::Node) -> Vec<nectarlink_core::DeviceId> {
+        node.paired_devices()
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|d| matches!(d.link, nectarlink_core::LinkState::Online { .. }))
+            .map(|d| d.id)
+            .collect()
+    }
+
+    /// Watches for requested target changes and checks current online
+    /// eligibility so a newly online phone can take over while offline or
+    /// unknown requests never displace working playback.
+    struct TargetWatch {
+        wanted: Option<nectarlink_core::DeviceId>,
+        last_checked: Option<nectarlink_core::DeviceId>,
+        checked_at: std::time::Instant,
+    }
+
+    impl TargetWatch {
+        fn new(wanted: Option<nectarlink_core::DeviceId>) -> Self {
+            Self { wanted, last_checked: wanted, checked_at: std::time::Instant::now() }
+        }
+
+        fn should_switch(&mut self, node: &nectarlink_core::Node) -> bool {
+            let current = target();
+            if current == self.wanted {
+                self.last_checked = current;
+                return false;
+            }
+            let Some(next) = current else {
+                self.last_checked = None;
+                return false;
+            };
+            if self.last_checked == Some(next) && self.checked_at.elapsed() < Duration::from_secs(1) {
+                return false;
+            }
+            self.last_checked = Some(next);
+            self.checked_at = std::time::Instant::now();
+            let online = online_peers(node);
+            super::should_switch_target(self.wanted, Some(next), &online)
+        }
     }
 
     /// Formats a PulseAudio/PipeWire sink name into its monitor source name.
@@ -701,18 +783,13 @@ mod imp {
             std::thread::sleep(Duration::from_millis(500));
             return Run::NoPhone;
         };
-        let peers: Vec<_> = node
-            .paired_devices()
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|d| matches!(d.link, nectarlink_core::LinkState::Online { .. }))
-            .map(|d| d.id)
-            .collect();
-        let wanted = *TARGET.lock().unwrap_or_else(|e| e.into_inner());
+        let peers = online_peers(&node);
+        let wanted = target();
         let Some(peer) = super::pick_target(wanted, &peers) else {
             std::thread::sleep(Duration::from_millis(500));
             return Run::NoPhone;
         };
+        let mut target_watch = TargetWatch::new(wanted);
 
         let monitor = resolve_default_monitor_source();
         let rate: u32 = 48_000;
@@ -774,7 +851,7 @@ mod imp {
         let mut run = Run::Failed;
 
         while is_enabled() {
-            if target() != wanted && target().is_some_and(|t| peers.contains(&t)) {
+            if target_watch.should_switch(&node) {
                 run = Run::Done;
                 break;
             }
@@ -997,18 +1074,13 @@ mod imp {
     fn capture_and_stream_once(permission_warned: bool) -> Result<(), MacLoopbackError> {
         let node =
             core_host::node().ok_or_else(|| MacLoopbackError::Other("core node not running".into()))?;
-        let peers: Vec<_> = node
-            .paired_devices()
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|d| matches!(d.link, nectarlink_core::LinkState::Online { .. }))
-            .map(|d| d.id)
-            .collect();
-        let wanted = *TARGET.lock().unwrap_or_else(|e| e.into_inner());
+        let peers = online_peers(&node);
+        let wanted = target();
         let Some(peer) = super::pick_target(wanted, &peers) else {
             std::thread::sleep(Duration::from_millis(500));
             return Ok(());
         };
+        let mut target_watch = TargetWatch::new(wanted);
 
         // Avoid repeatedly invoking ScreenCaptureKit while Screen Recording permission is still missing.
         // SAFETY: `CGPreflightScreenCaptureAccess` is thread-safe and takes no arguments.
@@ -1074,7 +1146,7 @@ mod imp {
         let _guard = MacStreamGuard(handle);
 
         while is_enabled() && !stopped.load(Ordering::Acquire) {
-            if target() != wanted && target().is_some_and(|t| peers.contains(&t)) {
+            if target_watch.should_switch(&node) {
                 break;
             }
             std::thread::sleep(Duration::from_millis(50));
@@ -1608,20 +1680,15 @@ mod imp {
     #[cfg(windows)]
     fn capture_and_stream_once() -> Result<(), String> {
         let node = core_host::node().ok_or_else(|| "core node not running".to_owned())?;
-        let peers: Vec<_> = node
-            .paired_devices()
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|d| matches!(d.link, nectarlink_core::LinkState::Online { .. }))
-            .map(|d| d.id)
-            .collect();
-        let wanted = *TARGET.lock().unwrap_or_else(|e| e.into_inner());
+        let peers = online_peers(&node);
+        let wanted = target();
         let Some(peer) = super::pick_target(wanted, &peers) else {
             // No phone plays it: this PC's speakers do (#1082).
             crate::pc_mute::release();
             std::thread::sleep(Duration::from_millis(500));
             return Ok(());
         };
+        let mut target_watch = TargetWatch::new(wanted);
 
         let without_own = crate::platform::audio_out::playing();
         // This PC goes quiet while the phone plays its sound (#1082), unless
@@ -1668,8 +1735,8 @@ mod imp {
         'capture: while is_enabled() {
             std::thread::sleep(Duration::from_millis(2));
             // Another phone asked for the sound (it watches the PC's playback):
-            // start over for that one.
-            if target() != wanted && target().is_some_and(|t| peers.contains(&t)) {
+            // start over for that one once it is online.
+            if target_watch.should_switch(&node) {
                 break 'capture;
             }
             // NectarLink started or stopped playing a phone's sound here: capture
@@ -1925,6 +1992,25 @@ mod imp {
             let encoded_i16 = enhancer.encode_stereo_i16(&i16s, 2);
             assert_eq!(encoded_i16.len(), 2 * 4);
             assert!(encoded_i16.iter().any(|&b| b != 0));
+        }
+
+        #[test]
+        fn worker_running_guard_clears_latch_on_normal_return_and_unwind() {
+            static TEST_LATCH: AtomicBool = AtomicBool::new(false);
+            TEST_LATCH.store(true, Ordering::SeqCst);
+            {
+                let _guard = WorkerRunningGuard(&TEST_LATCH);
+                assert!(TEST_LATCH.load(Ordering::SeqCst));
+            }
+            assert!(!TEST_LATCH.load(Ordering::SeqCst));
+
+            TEST_LATCH.store(true, Ordering::SeqCst);
+            let unwound = std::panic::catch_unwind(|| {
+                let _guard = WorkerRunningGuard(&TEST_LATCH);
+                panic!("simulated worker panic");
+            });
+            assert!(unwound.is_err());
+            assert!(!TEST_LATCH.load(Ordering::SeqCst));
         }
     }
 }
