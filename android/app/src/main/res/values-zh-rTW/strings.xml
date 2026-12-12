@@ -777,6 +777,7 @@
     <string name="deck_default_switch_window">切換視窗</string>
     <string name="deck_default_screenshot">截圖</string>
     <string name="deck_default_lock_pc">鎖定電腦</string>
+    <string name="deck_default_screen_off">關閉螢幕</string>
     <string name="remote_key_ctrl">Ctrl</string>
     <string name="remote_key_alt">Alt</string>
     <string name="remote_key_shift">Shift</string>

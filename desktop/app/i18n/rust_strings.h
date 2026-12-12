@@ -377,6 +377,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Deck", "Tile not found."), // desktop/app/src/bridge/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Turning off"), // desktop/app/src/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Turning on"), // desktop/app/src/deck.rs
+    QT_TRANSLATE_NOOP("Deck", "Turning the screens off isn't available on this PC."), // desktop/app/src/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Unknown action type: %1"), // desktop/app/src/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Use a single key (a-z, 0-9, f1-f12, enter, tab, space, escape, arrows, etc.)."), // desktop/app/src/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Web address must start with http:// or https://."), // desktop/app/src/deck.rs

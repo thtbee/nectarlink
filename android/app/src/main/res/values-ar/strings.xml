@@ -805,6 +805,7 @@
     <string name="deck_default_switch_window">تبديل النافذة</string>
     <string name="deck_default_screenshot">لقطة الشاشة</string>
     <string name="deck_default_lock_pc">قفل الكمبيوتر</string>
+    <string name="deck_default_screen_off">إيقاف تشغيل الشاشات</string>
     <string name="remote_key_ctrl">Ctrl</string>
     <string name="remote_key_alt">Alt</string>
     <string name="remote_key_shift">Shift</string>

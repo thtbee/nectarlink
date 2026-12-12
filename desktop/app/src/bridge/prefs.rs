@@ -673,6 +673,8 @@ pub mod qobject {
         type DeckController = super::DeckControllerRust;
 
         #[qinvokable]
+        fn can_screen_off(self: &DeckController) -> bool;
+        #[qinvokable]
         fn default_label_for(self: &DeckController, kind: &QString) -> QString;
         #[qinvokable]
         fn default_icon_for(self: &DeckController, kind: &QString) -> QString;

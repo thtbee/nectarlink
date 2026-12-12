@@ -2,7 +2,7 @@
 pragma Singleton
 import QtQuick
 
-// Stands in for the Rust DeckController in QML tests: this PC's volume.
+// Stands in for the Rust DeckController in QML tests.
 QtObject {
     property int volume: 50
     property bool muted: false
@@ -10,6 +10,8 @@ QtObject {
     property bool playing: false
     property string pagesJson: "[]"
     property string tileStatesJson: "{}"
+    property bool screenOffSupported: false
+    function canScreenOff() { return screenOffSupported }
     signal imageChosen(string id, string url, string error)
     function setPageActive(active) {}
     function defaultLabelFor(kind) { return kind }

@@ -830,6 +830,7 @@
     <string name="deck_default_switch_window">Перемкнути вікно</string>
     <string name="deck_default_screenshot">Знімок екрана</string>
     <string name="deck_default_lock_pc">Заблокувати ПК</string>
+    <string name="deck_default_screen_off">Вимкнути екрани</string>
 
     <!-- Remote special keys -->
     <string name="remote_key_ctrl">Ctrl</string>
