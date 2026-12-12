@@ -97,13 +97,13 @@ fun WebcamScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        WebcamService.refreshCapabilities(context)
-    }
-
     LaunchedEffect(initialHeight, initialCamera) {
+        if (initialCamera != null) {
+            WebcamService.setCamera(initialCamera, context)
+        } else {
+            WebcamService.refreshCapabilities(context)
+        }
         if (initialHeight != null) WebcamService.setResolutionHeight(initialHeight)
-        if (initialCamera != null) WebcamService.setCamera(initialCamera, context)
     }
 
     LaunchedEffect(autoStart, hasCameraPermission, device.online) {
