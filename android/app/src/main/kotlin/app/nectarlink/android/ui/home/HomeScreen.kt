@@ -127,6 +127,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.ui.Disclosures
+import app.nectarlink.android.ui.rememberNotificationRequest
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
 import app.nectarlink.android.ui.launchDisclosed
 import app.nectarlink.android.ui.theme.HIVE_AMOLED_HERO
@@ -1267,6 +1268,7 @@ internal fun PermissionsSetupCard(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val requestNotifications = rememberNotificationRequest()
     val isGlass = LocalGlassTheme.current
     var expanded by remember { mutableStateOf(false) }
     val hideLabel = stringResource(R.string.permissions_setup_hide)
@@ -1400,11 +1402,13 @@ internal fun PermissionsSetupCard(
                         },
                     ) {
                         Disclosures.before(context, Disclosures.Kind.Elevated) {
-                            scope.launch {
-                                Disclosures.startingElevated(context)
-                                app.nectarlink.android.elevated.PairingNotification.show(context)
-                                if (!app.nectarlink.android.elevated.Elevated.start()) {
-                                    openDeveloperOptions(context)
+                            requestNotifications {
+                                scope.launch {
+                                    Disclosures.startingElevated(context)
+                                    app.nectarlink.android.elevated.PairingNotification.show(context)
+                                    if (!app.nectarlink.android.elevated.Elevated.start()) {
+                                        openDeveloperOptions(context)
+                                    }
                                 }
                             }
                         }

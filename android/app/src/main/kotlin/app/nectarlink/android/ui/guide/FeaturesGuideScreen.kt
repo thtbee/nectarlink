@@ -66,6 +66,7 @@ import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.toggles.PhoneToggles
 import app.nectarlink.android.ui.Disclosures
+import app.nectarlink.android.ui.rememberNotificationRequest
 import app.nectarlink.android.ui.launchDisclosed
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.bentoWell
@@ -105,6 +106,7 @@ fun FeaturesGuideScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val requestNotifications = rememberNotificationRequest()
     val isGlass = LocalGlassTheme.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedAreaId by rememberSaveable { mutableStateOf(FeatureArea.All.id) }
@@ -199,17 +201,19 @@ fun FeaturesGuideScreen(
                     Disclosures.before(context, Disclosures.Kind.Control) { InputService.openSettings(context) }
                 }
                 GuideFixAction.ENABLE_ELEVATED -> Disclosures.before(context, Disclosures.Kind.Elevated) {
-                    scope.launch {
-                        Disclosures.startingElevated(context)
-                        if (Elevated.hasSystemService(context)) {
-                            Elevated.start()
-                        } else {
-                            PairingNotification.show(context)
-                            if (!Elevated.start()) {
-                                openDevOptions(context)
+                    requestNotifications {
+                        scope.launch {
+                            Disclosures.startingElevated(context)
+                            if (Elevated.hasSystemService(context)) {
+                                Elevated.start()
+                            } else {
+                                PairingNotification.show(context)
+                                if (!Elevated.start()) {
+                                    openDevOptions(context)
+                                }
                             }
+                            onAccessChanged()
                         }
-                        onAccessChanged()
                     }
                 }
                 GuideFixAction.ENABLE_DND -> {

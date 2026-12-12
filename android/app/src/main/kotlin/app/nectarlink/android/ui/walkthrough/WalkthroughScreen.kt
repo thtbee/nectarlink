@@ -107,6 +107,7 @@ import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.ui.Disclosures
+import app.nectarlink.android.ui.rememberNotificationRequest
 import app.nectarlink.android.ui.launchDisclosed
 import app.nectarlink.services.client.NectarlinkServiceContract
 import app.nectarlink.android.ui.icons.NectarIconSize
@@ -280,7 +281,7 @@ fun WalkthroughScreen(
                         isGlass = isGlass,
                         onAccessChanged = notifyAccessAndPostNotifChanged,
                     )
-                    WalkthroughStep.Pair -> PairStepContent(
+                    WalkthroughStep.Pair -> if (!app.nectarlink.android.ui.askingForNetwork(onAccessChanged)) PairStepContent(
                         state = state,
                         actions = pairingActions,
                         isGlass = isGlass,
@@ -1722,6 +1723,7 @@ private fun PowerLevelStepContent(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val requestNotifications = rememberNotificationRequest()
     var showElevatedGuide by rememberSaveable { mutableStateOf(false) }
 
     val activeTierLabel = stringResource(
@@ -1846,13 +1848,15 @@ private fun PowerLevelStepContent(
                     FilledTonalButton(
                         onClick = {
                             Disclosures.before(context, Disclosures.Kind.Elevated) {
-                                scope.launch {
-                                    Disclosures.startingElevated(context)
-                                    PairingNotification.show(context)
-                                    if (!Elevated.start()) {
-                                        openDeveloperOptionsFromWalkthrough(context)
+                                requestNotifications {
+                                    scope.launch {
+                                        Disclosures.startingElevated(context)
+                                        PairingNotification.show(context)
+                                        if (!Elevated.start()) {
+                                            openDeveloperOptionsFromWalkthrough(context)
+                                        }
+                                        onAccessChanged()
                                     }
-                                    onAccessChanged()
                                 }
                             }
                         },

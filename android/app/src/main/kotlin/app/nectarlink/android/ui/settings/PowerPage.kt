@@ -58,6 +58,7 @@ import app.nectarlink.android.elevated.ShizukuElevated
 import app.nectarlink.android.mirror.AssistListing
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.ui.Disclosures
+import app.nectarlink.android.ui.rememberNotificationRequest
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
@@ -472,6 +473,7 @@ private fun SettingsCardScope.AssistStep(env: SettingsEnv) {
 private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.State) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val requestNotifications = rememberNotificationRequest()
     val title = stringResource(R.string.elevated_title)
     val description = stringResource(R.string.walkthrough_power_elevated_desc)
     if (env.state.hideElevated) {
@@ -604,8 +606,12 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
                                         if (!Elevated.start() && !ShizukuElevated.running()) openShizuku(context)
                                         return@launch
                                     }
-                                    PairingNotification.show(context)
-                                    if (!Elevated.tryAgain()) openDeveloperOptionsSettings(context)
+                                    requestNotifications {
+                                        scope.launch {
+                                            PairingNotification.show(context)
+                                            if (!Elevated.tryAgain()) openDeveloperOptionsSettings(context)
+                                        }
+                                    }
                                 }
                             }
                         }) { Text(stringResource(R.string.elevated_try_again)) }
@@ -620,9 +626,11 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
                         } else {
                             OutlinedButton(onClick = {
                                 Disclosures.before(context, Disclosures.Kind.Elevated) {
-                                    Disclosures.startingElevated(context)
-                                    PairingNotification.show(context)
-                                    openDeveloperOptionsSettings(context)
+                                    requestNotifications {
+                                        Disclosures.startingElevated(context)
+                                        PairingNotification.show(context)
+                                        openDeveloperOptionsSettings(context)
+                                    }
                                 }
                             }) { Text(stringResource(R.string.elevated_open_developer)) }
                             // Where the notification has no field for the code (#669).
@@ -645,10 +653,12 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
             confirmButton = {
                 TextButton(onClick = {
                     steps = false
-                    Elevated.useWirelessDebugging()
-                    Disclosures.startingElevated(context)
-                    PairingNotification.show(context)
-                    openDeveloperOptionsSettings(context)
+                    requestNotifications {
+                        Elevated.useWirelessDebugging()
+                        Disclosures.startingElevated(context)
+                        PairingNotification.show(context)
+                        openDeveloperOptionsSettings(context)
+                    }
                 }) { Text(stringResource(R.string.elevated_open_developer)) }
             },
             dismissButton = { TextButton(onClick = { steps = false }) { Text(stringResource(R.string.action_cancel)) } },
