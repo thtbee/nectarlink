@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.remote
 
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -343,6 +345,33 @@ class RemoteMathTest {
     }
 
     // A 16:9 picture pillarboxed in a 2000 x 900 container: 1600 x 900 at x = 200.
+    @Test
+    fun theCardIsAsWideAsTheColumnWhenThePicturesHeightFits() {
+        // A 16:9 picture in a 1080 wide column with plenty of height: 1080 x 607.
+        assertEquals(IntSize(1080, 607), PcMirrorMath.fitPicture(1080, 2000, 16f / 9f))
+    }
+
+    @Test
+    fun aPortraitMonitorIsAsTallAsTheRoomAndNarrower() {
+        // A 9:16 picture in 1080 x 1200: 1200 tall, 675 wide.
+        assertEquals(IntSize(675, 1200), PcMirrorMath.fitPicture(1080, 1200, 9f / 16f))
+    }
+
+    @Test
+    fun withNoHeightTheCardTakesNoRoomRatherThanSpillingOverItsNeighbours() {
+        // A very short split-screen window can leave the viewer 0 tall.
+        assertEquals(IntSize(0, 0), PcMirrorMath.fitPicture(1080, 0, 16f / 9f))
+        // And a little height never grows past it.
+        val fit = PcMirrorMath.fitPicture(1080, 40, 16f / 9f)
+        assertTrue(fit.height <= 40 && fit.width <= 1080)
+    }
+
+    @Test
+    fun anUnboundedHeightFollowsFromTheWidth() {
+        assertEquals(IntSize(1600, 900), PcMirrorMath.fitPicture(1600, Constraints.Infinity, 16f / 9f))
+        assertEquals(IntSize.Zero, PcMirrorMath.fitPicture(Constraints.Infinity, Constraints.Infinity, 16f / 9f))
+    }
+
     private val zoomViewport = PcMirrorMath.computeVideoViewport(2000f, 900f, 16f / 9f)
 
     @Test
