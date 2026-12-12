@@ -1048,7 +1048,8 @@ impl Store {
     ) -> Result<()> {
         let screen = encode_screen(info.screen.as_ref());
         self.with(|c| {
-            c.execute(
+            let tx = c.unchecked_transaction()?;
+            tx.execute(
                 "INSERT INTO peers (id, name, kind, os, os_ver, model, accent, paired_at, screen, install_id)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
                  ON CONFLICT(id) DO UPDATE SET
@@ -1071,7 +1072,8 @@ impl Store {
                     valid_install_id(info)
                 ],
             )?;
-            cleanup_peers(c, Some(id), skip_ids)?;
+            cleanup_peers_in_tx(&tx, Some(id), skip_ids)?;
+            tx.commit()?;
             // A stale copy of this device may be gone, toggles and all, and
             // with it any other identity of the same install: the next read
             // loads every device again.
@@ -3621,6 +3623,16 @@ fn cleanup_peers(
     keep_id: Option<&DeviceId>,
     skip_ids: &[DeviceId],
 ) -> rusqlite::Result<()> {
+    let tx = conn.unchecked_transaction()?;
+    cleanup_peers_in_tx(&tx, keep_id, skip_ids)?;
+    tx.commit()
+}
+
+fn cleanup_peers_in_tx(
+    conn: &Connection,
+    keep_id: Option<&DeviceId>,
+    skip_ids: &[DeviceId],
+) -> rusqlite::Result<()> {
     struct PeerRow {
         id: DeviceId,
         kind: String,
@@ -3680,21 +3692,21 @@ fn cleanup_peers(
             let stale_str = row.id.to_string();
             // Unlocking with the phone is never carried over: the new identity is turned
             // on for it again by hand (ADR 0009).
-            let _ = conn.execute(
+            conn.execute(
                 "INSERT OR IGNORE INTO peer_toggles (peer, toggle, enabled)
                  SELECT ?1, toggle, enabled FROM peer_toggles WHERE peer = ?2 AND toggle <> 'unlock'",
                 params![winner_id.as_bytes().as_slice(), row.id.as_bytes().as_slice()],
-            );
-            let _ = conn.execute(
+            )?;
+            conn.execute(
                 "UPDATE timeline SET device_id = ?1 WHERE device_id = ?2",
                 params![winner_id.as_bytes().as_slice(), row.id.as_bytes().as_slice()],
-            );
-            let _ = conn.execute(
+            )?;
+            conn.execute(
                 "UPDATE send_queue SET peer_id = ?1 WHERE peer_id = ?2",
                 params![&winner_str, &stale_str],
-            );
-            let _ = conn.execute("DELETE FROM chat_messages WHERE peer = ?1", [&stale_str]);
-            let _ = conn.execute("DELETE FROM chat_threads WHERE peer = ?1", [&stale_str]);
+            )?;
+            conn.execute("DELETE FROM chat_messages WHERE peer = ?1", [&stale_str])?;
+            conn.execute("DELETE FROM chat_threads WHERE peer = ?1", [&stale_str])?;
             conn.execute("DELETE FROM peers WHERE id = ?1", [row.id.as_bytes().as_slice()])?;
         }
     }
@@ -4998,6 +5010,63 @@ mod tests {
         store.upsert_peer(&DeviceId([0x03; 32]), &bad, 300).unwrap();
         store.upsert_peer(&DeviceId([0x04; 32]), &bad, 400).unwrap();
         assert_eq!(store.list_peers().unwrap().len(), 3);
+    }
+
+    #[test]
+    fn failed_peer_cleanup_rolls_back_without_deleting_stale_peer() {
+        let store = Store::in_memory().unwrap();
+        let (old, new) = (DeviceId([0x91; 32]), DeviceId([0x92; 32]));
+        let mut phone = info("Test Phone");
+        phone.install_id = Some("fedcba9876543210fedcba9876543210".into());
+        store.upsert_peer(&old, &phone, 100).unwrap();
+        store.set_toggle(&old, "clipboard", false).unwrap();
+        store
+            .with(|c| {
+                c.execute(
+                    "INSERT INTO timeline (kind, device_id, device_name, incoming, timestamp, title)
+                     VALUES ('file', ?1, 'Test Phone', 1, 150, 'report.pdf')",
+                    params![old.as_bytes().as_slice()],
+                )?;
+                c.execute_batch(
+                    "CREATE TRIGGER fail_timeline_move BEFORE UPDATE ON timeline
+                     BEGIN SELECT RAISE(ABORT, 'timeline locked'); END;",
+                )
+            })
+            .unwrap();
+
+        assert!(
+            store.upsert_peer(&new, &phone, 200).is_err(),
+            "failed timeline migration must propagate instead of deleting the stale peer"
+        );
+        assert_eq!(store.list_peers().unwrap().into_iter().map(|p| p.id).collect::<Vec<_>>(), vec![old]);
+        assert_cache_matches(&store, &[old, new]);
+        assert_eq!(store.toggle(&old, "clipboard").unwrap(), Some(false));
+        let page = store.query_timeline(&TimelineQuery { limit: 10, ..Default::default() }, &[]).unwrap();
+        assert_eq!(page.total, 1);
+        assert_eq!(page.entries[0].device_id, old);
+
+        // Standalone cleanup_peers (used on startup after migrations) also rolls back completely.
+        store.upsert_peer_skipping(&new, &phone, 200, &[old]).unwrap();
+        store
+            .with(|c| {
+                assert!(cleanup_peers(c, None, &[]).is_err());
+                let peers_count: i64 = c.query_row("SELECT COUNT(*) FROM peers", [], |r| r.get(0))?;
+                assert_eq!(peers_count, 2, "stale peer must survive a failed merge");
+                let new_toggles: i64 = c.query_row(
+                    "SELECT COUNT(*) FROM peer_toggles WHERE peer = ?1",
+                    [new.as_bytes().as_slice()],
+                    |r| r.get(0),
+                )?;
+                assert_eq!(new_toggles, 0, "copied toggles must roll back with the failed merge");
+                let old_toggles: i64 = c.query_row(
+                    "SELECT COUNT(*) FROM peer_toggles WHERE peer = ?1",
+                    [old.as_bytes().as_slice()],
+                    |r| r.get(0),
+                )?;
+                assert_eq!(old_toggles, 1, "stale peer toggles must remain intact");
+                Ok(())
+            })
+            .unwrap();
     }
 
     #[test]
