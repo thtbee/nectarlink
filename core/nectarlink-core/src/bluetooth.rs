@@ -103,6 +103,9 @@ pub(crate) fn wanted(shared: &Shared) -> Vec<(DeviceId, String)> {
         .collect()
 }
 
+/// Maximum concurrent accepted connections on the phone loopback listener.
+const MAX_PHONE_LISTENER_CONNECTIONS: usize = 16;
+
 /// Phone: opens (once) the loopback listener that each incoming Bluetooth
 /// link is piped into, and returns its port.
 ///
@@ -125,6 +128,7 @@ pub(crate) fn start_phone_listener(shared: &Arc<Shared>) -> Option<u16> {
     }
     let weak = Arc::downgrade(shared);
     let cancel = shared.cancel.clone();
+    let permits = Arc::new(tokio::sync::Semaphore::new(MAX_PHONE_LISTENER_CONNECTIONS));
     shared.runtime.spawn(async move {
         loop {
             let accepted = tokio::select! {
@@ -138,8 +142,16 @@ pub(crate) fn start_phone_listener(shared: &Arc<Shared>) -> Option<u16> {
             if !from.ip().to_canonical().is_loopback() {
                 continue;
             }
+            let Ok(permit) = Arc::clone(&permits).try_acquire_owned() else {
+                tracing::debug!("Bluetooth listener at connection limit; dropping excess connection");
+                drop(stream);
+                continue;
+            };
             let Some(node) = weak.upgrade() else { return };
-            tokio::spawn(serve_phone_link(node, stream));
+            tokio::spawn(async move {
+                let _permit = permit;
+                serve_phone_link(node, stream).await;
+            });
         }
     });
     tracing::info!("listening for Bluetooth links");
