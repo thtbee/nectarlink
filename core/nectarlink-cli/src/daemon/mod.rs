@@ -588,25 +588,30 @@ mod tests {
     #[test]
     fn one_daemon_per_data_folder() {
         let dir = tempfile::tempdir().unwrap();
+        // Other tests spawn processes: between fork and exec a child briefly
+        // shares this test's open lock file, so a lock just dropped can lag a
+        // moment before it's free again.
+        fn soon<T, E>(mut take: impl FnMut() -> Result<T, E>) -> Option<T> {
+            (0..20).find_map(|_| {
+                take().ok().or_else(|| {
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                    None
+                })
+            })
+        }
         let held = lock(dir.path()).unwrap();
         assert!(lock(dir.path()).is_err());
         assert!(lock_shared(dir.path()).is_err(), "no command beside the daemon");
         drop(held);
         // Commands share it, and keep a daemon out while they run.
-        let command = lock_shared(dir.path()).unwrap();
+        let command =
+            soon(|| lock_shared(dir.path())).expect("a command gets the folder once the daemon is gone");
         let another = lock_shared(dir.path()).unwrap();
         assert!(lock(dir.path()).is_err(), "no daemon while a command runs");
         drop(command);
         assert!(lock(dir.path()).is_err(), "nor while the other one does");
         drop(another);
-        // Other tests spawn processes: between fork and exec a child briefly
-        // shares this test's open lock file, so the lock can lag a moment.
-        let again = (0..20).find_map(|_| {
-            lock(dir.path()).ok().or_else(|| {
-                std::thread::sleep(std::time::Duration::from_millis(50));
-                None
-            })
-        });
+        let again = soon(|| lock(dir.path()));
         assert!(again.is_some(), "the daemon gets the folder once no command holds it");
     }
 
