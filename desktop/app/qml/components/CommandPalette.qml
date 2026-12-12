@@ -10,6 +10,10 @@ ModalLayer {
     initialFocus: searchInput
     anchors.fill: parent
     z: 150
+    // A sheet opening over the palette (a phone's prompt) closes it: the
+    // sheet is drawn below the palette, so it mustn't take the keyboard unseen.
+    closesWhenCovered: true
+    onCoveredByModal: AppController.closeCommandPalette()
 
     property int selectedIndex: 0
     readonly property var items: {

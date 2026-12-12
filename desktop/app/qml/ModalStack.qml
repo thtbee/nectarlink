@@ -14,6 +14,12 @@ QtObject {
 
     function push(layer) {
         const win = layer.modalWindow
+        // A layer that only makes sense on top (the command palette) closes
+        // when another one opens over it, so what's drawn on top always has
+        // the keyboard and Escape.
+        const covered = top(win)
+        if (covered && covered !== layer && covered.closesWhenCovered)
+            covered.coveredByModal()
         const previous = top(win)
         layer.previousFocus = previous ? previous.lastFocus || previous.initialFocus : win.activeFocusItem
         layers = layers.concat([layer])

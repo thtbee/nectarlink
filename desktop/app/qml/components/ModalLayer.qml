@@ -11,6 +11,9 @@ Item {
     property QtObject modalWindow: null
     property bool redirecting: false
     property bool layerReady: false
+    // Close this layer when another modal opens over it (see ModalStack.push).
+    property bool closesWhenCovered: false
+    signal coveredByModal()
     readonly property bool topmost: !!modalWindow && ModalStack.top(modalWindow) === layer
 
     function inside(item) {

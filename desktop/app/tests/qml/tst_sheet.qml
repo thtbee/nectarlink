@@ -127,6 +127,20 @@ Item {
             tryCompare(allowButton, "activeFocus", true)
         }
 
+        function test_a_sheet_opening_over_the_palette_closes_it() {
+            palette.active = true
+            const input = findChild(palette.item, "commandSearch")
+            tryCompare(input, "activeFocus", true)
+            const closes = AppController.closeCommandPaletteCalls
+            // A phone's prompt opens while the palette is up: the palette is
+            // asked to close, so the prompt doesn't take the keyboard unseen.
+            sheet.open()
+            compare(AppController.closeCommandPaletteCalls, closes + 1)
+            palette.active = false
+            tryVerify(() => sheet.inside(root.Window.window.activeFocusItem))
+            sheet.close()
+        }
+
         function test_close_parent_before_nested_sheet() {
             launcher.forceActiveFocus()
             sheet.open()
