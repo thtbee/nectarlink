@@ -1012,6 +1012,16 @@ change things that need a step from you, and its notes say so.
 - On Windows, **Send with NectarLink** handles selections too long for the command line. The sign-in screen skips accounts it can't read and keeps looking for yours.
 - Uninstalling on Windows removes shared registrations without clearing other users' data.
 
+- **Deck** keeps the tile you're dragging in place when the volume or playback state changes.
+- **Continuity Camera** keeps your photo, crop and scan settings when you turn the phone.
+- On **Linux**, screenshot and remote control prompts time out. Large album covers and slow
+  video thumbnails no longer hold up other previews indefinitely.
+- On **macOS**, focusing a phone window no longer sends copied text back to the phone.
+- **Home** loads cards only for the selected device. **Notifications** filters by phone and
+  search before drawing the list.
+- **Tab** and **Shift+Tab** stay in the open dialog. Closing it returns focus to the control
+  you used to open it.
+
 - **The Paired banner in PC setup follows your theme** instead of always turning green.
 
 - **USB only explains what it's waiting for.** With a cable plugged in, the phone points you
