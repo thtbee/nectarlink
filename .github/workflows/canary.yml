@@ -168,12 +168,16 @@ jobs:
           # Fixed names, so a download link keeps working: the version in
           # each file name becomes "canary". install.sh installs releases,
           # so it isn't part of a canary.
-          rm -f install.sh
-          for f in *; do
+          shopt -s nullglob
+          assets=()
+          for f in *.exe *.dmg *.deb *.rpm *.AppImage *.tar.gz *.tar.xz *.apk; do
+            [ -f "$f" ] || continue
             n="${f//$VERSION/canary}"
             [ "$f" = "$n" ] || mv -- "$f" "$n"
+            assets+=("$n")
           done
-          sha256sum * > SHA256SUMS.txt
+          ((${#assets[@]} > 0))
+          sha256sum "${assets[@]}" > SHA256SUMS.txt
           cat SHA256SUMS.txt
           compare=""
           if [ -n "$SINCE" ] && [ "$SINCE" != "$COMMIT" ]; then
@@ -194,6 +198,6 @@ jobs:
             "$compare" > ../notes.md
           # The old one goes first; its tag moves to this commit.
           gh release delete canary --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes 2>/dev/null || true
-          gh release create canary * \
+          gh release create canary "${assets[@]}" SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --prerelease --latest=false \
             --title "Canary (untested): $VERSION" --notes-file ../notes.md
