@@ -5148,6 +5148,7 @@ pub mod deck_kinds {
     pub const VOLUME_MUTE: &str = "volume_mute";
     pub const MIC_MUTE: &str = "mic_mute";
     pub const LOCK_PC: &str = "lock_pc";
+    pub const SCREEN_OFF: &str = "screen_off";
     pub const SHOW_DESKTOP: &str = "show_desktop";
     pub const SWITCH_WINDOW: &str = "switch_window";
     pub const SCREENSHOT: &str = "screenshot";
@@ -5184,6 +5185,7 @@ pub mod deck_kinds {
         VOLUME_MUTE,
         MIC_MUTE,
         LOCK_PC,
+        SCREEN_OFF,
         SHOW_DESKTOP,
         SWITCH_WINDOW,
         SCREENSHOT,
@@ -5213,7 +5215,7 @@ pub mod deck_kinds {
             VOLUME_MUTE => VOLUME_OFF,
             MIC_MUTE => MIC,
             LOCK_PC => LOCK,
-            SHOW_DESKTOP => DESKTOP,
+            SCREEN_OFF | SHOW_DESKTOP => DESKTOP,
             SWITCH_WINDOW => SWITCH_WINDOW,
             SCREENSHOT => SCREENSHOT,
             SHORTCUT => SHORTCUT,
@@ -5241,7 +5243,7 @@ pub mod deck_kinds {
             VOLUME_UP | VOLUME_DOWN | VOLUME_MUTE => TEAL,
             MIC_MUTE => CORAL,
             LOCK_PC => RED,
-            SHOW_DESKTOP | SWITCH_WINDOW => BLUE,
+            SCREEN_OFF | SHOW_DESKTOP | SWITCH_WINDOW => BLUE,
             SCREENSHOT => VIOLET,
             SHORTCUT => AMBER,
             OPEN_URL => BLUE,
@@ -5268,6 +5270,7 @@ pub mod deck_kinds {
             VOLUME_MUTE => "Mute audio",
             MIC_MUTE => "Mic mute",
             LOCK_PC => "Lock PC",
+            SCREEN_OFF => "Turn the screens off",
             SHOW_DESKTOP => "Show desktop",
             SWITCH_WINDOW => "Switch window",
             SCREENSHOT => "Screenshot",

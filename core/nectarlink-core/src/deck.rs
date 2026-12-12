@@ -82,6 +82,7 @@ pub enum DeckAction {
     VolumeMute,
     MicMute,
     LockPc,
+    ScreenOff,
     ShowDesktop,
     SwitchWindow,
     Screenshot,
@@ -141,6 +142,7 @@ impl DeckAction {
             Self::VolumeMute => deck_kinds::VOLUME_MUTE,
             Self::MicMute => deck_kinds::MIC_MUTE,
             Self::LockPc => deck_kinds::LOCK_PC,
+            Self::ScreenOff => deck_kinds::SCREEN_OFF,
             Self::ShowDesktop => deck_kinds::SHOW_DESKTOP,
             Self::SwitchWindow => deck_kinds::SWITCH_WINDOW,
             Self::Screenshot => deck_kinds::SCREENSHOT,
@@ -185,6 +187,7 @@ impl DeckAction {
             | Self::VolumeMute
             | Self::MicMute
             | Self::LockPc
+            | Self::ScreenOff
             | Self::ShowDesktop
             | Self::SwitchWindow
             | Self::Screenshot
@@ -222,6 +225,7 @@ impl DeckAction {
             Self::VolumeMute => "Mute or unmute speakers".into(),
             Self::MicMute => "Mute or unmute microphone".into(),
             Self::LockPc => "Lock this PC".into(),
+            Self::ScreenOff => deck_kinds::default_label(self.kind()).into(),
             Self::ShowDesktop => "Show desktop (Win+D)".into(),
             Self::SwitchWindow => "Switch window (Alt+Tab)".into(),
             Self::Screenshot => "Take screenshot (Win+Shift+S)".into(),
@@ -1244,6 +1248,27 @@ mod tests {
     }
 
     #[test]
+    fn screen_off_round_trips_alone_and_inside_other_tiles() {
+        let off = DeckAction::ScreenOff;
+        assert_eq!(off.kind(), "screen_off");
+        assert_eq!(serde_json::to_string(&off).unwrap(), r#"{"kind":"screen_off"}"#);
+        let mut config = DeckConfig::default_deck();
+        for action in [
+            off.clone(),
+            DeckAction::Macro { steps: vec![step(DeckAction::LockPc, 500), step(off.clone(), 0)] },
+            DeckAction::Toggle { on: Box::new(off), off: Box::new(DeckAction::MediaPlayPause) },
+        ] {
+            assert!(action.is_valid() && !action.requires_commands_toggle());
+            config.pages[0].tiles[0].action = action.clone();
+            let json = serde_json::to_string(&config).unwrap();
+            let restored: DeckConfig = serde_json::from_str(&json).unwrap();
+            assert_eq!(restored.pages[0].tiles[0].action, action);
+            let wire = restored.to_wire_layout().sanitized().unwrap();
+            assert_eq!(wire.pages[0].tiles[0].kind, action.kind());
+        }
+    }
+
+    #[test]
     fn the_magnifier_tiles_are_plain_actions_with_their_own_kinds() {
         for (action, kind) in [
             (DeckAction::ZoomIn, deck_kinds::ZOOM_IN),
@@ -1571,10 +1596,19 @@ mod tests {
         let path = dir.path().join("deck.json");
         let mut raw = serde_json::to_value(DeckConfig::default_deck()).unwrap();
         raw["pages"][0]["tiles"][0]["action"] = serde_json::json!({"kind":"future","arg":42});
+        raw["pages"][0]["tiles"][1]["action"] = serde_json::json!({
+            "kind":"macro", "steps":[{"action":{"kind":"future"}}]
+        });
+        raw["pages"][0]["tiles"][3]["action"] = serde_json::json!({
+            "kind":"toggle", "on":{"kind":"lock_pc"}, "off":{"kind":"future"}
+        });
         raw["pages"].as_array_mut().unwrap().push(serde_json::json!({"futurePage":true}));
         std::fs::write(&path, raw.to_string()).unwrap();
         let mut config = DeckConfig::load(&path);
         assert!(config.tile("play_pause").is_none());
+        for i in [1, 3] {
+            assert!(config.tile(raw["pages"][0]["tiles"][i]["id"].as_str().unwrap()).is_none());
+        }
         assert!(config.tile("next_track").is_some());
         config.pages[0].name = "Changed".into();
         config.save(&path).unwrap();
