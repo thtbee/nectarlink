@@ -69,8 +69,20 @@ pub fn export_part_path(path: &Path) -> PathBuf {
     PathBuf::from(name)
 }
 
+fn create_export_file(path: &Path) -> std::io::Result<std::fs::File> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(path)
+    }
+    #[cfg(not(unix))]
+    {
+        std::fs::File::create(path)
+    }
+}
+
 fn write_to(vault: &Vault, phone: &str, exported_ms: i64, path: &Path) -> Result<Counts, VaultError> {
-    let mut out = BufWriter::new(std::fs::File::create(path)?);
+    let mut out = BufWriter::new(create_export_file(path)?);
     write!(
         out,
         "{{\"format\":{},\"version\":{EXPORT_VERSION},\"phone\":{},\"exported\":{exported_ms}",
@@ -179,5 +191,18 @@ mod tests {
         let path = dir.path().join("missing folder").join("backup.json");
         assert!(export(&vault, "Pixel", 1, &path).is_err());
         assert!(!path.exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn exported_file_uses_owner_only_permissions() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let vault = Vault::in_memory(&PlainKeyProtector).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("backup.json");
+        export(&vault, "Pixel", 1_734_000_000_000, &path).unwrap();
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
     }
 }
