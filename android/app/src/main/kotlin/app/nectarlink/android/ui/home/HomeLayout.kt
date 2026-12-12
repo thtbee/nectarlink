@@ -5,7 +5,6 @@ import androidx.compose.runtime.Immutable
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.abs
-import kotlin.math.hypot
 
 /** Stable card identifiers for Android's customizable Home (#476). */
 object HomeCardIds {
@@ -149,35 +148,6 @@ data class NormalizedBands(
     val topWide: List<HomeCardEntry>,
     val lanes: List<List<HomeCardEntry>>,
     val bottomWide: List<HomeCardEntry>,
-) {
-    /** Reading, keyboard, and single-lane order: top wide, lane cards in list order, bottom wide. */
-    val allVisible: List<HomeCardEntry>
-        get() = topWide + lanes.flatten() + bottomWide
-}
-
-/** Simulated rectangle for one card in the layout, used by nearest-slot drop solving. */
-@Immutable
-data class CardRect(
-    val id: String,
-    val x: Float,
-    val y: Float,
-    val width: Float,
-    val height: Float,
-    val band: CardBand,
-    val lane: Int,
-    val listIndex: Int,
-) {
-    val centerX: Float get() = x + width * 0.5f
-    val centerY: Float get() = y + height * 0.5f
-}
-
-/** Result of solving the nearest legal drop slot for a dragged card. */
-@Immutable
-data class DropTarget(
-    val listIndex: Int,
-    val lane: Int,
-    val band: CardBand,
-    val distance: Float,
 )
 
 /** Result of loading and normalizing a serialized Home layout. */
@@ -394,20 +364,6 @@ object HomeLayoutRules {
         weights = HomeLayout.DEFAULT_WEIGHTS,
         cards = catalogueFor(kind).map(::defaultEntry),
     )
-
-    /**
-     * Android lane count by available width:
-     * under 600 dp -> 1, 600..839 dp -> 2, 840 dp and up -> 3,
-     * capped at [requestedColumns].
-     */
-    fun lanesForWidthDp(widthDp: Int, requestedColumns: Int): Int {
-        val fit = when {
-            widthDp >= 840 -> 3
-            widthDp >= 600 -> 2
-            else -> 1
-        }
-        return minOf(requestedColumns.coerceIn(HomeLayout.MIN_COLUMNS, HomeLayout.MAX_COLUMNS), fit)
-    }
 
     /** When fewer lanes show than saved, lane k folds into min(k, visibleLanes - 1). */
     fun effectiveLane(savedLane: Int, visibleLanes: Int): Int {
@@ -810,143 +766,6 @@ object HomeLayoutRules {
     fun isEmptyHome(layout: HomeLayout, kind: HomeDeviceKind): Boolean {
         val hideableIds = catalogueFor(kind).filter { it.hideable }.mapTo(HashSet()) { it.id }
         return layout.cards.filter { it.id in hideableIds }.all { it.hidden }
-    }
-
-    /**
-     * Simulates exact card positions for [layout] given fixed [laneWidth], [gap], and per-card
-     * [cardHeights]. Top wide cards stack at the top, lane cards stack inside their lanes, and
-     * bottom wide cards sit below the tallest lane.
-     */
-    fun computeGeometry(
-        layout: HomeLayout,
-        visibleLanes: Int,
-        laneWidth: Float,
-        gap: Float,
-        cardHeights: Map<String, Float>,
-        defaultHeight: Float = 120f,
-        autoHiddenIds: Set<String> = emptySet(),
-    ): List<CardRect> {
-        val laneCount = visibleLanes.coerceIn(HomeLayout.MIN_COLUMNS, HomeLayout.MAX_COLUMNS)
-        val totalWidth = laneCount * laneWidth + (laneCount - 1) * gap
-        val normalized = normalize(layout.cards)
-        val indexById = normalized.withIndex().associate { (i, c) -> c.id to i }
-        val bands = layoutBands(layout, laneCount, autoHiddenIds)
-        val rects = ArrayList<CardRect>()
-
-        var y = 0f
-        for (card in bands.topWide) {
-            val h = cardHeights[card.id] ?: defaultHeight
-            rects.add(CardRect(card.id, 0f, y, totalWidth, h, CardBand.TOP_WIDE, 0, indexById.getValue(card.id)))
-            y += h + gap
-        }
-
-        val laneY = FloatArray(laneCount) { y }
-        for (laneIdx in 0 until laneCount) {
-            val x = laneIdx * (laneWidth + gap)
-            for (card in bands.lanes[laneIdx]) {
-                val h = cardHeights[card.id] ?: defaultHeight
-                rects.add(CardRect(card.id, x, laneY[laneIdx], laneWidth, h, CardBand.LANE, laneIdx, indexById.getValue(card.id)))
-                laneY[laneIdx] += h + gap
-            }
-        }
-
-        var bottomY = laneY.maxOrNull() ?: y
-        for (card in bands.bottomWide) {
-            val h = cardHeights[card.id] ?: defaultHeight
-            rects.add(CardRect(card.id, 0f, bottomY, totalWidth, h, CardBand.BOTTOM_WIDE, 0, indexById.getValue(card.id)))
-            bottomY += h + gap
-        }
-        return rects
-    }
-
-    /**
-     * Deterministic drop-target solver matching spec section 4:
-     * `dist = hypot(dx, 1.2 * dy) + 0.5 * |indexChange| + (0.25 if laneChanged else 0.0)`
-     * Ties fall to the smallest list index change. Candidates that would push another card
-     * into a different band are rejected. Wide cards only consider top and bottom bands.
-     */
-    fun nearestSlot(
-        layout: HomeLayout,
-        draggedCardId: String,
-        pointerCenterX: Float,
-        pointerCenterY: Float,
-        visibleLanes: Int,
-        laneWidth: Float,
-        gap: Float,
-        cardHeights: Map<String, Float>,
-        defaultHeight: Float = 120f,
-        autoHiddenIds: Set<String> = emptySet(),
-    ): DropTarget? {
-        val current = normalize(layout.cards)
-        val startIndex = current.indexOfFirst { it.id == draggedCardId }
-        if (startIndex < 0) return null
-        val dragged = current[startIndex]
-        if (dragged.hidden || dragged.id in autoHiddenIds) return null
-
-        val laneCount = visibleLanes.coerceIn(HomeLayout.MIN_COLUMNS, HomeLayout.MAX_COLUMNS)
-        val startLane = effectiveLane(dragged.lane, laneCount)
-        val beforeBands = visibleCardBands(current, autoHiddenIds)
-
-        val candidateLanes: List<Int> = if (dragged.wide) listOf(0) else (0 until laneCount).toList()
-        var best: DropTarget? = null
-        var bestIndexDelta = Int.MAX_VALUE
-        var bestLaneChanged = true
-
-        for (targetLane in candidateLanes) {
-            for (targetIndex in current.indices) {
-                val movedCard = if (dragged.wide) dragged else dragged.copy(lane = targetLane)
-                val simList = current.toMutableList()
-                simList.removeAt(startIndex)
-                simList.add(targetIndex, movedCard)
-                val simNormalized = normalize(simList)
-
-                // Reject if any other visible card changed band.
-                val afterBands = visibleCardBands(simNormalized, autoHiddenIds)
-                var pushedOther = false
-                for ((otherId, oldBand) in beforeBands) {
-                    if (otherId == draggedCardId) continue
-                    val newBand = afterBands[otherId]
-                    if (newBand != null && newBand != oldBand) {
-                        pushedOther = true
-                        break
-                    }
-                }
-                if (pushedOther) continue
-
-                val simLayout = layout.copy(cards = simNormalized)
-                val rects = computeGeometry(simLayout, laneCount, laneWidth, gap, cardHeights, defaultHeight, autoHiddenIds)
-                val slot = rects.firstOrNull { it.id == draggedCardId } ?: continue
-
-                val dx = pointerCenterX - slot.centerX
-                val dy = pointerCenterY - slot.centerY
-                val indexDelta = abs(slot.listIndex - startIndex)
-                val laneChanged = !dragged.wide && targetLane != startLane
-                val dist = hypot(dx.toDouble(), (1.2 * dy).toDouble()).toFloat() +
-                    0.5f * indexDelta +
-                    (if (laneChanged) 0.25f else 0f)
-
-                val candidate = DropTarget(
-                    listIndex = slot.listIndex,
-                    lane = if (dragged.wide) 0 else targetLane,
-                    band = slot.band,
-                    distance = dist,
-                )
-
-                val isBetter = when {
-                    best == null -> true
-                    abs(dist - best.distance) > 1e-4f -> dist < best.distance
-                    indexDelta != bestIndexDelta -> indexDelta < bestIndexDelta
-                    laneChanged != bestLaneChanged -> !laneChanged
-                    else -> slot.listIndex < best.listIndex
-                }
-                if (isBetter) {
-                    best = candidate
-                    bestIndexDelta = indexDelta
-                    bestLaneChanged = laneChanged
-                }
-            }
-        }
-        return best
     }
 
     /**

@@ -822,7 +822,6 @@
     <string name="transfer_receiving_progress">Получение с %1$s · %2$s / %3$s</string>
     <string name="clipboard_history_meta">%1$s · %2$s</string>
     <string name="clipboard_history_meta_pinned">%1$s · %2$s · Закреплено</string>
-    <string name="timeline_latest_summary">%1$s · %2$s</string>
     <string name="recorder_marker_chip">%1$s · %2$s</string>
     <string name="handoff_map_from">Карта с %1$s</string>
     <string name="handoff_video_from">Видео с %1$s</string>
@@ -1428,10 +1427,6 @@
     <string name="home_no_pc_body">Откройте NectarLink на ПК с Windows, macOS или Linux, чтобы связать по QR-коду или поиском в локальной сети, или снова откройте пошаговую настройку.</string>
     <string name="home_background_clipboard_title">Буфер обмена в фоне и полное управление</string>
     <string name="home_background_clipboard_body">Синхронизируйте буфер обмена в фоне и включите сенсорное управление через отладку по Wi-Fi.</string>
-    <string name="home_section_screen">Экран, камера и ввод</string>
-    <string name="home_section_transfer">Быстрая передача и буфер обмена</string>
-    <string name="home_section_system">Система и питание</string>
-    <string name="home_section_sound">Звук и медиа</string>
     <string name="settings_usb_only_title">Только USB</string>
     <string name="settings_usb_only_body">Подключаться к ПК только по кабелю USB: без Wi-Fi, мобильных данных и локального обнаружения</string>
     <string name="usb_only_tile_label">Только USB</string>
@@ -1754,7 +1749,6 @@
     <string name="pc_radio_wifi_off_title">Выключить Wi-Fi на %1$s?</string>
     <string name="pc_radio_wifi_off_text">Если телефон подключён к ПК по Wi-Fi, связь прервётся, и Wi-Fi придётся включить на самом ПК.</string>
     <string name="pc_radio_wifi_off_confirm">Выключить</string>
-    <string name="home_device_page">%1$s, %2$d из %3$d. Проведите, чтобы увидеть остальные.</string>
     <string name="channel_device_control">Управление с другого телефона</string>
     <string name="device_control_request_title">%1$s хочет управлять этим устройством</string>
     <string name="device_control_request_text">Разрешите ему двигать здесь указатель и печатать со своей клавиатуры. Это можно отключить в «Настройки › Ваши устройства».</string>

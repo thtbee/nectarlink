@@ -940,7 +940,6 @@
     <string name="timeline_action_load_more">Muat lebih banyak</string>
     <string name="timeline_today">Hari ini</string>
     <string name="timeline_yesterday">Kemarin</string>
-    <string name="timeline_latest_summary">%1$s · %2$s</string>
 
     <!-- Desk mode -->
     <string name="desk_customize">Sesuaikan</string>
@@ -1774,11 +1773,6 @@
     <string name="home_no_pc_body">Buka NectarLink di PC Windows, Mac, atau Linux Anda untuk memasangkan lewat kode QR atau penemuan lokal, atau buka kembali panduan penyiapan.</string>
     <string name="home_background_clipboard_title">Papan klip latar belakang &amp; kendali penuh</string>
     <string name="home_background_clipboard_body">Sinkronkan papan klip di latar belakang dan aktifkan kontrol sentuh lewat Wireless Debugging.</string>
-    <string name="home_section_screen">Layar, Kamera &amp; Input</string>
-    <string name="home_section_transfer">Transfer Cepat &amp; Papan Klip</string>
-    <string name="home_section_system">Sistem &amp; Daya</string>
-    <string name="home_section_sound">Suara &amp; Media</string>
-    <string name="home_device_page">%1$s, %2$d dari %3$d. Geser untuk melihat yang lain.</string>
 
     <!-- Banking apps -->
     <string name="banking_title">Jeda untuk aplikasi perbankan</string>

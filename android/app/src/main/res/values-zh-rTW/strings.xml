@@ -807,7 +807,6 @@
     <string name="transfer_receiving_progress">正在從 %1$s 接收 · %2$s / %3$s</string>
     <string name="clipboard_history_meta">%1$s · %2$s</string>
     <string name="clipboard_history_meta_pinned">%1$s · %2$s · 已釘選</string>
-    <string name="timeline_latest_summary">%1$s · %2$s</string>
     <string name="recorder_marker_chip">%1$s · %2$s</string>
     <string name="handoff_map_from">來自 %1$s 的地圖</string>
     <string name="handoff_video_from">來自 %1$s 的影片</string>
@@ -1414,10 +1413,6 @@
     <string name="home_no_pc_body">在 Windows、Mac 或 Linux 電腦上開啟 NectarLink，用 QR Code 或區域網路探索來配對，也可以重新開啟設定精靈。</string>
     <string name="home_background_clipboard_title">背景剪貼簿與完全控制</string>
     <string name="home_background_clipboard_body">在背景同步剪貼簿，並透過無線除錯啟用觸控。</string>
-    <string name="home_section_screen">螢幕、攝影機與輸入</string>
-    <string name="home_section_transfer">快速傳輸與剪貼簿</string>
-    <string name="home_section_system">系統與電源</string>
-    <string name="home_section_sound">聲音與媒體</string>
     <string name="settings_usb_only_title">僅 USB</string>
     <string name="settings_usb_only_body">僅透過 USB 傳輸線連線電腦：不使用 Wi-Fi、行動數據或區域網路探索</string>
     <string name="usb_only_tile_label">僅 USB</string>
@@ -1740,7 +1735,6 @@
     <string name="pc_radio_wifi_off_title">關閉 %1$s 的 WLAN？</string>
     <string name="pc_radio_wifi_off_text">如果這部手機透過 WLAN 連線電腦，連線會中斷，需要在電腦上重新開啟 WLAN。</string>
     <string name="pc_radio_wifi_off_confirm">關閉</string>
-    <string name="home_device_page">%1$s，第 %2$d 個，共 %3$d 個。滑動查看其他裝置。</string>
     <string name="channel_device_control">來自另一部手機的控制</string>
     <string name="device_control_request_title">%1$s 想要控制此裝置</string>
     <string name="device_control_request_text">允許它在這裡移動指標並用它的鍵盤輸入。可在「設定 › 你的裝置」中關閉。</string>

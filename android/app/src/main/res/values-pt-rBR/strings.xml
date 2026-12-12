@@ -853,7 +853,6 @@
     <string name="transfer_receiving_progress">Recebendo de %1$s · %2$s / %3$s</string>
     <string name="clipboard_history_meta">%1$s · %2$s</string>
     <string name="clipboard_history_meta_pinned">%1$s · %2$s · Fixado</string>
-    <string name="timeline_latest_summary">%1$s · %2$s</string>
     <string name="recorder_marker_chip">%1$s · %2$s</string>
 
     <!-- Rich Handoff -->
@@ -1553,10 +1552,6 @@
     <string name="home_no_pc_body">Abra o NectarLink no seu PC com Windows, Mac ou Linux para parear por código QR ou pela rede local, ou reabra o passo a passo de configuração.</string>
     <string name="home_background_clipboard_title">Área de transferência em segundo plano e controle completo</string>
     <string name="home_background_clipboard_body">Sincronize a área de transferência em segundo plano e ative o controle por toque pela Depuração por Wi-Fi.</string>
-    <string name="home_section_screen">Tela, câmera e controle</string>
-    <string name="home_section_transfer">Envio rápido e área de transferência</string>
-    <string name="home_section_system">Sistema e energia</string>
-    <string name="home_section_sound">Som e mídia</string>
     <string name="settings_usb_only_title">Somente USB</string>
     <string name="settings_usb_only_body">Conectar a PCs somente por cabo USB: sem Wi-Fi, dados móveis ou descoberta local</string>
     <string name="usb_only_tile_label">Somente USB</string>
@@ -1882,7 +1877,6 @@
     <string name="pc_radio_wifi_off_title">Desligar o Wi-Fi de %1$s?</string>
     <string name="pc_radio_wifi_off_text">Se este celular se conecta ao PC por Wi-Fi, a conexão vai cair e você vai precisar religar o Wi-Fi no PC.</string>
     <string name="pc_radio_wifi_off_confirm">Desligar</string>
-    <string name="home_device_page">%1$s, %2$d de %3$d. Deslize para ver os outros.</string>
     <string name="channel_device_control">Controle por outro celular</string>
     <string name="device_control_request_title">%1$s quer controlar este dispositivo</string>
     <string name="device_control_request_text">Permita que ele mova um ponteiro aqui e digite com o teclado dele. Você pode desativar em Configurações › Seus dispositivos.</string>

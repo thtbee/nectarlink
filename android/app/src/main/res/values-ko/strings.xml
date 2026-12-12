@@ -849,7 +849,6 @@
     <string name="transfer_receiving_progress">%1$s에서 받는 중 · %2$s / %3$s</string>
     <string name="clipboard_history_meta">%1$s · %2$s</string>
     <string name="clipboard_history_meta_pinned">%1$s · %2$s · 고정됨</string>
-    <string name="timeline_latest_summary">%1$s · %2$s</string>
     <string name="recorder_marker_chip">%1$s · %2$s</string>
 
     <!-- Rich Handoff -->
@@ -1549,10 +1548,6 @@
     <string name="home_no_pc_body">Windows, Mac 또는 Linux PC에서 NectarLink를 열고 QR 코드나 로컬 검색으로 페어링하거나, 초기 설정 안내를 다시 여세요.</string>
     <string name="home_background_clipboard_title">백그라운드 클립보드 및 전체 제어</string>
     <string name="home_background_clipboard_body">백그라운드에서 클립보드를 동기화하고 무선 디버깅을 통해 터치 제어를 사용합니다.</string>
-    <string name="home_section_screen">화면, 카메라 및 입력</string>
-    <string name="home_section_transfer">빠른 전송 및 클립보드</string>
-    <string name="home_section_system">시스템 및 전원</string>
-    <string name="home_section_sound">소리 및 미디어</string>
     <string name="settings_theme_artwork_color">미디어 아트워크 색상</string>
     <string name="settings_usb_only_title">USB만 사용</string>
     <string name="settings_usb_only_body">USB 케이블로만 PC에 연결합니다. Wi-Fi, 모바일 데이터, 로컬 검색은 사용하지 않습니다</string>
@@ -1876,7 +1871,6 @@
     <string name="pc_radio_wifi_off_title">%1$s의 Wi-Fi를 끌까요?</string>
     <string name="pc_radio_wifi_off_text">이 휴대폰이 Wi-Fi로 PC에 연결되어 있다면 연결이 끊어지며, PC에서 Wi-Fi를 다시 켜야 합니다.</string>
     <string name="pc_radio_wifi_off_confirm">끄기</string>
-    <string name="home_device_page">%1$s, %3$d대 중 %2$d번째. 다른 기기를 보려면 스와이프하세요.</string>
     <string name="channel_device_control">다른 휴대폰에서 제어</string>
     <string name="device_control_request_title">%1$s에서 이 기기를 제어하려고 합니다</string>
     <string name="device_control_request_text">이 기기에서 포인터를 움직이고 해당 기기의 키보드로 입력할 수 있도록 허용합니다. 설정 › 내 기기에서 끌 수 있습니다.</string>

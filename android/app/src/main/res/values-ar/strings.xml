@@ -835,7 +835,6 @@
     <string name="transfer_receiving_progress">جارٍ الاستلام من %1$s · %2$s / %3$s</string>
     <string name="clipboard_history_meta">%1$s · %2$s</string>
     <string name="clipboard_history_meta_pinned">\u200F%1$s · %2$s · مثبت</string>
-    <string name="timeline_latest_summary">%1$s · %2$s</string>
     <string name="recorder_marker_chip">%1$s · %2$s</string>
     <string name="handoff_map_from">خريطة من %1$s</string>
     <string name="handoff_video_from">فيديو من %1$s</string>
@@ -1441,10 +1440,6 @@
     <string name="home_no_pc_body">افتح NectarLink على جهاز الكمبيوتر الذي يعمل بنظام Windows أو Mac أو Linux للإقران عبر رمز QR أو الاكتشاف المحلي، أو أعد فتح إرشادات الإعداد.</string>
     <string name="home_background_clipboard_title">الحافظة في الخلفية والتحكم الكامل</string>
     <string name="home_background_clipboard_body">زامن الحافظة في الخلفية وفعّل التحكم باللمس عبر تصحيح الأخطاء اللاسلكي.</string>
-    <string name="home_section_screen">الشاشة والكاميرا والإدخال</string>
-    <string name="home_section_transfer">النقل السريع والحافظة</string>
-    <string name="home_section_system">النظام والطاقة</string>
-    <string name="home_section_sound">الصوت والوسائط</string>
     <string name="settings_theme_artwork_color">لون غلاف الوسائط</string>
     <string name="settings_usb_only_title">\u200FUSB فقط</string>
     <string name="settings_usb_only_body">الاتصال بأجهزة الكمبيوتر عبر كابل USB فقط: دون Wi-Fi أو بيانات الجوال أو الاكتشاف المحلي</string>
@@ -1711,7 +1706,6 @@
     <string name="pc_radio_wifi_off_title">هل تريد إيقاف Wi-Fi على %1$s؟</string>
     <string name="pc_radio_wifi_off_text">إذا كان هذا الهاتف يتصل بالكمبيوتر عبر Wi-Fi، فسينقطع الاتصال بينهما، وستحتاج إلى إعادة تشغيل Wi-Fi من الكمبيوتر نفسه.</string>
     <string name="pc_radio_wifi_off_confirm">إيقاف</string>
-    <string name="home_device_page">\u200F%1$s، %2$d من %3$d. اسحب لعرض الأجهزة الأخرى.</string>
     <string name="channel_device_control">التحكم من هاتف آخر</string>
     <string name="device_control_request_title">يريد %1$s التحكم في هذا الجهاز</string>
     <string name="device_control_request_text">اسمح له بتحريك المؤشر هنا والكتابة باستخدام لوحة المفاتيح الخاصة به. يمكنك إيقاف تشغيله في الإعدادات › أجهزتك.</string>

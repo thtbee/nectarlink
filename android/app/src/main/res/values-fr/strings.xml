@@ -778,7 +778,6 @@
     <string name="transfer_receiving_progress">Réception depuis %1$s · %2$s / %3$s</string>
     <string name="clipboard_history_meta">%1$s · %2$s</string>
     <string name="clipboard_history_meta_pinned">%1$s · %2$s · Épinglé</string>
-    <string name="timeline_latest_summary">%1$s · %2$s</string>
     <string name="recorder_marker_chip">%1$s · %2$s</string>
     <string name="handoff_map_from">Carte de %1$s</string>
     <string name="handoff_video_from">Vidéo de %1$s</string>
@@ -1380,10 +1379,6 @@
     <string name="home_no_pc_body">Ouvrez NectarLink sur votre PC Windows, Mac ou Linux pour l\'associer par QR code ou découverte locale, ou rouvrez l\'assistant de configuration.</string>
     <string name="home_background_clipboard_title">Presse-papiers en arrière-plan et contrôle complet</string>
     <string name="home_background_clipboard_body">Synchronisez le presse-papiers en arrière-plan et activez le contrôle tactile via le débogage sans fil.</string>
-    <string name="home_section_screen">Écran, caméra et saisie</string>
-    <string name="home_section_transfer">Transfert rapide et presse-papiers</string>
-    <string name="home_section_system">Système et alimentation</string>
-    <string name="home_section_sound">Son et médias</string>
     <string name="settings_theme_artwork_color">Couleur de la pochette</string>
     <string name="settings_usb_only_title">USB uniquement</string>
     <string name="settings_usb_only_body">Connexion aux PC uniquement par câble USB : pas de Wi-Fi, de données mobiles ni de découverte locale</string>
@@ -1682,7 +1677,6 @@
     <string name="pc_radio_wifi_off_title">Désactiver le Wi-Fi de %1$s ?</string>
     <string name="pc_radio_wifi_off_text">Si ce téléphone joint le PC en Wi-Fi, la connexion sera perdue et vous devrez réactiver le Wi-Fi sur le PC.</string>
     <string name="pc_radio_wifi_off_confirm">Désactiver</string>
-    <string name="home_device_page">%1$s, %2$d sur %3$d. Balayez pour les autres.</string>
     <string name="channel_device_control">Contrôle depuis un autre téléphone</string>
     <string name="device_control_request_title">%1$s souhaite contrôler cet appareil</string>
     <string name="device_control_request_text">Autorisez-le à déplacer un pointeur ici et à saisir avec son clavier. Vous pouvez désactiver cela dans Paramètres › Vos appareils.</string>

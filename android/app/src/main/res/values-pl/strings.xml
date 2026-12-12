@@ -866,7 +866,6 @@
     <string name="transfer_receiving_progress">Odbieranie z %1$s · %2$s / %3$s</string>
     <string name="clipboard_history_meta">%1$s · %2$s</string>
     <string name="clipboard_history_meta_pinned">%1$s · %2$s · Przypięte</string>
-    <string name="timeline_latest_summary">%1$s · %2$s</string>
     <string name="recorder_marker_chip">%1$s · %2$s</string>
 
     <!-- Rich Handoff -->
@@ -1566,10 +1565,6 @@
     <string name="home_no_pc_body">Otwórz NectarLink na komputerze z Windows, macOS lub Linux, aby sparować go za pomocą kodu QR lub wykrywania w sieci lokalnej, albo ponownie otwórz przewodnik konfiguracji.</string>
     <string name="home_background_clipboard_title">Schowek w tle i pełne sterowanie</string>
     <string name="home_background_clipboard_body">Synchronizuj schowek w tle i włącz sterowanie dotykiem przez debugowanie bezprzewodowe.</string>
-    <string name="home_section_screen">Ekran, kamera i sterowanie</string>
-    <string name="home_section_transfer">Szybkie przesyłanie i schowek</string>
-    <string name="home_section_system">System i zasilanie</string>
-    <string name="home_section_sound">Dźwięk i multimedia</string>
     <string name="settings_usb_only_title">Tylko USB</string>
     <string name="settings_usb_only_body">Łącz z komputerami tylko przez kabel USB: bez Wi-Fi, danych komórkowych i wykrywania lokalnego</string>
     <string name="usb_only_tile_label">Tylko USB</string>
@@ -1896,7 +1891,6 @@
     <string name="pc_radio_wifi_off_title">Wyłączyć Wi-Fi komputera %1$s?</string>
     <string name="pc_radio_wifi_off_text">Jeśli ten telefon łączy się z komputerem przez Wi-Fi, połączenie zostanie przerwane i trzeba będzie włączyć Wi-Fi na komputerze.</string>
     <string name="pc_radio_wifi_off_confirm">Wyłącz</string>
-    <string name="home_device_page">%1$s, %2$d z %3$d. Przesuń, aby zobaczyć pozostałe.</string>
     <string name="channel_device_control">Sterowanie z innego telefonu</string>
     <string name="device_control_request_title">%1$s chce sterować tym urządzeniem</string>
     <string name="device_control_request_text">Pozwól mu poruszać tu wskaźnikiem i pisać na jego klawiaturze. Możesz to wyłączyć w Ustawienia › Twoje urządzenia.</string>

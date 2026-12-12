@@ -115,15 +115,7 @@ class HomeLayoutTest {
     }
 
     @Test
-    fun laneCountAndLaneMergeFoldLane2IntoLane1AndWideningRestoresIt() {
-        assertEquals(1, HomeLayoutRules.lanesForWidthDp(360, 3))
-        assertEquals(1, HomeLayoutRules.lanesForWidthDp(599, 3))
-        assertEquals(2, HomeLayoutRules.lanesForWidthDp(600, 3))
-        assertEquals(2, HomeLayoutRules.lanesForWidthDp(839, 3))
-        assertEquals(3, HomeLayoutRules.lanesForWidthDp(840, 3))
-        assertEquals(2, HomeLayoutRules.lanesForWidthDp(1000, 2))
-        assertEquals(1, HomeLayoutRules.lanesForWidthDp(1000, 1))
-
+    fun laneMergeFoldsLane2IntoLane1AndWideningRestoresIt() {
         val layout = HomeLayout(
             columns = 3,
             cards = listOf(
@@ -209,79 +201,6 @@ class HomeLayoutTest {
         )
         assertFalse(HomeLayoutRules.canMoveStep(moved, HomeCardIds.SEND, delta = -1, visibleLanes = 1, autoHiddenIds = autoHidden))
         assertTrue(HomeLayoutRules.canMoveStep(moved, HomeCardIds.SEND, delta = +1, visibleLanes = 1, autoHiddenIds = autoHidden))
-    }
-
-    @Test
-    fun nearestSlotIsDeterministicAndBreaksTiesBySmallestListChange() {
-        val layout = HomeLayout(
-            columns = 2,
-            cards = listOf(
-                HomeCardEntry(HomeCardIds.PC, lane = 0),
-                HomeCardEntry(HomeCardIds.CONTROL, lane = 0),
-                HomeCardEntry(HomeCardIds.SEND, lane = 1),
-                HomeCardEntry(HomeCardIds.SOUND, lane = 1),
-            ),
-        )
-        val heights = mapOf(
-            HomeCardIds.PC to 100f,
-            HomeCardIds.CONTROL to 100f,
-            HomeCardIds.SEND to 100f,
-            HomeCardIds.SOUND to 100f,
-        )
-        val laneWidth = 300f
-        val gap = 16f
-
-        // Dragging CONTROL over its own slot keeps index 1, lane 0 (zero penalty beats any move).
-        val stay = HomeLayoutRules.nearestSlot(
-            layout = layout,
-            draggedCardId = HomeCardIds.CONTROL,
-            pointerCenterX = 150f,
-            pointerCenterY = 166f,
-            visibleLanes = 2,
-            laneWidth = laneWidth,
-            gap = gap,
-            cardHeights = heights,
-        )
-        assertNotNull(stay)
-        assertEquals(1, stay!!.listIndex)
-        assertEquals(0, stay.lane)
-
-        // Dragging CONTROL to top of lane 1 (center x=466, y=50) lands in lane 1 at top.
-        val toLane1Top = HomeLayoutRules.nearestSlot(
-            layout = layout,
-            draggedCardId = HomeCardIds.CONTROL,
-            pointerCenterX = 466f,
-            pointerCenterY = 50f,
-            visibleLanes = 2,
-            laneWidth = laneWidth,
-            gap = gap,
-            cardHeights = heights,
-        )
-        assertNotNull(toLane1Top)
-        assertEquals(1, toLane1Top!!.lane)
-        assertTrue(toLane1Top.listIndex <= 2)
-
-        // Wide card only offers top and bottom bands.
-        val wideLayout = HomeLayout(
-            columns = 2,
-            cards = listOf(
-                HomeCardEntry(HomeCardIds.PC, lane = 0, wide = true),
-                HomeCardEntry(HomeCardIds.CONTROL, lane = 0),
-                HomeCardEntry(HomeCardIds.SEND, lane = 1),
-            ),
-        )
-        val wideToBottom = HomeLayoutRules.nearestSlot(
-            layout = wideLayout,
-            draggedCardId = HomeCardIds.PC,
-            pointerCenterX = 308f,
-            pointerCenterY = 250f,
-            visibleLanes = 2,
-            laneWidth = laneWidth,
-            gap = gap,
-            cardHeights = heights,
-        )
-        assertNotNull(wideToBottom)
-        assertEquals(CardBand.BOTTOM_WIDE, wideToBottom!!.band)
     }
 
     @Test

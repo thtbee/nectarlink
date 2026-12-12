@@ -845,7 +845,6 @@
     <string name="transfer_receiving_progress">%1$s から受信中 · %2$s / %3$s</string>
     <string name="clipboard_history_meta">%1$s · %2$s</string>
     <string name="clipboard_history_meta_pinned">%1$s · %2$s · ピン留め済み</string>
-    <string name="timeline_latest_summary">%1$s · %2$s</string>
     <string name="recorder_marker_chip">%1$s · %2$s</string>
 
     <!-- Rich Handoff -->
@@ -1545,10 +1544,6 @@
     <string name="home_no_pc_body">Windows、Mac、またはLinux PCでNectarLinkを開き、QRコードまたはローカル検出でペアリングするか、セットアップガイドを再度開いてください。</string>
     <string name="home_background_clipboard_title">バックグラウンドクリップボード＆フルコントロール</string>
     <string name="home_background_clipboard_body">バックグラウンドでクリップボードを同期し、ワイヤレス デバッグによるタッチ操作を有効にします。</string>
-    <string name="home_section_screen">画面・カメラ・入力</string>
-    <string name="home_section_transfer">クイック転送＆クリップボード</string>
-    <string name="home_section_system">システムと電源</string>
-    <string name="home_section_sound">サウンドとメディア</string>
     <string name="settings_usb_only_title">USBのみ</string>
     <string name="settings_usb_only_body">USBケーブルでのみPCに接続します。Wi-Fi、モバイルデータ、ローカル検出は使いません</string>
     <string name="usb_only_tile_label">USBのみ</string>
@@ -1872,7 +1867,6 @@
     <string name="pc_radio_wifi_off_title">%1$s の Wi-Fi をオフにしますか?</string>
     <string name="pc_radio_wifi_off_text">このスマートフォンが Wi-Fi で PC につながっている場合は接続が切れ、PC で Wi-Fi をオンに戻す必要があります。</string>
     <string name="pc_radio_wifi_off_confirm">オフにする</string>
-    <string name="home_device_page">%1$s（%3$d 台中 %2$d 台目）。スワイプで他の端末へ。</string>
     <string name="channel_device_control">別のスマートフォンからの操作</string>
     <string name="device_control_request_title">%1$s がこの端末を操作しようとしています</string>
     <string name="device_control_request_text">ここでポインターを動かし、そのキーボードで入力することを許可します。「設定」›「あなたのデバイス」でオフにできます。</string>
