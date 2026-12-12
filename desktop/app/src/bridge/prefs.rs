@@ -664,6 +664,7 @@ pub mod qobject {
         #[qml_element]
         #[qml_singleton]
         #[qproperty(QString, pages_json)]
+        #[qproperty(QString, tile_states_json)]
         #[qproperty(i32, volume)]
         #[qproperty(bool, muted)]
         /// `-1`: no mic, `0`: live, `1`: muted.

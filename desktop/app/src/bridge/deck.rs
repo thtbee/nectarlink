@@ -17,6 +17,7 @@ use crate::{bridge::app::show_message, deck, state::Changes};
 #[derive(Default)]
 pub struct DeckControllerRust {
     pub(super) pages_json: QString,
+    pub(super) tile_states_json: QString,
     pub(super) volume: i32,
     pub(super) muted: bool,
     pub(super) mic_state: i32,
@@ -35,10 +36,7 @@ struct UiTile {
     alt: bool,
     shift: bool,
     win: bool,
-    status: String,
     subtitle: String,
-    /// A toggle tile that's on (#640).
-    on: bool,
     /// The ID of the picture shown instead of the icon, or "" (#490).
     image: String,
     /// A `file:` URL for that picture, or "" when there's none on disk.
@@ -145,6 +143,7 @@ impl qobject::DeckController {
     fn refresh(mut self: Pin<&mut Self>) {
         let cfg = deck::config();
         let st = deck::state();
+        let mut states = std::collections::BTreeMap::new();
         let ui_pages: Vec<UiPage> = cfg
             .pages
             .iter()
@@ -168,6 +167,7 @@ impl qobject::DeckController {
                         } else {
                             st.tile_status(&kind).unwrap_or_default()
                         };
+                        states.insert(&t.id, serde_json::json!({ "on": on, "status": status }));
                         UiTile {
                             id: t.id.clone(),
                             label: t.label.clone(),
@@ -179,9 +179,7 @@ impl qobject::DeckController {
                             alt,
                             shift,
                             win,
-                            status,
                             subtitle,
-                            on,
                             image: t.image.clone().unwrap_or_default(),
                             image_url: t.image.as_deref().map(deck::image_url).unwrap_or_default(),
                         }
@@ -191,6 +189,8 @@ impl qobject::DeckController {
             .collect();
         let json = serde_json::to_string(&ui_pages).unwrap_or_else(|_| "[]".into());
         self.as_mut().set_pages_json(QString::from(&json));
+        let states = serde_json::to_string(&states).unwrap_or_else(|_| "{}".into());
+        self.as_mut().set_tile_states_json(QString::from(&states));
         self.as_mut().set_volume(i32::from(st.volume));
         self.as_mut().set_muted(st.muted);
         self.as_mut().set_mic_state(match st.mic_muted {

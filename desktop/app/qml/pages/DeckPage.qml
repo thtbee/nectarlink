@@ -19,6 +19,7 @@ Item {
 
     visible: active
 
+    readonly property var tileStates: JSON.parse(DeckController.tileStatesJson || "{}")
     readonly property var pagesList: {
         try {
             const parsed = JSON.parse(DeckController.pagesJson)
@@ -449,7 +450,8 @@ Item {
 
                         readonly property bool isBeingDragged: page.draggedTileIndex === index
                         readonly property bool isDropTarget: page.draggedTileIndex >= 0 && page.dropTargetIndex === index
-                        readonly property bool highlighted: page.isTileHighlighted(modelData.kind, modelData.on)
+                        readonly property var live: page.tileStates[modelData.id] || {}
+                        readonly property bool highlighted: page.isTileHighlighted(modelData.kind, !!live.on)
 
                         Rectangle {
                             id: tileCard
@@ -482,7 +484,7 @@ Item {
                                         ? Theme.primaryContainer
                                         : (Theme.graphite ? Theme.surfaceContainerHigh : Theme.secondaryContainer)
                                     imageUrl: tileSlot.modelData.imageUrl || ""
-                                    iconPath: page.iconPathFor(tileSlot.modelData.icon, tileSlot.modelData.kind, tileSlot.modelData.on)
+                                    iconPath: page.iconPathFor(tileSlot.modelData.icon, tileSlot.modelData.kind, !!tileSlot.live.on)
                                     iconColor: tileSlot.highlighted
                                         ? Theme.primaryContainerContent
                                         : (Theme.graphite ? Theme.surfaceContent : Theme.secondaryContainerContent)
@@ -490,7 +492,7 @@ Item {
 
                                 // Live status pill (e.g. "74%", "Muted", "Playing", "Live")
                                 Rectangle {
-                                    visible: (tileSlot.modelData.status || "").length > 0
+                                    visible: statusLabel.text.length > 0
                                     anchors.left: iconBadge.right
                                     anchors.leftMargin: 8
                                     anchors.verticalCenter: parent.verticalCenter
@@ -501,7 +503,7 @@ Item {
                                     Txt {
                                         id: statusLabel
                                         anchors.centerIn: parent
-                                        text: tileSlot.modelData.status || ""
+                                        text: tileSlot.live.status || ""
                                         role: "mono"
                                         size: 11
                                         color: tileSlot.highlighted ? Theme.primaryContainerContent : Theme.surfaceContentVariant
