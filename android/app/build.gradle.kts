@@ -172,7 +172,7 @@ android {
             buildConfigField("boolean", "SERVICES_ADDON", "false")
             buildConfigField("boolean", "BANKING_PAUSE", playBankingPause.toString())
             buildConfigField("boolean", "BANKING_PAUSE_OTHER_ACCESSIBILITY", "false")
-            buildConfigField("boolean", "DAILY_COUNT_DEFAULT", "true")
+            buildConfigField("boolean", "DAILY_COUNT_DEFAULT", "false")
             signingConfig = if (playUploadKeystore != null) signingConfigs.getByName("playUpload") else null
         }
         create("fdroid") {

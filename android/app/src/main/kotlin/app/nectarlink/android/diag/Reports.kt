@@ -206,8 +206,10 @@ object Reports {
 
     private const val PREFS = "reports"
     private const val KEY_DAILY_COUNT = "daily_count"
-    /** Set once the Play build has let a first day pass before its first daily count. */
+    /** Legacy UTC-day marker, retired when the choice is saved. */
     private const val KEY_DAILY_COUNT_STARTED = "daily_count_started"
+    private const val KEY_COUNT_ENABLED_AT = "daily_count_enabled_at"
+    private const val KEY_PLAY_COUNT_CHOICE = "play_count_choice"
 
     /** Where this build came from, for a report: GitHub's APK, Google Play or F-Droid. */
     internal fun installName(store: String = BuildConfig.STORE): String = when (store) {
@@ -216,26 +218,26 @@ object Reports {
         else -> "apk"
     }
 
-    /**
-     * Whether the daily count goes: Settings, on by default (#534), off by default in
-     * the F-Droid build (`BuildConfig.DAILY_COUNT_DEFAULT`).
-     */
-    fun dailyCountOn(context: Context): Boolean =
+    /** Respect an earlier opt-out, but don't inherit a default-on install as consent. */
+    fun askDailyCount(context: Context): Boolean {
+        if (!BuildConfig.PLAY) return false
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return !prefs.contains(KEY_PLAY_COUNT_CHOICE) && prefs.getBoolean(KEY_DAILY_COUNT, true)
+    }
+
+    fun dailyCountOn(context: Context): Boolean = !askDailyCount(context) &&
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_DAILY_COUNT, BuildConfig.DAILY_COUNT_DEFAULT)
 
     fun setDailyCount(context: Context, on: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_DAILY_COUNT, on).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
+            putBoolean(KEY_DAILY_COUNT, on)
+            remove(KEY_DAILY_COUNT_STARTED)
+            if (BuildConfig.PLAY) putBoolean(KEY_PLAY_COUNT_CHOICE, true)
+            if (on) putLong(KEY_COUNT_ENABLED_AT, System.currentTimeMillis()) else remove(KEY_COUNT_ENABLED_AT)
+        }.apply()
         // Off: the install's count ID goes, so turning it on again makes a new one.
         if (!on) runCatching { dailyCountForget() }
     }
-
-    /**
-     * Whether the count skips today: in the Play build, the first day it would go
-     * ([started] false), so the first count goes the day after installing and the
-     * user can turn it off in Settings before it does. The other builds send it from
-     * the first day, as they always have.
-     */
-    internal fun firstCountWaits(play: Boolean, started: Boolean): Boolean = play && !started
 
     /**
      * Sends today's count (`nectarlink_core::diag::usage`) once a day: version, Android version
@@ -251,12 +253,9 @@ object Reports {
             return
         }
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (firstCountWaits(BuildConfig.PLAY, prefs.getBoolean(KEY_DAILY_COUNT_STARTED, false))) {
-            // Noted as sent today, so it's due tomorrow.
-            dailyCountSent()
-            prefs.edit().putBoolean(KEY_DAILY_COUNT_STARTED, true).apply()
-            return
-        }
+        val installed = context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime
+        val enabledAt = maxOf(installed, prefs.getLong(KEY_COUNT_ENABLED_AT, 0L))
+        if (!FollowUpSchedule.firstCountDue(enabledAt, System.currentTimeMillis())) return
         val version = BuildConfig.VERSION_NAME
         val install = CountInstall(
             app = version,

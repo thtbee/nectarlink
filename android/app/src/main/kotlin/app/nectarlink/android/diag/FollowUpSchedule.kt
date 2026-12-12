@@ -11,6 +11,10 @@ internal object FollowUpSchedule {
     /** As often as the GitHub build's Nightly checks: the daily count itself goes once a day. */
     const val EVERY_MS = 6L * 3600 * 1000
 
+    /** A UTC day boundary alone never makes the first count due. */
+    fun firstCountDue(enabledAt: Long, now: Long): Boolean =
+        enabledAt > 0 && now - enabledAt >= 24L * 3600 * 1000
+
     /** Whether it's due at [now], having last run at [last] (0: never). A clock set back counts as due. */
     fun due(last: Long, now: Long): Boolean = now - last !in 0 until EVERY_MS
 }

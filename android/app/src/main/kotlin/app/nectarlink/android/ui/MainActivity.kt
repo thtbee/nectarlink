@@ -69,6 +69,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
+import app.nectarlink.android.diag.Reports
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.HarmonyOs
@@ -236,10 +237,16 @@ class MainActivity : ComponentActivity() {
                     // What's shared, before Android's own prompt for it (Google Play build).
                     DisclosureHost()
                     val askStartupSync by core.askStartupSync.collectAsStateWithLifecycle()
-                    if (askStartupSync) {
+                    var askCount by remember { mutableStateOf(Reports.askDailyCount(this@MainActivity)) }
+                    if (askCount && pendingPairingLink == null) {
+                        PrivacyChoice(R.string.settings_daily_count_title, R.string.settings_daily_count_body) {
+                            Reports.setDailyCount(this@MainActivity, it)
+                            askCount = false
+                        }
+                    } else if (askStartupSync && pendingPairingLink == null) {
                         PrivacyChoice(R.string.clipboard_startup_title, R.string.clipboard_startup_text, core::answerStartupSync)
                     }
-                    if (state.devices.isNotEmpty() && !askStartupSync && pendingPairingLink == null) {
+                    if (state.devices.isNotEmpty() && !askCount && !askStartupSync && pendingPairingLink == null) {
                         val requestNotifications = rememberNotificationRequest()
                         LaunchedEffect(Unit) { requestNotifications(core::refreshNotificationAccess) }
                     }
