@@ -45,6 +45,7 @@ internal class GlSurfacePipe(
     private var eglConfig: EGLConfig? = null
     private var eglContext: EGLContext = EGL14.EGL_NO_CONTEXT
     private var eglSurface: EGLSurface = EGL14.EGL_NO_SURFACE
+    private var currentSurface: EGLSurface = EGL14.EGL_NO_SURFACE
     private var oesTexId: Int = 0
     private var program: Int = 0
     private var aPositionLoc: Int = 0
@@ -66,7 +67,7 @@ internal class GlSurfacePipe(
     fun setPreviewTarget(target: WebcamPreviewTarget?) {
         if (released) return
         previewTarget = target
-        if (target == null) handler.post { if (previewTarget == null) releasePreviewWindow() }
+        if (target == null) handler.post { if (!released && previewTarget == null) releasePreviewWindow() }
     }
 
     init {
@@ -114,8 +115,12 @@ internal class GlSurfacePipe(
 
     private fun initGl() {
         eglDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
+        if (eglDisplay === EGL14.EGL_NO_DISPLAY) return
         val version = IntArray(2)
-        EGL14.eglInitialize(eglDisplay, version, 0, version, 1)
+        if (!EGL14.eglInitialize(eglDisplay, version, 0, version, 1)) {
+            eglDisplay = EGL14.EGL_NO_DISPLAY
+            return
+        }
 
         val attribList = intArrayOf(
             EGL14.EGL_RED_SIZE, 8,
@@ -128,18 +133,23 @@ internal class GlSurfacePipe(
         )
         val configs = arrayOfNulls<EGLConfig>(1)
         val numConfigs = IntArray(1)
-        EGL14.eglChooseConfig(eglDisplay, attribList, 0, configs, 0, 1, numConfigs, 0)
+        if (!EGL14.eglChooseConfig(eglDisplay, attribList, 0, configs, 0, 1, numConfigs, 0) || numConfigs[0] <= 0) {
+            return
+        }
         val config = configs[0] ?: return
         eglConfig = config
 
         val ctxAttribs = intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE)
         eglContext = EGL14.eglCreateContext(eglDisplay, config, EGL14.EGL_NO_CONTEXT, ctxAttribs, 0)
+        if (eglContext === EGL14.EGL_NO_CONTEXT) return
 
         val surfaceAttribs = intArrayOf(EGL14.EGL_NONE)
         eglSurface = EGL14.eglCreateWindowSurface(eglDisplay, config, encoderInputSurface, surfaceAttribs, 0)
-        EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)
+        if (eglSurface === EGL14.EGL_NO_SURFACE) return
+        if (!makeEncoderSurfaceCurrent()) return
 
         program = createProgram(VERTEX_SHADER, FRAGMENT_SHADER)
+        if (program == 0) return
         aPositionLoc = GLES20.glGetAttribLocation(program, "aPosition")
         aTexCoordLoc = GLES20.glGetAttribLocation(program, "aTexCoord")
         uStMatrixLoc = GLES20.glGetUniformLocation(program, "uStMatrix")
@@ -147,6 +157,7 @@ internal class GlSurfacePipe(
         val texIds = IntArray(1)
         GLES20.glGenTextures(1, texIds, 0)
         oesTexId = texIds[0]
+        if (oesTexId == 0) return
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTexId)
         GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
         GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
@@ -160,10 +171,20 @@ internal class GlSurfacePipe(
         inputSurface = Surface(st)
     }
 
+    private fun makeEncoderSurfaceCurrent(): Boolean {
+        if (eglDisplay === EGL14.EGL_NO_DISPLAY || eglSurface === EGL14.EGL_NO_SURFACE || eglContext === EGL14.EGL_NO_CONTEXT) {
+            currentSurface = EGL14.EGL_NO_SURFACE
+            return false
+        }
+        val ok = EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)
+        currentSurface = if (ok) eglSurface else EGL14.EGL_NO_SURFACE
+        return ok
+    }
+
     private fun drawFrame() {
         if (released) return
         val st = surfaceTexture ?: return
-        if (eglDisplay === EGL14.EGL_NO_DISPLAY || eglSurface === EGL14.EGL_NO_SURFACE) return
+        if (eglDisplay === EGL14.EGL_NO_DISPLAY || eglSurface === EGL14.EGL_NO_SURFACE || program == 0) return
 
         runCatching {
             st.updateTexImage()
@@ -189,31 +210,45 @@ internal class GlSurfacePipe(
         if (renderSurface(eglSurface, dstWidth, dstHeight, quad, tsNs)) lastTimestampNs = tsNs
 
         val target = previewTarget
-        try {
-            if (target == null || !target.surface.isValid) {
+        if (target == null || !target.surface.isValid) {
+            if (previewWindow !== EGL14.EGL_NO_SURFACE) {
                 releasePreviewWindow()
-                return
             }
+            return
+        }
+
+        var switchedToPreview = false
+        try {
             if (previewWindowTarget !== target) {
                 releasePreviewWindow()
-                previewWindow = EGL14.eglCreateWindowSurface(eglDisplay, eglConfig, target.surface, intArrayOf(EGL14.EGL_NONE), 0)
+                val config = eglConfig ?: return
+                previewWindow = EGL14.eglCreateWindowSurface(eglDisplay, config, target.surface, intArrayOf(EGL14.EGL_NONE), 0)
                 if (previewWindow === EGL14.EGL_NO_SURFACE) return
                 previewWindowTarget = target
                 previewQuad = FrameQuad(srcWidth, srcHeight, target.width, target.height)
             }
             val localQuad = previewQuad ?: return
             localQuad.update(effectiveRot, stSwapsAxes, mirrorHorizontally && !stSwapsAxes)
+            switchedToPreview = true
             if (!renderSurface(previewWindow, target.width, target.height, localQuad, tsNs)) releasePreviewWindow()
         } catch (_: Exception) {
             // A disappearing display must never end the encoder stream.
             releasePreviewWindow()
         } finally {
-            EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)
+            if (switchedToPreview && currentSurface !== eglSurface) {
+                makeEncoderSurfaceCurrent()
+            }
         }
     }
 
     private fun renderSurface(surface: EGLSurface, width: Int, height: Int, geometry: FrameQuad, timestampNs: Long): Boolean {
-        if (!EGL14.eglMakeCurrent(eglDisplay, surface, surface, eglContext)) return false
+        if (currentSurface !== surface) {
+            if (!EGL14.eglMakeCurrent(eglDisplay, surface, surface, eglContext)) {
+                currentSurface = EGL14.EGL_NO_SURFACE
+                return false
+            }
+            currentSurface = surface
+        }
         GLES20.glViewport(0, 0, width, height)
         GLES20.glClearColor(0.07f, 0.075f, 0.09f, 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
@@ -235,7 +270,9 @@ internal class GlSurfacePipe(
 
     private fun releasePreviewWindow() {
         if (previewWindow !== EGL14.EGL_NO_SURFACE) {
-            EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)
+            if (currentSurface !== eglSurface) {
+                makeEncoderSurfaceCurrent()
+            }
             EGL14.eglDestroySurface(eglDisplay, previewWindow)
         }
         previewWindow = EGL14.EGL_NO_SURFACE
@@ -255,15 +292,21 @@ internal class GlSurfacePipe(
         surfaceTexture = null
 
         if (eglDisplay !== EGL14.EGL_NO_DISPLAY) {
-            EGL14.eglMakeCurrent(eglDisplay, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
-            if (oesTexId != 0) {
-                GLES20.glDeleteTextures(1, intArrayOf(oesTexId), 0)
+            if (oesTexId != 0 || program != 0) {
+                val hasCurrentContext = currentSurface !== EGL14.EGL_NO_SURFACE || makeEncoderSurfaceCurrent()
+                if (hasCurrentContext) {
+                    if (oesTexId != 0) {
+                        GLES20.glDeleteTextures(1, intArrayOf(oesTexId), 0)
+                    }
+                    if (program != 0) {
+                        GLES20.glDeleteProgram(program)
+                    }
+                }
                 oesTexId = 0
-            }
-            if (program != 0) {
-                GLES20.glDeleteProgram(program)
                 program = 0
             }
+            EGL14.eglMakeCurrent(eglDisplay, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
+            currentSurface = EGL14.EGL_NO_SURFACE
             if (eglSurface !== EGL14.EGL_NO_SURFACE) {
                 EGL14.eglDestroySurface(eglDisplay, eglSurface)
                 eglSurface = EGL14.EGL_NO_SURFACE
@@ -301,18 +344,44 @@ internal class GlSurfacePipe(
 
         private fun compileShader(type: Int, src: String): Int {
             val shader = GLES20.glCreateShader(type)
+            if (shader == 0) return 0
             GLES20.glShaderSource(shader, src)
             GLES20.glCompileShader(shader)
+            val compiled = IntArray(1)
+            GLES20.glGetShaderiv(shader, GLES20.GL_COMPILE_STATUS, compiled, 0)
+            if (compiled[0] == 0) {
+                GLES20.glDeleteShader(shader)
+                return 0
+            }
             return shader
         }
 
         private fun createProgram(vsSource: String, fsSource: String): Int {
             val vs = compileShader(GLES20.GL_VERTEX_SHADER, vsSource)
+            if (vs == 0) return 0
             val fs = compileShader(GLES20.GL_FRAGMENT_SHADER, fsSource)
+            if (fs == 0) {
+                GLES20.glDeleteShader(vs)
+                return 0
+            }
             val prog = GLES20.glCreateProgram()
+            if (prog == 0) {
+                GLES20.glDeleteShader(vs)
+                GLES20.glDeleteShader(fs)
+                return 0
+            }
             GLES20.glAttachShader(prog, vs)
             GLES20.glAttachShader(prog, fs)
             GLES20.glLinkProgram(prog)
+            // Flag shaders for deletion once linked; GL retains them until the program is deleted.
+            GLES20.glDeleteShader(vs)
+            GLES20.glDeleteShader(fs)
+            val linked = IntArray(1)
+            GLES20.glGetProgramiv(prog, GLES20.GL_LINK_STATUS, linked, 0)
+            if (linked[0] == 0) {
+                GLES20.glDeleteProgram(prog)
+                return 0
+            }
             return prog
         }
     }
