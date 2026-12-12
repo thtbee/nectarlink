@@ -337,7 +337,11 @@ impl RemoteDesktopPortal {
     }
 
     fn connect() -> Option<Self> {
-        let conn = zbus::blocking::Connection::session().ok()?;
+        let conn = zbus::blocking::connection::Builder::session()
+            .ok()?
+            .method_timeout(std::time::Duration::from_secs(5))
+            .build()
+            .ok()?;
         if !super::dbus_name_has_owner(&conn, "org.freedesktop.portal.Desktop") {
             return None;
         }
@@ -347,7 +351,7 @@ impl RemoteDesktopPortal {
             .and_then(|b| b.member("Response"))
             .map(|b| b.build())
             .ok()?;
-        let mut iter = zbus::blocking::MessageIterator::for_match_rule(rule, &conn, None).ok()?;
+        let mut iter = zbus::blocking::MessageIterator::for_match_rule(rule, &conn, None).ok()?.into_inner();
 
         let pid = std::process::id();
         let session_token = format!("nectarlink_rd_sess_{pid}");
@@ -366,9 +370,9 @@ impl RemoteDesktopPortal {
                 &(&create_opts,),
             )
             .ok()?;
-        let create_req_path =
-            create_reply.body().deserialize::<zbus::zvariant::OwnedObjectPath>().ok().map(|p| p.to_string());
-        let create_results = Self::wait_portal_response(&mut iter, create_req_path.as_deref())?;
+        let (0, create_results) = super::portal_response(&conn, &mut iter, &create_reply)? else {
+            return None;
+        };
         let session_str =
             create_results.get("session_handle").and_then(|v| <&str>::try_from(v).ok())?.to_owned();
         let session_path = zbus::zvariant::OwnedObjectPath::try_from(session_str).ok()?;
@@ -388,9 +392,7 @@ impl RemoteDesktopPortal {
                 &(&session_path, &select_opts),
             )
             .ok()?;
-        let select_req_path =
-            select_reply.body().deserialize::<zbus::zvariant::OwnedObjectPath>().ok().map(|p| p.to_string());
-        Self::wait_portal_response(&mut iter, select_req_path.as_deref())?;
+        let (0, _) = super::portal_response(&conn, &mut iter, &select_reply)? else { return None };
 
         // Start session.
         let start_token = format!("nectarlink_rd_start_{pid}");
@@ -406,31 +408,9 @@ impl RemoteDesktopPortal {
                 &(&session_path, "", &start_opts),
             )
             .ok()?;
-        let start_req_path =
-            start_reply.body().deserialize::<zbus::zvariant::OwnedObjectPath>().ok().map(|p| p.to_string());
-        Self::wait_portal_response(&mut iter, start_req_path.as_deref())?;
+        let (0, _) = super::portal_response(&conn, &mut iter, &start_reply)? else { return None };
 
         Some(Self { conn, session_path, stream: None, screencast_pointer: Mutex::new(None) })
-    }
-
-    fn wait_portal_response(
-        iter: &mut zbus::blocking::MessageIterator,
-        expected_path: Option<&str>,
-    ) -> Option<HashMap<String, zbus::zvariant::OwnedValue>> {
-        for msg in iter.take(32) {
-            let msg = msg.ok()?;
-            if let Some(expected) = expected_path
-                && msg.header().path().map(|p| p.as_str()) != Some(expected)
-            {
-                continue;
-            }
-            if let Ok((code, results)) =
-                msg.body().deserialize::<(u32, HashMap<String, zbus::zvariant::OwnedValue>)>()
-            {
-                return (code == 0).then_some(results);
-            }
-        }
-        None
     }
 
     fn move_relative(&self, dx: f64, dy: f64) -> bool {
@@ -617,13 +597,32 @@ fn with_wayland_portal<F: FnOnce(&RemoteDesktopPortal) -> bool + Send>(f: F) -> 
     }
     match INPUT_PORTAL.with(|portal| portal.borrow().clone()) {
         InputPortal::Screencast(portal) => portal.as_deref().is_some_and(|p| super::non_tokio(|| f(p))),
-        InputPortal::Standalone => {
-            super::non_tokio(|| PORTAL.get_or_init(RemoteDesktopPortal::connect).as_ref().is_some_and(f))
-        }
+        InputPortal::Standalone => super::non_tokio(|| standalone_portal().is_some_and(f)),
     }
 }
 
-static PORTAL: OnceLock<Option<RemoteDesktopPortal>> = OnceLock::new();
+static PORTAL: OnceLock<RemoteDesktopPortal> = OnceLock::new();
+
+fn standalone_portal() -> Option<&'static RemoteDesktopPortal> {
+    use std::time::{Duration, Instant};
+    static RETRY: Mutex<Option<Instant>> = Mutex::new(None);
+    if let Some(portal) = PORTAL.get() {
+        return Some(portal);
+    }
+    // Don't queue gestures behind a consent prompt or prompt again on every move.
+    let mut retry = RETRY.try_lock().ok()?;
+    if retry.is_some_and(|at| at > Instant::now()) {
+        return None;
+    }
+    if PORTAL.get().is_none() {
+        if let Some(portal) = RemoteDesktopPortal::connect() {
+            let _ = PORTAL.set(portal);
+        } else {
+            *retry = Some(Instant::now() + Duration::from_secs(60));
+        }
+    }
+    PORTAL.get()
+}
 
 fn has_remote_desktop_portal() -> bool {
     super::non_tokio(|| {
@@ -1196,7 +1195,7 @@ pub fn release_held_buttons() {
     }) {
         return;
     }
-    if PORTAL.get().and_then(Option::as_ref).is_some_and(|p| {
+    if PORTAL.get().is_some_and(|p| {
         super::non_tokio(|| {
             let mut ok = true;
             if left {
@@ -1823,7 +1822,16 @@ pub fn gesture(gesture: nectarlink_core::TouchGesture) {
             if back {
                 events.push((KEY_LEFTSHIFT, false));
             }
-            keys(&events);
+            let sent = keys(&events);
+            // The prompt may have outlasted the gesture. Don't leave Alt held.
+            if !sent || SWITCHER.lock().unwrap_or_else(|e| e.into_inner()).is_none() {
+                if !sent {
+                    close_switcher();
+                } else {
+                    keys(&[(KEY_LEFTALT, false)]);
+                }
+                return;
+            }
             if opening {
                 std::thread::spawn(|| {
                     loop {

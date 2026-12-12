@@ -362,6 +362,44 @@ pub(crate) fn non_tokio<T: Send>(f: impl FnOnce() -> T + Send) -> T {
     }
 }
 
+/// The blocking iterator has no deadline. Poll its stream instead so an idle
+/// portal and a stream of unrelated signals have the same elapsed limit.
+fn portal_response(
+    conn: &zbus::blocking::Connection,
+    stream: &mut zbus::MessageStream,
+    reply: &zbus::Message,
+) -> Option<(u32, std::collections::HashMap<String, zbus::zvariant::OwnedValue>)> {
+    use std::{future::poll_fn, pin::Pin, time::Duration};
+    use zbus::export::futures_core::Stream;
+
+    let path = reply.body().deserialize::<zbus::zvariant::OwnedObjectPath>().ok()?;
+    let runtime = tokio::runtime::Builder::new_current_thread().enable_time().build().ok()?;
+    let result = runtime.block_on(async {
+        tokio::time::timeout(Duration::from_secs(60), async {
+            loop {
+                let message = poll_fn(|cx| Pin::new(&mut *stream).poll_next(cx)).await?.ok()?;
+                if message.header().path() == Some(&*path)
+                    && message.header().sender() == reply.header().sender()
+                {
+                    return message.body().deserialize().ok();
+                }
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+    });
+    if result.is_err() {
+        let _ = conn.call_method(
+            Some("org.freedesktop.portal.Desktop"),
+            path.as_str(),
+            Some("org.freedesktop.portal.Request"),
+            "Close",
+            &(),
+        );
+    }
+    result.ok().flatten()
+}
+
 /// Returns `true` if `bus_name` currently has an active owner on `conn` without
 /// triggering a 25-second D-Bus service activation timeout.
 pub(crate) fn dbus_name_has_owner(conn: &zbus::blocking::Connection, bus_name: &str) -> bool {

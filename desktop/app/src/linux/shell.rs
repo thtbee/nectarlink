@@ -532,9 +532,11 @@ fn decode_file_uri(uri: &str) -> Option<PathBuf> {
     }
 }
 
-fn screenshot_via_portal(save_path: &Path) -> bool {
-    let Ok(conn) = zbus::blocking::Connection::session() else {
-        return false;
+fn screenshot_via_portal(save_path: &Path) -> Result<bool, String> {
+    let Ok(conn) = zbus::blocking::connection::Builder::session()
+        .and_then(|b| b.method_timeout(std::time::Duration::from_secs(5)).build())
+    else {
+        return Ok(false);
     };
     let Ok(rule) = zbus::MatchRule::builder()
         .msg_type(zbus::message::Type::Signal)
@@ -542,10 +544,10 @@ fn screenshot_via_portal(save_path: &Path) -> bool {
         .and_then(|b| b.member("Response"))
         .map(|b| b.build())
     else {
-        return false;
+        return Ok(false);
     };
     let Ok(iter) = zbus::blocking::MessageIterator::for_match_rule(rule, &conn, None) else {
-        return false;
+        return Ok(false);
     };
 
     let mut options: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
@@ -558,45 +560,33 @@ fn screenshot_via_portal(save_path: &Path) -> bool {
         "Screenshot",
         &("", &options),
     ) else {
-        return false;
+        return Ok(false);
     };
 
-    let expected_handle =
-        reply.body().deserialize::<zbus::zvariant::OwnedObjectPath>().ok().map(|p| p.to_string());
-
-    for msg in iter.take(16) {
-        let Ok(msg) = msg else {
-            break;
-        };
-        if let Some(ref handle) = expected_handle
-            && msg.header().path().map(|p| p.as_str()) != Some(handle.as_str())
-        {
-            continue;
+    let Some((code, results)) = super::portal_response(&conn, &mut iter.into_inner(), &reply) else {
+        return Err(CAPTURE_STOPPED.into());
+    };
+    if code == 1 {
+        return Err(CAPTURE_STOPPED.into());
+    }
+    if code == 0
+        && let Some(uri_val) = results.get("uri")
+        && let Ok(uri_str) = <&str>::try_from(uri_val)
+        && let Some(src_path) = decode_file_uri(uri_str)
+        && src_path.is_file()
+    {
+        if src_path == save_path {
+            return Ok(true);
         }
-        if let Ok((code, results)) =
-            msg.body().deserialize::<(u32, HashMap<String, zbus::zvariant::OwnedValue>)>()
-        {
-            if code != 0 {
-                return false;
-            }
-            if let Some(uri_val) = results.get("uri")
-                && let Ok(uri_str) = <&str>::try_from(uri_val)
-                && let Some(src_path) = decode_file_uri(uri_str)
-                && src_path.is_file()
-            {
-                if src_path == save_path {
-                    return true;
-                }
-                if fs::copy(&src_path, save_path).is_ok() {
-                    let _ = fs::remove_file(&src_path);
-                    return true;
-                }
-            }
-            return false;
+        if fs::copy(&src_path, save_path).is_ok() {
+            let _ = fs::remove_file(&src_path);
+            return Ok(true);
         }
     }
-    false
+    Ok(false)
 }
+
+const CAPTURE_STOPPED: &str = "screenshot cancelled or timed out";
 
 /// Captures a screenshot to `save_path` using `org.freedesktop.portal.Screenshot`,
 /// `grim`, `gnome-screenshot`, `spectacle`, or ImageMagick `import`, and verifies
@@ -610,7 +600,7 @@ pub fn take_screenshot_to(save_path: &Path) -> Result<(), String> {
 
     let check_saved = || save_path.exists() && save_path.metadata().is_ok_and(|m| m.len() > 0);
 
-    if screenshot_via_portal(save_path) && check_saved() {
+    if super::non_tokio(|| screenshot_via_portal(save_path))? && check_saved() {
         return Ok(());
     }
 
@@ -623,13 +613,8 @@ pub fn take_screenshot_to(save_path: &Path) -> Result<(), String> {
     ];
 
     for (prog, args) in cli_candidates {
-        if Command::new(prog)
-            .args(*args)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .is_ok_and(|s| s.success())
+        if super::run_cmd_timeout(prog, args, std::time::Duration::from_secs(10))
+            .is_some_and(|out| out.status.success())
             && check_saved()
         {
             return Ok(());
@@ -645,8 +630,10 @@ pub fn take_screenshot() -> Result<(), String> {
     let dir = dirs::picture_dir().or_else(dirs::home_dir).unwrap_or_else(std::env::temp_dir);
     let stamp = format_deletion_date(SystemTime::now()).replace(':', "-");
     let save_path = dir.join(format!("Screenshot_{stamp}.png"));
-    if take_screenshot_to(&save_path).is_ok() {
-        return Ok(());
+    match take_screenshot_to(&save_path) {
+        Ok(()) => return Ok(()),
+        Err(reason) if reason == CAPTURE_STOPPED => return Err(reason),
+        Err(_) => {}
     }
 
     let candidates: &[(&str, &[&str])] = &[

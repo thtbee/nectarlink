@@ -683,8 +683,11 @@ fn decode_baseline_jpeg(bytes: &[u8]) -> Option<Bitmap> {
                             let ac_tab = ac_tables[comp_ac[c]].as_ref()?;
                             let mut zz = [0i32; 64];
                             let cat = br.decode_huff(dc_tab)?;
+                            if cat > 15 {
+                                return None;
+                            }
                             let diff_bits = br.read_bits(cat)?;
-                            let dc_val = prev_dc[c] + extend_magnitude(diff_bits, cat);
+                            let dc_val = prev_dc[c].checked_add(extend_magnitude(diff_bits, cat))?;
                             prev_dc[c] = dc_val;
                             zz[0] = dc_val;
 
@@ -901,8 +904,9 @@ fn decode_with_qt(bytes: &[u8]) -> Option<Bitmap> {
 }
 
 fn decode_via_python_or_ffmpeg(bytes: &[u8]) -> Option<Bitmap> {
-    use std::io::Write;
+    use std::io::{Read, Write};
     use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
 
     let mut child = Command::new("ffmpeg")
         .args([
@@ -932,8 +936,26 @@ fn decode_via_python_or_ffmpeg(bytes: &[u8]) -> Option<Bitmap> {
             let _ = stdin.write_all(&input);
         });
     }
-    let output = child.wait_with_output().ok()?;
-    if output.status.success() { decode_bmp(&output.stdout) } else { None }
+    const MAX_BMP: u64 = MAX_PIXELS * 4 + 4096;
+    let stdout = child.stdout.take()?;
+    let reader = std::thread::spawn(move || {
+        let mut data = Vec::new();
+        stdout.take(MAX_BMP + 1).read_to_end(&mut data).ok()?;
+        (data.len() as u64 <= MAX_BMP).then_some(data)
+    });
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) if status.success() => return decode_bmp(&reader.join().ok()??),
+            Ok(Some(_)) => return None,
+            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(15)),
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    }
 }
 
 pub fn decode(bytes: &[u8]) -> Result<Bitmap> {

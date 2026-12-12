@@ -9,6 +9,8 @@
 
 use std::collections::HashMap;
 use std::fs;
+use std::io::Read;
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::{Mutex, OnceLock, mpsc};
@@ -169,7 +171,17 @@ pub(crate) fn resolve_art_file_url(art_url: &str) -> Option<PathBuf> {
 
 fn load_art_from_url(art_url: &str) -> Option<(String, Vec<u8>)> {
     let path = resolve_art_file_url(art_url)?;
-    let bytes = fs::read(path).ok().filter(|b| !b.is_empty())?;
+    const MAX_SOURCE: u64 = 32 * 1024 * 1024;
+    let file = fs::OpenOptions::new().read(true).custom_flags(libc::O_NONBLOCK).open(path).ok()?;
+    let meta = file.metadata().ok()?;
+    if !meta.is_file() || meta.len() > MAX_SOURCE {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    file.take(MAX_SOURCE + 1).read_to_end(&mut bytes).ok()?;
+    if bytes.is_empty() || bytes.len() as u64 > MAX_SOURCE {
+        return None;
+    }
     let is_png_or_jpeg = bytes.starts_with(b"\x89PNG") || bytes.starts_with(b"\xFF\xD8\xFF");
     if is_png_or_jpeg && (bytes.len() as u64) <= ART_BYTES {
         let key = format!("{:016x}", fnv(&bytes));
@@ -1229,6 +1241,13 @@ pub fn resume_after_call_now() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn skips_oversized_covers_before_decoding() {
+        let cover = tempfile::NamedTempFile::new().unwrap();
+        cover.as_file().set_len(32 * 1024 * 1024 + 1).unwrap();
+        assert!(load_art_from_url(&format!("file://{}", cover.path().display())).is_none());
+    }
 
     #[test]
     fn players_are_looked_at_as_before_while_a_phone_is_connected() {
