@@ -308,12 +308,13 @@ fn parse_service_auto(value: &str) -> Option<bool> {
 #[cfg_attr(not(any(windows, test)), allow(dead_code))]
 fn read_small_file(path: &Path) -> Option<String> {
     use std::io::Read;
-    if !is_regular_file(path) {
+    let file = open_staged(path).ok()?;
+    if !is_plain_file(&file).unwrap_or(false) {
         return None;
     }
     const MOST: u64 = 16;
     let mut text = String::new();
-    std::fs::File::open(path).ok()?.take(MOST + 1).read_to_string(&mut text).ok()?;
+    file.take(MOST + 1).read_to_string(&mut text).ok()?;
     (text.len() as u64 <= MOST).then_some(text)
 }
 
@@ -991,6 +992,81 @@ fn current_euid() -> u32 {
 }
 
 #[cfg(not(windows))]
+fn is_private_dir(path: &Path, euid: u32) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    std::fs::symlink_metadata(path).is_ok_and(|meta| {
+        !meta.file_type().is_symlink() && meta.is_dir() && meta.uid() == euid && (meta.mode() & 0o077) == 0
+    })
+}
+
+#[cfg(not(windows))]
+fn ensure_private_temp_parent(base: &Path, euid: u32) -> Result<PathBuf, StageError> {
+    use std::os::unix::fs::DirBuilderExt;
+    let parent = base.join(format!("nectarlink-{euid}"));
+    match std::fs::DirBuilder::new().mode(0o700).create(&parent) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+        Err(e) => return Err(StageError::Disk(e.to_string())),
+    }
+    if !is_private_dir(&parent, euid) {
+        return Err(StageError::Disk("unusable staging directory".into()));
+    }
+    Ok(parent)
+}
+
+#[cfg(not(windows))]
+fn prepare_unix_staging_dir() -> Result<PathBuf, StageError> {
+    use std::os::unix::fs::{DirBuilderExt, MetadataExt};
+    let euid = current_euid();
+    let (dir, from_temp) = if let Some(base) = dirs::cache_dir().filter(|p| p.is_absolute()) {
+        let parent = base.join("nectarlink");
+        std::fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(&parent)
+            .map_err(|e| StageError::Disk(e.to_string()))?;
+        (parent.join("updates"), false)
+    } else {
+        let parent = ensure_private_temp_parent(&std::env::temp_dir(), euid)?;
+        (parent.join("updates"), true)
+    };
+    match std::fs::DirBuilder::new().mode(0o700).create(&dir) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+        Err(e) => return Err(StageError::Disk(e.to_string())),
+    }
+    let meta = std::fs::symlink_metadata(&dir).map_err(|e| StageError::Disk(e.to_string()))?;
+    if meta.file_type().is_symlink()
+        || !meta.is_dir()
+        || meta.uid() != euid
+        || (from_temp && (meta.mode() & 0o077) != 0)
+    {
+        return Err(StageError::Disk("unusable staging directory".into()));
+    }
+    if from_temp && dir.parent().is_none_or(|p| !is_private_dir(p, euid)) {
+        return Err(StageError::Disk("unusable staging directory".into()));
+    }
+    Ok(dir)
+}
+
+#[cfg(windows)]
+fn existing_staging_dir() -> Option<PathBuf> {
+    Some(staging_dir())
+}
+
+#[cfg(not(windows))]
+fn existing_staging_dir() -> Option<PathBuf> {
+    if let Some(base) = dirs::cache_dir().filter(|p| p.is_absolute()) {
+        Some(base.join("nectarlink").join("updates"))
+    } else {
+        let euid = current_euid();
+        let parent = std::env::temp_dir().join(format!("nectarlink-{euid}"));
+        is_private_dir(&parent, euid).then(|| parent.join("updates"))
+    }
+}
+
+#[cfg(not(windows))]
+#[cfg_attr(not(test), allow(dead_code))]
 fn staging_dir() -> PathBuf {
     if let Some(base) = dirs::cache_dir().filter(|p| p.is_absolute()) {
         base.join("nectarlink").join("updates")
@@ -1022,30 +1098,19 @@ fn sha256_read(mut reader: impl std::io::Read) -> std::io::Result<String> {
 /// downloaded and checked.
 pub fn stage(update: &Update, progress: impl FnMut(u64, u64)) -> Result<PathBuf, StageError> {
     let expected = update.sha256.clone();
-    let dir = staging_dir();
-    #[cfg(target_os = "linux")]
-    {
-        use std::os::unix::fs::{DirBuilderExt, MetadataExt};
-        std::fs::DirBuilder::new()
-            .recursive(true)
-            .mode(0o700)
-            .create(&dir)
-            .map_err(|e| StageError::Disk(e.to_string()))?;
-        let meta = std::fs::symlink_metadata(&dir).map_err(|e| StageError::Disk(e.to_string()))?;
-        let euid = current_euid();
-        if meta.file_type().is_symlink() || !meta.is_dir() || meta.uid() != euid {
-            return Err(StageError::Disk("untrusted staging directory".into()));
-        }
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
+    #[cfg(not(windows))]
+    let dir = prepare_unix_staging_dir()?;
+    #[cfg(windows)]
+    let dir = {
+        let dir = staging_dir();
         std::fs::create_dir_all(&dir).map_err(|e| StageError::Disk(e.to_string()))?;
-    }
+        dir
+    };
     // On Windows the folder is shared by every user of the PC, who may each
     // change it: one replaced by a link to another user's folder isn't used,
     // and only our own installers are ever cleared from it.
     if is_link(&dir) || dir.parent().is_some_and(is_link) {
-        return Err(StageError::Disk("untrusted staging directory".into()));
+        return Err(StageError::Disk("unusable staging directory".into()));
     }
     let path = dir.join(&update.installer_name);
     let part = dir.join(format!("{}.part", update.installer_name));
@@ -1605,8 +1670,10 @@ fn open_checked(path: &Path, expected: &str) -> Result<std::fs::File, String> {
 fn download_verified(update: &Update, dir: &Path) -> Result<Verified, String> {
     let path = dir.join(&update.installer_name);
     // Copied first and checked after, so what's checked is what runs.
-    let staged = staging_dir().join(&update.installer_name);
-    if is_regular_file(&staged) {
+    let staged = existing_staging_dir().map(|d| d.join(&update.installer_name));
+    if let Some(staged) = staged
+        && is_regular_file(&staged)
+    {
         match copy_installer(&staged, &path, update.size) {
             Ok(()) => match open_checked(&path, &update.sha256) {
                 Ok(held) => return Ok(Verified { path, _held: held }),
@@ -1831,7 +1898,9 @@ fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), String> {
                 return Err(failed(format!("privileged .tar.gz install exited with status {code}")));
             }
         } else {
-            let extract_dir = staging_dir().join(format!("extract-{}", std::process::id()));
+            let extract_dir = prepare_unix_staging_dir()
+                .map_err(|e| failed(e.to_string()))?
+                .join(format!("extract-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&extract_dir);
             std::fs::DirBuilder::new()
                 .recursive(true)
@@ -2557,6 +2626,39 @@ mod tests {
         assert!(copy_installer(&link, &copy, 5).is_err());
         assert!(!copy.exists());
         assert!(open_checked(&link, HELLO_SHA256).is_err());
+        assert_eq!(read_small_file(&link), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn temp_staging_parent_requires_private_owned_directory() {
+        use std::os::unix::fs::PermissionsExt;
+        let euid = current_euid();
+
+        let fresh = tempfile::tempdir().unwrap();
+        let created = ensure_private_temp_parent(fresh.path(), euid).unwrap();
+        assert!(is_private_dir(&created, euid));
+
+        // Group/world-accessible parent is rejected.
+        let loose = tempfile::tempdir().unwrap();
+        let loose_parent = loose.path().join(format!("nectarlink-{euid}"));
+        std::fs::create_dir(&loose_parent).unwrap();
+        std::fs::set_permissions(&loose_parent, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(ensure_private_temp_parent(loose.path(), euid).is_err());
+
+        // Symlink parent is rejected even when pointing at a 0700 directory.
+        let linked = tempfile::tempdir().unwrap();
+        let target = linked.path().join("real");
+        std::fs::create_dir(&target).unwrap();
+        std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let link = linked.path().join(format!("nectarlink-{euid}"));
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+        assert!(ensure_private_temp_parent(linked.path(), euid).is_err());
+
+        // Regular file in place of the directory is rejected.
+        let file_base = tempfile::tempdir().unwrap();
+        std::fs::write(file_base.path().join(format!("nectarlink-{euid}")), "x").unwrap();
+        assert!(ensure_private_temp_parent(file_base.path(), euid).is_err());
     }
 
     #[test]
