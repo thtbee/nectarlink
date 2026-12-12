@@ -134,15 +134,13 @@ async function receive(request: Request, env: Env, github: GitHub, now: number):
 
   const day = dayOf(now);
   const sender = await senderHash(env, day, request.headers.get("cf-connecting-ip") ?? "");
-  const sent = await env.DB.prepare("SELECT count FROM senders WHERE day = ?1 AND hash = ?2")
-    .bind(day, sender)
-    .first<{ count: number }>();
-  if ((sent?.count ?? 0) >= Number(env.SENDER_DAILY)) return reply(429, { error: "limit" });
-  await env.DB.prepare(
-    "INSERT INTO senders (day, hash, count) VALUES (?1, ?2, 1) ON CONFLICT (day, hash) DO UPDATE SET count = count + 1",
-  )
-    .bind(day, sender)
-    .run();
+  const limit = Number(env.SENDER_DAILY);
+  if (!(limit > 0)) return reply(429, { error: "limit" });
+  const sent = await env.DB.prepare(
+    `INSERT INTO senders (day, hash, count) VALUES (?1, ?2, 1)
+     ON CONFLICT (day, hash) DO UPDATE SET count = count + 1 WHERE count < ?3`,
+  ).bind(day, sender, limit).run();
+  if (sent.meta.changes !== 1) return reply(429, { error: "limit" });
 
   const issue = await file(report, bodyHash, env, github, now);
   if (issue !== undefined) return filed(env, issue);
@@ -176,7 +174,7 @@ async function file(
         await env.DB.prepare("DELETE FROM sigs WHERE sig = ?1").bind(sig.sig).run();
       } else if (report.kind === "crash") {
         await count(sig, report, env, github, now);
-        await remember(env, report.rid, bodyHash, sig.issue, now, report.reply_hash);
+        await remember(env, report.rid, bodyHash, sig.issue, now);
         return sig.issue;
       }
     }
@@ -274,12 +272,11 @@ async function remember(
   bodyHash: string,
   issue: number,
   now: number,
-  replyHash?: string,
 ): Promise<void> {
   await env.DB.prepare(
     "INSERT OR REPLACE INTO reports (rid, body_hash, issue, at, reply_hash) VALUES (?1, ?2, ?3, ?4, ?5)",
   )
-    .bind(rid, bodyHash, issue, now, replyHash ?? null)
+    .bind(rid, bodyHash, issue, now, null)
     .run();
 }
 

@@ -579,17 +579,16 @@ describe("replies from the app", () => {
     expect(github.comments.size).toBe(10);
   });
 
-  it("works on a crash counted on an issue already open for it", async () => {
+  it("counts a repeat without adding another reply key", async () => {
     const github = new FakeGitHub();
     const first = report({ kind: "crash", sig: "abcdef012345" });
     await post(github, first);
     const again = report({ kind: "crash", sig: "abcdef012345", reply_hash: hex(await sha256(KEY)) });
     expect((await post(github, again)).status).toBe(200);
     expect((await sendReply(github, again.rid as string, { key: KEY, text: "It happens at start." })).status).toBe(
-      200,
+      404,
     );
-    const replyComment = Array.from(github.comments.values()).find((c) => c.body.includes("nectarlink-reply"));
-    expect(replyComment?.issue).toBe(100);
+    expect(Array.from(github.comments.values()).some((c) => c.body.includes("nectarlink-reply"))).toBe(false);
   });
 
   it("rejects a malformed reply_hash on the report", async () => {
