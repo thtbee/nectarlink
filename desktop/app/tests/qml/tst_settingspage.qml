@@ -305,11 +305,25 @@ Item {
             ]
             for (let i = 0; i < cases.length; i++) {
                 const row = page.findRow(cases[i][0], cases[i][1])
+                if (Qt.platform.os === "osx" && cases[i][0] === "shortcuts") {
+                    compare(row, null)
+                    continue
+                }
                 verify(row !== null, cases[i][0] + ":" + cases[i][1])
                 compare(row.title, cases[i][2], cases[i][0] + ":" + cases[i][1])
             }
             compare(page.findRow("general", "no-such-row"), null)
             compare(page.findRow("help", "island"), null, "a row is looked for in its own section")
+        }
+
+        function test_remote_grants_follow_local_platform() {
+            const page = make()
+            const rows = JSON.parse(page.chipRows)
+            const supported = ["windows", "linux"].includes(Qt.platform.os)
+            compare(rows.screen.some(r => r.toggle === "pc_mirror"), supported)
+            compare(rows.control.some(r => r.toggle === "remote_input"), supported)
+            compare(rows.control.some(r => r.toggle === "commands"), supported)
+            verify(rows.control.some(r => r.toggle === "toggles"))
         }
 
         function test_every_choice_lays_out_in_a_line_when_it_fits_data() {

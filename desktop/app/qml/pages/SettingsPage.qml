@@ -75,10 +75,10 @@ Item {
         { id: "photos", group: "features", title: qsTr("Photos"), icon: Icons.photo, subtitle: qsTr("Recent photos and backup") },
         { id: "files", group: "features", title: qsTr("Files"), icon: StrokeIcons.settingsFolder, subtitle: qsTr("Both ways, folder sync and sending") },
         { id: "clipboard", group: "features", title: qsTr("Clipboard"), icon: StrokeIcons.clipboard, subtitle: qsTr("Copy on one device, paste on another") },
-        { id: "screen", group: "features", title: qsTr("Screen"), icon: StrokeIcons.settingsScreen, subtitle: qsTr("Mirroring, app windows and sharing this PC") },
+        { id: "screen", group: "features", title: qsTr("Screen"), icon: StrokeIcons.settingsScreen, subtitle: page.onMac ? qsTr("Share PC screen to phone") + ": " + qsTr("Not on macOS yet.") : qsTr("Mirroring, app windows and sharing this PC") },
         { id: "camera", group: "features", title: qsTr("Camera"), icon: StrokeIcons.settingsCamera, subtitle: qsTr("Webcam, photos and scans") },
         { id: "sound", group: "features", title: qsTr("Sound and media"), icon: StrokeIcons.settingsSound, subtitle: qsTr("Media controls, phone sound and the microphone") },
-        { id: "control", group: "features", title: qsTr("Control"), icon: StrokeIcons.settingsPointer, subtitle: qsTr("Both ways: mouse, keyboard and Deck") },
+        { id: "control", group: "features", title: qsTr("Control"), icon: StrokeIcons.settingsPointer, subtitle: page.onMac ? qsTr("Remote mouse, keyboard & Deck") + ": " + qsTr("Not on macOS yet.") : qsTr("Both ways: mouse, keyboard and Deck") },
         { id: "lock_wake", group: "features", title: qsTr("Lock, unlock and wake"), icon: StrokeIcons.settingsLock, subtitle: qsTr("From your phone, with your fingerprint") },
         { id: "appearance", group: "app", title: qsTr("Appearance"), icon: Icons.palette, light: true, subtitle: qsTr("Theme, mode, size and layout") },
         { id: "general", group: "app", title: qsTr("General"), icon: StrokeIcons.settingsLaptop, subtitle: qsTr("Language, startup, tray and Nectar Island") },
@@ -167,7 +167,7 @@ Item {
         screen: [
             { toggle: "mirroring", feature: "mirroring.view", icon: StrokeIcons.mirror, kinds: ["phone", "tablet"],
               title: qsTr("Screen mirroring"), description: qsTr("Its screen and apps in windows on this PC.") },
-            { toggle: "pc_mirror", icon: StrokeIcons.laptop, kinds: ["phone", "tablet"],
+            { toggle: "pc_mirror", platforms: ["windows", "linux"], icon: StrokeIcons.laptop, kinds: ["phone", "tablet"],
               title: qsTr("Share PC screen to phone"), description: qsTr("Allow this phone to view this PC's screen.") }
         ],
         camera: [
@@ -181,9 +181,9 @@ Item {
               title: qsTr("Phone as microphone"), description: qsTr("Use the phone's microphone on this PC.") }
         ],
         control: [
-            { toggle: "remote_input", icon: Icons.deck, kinds: ["phone", "tablet", "pc"],
+            { toggle: "remote_input", platforms: ["windows", "linux"], icon: Icons.deck, kinds: ["phone", "tablet", "pc"],
               title: qsTr("Remote mouse, keyboard & Deck"), description: qsTr("Use this device to control this PC.") },
-            { toggle: "commands", feature: "input.deck", icon: StrokeIcons.terminal, kinds: ["phone", "tablet"],
+            { toggle: "commands", platforms: ["windows", "linux"], feature: "input.deck", icon: StrokeIcons.terminal, kinds: ["phone", "tablet"],
               title: qsTr("Run Deck shell commands"), description: qsTr("Only enable for a phone you trust.") },
             { toggle: "toggles", icon: StrokeIcons.settingsPhone, kinds: ["phone", "tablet"],
               title: qsTr("Phone controls"), description: qsTr("Wi-Fi, Do not disturb, torch and volume from Home.") }
@@ -227,7 +227,8 @@ Item {
 
     // Rows are anything with a title and a description (ListRow, SwitchBar...).
     function collectRows(item, section, into) {
-        if (!item) return
+        // A folded section is invisible too, so only skip platform exclusions.
+        if (!item || item.platformExcluded === true) return
         if (typeof item.title === "string" && typeof item.description === "string" && item.title.length > 0)
             into.push({ section: section, title: item.title, description: item.description, item: item,
                         keywords: typeof item.searchKeywords === "string" ? item.searchKeywords : "" })
@@ -1750,7 +1751,8 @@ Item {
                             iconPath: StrokeIcons.pause
                             newKey: "notification-media"
                             title: qsTr("Media during notification sounds")
-                            description: qsTr("When a notification makes a sound on your phone, media here pauses or gets quieter for a moment. Needs Android 10 or later.")
+                            description: page.onMac ? qsTr("NectarLink can lower the volume on macOS but cannot pause playback.")
+                                : qsTr("When a notification makes a sound on your phone, media here pauses or gets quieter for a moment. Needs Android 10 or later.")
                             property string searchKeywords: qsTr("Pause media for notifications")
                             Segmented {
                                 maxWidth: Math.max(180, notificationMediaRow.width - 32)
@@ -1758,8 +1760,8 @@ Item {
                                     { value: "pause", label: qsTr("Pause") },
                                     { value: "lower", label: qsTr("Lower the volume") },
                                     { value: "nothing", label: qsTr("Nothing") }
-                                ]
-                                value: Preferences.notificationMedia
+                                ].filter(option => !page.onMac || option.value !== "pause")
+                                value: page.onMac && Preferences.notificationMedia === "pause" ? "nothing" : Preferences.notificationMedia
                                 onPicked: (val) => Preferences.notificationMedia = val
                             }
                         }
@@ -3528,11 +3530,13 @@ Item {
                                 onToggled: (on) => Preferences.mediaSolidColour = on
                             }
                         }
-                        Divider { width: parent.width }
+                        Divider { width: parent.width; visible: !page.onMac }
                         // The order of this PC's player buttons in Now playing (#910).
                         ListRow {
                             width: parent.width
                             iconPath: StrokeIcons.listBullets
+                            readonly property bool platformExcluded: page.onMac
+                            visible: !platformExcluded
                             title: qsTr("Player order")
                             newKey: "media-player-order"
                             description: qsTr("The order of this PC's player buttons in Now playing. With Custom, drag a button there to move it.")
@@ -5122,9 +5126,18 @@ Item {
                     Column {
                         width: parent.width
 
+                        ListRow {
+                            readonly property bool platformExcluded: !page.onMac
+                            visible: !platformExcluded
+                            width: parent.width
+                            title: qsTr("Global shortcuts are unavailable on macOS.")
+                        }
+
                         // Row 1: Command palette | File shelf
                         Item {
                             id: shortcutsPairRow1
+                            readonly property bool platformExcluded: page.onMac
+                            visible: !platformExcluded
                             width: parent.width
                             readonly property bool splitCols: width >= 540
                             readonly property real colWidth: splitCols ? Math.floor((width - 37) / 2) : width
@@ -5271,11 +5284,13 @@ Item {
                             }
                         }
 
-                        Divider { width: parent.width }
+                        Divider { width: parent.width; visible: !page.onMac }
 
                         // Row 2: Take photo | Scan document
                         Item {
                             id: shortcutsPairRow2
+                            readonly property bool platformExcluded: page.onMac
+                            visible: !platformExcluded
                             width: parent.width
                             readonly property bool splitCols: width >= 540
                             readonly property real colWidth: splitCols ? Math.floor((width - 37) / 2) : width
@@ -5528,6 +5543,7 @@ Item {
                                     variant: "tonal"
                                     size: "sm"
                                     iconPath: Icons.plus
+                                    visible: !page.onMac
                                     text: qsTr("Pause media on ring")
                                     onClicked: Preferences.addAutomationRule("call_ringing", "pause_pc_media", "")
                                 }
@@ -5537,6 +5553,8 @@ Item {
                             model: page.automationRuleCount
                             delegate: Column {
                                 id: autoRuleDelegate
+                                readonly property bool platformExcluded: page.onMac && rule.actionKind === "pause_pc_media"
+                                visible: !platformExcluded
                                 required property int index
                                 readonly property var rule: page.automationRules[index] || ({})
                                 width: parent.width

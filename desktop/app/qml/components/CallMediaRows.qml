@@ -14,11 +14,13 @@ Column {
     readonly property Item mediaRow: callMediaRow
     readonly property Item quietRow: callQuietRow
 
+    property bool canPause: Qt.platform.os !== "osx"
+    readonly property string effectiveMedia: !canPause && Preferences.callMedia === "pause" ? "nothing" : Preferences.callMedia
     readonly property var options: [
         { value: "pause", label: qsTr("Pause") },
         { value: "lower", label: qsTr("Lower the volume") },
         { value: "nothing", label: qsTr("Nothing") }
-    ]
+    ].filter(option => canPause || option.value !== "pause")
 
     ListRow {
         id: callMediaRow
@@ -28,12 +30,14 @@ Column {
         iconPath: StrokeIcons.pause
         newKey: "call-media"
         title: qsTr("Media during calls")
-        description: qsTr("While your phone rings or is in a call. Paused media plays again and the volume goes back when it ends.")
+        description: callMediaRows.canPause
+            ? qsTr("While your phone rings or is in a call. Paused media plays again and the volume goes back when it ends.")
+            : qsTr("NectarLink can lower the volume on macOS but cannot pause playback.")
         property string searchKeywords: qsTr("Pause media during calls")
         Segmented {
             maxWidth: Math.max(180, callMediaRow.width - 32)
             options: callMediaRows.options
-            value: Preferences.callMedia
+            value: callMediaRows.effectiveMedia
             onPicked: (val) => Preferences.callMedia = val
         }
     }
@@ -42,7 +46,7 @@ Column {
 
     ListRow {
         id: callQuietRow
-        visible: Preferences.callMedia !== "nothing"
+        visible: callMediaRows.effectiveMedia !== "nothing"
         width: parent.width
         title: qsTr("Not for calls my phone keeps quiet")
         description: qsTr("When Do Not Disturb, vibrate or silent keeps a call from ringing on your phone, media here keeps playing until you answer.")
