@@ -1668,7 +1668,7 @@
     <string name="community_invite_text">أسئلة وأفكار وإصدارات مبكرة، مع من يصنعون NectarLink ويستخدمونه.</string>
     <string name="community_invite_join">انضم إلى Discord</string>
     <string name="community_invite_later">ليس الآن</string>
-    <string name="settings_daily_count_title">إرسال إحصاء يومي مجهول الهوية</string>
+    <string name="settings_daily_count_title">إرسال إحصاء يومي</string>
     <string name="settings_daily_count_body">مرة واحدة يوميًا: إصدار التطبيق والنظام الأساسي والطراز، وعدد مرات نجاح كل ميزة أو فشلها، ومعرّف عشوائي يُنشأ فقط لإحصاء عمليات التثبيت. لا شيء شخصي.</string>
     <string name="deck_confirm_restart_title">هل تريد إعادة تشغيل %1$s؟</string>
     <string name="deck_confirm_shut_down_title">هل تريد إيقاف تشغيل %1$s؟</string>
