@@ -173,6 +173,13 @@ pub fn build_query_items(search: &str, timeline_items: &[Value]) -> Vec<PaletteI
     filtered
 }
 
+fn parse_http_status(headers: &str) -> Option<u16> {
+    let status_line = headers.lines().next()?.trim();
+    let rest = status_line.strip_prefix("HTTP/")?;
+    let (_, after_ver) = rest.split_once(char::is_whitespace)?;
+    after_ver.split_whitespace().next()?.parse::<u16>().ok()
+}
+
 fn api_request(cfg: &ApiTokenFile, method: &str, path: &str, body: Option<&Value>) -> Result<Value, String> {
     let addr = SocketAddr::from(([127, 0, 0, 1], cfg.port));
     let mut stream = TcpStream::connect_timeout(&addr, Duration::from_secs(2))
@@ -195,10 +202,57 @@ fn api_request(cfg: &ApiTokenFile, method: &str, path: &str, body: Option<&Value
 
     let mut resp = String::new();
     stream.read_to_string(&mut resp).map_err(|e| e.to_string())?;
-    let (_, json_body) = resp
+    let (headers, json_body) = resp
         .split_once("\r\n\r\n")
         .ok_or_else(|| "malformed HTTP response from NectarLink Local API".to_owned())?;
+    let status = parse_http_status(headers)
+        .ok_or_else(|| "malformed HTTP status line from NectarLink Local API".to_owned())?;
+    if !(200..300).contains(&status) {
+        let detail = serde_json::from_str::<Value>(json_body)
+            .ok()
+            .and_then(|v| v.get("error").and_then(Value::as_str).map(str::to_owned))
+            .filter(|s| !s.is_empty());
+        return match detail {
+            Some(err) => Err(format!("NectarLink Local API returned HTTP {status}: {err}")),
+            None => Err(format!("NectarLink Local API returned HTTP {status}")),
+        };
+    }
     serde_json::from_str(json_body).map_err(|e| format!("invalid JSON from Local API: {e}"))
+}
+
+fn invoke_action(cfg: &ApiTokenFile, action: &str, arg: Option<String>) -> Result<Value, String> {
+    match action {
+        "ring" => api_request(cfg, "POST", "/v1/ring", Some(&json!({}))),
+        "camera" => {
+            let mode = arg.as_deref().unwrap_or("photo");
+            api_request(cfg, "POST", "/v1/camera", Some(&json!({ "mode": mode })))
+        }
+        "send-clipboard" => {
+            let resp = api_request(cfg, "GET", "/v1/clipboard", None)?;
+            let current = resp
+                .get("text")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "NectarLink Local API clipboard response missing text field".to_owned())?;
+            api_request(cfg, "POST", "/v1/clipboard", Some(&json!({ "text": current })))
+        }
+        "send-url" => {
+            let url = arg.unwrap_or_default();
+            api_request(cfg, "POST", "/v1/send", Some(&json!({ "url": url })))
+        }
+        "send-text" => {
+            let text = arg.unwrap_or_default();
+            api_request(cfg, "POST", "/v1/send", Some(&json!({ "text": text })))
+        }
+        "send-file" => {
+            let path = arg.unwrap_or_default();
+            api_request(cfg, "POST", "/v1/send", Some(&json!({ "paths": [path] })))
+        }
+        "notify" => {
+            let title = arg.unwrap_or_else(|| "NectarLink".into());
+            api_request(cfg, "POST", "/v1/notify", Some(&json!({ "title": title })))
+        }
+        other => Err(format!("unknown action: {other}")),
+    }
 }
 
 fn main() -> ExitCode {
@@ -229,37 +283,7 @@ fn main() -> ExitCode {
                     return ExitCode::FAILURE;
                 }
             };
-            let result = match action.as_str() {
-                "ring" => api_request(&cfg, "POST", "/v1/ring", Some(&json!({}))),
-                "camera" => {
-                    let mode = arg.as_deref().unwrap_or("photo");
-                    api_request(&cfg, "POST", "/v1/camera", Some(&json!({ "mode": mode })))
-                }
-                "send-clipboard" => {
-                    let current = api_request(&cfg, "GET", "/v1/clipboard", None)
-                        .ok()
-                        .and_then(|v| v.get("text").and_then(Value::as_str).map(str::to_owned))
-                        .unwrap_or_default();
-                    api_request(&cfg, "POST", "/v1/clipboard", Some(&json!({ "text": current })))
-                }
-                "send-url" => {
-                    let url = arg.unwrap_or_default();
-                    api_request(&cfg, "POST", "/v1/send", Some(&json!({ "url": url })))
-                }
-                "send-text" => {
-                    let text = arg.unwrap_or_default();
-                    api_request(&cfg, "POST", "/v1/send", Some(&json!({ "text": text })))
-                }
-                "send-file" => {
-                    let path = arg.unwrap_or_default();
-                    api_request(&cfg, "POST", "/v1/send", Some(&json!({ "paths": [path] })))
-                }
-                "notify" => {
-                    let title = arg.unwrap_or_else(|| "NectarLink".into());
-                    api_request(&cfg, "POST", "/v1/notify", Some(&json!({ "title": title })))
-                }
-                other => Err(format!("unknown action: {other}")),
-            };
+            let result = invoke_action(&cfg, &action, arg);
             match result {
                 Ok(resp) => {
                     println!("{resp}");
@@ -310,5 +334,112 @@ mod tests {
         let ring_items = build_query_items("ring", &[]);
         assert!(ring_items.iter().any(|i| i.id == "ring-phone"));
         assert!(ring_items.iter().any(|i| i.id == "send-text"));
+    }
+
+    fn spawn_mock_api(
+        responses: Vec<String>,
+    ) -> (ApiTokenFile, std::sync::Arc<std::sync::Mutex<Vec<String>>>, std::thread::JoinHandle<()>) {
+        let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen_bg = std::sync::Arc::clone(&seen);
+        let handle = std::thread::spawn(move || {
+            for response in responses {
+                let (mut stream, _) = listener.accept().unwrap();
+                let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+                let mut raw = Vec::new();
+                let mut buf = [0u8; 1024];
+                loop {
+                    match stream.read(&mut buf) {
+                        Ok(0) => break,
+                        Ok(n) => {
+                            raw.extend_from_slice(&buf[..n]);
+                            if let Some(pos) = raw.windows(4).position(|w| w == b"\r\n\r\n") {
+                                let headers = String::from_utf8_lossy(&raw[..pos]);
+                                let content_len = headers
+                                    .lines()
+                                    .find_map(|l| {
+                                        let (k, v) = l.split_once(':')?;
+                                        k.trim()
+                                            .eq_ignore_ascii_case("content-length")
+                                            .then(|| v.trim().parse::<usize>().ok())
+                                            .flatten()
+                                    })
+                                    .unwrap_or(0);
+                                if raw.len() >= pos + 4 + content_len {
+                                    break;
+                                }
+                            }
+                        }
+                        Err(_) => break,
+                    }
+                }
+                seen_bg.lock().unwrap().push(String::from_utf8_lossy(&raw).into_owned());
+                stream.write_all(response.as_bytes()).unwrap();
+                let _ = stream.flush();
+            }
+        });
+        (ApiTokenFile { port, token: "test-token".into() }, seen, handle)
+    }
+
+    #[test]
+    fn api_request_rejects_non_2xx_http_status() {
+        let (cfg, seen, handle) = spawn_mock_api(vec![
+            "HTTP/1.1 401 Unauthorized\r\nContent-Type: application/json\r\n\r\n{\"ok\":false,\"error\":\"unauthorized\"}".into(),
+        ]);
+        let err = invoke_action(&cfg, "ring", None).unwrap_err();
+        assert!(err.contains("401"), "{err}");
+        assert!(err.contains("unauthorized"), "{err}");
+        handle.join().unwrap();
+        assert_eq!(seen.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn send_clipboard_fails_without_posting_when_get_fails_or_text_missing() {
+        // Non-2xx GET stops before POST.
+        let (cfg, seen, handle) = spawn_mock_api(vec![
+            "HTTP/1.1 500 Internal Server Error\r\nContent-Type: application/json\r\n\r\n{\"ok\":false,\"error\":\"unavailable\"}".into(),
+        ]);
+        let err = invoke_action(&cfg, "send-clipboard", None).unwrap_err();
+        assert!(err.contains("500"), "{err}");
+        handle.join().unwrap();
+        assert_eq!(seen.lock().unwrap().len(), 1);
+        assert!(seen.lock().unwrap()[0].starts_with("GET /v1/clipboard "));
+
+        // 200 GET missing the `text` field stops before POST.
+        let (cfg, seen, handle) = spawn_mock_api(vec![
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n{\"ok\":true}".into(),
+        ]);
+        let err = invoke_action(&cfg, "send-clipboard", None).unwrap_err();
+        assert!(err.contains("missing text"), "{err}");
+        handle.join().unwrap();
+        assert_eq!(seen.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn send_clipboard_preserves_intentional_empty_and_non_empty_text() {
+        // Intentional empty string still POSTs {"text":""}.
+        let (cfg, seen, handle) = spawn_mock_api(vec![
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n{\"ok\":true,\"text\":\"\"}".into(),
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n{\"ok\":true}".into(),
+        ]);
+        assert_eq!(invoke_action(&cfg, "send-clipboard", None).unwrap(), json!({ "ok": true }));
+        handle.join().unwrap();
+        let reqs = seen.lock().unwrap();
+        assert_eq!(reqs.len(), 2);
+        assert!(reqs[1].starts_with("POST /v1/clipboard "));
+        assert!(reqs[1].ends_with("{\"text\":\"\"}"), "{}", reqs[1]);
+
+        // Non-empty text POSTs exact text.
+        let (cfg, seen, handle) = spawn_mock_api(vec![
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n{\"ok\":true,\"text\":\"hello\"}"
+                .into(),
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n{\"ok\":true}".into(),
+        ]);
+        assert_eq!(invoke_action(&cfg, "send-clipboard", None).unwrap(), json!({ "ok": true }));
+        handle.join().unwrap();
+        let reqs = seen.lock().unwrap();
+        assert_eq!(reqs.len(), 2);
+        assert!(reqs[1].ends_with("{\"text\":\"hello\"}"), "{}", reqs[1]);
     }
 }
