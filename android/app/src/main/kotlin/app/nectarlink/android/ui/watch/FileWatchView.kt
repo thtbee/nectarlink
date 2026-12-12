@@ -70,6 +70,72 @@ class LocalPlayback {
 }
 
 /**
+ * Tracks a single [MediaPlayer] bound to one [Surface] so [detachSurface] can
+ * synchronously detach the surface in [SurfaceHolder.Callback.surfaceDestroyed]
+ * (including while preparing), while [dispose] performs source-first, single release.
+ */
+internal class WatchPlayerSession(
+    private val surface: Any,
+    private val readPositionMs: () -> Long?,
+    private val pausePlayer: () -> Unit,
+    private val clearSurface: () -> Unit,
+    private val closeSource: () -> Unit,
+    private val stopPlayer: () -> Unit,
+    private val releasePlayer: () -> Unit,
+    private val onDetachPrepared: (Long?) -> Unit,
+) {
+    var prepared: Boolean = false
+        private set
+    var detached: Boolean = false
+        private set
+    private var disposed: Boolean = false
+
+    fun markPrepared(): Boolean {
+        if (detached || disposed) return false
+        prepared = true
+        return true
+    }
+
+    fun detachSurface(destroyedSurface: Any?) {
+        if (destroyedSurface != null && destroyedSurface !== surface) return
+        if (detached) return
+        detached = true
+        if (prepared) {
+            onDetachPrepared(readPositionMs())
+            pausePlayer()
+        }
+        // Unblock any in-flight chunk read before detaching the surface so
+        // surfaceDestroyed never stalls on a blocked network read.
+        closeSource()
+        clearSurface()
+    }
+
+    fun dispose() {
+        if (disposed) return
+        disposed = true
+        if (!detached) {
+            detached = true
+            if (prepared) {
+                onDetachPrepared(readPositionMs())
+            }
+            closeSource()
+            clearSurface()
+        } else {
+            // Source close is idempotent; keep source-first release order explicit.
+            closeSource()
+        }
+        if (prepared) {
+            stopPlayer()
+        }
+        releasePlayer()
+    }
+}
+
+private class WatchSessionSlot {
+    var current: WatchPlayerSession? = null
+}
+
+/**
  * Plays [file], read from the PC with [read], full screen and letterboxed, from where the PC
  * had got to. [onStarted] runs once, when it first plays.
  */
@@ -83,6 +149,7 @@ fun FileWatchView(
     modifier: Modifier = Modifier,
 ) {
     var surface by remember { mutableStateOf<Surface?>(null) }
+    val activeSession = remember { WatchSessionSlot() }
     var videoSize by remember { mutableStateOf<IntSize?>(null) }
     var failed by remember { mutableStateOf(false) }
     val started by rememberUpdatedState(onStarted)
@@ -93,6 +160,21 @@ fun FileWatchView(
         val target = surface ?: return@DisposableEffect onDispose {}
         val source = PcFileSource(file.size.toLong()) { offset, length -> reader(offset, length) }
         val player = MediaPlayer()
+        val session = WatchPlayerSession(
+            surface = target,
+            readPositionMs = { runCatching { player.currentPosition.toLong() }.getOrNull()?.takeIf { it > 0 } },
+            pausePlayer = { runCatching { if (player.isPlaying) player.pause() } },
+            clearSurface = { runCatching { player.setSurface(null) } },
+            closeSource = { source.close() },
+            stopPlayer = { runCatching { player.stop() } },
+            releasePlayer = { player.release() },
+            onDetachPrepared = { pos ->
+                if (pos != null) playback.resumeAtMs = pos
+                if (playback.player === player) playback.player = null
+                playback.playing = false
+            },
+        )
+        activeSession.current = session
         player.setAudioAttributes(
             AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -101,16 +183,20 @@ fun FileWatchView(
         )
         player.setSurface(target)
         player.setOnVideoSizeChangedListener { _, width, height ->
-            if (width > 0 && height > 0) videoSize = IntSize(width, height)
+            if (!session.detached && width > 0 && height > 0) videoSize = IntSize(width, height)
         }
         player.setOnErrorListener { _, what, extra ->
+            if (session.detached) return@setOnErrorListener true
             Log.w(TAG, "can't play the PC's file: $what/$extra")
             failed = true
             playback.playing = false
             true
         }
-        player.setOnCompletionListener { playback.playing = false }
+        player.setOnCompletionListener {
+            if (!session.detached) playback.playing = false
+        }
         player.setOnPreparedListener { prepared ->
+            if (!session.markPrepared()) return@setOnPreparedListener
             playback.player = prepared
             val at = playback.resumeAtMs ?: file.positionMs.toLong()
             if (at > 0) prepared.seekTo(at, MediaPlayer.SEEK_CLOSEST)
@@ -125,24 +211,17 @@ fun FileWatchView(
             player.setDataSource(source)
             player.prepareAsync()
         }.onFailure {
-            Log.w(TAG, "can't open the PC's file", it)
-            failed = true
+            if (!session.detached) {
+                Log.w(TAG, "can't open the PC's file", it)
+                failed = true
+            }
         }
         onDispose {
-            val prepared = playback.player === player
-            if (prepared) {
-                playback.resumeAtMs = runCatching { player.currentPosition.toLong() }.getOrNull()?.takeIf { it > 0 }
-                    ?: playback.resumeAtMs
-                playback.player = null
+            if (activeSession.current === session) {
+                activeSession.current = null
             }
             playback.playing = false
-            // Close the network source first so an in-flight chunk read unblocks immediately
-            // instead of stalling MediaPlayer.release() on the main thread.
-            source.close()
-            if (prepared) {
-                runCatching { player.stop() }
-            }
-            player.release()
+            session.dispose()
         }
     }
 
@@ -160,7 +239,10 @@ fun FileWatchView(
                             override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {}
 
                             override fun surfaceDestroyed(holder: SurfaceHolder) {
-                                surface = null
+                                activeSession.current?.detachSurface(holder.surface)
+                                if (surface === holder.surface) {
+                                    surface = null
+                                }
                             }
                         },
                     )
