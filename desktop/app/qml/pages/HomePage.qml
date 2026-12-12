@@ -24,13 +24,6 @@ Item {
     property string currentDeviceId
     property string currentDeviceName
     property bool currentCanReceive: false
-    readonly property string previewPhone: {
-        if (!active || DeviceList.revision < 0 || current < 0 || current >= DeviceList.count)
-            return ""
-        return isPc(DeviceList.roleAt(current, "kind"), DeviceList.roleAt(current, "os"))
-            ? "" : DeviceList.deviceIdAt(current)
-    }
-    Binding { target: NotificationList; property: "previewDevice"; value: page.previewPhone }
     signal pairRequested
 
     // Arranging the phone shown (#476): its controller and grid, set by its page.
@@ -191,7 +184,6 @@ Item {
     onCurrentDeviceIdChanged: AppController.watchHomeSummary(visible ? currentDeviceId : "")
     onVisibleChanged: AppController.watchHomeSummary(visible ? currentDeviceId : "")
     Component.onDestruction: {
-        NotificationList.previewDevice = ""
         AppController.watchHomeSummary("")
     }
     Connections {
@@ -908,9 +900,15 @@ Item {
                 readonly property bool previewWanted: isThisPhone && size !== "s" && visible && home.visible && inView
                     && webcamFrame.Window.window !== null && webcamFrame.Window.window.visible
                     && webcamFrame.Window.window.visibility !== Window.Minimized
-                onPreviewWantedChanged: Webcam.setPreviewVisible("home", previewWanted)
-                Component.onCompleted: Webcam.setPreviewVisible("home", previewWanted)
-                Component.onDestruction: Webcam.setPreviewVisible("home", false)
+                property bool asked: false
+                function requestPreview(wanted) {
+                    if (asked === wanted) return
+                    asked = wanted
+                    Webcam.setPreviewVisible("home", wanted)
+                }
+                onPreviewWantedChanged: requestPreview(previewWanted)
+                Component.onCompleted: requestPreview(previewWanted)
+                Component.onDestruction: requestPreview(false)
                 Column {
                     width: parent.width
                     height: visible ? implicitHeight : 0
@@ -2385,7 +2383,6 @@ Item {
                 readonly property int count: NotificationList.count >= 0 ? NotificationList.countFor(home.deviceId) : 0
                 // How many show at this size.
                 readonly property int limit: arrange.countFor("notifications", size)
-                Binding { target: NotificationList; property: "previewLimit"; value: feed.limit; when: home.visible; restoreMode: Binding.RestoreNone }
                 title: feed.count > 0 ? qsTr("Notifications · %1").arg(feed.count) : qsTr("Notifications")
                 headerActions: [
                     Button {
@@ -2500,8 +2497,11 @@ Item {
                             NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200; easing.type: Easing.OutCubic }
                         }
                         Repeater {
-                            model: page.active && feed.count > 0 && NotificationList.previewDevice === home.deviceId
-                                   && NotificationList.previewLimit > 0 ? NotificationList : null
+                            objectName: "homeNotifications"
+                            model: NotificationModel {
+                                previewDevice: home.deviceId
+                                previewLimit: page.visible ? feed.limit : 0
+                            }
                             delegate: NotificationItem {
                                 width: list.width
                                 clock: feedClock.minutes

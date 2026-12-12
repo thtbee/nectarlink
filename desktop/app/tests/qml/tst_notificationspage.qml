@@ -302,11 +302,11 @@ Item {
             compare(emptyState.visible, false)
             compare(NotificationList.search, "")
 
-            // A search left in the box doesn't stay on the model once the page closes.
+            // Keep matching rows alive even if they belong to a collapsed group.
             search.text = "bank"
             compare(NotificationList.search, "bank")
             page.active = false
-            compare(NotificationList.search, "")
+            compare(NotificationList.search, "bank")
             page.active = true
             compare(NotificationList.search, "bank")
         }
@@ -388,6 +388,11 @@ Item {
             mouseClick(replyBtn)
             tryVerify(() => firstItem.replying && replyInput.activeFocus, 1000)
             replyInput.text = "Yes, see you soon"
+            page.active = false
+            compare(findChild(page, "notificationsRepeater").itemAt(0), firstItem)
+            page.active = true
+            compare(findChild(firstItem, "replyInput").text, "Yes, see you soon")
+            replyInput.forceActiveFocus()
             keyClick(Qt.Key_Return)
             compare(NotificationList.replyCalls.length, 1)
             compare(NotificationList.replyCalls[0].device, "dev-1")

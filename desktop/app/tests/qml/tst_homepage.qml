@@ -139,13 +139,14 @@ Item {
             addPhone("lan", { deviceId: "pc", kind: "desktop", os: "linux" })
             const page = make()
             compare(page.phoneIds(), ["phone-1", "phone-2"])
-            compare(NotificationList.previewDevice, "phone-1")
+            compare(findChild(page, "homeNotifications").model.previewDevice, "phone-1")
             page.current = 1
             tryCompare(page, "currentDeviceId", "phone-2")
-            tryCompare(NotificationList, "previewDevice", "phone-2")
+            compare(findChild(page, "homeNotifications").model.previewDevice, "phone-2")
+            compare(NotificationList.previewDevice, "")
             page.current = 2
             tryCompare(page, "currentDeviceId", "pc")
-            tryCompare(NotificationList, "previewDevice", "")
+            tryVerify(() => !findChild(page, "homeNotifications"))
             compare(Object.keys(frames(page, {})).length, 0)
         }
 

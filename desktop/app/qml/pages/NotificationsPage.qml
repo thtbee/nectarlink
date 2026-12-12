@@ -103,7 +103,6 @@ Item {
         target: NotificationList
         property: "deviceFilter"
         value: page.deviceFilter
-        when: page.active
     }
 
     Connections {
@@ -116,13 +115,11 @@ Item {
         }
     }
 
-    // While the page is open, the list searches every notification, older
-    // ones in collapsed groups included. Restores "" when the page closes.
+    // Keep the same rows during page switches, including replies in progress.
     Binding {
         target: NotificationList
         property: "search"
         value: page.searchQuery
-        when: page.active
     }
 
     Shortcut {
@@ -587,7 +584,7 @@ Item {
                 Repeater {
                     id: listRepeater
                     objectName: "notificationsRepeater"
-                    model: page.active && NotificationList.previewDevice === "" ? page.notificationModel : null
+                    model: page.notificationModel
 
                     delegate: NotificationItem {
                         required property int index

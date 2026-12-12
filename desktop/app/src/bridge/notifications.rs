@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! `NotificationList`: phone notifications (newest first) as a Qt list
+//! `NotificationModel`: phone notifications (newest first) as a Qt list
 //! model, plus the commands QML runs on them.
 
 use crate::i18n::tr;
@@ -40,7 +40,6 @@ pub mod qobject {
         #[qobject]
         #[base = QAbstractListModel]
         #[qml_element]
-        #[qml_singleton]
         #[qproperty(i32, count)]
         #[qproperty(i32, visible_count, cxx_name = "visibleCount")]
         #[qproperty(bool, has_dismissible, cxx_name = "hasDismissible")]
@@ -67,18 +66,18 @@ pub mod qobject {
         #[qproperty(QString, preview_device, cxx_name = "previewDevice", READ, WRITE = set_preview_device, NOTIFY)]
         #[qproperty(i32, preview_limit, cxx_name = "previewLimit", READ, WRITE = set_preview_limit, NOTIFY)]
         #[qproperty(QString, device_filter, cxx_name = "deviceFilter", READ, WRITE = set_device_filter, NOTIFY)]
-        type NotificationList = super::NotificationListRust;
+        type NotificationModel = super::NotificationModelRust;
     }
 
     unsafe extern "RustQt" {
         #[cxx_name = "setPreviewDevice"]
-        fn set_preview_device(self: Pin<&mut NotificationList>, value: QString);
+        fn set_preview_device(self: Pin<&mut NotificationModel>, value: QString);
         #[cxx_name = "setPreviewLimit"]
-        fn set_preview_limit(self: Pin<&mut NotificationList>, value: i32);
+        fn set_preview_limit(self: Pin<&mut NotificationModel>, value: i32);
         #[cxx_name = "setDeviceFilter"]
-        fn set_device_filter(self: Pin<&mut NotificationList>, value: QString);
+        fn set_device_filter(self: Pin<&mut NotificationModel>, value: QString);
         #[cxx_name = "setSearch"]
-        fn set_search(self: Pin<&mut NotificationList>, search: QString);
+        fn set_search(self: Pin<&mut NotificationModel>, search: QString);
     }
 
     // Inherited from QAbstractListModel.
@@ -86,33 +85,33 @@ pub mod qobject {
         #[inherit]
         #[cxx_name = "beginInsertRows"]
         unsafe fn begin_insert_rows(
-            self: Pin<&mut NotificationList>,
+            self: Pin<&mut NotificationModel>,
             parent: &QModelIndex,
             first: i32,
             last: i32,
         );
         #[inherit]
         #[cxx_name = "endInsertRows"]
-        unsafe fn end_insert_rows(self: Pin<&mut NotificationList>);
+        unsafe fn end_insert_rows(self: Pin<&mut NotificationModel>);
         #[inherit]
         #[cxx_name = "beginRemoveRows"]
         unsafe fn begin_remove_rows(
-            self: Pin<&mut NotificationList>,
+            self: Pin<&mut NotificationModel>,
             parent: &QModelIndex,
             first: i32,
             last: i32,
         );
         #[inherit]
         #[cxx_name = "endRemoveRows"]
-        unsafe fn end_remove_rows(self: Pin<&mut NotificationList>);
+        unsafe fn end_remove_rows(self: Pin<&mut NotificationModel>);
         #[inherit]
-        fn index(self: &NotificationList, row: i32, column: i32, parent: &QModelIndex) -> QModelIndex;
+        fn index(self: &NotificationModel, row: i32, column: i32, parent: &QModelIndex) -> QModelIndex;
 
         #[inherit]
         #[qsignal]
         #[cxx_name = "dataChanged"]
         fn data_changed(
-            self: Pin<&mut NotificationList>,
+            self: Pin<&mut NotificationModel>,
             top_left: &QModelIndex,
             bottom_right: &QModelIndex,
             roles: &QList_i32,
@@ -122,84 +121,84 @@ pub mod qobject {
     unsafe extern "RustQt" {
         #[qinvokable]
         #[cxx_override]
-        fn data(self: &NotificationList, index: &QModelIndex, role: i32) -> QVariant;
+        fn data(self: &NotificationModel, index: &QModelIndex, role: i32) -> QVariant;
         #[qinvokable]
         #[cxx_override]
         #[cxx_name = "roleNames"]
-        fn role_names(self: &NotificationList) -> QHash_i32_QByteArray;
+        fn role_names(self: &NotificationModel) -> QHash_i32_QByteArray;
         #[qinvokable]
         #[cxx_override]
         #[cxx_name = "rowCount"]
-        fn row_count(self: &NotificationList, parent: &QModelIndex) -> i32;
+        fn row_count(self: &NotificationModel, parent: &QModelIndex) -> i32;
 
         /// How many notifications a device has here.
         #[qinvokable]
         #[cxx_name = "countFor"]
-        fn count_for(self: &NotificationList, device: &QString) -> i32;
+        fn count_for(self: &NotificationModel, device: &QString) -> i32;
         /// Dismisses it here and on the phone.
         #[qinvokable]
-        fn dismiss(self: &NotificationList, device: &QString, key: &QString);
+        fn dismiss(self: &NotificationModel, device: &QString, key: &QString);
         /// Dismisses all notifications from one app on a device (here and on the phone).
         #[qinvokable]
         #[cxx_name = "dismissGroup"]
-        fn dismiss_group(self: &NotificationList, device: &QString, app: &QString);
+        fn dismiss_group(self: &NotificationModel, device: &QString, app: &QString);
         /// Dismisses all of a device's notifications (or all devices' when `device` is empty).
         #[qinvokable]
         #[cxx_name = "dismissAll"]
-        fn dismiss_all(self: &NotificationList, device: &QString);
+        fn dismiss_all(self: &NotificationModel, device: &QString);
         /// Toggles whether an app's notification group is expanded in the feed.
         #[qinvokable]
         #[cxx_name = "toggleGroup"]
-        fn toggle_group(self: &NotificationList, app: &QString);
+        fn toggle_group(self: &NotificationModel, app: &QString);
         /// Restores the most recently dismissed notification or group to the PC feed.
         #[qinvokable]
         #[cxx_name = "undoDismiss"]
-        fn undo_dismiss(self: &NotificationList);
+        fn undo_dismiss(self: &NotificationModel);
         /// Hides the undo banner.
         #[qinvokable]
         #[cxx_name = "clearUndo"]
-        fn clear_undo(self: &NotificationList);
+        fn clear_undo(self: &NotificationModel);
         /// Runs one of its actions on the phone.
         #[qinvokable]
         #[cxx_name = "runAction"]
-        fn run_action(self: &NotificationList, device: &QString, key: &QString, action: &QString);
+        fn run_action(self: &NotificationModel, device: &QString, key: &QString, action: &QString);
         /// It was opened here: the Notifications badge stops counting it (#1104).
         #[qinvokable]
         #[cxx_name = "markSeen"]
-        fn mark_seen(self: &NotificationList, device: &QString, key: &QString);
+        fn mark_seen(self: &NotificationModel, device: &QString, key: &QString);
         /// Sends a reply through its reply action.
         #[qinvokable]
-        fn reply(self: &NotificationList, device: &QString, key: &QString, action: &QString, text: &QString);
+        fn reply(self: &NotificationModel, device: &QString, key: &QString, action: &QString, text: &QString);
         /// "show", "quiet" (no pop-ups) or "hidden".
         #[qinvokable]
         #[cxx_name = "appRule"]
-        fn app_rule(self: &NotificationList, app: &QString) -> QString;
+        fn app_rule(self: &NotificationModel, app: &QString) -> QString;
         #[qinvokable]
         #[cxx_name = "setAppRule"]
-        fn set_app_rule(self: &NotificationList, app: &QString, rule: &QString);
+        fn set_app_rule(self: &NotificationModel, app: &QString, rule: &QString);
         /// Takes an app off the per-app list, with its rule (#1063). It comes
         /// back with its next notification.
         #[qinvokable]
         #[cxx_name = "removeApp"]
-        fn remove_app(self: &NotificationList, app: &QString);
+        fn remove_app(self: &NotificationModel, app: &QString);
         #[qinvokable]
         #[cxx_name = "setHistoryEnabled"]
-        fn set_history_enabled_by_user(self: &NotificationList, on: bool);
+        fn set_history_enabled_by_user(self: &NotificationModel, on: bool);
         #[qinvokable]
         #[cxx_name = "clearHistory"]
-        fn clear_history(self: &NotificationList);
+        fn clear_history(self: &NotificationModel);
         /// Copies a detected one-time code to the PC clipboard without syncing it back.
         #[qinvokable]
         #[cxx_name = "copyCode"]
-        fn copy_code(self: &NotificationList, code: &QString);
+        fn copy_code(self: &NotificationModel, code: &QString);
         /// Copies a notification's text (and its title, when given) to the PC clipboard.
         #[qinvokable]
         #[cxx_name = "copyText"]
-        fn copy_text(self: &NotificationList, title: &QString, text: &QString);
+        fn copy_text(self: &NotificationModel, title: &QString, text: &QString);
     }
 
-    impl cxx_qt::Threading for NotificationList {}
-    impl cxx_qt::Initialize for NotificationList {}
+    impl cxx_qt::Threading for NotificationModel {}
+    impl cxx_qt::Initialize for NotificationModel {}
 }
 
 /// A row: the notification plus what the UI needs to show it.
@@ -224,7 +223,7 @@ struct Row {
 }
 
 #[derive(Default)]
-pub struct NotificationListRust {
+pub struct NotificationModelRust {
     count: i32,
     visible_count: i32,
     has_dismissible: bool,
@@ -553,7 +552,7 @@ fn key_of(row: &Row) -> (DeviceId, String) {
     (row.view.device, row.view.notification.key.clone())
 }
 
-impl cxx_qt::Initialize for qobject::NotificationList {
+impl cxx_qt::Initialize for qobject::NotificationModel {
     fn initialize(self: Pin<&mut Self>) {
         super::subscribe(
             self.qt_thread(),
@@ -563,7 +562,7 @@ impl cxx_qt::Initialize for qobject::NotificationList {
     }
 }
 
-impl qobject::NotificationList {
+impl qobject::NotificationModel {
     pub fn set_preview_device(mut self: Pin<&mut Self>, value: QString) {
         if self.preview_device == value {
             return;
@@ -602,17 +601,22 @@ impl qobject::NotificationList {
 
     fn refresh(mut self: Pin<&mut Self>) {
         let preview = String::from(&self.preview_device);
-        let (search, device, limit) = if preview.is_empty() {
-            (String::from(&self.search), String::from(&self.device_filter), usize::MAX)
-        } else {
-            (String::new(), preview, self.preview_limit.max(0) as usize)
-        };
+        if !preview.is_empty() {
+            let limit = self.preview_limit.max(0) as usize;
+            let rows = preview.parse::<DeviceId>().ok().filter(|_| limit > 0).map_or_else(Vec::new, |id| {
+                core_host::host().hub.read(|s| build_rows(s, "", Some(id), limit))
+            });
+            self.update_rows(rows);
+            return;
+        }
+        let search = String::from(&self.search);
+        let device = String::from(&self.device_filter);
         let (new, apps, history, undo_label, (app, title, icon), counts, alert_count, alert_revision) =
             core_host::host().hub.read(|s| {
                 (
                     match device.parse::<DeviceId>() {
-                        Ok(id) => build_rows(s, &search, Some(id), limit),
-                        Err(_) if device.is_empty() => build_rows(s, &search, None, limit),
+                        Ok(id) => build_rows(s, &search, Some(id), usize::MAX),
+                        Err(_) if device.is_empty() => build_rows(s, &search, None, usize::MAX),
                         Err(_) => Vec::new(),
                     },
                     apps_json(s),
@@ -631,6 +635,25 @@ impl qobject::NotificationList {
             self.as_mut().set_undo_label(QString::from(&undo_label));
         }
         self.as_mut().set_history_enabled(history);
+        self.as_mut().update_rows(new);
+        // Before alertRevision: the Island reads these when alertRevision changes.
+        self.as_mut().set_latest_app(QString::from(&app));
+        self.as_mut().set_latest_title(QString::from(&title));
+        self.as_mut().set_latest_icon(QString::from(&icon));
+        let count: i32 = counts.values().sum();
+        let redistributed = count == self.count && counts != self.device_counts;
+        self.as_mut().rust_mut().device_counts = counts;
+        self.as_mut().set_alert_count(alert_count);
+        self.as_mut().set_alert_revision(alert_revision);
+        if redistributed {
+            // Home reads countFor() on this signal even when the total is unchanged.
+            self.count_changed();
+        } else {
+            self.set_count(count);
+        }
+    }
+
+    fn update_rows(mut self: Pin<&mut Self>, new: Vec<Row>) {
         let root = QModelIndex::default();
         for edit in diff(&self.rows, &new, key_of) {
             match edit {
@@ -663,21 +686,6 @@ impl qobject::NotificationList {
         self.as_mut().set_has_dismissible(new.iter().any(|r| {
             !r.view.notification.ongoing || (r.group_index == 0 && !r.group_expanded && r.group_count > 1)
         }));
-        // Before alertRevision: the Island reads these when alertRevision changes.
-        self.as_mut().set_latest_app(QString::from(&app));
-        self.as_mut().set_latest_title(QString::from(&title));
-        self.as_mut().set_latest_icon(QString::from(&icon));
-        let count: i32 = counts.values().sum();
-        let redistributed = count == self.count && counts != self.device_counts;
-        self.as_mut().rust_mut().device_counts = counts;
-        self.as_mut().set_alert_count(alert_count);
-        self.as_mut().set_alert_revision(alert_revision);
-        if redistributed {
-            // Home reads countFor() on this signal even when the total is unchanged.
-            self.count_changed();
-        } else {
-            self.set_count(count);
-        }
     }
 
     pub fn data(&self, index: &QModelIndex, role: i32) -> QVariant {

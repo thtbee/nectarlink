@@ -173,8 +173,14 @@ const QML: &[&str] = &[
 ];
 
 /// QML singletons.
-const QML_SINGLETONS: &[&str] =
-    &["qml/Tokens.qml", "qml/Theme.qml", "qml/Icons.qml", "qml/StrokeIcons.qml", "qml/Links.qml"];
+const QML_SINGLETONS: &[&str] = &[
+    "qml/Tokens.qml",
+    "qml/Theme.qml",
+    "qml/Icons.qml",
+    "qml/StrokeIcons.qml",
+    "qml/Links.qml",
+    "qml/NotificationList.qml",
+];
 
 /// Bundled fonts (under `assets`), compiled in under `:/fonts/`: the text
 /// faces, and the icon font `cargo xtask icons` cuts from Material Symbols.
