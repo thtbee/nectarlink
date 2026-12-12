@@ -6,6 +6,9 @@ Beyond the main window, NectarLink integrates into your desktop on Windows, Linu
   <img src="images/command-palette.png" alt="Global Command Palette open over the NectarLink window on Windows 11" width="760">
 </p>
 
+In a dialog, use **Tab** and **Shift+Tab** to move between controls. **Escape** closes the
+top dialog unless it needs an answer. Focus returns to the control that opened it.
+
 ## What You Need
 
 | Feature | Requirements |

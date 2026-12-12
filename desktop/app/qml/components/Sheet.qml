@@ -12,12 +12,92 @@ Item {
     default property alias content: body.data
     signal dismissed
 
-    function open() {
-        opened = true
-        if (!sheet.activeFocus)
-            sheet.forceActiveFocus(Qt.OtherFocusReason)
-    }
+    function open() { opened = true }
     function close() { opened = false }
+
+    Accessible.role: Accessible.Dialog
+    Accessible.focusable: topmost
+    Accessible.focused: topmost && activeFocus
+    property Item previousFocus: null
+    property Item previousSheet: null
+    property Item childSheet: null
+    readonly property bool topmost: opened && visible && !childSheet
+    property bool registered: false
+
+    function inside(item) {
+        for (let p = item; p; p = p.parent)
+            if (p === sheet)
+                return true
+        return false
+    }
+
+    function enter() {
+        if (registered || !opened || !visible || !Window.window)
+            return
+        registered = true
+        previousFocus = Window.window.activeFocusItem
+        for (let p = previousFocus; p; p = p.parent) {
+            if (p !== sheet && p instanceof Sheet && p.opened) {
+                previousSheet = p
+                p.childSheet = sheet
+                break
+            }
+        }
+        sheet.forceActiveFocus(Qt.OtherFocusReason)
+    }
+
+    function leave() {
+        if (!registered)
+            return
+        registered = false
+        if (previousSheet)
+            previousSheet.childSheet = childSheet
+        if (childSheet) {
+            childSheet.previousSheet = previousSheet
+            childSheet.previousFocus = previousFocus
+        } else if (previousFocus && previousFocus.visible && previousFocus.enabled) {
+            previousFocus.forceActiveFocus(Qt.OtherFocusReason)
+        } else if (previousSheet && previousSheet.topmost) {
+            previousSheet.forceActiveFocus(Qt.OtherFocusReason)
+        }
+        previousFocus = null
+        previousSheet = null
+        childSheet = null
+    }
+
+    onOpenedChanged: opened ? enter() : leave()
+    onVisibleChanged: visible ? enter() : leave()
+    Component.onCompleted: enter()
+    Component.onDestruction: leave()
+
+    Connections {
+        target: sheet.topmost && sheet.registered ? sheet.Window.window : null
+        function onActiveFocusItemChanged() {
+            const item = sheet.Window.window.activeFocusItem
+            if (item && !sheet.inside(item))
+                sheet.forceActiveFocus(Qt.OtherFocusReason)
+        }
+    }
+
+    function collectStops(parentItem, stops) {
+        for (const child of parentItem.children) {
+            if (!child.visible || !child.enabled)
+                continue
+            if (child.activeFocusOnTab)
+                stops.push(child)
+            collectStops(child, stops)
+        }
+    }
+
+    function traverse(forward) {
+        const stops = []
+        collectStops(body, stops)
+        const index = stops.indexOf(sheet.Window.window.activeFocusItem)
+        const next = index < 0 ? (forward ? 0 : stops.length - 1)
+                              : (index + (forward ? 1 : -1) + stops.length) % stops.length
+        const target = stops[next] || sheet
+        target.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason)
+    }
 
     anchors.fill: parent
     visible: opened || fade.running
@@ -27,7 +107,7 @@ Item {
     // the page on screen.
     Shortcut {
         sequence: "Esc"
-        enabled: sheet.opened && sheet.dismissable && sheet.visible
+        enabled: sheet.topmost && sheet.dismissable
         onActivated: {
             sheet.close()
             sheet.dismissed()
@@ -137,6 +217,17 @@ Item {
     // A tall card can reach the top bar: there it's the card, not a drag handle.
     CaptionHole { target: card }
 
-    focus: opened
-    Keys.onEscapePressed: if (sheet.dismissable) { sheet.close(); sheet.dismissed() }
+    Shortcut {
+        sequence: "Tab"
+        enabled: sheet.topmost
+        onActivated: sheet.traverse(true)
+    }
+    Shortcut {
+        sequences: ["Shift+Tab", "Backtab"]
+        enabled: sheet.topmost
+        onActivated: sheet.traverse(false)
+    }
+    Keys.onTabPressed: traverse(true)
+    Keys.onBacktabPressed: traverse(false)
+    Keys.onEscapePressed: if (topmost && dismissable) { close(); dismissed() }
 }

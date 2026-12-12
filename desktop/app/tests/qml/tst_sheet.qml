@@ -13,6 +13,11 @@ Item {
     height: 400
 
     property real spacerHeight: 0
+    Button { id: launcher; text: "Open" }
+    Sheet {
+        id: nested
+        Button { id: nestedButton; text: "Back" }
+    }
 
     Sheet {
         id: sheet
@@ -34,6 +39,7 @@ Item {
                 anchors.right: parent.right
                 spacing: 10
                 Button {
+                    id: notNow
                     variant: "text"
                     text: "Not now"
                 }
@@ -59,9 +65,35 @@ Item {
         }
 
         function cleanup() {
+            nested.close()
+            nested.dismissable = true
             sheet.close()
             root.spacerHeight = 0
             Preferences.theme = "bloom"
+        }
+
+        function test_focus_wrap_and_nested_escape() {
+            launcher.forceActiveFocus()
+            sheet.open()
+            compare(sheet.Accessible.role, Accessible.Dialog)
+            allowButton.forceActiveFocus()
+            keyClick(Qt.Key_Tab)
+            verify(notNow.activeFocus)
+            keyClick(Qt.Key_Backtab)
+            verify(allowButton.activeFocus)
+            nested.dismissable = false
+            nested.open()
+            nestedButton.forceActiveFocus()
+            keyClick(Qt.Key_Escape)
+            verify(sheet.opened && nested.opened)
+            keyClick(Qt.Key_Tab)
+            verify(nestedButton.activeFocus)
+            nested.dismissable = true
+            keyClick(Qt.Key_Escape)
+            verify(sheet.opened && !nested.opened)
+            verify(allowButton.activeFocus)
+            keyClick(Qt.Key_Escape)
+            verify(launcher.activeFocus)
         }
 
         function test_bottom_right_button_keeps_room_for_halo_and_shadow() {
