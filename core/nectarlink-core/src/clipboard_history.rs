@@ -12,7 +12,7 @@ use std::{
     fs,
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
-    time::{SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use serde::{Deserialize, Serialize};
@@ -90,10 +90,20 @@ struct StoredEntry {
     seq: u64,
 }
 
+const READ_RETRY: Duration = Duration::from_secs(30);
+
+#[derive(Debug, Clone, Copy, Default)]
+enum IndexRead {
+    #[default]
+    Ready,
+    Failed(Instant),
+    Retrying,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct StoredState {
     #[serde(skip)]
-    unreadable: bool,
+    index_read: IndexRead,
     #[serde(default = "default_enabled")]
     enabled: bool,
     #[serde(default)]
@@ -130,7 +140,7 @@ fn default_move_to_top() -> bool {
 
 impl StoredState {
     fn require_readable(&self) -> Result<(), Error> {
-        if self.unreadable {
+        if !matches!(self.index_read, IndexRead::Ready) {
             return Err(Error::Internal("clipboard history is unavailable".into()));
         }
         Ok(())
@@ -140,7 +150,7 @@ impl StoredState {
 impl Default for StoredState {
     fn default() -> Self {
         Self {
-            unreadable: false,
+            index_read: IndexRead::Ready,
             enabled: true,
             next_id: 1,
             next_seq: 1,
@@ -280,7 +290,7 @@ impl ClipboardHistoryStore {
             Err(_) => None,
         }
         .unwrap_or_else(|| StoredState {
-            unreadable: true,
+            index_read: IndexRead::Failed(Instant::now()),
             enabled: false,
             ..StoredState::default()
         });
@@ -308,17 +318,29 @@ impl ClipboardHistoryStore {
         parse_stored_state(&protector.unprotect(bytes).ok()?)
     }
 
-    // Retry under the same lock as writes. Once a read failed, even a missing
-    // file isn't a fresh install. Don't allocate image IDs or guess the policy.
+    // Only one caller retries. Others can still read the disabled state while
+    // the keyring answers. An explicit clear takes precedence over a late read.
     fn lock_state(&self) -> std::sync::MutexGuard<'_, StoredState> {
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        if state.unreadable
-            && let Ok(bytes) = fs::read(self.data_dir.join(INDEX_FILE))
-            && let Some(mut recovered) = Self::decode(self.protector.as_ref(), &bytes)
-        {
-            self.backfill_image_hashes_locked(&mut recovered);
-            sort_items(&mut recovered.items);
-            *state = recovered;
+        if !matches!(state.index_read, IndexRead::Failed(at) if at.elapsed() >= READ_RETRY) {
+            return state;
+        }
+        state.index_read = IndexRead::Retrying;
+        drop(state);
+        let recovered = fs::read(self.data_dir.join(INDEX_FILE))
+            .ok()
+            .and_then(|bytes| Self::decode(self.protector.as_ref(), &bytes))
+            .map(|mut recovered| {
+                self.backfill_image_hashes_locked(&mut recovered);
+                sort_items(&mut recovered.items);
+                recovered
+            });
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        if matches!(state.index_read, IndexRead::Retrying) {
+            match recovered {
+                Some(recovered) => *state = recovered,
+                None => state.index_read = IndexRead::Failed(Instant::now()),
+            }
         }
         state
     }
@@ -763,8 +785,23 @@ impl ClipboardHistoryStore {
 
     /// Clears the entire clipboard history and deletes the encrypted files from disk.
     pub fn clear(&self) -> Result<(), Error> {
-        let mut s = self.lock_state();
-        s.require_readable()?;
+        let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let path = self.data_dir.join(INDEX_FILE);
+        if !matches!(s.index_read, IndexRead::Ready) {
+            let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
+            let backup = path.with_extension(format!("unreadable-{stamp}"));
+            if backup.try_exists()? {
+                return Err(std::io::Error::from(std::io::ErrorKind::AlreadyExists).into());
+            }
+            match fs::rename(&path, backup) {
+                Ok(()) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(e.into()),
+            }
+            *s = StoredState::default();
+            let _ = fs::remove_dir_all(self.data_dir.join(IMAGES_DIR));
+            return Ok(());
+        }
         let empty = StoredState { items: Vec::new(), ..s.clone() };
         if s.enabled
             && !s.incognito
@@ -772,7 +809,6 @@ impl ClipboardHistoryStore {
             && s.retention_secs == default_retention_secs()
             && s.move_to_top
         {
-            let path = self.data_dir.join(INDEX_FILE);
             if path.exists() {
                 fs::remove_file(path)?;
             }
@@ -1047,7 +1083,7 @@ mod tests {
     }
 
     #[test]
-    fn an_unreadable_index_is_retried_before_recording_or_clearing() {
+    fn an_unreadable_index_waits_before_retrying_and_preserves_pins() {
         let dir = tempfile::tempdir().unwrap();
         let open = || ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
         let store = open();
@@ -1058,13 +1094,27 @@ mod tests {
         let original = fs::read(&path).unwrap();
         fs::write(&path, b"unreadable").unwrap();
         let store = open();
-        assert!(store.clear().is_err());
         assert!(store.set_enabled(true).is_err());
         assert!(!store.record_image("image/png", b"image", "PC", false));
         assert_eq!(fs::read(&path).unwrap(), b"unreadable");
         fs::write(&path, original).unwrap();
+        assert!(!store.enabled());
+        store.state.lock().unwrap().index_read = IndexRead::Failed(Instant::now() - READ_RETRY);
         assert!(store.record_text("new clip", "PC", false));
         assert!(open().entry(&id).unwrap().pinned);
+    }
+
+    #[test]
+    fn clearing_an_unreadable_index_keeps_the_original_and_starts_fresh() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(INDEX_FILE), b"unreadable").unwrap();
+        let store = ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+        store.clear().unwrap();
+        let backup = fs::read_dir(dir.path()).unwrap().next().unwrap().unwrap();
+        assert!(backup.file_name().to_string_lossy().starts_with("clipboard_history.unreadable-"));
+        assert!(store.record_text("new clip", "PC", false));
+        assert_eq!(fs::read(backup.path()).unwrap(), b"unreadable");
+        assert_eq!(store.list(None).len(), 1);
     }
 
     #[test]
