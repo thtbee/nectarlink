@@ -30,6 +30,7 @@ You can send files or entire folders from your PC using any of these entry point
 3. **Home screen button**: Click **Send files** on the PC Home screen and pick files or folders.
 4. **File Explorer `Send to` menu**: Right-click any file or folder in Windows File Explorer, choose **Send to**, and click your phone's name (or another paired PC's).
    Where NectarLink's package is registered (see [Limits](#limits) below), the menu's first level also has **Send to *your phone* with NectarLink**, or **Send with NectarLink** and a list of your phones when you have more than one, so on Windows 11 it's there without **Show more options**.
+   For large selections this menu passes the paths in a temporary file. Windows removes it when Explorer and the app close their copies of the file.
    On Linux, right-click files or folders and choose **Send to *your phone* (NectarLink)**: under **Scripts** in GNOME Files, and in the menu itself in Dolphin, Nemo, Thunar and Caja (Caja needs the `caja-actions` package).
 5. **Command Palette or CLI**: Press `Ctrl+Alt+Space` and choose **Send files to phone**, or run `nectarlink send <path>` in a terminal.
 

@@ -61,6 +61,8 @@ You can turn these suggestions off at any time in **Settings › Clipboard › S
 
 Desktop and Android keep optional encrypted local **Clipboard history** for text and image clips shared between your devices: the 50 most recent, plus any you pin.
 
+If the app can't read the saved history, it leaves the file and pins alone and tries again the next time you use history. It doesn't record new clips until it can read your settings and saved clips.
+
 1. Open **Clipboard history** from the Home screen (or `Timeline` / `Shelf` on PC).
 2. Search clips by text, filter by source device, click **Copy** (or double-click an item) to place any earlier clip back on your active clipboard, or click **Pin** so an important snippet is never pushed out when new clips arrive.
 3. Click **Delete** on an individual item or **Clear history** to wipe all stored clips.
