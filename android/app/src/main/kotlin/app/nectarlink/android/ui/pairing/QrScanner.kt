@@ -47,6 +47,7 @@ import com.google.zxing.MultiFormatReader
 import com.google.zxing.NotFoundException
 import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.common.HybridBinarizer
+import java.nio.ByteBuffer
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -96,19 +97,20 @@ private fun CameraPreview(onLink: (String) -> Unit, modifier: Modifier) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnLink by rememberUpdatedState(onLink)
     val previewView = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
-    val analyzerExecutor = remember { Executors.newSingleThreadExecutor() }
 
     DisposableEffect(lifecycleOwner) {
+        val analyzerExecutor = Executors.newSingleThreadExecutor()
+        val planeBuffer = PlaneBuffer()
         val found = AtomicBoolean(false)
         val disposed = AtomicBoolean(false)
+        var boundProvider: ProcessCameraProvider? = null
+        var boundPreview: Preview? = null
+        var boundAnalysis: ImageAnalysis? = null
         val providerFuture = ProcessCameraProvider.getInstance(context)
         providerFuture.addListener({
             if (disposed.get()) return@addListener
             val provider = runCatching { providerFuture.get() }.getOrNull() ?: return@addListener
-            if (disposed.get()) {
-                runCatching { provider.unbindAll() }
-                return@addListener
-            }
+            if (disposed.get()) return@addListener
             val preview = Preview.Builder().build().also { it.surfaceProvider = previewView.surfaceProvider }
             val analysis = ImageAnalysis.Builder()
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
@@ -118,9 +120,12 @@ private fun CameraPreview(onLink: (String) -> Unit, modifier: Modifier) {
             }
             analysis.setAnalyzer(analyzerExecutor) { image ->
                 image.use {
-                    val text = decode(reader, it)
-                    if (text != null && text.startsWith(LINK_PREFIX) && found.compareAndSet(false, true)) {
-                        ContextCompat.getMainExecutor(context).execute { currentOnLink(text) }
+                    if (disposed.get() || found.get()) return@use
+                    val text = decode(reader, planeBuffer, it)
+                    if (text != null && text.startsWith(LINK_PREFIX) && !disposed.get() && found.compareAndSet(false, true)) {
+                        ContextCompat.getMainExecutor(context).execute {
+                            if (!disposed.get()) currentOnLink(text)
+                        }
                     }
                 }
             }
@@ -130,20 +135,24 @@ private fun CameraPreview(onLink: (String) -> Unit, modifier: Modifier) {
             }.recoverCatching {
                 provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_FRONT_CAMERA, preview, analysis)
             }
-            if (bound.isFailure) {
+            if (bound.isSuccess) {
+                boundProvider = provider
+                boundPreview = preview
+                boundAnalysis = analysis
+            } else {
+                analysis.clearAnalyzer()
                 android.util.Log.w("QrScanner", "couldn't bind camera for QR scanning", bound.exceptionOrNull())
             }
         }, ContextCompat.getMainExecutor(context))
 
         onDispose {
             disposed.set(true)
-            if (providerFuture.isDone) {
-                runCatching { providerFuture.get().unbindAll() }
-            } else {
-                providerFuture.addListener(
-                    { runCatching { providerFuture.get().unbindAll() } },
-                    ContextCompat.getMainExecutor(context),
-                )
+            boundAnalysis?.clearAnalyzer()
+            val provider = boundProvider
+            val preview = boundPreview
+            val analysis = boundAnalysis
+            if (provider != null && preview != null && analysis != null) {
+                runCatching { provider.unbind(preview, analysis) }
             }
             analyzerExecutor.shutdown()
         }
@@ -154,13 +163,49 @@ private fun CameraPreview(onLink: (String) -> Unit, modifier: Modifier) {
     }
 }
 
+/** Reusable byte array for copying CameraX Y-plane buffers on a single analyzer thread. */
+internal class PlaneBuffer {
+    private var bytes = ByteArray(0)
+
+    fun copyFrom(buffer: ByteBuffer): ByteArray {
+        val length = buffer.remaining()
+        if (bytes.size < length) {
+            bytes = ByteArray(length)
+        }
+        buffer.get(bytes, 0, length)
+        return bytes
+    }
+}
+
 /** Decodes a QR code from the frame's luminance (Y) plane, or null. */
-private fun decode(reader: MultiFormatReader, image: ImageProxy): String? {
+private fun decode(reader: MultiFormatReader, planeBuffer: PlaneBuffer, image: ImageProxy): String? {
     val plane = image.planes[0]
-    val buffer = plane.buffer
-    val data = ByteArray(buffer.remaining()).also { buffer.get(it) }
+    return decodeLuminance(
+        reader = reader,
+        planeBuffer = planeBuffer,
+        buffer = plane.buffer,
+        width = image.width,
+        height = image.height,
+        rowStride = plane.rowStride,
+    )
+}
+
+/** Decodes a QR code from a Y-plane [buffer] using [planeBuffer], respecting [rowStride]. */
+internal fun decodeLuminance(
+    reader: MultiFormatReader,
+    planeBuffer: PlaneBuffer,
+    buffer: ByteBuffer,
+    width: Int,
+    height: Int,
+    rowStride: Int,
+): String? {
+    if (width <= 0 || height <= 0 || rowStride < width) return null
+    val length = buffer.remaining()
+    val required = (height - 1).toLong() * rowStride + width
+    if (length < required) return null
+    val data = planeBuffer.copyFrom(buffer)
     val source = PlanarYUVLuminanceSource(
-        data, plane.rowStride, image.height, 0, 0, image.width, image.height, false,
+        data, rowStride, height, 0, 0, width, height, false,
     )
     return try {
         reader.decodeWithState(BinaryBitmap(HybridBinarizer(source))).text
