@@ -223,35 +223,155 @@ fn is_final(status: u32) -> bool {
     !(100..200).contains(&status) && !(300..400).contains(&status)
 }
 
+/// Maximum bytes `curl -w "\n%{http_code}"` appends after the response body.
+const STATUS_SUFFIX_MAX: usize = 16;
+
+/// Maximum header/error bytes retained from `stderr` (excess is still drained).
+const MAX_STDERR_BYTES: usize = 256 * 1024;
+
+/// Owns a spawned child process and ensures it is killed and reaped on any
+/// early return or error path unless [`ChildGuard::wait`] already reaped it.
+struct ChildGuard(Option<std::process::Child>);
+
+impl ChildGuard {
+    fn new(child: std::process::Child) -> Self {
+        Self(Some(child))
+    }
+
+    fn stdin_take(&mut self) -> Option<std::process::ChildStdin> {
+        self.0.as_mut().and_then(|c| c.stdin.take())
+    }
+
+    fn stdout_take(&mut self) -> Option<std::process::ChildStdout> {
+        self.0.as_mut().and_then(|c| c.stdout.take())
+    }
+
+    fn stderr_take(&mut self) -> Option<std::process::ChildStderr> {
+        self.0.as_mut().and_then(|c| c.stderr.take())
+    }
+
+    fn kill_and_wait(&mut self) -> std::io::Result<std::process::ExitStatus> {
+        if let Some(mut child) = self.0.take() {
+            let _ = child.kill();
+            child.wait()
+        } else {
+            Err(std::io::Error::other("child already reaped"))
+        }
+    }
+
+    fn wait(&mut self) -> std::io::Result<std::process::ExitStatus> {
+        if let Some(mut child) = self.0.take() {
+            child.wait()
+        } else {
+            Err(std::io::Error::other("child already reaped"))
+        }
+    }
+}
+
+impl Drop for ChildGuard {
+    fn drop(&mut self) {
+        if let Some(mut child) = self.0.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+/// Retains up to `cap` bytes from `reader` and drains any remainder to `sink`
+/// so a child process writing to the pipe never blocks.
+fn drain_bounded(mut reader: impl Read, cap: usize) -> Vec<u8> {
+    let mut out = Vec::new();
+    let _ = (&mut reader).take(cap as u64).read_to_end(&mut out);
+    let _ = std::io::copy(&mut reader, &mut std::io::sink());
+    out
+}
+
+fn parse_status_output(out: Vec<u8>, limit: usize) -> Result<(u16, Vec<u8>), String> {
+    let split = out.iter().rposition(|&b| b == b'\n').ok_or("no status")?;
+    let status = std::str::from_utf8(&out[split + 1..])
+        .ok()
+        .and_then(|s| s.trim().parse::<u16>().ok())
+        .ok_or("no status")?;
+    let body = out[..split].to_vec();
+    if body.len() > limit {
+        return Err("too large".into());
+    }
+    Ok((status, body))
+}
+
+fn run_bounded_status_cmd(mut cmd: Command, stdin: &[u8], limit: usize) -> Result<(u16, Vec<u8>), String> {
+    let mut child = ChildGuard::new(
+        cmd.stdin(if stdin.is_empty() { Stdio::null() } else { Stdio::piped() })
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| format!("curl isn't available: {e}"))?,
+    );
+    let mut stdout = child.stdout_take().ok_or_else(|| "missing curl stdout".to_owned())?;
+    let stderr = child.stderr_take().ok_or_else(|| "missing curl stderr".to_owned())?;
+    let stderr_handle = std::thread::spawn(move || drain_bounded(stderr, MAX_STDERR_BYTES));
+    let stdin_handle = if !stdin.is_empty() {
+        let mut input = child.stdin_take().ok_or_else(|| "missing curl stdin".to_owned())?;
+        let payload = stdin.to_vec();
+        Some(std::thread::spawn(move || input.write_all(&payload)))
+    } else {
+        None
+    };
+
+    let max_out = limit.saturating_add(STATUS_SUFFIX_MAX);
+    let mut out = Vec::new();
+    let read_res = (&mut stdout).take((max_out as u64).saturating_add(1)).read_to_end(&mut out);
+    drop(stdout);
+    if out.len() > max_out {
+        let _ = child.kill_and_wait();
+        let _ = stderr_handle.join();
+        if let Some(handle) = stdin_handle {
+            let _ = handle.join();
+        }
+        return Err("too large".into());
+    }
+    let status = child.wait().map_err(|e| e.to_string())?;
+    let _ = stderr_handle.join();
+    let write_res = stdin_handle
+        .map(|h| h.join().unwrap_or_else(|_| Err(std::io::Error::other("stdin writer panicked"))));
+    read_res.map_err(|e| e.to_string())?;
+    if !status.success() {
+        return Err(format!("curl failed with status {status}"));
+    }
+    if let Some(Err(e)) = write_res {
+        return Err(e.to_string());
+    }
+    parse_status_output(out, limit)
+}
+
 /// Fetches `url` over HTTPS, returning at most `limit` bytes.
 pub fn get(url: &str, limit: usize) -> Result<Vec<u8>, String> {
     validate_https(url)?;
     let ua = user_agent();
     let max_size = (limit.saturating_add(1)).to_string();
 
-    if let Ok(mut child) = Command::new("curl")
+    if let Ok(spawned) = Command::new("curl")
         .args(curl_get_args(&max_size, &ua, url))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
     {
-        let mut stdout = child.stdout.take().ok_or_else(|| "missing curl stdout".to_owned())?;
-        let mut stderr = child.stderr.take().ok_or_else(|| "missing curl stderr".to_owned())?;
-        let stderr_handle = std::thread::spawn(move || {
-            let mut s = String::new();
-            let _ = stderr.read_to_string(&mut s);
-            s
-        });
+        let mut child = ChildGuard::new(spawned);
+        let mut stdout = child.stdout_take().ok_or_else(|| "missing curl stdout".to_owned())?;
+        let stderr = child.stderr_take().ok_or_else(|| "missing curl stderr".to_owned())?;
+        let stderr_handle = std::thread::spawn(move || drain_bounded(stderr, MAX_STDERR_BYTES));
         let mut body = Vec::new();
-        let read_res = (&mut stdout).take(limit as u64 + 1).read_to_end(&mut body);
+        let read_res = (&mut stdout).take((limit as u64).saturating_add(1)).read_to_end(&mut body);
+        drop(stdout);
         if body.len() > limit {
-            let _ = child.kill();
-            let _ = child.wait();
+            let _ = child.kill_and_wait();
+            let _ = stderr_handle.join();
             return Err("too large".into());
         }
         let status = child.wait().map_err(|e| e.to_string())?;
-        let stderr_text = stderr_handle.join().unwrap_or_default();
+        let stderr_bytes = stderr_handle.join().unwrap_or_default();
+        let stderr_text = String::from_utf8_lossy(&stderr_bytes);
         read_res.map_err(|e| e.to_string())?;
 
         if status.code() == Some(63) {
@@ -274,30 +394,30 @@ pub fn get(url: &str, limit: usize) -> Result<Vec<u8>, String> {
     }
 
     // Fallback to `wget` with bounded stdout read.
-    let mut child = Command::new("wget")
-        .args(wget_get_args(&ua, url))
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("neither curl nor wget is available: {e}"))?;
+    let mut child = ChildGuard::new(
+        Command::new("wget")
+            .args(wget_get_args(&ua, url))
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| format!("neither curl nor wget is available: {e}"))?,
+    );
 
-    let mut stdout = child.stdout.take().ok_or_else(|| "missing wget stdout".to_owned())?;
-    let mut stderr = child.stderr.take().ok_or_else(|| "missing wget stderr".to_owned())?;
-    let stderr_handle = std::thread::spawn(move || {
-        let mut s = String::new();
-        let _ = stderr.read_to_string(&mut s);
-        s
-    });
+    let mut stdout = child.stdout_take().ok_or_else(|| "missing wget stdout".to_owned())?;
+    let stderr = child.stderr_take().ok_or_else(|| "missing wget stderr".to_owned())?;
+    let stderr_handle = std::thread::spawn(move || drain_bounded(stderr, MAX_STDERR_BYTES));
     let mut body = Vec::new();
-    let read_res = (&mut stdout).take(limit as u64 + 1).read_to_end(&mut body);
+    let read_res = (&mut stdout).take((limit as u64).saturating_add(1)).read_to_end(&mut body);
+    drop(stdout);
     if body.len() > limit {
-        let _ = child.kill();
-        let _ = child.wait();
+        let _ = child.kill_and_wait();
+        let _ = stderr_handle.join();
         return Err("too large".into());
     }
     let status = child.wait().map_err(|e| e.to_string())?;
-    let stderr_text = stderr_handle.join().unwrap_or_default();
+    let stderr_bytes = stderr_handle.join().unwrap_or_default();
+    let stderr_text = String::from_utf8_lossy(&stderr_bytes);
     read_res.map_err(|e| e.to_string())?;
 
     if let Some(http_code) = parse_last_http_status(&stderr_text)
@@ -338,41 +458,13 @@ pub fn get_status(url: &str, limit: usize) -> Result<(u16, Vec<u8>), String> {
 /// Runs curl for `url` with `extra` arguments, `stdin` as its input, and
 /// returns the final status and the answer.
 fn curl_status(url: &str, extra: &[String], stdin: &[u8], limit: usize) -> Result<(u16, Vec<u8>), String> {
-    use std::{
-        io::Write as _,
-        process::{Command, Stdio},
-    };
-    if !url.get(..8).is_some_and(|p| p.eq_ignore_ascii_case("https://")) {
-        return Err("only https".into());
-    }
-    let mut child = Command::new("curl")
-        .args(["-sS", "--proto", "=https", "--connect-timeout", "30", "--max-time", "60"])
+    validate_https(url)?;
+    let mut cmd = Command::new("curl");
+    cmd.args(["-sS", "--proto", "=https", "--connect-timeout", "30", "--max-time", "60"])
         .args(["-H", "Accept: application/json", "-w", "\n%{http_code}"])
         .args(extra)
-        .args(["--", url])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("curl isn't available: {e}"))?;
-    if let Some(mut input) = child.stdin.take() {
-        input.write_all(stdin).map_err(|e| e.to_string())?;
-    }
-    let output = child.wait_with_output().map_err(|e| e.to_string())?;
-    if !output.status.success() {
-        return Err(format!("curl failed with status {}", output.status));
-    }
-    let out = output.stdout;
-    let split = out.iter().rposition(|&b| b == b'\n').ok_or("no status")?;
-    let status = std::str::from_utf8(&out[split + 1..])
-        .ok()
-        .and_then(|s| s.trim().parse::<u16>().ok())
-        .ok_or("no status")?;
-    let body = out[..split].to_vec();
-    if body.len() > limit {
-        return Err("too large".into());
-    }
-    Ok((status, body))
+        .args(["--", url]);
+    run_bounded_status_cmd(cmd, stdin, limit)
 }
 
 /// What a conditional GET found.
@@ -411,18 +503,37 @@ pub fn get_fresh(url: &str, limit: usize, etag: Option<&str>) -> Result<Fresh, S
         args.insert(at, "-H".into());
         args.insert(at + 1, format!("If-None-Match: {etag}"));
     }
-    let Ok(output) = Command::new("curl").args(&args).stdin(Stdio::null()).output() else {
+    let Ok(spawned) = Command::new("curl")
+        .args(&args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+    else {
         return get(url, limit).map(|body| Fresh::Changed { body, etag: None });
     };
-    if output.status.code() == Some(63) || output.stdout.len() > limit {
+    let mut child = ChildGuard::new(spawned);
+    let mut stdout = child.stdout_take().ok_or_else(|| "missing curl stdout".to_owned())?;
+    let stderr = child.stderr_take().ok_or_else(|| "missing curl stderr".to_owned())?;
+    let stderr_handle = std::thread::spawn(move || drain_bounded(stderr, MAX_STDERR_BYTES));
+    let mut body = Vec::new();
+    let read_res = (&mut stdout).take((limit as u64).saturating_add(1)).read_to_end(&mut body);
+    drop(stdout);
+    if body.len() > limit {
+        let _ = child.kill_and_wait();
+        let _ = stderr_handle.join();
         return Err("too large".into());
     }
-    let headers = String::from_utf8_lossy(&output.stderr);
+    let status = child.wait().map_err(|e| e.to_string())?;
+    let stderr_bytes = stderr_handle.join().unwrap_or_default();
+    read_res.map_err(|e| e.to_string())?;
+    if status.code() == Some(63) {
+        return Err("too large".into());
+    }
+    let headers = String::from_utf8_lossy(&stderr_bytes);
     match parse_last_http_status(&headers) {
         Some(304) if etag.is_some() => Ok(Fresh::NotModified),
-        Some(200) if output.status.success() => {
-            Ok(Fresh::Changed { body: output.stdout, etag: last_etag(&headers) })
-        }
+        Some(200) if status.success() => Ok(Fresh::Changed { body, etag: last_etag(&headers) }),
         Some(code) => Err(format!("HTTP {code}")),
         None => Err(headers.lines().last().unwrap_or("curl failed").trim().to_owned()),
     }
@@ -522,43 +633,44 @@ fn download_once(
     curl_args.push("--".to_owned());
     curl_args.push(url.to_owned());
 
-    let mut child = Command::new("curl")
-        .args(&curl_args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .or_else(|_| {
-            let mut wget_args = vec![
-                "-qSO-".to_owned(),
-                "--https-only".to_owned(),
-                "--timeout=60".to_owned(),
-                "--header=Accept: application/vnd.github+json, application/octet-stream".to_owned(),
-                format!("--user-agent={ua}"),
-            ];
-            if have > 0 {
-                wget_args.push(format!("--header=Range: bytes={have}-"));
-            }
-            wget_args.push("--".to_owned());
-            wget_args.push(url.to_owned());
-            Command::new("wget")
-                .args(&wget_args)
-                .stdin(Stdio::null())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped())
-                .spawn()
-        })
-        .map_err(|e| format!("neither curl nor wget is available: {e}"))?;
+    let mut child = ChildGuard::new(
+        Command::new("curl")
+            .args(&curl_args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .or_else(|_| {
+                let mut wget_args = vec![
+                    "-qSO-".to_owned(),
+                    "--https-only".to_owned(),
+                    "--timeout=60".to_owned(),
+                    "--header=Accept: application/vnd.github+json, application/octet-stream".to_owned(),
+                    format!("--user-agent={ua}"),
+                ];
+                if have > 0 {
+                    wget_args.push(format!("--header=Range: bytes={have}-"));
+                }
+                wget_args.push("--".to_owned());
+                wget_args.push(url.to_owned());
+                Command::new("wget")
+                    .args(&wget_args)
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::piped())
+                    .spawn()
+            })
+            .map_err(|e| format!("neither curl nor wget is available: {e}"))?,
+    );
 
-    let mut stdout = child.stdout.take().ok_or_else(|| "missing downloader stdout".to_owned())?;
-    let stderr = child.stderr.take().ok_or_else(|| "missing downloader stderr".to_owned())?;
+    let mut stdout = child.stdout_take().ok_or_else(|| "missing downloader stdout".to_owned())?;
+    let stderr = child.stderr_take().ok_or_else(|| "missing downloader stderr".to_owned())?;
     let hdr_rx = spawn_header_reader(stderr);
 
     let hdrs = match hdr_rx.recv_timeout(Duration::from_secs(60)) {
         Ok(h) => h,
         Err(_) => {
-            let _ = child.kill();
-            let status = child.wait().map_err(|e| e.to_string())?;
+            let status = child.kill_and_wait().map_err(|e| e.to_string())?;
             return Err(format!("download failed before response headers ({status})"));
         }
     };
@@ -567,20 +679,17 @@ fn download_once(
         206 => (true, hdrs.range_total.or_else(|| hdrs.content_length.map(|l| have + l)).unwrap_or(0)),
         200 => (false, hdrs.content_length.unwrap_or(0)),
         416 if have > 0 => {
-            let _ = child.kill();
-            let _ = child.wait();
+            let _ = child.kill_and_wait();
             return Ok(());
         }
         status => {
-            let _ = child.kill();
-            let _ = child.wait();
+            let _ = child.kill_and_wait();
             return Err(format!("HTTP {status}"));
         }
     };
 
     if total > limit {
-        let _ = child.kill();
-        let _ = child.wait();
+        let _ = child.kill_and_wait();
         return Err("too large".into());
     }
 
@@ -608,8 +717,8 @@ fn download_once(
         }
         done += n as u64;
         if done > limit {
-            let _ = child.kill();
-            let _ = child.wait();
+            drop(stdout);
+            let _ = child.kill_and_wait();
             let _ = fs::remove_file(file);
             return Err("too large".into());
         }
@@ -619,6 +728,7 @@ fn download_once(
             progress(done, total);
         }
     }
+    drop(stdout);
     out.sync_all().map_err(|e| format!("write: {e}"))?;
     let status = child.wait().map_err(|e| e.to_string())?;
     progress(done, total);
@@ -755,5 +865,51 @@ mod tests {
         let wget_args = wget_get_args("NectarLink/0.1", "https://example.com/feed.json");
         assert!(wget_args.iter().any(|a| a == "--https-only"));
         assert_eq!(&wget_args[wget_args.len() - 2..], ["--", "https://example.com/feed.json"]);
+    }
+
+    #[test]
+    fn bounded_status_cmd_preserves_exact_limit_and_rejects_oversize() {
+        // Exact-limit body plus `\n200` status suffix succeeds.
+        let mut exact = Command::new("/bin/sh");
+        exact.args(["-c", "printf '0123456789\\n200'"]);
+        let (code, body) = run_bounded_status_cmd(exact, &[], 10).unwrap();
+        assert_eq!(code, 200);
+        assert_eq!(body, b"0123456789");
+
+        // One byte over the limit is rejected.
+        let mut over = Command::new("/bin/sh");
+        over.args(["-c", "printf '0123456789X\\n200'"]);
+        assert_eq!(run_bounded_status_cmd(over, &[], 10).unwrap_err(), "too large");
+
+        // Very large stdout is cut off and killed without buffering it all.
+        let mut huge = Command::new("/bin/sh");
+        huge.args(["-c", "dd if=/dev/zero bs=4096 count=1024 2>/dev/null; printf '\\n200'"]);
+        assert_eq!(run_bounded_status_cmd(huge, &[], 64).unwrap_err(), "too large");
+
+        // Concurrent stdin write + stderr output + stdout status succeeds without deadlocking.
+        let payload = vec![b'a'; 128 * 1024];
+        let mut echo_len = Command::new("/bin/sh");
+        echo_len.args([
+            "-c",
+            "dd if=/dev/zero bs=1024 count=128 2>/dev/null >&2; wc -c | tr -d ' \\n'; printf '\\n201'",
+        ]);
+        let (code, body) = run_bounded_status_cmd(echo_len, &payload, 32).unwrap();
+        assert_eq!(code, 201);
+        assert_eq!(body, b"131072");
+    }
+
+    #[test]
+    fn child_guard_kills_and_reaps_on_drop() {
+        let spawned = Command::new("/bin/sh")
+            .args(["-c", "sleep 30"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let guard = ChildGuard::new(spawned);
+        let started = Instant::now();
+        drop(guard);
+        assert!(started.elapsed() < Duration::from_secs(2));
     }
 }
