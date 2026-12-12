@@ -135,11 +135,12 @@ internal sealed interface RowPlace {
 internal enum class DeviceKinds { ANY, PC, PEER }
 
 /** What a build or phone must have for a row to be there. */
-internal enum class RowGate { ALL, NOT_PLAY, PLAY, BANKING_PAUSE, OTHER_SERVICES, UPDATES, ALL_FILES, LANGUAGE, UNLOCK, ELEVATED_SETUP, PRIVACY_PAGE, STYLUS }
+internal enum class RowGate { ALL, NOT_PLAY, PLAY, BACKUP, BANKING_PAUSE, OTHER_SERVICES, UPDATES, ALL_FILES, LANGUAGE, UNLOCK, ELEVATED_SETUP, PRIVACY_PAGE, STYLUS }
 
 /** What the running build and phone offer, for [RowGate]. */
 internal data class RowContext(
     val play: Boolean,
+    val backup: Boolean,
     val bankingPause: Boolean,
     val updates: Boolean,
     val allFilesOffered: Boolean,
@@ -156,6 +157,7 @@ internal data class RowContext(
         RowGate.ALL -> true
         RowGate.NOT_PLAY -> !play
         RowGate.PLAY -> play
+        RowGate.BACKUP -> backup
         RowGate.BANKING_PAUSE -> bankingPause
         RowGate.OTHER_SERVICES -> bankingPause && otherServices
         RowGate.UPDATES -> updates
@@ -299,7 +301,7 @@ internal enum class SettingRow(
     DEV_CLIP_SHARE("dev.share", dev(DeviceKinds.ANY), R.string.clip_share_toggle, R.string.clip_share_hint),
     DEV_CLIP_ACCEPT("dev.accept", dev(DeviceKinds.ANY), R.string.clip_accept_toggle, R.string.clip_accept_hint),
     DEV_LINKS("dev.links", dev(DeviceKinds.ANY), R.string.links_device_toggle),
-    DEV_BACKUP("dev.backup", dev(DeviceKinds.PC), R.string.backup_pc_toggle, R.string.backup_pc_toggle_hint, "SMS MMS"),
+    DEV_BACKUP("dev.backup", dev(DeviceKinds.PC), R.string.backup_pc_toggle, R.string.backup_pc_toggle_hint, "SMS MMS", RowGate.BACKUP),
     DEV_UNLOCK("dev.unlock", dev(DeviceKinds.PC), R.string.unlock_pc_toggle, R.string.unlock_pc_toggle_hint, gate = RowGate.UNLOCK),
     DEV_AWAY("dev.away", dev(DeviceKinds.PC), R.string.settings_away_page_title),
     DEV_UNPAIR("dev.unpair", dev(DeviceKinds.ANY), R.string.action_unpair),

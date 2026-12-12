@@ -642,10 +642,12 @@ internal class PhonePlatform(
 
     // A PC's backup of texts and calls (#755): reads only.
     override fun backupRows(set: app.nectarlink.core.BackupSet, after: Long, limit: UInt): app.nectarlink.core.BackupPage? =
-        app.nectarlink.android.sms.PhoneBackup.rows(context, set, after, limit.toInt().coerceAtLeast(0))
+        if (!StoreCapabilities.backup()) null else
+            app.nectarlink.android.sms.PhoneBackup.rows(context, set, after, limit.toInt().coerceAtLeast(0))
 
     override fun backupPart(id: Long, offset: ULong, max: UInt): app.nectarlink.core.BackupPartChunk? =
-        app.nectarlink.android.sms.PhoneBackup.part(context, id, offset.toLong(), max.toInt().coerceAtLeast(0))
+        if (!StoreCapabilities.backup()) null else
+            app.nectarlink.android.sms.PhoneBackup.part(context, id, offset.toLong(), max.toInt().coerceAtLeast(0))
 
     override fun setPhoneToggle(id: String, value: PhoneToggleValue): Boolean =
         toggles().set(id, value)
