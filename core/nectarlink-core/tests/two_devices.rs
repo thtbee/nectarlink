@@ -13877,14 +13877,14 @@ async fn the_magnifier_steps_reach_a_pc_that_offers_it_and_one_that_cannot_says_
     assert_eq!(pc.platform.remote_inputs.lock().unwrap().len(), 3);
 }
 
-/// A ring silenced on the phone (its volume key) or from one PC reaches every
-/// PC, which stops its own ring and keeps the call, and a PC that connects
-/// while it still rings hears it silenced.
+/// Only PCs that can render a quiet ring receive it, including on connect.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_silenced_ring_reaches_every_pc_and_one_that_connects_later() {
+async fn a_silenced_ring_reaches_capable_pcs_and_one_that_connects_later() {
     use nectarlink_core::{CallCommand, CallState};
-    let mut desk = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
-    let mut laptop = device_with("Laptop", DeviceKind::Laptop, &[nectarlink_core::CALLS_SHOW]).await;
+    let caps = [nectarlink_core::CALLS_SHOW, nectarlink_core::CALLS_SILENCED];
+    let mut desk = device_with("Desktop", DeviceKind::Desktop, &caps).await;
+    let mut laptop = device_with("Laptop", DeviceKind::Laptop, &caps).await;
+    let mut legacy = device_with("Older PC", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
     let mut phone = device_with(
         "Galaxy",
         DeviceKind::Phone,
@@ -13892,6 +13892,7 @@ async fn a_silenced_ring_reaches_every_pc_and_one_that_connects_later() {
     )
     .await;
     pair_qr(&mut desk, &mut phone).await;
+    pair_qr(&mut legacy, &mut phone).await;
     let phone_id = phone.node.device_id();
     let ringing = CallState {
         id: "c1".into(),
@@ -13915,6 +13916,7 @@ async fn a_silenced_ring_reaches_every_pc_and_one_that_connects_later() {
     }
     phone.node.call_changed(ringing.clone()).await.unwrap();
     assert!(!wait_for(&mut desk, "ringing", call_of(phone_id)).await.silenced);
+    assert!(!wait_for(&mut legacy, "ringing", call_of(phone_id)).await.silenced);
 
     // The PC's Silence reaches the phone; the phone says its ringer stopped.
     with_timeout("silence", desk.node.call_command(phone_id, "c1".into(), CallCommand::Silence))
@@ -13934,6 +13936,14 @@ async fn a_silenced_ring_reaches_every_pc_and_one_that_connects_later() {
     with_timeout("answer", laptop.node.call_command(phone_id, "c1".into(), CallCommand::Answer))
         .await
         .unwrap();
+    // Use the next ordered state as a barrier instead of waiting for a timeout.
+    phone.node.call_changed(CallState { state: "active".into(), ..ringing }).await.unwrap();
+    wait_for(&mut legacy, "active without another ring", |e| {
+        let call = call_of(phone_id)(e)?;
+        assert!(!call.silenced);
+        (call.state == "active").then_some(())
+    })
+    .await;
 }
 
 /// Bytes on the control stream between `a` and `peer` so far, both ways.
