@@ -95,7 +95,9 @@ internal fun ProximitySection(
         scanAllowed = granted
         core.proximityAccessChanged()
     }
-    val choices = levelChoices(Build.VERSION.SDK_INT, scanAllowed, view?.pcBeacon, settings.deskEnter != null)
+    val supportsProximity = remember(device.id, device.link, device.features) { core.pcSupportsProximity(device.id) }
+    val choices = levelChoices(Build.VERSION.SDK_INT, scanAllowed, view?.pcBeacon, settings.deskEnter != null, supportsProximity)
+    val needsChoice = choices.needsNetworkChoice(settings)
     fun askScanPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) askScan.launch(Manifest.permission.BLUETOOTH_SCAN)
     }
@@ -131,10 +133,17 @@ internal fun ProximitySection(
                 modifier = Modifier.padding(top = 6.dp),
             )
         }
+        if (!settings.anyOn && choices.block == BluetoothBlock.UPDATE_PC) {
+            Note(stringResource(R.string.proximity_level_update_pc))
+            LevelRow(stringResource(R.string.proximity_level_network), !needsChoice, true) {
+                change(settings.copy(level = ProximityLevel.NETWORK))
+            }
+        }
         LimitRow(
             key = SettingRow.AWAY_NOTIFY.key,
             title = stringResource(R.string.proximity_notify_title),
             hint = stringResource(R.string.proximity_notify_hint, name),
+            enabled = !needsChoice,
             checked = settings.notify,
             onChange = { change(settings.copy(notify = it)) },
         )
@@ -142,6 +151,7 @@ internal fun ProximitySection(
             key = SettingRow.AWAY_CONTROL.key,
             title = stringResource(R.string.proximity_control_title),
             hint = stringResource(R.string.proximity_control_hint, name),
+            enabled = !needsChoice,
             checked = settings.control,
             onChange = { change(settings.copy(control = it)) },
         )
@@ -149,6 +159,7 @@ internal fun ProximitySection(
             key = SettingRow.AWAY_CLIPBOARD.key,
             title = stringResource(R.string.proximity_clipboard_title),
             hint = stringResource(R.string.proximity_clipboard_hint, name),
+            enabled = !needsChoice,
             checked = settings.clipboard,
             onChange = { change(settings.copy(clipboard = it)) },
         )
@@ -240,14 +251,14 @@ internal fun ProximitySection(
 
 /** One away limit: the whole row is its switch, for touch and for TalkBack. */
 @Composable
-private fun LimitRow(key: String, title: String, hint: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun LimitRow(enabled: Boolean, key: String, title: String, hint: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .settingsRow(key)
             .heightIn(min = ROW_MIN_HEIGHT)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
     ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
@@ -258,6 +269,7 @@ private fun LimitRow(key: String, title: String, hint: String, checked: Boolean,
             )
         }
         Switch(
+            enabled = enabled,
             checked = checked,
             onCheckedChange = null,
             colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),

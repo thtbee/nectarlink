@@ -1957,6 +1957,7 @@
     <string name="proximity_clipboard_hint">このスマートフォンが近くにある間だけ、クリップボードが自動で %1$s に送られます。自分で送ることはいつでもできます。</string>
     <string name="proximity_level_title">どのくらい近く</string>
     <string name="proximity_level_room">同じ部屋</string>
+    <string name="proximity_level_update_pc">Bluetooth で確認するには PC の NectarLink を更新してください。それまでは同じネットワークを選んでください。</string>
     <string name="proximity_level_network">同じネットワーク</string>
     <string name="proximity_level_desk">デスク</string>
     <string name="proximity_level_pc_no_bluetooth">%1$s には Bluetooth がないため、同じネットワークかどうかだけを確認できます。</string>

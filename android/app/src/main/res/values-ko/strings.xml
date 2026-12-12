@@ -1957,6 +1957,7 @@
     <string name="proximity_clipboard_hint">이 휴대폰이 근처에 있을 때만 클립보드가 %1$s에 자동으로 전송됩니다. 직접 보내기는 계속 사용할 수 있습니다.</string>
     <string name="proximity_level_title">근처 기준</string>
     <string name="proximity_level_room">같은 방</string>
+    <string name="proximity_level_update_pc">Bluetooth로 확인하려면 PC의 NectarLink를 업데이트하세요. 그전에는 같은 네트워크를 선택하세요.</string>
     <string name="proximity_level_network">같은 네트워크</string>
     <string name="proximity_level_desk">책상 앞</string>
     <string name="proximity_level_pc_no_bluetooth">%1$s에 Bluetooth가 없어 같은 네트워크인지만 확인할 수 있습니다.</string>

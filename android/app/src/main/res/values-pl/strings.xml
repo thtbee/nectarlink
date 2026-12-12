@@ -1981,6 +1981,7 @@
     <string name="proximity_clipboard_hint">Twój schowek trafia do %1$s automatycznie tylko wtedy, gdy ten telefon jest w pobliżu. Samodzielne wysyłanie nadal działa.</string>
     <string name="proximity_level_title">Jak blisko</string>
     <string name="proximity_level_room">W tym samym pokoju</string>
+    <string name="proximity_level_update_pc">Zaktualizuj NectarLink na komputerze, aby sprawdzać przez Bluetooth. Do tego czasu wybierz tę samą sieć.</string>
     <string name="proximity_level_network">W tej samej sieci</string>
     <string name="proximity_level_desk">Przy biurku</string>
     <string name="proximity_level_pc_no_bluetooth">%1$s nie ma Bluetootha, więc można sprawdzić tylko tę samą sieć.</string>

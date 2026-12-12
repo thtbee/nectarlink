@@ -1979,6 +1979,7 @@
     <string name="proximity_clipboard_hint">Your clipboard goes to %1$s automatically only while this phone is near it. Sending it yourself still works.</string>
     <string name="proximity_level_title">How near</string>
     <string name="proximity_level_room">In the same room</string>
+    <string name="proximity_level_update_pc">Update NectarLink on the PC to check over Bluetooth. Until then, choose the same network.</string>
     <string name="proximity_level_network">On the same network</string>
     <string name="proximity_level_desk">At the desk</string>
     <string name="proximity_level_pc_no_bluetooth">%1$s has no Bluetooth, so only the same network can be checked.</string>

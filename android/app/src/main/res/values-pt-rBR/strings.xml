@@ -1967,6 +1967,7 @@
     <string name="proximity_clipboard_hint">Sua área de transferência vai para %1$s automaticamente só enquanto este celular está por perto. Enviar você mesmo continua funcionando.</string>
     <string name="proximity_level_title">Quão perto</string>
     <string name="proximity_level_room">No mesmo cômodo</string>
+    <string name="proximity_level_update_pc">Atualize o NectarLink no PC para verificar por Bluetooth. Por enquanto, escolha a mesma rede.</string>
     <string name="proximity_level_network">Na mesma rede</string>
     <string name="proximity_level_desk">Na mesa</string>
     <string name="proximity_level_pc_no_bluetooth">%1$s não tem Bluetooth, então só dá para verificar a mesma rede.</string>

@@ -1982,6 +1982,7 @@
     <string name="proximity_clipboard_hint">Буфер обміну автоматично надходить на %1$s, лише поки цей телефон поруч. Надіслати вручну можна завжди.</string>
     <string name="proximity_level_title">Наскільки близько</string>
     <string name="proximity_level_room">У тій самій кімнаті</string>
+    <string name="proximity_level_update_pc">Оновіть NectarLink на ПК для перевірки через Bluetooth. Поки що виберіть ту саму мережу.</string>
     <string name="proximity_level_network">У тій самій мережі</string>
     <string name="proximity_level_desk">За столом</string>
     <string name="proximity_level_pc_no_bluetooth">%1$s не має Bluetooth, тому можна перевірити лише ту саму мережу.</string>

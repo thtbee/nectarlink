@@ -11,6 +11,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ProximityTextTest {
+    @Test
+    fun `legacy PCs require an explicit network choice without changing existing limits`() {
+        for (beacon in listOf(null, "broadcasting")) {
+            val choices = levelChoices(34, true, beacon, deskMeasured = true, pcSupportsProximity = false)
+            assertFalse(choices.room || choices.desk)
+            assertTrue(choices.needsNetworkChoice(PROXIMITY_OFF))
+            assertFalse(choices.needsNetworkChoice(PROXIMITY_OFF.copy(level = ProximityLevel.NETWORK)))
+            assertFalse(choices.needsNetworkChoice(PROXIMITY_OFF.copy(control = true)))
+            assertEquals(ProximityLevel.DESK, levelTurningOn(ProximityLevel.DESK, choices))
+        }
+    }
+
     private fun view(state: String, reason: String?, overrideUntilMs: ULong? = null, pcBeacon: String? = "broadcasting") =
         ProximityView(
             state = state,

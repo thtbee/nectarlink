@@ -1788,6 +1788,7 @@
     <string name="proximity_clipboard_hint">تنتقل حافظتك إلى %1$s تلقائيًا فقط عندما يكون هذا الهاتف بالقرب منه. لا يزال بإمكانك إرسالها بنفسك.</string>
     <string name="proximity_level_title">مدى القرب</string>
     <string name="proximity_level_room">في الغرفة نفسها</string>
+    <string name="proximity_level_update_pc">حدّث NectarLink على الكمبيوتر للتحقق عبر البلوتوث. حتى ذلك الحين، اختر الشبكة نفسها.</string>
     <string name="proximity_level_network">على الشبكة نفسها</string>
     <string name="proximity_level_desk">عند المكتب</string>
     <string name="proximity_level_pc_no_bluetooth">لا يحتوي %1$s على Bluetooth، لذا لا يمكن التحقق إلا من الاتصال بالشبكة نفسها.</string>

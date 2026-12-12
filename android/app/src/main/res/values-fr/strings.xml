@@ -1763,6 +1763,7 @@
     <string name="proximity_clipboard_hint">Votre presse-papiers est envoyé automatiquement à %1$s uniquement quand ce téléphone est proche. L\'envoi manuel reste possible.</string>
     <string name="proximity_level_title">Distance</string>
     <string name="proximity_level_room">Dans la même pièce</string>
+    <string name="proximity_level_update_pc">Mettez à jour NectarLink sur le PC pour utiliser le Bluetooth. En attendant, choisissez le même réseau.</string>
     <string name="proximity_level_network">Sur le même réseau</string>
     <string name="proximity_level_desk">Au bureau</string>
     <string name="proximity_level_pc_no_bluetooth">%1$s n\'a pas le Bluetooth ; seul le même réseau peut être vérifié.</string>

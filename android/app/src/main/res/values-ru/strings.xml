@@ -1839,6 +1839,7 @@
     <string name="proximity_clipboard_hint">Буфер обмена автоматически уходит на %1$s, только пока этот телефон рядом. Отправить вручную можно всегда.</string>
     <string name="proximity_level_title">Насколько близко</string>
     <string name="proximity_level_room">В той же комнате</string>
+    <string name="proximity_level_update_pc">Обновите NectarLink на ПК для проверки по Bluetooth. Пока выберите ту же сеть.</string>
     <string name="proximity_level_network">В той же сети</string>
     <string name="proximity_level_desk">За столом</string>
     <string name="proximity_level_pc_no_bluetooth">У %1$s нет Bluetooth, поэтому можно проверить только ту же сеть.</string>

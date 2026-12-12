@@ -1010,6 +1010,7 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- When you set up away limits with an older PC, the phone asks you to choose the same network first.
 - Silencing a call on your phone no longer makes an older PC ring again.
 
 - **Show files opens one window on GNOME.** After saving several photos on Linux, **Show files**

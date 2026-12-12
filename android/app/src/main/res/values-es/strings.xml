@@ -1977,6 +1977,7 @@
     <string name="proximity_clipboard_hint">Tu portapapeles llega a %1$s automáticamente solo mientras este teléfono está cerca. Enviarlo tú mismo sigue funcionando.</string>
     <string name="proximity_level_title">A qué distancia</string>
     <string name="proximity_level_room">En la misma habitación</string>
+    <string name="proximity_level_update_pc">Actualiza NectarLink en el PC para usar Bluetooth. Mientras tanto, elige la misma red.</string>
     <string name="proximity_level_network">En la misma red</string>
     <string name="proximity_level_desk">En el escritorio</string>
     <string name="proximity_level_pc_no_bluetooth">%1$s no tiene Bluetooth, así que solo se puede comprobar la misma red.</string>

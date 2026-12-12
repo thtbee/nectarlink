@@ -1892,6 +1892,7 @@
     <string name="proximity_clipboard_hint">Bộ nhớ tạm của bạn chỉ tự động gửi đến %1$s khi điện thoại này ở gần. Bạn vẫn có thể tự gửi.</string>
     <string name="proximity_level_title">Gần đến mức nào</string>
     <string name="proximity_level_room">Trong cùng phòng</string>
+    <string name="proximity_level_update_pc">Cập nhật NectarLink trên PC để kiểm tra qua Bluetooth. Tạm thời hãy chọn cùng mạng.</string>
     <string name="proximity_level_network">Trong cùng mạng</string>
     <string name="proximity_level_desk">Tại bàn làm việc</string>
     <string name="proximity_level_pc_no_bluetooth">%1$s không có Bluetooth, nên chỉ có thể kiểm tra cùng mạng.</string>

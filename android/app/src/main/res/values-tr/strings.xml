@@ -1966,6 +1966,7 @@
     <string name="proximity_clipboard_hint">Panonuz yalnızca bu telefon yakındayken otomatik olarak %1$s cihazına gider. Kendiniz göndermeye devam edebilirsiniz.</string>
     <string name="proximity_level_title">Ne kadar yakın</string>
     <string name="proximity_level_room">Aynı odada</string>
+    <string name="proximity_level_update_pc">Bluetooth ile kontrol için bilgisayarda NectarLink uygulamasını güncelleyin. O zamana kadar aynı ağı seçin.</string>
     <string name="proximity_level_network">Aynı ağda</string>
     <string name="proximity_level_desk">Masada</string>
     <string name="proximity_level_pc_no_bluetooth">%1$s cihazında Bluetooth yok, bu yüzden yalnızca aynı ağ denetlenebilir.</string>

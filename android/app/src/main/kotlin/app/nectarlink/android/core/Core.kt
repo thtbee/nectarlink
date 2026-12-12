@@ -1771,6 +1771,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     // ---- Proximity awareness (#862) ----
 
     /** Changes what this phone limits while it's away from PC [pcId], and how near counts. */
+    fun pcSupportsProximity(pcId: String): Boolean =
+        runCatching { node?.peerOffers(pcId, "proximity") }.getOrNull() == true
+
     fun setProximitySettings(pcId: String, settings: app.nectarlink.core.ProximitySettings) {
         _state.update { it.withProximitySettings(pcId, settings) }
         scope.launch(Dispatchers.IO) {

@@ -1825,6 +1825,7 @@
     <string name="proximity_clipboard_hint">只有當此手機在附近時，你的剪貼簿才會自動傳送到 %1$s。手動傳送仍然可用。</string>
     <string name="proximity_level_title">多近</string>
     <string name="proximity_level_room">在同一房間</string>
+    <string name="proximity_level_update_pc">請更新電腦上的 NectarLink 以透過藍牙偵測。在此之前，請選擇相同網路。</string>
     <string name="proximity_level_network">在同一網路</string>
     <string name="proximity_level_desk">在桌前</string>
     <string name="proximity_level_pc_no_bluetooth">%1$s 沒有藍牙，因此只能檢查是否在同一網路。</string>
