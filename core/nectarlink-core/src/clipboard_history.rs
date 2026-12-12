@@ -1099,7 +1099,9 @@ mod tests {
         assert_eq!(fs::read(&path).unwrap(), b"unreadable");
         fs::write(&path, original).unwrap();
         assert!(!store.enabled());
-        store.state.lock().unwrap().index_read = IndexRead::Failed(Instant::now() - READ_RETRY);
+        store.state.lock().unwrap().index_read = IndexRead::Failed(
+            Instant::now().checked_sub(READ_RETRY).expect("the clock has run longer than the retry wait"),
+        );
         assert!(store.record_text("new clip", "PC", false));
         assert!(open().entry(&id).unwrap().pinned);
     }
