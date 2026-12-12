@@ -456,7 +456,8 @@ jobs:
           out="out/Nectarlink-${VERSION}-android.apk"
           mkdir -p out
           "$tools/zipalign" -P 16 -f 4 "$apk" "$RUNNER_TEMP/aligned.apk"
-          "$tools/apksigner" sign --ks "$key" --ks-key-alias nectarlink --ks-pass env:STORE_PASSWORD             --key-pass env:STORE_PASSWORD --out "$out" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --v4-signing-enabled false --ks "$key" --ks-key-alias nectarlink \
+            --ks-pass env:STORE_PASSWORD --key-pass env:STORE_PASSWORD --out "$out" "$RUNNER_TEMP/aligned.apk"
           "$tools/apksigner" verify --print-certs "$out"
       - name: Keep the code map
         # The release APK is minified, so a crash report from the phone names
