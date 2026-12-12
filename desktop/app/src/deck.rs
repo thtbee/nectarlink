@@ -422,7 +422,9 @@ fn commit_config(mutate: impl FnOnce(&mut DeckConfig)) {
         (rt.config.to_wire_layout(), rt.path.as_deref().and_then(Path::parent).map(Path::to_path_buf))
     };
     // Pictures no tile names any more go.
-    if let Some(dir) = dir {
+    if let Some(dir) = dir
+        && !DeckConfig::has_unreadable_entries(&dir.join(FILE_NAME))
+    {
         deck_images::prune(&dir, &named_images(&wire));
     }
     core_host::host().hub.update(|_| Changes::DECK);

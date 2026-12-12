@@ -57,13 +57,13 @@ impl Default for Rules {
 #[serde(default)]
 struct AppEntry {
     name: String,
-    rule: AppRule,
+    rule: serde_json::Value,
     expanded: bool,
 }
 
 impl Default for AppEntry {
     fn default() -> Self {
-        AppEntry { name: String::new(), rule: AppRule::Show, expanded: false }
+        AppEntry { name: String::new(), rule: serde_json::json!(AppRule::Show), expanded: false }
     }
 }
 
@@ -120,8 +120,13 @@ pub fn load(dir: &Path, state: &mut AppState) {
         if entry.expanded {
             state.expanded_apps.insert(app.clone());
         }
-        if entry.rule != AppRule::Show {
-            state.app_rules.insert(app, entry.rule);
+        let rule = AppRule::deserialize(&entry.rule).unwrap_or_else(|_| {
+            // Don't show a notification if we can't tell how the user wants it handled.
+            state.newer_app_rules.insert(app.clone(), entry.rule);
+            AppRule::Hidden
+        });
+        if rule != AppRule::Show {
+            state.app_rules.insert(app, rule);
         }
     }
     // Their icons as an earlier run kept them (#1072). A phone sends an app's
@@ -211,7 +216,11 @@ fn snapshot(state: &AppState) -> (Rules, Vec<HistoryEntry>) {
                 app.clone(),
                 AppEntry {
                     name: state.app_names.get(app).cloned().unwrap_or_default(),
-                    rule: state.app_rule(app),
+                    rule: state
+                        .newer_app_rules
+                        .get(app)
+                        .cloned()
+                        .unwrap_or_else(|| serde_json::json!(state.app_rule(app))),
                     expanded: state.is_app_expanded(app),
                 },
             )
@@ -400,6 +409,20 @@ mod tests {
         assert!(loaded.is_cleared(phone, &note("call", "com.dialer")));
         // A new post with the same key comes back.
         assert!(!loaded.is_cleared(phone, &Notification { when: 2, ..note("call", "com.dialer") }));
+    }
+
+    #[test]
+    fn newer_rules_are_inactive_and_survive_other_edits() {
+        let dir = tempfile::tempdir().unwrap();
+        let raw = serde_json::json!({"history":false,"apps":{"a":{"rule":"future"},"b":{"rule":"quiet"}}});
+        write(&dir.path().join(RULES_FILE), &raw).unwrap();
+        let mut state = AppState::default();
+        load(dir.path(), &mut state);
+        assert!(!state.history_enabled);
+        assert_eq!(state.app_rule("a"), AppRule::Hidden);
+        assert_eq!(state.app_rule("b"), AppRule::Quiet);
+        state.set_app_rule("b", AppRule::Show);
+        assert_eq!(snapshot(&state).0.apps["a"].rule, "future");
     }
 
     #[test]

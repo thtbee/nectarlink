@@ -596,18 +596,38 @@ impl DeckConfig {
         }
     }
 
+    // Leave newer actions off the wire. Keep their original JSON in the file,
+    // not in an executable placeholder tile.
+    fn readable_pages(mut raw: serde_json::Value) -> Option<Self> {
+        let pages = raw.get_mut("pages")?.as_array_mut()?;
+        pages.retain_mut(|page| {
+            if let Some(tiles) = page.get_mut("tiles").and_then(|v| v.as_array_mut()) {
+                tiles.retain(|tile| DeckTileConfig::deserialize(tile).is_ok());
+            }
+            DeckPageConfig::deserialize(&*page).is_ok()
+        });
+        serde_json::from_value(raw).ok()
+    }
+
+    /// Whether a layout may name pictures that aren't in the active layout.
+    pub fn has_unreadable_entries(path: &Path) -> bool {
+        !std::fs::read(path).is_ok_and(|bytes| serde_json::from_slice::<Self>(&bytes).is_ok())
+    }
+
     /// Loads `DeckConfig` from `path`, falling back to [`Self::default_deck`]
     /// when the file does not exist or cannot be parsed/sanitized. An
     /// unreadable file is kept beside it as `deck.json.bad`, since the next
     /// save would otherwise replace the user's layout with the default.
     pub fn load(path: &Path) -> Self {
         let Ok(text) = std::fs::read_to_string(path) else { return Self::default_deck() };
-        let loaded = serde_json::from_str::<DeckConfig>(&text).ok().and_then(DeckConfig::sanitized);
-        loaded.unwrap_or_else(|| {
-            tracing::warn!("the Deck layout can't be read; starting from the default");
-            let _ = std::fs::rename(path, path.with_extension("json.bad"));
-            Self::default_deck()
-        })
+        if let Ok(raw) = serde_json::from_str(&text)
+            && let Some(config) = Self::readable_pages(raw)
+        {
+            return config.sanitized().unwrap_or(Self { pages: Vec::new(), toggles_on: BTreeSet::new() });
+        }
+        tracing::warn!("the Deck layout can't be read; starting from the default");
+        let _ = std::fs::rename(path, path.with_extension("json.bad"));
+        Self::default_deck()
     }
 
     /// Writes `self` as pretty-printed JSON to `path`, all or nothing.
@@ -615,13 +635,72 @@ impl DeckConfig {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let json = serde_json::to_string_pretty(self).map_err(std::io::Error::other)?;
+        let mut output = serde_json::to_value(self).map_err(std::io::Error::other)?;
+        match std::fs::read(path) {
+            Ok(bytes) => {
+                let old = serde_json::from_slice(&bytes).map_err(std::io::Error::other)?;
+                preserve_newer_entries(&mut output, old)?;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        }
+        let json = serde_json::to_string_pretty(&output).map_err(std::io::Error::other)?;
         let temp = path.with_extension("json.tmp");
         std::fs::write(&temp, json)?;
         std::fs::rename(&temp, path).inspect_err(|_| {
             let _ = std::fs::remove_file(&temp);
         })
     }
+}
+
+fn preserve_newer_entries(output: &mut serde_json::Value, old: serde_json::Value) -> std::io::Result<()> {
+    use serde_json::Value;
+    let invalid = || std::io::Error::from(std::io::ErrorKind::InvalidData);
+    let pages = output["pages"].as_array_mut().ok_or_else(invalid)?;
+    let mut inactive = BTreeSet::new();
+    for (index, page) in old["pages"].as_array().ok_or_else(invalid)?.iter().enumerate() {
+        if DeckPageConfig::deserialize(page).is_ok() {
+            continue;
+        }
+        let mut shell = page.clone();
+        let mut unknown = Vec::new();
+        if let Some(tiles) = shell.get_mut("tiles").and_then(Value::as_array_mut) {
+            for (i, tile) in tiles.drain(..).enumerate() {
+                if DeckTileConfig::deserialize(&tile).is_err() {
+                    if let Some(id) = tile["id"].as_str() {
+                        inactive.insert(id.to_owned());
+                    }
+                    unknown.push((i, tile));
+                }
+            }
+        }
+        if DeckPageConfig::deserialize(&shell).is_err() {
+            pages.insert(index.min(pages.len()), page.clone());
+            continue;
+        }
+        let pos = pages.iter().position(|p| p["id"] == page["id"]).unwrap_or_else(|| {
+            let pos = index.min(pages.len());
+            pages.insert(pos, shell);
+            pos
+        });
+        let tiles = pages[pos]["tiles"].as_array_mut().ok_or_else(invalid)?;
+        for (i, tile) in unknown {
+            tiles.insert(i.min(tiles.len()), tile);
+        }
+    }
+    if let Some(toggles) = old["toggles_on"].as_array() {
+        for id in toggles.iter().filter(|v| v.as_str().is_some_and(|id| inactive.contains(id))) {
+            output
+                .as_object_mut()
+                .ok_or_else(invalid)?
+                .entry("toggles_on")
+                .or_insert_with(|| Value::Array(Vec::new()))
+                .as_array_mut()
+                .ok_or_else(invalid)?
+                .push(id.clone());
+        }
+    }
+    Ok(())
 }
 
 impl Default for DeckConfig {
@@ -1462,6 +1541,23 @@ mod tests {
         assert_eq!(wire.tile("secret_cmd").unwrap().kind, deck_kinds::RUN_COMMAND);
         assert_eq!(wire.tile("secret_app").unwrap().kind, deck_kinds::LAUNCH_APP);
         assert_eq!(wire.tile("secret_url").unwrap().kind, deck_kinds::OPEN_URL);
+    }
+
+    #[test]
+    fn newer_pages_and_actions_survive_an_edit() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deck.json");
+        let mut raw = serde_json::to_value(DeckConfig::default_deck()).unwrap();
+        raw["pages"][0]["tiles"][0]["action"] = serde_json::json!({"kind":"future","arg":42});
+        raw["pages"].as_array_mut().unwrap().push(serde_json::json!({"futurePage":true}));
+        std::fs::write(&path, raw.to_string()).unwrap();
+        let mut config = DeckConfig::load(&path);
+        assert!(config.tile("play_pause").is_none());
+        assert!(config.tile("next_track").is_some());
+        config.pages[0].name = "Changed".into();
+        config.save(&path).unwrap();
+        raw["pages"][0]["name"] = "Changed".into();
+        assert_eq!(serde_json::from_slice::<serde_json::Value>(&std::fs::read(path).unwrap()).unwrap(), raw);
     }
 
     #[test]

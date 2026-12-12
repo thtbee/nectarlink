@@ -359,6 +359,7 @@ pub struct AppState {
     /// for those that aren't shown normally.
     pub app_names: BTreeMap<String, String>,
     pub app_rules: BTreeMap<String, AppRule>,
+    pub newer_app_rules: BTreeMap<String, serde_json::Value>,
     /// Apps whose notification groups are currently expanded in the feed.
     pub expanded_apps: BTreeSet<String>,
     /// Most recently dismissed notification(s) for in-feed undo.
@@ -986,11 +987,12 @@ impl AppState {
     }
 
     pub fn set_app_rule(&mut self, app: &str, rule: AppRule) -> Changes {
+        let replaced = self.newer_app_rules.remove(app).is_some();
         let changed = match rule {
             AppRule::Show => self.app_rules.remove(app).is_some(),
             rule => self.app_rules.insert(app.to_owned(), rule) != Some(rule),
         };
-        if changed {
+        if changed || replaced {
             Changes::APPS | Changes::NOTIFICATIONS | Changes::HISTORY | Changes::MESSAGES
         } else {
             Changes::NONE
@@ -1002,6 +1004,7 @@ impl AppState {
     /// shared with Apps and history. Its next notification brings it back as
     /// a new app, shown normally.
     pub fn forget_app(&mut self, app: &str) -> Changes {
+        self.newer_app_rules.remove(app);
         let named = self.app_names.remove(app).is_some();
         let rule = self.app_rules.remove(app);
         let expanded = self.expanded_apps.remove(app);
