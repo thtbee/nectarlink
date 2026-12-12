@@ -179,7 +179,8 @@ pub fn write_token_file(data_dir: &Path, port: u16, token: &str) -> std::io::Res
 
 /// Ensures `<data_dir>/api-token.json` exists with a 64-hex-char 256-bit token
 /// and the given `port`.
-pub fn ensure_token_file(data_dir: &Path, port: u16) -> std::io::Result<ApiTokenFile> {
+#[cfg(test)]
+fn ensure_token_file(data_dir: &Path, port: u16) -> std::io::Result<ApiTokenFile> {
     let token = match read_token_file(data_dir) {
         Some(existing) => existing.token,
         None => generate_token()
@@ -301,9 +302,7 @@ fn begin_start(data_dir: &Path, port: u16) -> Option<u64> {
         if slot.handle.as_ref().is_some_and(|h| h.port == port) && has_token {
             return None;
         }
-        if slot.handle.is_none() {
-            return None;
-        }
+        slot.handle.as_ref()?;
     }
     slot.generation = slot.generation.wrapping_add(1);
     slot.desired = Some(port);

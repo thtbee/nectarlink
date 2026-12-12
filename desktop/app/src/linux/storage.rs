@@ -2454,7 +2454,7 @@ mod tests {
         let send_sock = unsafe { OwnedFd::from_raw_fd(sv[1]) };
 
         let send_fds = |fds: &[i32]| {
-            let mut byte = [b'x'];
+            let mut byte = *b"x";
             let mut iov = libc::iovec { iov_base: byte.as_mut_ptr().cast(), iov_len: byte.len() };
             let mut cmsg_storage = CmsgAligned { buf: [0u8; 64] };
             let payload_len = std::mem::size_of_val(fds) as u32;

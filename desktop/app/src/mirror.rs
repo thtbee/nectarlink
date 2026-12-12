@@ -2204,17 +2204,13 @@ pub fn load_apps(device: DeviceId) {
     });
 }
 
-/// Every app of a phone's main user, as last loaded (#762).
-pub fn all_apps(device: &DeviceId) -> Option<AllApps> {
-    state(|s| s.all_apps.get(device).cloned())
-}
-
 /// Monotonic version of the cached per-phone full app lists.
 pub fn all_apps_version() -> u64 {
     state(|s| s.all_apps.version())
 }
 
-/// Returns `(all_apps_version, all_apps(device))` atomically under the mirror state lock.
+/// Every app of a phone's main user, as last loaded (#762), with
+/// `all_apps_version()`, read atomically under the mirror state lock.
 pub fn all_apps_with_version(device: &DeviceId) -> (u64, Option<AllApps>) {
     state(|s| (s.all_apps.version(), s.all_apps.get(device).cloned()))
 }

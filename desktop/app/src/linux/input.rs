@@ -2114,7 +2114,7 @@ mod tests {
         let fake_dpy = (&raw mut dummy).cast::<c_void>();
         let mut closed: Vec<*mut c_void> = Vec::new();
 
-        assert!(open_xtest_display(|| std::ptr::null_mut(), |_| 1, |d| closed.push(d)).is_none());
+        assert!(open_xtest_display(std::ptr::null_mut, |_| 1, |d| closed.push(d)).is_none());
         assert!(closed.is_empty());
 
         assert!(open_xtest_display(|| fake_dpy, |_| 0, |d| closed.push(d)).is_none());
