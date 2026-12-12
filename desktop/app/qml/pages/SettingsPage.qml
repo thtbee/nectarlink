@@ -6166,6 +6166,7 @@ Item {
                                     border.color: localApiPortEdit.activeFocus ? Theme.primary : Theme.outlineVariant
                                     TextInput {
                                         id: localApiPortEdit
+                                        objectName: "localApiPortEdit"
                                         anchors.fill: parent
                                         anchors.leftMargin: 8
                                         anchors.rightMargin: 8
@@ -6177,6 +6178,7 @@ Item {
                                         font.family: Theme.fontMono
                                         font.pixelSize: Theme.textPx(12)
                                         renderType: Theme.textRenderType
+                                        Accessible.name: qsTr("Local automation API port")
                                         text: String(Preferences.localApiPort)
                                         validator: IntValidator { bottom: 1024; top: 65535 }
                                         onEditingFinished: {

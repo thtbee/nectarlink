@@ -543,5 +543,12 @@ Item {
                 AppController.shelfCalls = []
             }
         }
+
+        function test_nickname_input_is_accessible() {
+            const page = make()
+            const input = findChild(page, "nicknameInput")
+            verify(input !== null)
+            compare(input.Accessible.name, "Phone nickname")
+        }
     }
 }

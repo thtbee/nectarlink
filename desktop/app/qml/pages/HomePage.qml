@@ -2840,6 +2840,7 @@ Item {
 
                 TextInput {
                     id: nicknameInput
+                    objectName: "nicknameInput"
                     anchors.fill: parent
                     anchors.margins: 10
                     color: Theme.surfaceContent
@@ -2849,6 +2850,7 @@ Item {
                     renderType: Theme.textRenderType
                     selectByMouse: true
                     clip: true
+                    Accessible.name: qsTr("Phone nickname")
                     onAccepted: nicknameSheet.saveNickname()
                 }
             }

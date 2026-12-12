@@ -561,5 +561,41 @@ Item {
             verify(otherSec.y < activeSec.y, "reversed puts other players above the active player")
             compare(card.otherPlayers.map(p => p.id), ["vlc", "spotify"], "playing other sits closest to active")
         }
+
+        function test_source_pager_dots_are_keyboard_operable_and_accessible() {
+            card.hasMultipleSources = true
+            card.deviceId = "local"
+            waitForRendering(card)
+
+            const phoneDot = root.findByObjectName("sourceDotPhone")
+            const pcDot = root.findByObjectName("sourceDotPc")
+            verify(phoneDot !== null && pcDot !== null)
+            verify(phoneDot.visible && pcDot.visible)
+            verify(phoneDot.activeFocusOnTab && pcDot.activeFocusOnTab)
+            compare(phoneDot.Accessible.role, Accessible.Button)
+            compare(phoneDot.Accessible.name, "Show phone media")
+            verify(phoneDot.Accessible.checkable && !phoneDot.Accessible.checked)
+            compare(pcDot.Accessible.role, Accessible.Button)
+            compare(pcDot.Accessible.name, "Show PC media")
+            verify(pcDot.Accessible.checkable && pcDot.Accessible.checked)
+
+            sourcePicked.clear()
+            phoneDot.forceActiveFocus()
+            keyClick(Qt.Key_Return)
+            compare(sourcePicked.count, 1)
+            compare(sourcePicked.signalArguments[0][0], "phone")
+
+            card.deviceId = "phone-1"
+            verify(phoneDot.Accessible.checked && !pcDot.Accessible.checked)
+            pcDot.forceActiveFocus()
+            keyClick(Qt.Key_Space)
+            compare(sourcePicked.count, 2)
+            compare(sourcePicked.signalArguments[1][0], "local")
+
+            card.deviceId = "local"
+            phoneDot.Accessible.pressAction()
+            compare(sourcePicked.count, 3)
+            compare(sourcePicked.signalArguments[2][0], "phone")
+        }
     }
 }

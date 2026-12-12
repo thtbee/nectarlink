@@ -1036,5 +1036,14 @@ Item {
             toggle.toggled(false)
             verify(!Preferences.disconnectAlerts)
         }
+
+        function test_local_api_port_input_is_accessible() {
+            const page = make()
+            page.showSection("connection")
+            tryVerify(() => page.sectionItem("connection").loaded)
+            const portEdit = findChild(page, "localApiPortEdit")
+            verify(portEdit !== null)
+            compare(portEdit.Accessible.name, "Local automation API port")
+        }
     }
 }
