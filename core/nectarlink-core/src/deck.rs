@@ -623,7 +623,13 @@ impl DeckConfig {
         if let Ok(raw) = serde_json::from_str(&text)
             && let Some(config) = Self::readable_pages(raw)
         {
-            return config.sanitized().unwrap_or(Self { pages: Vec::new(), toggles_on: BTreeSet::new() });
+            // The phone needs at least one page, but no default actions should
+            // become active just because every page is from a newer version.
+            return config.sanitized().unwrap_or_else(|| {
+                let mut empty = Self::default_deck();
+                empty.pages[0].tiles.clear();
+                empty
+            });
         }
         tracing::warn!("the Deck layout can't be read; starting from the default");
         let _ = std::fs::rename(path, path.with_extension("json.bad"));
@@ -1541,6 +1547,18 @@ mod tests {
         assert_eq!(wire.tile("secret_cmd").unwrap().kind, deck_kinds::RUN_COMMAND);
         assert_eq!(wire.tile("secret_app").unwrap().kind, deck_kinds::LAUNCH_APP);
         assert_eq!(wire.tile("secret_url").unwrap().kind, deck_kinds::OPEN_URL);
+    }
+
+    #[test]
+    fn all_newer_pages_leave_a_valid_inactive_layout() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deck.json");
+        std::fs::write(&path, r#"{"pages":[{"futurePage":true}]}"#).unwrap();
+        let deck = DeckConfig::load(&path);
+        assert!(deck.is_valid());
+        assert!(deck.pages[0].tiles.is_empty());
+        deck.save(&path).unwrap();
+        assert!(std::fs::read_to_string(path).unwrap().contains("futurePage"));
     }
 
     #[test]
