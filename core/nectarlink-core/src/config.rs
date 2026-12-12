@@ -625,8 +625,14 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device has no messages".into())
     }
 
+    /// Before replaying an active cellular call, report its end if the phone
+    /// is idle. Return false if the state can't be checked.
+    fn end_call_if_idle(&self, _id: &str) -> bool {
+        false
+    }
+
     /// Answer, decline or silence this phone's call `id` (a PC asked; the
-    /// core checked it's the call in progress). `Err` holds a reason for logs.
+    /// core checked it's the call in progress).
     fn call_command(&self, _id: &str, _command: crate::CallCommand) -> Result<(), String> {
         Err("this device doesn't take calls".into())
     }

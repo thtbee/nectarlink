@@ -14,6 +14,7 @@ use std::{
         Mutex,
         atomic::{AtomicBool, AtomicU8, Ordering},
     },
+    time::{Duration, Instant},
 };
 
 use nectarlink_core::{
@@ -625,14 +626,22 @@ pub fn command(device: DeviceId, call: String, command: CallCommand) {
     note_answered_here(device, &call, command);
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
-        match node.call_command(device, call, command).await {
-            Ok(()) => {}
-            // Hanging up a call that just ended did what was asked.
-            Err(Error::NotFound) if command == CallCommand::Decline => {}
-            Err(Error::NotFound) => show_message(tr!("Calls", "That call is over.")),
-            Err(e) => show_message(describe(&e)),
+        if let Err(e) = node.call_command(device, call, command).await {
+            show_command_error(command, e);
         }
     });
+}
+
+fn show_command_error(command: CallCommand, error: Error) {
+    match error {
+        // Hanging up a call that just ended did what was asked.
+        Error::NotFound if command == CallCommand::Decline => {}
+        Error::NotFound => show_message(tr!("Calls", "That call is over.")),
+        Error::Declined if command == CallCommand::Decline => {
+            show_message(tr!("Calls", "The phone couldn't hang up. End the call on the phone."));
+        }
+        e => show_message(describe(&e)),
+    }
 }
 
 fn show_missed(device: DeviceId, call: &CallState) {
@@ -700,39 +709,25 @@ pub fn on_toast(key: &str, action: &str) {
         silence(device, Some(call));
         return;
     }
-    note_answered_here(device, call, command);
-    if in_call {
-        // A button took the notification away: it comes back (quietly) once
-        // the phone has done it, with the new state, unless the call ended.
-        let Some(node) = core_host::node() else { return };
-        let call = call.to_owned();
-        core_host::spawn(async move {
-            match node.call_command(device, call.clone(), command).await {
-                Ok(()) if command == CallCommand::Decline => {}
-                Ok(()) => {
-                    // The phone's new state comes as its own event, right after.
-                    tokio::time::sleep(std::time::Duration::from_millis(400)).await;
-                    if let Some(active) = active(device).filter(|c| c.id == call) {
-                        show_in_progress(device, &active);
-                    }
-                }
-                // Hanging up a call that just ended did what was asked.
-                Err(Error::NotFound) if command == CallCommand::Decline => {}
-                Err(Error::NotFound) => show_message(tr!("Calls", "That call is over.")),
-                Err(e) => show_message(describe(&e)),
-            }
-        });
+    if !in_call || command == CallCommand::Decline {
+        self::command(device, call.to_owned(), command);
         return;
     }
+    note_answered_here(device, call, command);
+    // A button took the notification away: it comes back (quietly) once
+    // the phone has done it, with the new state, unless the call ended.
     let Some(node) = core_host::node() else { return };
     let call = call.to_owned();
     core_host::spawn(async move {
         match node.call_command(device, call.clone(), command).await {
-            Ok(()) => {}
-            // Hanging up a call that just ended did what was asked.
-            Err(Error::NotFound) if command == CallCommand::Decline => {}
-            Err(Error::NotFound) => show_message(tr!("Calls", "That call is over.")),
-            Err(e) => show_message(describe(&e)),
+            Ok(()) => {
+                // The phone's new state comes as its own event, right after.
+                tokio::time::sleep(Duration::from_millis(400)).await;
+                if let Some(active) = active(device).filter(|c| c.id == call) {
+                    show_in_progress(device, &active);
+                }
+            }
+            Err(e) => show_command_error(command, e),
         }
     });
 }
@@ -1216,10 +1211,27 @@ pub fn dial_problem(error: &Error) -> String {
     }
 }
 
+#[derive(Default)]
+struct DialStarts(Mutex<Vec<(DeviceId, String, Instant)>>);
+
+impl DialStarts {
+    fn claim(&self, device: DeviceId, number: &str, now: Instant) -> bool {
+        let mut starts = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        starts.retain(|(_, _, at)| now.saturating_duration_since(*at) < Duration::from_secs(2));
+        if starts.iter().any(|(d, n, _)| *d == device && n == number) {
+            return false;
+        }
+        starts.push((device, number.to_owned(), now));
+        true
+    }
+}
+
 /// Asks `device` to dial `number`.
 pub fn dial(device: DeviceId, number: String) {
+    static STARTS: DialStarts = DialStarts(Mutex::new(Vec::new()));
     let number = number.trim().to_owned();
-    if number.is_empty() {
+    let Some(node) = core_host::node() else { return };
+    if number.is_empty() || !STARTS.claim(device, &number, Instant::now()) {
         return;
     }
     // The SIM picked on the Calls page, also for a call started elsewhere
@@ -1235,7 +1247,6 @@ pub fn dial(device: DeviceId, number: String) {
         }
     });
     page_changed();
-    let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
         // Before asking: the phone may report the call before it answers this.
         *DIALED_HERE.lock().unwrap_or_else(|e| e.into_inner()) = Some((device, std::time::Instant::now()));
@@ -1382,6 +1393,22 @@ pub fn open_bluetooth_settings() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn concurrent_dials_share_one_start_per_phone_and_number() {
+        let starts = DialStarts::default();
+        let phone = DeviceId([1; 32]);
+        let now = Instant::now();
+        std::thread::scope(|scope| {
+            let first = scope.spawn(|| starts.claim(phone, "123", now));
+            let second = scope.spawn(|| starts.claim(phone, "123", now));
+            assert_ne!(first.join().unwrap(), second.join().unwrap());
+        });
+        assert!(starts.claim(phone, "124", now));
+        assert!(starts.claim(DeviceId([2; 32]), "123", now));
+        assert!(!starts.claim(phone, "123", now + Duration::from_millis(1999)));
+        assert!(starts.claim(phone, "123", now + Duration::from_secs(2)));
+    }
 
     #[test]
     fn a_calls_clock_starts_on_this_pcs_time() {

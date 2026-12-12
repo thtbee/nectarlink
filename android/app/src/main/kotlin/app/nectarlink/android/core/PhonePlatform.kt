@@ -187,6 +187,8 @@ internal class PhonePlatform(
 
     override fun photoThumbs(ids: List<String>): List<PhotoThumb> = RecentPhotos.thumbs(context, ids)
 
+    override fun endCallIfIdle(id: String): Boolean = calls().endCallIfIdle(id)
+
     override fun callCommand(id: String, command: CallCommand): Boolean =
         appCalls().command(id, command) ?: calls().command(id, command)
 
