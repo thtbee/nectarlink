@@ -184,6 +184,13 @@ describe("reports", () => {
     expect(github.issues).toHaveLength(1);
   });
 
+  it("counts simultaneous reports against the same daily allowance", async () => {
+    const github = new FakeGitHub();
+    const results = await Promise.all(Array.from({ length: 7 }, () => post(github, report())));
+    expect(results.filter((res) => res.status === 429)).toHaveLength(2);
+    expect(github.issues).toHaveLength(5);
+  });
+
   it("limits each sender per day without keeping the address", async () => {
     const github = new FakeGitHub();
     for (let i = 0; i < 5; i++) expect((await post(github, report())).status).toBe(200);

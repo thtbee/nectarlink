@@ -155,7 +155,8 @@ async function receive(request: Request, env: Env, github: GitHub, now: number):
 /**
  * Files `report`: a crash whose signature has an open issue is counted on
  * it; anything else becomes a new issue, unless today's limit is reached.
- * `defer` for a rejected item, `undefined` for a shared limit or outage.
+ * `defer` for a rejected item, `stop` for a shared outage and `undefined`
+ * when the day's quota is exhausted.
  */
 async function file(
   report: Report,
@@ -163,7 +164,7 @@ async function file(
   env: Env,
   github: GitHub,
   now: number,
-): Promise<number | "defer" | undefined> {
+): Promise<number | "defer" | "stop" | undefined> {
   try {
     const sig = report.sig
       ? await env.DB.prepare("SELECT * FROM sigs WHERE sig = ?1").bind(report.sig).first<SigRow>()
@@ -218,9 +219,9 @@ async function file(
     ]);
     return issue;
   } catch (e) {
-    if (e instanceof GitHubError && [400, 413, 422].includes(e.status)) return "defer";
     console.error("filing failed", e instanceof Error ? e.message : "unknown");
-    return undefined;
+    if (e instanceof GitHubError && (e.status >= 500 || [401, 403, 429].includes(e.status))) return "stop";
+    return "defer";
   }
 }
 
@@ -343,7 +344,7 @@ async function lookup(rid: string, env: Env): Promise<Response> {
 
 /**
  * Every 15 minutes: files what's waiting, trying deferred rows last.
- * Stop for a shared outage or quota; then forgets what's past keeping.
+ * Stops for a shared outage or quota, then forgets what's past keeping.
  */
 export async function sweep(env: Env, github: GitHub, now: number): Promise<void> {
   const waiting = await env.DB.prepare("SELECT rid, payload FROM queue ORDER BY tries, at, rid LIMIT 20").all<{
@@ -363,7 +364,7 @@ export async function sweep(env: Env, github: GitHub, now: number): Promise<void
       continue;
     }
     const issue = await file(report, hex(await sha256(report.body)), env, github, now);
-    if (issue === undefined) break;
+    if (issue === undefined || issue === "stop") break;
     if (issue === "defer") {
       await env.DB.prepare("UPDATE queue SET tries = tries + 1 WHERE rid = ?1").bind(row.rid).run();
       continue;
