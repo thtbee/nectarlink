@@ -4269,8 +4269,8 @@ impl Node {
             return crate::clipboard::send_image(
                 &self.shared,
                 &session,
-                mime,
-                bytes,
+                &mime,
+                &bytes,
                 skip_history,
                 no_history,
             )
@@ -4282,8 +4282,8 @@ impl Node {
             match crate::clipboard::send_image(
                 &self.shared,
                 &session,
-                mime.clone(),
-                bytes.clone(),
+                &mime,
+                &bytes,
                 skip_history,
                 no_history,
             )
@@ -7522,8 +7522,7 @@ async fn deliver_queued_rpc(
         }
         crate::QueuePayload::ClipboardImage { mime, skip_history, no_history, .. } => match blob {
             Some(bytes) if !bytes.is_empty() => {
-                crate::clipboard::send_image(shared, session, mime.clone(), bytes, *skip_history, *no_history)
-                    .await
+                crate::clipboard::send_image(shared, session, mime, &bytes, *skip_history, *no_history).await
             }
             _ => Err(Error::Internal("Queued clipboard image payload is missing".into())),
         },
@@ -7548,36 +7547,155 @@ async fn deliver_queued_rpc(
 
     match outcome {
         Ok(()) => {
-            let _ = shared.store.complete_queue_item(&item.id);
-            transfer::cleanup_staging_id(shared, &item.id);
-            shared.emit(NodeEvent::QueueChanged);
+            if persist_queue_state(&shared.cancel, &item.id, "complete", || {
+                shared.store.complete_queue_item(&item.id)
+            })
+            .await
+            .is_ok()
+            {
+                transfer::cleanup_staging_id(shared, &item.id);
+                shared.emit(NodeEvent::QueueChanged);
+            } else if !shared.cancel.is_cancelled() {
+                // Delivery already succeeded: keep retrying DB completion in
+                // the background without ever re-delivering, and only clean up
+                // staging once the row is actually removed.
+                let weak = Arc::downgrade(shared);
+                let item_id = item.id.clone();
+                let cancel = shared.cancel.clone();
+                tokio::spawn(async move {
+                    let completed = persist_queue_state_with_delays(
+                        &cancel,
+                        &item_id,
+                        "complete_bg",
+                        &QUEUE_COMPLETE_BG_RETRY_MS,
+                        || {
+                            let Some(shared) = weak.upgrade() else {
+                                return Ok(None);
+                            };
+                            shared.store.complete_queue_item(&item_id)
+                        },
+                    )
+                    .await
+                    .is_ok();
+                    if completed && let Some(shared) = weak.upgrade() {
+                        transfer::cleanup_staging_id(&shared, &item_id);
+                        shared.emit(NodeEvent::QueueChanged);
+                    }
+                });
+            }
         }
         Err(e) if !crate::actions::is_transient_send_error(&e) => {
-            let _ = shared.store.mark_queue_failed(&item.id, &e.to_string());
-            shared.emit(NodeEvent::QueueChanged);
+            let reason = e.to_string();
+            if persist_queue_state(&shared.cancel, &item.id, "mark_failed", || {
+                shared.store.mark_queue_failed(&item.id, &reason)
+            })
+            .await
+            .is_ok()
+            {
+                shared.emit(NodeEvent::QueueChanged);
+            }
         }
         Err(e) => {
+            let reason = e.to_string();
             let peer_disconnected = !session.is_alive() || shared.session(&peer).is_none();
             if peer_disconnected {
-                let _ = shared.store.mark_queue_retry_or_wait(&item.id, 0, 0, Some(&e.to_string()));
-                let _ = shared.store.clear_send_queue_retry_delays(&peer);
-                shared.emit(NodeEvent::QueueChanged);
+                if persist_queue_state(&shared.cancel, &item.id, "mark_retry_disconnected", || {
+                    shared.store.mark_queue_retry_or_wait(&item.id, 0, 0, Some(&reason))
+                })
+                .await
+                .is_ok()
+                {
+                    if let Err(clear_err) =
+                        persist_queue_state(&shared.cancel, &item.id, "clear_retry_delays", || {
+                            shared.store.clear_send_queue_retry_delays(&peer)
+                        })
+                        .await
+                    {
+                        tracing::warn!(
+                            peer = %peer.short(),
+                            error = %clear_err,
+                            "failed to clear send queue retry delays after disconnect"
+                        );
+                    }
+                    shared.emit(NodeEvent::QueueChanged);
+                }
             } else {
                 const RETRY_BACKOFF_MS: [i64; 5] = [1_000, 2_000, 4_000, 8_000, 15_000];
                 let attempts = item.attempts.saturating_add(1);
                 if (attempts as usize) > RETRY_BACKOFF_MS.len() {
-                    let _ = shared.store.mark_queue_failed(&item.id, &e.to_string());
-                    shared.emit(NodeEvent::QueueChanged);
+                    if persist_queue_state(&shared.cancel, &item.id, "mark_failed_exhausted", || {
+                        shared.store.mark_queue_failed(&item.id, &reason)
+                    })
+                    .await
+                    .is_ok()
+                    {
+                        shared.emit(NodeEvent::QueueChanged);
+                    }
                 } else {
                     let delay_ms = RETRY_BACKOFF_MS[(attempts as usize) - 1];
                     let next_retry = crate::now_unix_ms().saturating_add(delay_ms);
-                    let _ = shared.store.mark_queue_retry_or_wait(
-                        &item.id,
-                        attempts,
-                        next_retry,
-                        Some(&e.to_string()),
+                    if persist_queue_state(&shared.cancel, &item.id, "mark_retry", || {
+                        shared.store.mark_queue_retry_or_wait(&item.id, attempts, next_retry, Some(&reason))
+                    })
+                    .await
+                    .is_ok()
+                    {
+                        shared.emit(NodeEvent::QueueChanged);
+                    }
+                }
+            }
+        }
+    }
+}
+
+const QUEUE_PERSIST_RETRY_MS: [u64; 5] = [50, 100, 250, 500, 1_000];
+const QUEUE_COMPLETE_BG_RETRY_MS: [u64; 5] = [2_000, 4_000, 8_000, 15_000, 30_000];
+
+/// Retries a send-queue store transition with short backoff on transient store
+/// errors. Only the state write is retried — never the network delivery.
+async fn persist_queue_state<T>(
+    cancel: &CancellationToken,
+    item_id: &str,
+    op: &'static str,
+    write: impl FnMut() -> Result<T>,
+) -> Result<T> {
+    persist_queue_state_with_delays(cancel, item_id, op, &QUEUE_PERSIST_RETRY_MS, write).await
+}
+
+async fn persist_queue_state_with_delays<T>(
+    cancel: &CancellationToken,
+    item_id: &str,
+    op: &'static str,
+    retry_delays_ms: &[u64],
+    mut write: impl FnMut() -> Result<T>,
+) -> Result<T> {
+    let mut attempt = 0usize;
+    loop {
+        match write() {
+            Ok(v) => return Ok(v),
+            Err(e) => {
+                let Some(&delay_ms) = retry_delays_ms.get(attempt) else {
+                    tracing::error!(
+                        id = %item_id,
+                        op,
+                        error = %e,
+                        attempts = attempt + 1,
+                        "failed to persist send queue state after retries"
                     );
-                    shared.emit(NodeEvent::QueueChanged);
+                    return Err(e);
+                };
+                tracing::warn!(
+                    id = %item_id,
+                    op,
+                    error = %e,
+                    attempt = attempt + 1,
+                    delay_ms,
+                    "send queue state write failed; retrying"
+                );
+                attempt += 1;
+                tokio::select! {
+                    _ = cancel.cancelled() => return Err(e),
+                    _ = tokio::time::sleep(Duration::from_millis(delay_ms)) => {}
                 }
             }
         }
@@ -8876,5 +8994,52 @@ mod local_capability_tests {
         let pc = local(DeviceKind::Desktop, &[]);
         assert!(pc.offers("link.open"));
         assert!(pc.offers(nectarlink_protocol::messages::continuity_camera::RECEIVE));
+    }
+}
+
+#[cfg(test)]
+mod queue_persist_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn persist_queue_state_retries_until_store_succeeds() {
+        let cancel = CancellationToken::new();
+        let mut tries = 0usize;
+        let res = persist_queue_state_with_delays(&cancel, "item-1", "complete", &[1, 1, 1], || {
+            tries += 1;
+            if tries < 3 { Err(Error::Storage("database is locked".into())) } else { Ok(42usize) }
+        })
+        .await;
+        assert_eq!(res.unwrap(), 42);
+        assert_eq!(tries, 3);
+    }
+
+    #[tokio::test]
+    async fn persist_queue_state_returns_err_after_exhausting_retries() {
+        let cancel = CancellationToken::new();
+        let mut tries = 0usize;
+        let res: Result<()> =
+            persist_queue_state_with_delays(&cancel, "item-2", "mark_failed", &[1, 1], || {
+                tries += 1;
+                Err(Error::Storage("disk full".into()))
+            })
+            .await;
+        assert!(res.is_err());
+        assert_eq!(tries, 3);
+    }
+
+    #[tokio::test]
+    async fn persist_queue_state_stops_when_cancelled() {
+        let cancel = CancellationToken::new();
+        cancel.cancel();
+        let mut tries = 0usize;
+        let res: Result<()> =
+            persist_queue_state_with_delays(&cancel, "item-3", "complete", &[60_000], || {
+                tries += 1;
+                Err(Error::Storage("busy".into()))
+            })
+            .await;
+        assert!(res.is_err());
+        assert_eq!(tries, 1);
     }
 }
