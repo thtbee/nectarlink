@@ -525,11 +525,11 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
         private const val PDU_TO = 151
         private const val MAX_SIM_LABEL = 64
 
-        val permissions: Array<String> = arrayOf(
+        private val required = arrayOf(
             Manifest.permission.READ_SMS,
             Manifest.permission.SEND_SMS,
-            Manifest.permission.READ_CONTACTS,
         )
+        val permissions = required + Manifest.permission.READ_CONTACTS
 
         private fun granted(context: Context, permission: String) =
             ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
@@ -592,7 +592,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             }
         }
 
-        fun hasAll(context: Context) = permissions.all { granted(context, it) }
+        fun hasAll(context: Context) = required.all { granted(context, it) }
 
         /**
          * Checks whether `Telephony.Sms` already contains a message with `body`

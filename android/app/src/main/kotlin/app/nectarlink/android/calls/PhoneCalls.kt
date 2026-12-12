@@ -893,13 +893,13 @@ internal class PhoneCalls(
         private const val LOG_SETTLE_MS = 500L
 
         /** Following calls, with numbers, contact names, answering, and calling. */
-        val permissions: Array<String> = arrayOf(
+        private val required = arrayOf(
             Manifest.permission.READ_PHONE_STATE,
             Manifest.permission.READ_CALL_LOG,
             Manifest.permission.ANSWER_PHONE_CALLS,
             Manifest.permission.CALL_PHONE,
-            Manifest.permission.READ_CONTACTS,
         )
+        val permissions = required + Manifest.permission.READ_CONTACTS
 
         private fun granted(context: Context, permission: String) =
             ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
@@ -942,7 +942,7 @@ internal class PhoneCalls(
                 granted(context, Manifest.permission.CALL_PHONE) &&
                 granted(context, Manifest.permission.READ_PHONE_STATE)
 
-        /** Whether everything the card asks for is granted. */
-        fun hasAll(context: Context) = permissions.all { granted(context, it) }
+        /** Contact names are optional. */
+        fun hasAll(context: Context) = required.all { granted(context, it) }
     }
 }

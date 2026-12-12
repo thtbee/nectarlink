@@ -197,7 +197,7 @@ fun WalkthroughScreen(
             state.notificationAccess && postNotifGranted,
             state.backgroundUnrestricted,
             state.callAccess,
-            state.smsAccess && state.contactsAccess,
+            state.smsAccess,
             state.photoAccess,
             state.storageAllFilesAccess || state.storageSafFolders.isNotEmpty(),
             // Nothing to grant where the system won't run it (#541).
@@ -1123,7 +1123,7 @@ private fun PermissionsStepContent(
             whatItDoesRes = R.string.walkthrough_perm_sms_does,
             whatAndroidRequiresRes = R.string.walkthrough_perm_sms_requires,
             optional = false,
-            granted = state.smsAccess && state.contactsAccess,
+            granted = state.smsAccess,
             onGrant = {
                 smsContactsLauncher.launchDisclosed(context, PhoneSms.permissions)
             },
@@ -2012,7 +2012,7 @@ private fun DoneStepContent(
         if (state.notificationAccess && postNotifGranted) add(notifLabel)
         if (state.backgroundUnrestricted) add(batteryLabel)
         if (state.callAccess) add(callsLabel)
-        if (state.smsAccess && state.contactsAccess) add(smsLabel)
+        if (state.smsAccess) add(smsLabel)
         if (state.photoAccess) add(photosLabel)
         if (state.storageAllFilesAccess || state.storageSafFolders.isNotEmpty()) add(storageLabel)
         if (state.inputAccess) add(assistLabel)

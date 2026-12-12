@@ -1057,7 +1057,7 @@
 
     <string name="walkthrough_perm_sms_title">Messages</string>
     <string name="walkthrough_perm_sms_does">Read and send SMS and MMS messages from your PC with contact names.</string>
-    <string name="walkthrough_perm_sms_requires">Android requires SMS and Contacts permissions.</string>
+    <string name="walkthrough_perm_sms_requires">Android requires SMS permission. Contacts adds names.</string>
 
     <string name="walkthrough_perm_photos_title">Photos</string>
     <string name="walkthrough_perm_photos_does">Browse recent phone photos on your PC and save originals.</string>
@@ -1166,7 +1166,7 @@
     <string name="guide_req_notification_access">Notification access</string>
     <string name="guide_req_unrestricted_battery">Unrestricted battery</string>
     <string name="guide_req_calls">Phone and Call log</string>
-    <string name="guide_req_sms_contacts">SMS and Contacts</string>
+    <string name="guide_req_sms_contacts">SMS</string>
     <string name="guide_req_photos">Photos</string>
     <string name="guide_req_storage">All files access</string>
     <string name="guide_req_dnd">Do Not Disturb access</string>
@@ -1201,7 +1201,7 @@
     <string name="guide_calls_title">Calls</string>
     <string name="guide_calls_summary">See incoming calls on your PC, answer or reject, and dial numbers from your desktop.</string>
     <string name="guide_calls_where">Settings › Calls and messages</string>
-    <string name="guide_calls_needs">Phone, Call log, and Contacts permissions</string>
+    <string name="guide_calls_needs">Phone and Call log permissions</string>
     <string name="guide_calls_need_1">Phone and Call log permissions granted on Android.</string>
     <string name="guide_calls_need_2">Contacts permission granted for caller names and photos.</string>
     <string name="guide_calls_phone_1">Open Settings › Calls and messages and tap Allow.</string>
@@ -1232,7 +1232,7 @@
     <string name="guide_sms_title">Messages</string>
     <string name="guide_sms_summary">Read conversation threads, view MMS attachments, and send texts from your PC.</string>
     <string name="guide_sms_where">Settings › Calls and messages</string>
-    <string name="guide_sms_needs">SMS and Contacts permissions</string>
+    <string name="guide_sms_needs">SMS permission</string>
     <string name="guide_sms_need_1">SMS permission granted on Android.</string>
     <string name="guide_sms_need_2">Contacts permission granted for contact names and avatars.</string>
     <string name="guide_sms_phone_1">Open Settings › Calls and messages and allow Text from your PC and Contacts.</string>
