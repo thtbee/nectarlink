@@ -363,11 +363,11 @@ pub fn text_commands(text: &str) -> Vec<Command> {
             '\r' if chars.peek() == Some(&'\n') => {}
             '\n' | '\r' => {
                 flush(&mut piece, &mut count, &mut out);
-                out.push(Command::Key(2054));
+                out.push(Command::Key(KEY_ENTER));
             }
             '\t' => {
                 flush(&mut piece, &mut count, &mut out);
-                out.push(Command::Key(2049));
+                out.push(Command::Key(KEY_TAB));
             }
             c if c.is_control() => {}
             c => {
@@ -640,8 +640,18 @@ impl Finger {
 
 // ---- The queue ----
 
-/// Most commands waiting for one phone; past it the oldest that isn't text goes.
+/// Most commands waiting for one phone; past it the oldest that isn't typing goes.
 pub const MAX_QUEUED: usize = 16;
+
+/// HarmonyOS key codes for Enter and Tab, which typed text uses for line
+/// breaks and tabs.
+const KEY_ENTER: u16 = 2054;
+const KEY_TAB: u16 = 2049;
+
+/// Part of what's being typed: text, or the Enter and Tab between its lines and fields.
+fn is_typing(command: &Command) -> bool {
+    matches!(command, Command::Text(_) | Command::Key(KEY_ENTER | KEY_TAB))
+}
 
 /// Commands waiting for one phone, in order. Wheel notches at the same spot
 /// and typed text join the one before them, so a burst is one command.
@@ -670,10 +680,10 @@ impl Queue {
             _ => {}
         }
         if self.items.len() >= MAX_QUEUED {
-            // Typed or pasted text is never lost: the oldest other command
-            // makes room. Text alone can run past the limit, bounded by what
-            // was pasted.
-            if let Some(i) = self.items.iter().position(|c| !matches!(c, Command::Text(_))) {
+            // Typed or pasted text is never lost, its line breaks and tabs
+            // included: the oldest other command makes room. Typing alone can
+            // run past the limit, bounded by what was pasted.
+            if let Some(i) = self.items.iter().position(|c| !is_typing(c)) {
                 self.items.remove(i);
                 self.dropped += 1;
             }
@@ -1445,6 +1455,29 @@ mod tests {
         }
         assert_eq!(typed, text);
         // Only the key made room.
+        assert_eq!(q.take_dropped(), 1);
+    }
+
+    #[test]
+    fn a_long_paste_keeps_its_line_breaks_and_tabs() {
+        let mut q = Queue::default();
+        q.push(Command::Tap(Point { x: 1.0, y: 1.0 }));
+        // Forty short lines with a tab in each: far more than the queue holds.
+        let text: String = (0..40).map(|i| format!("row{i}\tvalue{i}\n")).collect();
+        for piece in text_commands(&text) {
+            q.push(piece);
+        }
+        let mut typed = String::new();
+        while let Some(c) = q.pop() {
+            match c {
+                Command::Text(t) => typed.push_str(&t),
+                Command::Key(KEY_ENTER) => typed.push('\n'),
+                Command::Key(KEY_TAB) => typed.push('\t'),
+                _ => {}
+            }
+        }
+        assert_eq!(typed, text);
+        // Only the tap made room.
         assert_eq!(q.take_dropped(), 1);
     }
 
