@@ -245,9 +245,6 @@ pub mod ffi {
         fn linux_clipboard_wait_change(last_seq: u64, timeout_ms: u32) -> u64;
 
         #[allow(dead_code)]
-        fn linux_clipboard_notify_external();
-
-        #[allow(dead_code)]
         #[allow(clippy::too_many_arguments)]
         fn linux_clipboard_read(
             check_privacy: bool,
