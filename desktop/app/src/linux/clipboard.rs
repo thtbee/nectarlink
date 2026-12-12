@@ -16,7 +16,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use super::image::{self, Bitmap};
@@ -337,6 +337,77 @@ fn is_gnome_wayland() -> bool {
 
 static NO_DATA_CONTROL: AtomicBool = AtomicBool::new(false);
 
+/// Maximum wall-clock wait for clipboard target listing or tool version checks.
+const CLIPBOARD_TARGETS_TIMEOUT: Duration = Duration::from_secs(3);
+/// Maximum wall-clock wait for clipboard MIME/text reads (large images included).
+const CLIPBOARD_READ_TIMEOUT: Duration = Duration::from_secs(5);
+/// Maximum wall-clock wait for clipboard write helpers (`wl-copy`, `xclip`, `xsel`).
+const CLIPBOARD_WRITE_TIMEOUT: Duration = Duration::from_secs(5);
+/// Upper bound on clipboard read output, matching `data_control::MAX_READ`.
+const MAX_CLIPBOARD_READ: usize = 64 << 20;
+
+/// Runs a clipboard read/probe CLI helper with `PR_SET_PDEATHSIG(SIGTERM)`, a
+/// bounded stdout read, and a wall-clock timeout, killing and reaping the child
+/// if it stalls or exceeds [`MAX_CLIPBOARD_READ`].
+fn run_clipboard_cmd(program: &str, args: &[&str], timeout: Duration) -> Option<Vec<u8>> {
+    use std::io::Read;
+    use std::os::unix::process::CommandExt;
+
+    let mut cmd = Command::new(program);
+    cmd.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
+    // SAFETY: `prctl(PR_SET_PDEATHSIG, SIGTERM)` is async-signal-safe.
+    unsafe {
+        cmd.pre_exec(|| {
+            let _ = libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM);
+            Ok(())
+        });
+    }
+    let mut child = cmd.spawn().ok()?;
+    let mut stdout = child.stdout.take()?;
+    let too_large = Arc::new(AtomicBool::new(false));
+    let reader_too_large = Arc::clone(&too_large);
+    let reader = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        let limit = (MAX_CLIPBOARD_READ as u64).saturating_add(1);
+        if (&mut stdout).take(limit).read_to_end(&mut buf).is_err() {
+            return None;
+        }
+        if buf.len() > MAX_CLIPBOARD_READ {
+            reader_too_large.store(true, Ordering::Release);
+            return None;
+        }
+        Some(buf)
+    });
+
+    let deadline = Instant::now() + timeout;
+    loop {
+        if too_large.load(Ordering::Acquire) {
+            let _ = child.kill();
+            let _ = child.wait();
+            return None;
+        }
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                let out = reader.join().ok().flatten()?;
+                return status.success().then_some(out);
+            }
+            Ok(None) => {
+                if Instant::now() >= deadline {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return None;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            Err(_) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    }
+}
+
 /// Whether wl-clipboard handles the clipboard. On Wayland only the focused
 /// window can use it through Qt, which still reports success for a write from
 /// the background that goes nowhere. wl-clipboard works from the background
@@ -349,14 +420,9 @@ fn wayland_helpers() -> bool {
         && !super::data_control::active()
         && !NO_DATA_CONTROL.load(Ordering::Acquire)
         && *INSTALLED.get_or_init(|| {
-            ["wl-copy", "wl-paste"].iter().all(|tool| {
-                Command::new(tool)
-                    .arg("--version")
-                    .stdout(Stdio::null())
-                    .stderr(Stdio::null())
-                    .status()
-                    .is_ok_and(|s| s.success())
-            })
+            ["wl-copy", "wl-paste"]
+                .iter()
+                .all(|tool| run_clipboard_cmd(tool, &["--version"], CLIPBOARD_TARGETS_TIMEOUT).is_some())
         })
 }
 
@@ -368,31 +434,33 @@ fn query_os_targets() -> Option<(bool, String)> {
     // and `wl-paste` maps a transient surface that steals window focus.
     if is_wayland()
         && !is_gnome_wayland()
-        && let Ok(out) = Command::new("wl-paste").arg("--list-types").output()
-        && out.status.success()
+        && let Some(out) = run_clipboard_cmd("wl-paste", &["--list-types"], CLIPBOARD_TARGETS_TIMEOUT)
     {
-        return Some((true, String::from_utf8_lossy(&out.stdout).into_owned()));
+        return Some((true, String::from_utf8_lossy(&out).into_owned()));
     }
     if std::env::var_os("DISPLAY").is_some()
-        && let Ok(out) =
-            Command::new("xclip").args(["-selection", "clipboard", "-t", "TARGETS", "-o"]).output()
-        && out.status.success()
+        && let Some(out) = run_clipboard_cmd(
+            "xclip",
+            &["-selection", "clipboard", "-t", "TARGETS", "-o"],
+            CLIPBOARD_TARGETS_TIMEOUT,
+        )
     {
-        return Some((false, String::from_utf8_lossy(&out.stdout).into_owned()));
+        return Some((false, String::from_utf8_lossy(&out).into_owned()));
     }
     None
 }
 
 fn read_os_mime(wayland: bool, mime: &str) -> Option<Vec<u8>> {
     if super::data_control::active() {
-        return super::data_control::read(mime);
+        let res = super::data_control::read(mime);
+        if res.is_some() || super::data_control::active() {
+            return res;
+        }
     }
     if wayland {
-        let out = Command::new("wl-paste").args(["--no-newline", "--type", mime]).output().ok()?;
-        out.status.success().then_some(out.stdout)
+        run_clipboard_cmd("wl-paste", &["--no-newline", "--type", mime], CLIPBOARD_READ_TIMEOUT)
     } else {
-        let out = Command::new("xclip").args(["-selection", "clipboard", "-t", mime, "-o"]).output().ok()?;
-        out.status.success().then_some(out.stdout)
+        run_clipboard_cmd("xclip", &["-selection", "clipboard", "-t", mime, "-o"], CLIPBOARD_READ_TIMEOUT)
     }
 }
 
@@ -417,32 +485,35 @@ fn clean_valid_utf8_text(bytes: Vec<u8>) -> Option<String> {
 
 fn read_os_plain_text(wayland: bool) -> Option<String> {
     if super::data_control::active() {
-        return ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"]
+        let res = ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"]
             .into_iter()
             .find_map(|mime| clean_valid_utf8_text(super::data_control::read(mime)?));
+        if res.is_some() || super::data_control::active() {
+            return res;
+        }
     }
     if wayland {
         for mime in ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"] {
-            if let Ok(out) = Command::new("wl-paste").args(["--no-newline", "--type", mime]).output()
-                && out.status.success()
-                && let Some(text) = clean_valid_utf8_text(out.stdout)
+            if let Some(out) =
+                run_clipboard_cmd("wl-paste", &["--no-newline", "--type", mime], CLIPBOARD_READ_TIMEOUT)
+                && let Some(text) = clean_valid_utf8_text(out)
             {
                 return Some(text);
             }
         }
     } else {
         for mime in ["UTF8_STRING", "text/plain;charset=utf-8", "text/plain", "STRING"] {
-            if let Ok(out) =
-                Command::new("xclip").args(["-selection", "clipboard", "-t", mime, "-o"]).output()
-                && out.status.success()
-                && let Some(text) = clean_valid_utf8_text(out.stdout)
+            if let Some(out) = run_clipboard_cmd(
+                "xclip",
+                &["-selection", "clipboard", "-t", mime, "-o"],
+                CLIPBOARD_READ_TIMEOUT,
+            ) && let Some(text) = clean_valid_utf8_text(out)
             {
                 return Some(text);
             }
         }
-        if let Ok(out) = Command::new("xsel").args(["--clipboard", "--output"]).output()
-            && out.status.success()
-            && let Some(text) = clean_valid_utf8_text(out.stdout)
+        if let Some(out) = run_clipboard_cmd("xsel", &["--clipboard", "--output"], CLIPBOARD_READ_TIMEOUT)
+            && let Some(text) = clean_valid_utf8_text(out)
         {
             return Some(text);
         }
@@ -921,18 +992,56 @@ fn text_offers(text: &str, html: Option<&str>, rtf: Option<&str>, private: bool)
     offers
 }
 
-fn pipe_to_cmd(program: &str, args: &[&str], bytes: &[u8]) -> std::io::Result<()> {
+fn pipe_to_cmd_timeout(program: &str, args: &[&str], bytes: &[u8], timeout: Duration) -> std::io::Result<()> {
     let mut child = Command::new(program)
         .args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()?;
-    if let Some(mut stdin) = child.stdin.take() {
-        stdin.write_all(bytes)?;
+    let mut stdin = child.stdin.take();
+    let payload = bytes.to_vec();
+    let writer =
+        std::thread::spawn(
+            move || {
+                if let Some(mut pipe) = stdin.take() { pipe.write_all(&payload) } else { Ok(()) }
+            },
+        );
+    let deadline = Instant::now() + timeout;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                let write_res =
+                    writer.join().unwrap_or_else(|_| Err(std::io::Error::other("clipboard writer panicked")));
+                if status.success() && write_res.is_ok() {
+                    return Ok(());
+                }
+                return Err(write_res
+                    .err()
+                    .unwrap_or_else(|| std::io::Error::other("clipboard helper exited with error")));
+            }
+            Ok(None) => {
+                if Instant::now() >= deadline {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::TimedOut,
+                        "clipboard helper timed out",
+                    ));
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            Err(e) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(e);
+            }
+        }
     }
-    let status = child.wait()?;
-    if status.success() { Ok(()) } else { Err(std::io::Error::other("clipboard helper exited with error")) }
+}
+
+fn pipe_to_cmd(program: &str, args: &[&str], bytes: &[u8]) -> std::io::Result<()> {
+    pipe_to_cmd_timeout(program, args, bytes, CLIPBOARD_WRITE_TIMEOUT)
 }
 
 /// Converts a filesystem path into a percent-encoded `file:///...` URI suitable
@@ -1477,5 +1586,29 @@ mod tests {
         out.extend_from_slice(rtf.as_bytes());
         out.push(0);
         out
+    }
+
+    #[test]
+    fn clipboard_helper_reads_large_output_and_bounds_hanging_tools() {
+        // Large output (> 128 KiB pipe buffer) must succeed without deadlocking.
+        let large = run_clipboard_cmd(
+            "/bin/sh",
+            &["-c", "dd if=/dev/zero bs=4096 count=40 2>/dev/null"],
+            Duration::from_secs(3),
+        )
+        .expect("large helper output");
+        assert_eq!(large.len(), 4096 * 40);
+
+        // Hanging read helper times out promptly and is killed/reaped.
+        let started = Instant::now();
+        assert!(run_clipboard_cmd("/bin/sh", &["-c", "sleep 30"], Duration::from_millis(80)).is_none());
+        assert!(started.elapsed() < Duration::from_secs(2));
+
+        // Hanging write helper times out promptly and is killed/reaped.
+        let started = Instant::now();
+        let err = pipe_to_cmd_timeout("/bin/sh", &["-c", "sleep 30"], b"payload", Duration::from_millis(80))
+            .unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::TimedOut);
+        assert!(started.elapsed() < Duration::from_secs(2));
     }
 }

@@ -8,7 +8,7 @@
 
 use std::io::Read;
 use std::os::fd::AsFd;
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use wayland_client::globals::{GlobalList, GlobalListContents, registry_queue_init};
@@ -106,7 +106,58 @@ impl Handler {
     }
 }
 
-static ACTIVE: OnceLock<Arc<Shared>> = OnceLock::new();
+struct ActiveSlot<T> {
+    inner: Mutex<Option<Arc<T>>>,
+}
+
+impl<T> ActiveSlot<T> {
+    const fn new() -> Self {
+        Self { inner: Mutex::new(None) }
+    }
+
+    fn get(&self) -> Option<Arc<T>> {
+        self.inner.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    fn is_active(&self) -> bool {
+        self.inner.lock().unwrap_or_else(|e| e.into_inner()).is_some()
+    }
+
+    fn clear(&self, expected: &Arc<T>) {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        if guard.as_ref().is_some_and(|cur| Arc::ptr_eq(cur, expected)) {
+            *guard = None;
+        }
+    }
+
+    /// Publishes `shared` only if `spawn` succeeds. Holds the slot lock across
+    /// `spawn` so a failed spawn never publishes and a fast-exiting worker
+    /// clears cleanly after publication.
+    fn publish_with_spawn<F, E>(&self, shared: Arc<T>, spawn: F) -> bool
+    where
+        F: FnOnce(Arc<T>) -> Result<(), E>,
+    {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        if guard.is_some() {
+            return false;
+        }
+        if spawn(Arc::clone(&shared)).is_err() {
+            return false;
+        }
+        *guard = Some(shared);
+        true
+    }
+}
+
+struct ActiveGuard(Arc<Shared>);
+
+impl Drop for ActiveGuard {
+    fn drop(&mut self) {
+        ACTIVE.clear(&self.0);
+    }
+}
+
+static ACTIVE: ActiveSlot<Shared> = ActiveSlot::new();
 
 /// Connects, if this compositor offers the protocol. `on_change` runs on the
 /// connection's own thread whenever the clipboard changes.
@@ -130,23 +181,28 @@ pub fn start(on_change: fn()) -> bool {
     let slot = Arc::new(Mutex::new(Some(Arc::clone(&shared))));
     let mut handler = Handler { shared: slot, on_change, ready: false };
     // The first selection is what's already there: know it before anyone asks.
-    if queue.roundtrip(&mut handler).is_err() || ACTIVE.set(shared).is_err() {
+    if queue.roundtrip(&mut handler).is_err() {
         return false;
     }
     handler.ready = true;
-    let spawned = std::thread::Builder::new().name("clipboard-data-control".into()).spawn(move || {
-        loop {
-            if let Err(e) = queue.blocking_dispatch(&mut handler) {
-                tracing::warn!(error = %e, "lost the Wayland clipboard connection");
-                return;
-            }
-        }
-    });
-    spawned.is_ok()
+    ACTIVE.publish_with_spawn(shared, |guard_shared| {
+        std::thread::Builder::new()
+            .name("clipboard-data-control".into())
+            .spawn(move || {
+                let _guard = ActiveGuard(guard_shared);
+                loop {
+                    if let Err(e) = queue.blocking_dispatch(&mut handler) {
+                        tracing::warn!(error = %e, "lost the Wayland clipboard connection");
+                        return;
+                    }
+                }
+            })
+            .map(drop)
+    })
 }
 
 pub fn active() -> bool {
-    ACTIVE.get().is_some()
+    ACTIVE.is_active()
 }
 
 /// The current clipboard's types, one per line; empty when it holds nothing.
@@ -414,5 +470,36 @@ mod tests {
         let second = owned.took();
         assert!(!owned.holds(first));
         assert!(owned.holds(second));
+    }
+
+    #[test]
+    fn active_slot_tracks_spawn_failure_and_dispatch_exit() {
+        let slot: ActiveSlot<u32> = ActiveSlot::new();
+        assert!(!slot.is_active());
+
+        // Failed spawn must never publish liveness.
+        let failed = Arc::new(1u32);
+        assert!(!slot.publish_with_spawn(failed, |_| Err::<(), _>("spawn failed")));
+        assert!(!slot.is_active());
+        assert!(slot.get().is_none());
+
+        // Successful spawn publishes liveness; duplicate start is rejected while live.
+        let first = Arc::new(2u32);
+        assert!(slot.publish_with_spawn(Arc::clone(&first), |_| Ok::<(), ()>(())));
+        assert!(slot.is_active());
+        assert!(!slot.publish_with_spawn(Arc::new(3u32), |_| Ok::<(), ()>(())));
+
+        // Dispatch exit clears liveness so reads route to fallback and restart is possible.
+        slot.clear(&first);
+        assert!(!slot.is_active());
+        assert!(slot.get().is_none());
+
+        // A stale worker cannot clear a newer active instance.
+        let second = Arc::new(4u32);
+        assert!(slot.publish_with_spawn(Arc::clone(&second), |_| Ok::<(), ()>(())));
+        slot.clear(&first);
+        assert!(slot.is_active());
+        slot.clear(&second);
+        assert!(!slot.is_active());
     }
 }
