@@ -7,10 +7,13 @@ project. The full license texts are in the LICENSES/ directory.
   Android app   (android/)                     additional permission in
   CLI           (core/nectarlink-cli/)         LICENSES/APP-STORE-EXCEPTION.md
 
-  Core libraries (core/, except the CLI):      MPL-2.0
+  MCP server    (core/nectarlink-mcp/)         GPL-3.0-or-later
+
+  Core libraries:                              MPL-2.0
     nectarlink-core, nectarlink-protocol,
-    nectarlink-adb, nectarlink-localsend,
-    nectarlink-ffi
+    nectarlink-adb, nectarlink-ffi,
+    nectarlink-actions, nectarlink-feed-signature
+    LocalSend is part of nectarlink-core.
 
   Protocol specification and documentation     CC-BY-4.0
   (docs/)
