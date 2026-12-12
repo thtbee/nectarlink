@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.icons
 
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.home.HomeCardIds
@@ -20,6 +21,161 @@ import javax.xml.parsers.DocumentBuilderFactory
  * Settings light weight, and knockout-C monochrome launcher & notification marks.
  */
 class NectarIconsTest {
+
+    /** Metadata for one Material Symbols Rounded vector drawable in the Android set. */
+    private data class NectarIconSpec(
+        @DrawableRes val resId: Int,
+        val drawableName: String,
+        val materialName: String,
+        val opsz: Int = 20,
+        val weight: Int = 400,
+        val filled: Boolean = false,
+        val autoMirrored: Boolean = false,
+    )
+
+    /** Every Material Symbols Rounded drawable shipped on Android, with mirroring & weight metadata. */
+    private val allSpecs: List<NectarIconSpec> = listOf(
+        NectarIconSpec(NectarIcons.Back, "ic_back", "arrow_back", opsz = 24, autoMirrored = true),
+        NectarIconSpec(NectarIcons.QrScanner, "ic_qr", "qr_code_scanner", opsz = 24),
+        NectarIconSpec(NectarIcons.Refresh, "ic_refresh", "refresh", opsz = 24),
+        // The app's own rounder megaphone, as on the PC, not Material's campaign (#1273).
+        NectarIconSpec(NectarIcons.WhatsNew, "ic_whats_new", "campaign", opsz = 24, autoMirrored = true),
+        NectarIconSpec(NectarIcons.Gamepad, "ic_gamepad", "sports_esports", opsz = 24),
+        NectarIconSpec(NectarIcons.MoreVertical, "ic_more_vertical", "more_vert", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Add, "ic_add", "add", opsz = 24),
+        NectarIconSpec(NectarIcons.Share, "ic_share", "share", opsz = 24),
+        NectarIconSpec(NectarIcons.File, "ic_description", "description", opsz = 24),
+        NectarIconSpec(NectarIcons.Music, "ic_music", "music_note", opsz = 24),
+        NectarIconSpec(NectarIcons.PriorityHigh, "ic_priority_high", "priority_high", opsz = 24),
+        NectarIconSpec(NectarIcons.Home, "ic_home", "home"),
+        NectarIconSpec(NectarIcons.HomeFilled, "ic_home_filled", "home", filled = true),
+        NectarIconSpec(NectarIcons.Settings, "ic_settings", "settings"),
+        NectarIconSpec(NectarIcons.SettingsFilled, "ic_settings_filled", "settings", filled = true),
+        NectarIconSpec(NectarIcons.Play, "ic_play", "play_arrow", opsz = 24, filled = true),
+        NectarIconSpec(NectarIcons.Pause, "ic_pause", "pause", opsz = 24, filled = true),
+        NectarIconSpec(NectarIcons.SkipNext, "ic_skip_next", "skip_next", opsz = 24, filled = true),
+        NectarIconSpec(NectarIcons.SkipPrevious, "ic_skip_previous", "skip_previous", opsz = 24, filled = true),
+        NectarIconSpec(NectarIcons.FastForward, "ic_fast_forward", "fast_forward", opsz = 24, filled = true),
+        NectarIconSpec(NectarIcons.FastRewind, "ic_fast_rewind", "fast_rewind", opsz = 24, filled = true),
+        NectarIconSpec(NectarIcons.QsClipboard, "ic_qs_clipboard", "content_paste", opsz = 24),
+        NectarIconSpec(NectarIcons.QsUsb, "ic_qs_usb", "usb", opsz = 24),
+        NectarIconSpec(NectarIcons.Chat, "ic_chat", "chat", autoMirrored = true),
+        NectarIconSpec(NectarIcons.Clipboard, "ic_clipboard", "content_paste"),
+        NectarIconSpec(NectarIcons.Close, "ic_close", "close"),
+        NectarIconSpec(NectarIcons.OpenExternal, "ic_open_external", "open_in_new", autoMirrored = true),
+        NectarIconSpec(NectarIcons.Send, "ic_send", "send", autoMirrored = true),
+        NectarIconSpec(NectarIcons.Desktop, "ic_desktop", "desktop_windows"),
+        NectarIconSpec(NectarIcons.Dashboard, "ic_dashboard", "dashboard"),
+        NectarIconSpec(NectarIcons.Schedule, "ic_schedule", "schedule"),
+        NectarIconSpec(NectarIcons.Videocam, "ic_videocam", "videocam"),
+        NectarIconSpec(NectarIcons.Folder, "ic_folder", "folder"),
+        NectarIconSpec(NectarIcons.FolderOpen, "ic_folder_open", "folder_open"),
+        NectarIconSpec(NectarIcons.Mic, "ic_mic", "mic"),
+        NectarIconSpec(NectarIcons.MicFilled, "ic_mic_filled", "mic", filled = true),
+        NectarIconSpec(NectarIcons.MicOff, "ic_mic_off", "mic_off"),
+        NectarIconSpec(NectarIcons.MicOffFilled, "ic_mic_off_filled", "mic_off", filled = true),
+        NectarIconSpec(NectarIcons.Notifications, "ic_notifications", "notifications"),
+        NectarIconSpec(NectarIcons.NotificationsActive, "ic_notifications_active", "notifications_active", filled = true),
+        NectarIconSpec(NectarIcons.Speaker, "ic_speaker", "volume_up", autoMirrored = true),
+        NectarIconSpec(NectarIcons.SpeakerFilled, "ic_speaker_filled", "volume_up", filled = true, autoMirrored = true),
+        NectarIconSpec(NectarIcons.VolumeDown, "ic_volume_down", "volume_down", autoMirrored = true),
+        NectarIconSpec(NectarIcons.SoundOff, "ic_sound_off", "volume_off", autoMirrored = true),
+        NectarIconSpec(NectarIcons.SoundOffFilled, "ic_sound_off_filled", "volume_off", filled = true, autoMirrored = true),
+        NectarIconSpec(NectarIcons.Link, "ic_link", "link"),
+        NectarIconSpec(NectarIcons.ExpandMore, "ic_expand_more", "expand_more"),
+        NectarIconSpec(NectarIcons.ChevronRight, "ic_chevron_right", "chevron_right", autoMirrored = true),
+        NectarIconSpec(NectarIcons.Check, "ic_check", "check"),
+        NectarIconSpec(NectarIcons.CheckLight, "ic_check_light", "check", weight = 300),
+        NectarIconSpec(NectarIcons.Lock, "ic_lock", "lock"),
+        NectarIconSpec(NectarIcons.Window, "ic_web_asset", "web_asset"),
+        NectarIconSpec(NectarIcons.Camera, "ic_photo_camera", "photo_camera"),
+        NectarIconSpec(NectarIcons.Keyboard, "ic_keyboard", "keyboard"),
+        NectarIconSpec(NectarIcons.KeyboardFilled, "ic_keyboard_filled", "keyboard", filled = true),
+        NectarIconSpec(NectarIcons.Language, "ic_language", "language"),
+        NectarIconSpec(NectarIcons.TextFields, "ic_text_fields", "text_fields"),
+        NectarIconSpec(NectarIcons.Apps, "ic_apps", "apps"),
+        NectarIconSpec(NectarIcons.Terminal, "ic_terminal", "terminal"),
+        NectarIconSpec(NectarIcons.ToggleOff, "ic_toggle_off", "toggle_off"),
+        NectarIconSpec(NectarIcons.ToggleOn, "ic_toggle_on", "toggle_on", filled = true),
+        NectarIconSpec(NectarIcons.Bolt, "ic_bolt", "bolt"),
+        NectarIconSpec(NectarIcons.BatteryFull, "ic_battery_full", "battery_full"),
+        NectarIconSpec(NectarIcons.Star, "ic_star", "star"),
+        NectarIconSpec(NectarIcons.Power, "ic_power", "power_settings_new"),
+        NectarIconSpec(NectarIcons.ZoomIn, "ic_zoom_in", "zoom_in"),
+        NectarIconSpec(NectarIcons.ZoomOut, "ic_zoom_out", "zoom_out"),
+        NectarIconSpec(NectarIcons.MagnifierOff, "ic_search_off", "search_off"),
+        NectarIconSpec(NectarIcons.TouchApp, "ic_touch_app", "touch_app"),
+        NectarIconSpec(NectarIcons.MouseCursorFilled, "ic_mouse_cursor_filled", "arrow_selector_tool", filled = true),
+        NectarIconSpec(NectarIcons.LeftClick, "ic_left_click", "left_click"),
+        NectarIconSpec(NectarIcons.RightClick, "ic_right_click", "right_click"),
+        NectarIconSpec(NectarIcons.Copy, "ic_copy", "content_copy"),
+        NectarIconSpec(NectarIcons.TaskView, "ic_task_view", "view_quilt"),
+        NectarIconSpec(NectarIcons.Undo, "ic_undo", "undo", autoMirrored = true),
+        NectarIconSpec(NectarIcons.KeyboardReturn, "ic_keyboard_return", "keyboard_return", autoMirrored = true),
+        NectarIconSpec(NectarIcons.Backspace, "ic_backspace", "backspace", autoMirrored = true),
+        NectarIconSpec(NectarIcons.Fullscreen, "ic_fullscreen", "fullscreen"),
+        NectarIconSpec(NectarIcons.FullscreenExit, "ic_fullscreen_exit", "fullscreen_exit"),
+        NectarIconSpec(NectarIcons.ArrowLeft, "ic_arrow_left", "arrow_back"),
+        NectarIconSpec(NectarIcons.ArrowUp, "ic_arrow_up", "arrow_upward"),
+        NectarIconSpec(NectarIcons.ArrowDown, "ic_arrow_down", "arrow_downward"),
+        NectarIconSpec(NectarIcons.ArrowRight, "ic_arrow_right", "arrow_forward"),
+        NectarIconSpec(NectarIcons.Edit, "ic_edit", "edit"),
+        NectarIconSpec(NectarIcons.Redo, "ic_redo", "redo", autoMirrored = true),
+        NectarIconSpec(NectarIcons.DragIndicator, "ic_drag_indicator", "drag_indicator"),
+        NectarIconSpec(NectarIcons.VisibilityOff, "ic_visibility_off", "visibility_off"),
+        NectarIconSpec(NectarIcons.Tune, "ic_tune", "tune"),
+        NectarIconSpec(NectarIcons.LockOpen, "ic_lock_open", "lock_open_right"),
+        NectarIconSpec(NectarIcons.DarkMode, "ic_dark_mode", "dark_mode"),
+        NectarIconSpec(NectarIcons.Restart, "ic_restart", "restart_alt"),
+        NectarIconSpec(NectarIcons.History, "ic_history", "history"),
+        NectarIconSpec(NectarIcons.Wifi, "ic_wifi", "wifi"),
+        NectarIconSpec(NectarIcons.WidgetBell, "ic_widget_bell", "notifications"),
+        NectarIconSpec(NectarIcons.WidgetChevron, "ic_widget_chevron", "expand_more"),
+        NectarIconSpec(NectarIcons.WidgetClip, "ic_widget_clip", "content_paste"),
+        NectarIconSpec(NectarIcons.WidgetFile, "ic_widget_file", "description"),
+        NectarIconSpec(NectarIcons.WidgetPc, "ic_widget_pc", "desktop_windows"),
+        NectarIconSpec(NectarIcons.WidgetPower, "ic_widget_power", "power_settings_new"),
+        NectarIconSpec(NectarIcons.WidgetSend, "ic_widget_send", "send", autoMirrored = true),
+        NectarIconSpec(NectarIcons.Pref.Power, "ic_settings_power", "bolt", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Notifications, "ic_settings_notifications", "notifications", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Calls, "ic_settings_calls", "call", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Clipboard, "ic_settings_clipboard", "content_paste", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Files, "ic_settings_files", "folder", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Screen, "ic_settings_screen", "desktop_windows", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Sound, "ic_settings_sound", "volume_up", opsz = 24, weight = 300, autoMirrored = true),
+        NectarIconSpec(NectarIcons.Pref.Connection, "ic_settings_connection", "wifi", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Battery, "ic_settings_battery", "battery_full", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Appearance, "ic_settings_appearance", "palette", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Privacy, "ic_settings_privacy", "shield", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Help, "ic_settings_help", "help", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Pc, "ic_settings_pc", "computer", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Phone, "ic_settings_phone", "smartphone", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Add, "ic_settings_add", "add", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Name, "ic_settings_name", "label", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Search, "ic_settings_search", "search", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Chevron, "ic_settings_chevron", "chevron_right", opsz = 24, weight = 300, autoMirrored = true),
+        NectarIconSpec(NectarIcons.Pref.Warning, "ic_settings_warning", "warning", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.CheckCircle, "ic_settings_check_circle", "check_circle", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Report, "ic_settings_report", "flag", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Reports, "ic_settings_reports", "forum", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Guide, "ic_settings_guide", "menu_book", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Walkthrough, "ic_settings_walkthrough", "play_circle", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Language, "ic_settings_language", "language", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Apps, "ic_settings_apps", "apps", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Mic, "ic_settings_mic", "mic", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Camera, "ic_settings_camera", "videocam", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Link, "ic_settings_link", "link", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Fingerprint, "ic_settings_fingerprint", "fingerprint", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Away, "ic_settings_away", "location_on", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Open, "ic_settings_open", "open_in_new", opsz = 24, weight = 300, autoMirrored = true),
+        NectarIconSpec(NectarIcons.Pref.Expand, "ic_settings_expand", "expand_more", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Close, "ic_settings_close", "close", opsz = 24, weight = 300),
+        NectarIconSpec(NectarIcons.Pref.Back, "ic_settings_back", "arrow_back", opsz = 24, weight = 300, autoMirrored = true),
+    )
+
+    private val specByResId: Map<Int, NectarIconSpec> = allSpecs.associateBy { it.resId }
+
+    private fun shouldMirrorInRtl(@DrawableRes resId: Int): Boolean = specByResId[resId]?.autoMirrored == true
 
     private val mainDir: File = listOf(File("src/main"), File("app/src/main"), File("android/app/src/main"))
         .firstOrNull { it.isDirectory }
@@ -133,7 +289,7 @@ class NectarIconsTest {
             NectarIcons.Backspace,
         )
         for (resId in mirrored) {
-            assertTrue("Expected directional icon $resId to auto-mirror in RTL", NectarIcons.shouldMirrorInRtl(resId))
+            assertTrue("Expected directional icon $resId to auto-mirror in RTL", shouldMirrorInRtl(resId))
         }
 
         val notMirrored = listOf(
@@ -160,21 +316,20 @@ class NectarIconsTest {
             NectarIcons.CheckLight,
             NectarIcons.QsClipboard,
             NectarIcons.QsUsb,
-            NectarIcons.Usb,
         )
         for (resId in notMirrored) {
-            assertFalse("Expected icon $resId NOT to mirror in RTL", NectarIcons.shouldMirrorInRtl(resId))
+            assertFalse("Expected icon $resId NOT to mirror in RTL", shouldMirrorInRtl(resId))
         }
     }
 
     @Test
     fun `every registered drawable xml matches its spec mirroring and filled outline rules`() {
         assertEquals(
-            "Duplicate resource IDs in NectarIcons.allSpecs",
-            NectarIcons.allSpecs.size,
-            NectarIcons.allSpecs.map { it.resId }.toSet().size,
+            "Duplicate resource IDs in allSpecs",
+            allSpecs.size,
+            allSpecs.map { it.resId }.toSet().size,
         )
-        for (spec in NectarIcons.allSpecs) {
+        for (spec in allSpecs) {
             val root = parseXml("res/drawable/${spec.drawableName}.xml")
             assertEquals("vector", root.tagName)
             assertEquals("960", root.getAttribute("android:viewportWidth"))
@@ -203,7 +358,7 @@ class NectarIconsTest {
 
     @Test
     fun `home card previews use registered icons from the shared set`() {
-        val registered = NectarIcons.allSpecs.map { it.resId }.toSet()
+        val registered = allSpecs.map { it.resId }.toSet()
         val cards = listOf(
             HomeCardIds.PC,
             HomeCardIds.PEER,
@@ -225,7 +380,7 @@ class NectarIconsTest {
 
     @Test
     fun `settings surface icons stay at light weight 300`() {
-        val byName = NectarIcons.allSpecs.associateBy { it.drawableName }
+        val byName = allSpecs.associateBy { it.drawableName }
         assertEquals(300, byName.getValue("ic_more_vertical").weight)
         assertEquals(300, byName.getValue("ic_check_light").weight)
         assertEquals(400, byName.getValue("ic_check").weight)

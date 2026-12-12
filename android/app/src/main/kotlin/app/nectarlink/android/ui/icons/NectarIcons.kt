@@ -25,17 +25,6 @@ enum class NavTabIcon {
     Settings,
 }
 
-/** Metadata for one Material Symbols Rounded vector drawable in the Android set. */
-data class NectarIconSpec(
-    @DrawableRes val resId: Int,
-    val drawableName: String,
-    val materialName: String,
-    val opsz: Int = 20,
-    val weight: Int = 400,
-    val filled: Boolean = false,
-    val autoMirrored: Boolean = false,
-)
-
 /**
  * Single entry point for Android UI icons (Material Symbols Rounded, Apache-2.0).
  *
@@ -75,10 +64,9 @@ object NectarIcons {
     @DrawableRes val FastForward: Int = R.drawable.ic_fast_forward
     @DrawableRes val FastRewind: Int = R.drawable.ic_fast_rewind
 
-    // ---- Quick Settings Tiles (opsz 24, white) & USB ----
+    // ---- Quick Settings Tiles (opsz 24, white) ----
     @DrawableRes val QsClipboard: Int = R.drawable.ic_qs_clipboard
     @DrawableRes val QsUsb: Int = R.drawable.ic_qs_usb
-    @DrawableRes val Usb: Int = R.drawable.ic_usb
 
     // ---- Home, Chat, Audio, Queue & Common UI (opsz 20) ----
     @DrawableRes val Chat: Int = R.drawable.ic_chat
@@ -129,7 +117,6 @@ object NectarIcons {
     @DrawableRes val ZoomOut: Int = R.drawable.ic_zoom_out
     @DrawableRes val MagnifierOff: Int = R.drawable.ic_search_off
     @DrawableRes val TouchApp: Int = R.drawable.ic_touch_app
-    @DrawableRes val MouseCursor: Int = R.drawable.ic_mouse_cursor
     @DrawableRes val MouseCursorFilled: Int = R.drawable.ic_mouse_cursor_filled
     @DrawableRes val LeftClick: Int = R.drawable.ic_left_click
     @DrawableRes val RightClick: Int = R.drawable.ic_right_click
@@ -203,7 +190,6 @@ object NectarIcons {
         @DrawableRes val Fingerprint: Int = R.drawable.ic_settings_fingerprint
         @DrawableRes val Away: Int = R.drawable.ic_settings_away
         @DrawableRes val Open: Int = R.drawable.ic_settings_open
-        @DrawableRes val Info: Int = R.drawable.ic_settings_info
         @DrawableRes val Expand: Int = R.drawable.ic_settings_expand
         @DrawableRes val Close: Int = R.drawable.ic_settings_close
         @DrawableRes val Back: Int = R.drawable.ic_settings_back
@@ -296,152 +282,4 @@ object NectarIcons {
         "magnifier_off" -> MagnifierOff
         else -> Power
     }
-
-    /** Every Material Symbols Rounded drawable shipped on Android, with mirroring & weight metadata. */
-    val allSpecs: List<NectarIconSpec> = listOf(
-        NectarIconSpec(Back, "ic_back", "arrow_back", opsz = 24, autoMirrored = true),
-        NectarIconSpec(QrScanner, "ic_qr", "qr_code_scanner", opsz = 24),
-        NectarIconSpec(Refresh, "ic_refresh", "refresh", opsz = 24),
-        // The app's own rounder megaphone, as on the PC, not Material's campaign (#1273).
-        NectarIconSpec(WhatsNew, "ic_whats_new", "campaign", opsz = 24, autoMirrored = true),
-        NectarIconSpec(Gamepad, "ic_gamepad", "sports_esports", opsz = 24),
-        NectarIconSpec(MoreVertical, "ic_more_vertical", "more_vert", opsz = 24, weight = 300),
-        NectarIconSpec(Add, "ic_add", "add", opsz = 24),
-        NectarIconSpec(Share, "ic_share", "share", opsz = 24),
-        NectarIconSpec(File, "ic_description", "description", opsz = 24),
-        NectarIconSpec(Music, "ic_music", "music_note", opsz = 24),
-        NectarIconSpec(PriorityHigh, "ic_priority_high", "priority_high", opsz = 24),
-        NectarIconSpec(Home, "ic_home", "home"),
-        NectarIconSpec(HomeFilled, "ic_home_filled", "home", filled = true),
-        NectarIconSpec(Settings, "ic_settings", "settings"),
-        NectarIconSpec(SettingsFilled, "ic_settings_filled", "settings", filled = true),
-        NectarIconSpec(Play, "ic_play", "play_arrow", opsz = 24, filled = true),
-        NectarIconSpec(Pause, "ic_pause", "pause", opsz = 24, filled = true),
-        NectarIconSpec(SkipNext, "ic_skip_next", "skip_next", opsz = 24, filled = true),
-        NectarIconSpec(SkipPrevious, "ic_skip_previous", "skip_previous", opsz = 24, filled = true),
-        NectarIconSpec(FastForward, "ic_fast_forward", "fast_forward", opsz = 24, filled = true),
-        NectarIconSpec(FastRewind, "ic_fast_rewind", "fast_rewind", opsz = 24, filled = true),
-        NectarIconSpec(QsClipboard, "ic_qs_clipboard", "content_paste", opsz = 24),
-        NectarIconSpec(QsUsb, "ic_qs_usb", "usb", opsz = 24),
-        NectarIconSpec(Usb, "ic_usb", "usb", opsz = 24),
-        NectarIconSpec(Chat, "ic_chat", "chat", autoMirrored = true),
-        NectarIconSpec(Clipboard, "ic_clipboard", "content_paste"),
-        NectarIconSpec(Close, "ic_close", "close"),
-        NectarIconSpec(OpenExternal, "ic_open_external", "open_in_new", autoMirrored = true),
-        NectarIconSpec(Send, "ic_send", "send", autoMirrored = true),
-        NectarIconSpec(Desktop, "ic_desktop", "desktop_windows"),
-        NectarIconSpec(Dashboard, "ic_dashboard", "dashboard"),
-        NectarIconSpec(Schedule, "ic_schedule", "schedule"),
-        NectarIconSpec(Videocam, "ic_videocam", "videocam"),
-        NectarIconSpec(Folder, "ic_folder", "folder"),
-        NectarIconSpec(FolderOpen, "ic_folder_open", "folder_open"),
-        NectarIconSpec(Mic, "ic_mic", "mic"),
-        NectarIconSpec(MicFilled, "ic_mic_filled", "mic", filled = true),
-        NectarIconSpec(MicOff, "ic_mic_off", "mic_off"),
-        NectarIconSpec(MicOffFilled, "ic_mic_off_filled", "mic_off", filled = true),
-        NectarIconSpec(Notifications, "ic_notifications", "notifications"),
-        NectarIconSpec(NotificationsActive, "ic_notifications_active", "notifications_active", filled = true),
-        NectarIconSpec(Speaker, "ic_speaker", "volume_up", autoMirrored = true),
-        NectarIconSpec(SpeakerFilled, "ic_speaker_filled", "volume_up", filled = true, autoMirrored = true),
-        NectarIconSpec(VolumeDown, "ic_volume_down", "volume_down", autoMirrored = true),
-        NectarIconSpec(SoundOff, "ic_sound_off", "volume_off", autoMirrored = true),
-        NectarIconSpec(SoundOffFilled, "ic_sound_off_filled", "volume_off", filled = true, autoMirrored = true),
-        NectarIconSpec(Link, "ic_link", "link"),
-        NectarIconSpec(ExpandMore, "ic_expand_more", "expand_more"),
-        NectarIconSpec(ChevronRight, "ic_chevron_right", "chevron_right", autoMirrored = true),
-        NectarIconSpec(Check, "ic_check", "check"),
-        NectarIconSpec(CheckLight, "ic_check_light", "check", weight = 300),
-        NectarIconSpec(Lock, "ic_lock", "lock"),
-        NectarIconSpec(Window, "ic_web_asset", "web_asset"),
-        NectarIconSpec(Camera, "ic_photo_camera", "photo_camera"),
-        NectarIconSpec(Keyboard, "ic_keyboard", "keyboard"),
-        NectarIconSpec(KeyboardFilled, "ic_keyboard_filled", "keyboard", filled = true),
-        NectarIconSpec(Language, "ic_language", "language"),
-        NectarIconSpec(TextFields, "ic_text_fields", "text_fields"),
-        NectarIconSpec(Apps, "ic_apps", "apps"),
-        NectarIconSpec(Terminal, "ic_terminal", "terminal"),
-        NectarIconSpec(ToggleOff, "ic_toggle_off", "toggle_off"),
-        NectarIconSpec(ToggleOn, "ic_toggle_on", "toggle_on", filled = true),
-        NectarIconSpec(Bolt, "ic_bolt", "bolt"),
-        NectarIconSpec(BatteryFull, "ic_battery_full", "battery_full"),
-        NectarIconSpec(Star, "ic_star", "star"),
-        NectarIconSpec(Power, "ic_power", "power_settings_new"),
-        NectarIconSpec(ZoomIn, "ic_zoom_in", "zoom_in"),
-        NectarIconSpec(ZoomOut, "ic_zoom_out", "zoom_out"),
-        NectarIconSpec(MagnifierOff, "ic_search_off", "search_off"),
-        NectarIconSpec(TouchApp, "ic_touch_app", "touch_app"),
-        NectarIconSpec(MouseCursor, "ic_mouse_cursor", "arrow_selector_tool"),
-        NectarIconSpec(MouseCursorFilled, "ic_mouse_cursor_filled", "arrow_selector_tool", filled = true),
-        NectarIconSpec(LeftClick, "ic_left_click", "left_click"),
-        NectarIconSpec(RightClick, "ic_right_click", "right_click"),
-        NectarIconSpec(Copy, "ic_copy", "content_copy"),
-        NectarIconSpec(TaskView, "ic_task_view", "view_quilt"),
-        NectarIconSpec(Undo, "ic_undo", "undo", autoMirrored = true),
-        NectarIconSpec(KeyboardReturn, "ic_keyboard_return", "keyboard_return", autoMirrored = true),
-        NectarIconSpec(Backspace, "ic_backspace", "backspace", autoMirrored = true),
-        NectarIconSpec(Fullscreen, "ic_fullscreen", "fullscreen"),
-        NectarIconSpec(FullscreenExit, "ic_fullscreen_exit", "fullscreen_exit"),
-        NectarIconSpec(ArrowLeft, "ic_arrow_left", "arrow_back"),
-        NectarIconSpec(ArrowUp, "ic_arrow_up", "arrow_upward"),
-        NectarIconSpec(ArrowDown, "ic_arrow_down", "arrow_downward"),
-        NectarIconSpec(ArrowRight, "ic_arrow_right", "arrow_forward"),
-        NectarIconSpec(Edit, "ic_edit", "edit"),
-        NectarIconSpec(Redo, "ic_redo", "redo", autoMirrored = true),
-        NectarIconSpec(DragIndicator, "ic_drag_indicator", "drag_indicator"),
-        NectarIconSpec(VisibilityOff, "ic_visibility_off", "visibility_off"),
-        NectarIconSpec(Tune, "ic_tune", "tune"),
-        NectarIconSpec(LockOpen, "ic_lock_open", "lock_open_right"),
-        NectarIconSpec(DarkMode, "ic_dark_mode", "dark_mode"),
-        NectarIconSpec(Restart, "ic_restart", "restart_alt"),
-        NectarIconSpec(History, "ic_history", "history"),
-        NectarIconSpec(Wifi, "ic_wifi", "wifi"),
-        NectarIconSpec(WidgetBell, "ic_widget_bell", "notifications"),
-        NectarIconSpec(WidgetChevron, "ic_widget_chevron", "expand_more"),
-        NectarIconSpec(WidgetClip, "ic_widget_clip", "content_paste"),
-        NectarIconSpec(WidgetFile, "ic_widget_file", "description"),
-        NectarIconSpec(WidgetPc, "ic_widget_pc", "desktop_windows"),
-        NectarIconSpec(WidgetPower, "ic_widget_power", "power_settings_new"),
-        NectarIconSpec(WidgetSend, "ic_widget_send", "send", autoMirrored = true),
-        NectarIconSpec(Pref.Power, "ic_settings_power", "bolt", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Notifications, "ic_settings_notifications", "notifications", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Calls, "ic_settings_calls", "call", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Clipboard, "ic_settings_clipboard", "content_paste", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Files, "ic_settings_files", "folder", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Screen, "ic_settings_screen", "desktop_windows", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Sound, "ic_settings_sound", "volume_up", opsz = 24, weight = 300, autoMirrored = true),
-        NectarIconSpec(Pref.Connection, "ic_settings_connection", "wifi", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Battery, "ic_settings_battery", "battery_full", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Appearance, "ic_settings_appearance", "palette", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Privacy, "ic_settings_privacy", "shield", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Help, "ic_settings_help", "help", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Pc, "ic_settings_pc", "computer", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Phone, "ic_settings_phone", "smartphone", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Add, "ic_settings_add", "add", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Name, "ic_settings_name", "label", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Search, "ic_settings_search", "search", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Chevron, "ic_settings_chevron", "chevron_right", opsz = 24, weight = 300, autoMirrored = true),
-        NectarIconSpec(Pref.Warning, "ic_settings_warning", "warning", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.CheckCircle, "ic_settings_check_circle", "check_circle", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Report, "ic_settings_report", "flag", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Reports, "ic_settings_reports", "forum", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Guide, "ic_settings_guide", "menu_book", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Walkthrough, "ic_settings_walkthrough", "play_circle", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Language, "ic_settings_language", "language", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Apps, "ic_settings_apps", "apps", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Mic, "ic_settings_mic", "mic", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Camera, "ic_settings_camera", "videocam", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Link, "ic_settings_link", "link", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Fingerprint, "ic_settings_fingerprint", "fingerprint", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Away, "ic_settings_away", "location_on", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Open, "ic_settings_open", "open_in_new", opsz = 24, weight = 300, autoMirrored = true),
-        NectarIconSpec(Pref.Info, "ic_settings_info", "info", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Expand, "ic_settings_expand", "expand_more", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Close, "ic_settings_close", "close", opsz = 24, weight = 300),
-        NectarIconSpec(Pref.Back, "ic_settings_back", "arrow_back", opsz = 24, weight = 300, autoMirrored = true),
-    )
-
-    private val specByResId: Map<Int, NectarIconSpec> = allSpecs.associateBy { it.resId }
-
-    /** Whether [resId] mirrors automatically in RTL layouts (`android:autoMirrored="true"`). */
-    fun shouldMirrorInRtl(@DrawableRes resId: Int): Boolean = specByResId[resId]?.autoMirrored == true
 }
