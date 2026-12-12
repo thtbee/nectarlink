@@ -95,8 +95,11 @@ impl Descriptor {
             && d.colors <= 3)
             .then_some(d)
     }
-    fn name(self) -> HSTRING {
-        HSTRING::from(format!("Global\\NectarlinkVcamGpu_{}_{}_{}", self.pid, self.epoch, self.slot))
+    fn name(self, channel: &str) -> HSTRING {
+        HSTRING::from(format!(
+            "Global\\NectarlinkVcamGpu_{channel}_{}_{}_{}",
+            self.pid, self.epoch, self.slot
+        ))
     }
 }
 
@@ -375,7 +378,7 @@ impl GpuPublisher {
                         let handle = shared.cast::<IDXGIResource1>()?.CreateSharedHandle(
                             attrs,
                             ACCESS,
-                            &descriptor.name(),
+                            &descriptor.name(self.channel.as_ref().map_or("isolated", CameraChannel::id)),
                         )?;
                         self.slots.push(SharedSlot {
                             texture: shared,
@@ -439,6 +442,7 @@ impl Drop for GpuPublisher {
 /// One reader per media source stream. No source pixels are read while another
 /// process may write them; only the reader-owned GPU snapshot is sampled.
 pub struct GpuReader {
+    channel_id: String,
     mapping: SharedFrameMapping,
     device: Option<ID3D11Device>,
     unshareable_device: Option<usize>,
@@ -461,14 +465,15 @@ impl std::fmt::Debug for GpuReader {
 impl GpuReader {
     /// Reads GPU frames published for `channel`'s camera.
     pub fn for_channel(channel: &CameraChannel) -> windows::core::Result<Self> {
-        Ok(Self::from_mapping(SharedFrameMapping::control_for_channel(channel)?))
+        Ok(Self::from_mapping(SharedFrameMapping::control_for_channel(channel)?, channel.id()))
     }
     /// Uses an isolated metadata mapping without changing the live camera.
     pub fn new_with_mapping(name: &str) -> windows::core::Result<Self> {
-        Ok(Self::from_mapping(SharedFrameMapping::open_or_create_control(name)?))
+        Ok(Self::from_mapping(SharedFrameMapping::open_or_create_control(name)?, "isolated"))
     }
-    fn from_mapping(mapping: SharedFrameMapping) -> Self {
+    fn from_mapping(mapping: SharedFrameMapping, channel_id: &str) -> Self {
         Self {
+            channel_id: channel_id.to_owned(),
             mapping,
             device: None,
             unshareable_device: None,
@@ -533,23 +538,25 @@ impl GpuReader {
         }
         let mut device = self.device.as_ref().unwrap().clone();
         unsafe {
-            let shared: ID3D11Texture2D =
-                match device.cast::<ID3D11Device1>()?.OpenSharedResourceByName(&next.name(), ACCESS) {
-                    Ok(shared) => shared,
-                    Err(error) if preferred_id == Some(device.as_raw() as usize) => {
-                        self.unshareable_device = preferred_id;
-                        device = device_for_adapter(next.adapter)?;
-                        self.device = Some(device.clone());
-                        self.snapshot = None;
-                        self.staging = None;
-                        self.descriptor = None;
-                        device
-                            .cast::<ID3D11Device1>()?
-                            .OpenSharedResourceByName(&next.name(), ACCESS)
-                            .map_err(|_| error)?
-                    }
-                    Err(error) => return Err(error),
-                };
+            let shared: ID3D11Texture2D = match device
+                .cast::<ID3D11Device1>()?
+                .OpenSharedResourceByName(&next.name(&self.channel_id), ACCESS)
+            {
+                Ok(shared) => shared,
+                Err(error) if preferred_id == Some(device.as_raw() as usize) => {
+                    self.unshareable_device = preferred_id;
+                    device = device_for_adapter(next.adapter)?;
+                    self.device = Some(device.clone());
+                    self.snapshot = None;
+                    self.staging = None;
+                    self.descriptor = None;
+                    device
+                        .cast::<ID3D11Device1>()?
+                        .OpenSharedResourceByName(&next.name(&self.channel_id), ACCESS)
+                        .map_err(|_| error)?
+                }
+                Err(error) => return Err(error),
+            };
             let mutex: IDXGIKeyedMutex = shared.cast()?;
             if !acquire(&mutex, 1)? {
                 return Ok(self.snapshot.is_some());
@@ -881,21 +888,7 @@ mod tests {
         unsafe {
             MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET).unwrap();
         }
-        GpuReader {
-            mapping,
-            device: None,
-            unshareable_device: None,
-            descriptor: None,
-            snapshot: None,
-            staging: None,
-            cpu_frame: None,
-            cpu: Vec::new(),
-            rgb_frame: None,
-            rgb: Vec::new(),
-            scaled_key: None,
-            scaled: Vec::new(),
-            scaler: None,
-        }
+        GpuReader::from_mapping(mapping, "isolated")
     }
 
     fn pair() -> (GpuPublisher, GpuReader) {
@@ -974,6 +967,7 @@ mod tests {
         let (b, sb) = texture(&device, 160, 128, 160);
         assert!(publisher.publish(&b, 0, &sb, (160, 120), false, false).unwrap());
         let d = Descriptor::parse(&publisher.mapping.as_ref().unwrap().read_control().unwrap().1).unwrap();
+        assert_ne!(d.name("one"), d.name("two"));
         let mutex = &publisher.slots[d.slot as usize].mutex;
         assert!(acquire(mutex, 1).unwrap());
         let peer: ID3D11Texture2D = unsafe {
@@ -983,7 +977,7 @@ mod tests {
                 .unwrap()
                 .cast::<ID3D11Device1>()
                 .unwrap()
-                .OpenSharedResourceByName(&d.name(), ACCESS)
+                .OpenSharedResourceByName(&d.name("isolated"), ACCESS)
                 .unwrap()
         };
         assert!(!acquire(&peer.cast().unwrap(), 1).unwrap());
