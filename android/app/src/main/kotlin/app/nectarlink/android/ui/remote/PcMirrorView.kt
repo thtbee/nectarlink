@@ -56,7 +56,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -162,6 +161,8 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
@@ -255,6 +256,19 @@ internal fun decideTwoFingerKind(spreadChange: Float, centroidMove: Float, slop:
         else -> TwoFingerKind.Undecided
     }
 
+/**
+ * Sizes the card to the picture's shape within the room offered, never past it: where
+ * there's no height (a very short split-screen window), it's 0 tall rather than sized from
+ * the width alone and drawn over the controls beside it.
+ */
+private fun Modifier.fitPicture(aspect: Float): Modifier = layout { measurable, constraints ->
+    val fit = PcMirrorMath.fitPicture(constraints.maxWidth, constraints.maxHeight, aspect)
+    val width = constraints.constrainWidth(fit.width)
+    val height = constraints.constrainHeight(fit.height)
+    val placeable = measurable.measure(Constraints.fixed(width, height))
+    layout(width, height) { placeable.place(0, 0) }
+}
+
 /** Which control layout full screen picks from the black space beside the picture. */
 enum class FullScreenControlsLayout { Overlay, IconRails, LabelRails }
 
@@ -275,6 +289,27 @@ object PcMirrorMath {
      * Computes the exact fitted video rectangle inside a container of `(containerWidth, containerHeight)`
      * while preserving `videoAspect` (`width / height`), letterboxing or pillarboxing as needed.
      */
+    /**
+     * The largest [aspect]-shaped size (`width / height`) inside [maxWidth] x [maxHeight]
+     * pixels, never past either: with no height to spare it's 0 tall and 0 wide. An unbounded
+     * side ([Constraints.Infinity]) follows from the other one.
+     */
+    fun fitPicture(maxWidth: Int, maxHeight: Int, aspect: Float): IntSize {
+        val a = if (aspect.isFinite() && aspect > 0f) aspect else DEFAULT_ASPECT
+        val wBounded = maxWidth != Constraints.Infinity
+        val hBounded = maxHeight != Constraints.Infinity
+        if (!wBounded && !hBounded) return IntSize.Zero
+        val w = maxWidth.coerceAtLeast(0)
+        val h = maxHeight.coerceAtLeast(0)
+        // As wide as there's room, unless that's taller than the room.
+        if (wBounded && (!hBounded || w / a <= h)) {
+            return IntSize(w, (w / a).toInt().coerceAtMost(if (hBounded) h else Int.MAX_VALUE))
+        }
+        // As tall as there's room, then as wide as that shape allows.
+        val width = (h * a).toInt()
+        return IntSize(if (wBounded) width.coerceAtMost(w) else width, h)
+    }
+
     fun computeVideoViewport(
         containerWidth: Float,
         containerHeight: Float,
@@ -1824,7 +1859,7 @@ internal fun PcMirrorView(
                                 // tall as the room and narrower (a portrait monitor), centred.
                                 Modifier
                                     .weight(1f, fill = false)
-                                    .aspectRatio(aspect.coerceIn(0.1f, 10f))
+                                    .fitPicture(aspect)
                                     .align(Alignment.CenterHorizontally)
                             } else {
                                 Modifier.fillMaxWidth().weight(1f)
