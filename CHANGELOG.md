@@ -1005,6 +1005,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The phone picture on Home draws a round front camera on more phones.** Some phones report
+  their camera hole as a plain box, and the picture drew that box as a tall rectangle. It now
+  draws the round camera in the middle of it
+  ([#1273](https://github.com/thtbee/nectarlink/issues/1273)).
+
 - **The phone card's offline buttons no longer sit on Now playing.** With the phone offline and
   something playing, **Stop reconnecting** and **Troubleshoot** ran out of their narrow column into
   the player, so neither could be read or clicked. They now get a row of their own under the

@@ -185,6 +185,68 @@ Item {
         return best
     }
 
+    // The boxes of a measured cutout path when every shape in it is a plain
+    // axis-aligned box (only M, L, H, V and Z, two x and two y values), as
+    // some phones report a round camera hole (#1273); else null. Each box is
+    // {x, y, w, h}, 0..1 of the screen like the phone's cutout rects.
+    function cutoutPathBoxes(d) {
+        if (!d || d.length === 0) return null
+        const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)/g)
+        if (!tokens) return null
+        const near = (list, v) => list.some(u => Math.abs(u - v) < 0.002)
+        let boxes = []
+        let xs = []
+        let ys = []
+        let x = 0
+        let y = 0
+        let cmd = ""
+        let nums = []
+        let plain = true
+        const point = (px, py) => {
+            if (!isFinite(px) || !isFinite(py)) { plain = false; return }
+            x = px
+            y = py
+            if (!near(xs, px)) xs.push(px)
+            if (!near(ys, py)) ys.push(py)
+        }
+        const endShape = () => {
+            if (xs.length === 0) return
+            if (xs.length !== 2 || ys.length !== 2) { plain = false; return }
+            const left = Math.min(xs[0], xs[1])
+            const top = Math.min(ys[0], ys[1])
+            boxes.push({ x: left, y: top, w: Math.abs(xs[0] - xs[1]), h: Math.abs(ys[0] - ys[1]) })
+            xs = []
+            ys = []
+        }
+        const flush = () => {
+            if (cmd === "M" || cmd === "L") {
+                if (nums.length % 2 !== 0) plain = false
+                for (let k = 0; k + 1 < nums.length; k += 2) point(nums[k], nums[k + 1])
+            } else if (cmd === "H") {
+                nums.forEach(v => point(v, y))
+            } else if (cmd === "V") {
+                nums.forEach(v => point(x, v))
+            } else if (cmd !== "Z" && cmd !== "") {
+                plain = false
+            }
+            nums = []
+        }
+        for (let i = 0; i < tokens.length && plain; i++) {
+            const t = tokens[i]
+            if (/^[a-zA-Z]$/.test(t)) {
+                flush()
+                if (t !== t.toUpperCase() && t !== "z") { plain = false; break }
+                cmd = t.toUpperCase()
+                if (cmd === "M") endShape()
+            } else {
+                nums.push(parseFloat(t))
+            }
+        }
+        flush()
+        endShape()
+        return plain && boxes.length > 0 ? boxes : null
+    }
+
     function cutoutsToSvgPath(cutouts, w, h, ox, oy) {
         if (!cutouts || !cutouts.length || w <= 0 || h <= 0) return ""
         let parts = []
@@ -200,6 +262,14 @@ Item {
                 // A camera hole the phone reports as the box from the top edge
                 // down (some Honor and Huawei phones): a round camera in its
                 // middle, not a square tab hanging from the edge (#618).
+                const d = Math.min(rw, rh) * 0.8
+                parts.push(roundedRectSvg(rx + (rw - d) / 2, ry + (rh - d) / 2, d, d, d / 2, d / 2, d / 2, d / 2))
+                continue
+            }
+            if (!topFlush && rw < rh * 1.6) {
+                // A camera hole reported as a box around it, not touching the
+                // edge: draw the round camera, not a tall box (#1273). A wide
+                // box stays a pill (a dual camera).
                 const d = Math.min(rw, rh) * 0.8
                 parts.push(roundedRectSvg(rx + (rw - d) / 2, ry + (rh - d) / 2, d, d, d / 2, d / 2, d / 2, d / 2))
                 continue
@@ -301,8 +371,14 @@ Item {
         readonly property string cutoutSvg: {
             const s = root.screenData
             if (!s) return ""
-            if (s.cutout_path && s.cutout_path.length > 0)
+            if (s.cutout_path && s.cutout_path.length > 0) {
+                // A path of plain boxes is a camera hole drawn as its bounds:
+                // draw it like the boxes the phone reports (#1273).
+                const boxes = root.cutoutPathBoxes(s.cutout_path)
+                if (boxes)
+                    return root.cutoutsToSvgPath(boxes, innerW, innerH, bezel, bezel)
                 return root.scaleSvgPath(s.cutout_path, innerW, innerH, bezel, bezel)
+            }
             if (s.cutouts && s.cutouts.length > 0)
                 return root.cutoutsToSvgPath(s.cutouts, innerW, innerH, bezel, bezel)
             return ""

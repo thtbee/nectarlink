@@ -197,6 +197,28 @@ Item {
             compare(front.cutoutPathCenterY(""), -1)
         }
 
+        function test_a_camera_reported_as_a_box_is_drawn_round() {
+            // Some phones report a round camera hole as a plain box (#1273).
+            const boxes = front.cutoutPathBoxes("M 0.46 0.01 L 0.54 0.01 L 0.54 0.05 L 0.46 0.05 Z")
+            compare(boxes.length, 1)
+            fuzzyCompare(boxes[0].x, 0.46, 0.0001)
+            fuzzyCompare(boxes[0].y, 0.01, 0.0001)
+            fuzzyCompare(boxes[0].w, 0.08, 0.0001)
+            fuzzyCompare(boxes[0].h, 0.04, 0.0001)
+            // H and V count, and two boxes make two.
+            compare(front.cutoutPathBoxes("M 0.1 0.01 H 0.2 V 0.05 H 0.1 Z M 0.8 0.01 H 0.9 V 0.05 H 0.8 Z").length, 2)
+            // A real outline (an arc, a slanted line) is drawn as it is.
+            compare(front.cutoutPathBoxes("M 0.5 0.01 A 0.02 0.02 0 0 1 0.5 0.05 Z"), null)
+            compare(front.cutoutPathBoxes("M 0.4 0.01 L 0.6 0.01 L 0.5 0.05 Z"), null)
+            compare(front.cutoutPathBoxes(""), null)
+            // A small box away from the edge becomes one round camera in its
+            // middle (a circle: four arcs), not a box.
+            const svg = front.cutoutsToSvgPath([{ x: 0.46, y: 0.01, w: 0.08, h: 0.03 }], 100, 200, 0, 0)
+            // 8 x 6 px: a dot 4.8 across, centred, so its top is at 2 + 0.6.
+            compare(svg.split(" ")[2], "2.60")
+            compare((svg.match(/A/g) || []).length, 4)
+        }
+
         function test_phone_mockup_follows_pc_theme_including_monochrome() {
             Preferences.theme = "bloom"
             Preferences.colorMode = "dark"
