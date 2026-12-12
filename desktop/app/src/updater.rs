@@ -1185,7 +1185,11 @@ fn spawn_relauncher(exe: &Path, version: &str, shown: bool) -> Result<(), String
 #[cfg(windows)]
 fn hidden_powershell(script: &str) -> std::process::Command {
     let encoded: Vec<u8> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
-    let mut cmd = std::process::Command::new("powershell.exe");
+    // From the Windows folder, never whatever comes first on PATH: the update task runs as SYSTEM.
+    let exe = crate::platform::admin_folder::windows_dir()
+        .map(|windows| windows.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"))
+        .unwrap_or_else(|| "powershell.exe".into());
+    let mut cmd = std::process::Command::new(exe);
     cmd.args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand"])
         .arg(data_encoding::BASE64.encode(&encoded))
         .stdin(std::process::Stdio::null())
