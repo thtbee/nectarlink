@@ -1021,6 +1021,10 @@ turn it off and back on in **System Settings › Privacy & Security**.
   call, pressing **Hang up** or reconnecting now clears it. When the phone really can't hang up,
   the PC says to end the call on the phone. Tapping call twice no longer dials twice. Thanks to
   the person who reported it in #1405.
+- **The PC looks for the phone again when Wi-Fi keeps failing.** After waking from hibernate,
+  a PC could keep failing to reach the phone over Wi-Fi until a USB cable was plugged in. When
+  several tries in a row time out, it now searches the network again on its own. Thanks to
+  [@Del235](https://github.com/Del235) for reporting it.
 - **The PC's screen fills the phone in portrait.** On the phone's Screen page, the picture no
   longer sits between black bars. The touchpad under it gets the extra room, and zooming in
   fills the whole card. Thanks to [@lsgrrd](https://github.com/lsgrrd) for the fix.
