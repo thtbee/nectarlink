@@ -92,7 +92,7 @@ pub const REGISTER_ARG: &str = "--register-package";
 /// Windows creates `microsoft.system.package.metadata` in the install folder under
 /// Program Files. So when that's what stops it, this asks for admin rights, once
 /// per version of the app, so saying no isn't asked again until the next update.
-/// A registration from an earlier version keeps working and is left alone.
+/// Leave earlier registrations alone if they already include the required capabilities.
 pub fn ensure_sparse_package(data_dir: PathBuf) {
     let Ok(exe) = std::env::current_exe() else { return };
     let Some(dir) = exe.parent().map(Path::to_path_buf) else { return };
@@ -184,10 +184,26 @@ fn powershell(script: &str, dir: Option<&Path>, name: Option<&str>) -> std::io::
     command.output()
 }
 
-/// Whether any version of the package is registered for this user.
+// First manifest with graphicsCaptureWithoutBorder. Ordinary builds do not need another prompt.
+fn supports_capture(version: &str) -> bool {
+    let mut parts = version.trim().split('.');
+    let mut numbers = [0u16; 4];
+    for number in &mut numbers {
+        let Some(value) = parts.next().and_then(|n| n.parse().ok()) else { return false };
+        *number = value;
+    }
+    parts.next().is_none() && numbers >= [0, 1, 7, 0]
+}
+
 fn registered(name: &str) -> bool {
-    powershell("(Get-AppxPackage -Name $env:NECTARLINK_PACKAGE | Measure-Object).Count", None, Some(name))
-        .is_ok_and(|out| String::from_utf8_lossy(&out.stdout).trim().parse::<u32>().is_ok_and(|n| n > 0))
+    powershell(
+        "Get-AppxPackage -Name $env:NECTARLINK_PACKAGE | Select-Object -ExpandProperty Version",
+        None,
+        Some(name),
+    )
+    .is_ok_and(|out| {
+        out.status.success() && String::from_utf8_lossy(&out.stdout).lines().any(supports_capture)
+    })
 }
 
 /// Registers the package in `dir`; Windows' message if it can't.
@@ -360,6 +376,16 @@ mod tests {
     use windows::{Data::Xml::Dom::XmlDocument, core::HSTRING};
 
     use super::*;
+
+    #[test]
+    fn registration_needs_the_capture_manifest_not_the_latest_build() {
+        for old in ["", "0.1.6.999", "0.1.7", "0.1.bad.0"] {
+            assert!(!supports_capture(old));
+        }
+        for current in ["0.1.7.0", "0.1.7.999", "0.1.10.1", "1.0.0.0"] {
+            assert!(supports_capture(current));
+        }
+    }
 
     #[test]
     fn parses_cli_share_targets() {
