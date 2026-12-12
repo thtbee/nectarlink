@@ -31,7 +31,27 @@ function Describe-Folder($path) {
 trap {
     Describe-Folder $folder
     if ($folder) { Describe-Folder (Split-Path $folder) }
+    Describe-Activity
     throw "$case - $_"
+}
+
+# Anything else that could install into a folder meanwhile.
+function Describe-Activity {
+    try {
+        if ($folder -and (Test-Path -LiteralPath $folder)) {
+            $item = Get-Item -LiteralPath $folder -Force
+            Write-Host "created $($item.CreationTimeUtc.ToString('o')), now $([DateTime]::UtcNow.ToString('o'))"
+        }
+        $task = Get-ScheduledTask -TaskName 'Nectarlink Update' -ErrorAction SilentlyContinue
+        if ($task) {
+            $info = $task | Get-ScheduledTaskInfo
+            Write-Host "update task: $($task.State), last run $($info.LastRunTime), result $($info.LastTaskResult), runs $($task.Actions.Execute) $($task.Actions.Arguments)"
+        } else { Write-Host 'no update task' }
+        Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'nectarlink|setup|uninst|Au_' } |
+            ForEach-Object { Write-Host "process $($_.ProcessId) $($_.Name) started $($_.CreationDate): $($_.CommandLine)" }
+    } catch {
+        Write-Host "Couldn't describe activity: $_"
+    }
 }
 
 function Invoke-Setup($program, $options = '', $refusal = '') {
@@ -120,6 +140,8 @@ New-Item -ItemType Directory -Path $parent | Out-Null
 icacls.exe $parent /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
 if ($LASTEXITCODE) { throw 'Could not grant Users modify access' }
 $folder = Join-Path $parent 'Nectarlink'
+if (Test-Path -LiteralPath $folder) { throw "$folder is there before setup runs" }
+Write-Host "starting 0.1.6 setup $([DateTime]::UtcNow.ToString('o'))"
 Invoke-Setup $OldSetup "/ADMINONLY=0 /D=$folder"
 Check-Install $folder 0
 Upgrade $folder 0
