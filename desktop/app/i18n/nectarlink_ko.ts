@@ -2245,57 +2245,57 @@
         <translation>휴대폰 카메라 · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="289"/>
+        <location filename="../qml/CameraWindow.qml" line="316"/>
         <source>Starting the camera…</source>
         <translation>카메라 시작 중…</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="292"/>
+        <location filename="../qml/CameraWindow.qml" line="319"/>
         <source>The camera is off.</source>
         <translation>카메라가 꺼져 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="301"/>
+        <location filename="../qml/CameraWindow.qml" line="328"/>
         <source>Start camera</source>
         <translation>카메라 시작</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="364"/>
+        <location filename="../qml/CameraWindow.qml" line="400"/>
         <source>Use the back camera</source>
         <translation>후면 카메라 사용</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="364"/>
+        <location filename="../qml/CameraWindow.qml" line="400"/>
         <source>Use the front camera</source>
         <translation>전면 카메라 사용</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="371"/>
+        <location filename="../qml/CameraWindow.qml" line="407"/>
         <source>Turn the picture (Ctrl+R)</source>
         <translation>화면 회전(Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="378"/>
+        <location filename="../qml/CameraWindow.qml" line="414"/>
         <source>Don&apos;t keep on top</source>
         <translation>항상 위에 표시 안 함</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="378"/>
+        <location filename="../qml/CameraWindow.qml" line="414"/>
         <source>Keep on top</source>
         <translation>항상 위에 표시</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="387"/>
+        <location filename="../qml/CameraWindow.qml" line="423"/>
         <source>Minimize</source>
         <translation>최소화</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="394"/>
+        <location filename="../qml/CameraWindow.qml" line="430"/>
         <source>Close and stop the camera</source>
         <translation>닫고 카메라 중지</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="394"/>
+        <location filename="../qml/CameraWindow.qml" line="430"/>
         <source>Close</source>
         <translation>닫기</translation>
     </message>
@@ -2723,72 +2723,72 @@
         <translation>제외: 기록에 저장되지 않고 다른 기기로도 전송되지 않습니다. 기록만 제외: 어느 기기에서도 기록에 저장되지 않지만 최근 복사 내용은 계속 동기화됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="196"/>
+        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="200"/>
         <source>Excluded</source>
         <translation>제외</translation>
     </message>
     <message>
-        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="197"/>
+        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="201"/>
         <source>History only</source>
         <translation>기록만 제외</translation>
     </message>
     <message>
-        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="199"/>
+        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="203"/>
         <source>Rule for %1</source>
         <translation>%1 규칙</translation>
     </message>
     <message>
-        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="211"/>
+        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="215"/>
         <source>Remove</source>
         <translation>삭제</translation>
     </message>
     <message>
-        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="212"/>
+        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="216"/>
         <source>Remove %1</source>
         <translation>%1 삭제</translation>
     </message>
     <message>
-        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="229"/>
+        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="233"/>
         <source>No apps added yet. Password managers that mark copies private are already skipped.</source>
         <translation>아직 추가한 앱이 없습니다. 복사한 내용을 비공개로 표시하는 비밀번호 관리자는 이미 제외됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="239"/>
+        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="243"/>
         <source>Add</source>
         <translation>추가</translation>
     </message>
     <message>
-        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="244"/>
+        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="248"/>
         <source>Close</source>
         <translation>닫기</translation>
     </message>
     <message>
-        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="259"/>
+        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="263"/>
         <source>Add an app</source>
         <translation>앱 추가</translation>
     </message>
     <message>
-        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="266"/>
+        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="270"/>
         <source>Pick a running app, or browse for its program file (.exe).</source>
         <translation>실행 중인 앱을 고르거나 프로그램 파일(.exe)을 찾아보세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="287"/>
+        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="291"/>
         <source>Running apps</source>
         <translation>실행 중인 앱</translation>
     </message>
     <message>
-        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="385"/>
+        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="393"/>
         <source>No other running apps with windows were found.</source>
         <translation>창이 있는 다른 실행 중인 앱을 찾지 못했습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="395"/>
+        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="403"/>
         <source>Browse for .exe…</source>
         <translation>.exe 찾아보기…</translation>
     </message>
     <message>
-        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="401"/>
+        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="409"/>
         <source>Back</source>
         <translation>뒤로</translation>
     </message>
@@ -5555,296 +5555,296 @@
 <context>
     <name>FeaturesGuidePage</name>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="101"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="144"/>
         <source>Overview</source>
         <translation>개요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="102"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="145"/>
         <source>Setup</source>
         <translation>초기 설정</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="103"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="146"/>
         <source>Permissions</source>
         <translation>권한</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="104"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="147"/>
         <source>Power levels</source>
         <translation>제어 수준</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="105"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="148"/>
         <source>Troubleshooting</source>
         <translation>문제 해결</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="106"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="149"/>
         <source>FAQ</source>
         <translation>자주 묻는 질문</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="488"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="531"/>
         <source>All</source>
         <translation>전체</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="489"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="532"/>
         <source>Notifications &amp; Calls</source>
         <translation>알림 및 전화</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="125"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="490"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="168"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="533"/>
         <source>Messages</source>
         <translation>메시지</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="491"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="534"/>
         <source>Clipboard &amp; Files</source>
         <translation>클립보드 및 파일</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="492"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="535"/>
         <source>Mirroring &amp; Apps</source>
         <translation>미러링 및 앱</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="493"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="536"/>
         <source>Camera &amp; Audio</source>
         <translation>카메라 및 오디오</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="494"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="537"/>
         <source>Input &amp; Control</source>
         <translation>입력 및 제어</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="495"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="538"/>
         <source>Desktop Surfaces</source>
         <translation>데스크톱 요소</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="496"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="539"/>
         <source>Automation &amp; Network</source>
         <translation>자동화 및 네트워크</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="521"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="525"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="530"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="538"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="564"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="568"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="573"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="581"/>
         <source>Ready on PC</source>
         <translation>PC에서 준비됨</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="526"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="531"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="539"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="569"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="574"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="582"/>
         <source>Off in Settings</source>
         <translation>설정에서 꺼짐</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="543"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="586"/>
         <source>Opt-in on Home</source>
         <translation>홈에서 켜기 필요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="549"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="563"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="592"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="606"/>
         <source>Off on Home</source>
         <translation>홈에서 꺼짐</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="558"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="579"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="601"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="622"/>
         <source>Ready</source>
         <translation>준비됨</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="560"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="603"/>
         <source>Basic mode</source>
         <translation>기본 모드</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="569"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="612"/>
         <source>Needs an update</source>
         <translation>업데이트 필요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="572"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="615"/>
         <source>Needs phone permission</source>
         <translation>휴대폰 권한 필요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="565"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="608"/>
         <source>Needs Elevated</source>
         <translation>Elevated 필요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="169"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="212"/>
         <source>Sync copied text, HTML, images, and files with a local clipboard history.</source>
         <translation>복사한 텍스트, HTML, 이미지, 파일을 동기화하고 로컬 클립보드 기록을 보관합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="567"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="610"/>
         <source>Needs Assist</source>
         <translation>Assist 필요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="575"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="618"/>
         <source>Not on this phone</source>
         <translation>이 휴대폰에서 지원 안 됨</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="598"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="641"/>
         <source>Every feature in NectarLink, what it needs, and where to find it.</source>
         <translation>NectarLink의 모든 기능과 필요 조건, 찾는 위치를 안내합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="636"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="672"/>
         <source>Read the full guide ›</source>
         <translation>전체 가이드 읽기 ›</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="644"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="680"/>
         <source>Setup walkthrough</source>
         <translation>초기 설정 안내</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="678"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="714"/>
         <source>Connect your phone to see which features are ready</source>
         <translation>휴대폰을 연결해 사용 가능한 기능을 확인하세요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="728"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="764"/>
         <source>Search features by name, location, or permission...</source>
         <translation>이름, 위치 또는 권한으로 기능 검색...</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="738"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="774"/>
         <source>Clear search</source>
         <translation>검색어 지우기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="914"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="941"/>
         <source>Show me</source>
         <translation>위치 보기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="942"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="961"/>
         <source>Learn more ›</source>
         <translation>자세히 알아보기 ›</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="961"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="980"/>
         <source>Where:</source>
         <translation>위치:</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="981"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1000"/>
         <source>Needs:</source>
         <translation>필요 조건:</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1007"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1026"/>
         <source>No matching features</source>
         <translation>일치하는 기능 없음</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1013"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1032"/>
         <source>Try another search term or select All above.</source>
         <translation>다른 검색어를 입력하거나 위에서 전체를 선택하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1079"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1098"/>
         <source>Close guide</source>
         <translation>가이드 닫기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1152"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1167"/>
         <source>Close</source>
         <translation>닫기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="62"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="105"/>
         <source>Phone</source>
         <translation>휴대폰</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="112"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="155"/>
         <source>Notifications</source>
         <translation>알림</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="117"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="160"/>
         <source>Mirror phone notifications to your PC with inline replies, action buttons, and dismissal sync.</source>
         <translation>인라인 답장, 작업 버튼, 알림 닫기 동기화와 함께 휴대폰 알림을 PC에 미러링합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="118"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="161"/>
         <source>Left rail › Notifications</source>
         <translation>왼쪽 탐색 메뉴 › 알림</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="119"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="158"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="162"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="201"/>
         <source>Notification Access on phone</source>
         <translation>휴대폰의 알림 접근 권한</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="130"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="173"/>
         <source>Read and send SMS and MMS threads, or reply to notification-backed chat conversations.</source>
         <translation>SMS 및 MMS 대화를 읽고 보내거나, 알림 기반 채팅 대화에 답장합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="131"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="174"/>
         <source>Left rail › Messages</source>
         <translation>왼쪽 탐색 메뉴 › 메시지</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="132"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="175"/>
         <source>SMS and Contacts permissions on phone</source>
         <translation>휴대폰의 SMS 및 연락처 권한</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="138"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="181"/>
         <source>Calls</source>
         <translation>전화</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="143"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="186"/>
         <source>Answer or decline incoming calls, browse call history and contacts, and dial from your PC.</source>
         <translation>수신 전화를 받거나 거절하고, 통화 기록과 연락처를 보고, PC에서 전화를 겁니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="144"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="187"/>
         <source>Left rail › Calls</source>
         <translation>왼쪽 탐색 메뉴 › 전화</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="145"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="188"/>
         <source>Phone, Call Log, and Contacts permissions on phone</source>
         <translation>휴대폰의 전화, 통화 기록 및 연락처 권한</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="151"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="194"/>
         <source>Now playing</source>
         <translation>지금 재생 중</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="156"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="199"/>
         <source>See active track artwork and control playback between your phone and PC.</source>
         <translation>재생 중인 트랙의 앨범 아트를 보고 휴대폰과 PC 간 재생을 제어합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="157"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="200"/>
         <source>Home › Media player</source>
         <translation>홈 › 미디어 플레이어</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="164"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="207"/>
         <source>Clipboard</source>
         <translation>클립보드</translation>
     </message>
@@ -5853,487 +5853,487 @@
         <translation type="vanished">복사한 텍스트, HTML, 이미지, 파일을 동기화하고 최대 50개 항목의 로컬 클립보드 기록을 보관합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="170"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="213"/>
         <source>Home › Send clipboard</source>
         <translation>홈 › 클립보드 보내기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="171"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="214"/>
         <source>Clipboard toggle on Home; Elevated or quick tile for background phone copy</source>
         <translation>홈의 클립보드 토글; 휴대폰 백그라운드 복사에는 Elevated 또는 빠른 설정 타일</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="177"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="220"/>
         <source>Send files</source>
         <translation>파일 보내기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="182"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="225"/>
         <source>Send files, folders, and links to your phone over your local Wi-Fi network.</source>
         <translation>로컬 Wi-Fi 네트워크를 통해 파일, 폴더, 링크를 휴대폰으로 보냅니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="183"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="226"/>
         <source>Home › Send files</source>
         <translation>홈 › 파일 보내기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="184"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="227"/>
         <source>Send files toggle on Home</source>
         <translation>홈의 파일 보내기 토글</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="190"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="233"/>
         <source>Send queue</source>
         <translation>전송 대기열</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="197"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="240"/>
         <source>Queue files and links while your phone is away so they send automatically on reconnect.</source>
         <translation>휴대폰이 외부에 있는 동안 파일과 링크를 대기열에 추가하면 다시 연결될 때 자동으로 전송됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="198"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="241"/>
         <source>Home › Send queue</source>
         <translation>홈 › 전송 대기열</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="199"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="384"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="414"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="429"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="479"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="242"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="427"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="457"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="472"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="522"/>
         <source>Always available on PC</source>
         <translation>PC에서 항상 사용 가능</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="205"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="248"/>
         <source>Photos</source>
         <translation>사진</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="210"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="253"/>
         <source>Browse recent phone photos and screenshots on demand, copy to clipboard, or drag into apps.</source>
         <translation>휴대폰의 최근 사진과 스크린샷을 필요할 때 탐색하고, 클립보드에 복사하거나 앱으로 끌어다 놓을 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="211"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="254"/>
         <source>Left rail › Photos</source>
         <translation>왼쪽 탐색 메뉴 › 사진</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="212"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="255"/>
         <source>Photos and Media permission on phone</source>
         <translation>휴대폰의 사진 및 미디어 권한</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="218"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="261"/>
         <source>Screen mirroring</source>
         <translation>화면 미러링</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="223"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="266"/>
         <source>Stream your phone display in a low-latency desktop window with mouse and keyboard input.</source>
         <translation>마우스와 키보드 입력을 지원하는 저지연 데스크톱 창에서 휴대폰 화면을 스트리밍합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="224"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="267"/>
         <source>Home › Mirror screen</source>
         <translation>홈 › 화면 미러링</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="225"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="268"/>
         <source>MediaProjection approval on phone; Assist or Elevated for touch input</source>
         <translation>휴대폰에서 MediaProjection 승인; 터치 입력에는 Assist 또는 Elevated</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="231"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="274"/>
         <source>App streams</source>
         <translation>앱 스트리밍</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="236"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="279"/>
         <source>Open individual Android apps in their own virtual display windows on your PC.</source>
         <translation>개별 Android 앱을 PC의 별도 가상 디스플레이 창에서 엽니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="237"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="280"/>
         <source>Apps</source>
         <translation>앱</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="238"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="281"/>
         <source>Elevated (Wireless debugging) enabled on phone</source>
         <translation>휴대폰에서 Elevated(무선 디버깅) 켜짐</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="244"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="287"/>
         <source>Reverse PC screen mirroring</source>
         <translation>PC 화면 역미러링</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="249"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="292"/>
         <source>Stream this PC monitor to your phone and control the cursor or laser pointer from your phone.</source>
         <translation>이 PC 모니터를 휴대폰으로 스트리밍하고 휴대폰에서 커서나 레이저 포인터를 제어합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="250"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="293"/>
         <source>Phone app › Home, and Settings › Devices</source>
         <translation>휴대폰 앱 › 홈, 설정 › 기기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="251"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="294"/>
         <source>Opt-in Screen mirroring toggle on Home</source>
         <translation>홈에서 화면 미러링 토글 켜기(선택 사항)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="257"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="300"/>
         <source>Phone as webcam</source>
         <translation>휴대폰을 웹캠으로</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="262"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="305"/>
         <source>Use your phone camera as the NectarLink Virtual Camera in Zoom, Teams, Meet, and OBS.</source>
         <translation>휴대폰 카메라를 Zoom, Teams, Meet, OBS에서 NectarLink 가상 카메라로 사용합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="263"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="306"/>
         <source>Home › Phone as webcam</source>
         <translation>홈 › 휴대폰을 웹캠으로</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="264"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="307"/>
         <source>Camera permission on phone and Virtual Camera registered on PC</source>
         <translation>휴대폰의 카메라 권한 및 PC에 등록된 가상 카메라</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="270"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="313"/>
         <source>Continuity camera</source>
         <translation>연속성 카메라</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="275"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="318"/>
         <source>Capture a photo or scan a document with your phone and paste it into the active PC window.</source>
         <translation>휴대폰으로 사진을 찍거나 문서를 스캔하여 PC의 활성 창에 붙여넣습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="276"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="319"/>
         <source>Home › Continuity Camera (Ctrl+Alt+C / Ctrl+Alt+D)</source>
         <translation>홈 › 연속성 카메라 (Ctrl+Alt+C / Ctrl+Alt+D)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="277"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="320"/>
         <source>Camera permission on phone</source>
         <translation>휴대폰의 카메라 권한</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="283"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="326"/>
         <source>Phone as speaker</source>
         <translation>휴대폰을 스피커로</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="289"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="332"/>
         <source>Stream PC system audio to your phone in real time.</source>
         <translation>PC 시스템 오디오를 휴대폰으로 실시간 스트리밍합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="290"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="333"/>
         <source>Home › Phone as speaker</source>
         <translation>홈 › 휴대폰을 스피커로</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="291"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="334"/>
         <source>Phone as speaker enabled in Settings</source>
         <translation>설정에서 휴대폰을 스피커로 사용 켜짐</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="297"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="340"/>
         <source>Voice recorder</source>
         <translation>음성 녹음기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="302"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="345"/>
         <source>Record voice notes on your phone and save them automatically to your PC in M4A, MP3, WAV, or FLAC.</source>
         <translation>휴대폰으로 음성 메모를 녹음하고 M4A, MP3, WAV 또는 FLAC 형식으로 PC에 자동 저장합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="303"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="346"/>
         <source>Settings › Files &amp; Sync › Voice recordings</source>
         <translation>설정 › 파일 및 동기화 › 음성 녹음</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="304"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="347"/>
         <source>Microphone permission on phone</source>
         <translation>휴대폰의 마이크 권한</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="310"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="353"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="315"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="358"/>
         <source>Control Now playing media, switch PC audio outputs, and customize shortcut tiles for your phone.</source>
         <translation>지금 재생 중인 미디어를 제어하고, PC 오디오 출력을 전환하고, 휴대폰용 바로 가기 타일을 사용자 지정합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="316"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="359"/>
         <source>Left rail › Deck</source>
         <translation>왼쪽 탐색 메뉴 › Deck</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="317"/>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="330"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="360"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="373"/>
         <source>Paired phone</source>
         <translation>페어링된 휴대폰</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="323"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="366"/>
         <source>Desk mode</source>
         <translation>책상 모드</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="328"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="371"/>
         <source>Turn your phone or PC window into a glanceable desk display with clock, media, and live status.</source>
         <translation>휴대폰이나 PC 창을 시계, 미디어, 실시간 상태를 한눈에 보여 주는 책상용 디스플레이로 바꿉니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="329"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="372"/>
         <source>Left rail › Deck › Desk mode</source>
         <translation>왼쪽 탐색 메뉴 › Deck › 책상 모드</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="336"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="379"/>
         <source>Remote input</source>
         <translation>원격 입력</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="341"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="384"/>
         <source>Use your phone as a wireless trackpad, keyboard, media remote, and presentation pointer.</source>
         <translation>휴대폰을 무선 트랙패드, 키보드, 미디어 리모컨, 프레젠테이션 포인터로 사용합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="342"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="385"/>
         <source>Phone app › Home › Control PC</source>
         <translation>휴대폰 앱 › 홈 › PC 제어</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="343"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="386"/>
         <source>Opt-in Remote input toggle on Home</source>
         <translation>홈에서 원격 입력 토글 켜기(선택 사항)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="349"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="392"/>
         <source>Type on phone</source>
         <translation>휴대폰으로 입력</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="354"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="397"/>
         <source>Send live keystrokes and pasted text from your PC keyboard to your phone without screen mirroring.</source>
         <translation>화면 미러링 없이 PC 키보드의 실시간 키 입력과 붙여넣은 텍스트를 휴대폰으로 보냅니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="355"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="398"/>
         <source>Home › Type on phone</source>
         <translation>홈 › 휴대폰으로 입력</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="356"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="399"/>
         <source>Assist (Accessibility) or Elevated (Wireless debugging) on phone</source>
         <translation>휴대폰의 Assist(접근성) 또는 Elevated(무선 디버깅)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="362"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="405"/>
         <source>Phone controls</source>
         <translation>휴대폰 제어</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="367"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="410"/>
         <source>Toggle Do Not Disturb, ringer mode, flashlight, volume, brightness, Wi-Fi, Bluetooth, and Find my phone.</source>
         <translation>방해 금지, 벨소리 모드, 손전등, 볼륨, 밝기, Wi-Fi, Bluetooth, 휴대폰 찾기를 켜고 끕니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="368"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="411"/>
         <source>Home › Phone controls</source>
         <translation>홈 › 휴대폰 제어</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="369"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="412"/>
         <source>Elevated (Wireless debugging) required only for Wi-Fi and Bluetooth toggles</source>
         <translation>Wi-Fi 및 Bluetooth 토글에만 Elevated(무선 디버깅) 필요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="375"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="418"/>
         <source>Drop shelf</source>
         <translation>드롭 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="382"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="425"/>
         <source>Slide-out top screen-edge shelf with your latest phone photo, clipboard items, and file drop zone.</source>
         <translation>최근 휴대폰 사진, 클립보드 항목, 파일 드롭 영역이 있는 화면 상단 가장자리의 슬라이드 Shelf.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="383"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="426"/>
         <source>Top screen edge or Ctrl+Alt+S</source>
         <translation>화면 상단 가장자리 또는 Ctrl+Alt+S</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="390"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="433"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="397"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="440"/>
         <source>Compact floating pill at the top center of your monitor for calls, transfers, media, and alerts.</source>
         <translation>모니터 상단 중앙에 떠 있는 작은 알약 모양 창으로 전화, 전송, 미디어, 알림을 표시합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="398"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="441"/>
         <source>Settings › General › Nectar Island</source>
         <translation>설정 › 일반 › Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="399"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="442"/>
         <source>Nectar Island enabled in Settings</source>
         <translation>설정에서 Nectar Island 켜짐</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="405"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="448"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="412"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="455"/>
         <source>Chronological history of shared files, photos, clipboard items, calls, and voice recordings.</source>
         <translation>공유한 파일, 사진, 클립보드 항목, 전화, 음성 녹음의 시간순 기록.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="413"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="456"/>
         <source>Top bar › Timeline</source>
         <translation>상단 바 › Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="420"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="463"/>
         <source>Command palette</source>
         <translation>명령 팔레트</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="427"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="470"/>
         <source>Keyboard-first search over actions, contacts, message threads, mirrorable apps, and quick toggles.</source>
         <translation>작업, 연락처, 메시지 대화, 미러링 가능한 앱, 빠른 토글을 키보드로 빠르게 검색합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="428"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="471"/>
         <source>Top bar › Commands, or Ctrl+K (Ctrl+Alt+Space anywhere)</source>
         <translation>상단 바 › 명령 또는 Ctrl+K (어디서나 Ctrl+Alt+Space)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="435"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="478"/>
         <source>Share PC folders</source>
         <translation>PC 폴더 공유</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="441"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="484"/>
         <source>Share selected PC folders with your phone or sync folders in one-way or two-way mode.</source>
         <translation>선택한 PC 폴더를 휴대폰과 공유하거나 단방향 또는 양방향 모드로 폴더를 동기화합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="442"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="485"/>
         <source>Settings › Files &amp; Sync › Synced folders</source>
         <translation>설정 › 파일 및 동기화 › 동기화 폴더</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="443"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="486"/>
         <source>Opt-in Share PC folders toggle on Home</source>
         <translation>홈에서 PC 폴더 공유 토글 켜기(선택 사항)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="449"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="492"/>
         <source>Wake PC</source>
         <translation>PC 깨우기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="456"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="499"/>
         <source>Let your paired phone wake this PC from sleep over your local network using Wake-on-LAN.</source>
         <translation>페어링된 휴대폰이 Wake-on-LAN을 사용해 로컬 네트워크에서 절전 모드의 이 PC를 깨울 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="457"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="500"/>
         <source>Settings › Connection &amp; About › Wake from your phone</source>
         <translation>설정 › 연결 및 정보 › 휴대폰으로 PC 깨우기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="459"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="502"/>
         <source>Network adapter with Wake-on-LAN enabled in Windows</source>
         <translation>Windows에서 Wake-on-LAN이 켜진 네트워크 어댑터</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="460"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="503"/>
         <source>Network adapter with Wake-on-LAN enabled</source>
         <translation>Wake-on-LAN이 켜진 네트워크 어댑터</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="466"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="509"/>
         <source>Connection Doctor</source>
         <translation>연결 진단</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="474"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="517"/>
         <source>Diagnose and fix Windows Firewall rules, network profile type, and local discovery issues.</source>
         <translation>Windows 방화벽 규칙, 네트워크 프로필 유형, 로컬 검색 문제를 진단하고 해결합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="476"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="519"/>
         <source>Diagnose network and local discovery issues.</source>
         <translation>네트워크 및 로컬 검색 문제를 진단합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="477"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="520"/>
         <source>Diagnose and fix firewall rules, network zones, and local discovery issues.</source>
         <translation>방화벽 규칙, 네트워크 영역, 로컬 검색 문제를 진단하고 해결합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="478"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="521"/>
         <source>Settings › Connection &amp; About › Connection Doctor</source>
         <translation>설정 › 연결 및 정보 › 연결 진단</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="571"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="614"/>
         <source>Allow on phone</source>
         <translation>휴대폰에서 허용</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="622"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="657"/>
         <source>Read the full guide</source>
         <translation>전체 가이드 읽기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="648"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="684"/>
         <source>Open the 7-step setup walkthrough</source>
         <translation>7단계 초기 설정 안내 열기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="723"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="759"/>
         <source>Search features guide</source>
         <translation>기능 가이드 검색</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="776"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="804"/>
         <source>Filter by %1</source>
         <translation>%1(으)로 필터링</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="909"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="935"/>
         <source>Show me %1</source>
         <translation>%1 위치 보기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="937"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="955"/>
         <source>Learn more about %1</source>
         <translation>%1 자세히 알아보기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1112"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1124"/>
         <source>Read %1</source>
         <translation>%1 읽기</translation>
     </message>
@@ -8339,14 +8339,14 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="500"/>
-        <location filename="../qml/pages/HomePage.qml" line="3454"/>
+        <location filename="../qml/pages/HomePage.qml" line="3456"/>
         <source>Transfers</source>
         <translation>전송</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="509"/>
         <location filename="../qml/pages/HomePage.qml" line="1150"/>
-        <location filename="../qml/pages/HomePage.qml" line="3471"/>
+        <location filename="../qml/pages/HomePage.qml" line="3473"/>
         <source>Clear finished</source>
         <translation>완료된 항목 지우기</translation>
     </message>
@@ -8380,13 +8380,13 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="678"/>
-        <location filename="../qml/pages/HomePage.qml" line="3348"/>
+        <location filename="../qml/pages/HomePage.qml" line="3350"/>
         <source>Away · %1 ms</source>
         <translation>외부 · %1 ms</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="678"/>
-        <location filename="../qml/pages/HomePage.qml" line="3348"/>
+        <location filename="../qml/pages/HomePage.qml" line="3350"/>
         <source>Away</source>
         <translation>외부</translation>
     </message>
@@ -8426,19 +8426,19 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="691"/>
-        <location filename="../qml/pages/HomePage.qml" line="3350"/>
+        <location filename="../qml/pages/HomePage.qml" line="3352"/>
         <source>Not reconnecting</source>
         <translation>다시 연결 안 함</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="692"/>
-        <location filename="../qml/pages/HomePage.qml" line="3351"/>
+        <location filename="../qml/pages/HomePage.qml" line="3353"/>
         <source>Offline · %1</source>
         <translation>오프라인 · %1</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="693"/>
-        <location filename="../qml/pages/HomePage.qml" line="3352"/>
+        <location filename="../qml/pages/HomePage.qml" line="3354"/>
         <source>Offline</source>
         <translation>오프라인</translation>
     </message>
@@ -8489,33 +8489,33 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1867"/>
-        <location filename="../qml/pages/HomePage.qml" line="3374"/>
-        <location filename="../qml/pages/HomePage.qml" line="3927"/>
+        <location filename="../qml/pages/HomePage.qml" line="3376"/>
+        <location filename="../qml/pages/HomePage.qml" line="3929"/>
         <source>Send files</source>
         <translation>파일 보내기</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1873"/>
         <location filename="../qml/pages/HomePage.qml" line="1948"/>
-        <location filename="../qml/pages/HomePage.qml" line="3380"/>
+        <location filename="../qml/pages/HomePage.qml" line="3382"/>
         <source>Send a folder</source>
         <translation>폴더 보내기</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1868"/>
-        <location filename="../qml/pages/HomePage.qml" line="3386"/>
+        <location filename="../qml/pages/HomePage.qml" line="3388"/>
         <source>Send clipboard</source>
         <translation>클립보드 보내기</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1949"/>
-        <location filename="../qml/pages/HomePage.qml" line="3019"/>
+        <location filename="../qml/pages/HomePage.qml" line="3021"/>
         <source>Clipboard history</source>
         <translation>클립보드 기록</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1869"/>
-        <location filename="../qml/pages/HomePage.qml" line="3405"/>
+        <location filename="../qml/pages/HomePage.qml" line="3407"/>
         <source>Stop ringing</source>
         <translation>벨소리 중지</translation>
     </message>
@@ -8526,7 +8526,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="724"/>
-        <location filename="../qml/pages/HomePage.qml" line="3429"/>
+        <location filename="../qml/pages/HomePage.qml" line="3431"/>
         <source>Send to %1</source>
         <translation>%1에 보내기</translation>
     </message>
@@ -8537,7 +8537,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="754"/>
-        <location filename="../qml/pages/HomePage.qml" line="3435"/>
+        <location filename="../qml/pages/HomePage.qml" line="3437"/>
         <source>Send a folder to %1</source>
         <translation>%1에 폴더 보내기</translation>
     </message>
@@ -8605,7 +8605,7 @@ What it needs
         <location filename="../qml/pages/HomePage.qml" line="1116"/>
         <location filename="../qml/pages/HomePage.qml" line="1759"/>
         <location filename="../qml/pages/HomePage.qml" line="1950"/>
-        <location filename="../qml/pages/HomePage.qml" line="2859"/>
+        <location filename="../qml/pages/HomePage.qml" line="2861"/>
         <location filename="../qml/ShelfWindow.qml" line="2063"/>
         <location filename="../qml/ShelfWindow.qml" line="2105"/>
         <source>Cancel</source>
@@ -8613,7 +8613,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1142"/>
-        <location filename="../qml/pages/HomePage.qml" line="3463"/>
+        <location filename="../qml/pages/HomePage.qml" line="3465"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
@@ -8844,7 +8844,7 @@ What it needs
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1606"/>
         <location filename="../qml/pages/HomePage.qml" line="2148"/>
-        <location filename="../qml/pages/HomePage.qml" line="3613"/>
+        <location filename="../qml/pages/HomePage.qml" line="3615"/>
         <source>When connected</source>
         <translation>연결되면</translation>
     </message>
@@ -8916,13 +8916,13 @@ What it needs
         <translation>나 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3422"/>
+        <location filename="../qml/pages/HomePage.qml" line="3424"/>
         <source>Sync clipboard is off in Settings, so copies only go over with Send clipboard.</source>
         <translation>설정에서 클립보드 동기화가 꺼져 있어 클립보드 보내기를 사용할 때만 복사한 내용이 전송됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2995"/>
-        <location filename="../qml/pages/HomePage.qml" line="3261"/>
+        <location filename="../qml/pages/HomePage.qml" line="2997"/>
+        <location filename="../qml/pages/HomePage.qml" line="3263"/>
         <source>Done</source>
         <translation>완료</translation>
     </message>
@@ -9053,41 +9053,41 @@ What it needs
         <translation>카드 추가</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2864"/>
+        <location filename="../qml/pages/HomePage.qml" line="2866"/>
         <location filename="../qml/ShelfWindow.qml" line="2065"/>
         <source>Save</source>
         <translation>저장</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2885"/>
+        <location filename="../qml/pages/HomePage.qml" line="2887"/>
         <source>Notification history</source>
         <translation>알림 기록</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2893"/>
-        <location filename="../qml/pages/HomePage.qml" line="3030"/>
+        <location filename="../qml/pages/HomePage.qml" line="2895"/>
+        <location filename="../qml/pages/HomePage.qml" line="3032"/>
         <source>Clear history</source>
         <translation>기록 지우기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2903"/>
+        <location filename="../qml/pages/HomePage.qml" line="2905"/>
         <source>Dismissed notifications from the last 24 hours.</source>
         <translation>최근 24시간 동안 닫은 알림입니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2904"/>
+        <location filename="../qml/pages/HomePage.qml" line="2906"/>
         <source>No recent notifications.</source>
         <translation>최근 알림이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2948"/>
-        <location filename="../qml/pages/HomePage.qml" line="2954"/>
+        <location filename="../qml/pages/HomePage.qml" line="2950"/>
+        <location filename="../qml/pages/HomePage.qml" line="2956"/>
         <source>Search notification history</source>
         <translation>알림 기록 검색</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2991"/>
-        <location filename="../qml/pages/HomePage.qml" line="3257"/>
+        <location filename="../qml/pages/HomePage.qml" line="2993"/>
+        <location filename="../qml/pages/HomePage.qml" line="3259"/>
         <source>Nothing matches “%1”.</source>
         <translation>“%1”와(과) 일치하는 항목이 없습니다.</translation>
     </message>
@@ -9096,100 +9096,100 @@ What it needs
         <translation type="vanished">최근 공유한 클립 50개.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3041"/>
+        <location filename="../qml/pages/HomePage.qml" line="3043"/>
         <location filename="../qml/ShelfWindow.qml" line="1513"/>
         <source>No shared clips yet.</source>
         <translation>아직 공유한 클립이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3083"/>
-        <location filename="../qml/pages/HomePage.qml" line="3089"/>
+        <location filename="../qml/pages/HomePage.qml" line="3085"/>
+        <location filename="../qml/pages/HomePage.qml" line="3091"/>
         <source>Search clipboard history</source>
         <translation>클립보드 기록 검색</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3112"/>
+        <location filename="../qml/pages/HomePage.qml" line="3114"/>
         <location filename="../qml/ShelfWindow.qml" line="204"/>
         <source>From %1</source>
         <translation>%1에서</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3112"/>
+        <location filename="../qml/pages/HomePage.qml" line="3114"/>
         <location filename="../qml/ShelfWindow.qml" line="205"/>
         <source>From phone</source>
         <translation>휴대폰에서</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3113"/>
+        <location filename="../qml/pages/HomePage.qml" line="3115"/>
         <location filename="../qml/ShelfWindow.qml" line="206"/>
         <source>Sent to %1</source>
         <translation>%1에 보냄</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3113"/>
+        <location filename="../qml/pages/HomePage.qml" line="3115"/>
         <location filename="../qml/ShelfWindow.qml" line="207"/>
         <source>From this PC</source>
         <translation>이 PC에서</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3119"/>
+        <location filename="../qml/pages/HomePage.qml" line="3121"/>
         <location filename="../qml/ShelfWindow.qml" line="246"/>
         <location filename="../qml/ShelfWindow.qml" line="1403"/>
         <source>Image</source>
         <translation>이미지</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3170"/>
+        <location filename="../qml/pages/HomePage.qml" line="3172"/>
         <location filename="../qml/ShelfWindow.qml" line="218"/>
         <source>Pinned</source>
         <translation>고정됨</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3215"/>
+        <location filename="../qml/pages/HomePage.qml" line="3217"/>
         <source>Open on phone</source>
         <translation>휴대폰에서 열기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3224"/>
+        <location filename="../qml/pages/HomePage.qml" line="3226"/>
         <source>Send to phone</source>
         <translation>휴대폰으로 보내기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3232"/>
+        <location filename="../qml/pages/HomePage.qml" line="3234"/>
         <source>Copy</source>
         <translation>복사</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3238"/>
+        <location filename="../qml/pages/HomePage.qml" line="3240"/>
         <location filename="../qml/ShelfWindow.qml" line="1483"/>
         <source>Unpin</source>
         <translation>고정 해제</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3238"/>
+        <location filename="../qml/pages/HomePage.qml" line="3240"/>
         <location filename="../qml/ShelfWindow.qml" line="1484"/>
         <source>Pin</source>
         <translation>고정</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3243"/>
+        <location filename="../qml/pages/HomePage.qml" line="3245"/>
         <location filename="../qml/ShelfWindow.qml" line="1494"/>
         <source>Delete</source>
         <translation>삭제</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3349"/>
+        <location filename="../qml/pages/HomePage.qml" line="3351"/>
         <source>Connected · %1 ms</source>
         <translation>연결됨 · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3349"/>
+        <location filename="../qml/pages/HomePage.qml" line="3351"/>
         <source>Connected</source>
         <translation>연결됨</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="701"/>
-        <location filename="../qml/pages/HomePage.qml" line="3354"/>
+        <location filename="../qml/pages/HomePage.qml" line="3356"/>
         <source>%1% · charging</source>
         <translation>%1% · 충전 중</translation>
     </message>
@@ -9197,67 +9197,67 @@ What it needs
         <location filename="../qml/pages/HomePage.qml" line="699"/>
         <location filename="../qml/pages/HomePage.qml" line="1707"/>
         <location filename="../qml/pages/HomePage.qml" line="1715"/>
-        <location filename="../qml/pages/HomePage.qml" line="3355"/>
-        <location filename="../qml/pages/HomePage.qml" line="3689"/>
-        <location filename="../qml/pages/HomePage.qml" line="3700"/>
+        <location filename="../qml/pages/HomePage.qml" line="3357"/>
+        <location filename="../qml/pages/HomePage.qml" line="3691"/>
+        <location filename="../qml/pages/HomePage.qml" line="3702"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3396"/>
+        <location filename="../qml/pages/HomePage.qml" line="3398"/>
         <source>Open a link</source>
         <translation>링크 열기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3405"/>
+        <location filename="../qml/pages/HomePage.qml" line="3407"/>
         <source>Ring PC</source>
         <translation>PC 벨 울리기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3421"/>
+        <location filename="../qml/pages/HomePage.qml" line="3423"/>
         <source>What you copy here also goes to %1, and what you copy there comes here.</source>
         <translation>여기에서 복사한 내용은 %1에도 전송되고, 그쪽에서 복사한 내용은 여기로 전송됩니다.</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="2063"/>
-        <location filename="../qml/pages/HomePage.qml" line="3841"/>
+        <location filename="../qml/pages/HomePage.qml" line="3843"/>
         <source>LocalSend nearby · %1</source>
         <translation>근처 LocalSend · %1</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="2064"/>
-        <location filename="../qml/pages/HomePage.qml" line="3842"/>
+        <location filename="../qml/pages/HomePage.qml" line="3844"/>
         <source>LocalSend nearby</source>
         <translation>근처 LocalSend</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="2070"/>
-        <location filename="../qml/pages/HomePage.qml" line="3851"/>
+        <location filename="../qml/pages/HomePage.qml" line="3853"/>
         <source>Refresh</source>
         <translation>새로고침</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3040"/>
+        <location filename="../qml/pages/HomePage.qml" line="3042"/>
         <source>Recent shared clips.</source>
         <translation>최근 공유한 클립.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3517"/>
+        <location filename="../qml/pages/HomePage.qml" line="3519"/>
         <source>+%1 more</source>
         <translation>외 %1개</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3869"/>
+        <location filename="../qml/pages/HomePage.qml" line="3871"/>
         <source>Listening for LocalSend devices on your Wi‑Fi network.</source>
         <translation>Wi‑Fi 네트워크에서 LocalSend 기기를 찾는 중입니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3870"/>
+        <location filename="../qml/pages/HomePage.qml" line="3872"/>
         <source>LocalSend port 53317 is busy on this PC (another LocalSend app may be running).</source>
         <translation>이 PC에서 LocalSend 포트 53317이 사용 중입니다(다른 LocalSend 앱이 실행 중일 수 있음).</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3909"/>
+        <location filename="../qml/pages/HomePage.qml" line="3911"/>
         <source>Nearby device</source>
         <translation>근처 기기</translation>
     </message>
@@ -9278,6 +9278,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="2823"/>
+        <location filename="../qml/pages/HomePage.qml" line="2853"/>
         <source>Phone nickname</source>
         <translation>휴대폰 별명</translation>
     </message>
@@ -9420,7 +9421,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/IslandWindow.qml" line="1078"/>
-        <location filename="../qml/IslandWindow.qml" line="1876"/>
+        <location filename="../qml/IslandWindow.qml" line="1914"/>
         <source>On PC</source>
         <translation>PC에서 통화</translation>
     </message>
@@ -9447,17 +9448,60 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1839"/>
+        <location filename="../qml/IslandWindow.qml" line="1510"/>
+        <location filename="../qml/IslandWindow.qml" line="2012"/>
+        <source>Pause</source>
+        <translation>일시 중지</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1510"/>
+        <location filename="../qml/IslandWindow.qml" line="2012"/>
+        <source>Play</source>
+        <translation>재생</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1549"/>
+        <location filename="../qml/IslandWindow.qml" line="2051"/>
+        <source>Next track</source>
+        <translation>다음 곡</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1841"/>
+        <source>Answer call</source>
+        <translation>전화 받기</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1866"/>
         <source>Silence</source>
         <translation>무음</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1876"/>
+        <location filename="../qml/IslandWindow.qml" line="1889"/>
+        <source>Unmute microphone</source>
+        <translation>마이크 음소거 해제</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1889"/>
+        <source>Mute microphone</source>
+        <translation>마이크 음소거</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1914"/>
         <source>Back to phone</source>
         <translation>휴대폰으로 되돌리기</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1913"/>
+        <location filename="../qml/IslandWindow.qml" line="1938"/>
+        <source>Decline call</source>
+        <translation>전화 거절</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1938"/>
+        <source>End call</source>
+        <translation>통화 종료</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1963"/>
         <source>Switch to the next player</source>
         <translation>다음 플레이어로 전환</translation>
     </message>
@@ -9492,12 +9536,17 @@ What it needs
         <translation>실시간 통화, 전송 및 미디어</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1996"/>
+        <location filename="../qml/IslandWindow.qml" line="1986"/>
+        <source>Previous track</source>
+        <translation>이전 곡</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="2077"/>
         <source>Hide media</source>
         <translation>미디어 숨기기</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2021"/>
+        <location filename="../qml/IslandWindow.qml" line="2102"/>
         <source>Transfer options</source>
         <translation>전송 옵션</translation>
     </message>
@@ -12578,7 +12627,7 @@ What it needs
     <message>
         <location filename="../qml/components/NowPlaying.qml" line="461"/>
         <location filename="../qml/components/NowPlaying.qml" line="529"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1439"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1504"/>
         <source>This PC</source>
         <translation>이 PC</translation>
     </message>
@@ -12586,7 +12635,7 @@ What it needs
         <location filename="../qml/components/NowPlaying.qml" line="461"/>
         <location filename="../qml/components/NowPlaying.qml" line="482"/>
         <location filename="../qml/components/NowPlaying.qml" line="512"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1440"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1505"/>
         <source>Phone</source>
         <translation>휴대폰</translation>
     </message>
@@ -12599,7 +12648,7 @@ What it needs
         <location filename="../qml/components/NowPlaying.qml" line="139"/>
         <location filename="../qml/components/NowPlaying.qml" line="576"/>
         <location filename="../qml/components/NowPlaying.qml" line="693"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1436"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1501"/>
         <source>Now playing</source>
         <translation>지금 재생 중</translation>
     </message>
@@ -12718,13 +12767,13 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/NowPlaying.qml" line="141"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1454"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1519"/>
         <source>Playing</source>
         <translation>재생 중</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlaying.qml" line="141"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1454"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1519"/>
         <source>Paused</source>
         <translation>일시 중지됨</translation>
     </message>
@@ -12744,27 +12793,37 @@ What it needs
         <translation>모든 플레이어 표시</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1422"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1370"/>
+        <source>Show phone media</source>
+        <translation>휴대폰 미디어 보기</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1416"/>
+        <source>Show PC media</source>
+        <translation>PC 미디어 보기</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1487"/>
         <source>Other players</source>
         <translation>다른 플레이어</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1453"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1518"/>
         <source>%1 on %2</source>
         <translation>%2의 %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1541"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1606"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1558"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1623"/>
         <source>Pause %1</source>
         <translation>%1 일시정지</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1558"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1623"/>
         <source>Play %1</source>
         <translation>%1 재생</translation>
     </message>
@@ -16607,63 +16666,63 @@ What it needs
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7477"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7479"/>
         <source>Copy</source>
         <translation>복사</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6217"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6220"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6219"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6222"/>
         <source>Detailed log</source>
         <translation>상세 로그</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7431"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7433"/>
         <source>Live</source>
         <translation>실시간</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7392"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7394"/>
         <source>Log</source>
         <translation>로그</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6218"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6220"/>
         <source>Logs more about the USB cable, the connection and calls&apos; sound, to find what went wrong. Names, numbers and messages are never logged.</source>
         <translation>문제 원인을 찾기 위해 USB 케이블, 연결, 통화 소리에 관한 로그를 더 자세히 기록합니다. 이름, 번호, 메시지는 기록하지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7456"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7458"/>
         <source>Nothing logged that matches.</source>
         <translation>일치하는 로그가 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7424"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7426"/>
         <source>Only lines with…</source>
         <translation>다음을 포함한 줄만…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7471"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7473"/>
         <source>Open folder</source>
         <translation>폴더 열기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7417"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7419"/>
         <source>Show only lines with</source>
         <translation>다음을 포함한 줄만 표시</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6230"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6232"/>
         <source>The end of this app&apos;s log, as it goes. Pick a word to show only the lines with it, such as usb.</source>
         <translation>실시간으로 표시되는 이 앱 로그의 마지막 부분입니다. 단어(예: usb)를 선택하면 해당 단어가 포함된 줄만 표시합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6229"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6231"/>
         <source>View the log</source>
         <translation>로그 보기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6234"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6236"/>
         <source>View</source>
         <translation>보기</translation>
     </message>
@@ -17068,7 +17127,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4599"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7161"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7163"/>
         <source>Language</source>
         <translation>언어</translation>
     </message>
@@ -17210,7 +17269,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1201"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7603"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7605"/>
         <source>Unpair</source>
         <translation>페어링 해제</translation>
     </message>
@@ -17242,13 +17301,13 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2065"/>
         <location filename="../qml/pages/SettingsPage.qml" line="5820"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6318"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6418"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6431"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6444"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6480"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6494"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6508"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6320"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6420"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6433"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6446"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6482"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6496"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6510"/>
         <source>Open</source>
         <translation>열기</translation>
     </message>
@@ -17287,7 +17346,7 @@ What it needs
         <translation>AI 에이전트</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6516"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6518"/>
         <source>Support NectarLink</source>
         <translation>NectarLink 후원</translation>
     </message>
@@ -17356,23 +17415,23 @@ What it needs
         <translation>macOS에서는 아직 지원되지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6560"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6563"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6562"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6565"/>
         <source>Keep phone screen off</source>
         <translation>휴대폰 화면 끈 상태 유지</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6561"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6563"/>
         <source>Mirroring and app windows start with this phone&apos;s screen off. Needs Elevated.</source>
         <translation>미러링 및 앱 창을 이 휴대폰의 화면이 꺼진 상태로 시작합니다. Elevated가 필요합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6594"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6596"/>
         <source>Beside this PC</source>
         <translation>이 PC 옆에</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6598"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6600"/>
         <source>Move the mouse past that edge of the screen to use it on this phone, and type there. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.</source>
         <translation>마우스를 화면의 해당 가장자리 밖으로 옮기면 이 휴대폰에서 마우스를 사용하고 입력할 수 있습니다. 돌아오려면 마우스를 다시 옮기거나 Ctrl+Alt+Esc를 누르세요. Elevated가 필요합니다.</translation>
     </message>
@@ -17381,21 +17440,21 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="4385"/>
         <location filename="../qml/pages/SettingsPage.qml" line="4736"/>
         <location filename="../qml/pages/SettingsPage.qml" line="5849"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6601"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6603"/>
         <source>Off</source>
         <translation>꺼짐</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2751"/>
         <location filename="../qml/pages/SettingsPage.qml" line="4990"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6602"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6604"/>
         <source>Left</source>
         <translation>왼쪽 화살표</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2752"/>
         <location filename="../qml/pages/SettingsPage.qml" line="4992"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6603"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6605"/>
         <source>Right</source>
         <translation>오른쪽 화살표</translation>
     </message>
@@ -17462,7 +17521,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3675"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6405"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6407"/>
         <source>Start</source>
         <translation>시작</translation>
     </message>
@@ -17527,13 +17586,13 @@ What it needs
         <translation>내 기기를 사용하는 어시스턴트</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6469"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6471"/>
         <source>Community</source>
         <translation>커뮤니티</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="367"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6400"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6402"/>
         <source>Report a problem</source>
         <translation>문제 보고</translation>
     </message>
@@ -18246,7 +18305,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3871"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6993"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6995"/>
         <source>Save</source>
         <translation>저장</translation>
     </message>
@@ -19361,8 +19420,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4067"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7227"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7295"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7229"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7297"/>
         <source>Font</source>
         <translation>글꼴</translation>
     </message>
@@ -19632,7 +19691,7 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="5886"/>
         <location filename="../qml/pages/SettingsPage.qml" line="5918"/>
         <location filename="../qml/pages/SettingsPage.qml" line="5955"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7654"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7656"/>
         <source>Clear</source>
         <translation>지우기</translation>
     </message>
@@ -19837,7 +19896,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="6122"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7026"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7028"/>
         <source>Network interface</source>
         <translation>네트워크 인터페이스</translation>
     </message>
@@ -19847,24 +19906,24 @@ What it needs
         <translation>로컬 연결은 다시 시작한 후 전환됩니다. 인터페이스를 선택한 상태로 앱을 시작했다면 릴레이는 바로 전환됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7709"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7711"/>
         <source>Remove from list</source>
         <translation>목록에서 삭제</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1457"/>
         <location filename="../qml/pages/SettingsPage.qml" line="6127"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7033"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7035"/>
         <source>System default</source>
         <translation>시스템 기본값</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7032"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7034"/>
         <source>%1 · Direct (without a VPN)</source>
         <translation>%1 · 직접 연결(VPN 사용 안 함)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7056"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7058"/>
         <source>Could not use this network interface.</source>
         <translation>이 네트워크 인터페이스를 사용할 수 없습니다.</translation>
     </message>
@@ -19967,7 +20026,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="6153"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6193"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6195"/>
         <source>Local automation API</source>
         <translation>로컬 자동화 API</translation>
     </message>
@@ -19982,62 +20041,62 @@ What it needs
         <translation>스크립트 및 도구용 로컬 HTTP/SSE 서버(127.0.0.1:%1)입니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6204"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6208"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6206"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6210"/>
         <source>Notifications and messages</source>
         <translation>알림 및 메시지</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6264"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6452"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6266"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6454"/>
         <source>NectarLink %1</source>
         <translation>NectarLink %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6453"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6455"/>
         <source>This PC: %1</source>
         <translation>이 PC: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6283"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6285"/>
         <source>Update download</source>
         <translation>업데이트 다운로드</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6304"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6306"/>
         <source>Update to %1</source>
         <translation>%1 버전으로 업데이트</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6305"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6329"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6334"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6307"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6331"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6336"/>
         <source>Check for updates</source>
         <translation>업데이트 확인</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6458"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6460"/>
         <source>Open logs</source>
         <translation>로그 열기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6315"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6317"/>
         <source>What&apos;s new</source>
         <translation>새로운 기능</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6316"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6318"/>
         <source>What changed since your last update.</source>
         <translation>마지막 업데이트 이후 변경된 내용입니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6348"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6350"/>
         <source>It&apos;s the same for everyone who uses NectarLink on this PC.</source>
         <translation>이 PC에서 NectarLink를 사용하는 모든 사용자에게 동일하게 적용됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6365"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6368"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6367"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6370"/>
         <source>Install updates automatically</source>
         <translation>업데이트 자동 설치</translation>
     </message>
@@ -20058,92 +20117,97 @@ What it needs
         <translation>Island를 글자나 버튼 없이 작게 유지합니다. 포인터를 올리면 열립니다. 새로운 소식이 있으면 몇 초 동안 전체가 표시됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6268"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6181"/>
+        <source>Local automation API port</source>
+        <translation>로컬 자동화 API 포트</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="6270"/>
         <source>This copy doesn&apos;t update itself: it runs from its folder, or it&apos;s the Mac app, which doesn&apos;t yet.</source>
         <translation>이 사본은 자동으로 업데이트되지 않습니다. 폴더에서 직접 실행 중이거나, 아직 자동 업데이트를 지원하지 않는 Mac 앱입니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6270"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6272"/>
         <source>Last checked %1</source>
         <translation>마지막 확인: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6271"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6273"/>
         <source>Not checked yet.</source>
         <translation>아직 확인하지 않았습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6331"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6333"/>
         <source>Looks for a new build every hour, and tells your phone.</source>
         <translation>1시간마다 새 빌드를 확인하고 휴대폰에 알립니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6366"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6368"/>
         <source>When nobody is using the PC and nothing is in progress.</source>
         <translation>PC를 사용하는 사람이 없고 진행 중인 작업이 없을 때 설치합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6426"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6428"/>
         <source>Setup walkthrough</source>
         <translation>초기 설정 안내</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6427"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6429"/>
         <source>Re-open the setup guide.</source>
         <translation>초기 설정 안내를 다시 엽니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6439"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6441"/>
         <source>Features guide</source>
         <translation>기능 가이드</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6440"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6442"/>
         <source>What each feature needs and where to find it.</source>
         <translation>각 기능에 필요한 항목과 찾는 위치입니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6474"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6476"/>
         <source>Discord</source>
         <translation>Discord</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6475"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6477"/>
         <source>Our server. Ask questions, share ideas and try new builds with others.</source>
         <translation>공식 서버입니다. 다른 사용자와 질문하고, 아이디어를 나누고, 새 빌드를 체험해 보세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6490"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6492"/>
         <source>Follow me. I post what&apos;s coming to NectarLink and other things I make.</source>
         <translation>팔로우하세요. NectarLink의 새 소식과 제가 만드는 다른 것들을 올립니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6503"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6505"/>
         <source>GitHub</source>
         <translation>GitHub</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6504"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6506"/>
         <source>Source code, issues and releases.</source>
         <translation>소스 코드, 이슈, 릴리스.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6517"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6519"/>
         <source>NectarLink is free and open source. If it makes your days a little easier, you can help keep it going. Thank you!</source>
         <translation>NectarLink는 무료 오픈 소스입니다. 일상이 조금이라도 편해졌다면 프로젝트가 계속될 수 있도록 도와주세요. 감사합니다!</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6522"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6524"/>
         <source>Support</source>
         <translation>후원</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6401"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6403"/>
         <source>Tell us what went wrong. You see the whole report before it goes anywhere.</source>
         <translation>어떤 문제가 있었는지 알려 주세요. 전송하기 전에 보고서 전체를 확인할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6206"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6208"/>
         <source>Tools using the API can also read your phones&apos; notifications, conversations, call history and photos. Apps you hide stay hidden.</source>
         <translation>API를 사용하는 도구가 휴대폰의 알림, 대화, 통화 기록, 사진도 읽을 수 있습니다. 숨긴 앱은 계속 숨겨집니다.</translation>
     </message>
@@ -20153,195 +20217,195 @@ What it needs
         <translation>보냈습니다. %1에서 마무리하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6670"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6672"/>
         <source>Try Settings on one page?</source>
         <translation>한 페이지로 된 설정을 사용해 볼까요?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6679"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6681"/>
         <source>Every section on one page, each opening where it is. You can switch back any time in Appearance.</source>
         <translation>모든 섹션이 한 페이지에 표시되고 각 섹션이 그 자리에서 열립니다. 모양에서 언제든지 되돌릴 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6686"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6688"/>
         <source>Not now</source>
         <translation>나중에</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6693"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6695"/>
         <source>Try</source>
         <translation>사용해 보기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6829"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6831"/>
         <source>The phone asks once to let this PC in. NectarLink there also needs All files access, or this folder under Selected folders only.</source>
         <translation>휴대폰에서 이 PC의 접근 허용을 한 번 요청합니다. 휴대폰의 NectarLink에도 모든 파일 접근 권한이 있거나, 선택한 폴더만 허용에서 이 폴더가 선택되어 있어야 합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6832"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6834"/>
         <source>Folder on the phone</source>
         <translation>휴대폰의 폴더</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6866"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6868"/>
         <source>Another folder on the phone</source>
         <translation>휴대폰의 다른 폴더</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6878"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6880"/>
         <source>Another folder, like WhatsApp/Media</source>
         <translation>다른 폴더(예: WhatsApp/Media)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6902"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6904"/>
         <source>Folder on this PC</source>
         <translation>이 PC의 폴더</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6909"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6911"/>
         <source>A folder of its own for each, in Pictures, Music, Videos or Documents</source>
         <translation>사진, 음악, 동영상 또는 문서 안에 각각 전용 폴더</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6919"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6921"/>
         <source>Choose…</source>
         <translation>선택…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6926"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6929"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6928"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6931"/>
         <source>Keep each folder&apos;s name</source>
         <translation>폴더 이름 유지</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6927"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6929"/>
         <source>Each phone folder goes into a folder of its own name in the one you chose, instead of straight into it.</source>
         <translation>휴대폰의 각 폴더가 선택한 폴더에 바로 들어가지 않고, 그 안에 같은 이름의 폴더로 들어갑니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6955"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6957"/>
         <source>Phone to PC</source>
         <translation>휴대폰에서 PC로</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6956"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6958"/>
         <source>PC to phone</source>
         <translation>PC에서 휴대폰으로</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6957"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6959"/>
         <source>Both ways</source>
         <translation>양방향</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6968"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6970"/>
         <source>New and changed files on the PC are copied to the phone. Nothing on the phone comes to the PC, and nothing is deleted.</source>
         <translation>PC의 새 파일과 변경된 파일이 휴대폰으로 복사됩니다. 휴대폰의 파일은 PC로 복사되지 않으며, 삭제되는 파일도 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6970"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6972"/>
         <source>Changes on either side are copied to the other. When a file changed on both, both versions are kept.</source>
         <translation>한쪽의 변경 내용이 다른 쪽으로 복사됩니다. 양쪽에서 모두 변경된 파일은 두 버전을 모두 보관합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6971"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6973"/>
         <source>New and changed files on the phone are copied to the PC. Nothing on the PC goes to the phone.</source>
         <translation>휴대폰의 새 파일과 변경된 파일이 PC로 복사됩니다. PC의 파일은 휴대폰으로 복사되지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6977"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6982"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6979"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6984"/>
         <source>Also remove from the PC</source>
         <translation>PC에서도 삭제</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6977"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6982"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6979"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6984"/>
         <source>Also remove deleted files</source>
         <translation>삭제한 파일도 반영</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6979"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6981"/>
         <source>A synced file you delete on one side leaves the other. On the PC it goes to the Recycle Bin. On the phone, photos and videos go to its trash where Android has one, and other files are gone for good.</source>
         <translation>동기화된 파일을 한쪽에서 삭제하면 다른 쪽에서도 삭제됩니다. PC에서는 휴지통으로 이동합니다. 휴대폰에서는 Android에 휴지통이 있으면 사진과 동영상이 휴지통으로 이동하고, 다른 파일은 영구 삭제됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6980"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6982"/>
         <source>A synced file you delete on the phone goes to the PC&apos;s Recycle Bin.</source>
         <translation>휴대폰에서 삭제한 동기화 파일은 PC의 휴지통으로 이동합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6994"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6996"/>
         <source>Add %1 folders</source>
         <translation>폴더 %1개 추가</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6995"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6997"/>
         <source>Add</source>
         <translation>추가</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7093"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7095"/>
         <source>Phone&apos;s hotspot network</source>
         <translation>휴대폰의 핫스팟 네트워크</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7101"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7103"/>
         <source>Wi-Fi networks this PC has joined before. Your system keeps their passwords; NectarLink never sees them.</source>
         <translation>이 PC가 이전에 연결한 Wi-Fi 네트워크입니다. 비밀번호는 시스템이 보관하며 NectarLink는 볼 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7102"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7104"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from your system Wi-Fi list first.</source>
         <translation>이 PC에 저장된 Wi-Fi 네트워크가 아직 없습니다. 먼저 시스템 Wi-Fi 목록에서 휴대폰의 핫스팟에 한 번 연결하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7104"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7106"/>
         <source>Wi-Fi networks this PC has joined before. Windows keeps their passwords; NectarLink never sees them.</source>
         <translation>이 PC가 이전에 연결한 Wi-Fi 네트워크입니다. 비밀번호는 Windows가 보관하며 NectarLink는 볼 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7105"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7107"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from Windows&apos; Wi-Fi list first.</source>
         <translation>이 PC에 저장된 Wi-Fi 네트워크가 아직 없습니다. 먼저 Windows Wi-Fi 목록에서 휴대폰의 핫스팟에 한 번 연결하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7138"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7140"/>
         <source>Don&apos;t join</source>
         <translation>연결 안 함</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7058"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7147"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7178"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7355"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7480"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7520"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7543"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7574"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7060"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7149"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7180"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7357"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7482"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7522"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7545"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7576"/>
         <source>Close</source>
         <translation>닫기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7557"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7559"/>
         <source>Play the phone&apos;s microphone into</source>
         <translation>휴대폰 마이크 출력 장치</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7590"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7592"/>
         <source>Unpair %1?</source>
         <translation>%1 페어링을 해제할까요?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7596"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7598"/>
         <source>Both devices forget each other. You can pair them again any time.</source>
         <translation>두 기기에서 서로의 정보가 삭제됩니다. 언제든지 다시 페어링할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6991"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7601"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7651"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7690"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6993"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7603"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7653"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7692"/>
         <source>Cancel</source>
         <translation>취소</translation>
     </message>
@@ -20459,110 +20523,110 @@ What it needs
         <translation type="vanished">몇 시간마다 새 빌드를 확인하고 휴대폰에 알립니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6332"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6334"/>
         <source>Looks for a new release twice a day, and tells your phone.</source>
         <translation>하루에 두 번 새 릴리스를 확인하고 휴대폰에 알립니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6343"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6345"/>
         <source>Update channel</source>
         <translation>업데이트 채널</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6345"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6347"/>
         <source>The newest build from every couple of hours, with the latest fixes and features, and sometimes new bugs. Back on Stable, this PC keeps its build until the next release is newer.</source>
         <translation>몇 시간마다 나오는 최신 빌드로, 최신 수정 사항과 기능이 포함되지만 새로운 버그가 있을 수도 있습니다. Stable로 되돌리면 다음 릴리스가 더 최신이 될 때까지 이 PC는 현재 빌드를 유지합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6346"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6348"/>
         <source>Releases, tested and less often.</source>
         <translation>테스트를 거친 릴리스로, 업데이트 빈도가 낮습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6352"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6354"/>
         <source>Stable</source>
         <translation>Stable</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6353"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6355"/>
         <source>Nightly</source>
         <translation>Nightly</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6627"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6632"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6629"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6634"/>
         <source>Hide this PC&apos;s pointer while it&apos;s on that PC</source>
         <translation>포인터가 다른 PC에 있는 동안 이 PC의 포인터 숨기기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6628"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6633"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6630"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6635"/>
         <source>Hide the PC pointer while it&apos;s on the phone</source>
         <translation>포인터가 휴대폰에 있는 동안 PC 포인터 숨기기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6629"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6631"/>
         <source>It comes back at the edge you return from, at the same height.</source>
         <translation>돌아온 쪽 가장자리의 같은 높이에서 다시 나타납니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6820"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6822"/>
         <source>Edit synced folder</source>
         <translation>동기화 폴더 편집</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6820"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6822"/>
         <source>Sync folders</source>
         <translation>폴더 동기화</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6888"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6890"/>
         <source>Hide the phone&apos;s folders</source>
         <translation>휴대폰 폴더 숨기기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6888"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6890"/>
         <source>Browse the phone&apos;s folders</source>
         <translation>휴대폰 폴더 찾아보기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7260"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7275"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7262"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7277"/>
         <source>Search fonts</source>
         <translation>글꼴 검색</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7344"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7346"/>
         <source>No fonts match.</source>
         <translation>일치하는 글꼴이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7351"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7353"/>
         <source>Only fonts with the letters for %1 are listed.</source>
         <translation>%1 문자를 지원하는 글꼴만 표시됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7496"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7498"/>
         <source>Talk on calls through</source>
         <translation>통화에 사용할 마이크</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7515"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7517"/>
         <source>No microphone found on this PC.</source>
         <translation>이 PC에서 마이크를 찾을 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7676"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7678"/>
         <source>Clear all local history &amp; caches?</source>
         <translation>로컬 기록 및 캐시를 모두 지울까요?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7685"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7687"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
         <translation>이 PC의 클립보드 기록, Timeline, 알림 기록, 캐시된 메시지, 사진 썸네일, 전송 기록을 삭제합니다. 페어링된 기기, 설정, 다운로드한 파일은 유지됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7693"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="7695"/>
         <source>Clear everything</source>
         <translation>모두 지우기</translation>
     </message>
@@ -20584,17 +20648,17 @@ What it needs
         <translation type="vanished">80%(배터리 보호)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6413"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6415"/>
         <source>Your reports</source>
         <translation>내 보고</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6414"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6416"/>
         <source>The reports you sent, the answers to them, and a place to reply without a GitHub account.</source>
         <translation>보낸 보고서와 그에 대한 답변을 보고, GitHub 계정 없이도 답장할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6597"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6599"/>
         <source>Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard &amp; Deck for this PC there.</source>
         <translation>마우스를 화면의 해당 가장자리 밖으로 옮기면 그 PC에서 마우스를 사용하고 이 키보드로 입력할 수 있습니다. 돌아오려면 마우스를 다시 옮기거나 Ctrl+Alt+Esc를 누르세요. 처음에는 그 PC에서 확인을 요청하며, 그 PC에서 이 PC에 대해 원격 마우스, 키보드 및 Deck을 켜 두어도 됩니다.</translation>
     </message>
