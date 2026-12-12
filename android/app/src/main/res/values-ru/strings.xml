@@ -367,6 +367,8 @@
     </plurals>
     <string name="notification_waiting">Ожидание ПК</string>
     <string name="notification_usb_only">Только USB: ожидание кабеля</string>
+    <string name="usb_turn_on_debugging">Включите отладку по USB</string>
+    <string name="usb_waiting_pc">Кабель подключён, ждём компьютер. На нём нужны инструменты USB для Android.</string>
     <string name="notification_waiting_network">Ждёт Wi-Fi, чтобы подключиться к ПК</string>
     <string name="reconnect_known_only_title">Только в сетях, где был найден ПК</string>
     <string name="reconnect_known_only_body">Сам ищет ваши ПК только в тех сетях Wi-Fi, где уже подключался к одному из них. В других сетях ПК всё равно может подключиться к телефону.</string>

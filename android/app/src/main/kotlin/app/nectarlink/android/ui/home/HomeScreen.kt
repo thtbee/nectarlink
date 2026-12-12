@@ -1087,7 +1087,7 @@ internal fun openAppDetailsSettings(context: android.content.Context) {
     }
 }
 
-private fun openDeveloperOptions(context: android.content.Context) {
+internal fun openDeveloperOptions(context: android.content.Context) {
     val devIntent = Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     if (runCatching { context.startActivity(devIntent) }.isFailure) {
@@ -3357,4 +3357,3 @@ private fun queueKindLabel(kind: FfiQueueKind): Int = when (kind) {
     FfiQueueKind.TASK_NOTIFY -> R.string.queue_kind_task_alert
     FfiQueueKind.CAMERA_REQUEST -> R.string.queue_kind_camera_request
 }
-

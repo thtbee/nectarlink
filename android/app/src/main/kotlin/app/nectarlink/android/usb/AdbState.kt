@@ -1,11 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.usb
 
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.core.content.ContextCompat
+import app.nectarlink.android.R
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
  * Whether a computer could be reaching this phone through adb right now:
@@ -17,6 +26,48 @@ import androidx.core.content.ContextCompat
 internal object AdbState {
     private const val ADB_WIFI = "adb_wifi_enabled"
     private const val USB_STATE = "android.hardware.usb.action.USB_STATE"
+
+    enum class Wait(val message: Int) {
+        CABLE(R.string.notification_usb_only),
+        DEBUGGING(R.string.usb_turn_on_debugging),
+        PC(R.string.usb_waiting_pc),
+    }
+
+    fun waitingFor(cableIn: Boolean?, debugging: Boolean?): Wait = when {
+        cableIn != true -> Wait.CABLE
+        debugging == false -> Wait.DEBUGGING
+        else -> Wait.PC
+    }
+
+    fun waitingFor(context: Context): Wait = waitingFor(cableIn(context), runCatching {
+        Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED) == 1
+    }.getOrNull())
+
+    // A cable or setting can change without any change to the core's link state.
+    fun waitChanges(context: Context): Flow<Wait> = callbackFlow {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                trySend(waitingFor(context))
+            }
+        }
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                trySend(waitingFor(context))
+            }
+        }
+        val resolver = context.contentResolver
+        runCatching {
+            ContextCompat.registerReceiver(context, receiver, IntentFilter(USB_STATE), ContextCompat.RECEIVER_NOT_EXPORTED)
+        }
+        runCatching {
+            resolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ADB_ENABLED), false, observer)
+        }
+        trySend(waitingFor(context))
+        awaitClose {
+            runCatching { context.unregisterReceiver(receiver) }
+            runCatching { resolver.unregisterContentObserver(observer) }
+        }
+    }.distinctUntilChanged()
 
     fun mayBeConnected(context: Context): Boolean {
         val resolver = context.contentResolver

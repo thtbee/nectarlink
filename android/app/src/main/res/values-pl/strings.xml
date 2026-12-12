@@ -378,6 +378,8 @@
     </plurals>
     <string name="notification_waiting">Oczekiwanie na komputer</string>
     <string name="notification_usb_only">Tylko USB: oczekiwanie na kabel</string>
+    <string name="usb_turn_on_debugging">Włącz debugowanie USB</string>
+    <string name="usb_waiting_pc">Kabel podłączony, czekam na komputer. Potrzebuje narzędzi USB systemu Android.</string>
     <string name="notification_waiting_network">Czekam na Wi-Fi, by połączyć się z komputerem</string>
     <string name="reconnect_known_only_title">Tylko w sieciach, w których znaleziono komputer</string>
     <string name="reconnect_known_only_body">Sam szuka komputerów tylko w sieciach Wi-Fi, w których już się z którymś połączył. W innych komputer nadal może połączyć się z telefonem.</string>

@@ -75,6 +75,7 @@ pub struct Facts {
     pub devices: Vec<DeviceFact>,
     /// adb, which phones on a USB cable connect through; `None` when USB is off.
     pub adb: Option<AdbFact>,
+    pub usb_debugging_off: bool,
     /// Optional helper tools missing from `PATH` on Linux.
     #[cfg(target_os = "linux")]
     pub missing_tools: Vec<&'static str>,
@@ -121,6 +122,7 @@ pub fn gather() -> Facts {
         firewall,
         devices,
         adb,
+        usb_debugging_off: !crate::settings::usb_debugging(),
         #[cfg(target_os = "linux")]
         missing_tools: windows_checks::missing_tools(),
         #[cfg(target_os = "linux")]
@@ -331,8 +333,7 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
         ));
     }
 
-    // USB: phones on a cable connect through adb (#322). Not having it only
-    // matters while a phone isn't reachable another way.
+    // A working Wi-Fi link doesn't tell us whether the cable will work (#1370).
     match facts.adb {
         Some(AdbFact { running: true, .. }) => checks.push(check(
             "adb",
@@ -352,22 +353,24 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
             ),
             Some("start-adb"),
         )),
-        Some(AdbFact { installed: false, .. })
-            if facts.devices.iter().any(|d| !matches!(d.link, LinkState::Online { .. })) =>
-        {
-            checks.push(check(
-                "adb",
-                Outcome::Warn,
-                tr!("Doctor", "A USB cable needs adb"),
-                tr!(
-                    "Doctor",
-                    "To connect over a cable, NectarLink can get Android's USB tools from Google \
-                     for you, and the phone needs USB debugging on. Wi-Fi works without them."
-                ),
-                Some("get-adb"),
-            ));
-        }
-        _ => {}
+        Some(AdbFact { installed: false, .. }) => checks.push(check(
+            "adb",
+            Outcome::Warn,
+            tr!("Doctor", "Android's USB tools aren't installed"),
+            tr!(
+                "Doctor",
+                "Install them from Settings › Install on a phone. Turn on USB debugging on the phone."
+            ),
+            Some("get-adb"),
+        )),
+        None if facts.usb_debugging_off => checks.push(check(
+            "adb",
+            Outcome::Warn,
+            tr!("Doctor", "Use USB debugging is off"),
+            tr!("Doctor", "Turn it on in Settings › Connection & About, then restart NectarLink."),
+            None,
+        )),
+        None => {}
     }
 
     #[cfg(target_os = "linux")]
@@ -714,6 +717,7 @@ mod tests {
             firewall: Some(windows_checks::Firewall { on: true, allowed: true, blocked: false }),
             devices: vec![device_fact("Pixel", LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 })],
             adb: None,
+            usb_debugging_off: false,
             #[cfg(target_os = "linux")]
             missing_tools: Vec::new(),
             #[cfg(target_os = "linux")]
@@ -726,7 +730,7 @@ mod tests {
     }
 
     #[test]
-    fn adb_is_reported_for_usb_and_only_nags_while_a_phone_is_unreachable() {
+    fn usb_setup_is_reported_even_when_connected_over_wifi() {
         let adb = |installed, running| {
             let mut f = facts();
             f.adb = Some(AdbFact { installed, running });
@@ -742,19 +746,20 @@ mod tests {
         assert_eq!(stopped.outcome, Outcome::Warn);
         assert_eq!(stopped.fix, Some("start-adb"));
 
-        // Not installed: nothing while the phone is connected another way...
-        assert!(find(&adb(false, false)).is_none());
-        // ...and a warning once it isn't, whose button sets USB up (Install on a phone).
+        assert_eq!(find(&adb(false, false)).unwrap().fix, Some("get-adb"));
         let mut offline = adb(false, false);
         offline.devices = vec![device_fact("Pixel", LinkState::Offline { last_seen: None })];
         let missing = find(&offline).unwrap();
         assert_eq!(missing.outcome, Outcome::Warn);
         assert_eq!(missing.fix, Some("get-adb"));
 
-        // USB turned off (NECTARLINK_NO_ADB): no line at all.
+        // Suppressing adb in a development copy isn't a user setting.
         let mut off = facts();
-        off.devices = vec![device_fact("Pixel", LinkState::Offline { last_seen: None })];
         assert!(find(&off).is_none());
+        off.usb_debugging_off = true;
+        let disabled = find(&off).unwrap();
+        assert_eq!(disabled.title, "Use USB debugging is off");
+        assert_eq!(disabled.fix, None);
     }
 
     #[test]

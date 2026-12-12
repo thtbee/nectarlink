@@ -43,6 +43,8 @@
     </plurals>
     <string name="notification_waiting">Menunggu PC Anda</string>
     <string name="notification_usb_only">Hanya USB: menunggu kabel</string>
+    <string name="usb_turn_on_debugging">Aktifkan proses debug USB</string>
+    <string name="usb_waiting_pc">Kabel terpasang, menunggu PC. PC memerlukan alat USB Android.</string>
     <string name="notification_waiting_network">Menunggu Wi-Fi menjangkau PC Anda</string>
     <string name="notification_stopped_looking">Berhenti mencari PC Anda. Buka NectarLink untuk mencari lagi</string>
     <string name="notification_unknown_network">Tidak mencari PC Anda di jaringan ini</string>

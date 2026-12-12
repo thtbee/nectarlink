@@ -380,6 +380,8 @@
     </plurals>
     <string name="notification_waiting">Waiting for your PC</string>
     <string name="notification_usb_only">USB only: waiting for a cable</string>
+    <string name="usb_turn_on_debugging">Turn on USB debugging</string>
+    <string name="usb_waiting_pc">Cable in, waiting for the PC. It needs Android\'s USB tools.</string>
     <string name="notification_waiting_network">Waiting for Wi-Fi to reach your PC</string>
     <string name="reconnect_known_only_title">Only on networks where a PC was found</string>
     <string name="reconnect_known_only_body">Looks for your PCs by itself only on Wi-Fi where it reached one before. Elsewhere a PC can still reach the phone.</string>

@@ -374,6 +374,8 @@
     </plurals>
     <string name="notification_waiting">Warte auf deinen PC</string>
     <string name="notification_usb_only">Nur USB: warte auf ein Kabel</string>
+    <string name="usb_turn_on_debugging">USB-Debugging einschalten</string>
+    <string name="usb_waiting_pc">Kabel angeschlossen, warte auf den PC. Er braucht die USB-Tools von Android.</string>
     <string name="notification_waiting_network">Wartet auf WLAN, um deinen PC zu erreichen</string>
     <string name="reconnect_known_only_title">Nur in Netzwerken mit gefundenem PC</string>
     <string name="reconnect_known_only_body">Sucht nur in WLANs von selbst nach deinen PCs, in denen es schon einen erreicht hat. Anderswo kann ein PC das Handy trotzdem erreichen.</string>

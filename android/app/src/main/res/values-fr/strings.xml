@@ -358,6 +358,8 @@
     <string name="notification_connected_to">Connecté à %1$s</string>
     <string name="notification_waiting">En attente de votre PC</string>
     <string name="notification_usb_only">USB uniquement : en attente d\'un câble</string>
+    <string name="usb_turn_on_debugging">Activez le débogage USB</string>
+    <string name="usb_waiting_pc">Câble branché, en attente du PC. Il lui faut les outils USB d\'Android.</string>
     <string name="notification_waiting_network">En attente du Wi-Fi pour joindre votre PC</string>
     <string name="reconnect_known_only_title">Uniquement sur les réseaux où un PC a été trouvé</string>
     <string name="reconnect_known_only_body">Recherche automatiquement vos PC uniquement sur les réseaux Wi-Fi où il en a déjà joint un. Ailleurs, un PC peut toujours joindre le téléphone.</string>

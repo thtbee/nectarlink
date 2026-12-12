@@ -370,6 +370,8 @@
     </plurals>
 <string name="notification_waiting">Đang chờ PC của bạn</string>
 <string name="notification_usb_only">Chỉ USB: đang chờ cáp</string>
+<string name="usb_turn_on_debugging">Bật gỡ lỗi USB</string>
+<string name="usb_waiting_pc">Đã cắm cáp, đang chờ PC. PC cần có công cụ USB của Android.</string>
 <string name="notification_waiting_network">Đang chờ Wi-Fi để kết nối với PC</string>
 <string name="reconnect_known_only_title">Chỉ trên mạng đã từng thấy PC</string>
 <string name="reconnect_known_only_body">Chỉ tự tìm PC trên các mạng Wi-Fi đã từng kết nối được với một PC. Ở mạng khác, PC vẫn có thể kết nối tới điện thoại.</string>

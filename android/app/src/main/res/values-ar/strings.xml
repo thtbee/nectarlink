@@ -373,6 +373,8 @@
     </plurals>
     <string name="notification_waiting">في انتظار جهاز الكمبيوتر الخاص بك</string>
     <string name="notification_usb_only">\u200FUSB فقط: في انتظار الكابل</string>
+    <string name="usb_turn_on_debugging">فعّل تصحيح أخطاء USB</string>
+    <string name="usb_waiting_pc">الكابل موصول، في انتظار الكمبيوتر. يحتاج إلى أدوات USB لنظام Android.</string>
     <string name="notification_waiting_network">في انتظار Wi-Fi للوصول إلى الكمبيوتر</string>
     <string name="reconnect_known_only_title">فقط على الشبكات التي تم العثور على جهاز كمبيوتر فيها</string>
     <string name="reconnect_known_only_body">لا يبحث عن أجهزة الكمبيوتر تلقائيًا إلا على شبكات Wi-Fi التي وصل فيها إلى أحدها من قبل. وفي غيرها، يظل بإمكان الكمبيوتر الوصول إلى الهاتف.</string>

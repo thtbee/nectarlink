@@ -374,6 +374,8 @@
     </plurals>
     <string name="notification_waiting">Aguardando seu PC</string>
     <string name="notification_usb_only">Somente USB: aguardando um cabo</string>
+    <string name="usb_turn_on_debugging">Ative a depuração USB</string>
+    <string name="usb_waiting_pc">Cabo conectado, aguardando o PC. Ele precisa das ferramentas USB do Android.</string>
     <string name="notification_waiting_network">Aguardando Wi-Fi para chegar ao seu PC</string>
     <string name="reconnect_known_only_title">Só em redes onde um PC foi encontrado</string>
     <string name="reconnect_known_only_body">Procura seus PCs sozinho só no Wi-Fi onde já encontrou um. Em outras redes, um PC ainda pode chegar ao celular.</string>

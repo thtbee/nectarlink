@@ -35,6 +35,7 @@ import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.android.ui.Preferences
 import app.nectarlink.android.ui.RingActivity
+import app.nectarlink.android.usb.AdbState
 import app.nectarlink.core.countHealth
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -104,11 +105,18 @@ class ConnectionService : LifecycleService() {
                             stopSelf()
                             return@collectLatest
                         }
-                        if (look == postedLook) return@collectLatest
                         if (OngoingLook.waitsBeforeShowing(postedLook, look)) delay(DROP_GRACE_MS)
-                        postedLook = look
-                        getSystemService(NotificationManager::class.java)
-                            ?.notify(ONGOING_ID, ongoingNotification(look))
+                        fun post(next: OngoingLook) {
+                            if (next == postedLook) return
+                            postedLook = next
+                            getSystemService(NotificationManager::class.java)
+                                ?.notify(ONGOING_ID, ongoingNotification(next))
+                        }
+                        if (look.line == OngoingLook.Line.USB_ONLY) {
+                            AdbState.waitChanges(this@ConnectionService).collect { post(look.copy(usbWait = it)) }
+                        } else {
+                            post(look)
+                        }
                     }
             }
             // USB only: with no PC on the cable there's nothing to keep running or to show. The
@@ -335,7 +343,9 @@ class ConnectionService : LifecycleService() {
         } else {
             0
         }
-        val look = OngoingLook.of(status)
+        val look = OngoingLook.of(status).let {
+            if (it.line == OngoingLook.Line.USB_ONLY) it.copy(usbWait = AdbState.waitingFor(this)) else it
+        }
         ServiceCompat.startForeground(this, ONGOING_ID, ongoingNotification(look), type)
         postedLook = look
     }.onFailure {
@@ -378,7 +388,12 @@ class ConnectionService : LifecycleService() {
      * many are connected. Nothing else about the connection goes in it, so it
      * changes only when its words or buttons do.
      */
-    internal data class OngoingLook(val line: Line, val pc: String = "", val count: Int = 0) {
+    internal data class OngoingLook(
+        val line: Line,
+        val pc: String = "",
+        val count: Int = 0,
+        val usbWait: AdbState.Wait = AdbState.Wait.CABLE,
+    ) {
         enum class Line { CONNECTED, CONNECTED_MANY, NOT_PAIRED, USB_ONLY, NO_NETWORK, STOPPED_LOOKING, UNKNOWN_NETWORK, WAITING }
 
         val connected: Boolean get() = line == Line.CONNECTED || line == Line.CONNECTED_MANY
@@ -414,7 +429,7 @@ class ConnectionService : LifecycleService() {
                 look.count,
             )
             OngoingLook.Line.NOT_PAIRED -> getString(R.string.notification_not_paired)
-            OngoingLook.Line.USB_ONLY -> getString(R.string.notification_usb_only)
+            OngoingLook.Line.USB_ONLY -> getString(look.usbWait.message)
             OngoingLook.Line.NO_NETWORK -> getString(R.string.notification_waiting_network)
             OngoingLook.Line.STOPPED_LOOKING -> getString(R.string.notification_stopped_looking)
             OngoingLook.Line.UNKNOWN_NETWORK -> getString(R.string.notification_unknown_network)
@@ -430,6 +445,9 @@ class ConnectionService : LifecycleService() {
             .setShowWhen(false)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+        if (look.usbWait == AdbState.Wait.PC) {
+            builder.setStyle(NotificationCompat.BigTextStyle().setBigContentTitle(getString(R.string.settings_usb_only_title)).bigText(text))
+        }
         if (look.connected) {
             val sendClip = PendingIntent.getActivity(
                 this, 2, SendActivity.sendClipboardIntent(this), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,

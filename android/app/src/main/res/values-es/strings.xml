@@ -378,6 +378,8 @@
     </plurals>
     <string name="notification_waiting">Esperando a tu PC</string>
     <string name="notification_usb_only">Solo USB: esperando un cable</string>
+    <string name="usb_turn_on_debugging">Activa la depuración USB</string>
+    <string name="usb_waiting_pc">Cable conectado, esperando al PC. Necesita las herramientas USB de Android.</string>
     <string name="notification_waiting_network">Esperando Wi-Fi para conectar con tu PC</string>
     <string name="reconnect_known_only_title">Solo en redes donde se encontró un PC</string>
     <string name="reconnect_known_only_body">Solo busca tus PC por su cuenta en las redes Wi-Fi donde ya conectó con alguno. En las demás, un PC puede seguir conectando con el teléfono.</string>

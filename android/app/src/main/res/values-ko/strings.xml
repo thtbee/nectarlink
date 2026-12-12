@@ -376,6 +376,8 @@
     </plurals>
     <string name="notification_waiting">PC를 기다리는 중</string>
     <string name="notification_usb_only">USB 전용: 케이블 연결을 기다리는 중</string>
+    <string name="usb_turn_on_debugging">USB 디버깅을 켜세요</string>
+    <string name="usb_waiting_pc">케이블이 연결되었습니다. PC를 기다리는 중입니다. PC에 Android USB 도구가 필요합니다.</string>
     <string name="notification_waiting_network">PC에 연결할 Wi-Fi를 기다리는 중</string>
     <string name="reconnect_known_only_title">PC를 찾은 적이 있는 네트워크에서만</string>
     <string name="reconnect_known_only_body">이전에 PC에 연결했던 Wi-Fi에서만 자동으로 PC를 찾습니다. 다른 네트워크에서도 PC에서는 휴대폰에 연결할 수 있습니다.</string>

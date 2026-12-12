@@ -1005,6 +1005,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **USB only explains what it's waiting for.** With a cable plugged in, the phone points you
+  to USB debugging or the PC. Connection Doctor now tells you if the PC's USB tools are missing
+  or **Use USB debugging** is off, even when Wi-Fi works
+  ([#1370](https://github.com/thtbee/nectarlink/issues/1370)).
+
 - **The phone picture on Home draws a round front camera on more phones.** Some phones report
   their camera hole as a plain box, and the picture drew that box as a tall rectangle. It now
   draws the round camera in the middle of it

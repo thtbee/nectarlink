@@ -1,11 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.usb
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AdbStateTest {
+    @Test
+    fun usbOnlyExplainsTheNextStepOnlyForAKnownCable() {
+        assertEquals(AdbState.Wait.CABLE, AdbState.waitingFor(null, true))
+        assertEquals(AdbState.Wait.CABLE, AdbState.waitingFor(false, false))
+        assertEquals(AdbState.Wait.DEBUGGING, AdbState.waitingFor(true, false))
+        assertEquals(AdbState.Wait.PC, AdbState.waitingFor(true, true))
+        assertEquals(AdbState.Wait.PC, AdbState.waitingFor(true, null))
+    }
+
     @Test
     fun usbDebuggingCountsWithACableIn() {
         assertTrue(AdbState.decide(usbDebugging = true, wirelessDebugging = false, cableIn = true))

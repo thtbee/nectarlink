@@ -374,6 +374,8 @@
     </plurals>
     <string name="notification_waiting">Bilgisayarınız bekleniyor</string>
     <string name="notification_usb_only">Yalnızca USB: kablo bekleniyor</string>
+    <string name="usb_turn_on_debugging">USB hata ayıklamayı açın</string>
+    <string name="usb_waiting_pc">Kablo takılı, bilgisayar bekleniyor. Bilgisayarda Android USB araçları gerekli.</string>
     <string name="notification_waiting_network">Bilgisayarına ulaşmak için Wi-Fi bekleniyor</string>
     <string name="reconnect_known_only_title">Yalnızca bilgisayar bulunan ağlarda</string>
     <string name="reconnect_known_only_body">Bilgisayarlarını yalnızca daha önce birine ulaştığı Wi-Fi ağlarında kendiliğinden arar. Diğer ağlarda bilgisayar telefona yine ulaşabilir.</string>

@@ -20,6 +20,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -39,6 +40,7 @@ import app.nectarlink.android.ui.Disclosures
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
 import app.nectarlink.android.update.AppUpdater
 import app.nectarlink.android.update.UpdateCard
+import app.nectarlink.android.usb.AdbState
 import app.nectarlink.android.webcam.WebcamRequest
 import app.nectarlink.android.webcam.WebcamSession
 
@@ -312,6 +314,22 @@ internal fun LazyListScope.homeStatusStack(
                         OutlinedButton(onClick = { ProximityPrompts.answer(ask.id, false) }) {
                             Text(stringResource(R.string.action_not_now))
                         }
+                    }
+                }
+            }
+        }
+    }
+    // USB only lets the service (and its notification) go idle while disconnected.
+    if (state.usbOnly && state.devices.none { it.online }) {
+        item(key = "usb_wait", contentType = "banner") {
+            val context = LocalContext.current
+            val changes = remember(context) { AdbState.waitChanges(context) }
+            val wait by changes.collectAsStateWithLifecycle(initialValue = remember(context) { AdbState.waitingFor(context) })
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(wait.message), style = MaterialTheme.typography.bodyMedium)
+                if (wait == AdbState.Wait.DEBUGGING) {
+                    OutlinedButton(onClick = { openDeveloperOptions(context) }) {
+                        Text(stringResource(R.string.elevated_open_developer))
                     }
                 }
             }

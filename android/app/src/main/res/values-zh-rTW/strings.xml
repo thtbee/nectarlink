@@ -363,6 +363,8 @@
     </plurals>
     <string name="notification_waiting">正在等待電腦</string>
     <string name="notification_usb_only">僅 USB：正在等待傳輸線</string>
+    <string name="usb_turn_on_debugging">開啟 USB 偵錯</string>
+    <string name="usb_waiting_pc">已插入傳輸線，正在等待電腦。電腦需要安裝 Android USB 工具。</string>
     <string name="notification_waiting_network">正在等待 Wi-Fi 以連線你的電腦</string>
     <string name="reconnect_known_only_title">僅在找到過電腦的網路中</string>
     <string name="reconnect_known_only_body">僅在曾連線到電腦的 Wi-Fi 中自動尋找你的電腦。在其他網路中，電腦仍可連線到手機。</string>

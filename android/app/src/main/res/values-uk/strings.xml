@@ -378,6 +378,8 @@
     </plurals>
     <string name="notification_waiting">Чекаємо на ПК</string>
     <string name="notification_usb_only">Лише USB: чекаємо на кабель</string>
+    <string name="usb_turn_on_debugging">Увімкніть налагодження через USB</string>
+    <string name="usb_waiting_pc">Кабель під’єднано, чекаємо на комп’ютер. На ньому потрібні інструменти USB для Android.</string>
     <string name="notification_waiting_network">Чекаємо на Wi-Fi, щоб дістатися ПК</string>
     <string name="reconnect_known_only_title">Лише в мережах, де знайдено ПК</string>
     <string name="reconnect_known_only_body">Сам шукає ваші ПК лише в мережах Wi-Fi, де вже знаходив їх. В інших мережах ПК однаково може дістатися телефона.</string>
