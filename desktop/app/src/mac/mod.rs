@@ -38,8 +38,21 @@ pub mod vcam;
 pub mod wallpaper;
 pub mod widget;
 pub mod wifi;
-pub mod window_capture;
 pub mod wol;
+
+/// Spawns `cmd` with null stdio and reaps the child in a background thread so
+/// terminated subprocesses never remain as `<defunct>` zombies.
+pub(crate) fn spawn_and_reap(mut cmd: std::process::Command) -> std::io::Result<()> {
+    let mut child = cmd
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()?;
+    let _ = std::thread::Builder::new().name("child-reaper".into()).spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
+}
 
 /// Machine GUID on macOS: derived from IOPlatformSerialNumber.
 pub fn machine_guid() -> Option<String> {
@@ -316,5 +329,11 @@ mod tests {
     fn reads_this_machines_session_without_panicking() {
         // Whatever this machine's state, the call must answer, not crash.
         let _ = session_locked();
+    }
+
+    #[test]
+    fn spawn_and_reap_runs_and_reports_missing_binary() {
+        assert!(spawn_and_reap(std::process::Command::new("/usr/bin/true")).is_ok());
+        assert!(spawn_and_reap(std::process::Command::new("/nonexistent/nectarlink/helper")).is_err());
     }
 }

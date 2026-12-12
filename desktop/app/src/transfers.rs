@@ -296,8 +296,12 @@ pub fn open(path: &Path) {
         tracing::warn!(error = %e, "can't open a received file");
     }
     #[cfg(target_os = "macos")]
-    if let Err(e) = std::process::Command::new("open").arg(path).spawn() {
-        tracing::warn!(error = %e, "can't open a received file");
+    {
+        let mut cmd = std::process::Command::new("open");
+        cmd.arg(path);
+        if let Err(e) = crate::platform::spawn_and_reap(cmd) {
+            tracing::warn!(error = %e, "can't open a received file");
+        }
     }
     #[cfg(target_os = "linux")]
     if let Err(e) = crate::platform::shell::open_file(path) {
@@ -321,8 +325,12 @@ pub fn show_in_folder(path: &Path) {
         }
     }
     #[cfg(target_os = "macos")]
-    if let Err(e) = std::process::Command::new("open").arg("-R").arg(path).spawn() {
-        tracing::warn!(error = %e, "can't show a received file");
+    {
+        let mut cmd = std::process::Command::new("open");
+        cmd.arg("-R").arg(path);
+        if let Err(e) = crate::platform::spawn_and_reap(cmd) {
+            tracing::warn!(error = %e, "can't show a received file");
+        }
     }
     #[cfg(target_os = "linux")]
     if let Err(e) = crate::platform::shell::select_in_explorer(path) {

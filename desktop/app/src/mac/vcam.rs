@@ -111,10 +111,9 @@ pub fn awaiting_approval() -> bool {
 
 /// Opens System Settings at Login Items & Extensions, where the extension is allowed.
 pub fn open_approval_settings() {
-    let _ = Command::new("/usr/bin/open")
-        .arg("x-apple.systempreferences:com.apple.LoginItems-Settings.extension")
-        .stdin(Stdio::null())
-        .spawn();
+    let mut cmd = Command::new("/usr/bin/open");
+    cmd.arg("x-apple.systempreferences:com.apple.LoginItems-Settings.extension");
+    let _ = super::spawn_and_reap(cmd);
 }
 
 /// What the last "Set up" is waiting for or why it failed, ready to show;

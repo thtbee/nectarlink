@@ -452,7 +452,9 @@ pub fn remove_device(device: &str) {
 /// and it can't be taken away again.
 fn show_with_applescript(toast: &Toast) {
     let script = applescript(&toast.title, &body(toast), &toast.attribution);
-    let _ = std::process::Command::new("osascript").args(["-e", &script]).spawn();
+    let mut cmd = std::process::Command::new("osascript");
+    cmd.args(["-e", &script]);
+    let _ = super::spawn_and_reap(cmd);
 }
 
 fn applescript(title: &str, body: &str, subtitle: &str) -> String {

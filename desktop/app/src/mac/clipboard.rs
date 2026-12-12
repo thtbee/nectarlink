@@ -225,16 +225,6 @@ pub fn write_image(mime: &str, bytes: &[u8]) -> Result<(), String> {
 }
 
 #[allow(dead_code)]
-pub fn build_dropfiles_payload(_paths: &[PathBuf]) -> Vec<u8> {
-    Vec::new()
-}
-
-#[allow(dead_code)]
-pub fn parse_dropfiles_payload(_bytes: &[u8]) -> Option<Vec<PathBuf>> {
-    None
-}
-
-#[allow(dead_code)]
 pub fn read_files() -> Option<Vec<PathBuf>> {
     None
 }

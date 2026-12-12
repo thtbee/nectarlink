@@ -5,7 +5,9 @@ use std::path::Path;
 
 /// Opens a link in the default browser using macOS `open`.
 pub fn open_url(url: &str) -> Result<(), String> {
-    std::process::Command::new("open").arg(url).spawn().map(|_| ()).map_err(|e| e.to_string())
+    let mut cmd = std::process::Command::new("open");
+    cmd.arg(url);
+    super::spawn_and_reap(cmd).map_err(|e| e.to_string())
 }
 
 /// Opens a `mailto:` link in the default mail client.
@@ -40,7 +42,7 @@ pub fn run(program: &Path, arguments: &str) -> Result<(), String> {
     if !arguments.is_empty() {
         cmd.args(arguments.split_whitespace());
     }
-    cmd.spawn().map(|_| ()).map_err(|e| e.to_string())
+    super::spawn_and_reap(cmd).map_err(|e| e.to_string())
 }
 
 /// Locks the Mac screen.
@@ -69,7 +71,9 @@ pub fn lock() -> Result<(), String> {
 
 /// Puts the Mac to sleep.
 pub fn sleep() -> Result<(), String> {
-    std::process::Command::new("pmset").arg("sleepnow").spawn().map(|_| ()).map_err(|e| e.to_string())
+    let mut cmd = std::process::Command::new("pmset");
+    cmd.arg("sleepnow");
+    super::spawn_and_reap(cmd).map_err(|e| e.to_string())
 }
 
 /// Turns the displays off and leaves the Mac running (`pmset displaysleepnow`).
@@ -103,7 +107,9 @@ pub fn hibernate() -> Result<(), String> {
 
 /// Opens a directory in Finder.
 pub fn open_folder(path: &Path) -> Result<(), String> {
-    std::process::Command::new("open").arg(path).spawn().map(|_| ()).map_err(|e| e.to_string())
+    let mut cmd = std::process::Command::new("open");
+    cmd.arg(path);
+    super::spawn_and_reap(cmd).map_err(|e| e.to_string())
 }
 
 /// Reveals `files` in Finder, selected, or opens `folder` when there are
@@ -112,12 +118,16 @@ pub fn select_in_folder(folder: &Path, files: &[&Path]) -> Result<(), String> {
     if files.is_empty() {
         return open_folder(folder);
     }
-    std::process::Command::new("open").arg("-R").args(files).spawn().map(|_| ()).map_err(|e| e.to_string())
+    let mut cmd = std::process::Command::new("open");
+    cmd.arg("-R").args(files);
+    super::spawn_and_reap(cmd).map_err(|e| e.to_string())
 }
 
 /// Launches an application bundle or executable.
 pub fn launch_app(path: &Path) -> Result<(), String> {
-    std::process::Command::new("open").arg(path).spawn().map(|_| ()).map_err(|e| e.to_string())
+    let mut cmd = std::process::Command::new("open");
+    cmd.arg(path);
+    super::spawn_and_reap(cmd).map_err(|e| e.to_string())
 }
 
 /// Runs a shell command.
@@ -126,15 +136,9 @@ pub fn run_command(command: &str) -> Result<(), String> {
     if trimmed.is_empty() {
         return Err("empty command".into());
     }
-    std::process::Command::new("/bin/sh")
-        .arg("-c")
-        .arg(trimmed)
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| format!("failed to run command: {e}"))
+    let mut cmd = std::process::Command::new("/bin/sh");
+    cmd.arg("-c").arg(trimmed);
+    super::spawn_and_reap(cmd).map_err(|e| format!("failed to run command: {e}"))
 }
 
 mod urlencoding {
