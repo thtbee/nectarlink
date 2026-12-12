@@ -3662,17 +3662,25 @@ mod imp {
             if img.is_null() {
                 return None;
             }
-            if (*img).data.is_null() {
+            let bytes_per_line = (*img).bytes_per_line.max(0) as usize;
+            let bits = (*img).bits_per_pixel;
+            let bpp = bits.max(0) as usize / 8;
+            let min_stride = (src_w as usize).checked_mul(bpp);
+            if (*img).data.is_null()
+                || !matches!(bits, 24 | 32)
+                || min_stride.is_none_or(|stride| bytes_per_line < stride)
+            {
                 if let Some(destroy) = (*img).f.destroy_image {
                     let _ = destroy(img);
                 } else {
+                    if !(*img).data.is_null() {
+                        libc::free((*img).data.cast());
+                    }
                     let _ = (api.free)(img.cast());
                 }
                 return None;
             }
 
-            let bytes_per_line = (*img).bytes_per_line.max(0) as usize;
-            let bpp = ((*img).bits_per_pixel.max(24) as usize) / 8;
             let needed = (dst_w as usize) * (dst_h as usize) * 4;
             bgra.resize(needed, 0);
 
