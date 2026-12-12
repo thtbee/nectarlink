@@ -198,14 +198,14 @@ FunctionEnd
   ${EndIf}
   StrCpy $R0 0
   ${Do}
-    nsExec::Exec 'cmd /c tasklist /FI "IMAGENAME eq ${EXE}" /NH | find /I "${EXE}"'
+    nsExec::Exec '"$SYSDIR\cmd.exe" /d /s /c ""$SYSDIR\tasklist.exe" /FI "IMAGENAME eq ${EXE}" /NH | "$SYSDIR\find.exe" /I "${EXE}""'
     Pop $R1
     ${If} $R1 != 0
       ${Break}
     ${EndIf}
     ${If} $R0 >= 25
       ; Other users' copies, or one that's stuck.
-      nsExec::Exec 'taskkill /F /IM ${EXE}'
+      nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM ${EXE}'
       Sleep 500
       ${Break}
     ${EndIf}
@@ -274,14 +274,14 @@ Function LockFolder
     SetErrors
     Return
   ${EndIf}
-  nsExec::Exec 'icacls "$R1" /L /setowner *S-1-5-32-544'
+  nsExec::Exec '"$SYSDIR\icacls.exe" "$R1" /L /setowner *S-1-5-32-544'
   Pop $0
   ${If} $0 == 0
-    nsExec::Exec 'icacls "$R1" /L /reset'
+    nsExec::Exec '"$SYSDIR\icacls.exe" "$R1" /L /reset'
     Pop $0
   ${EndIf}
   ${If} $0 == 0
-    nsExec::Exec 'icacls "$R1" /L /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX *S-1-15-2-1:(OI)(CI)RX'
+    nsExec::Exec '"$SYSDIR\icacls.exe" "$R1" /L /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX *S-1-15-2-1:(OI)(CI)RX'
     Pop $0
   ${EndIf}
   StrCpy $4 0
@@ -424,8 +424,8 @@ Section "Install"
   ; setup's rule (Nectarlink) stays until uninstall: removing it by name could
   ; remove the prompt's rules too.
   !insertmacro Progress "step firewall"
-  nsExec::Exec 'netsh advfirewall firewall delete rule name="${FIREWALL_RULE}" dir=in'
-  nsExec::Exec 'netsh advfirewall firewall add rule name="${FIREWALL_RULE}" dir=in action=allow program="$INSTDIR\${EXE}" enable=yes profile=private,domain description="Lets paired phones connect to NectarLink."'
+  nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${FIREWALL_RULE}" dir=in'
+  nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall add rule name="${FIREWALL_RULE}" dir=in action=allow program="$INSTDIR\${EXE}" enable=yes profile=private,domain description="Lets paired phones connect to NectarLink."'
 
   ; Updates without an administrator prompt: a task that runs this app as
   ; SYSTEM to install a newer release (desktop/app/src/updater.rs). Only
@@ -446,16 +446,16 @@ Section "Install"
   !insertmacro RemoveIfLink "$APPDATA\${APP}"
   !insertmacro RemoveIfLink "$APPDATA\${APP}\updates"
   CreateDirectory "$APPDATA\${APP}\updates"
-  nsExec::Exec 'icacls "$APPDATA\${APP}" /L /setowner *S-1-5-32-544'
-  nsExec::Exec 'icacls "$APPDATA\${APP}" /L /reset'
-  nsExec::Exec 'icacls "$APPDATA\${APP}" /L /inheritance:r /grant *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(RX,WD,AD) *S-1-5-32-545:(OI)(CI)(IO)M'
+  nsExec::Exec '"$SYSDIR\icacls.exe" "$APPDATA\${APP}" /L /setowner *S-1-5-32-544'
+  nsExec::Exec '"$SYSDIR\icacls.exe" "$APPDATA\${APP}" /L /reset'
+  nsExec::Exec '"$SYSDIR\icacls.exe" "$APPDATA\${APP}" /L /inheritance:r /grant *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(RX,WD,AD) *S-1-5-32-545:(OI)(CI)(IO)M'
   ; The downloads folder in it the same way: users change what's in it, but
   ; can't delete it and put a junction in its place.
-  nsExec::Exec 'icacls "$APPDATA\${APP}\updates" /L /setowner *S-1-5-32-544'
-  nsExec::Exec 'icacls "$APPDATA\${APP}\updates" /L /inheritance:r /grant *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(RX,WD,AD) *S-1-5-32-545:(OI)(CI)(IO)M'
+  nsExec::Exec '"$SYSDIR\icacls.exe" "$APPDATA\${APP}\updates" /L /setowner *S-1-5-32-544'
+  nsExec::Exec '"$SYSDIR\icacls.exe" "$APPDATA\${APP}\updates" /L /inheritance:r /grant *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(RX,WD,AD) *S-1-5-32-545:(OI)(CI)(IO)M'
   ${If} $AdminOnly != 1
     ; Updates ask for permission in this folder (see the top of this file).
-    nsExec::Exec 'schtasks /Delete /TN "Nectarlink Update" /F'
+    nsExec::Exec '"$SYSDIR\schtasks.exe" /Delete /TN "Nectarlink Update" /F'
     Goto updates_done
   ${EndIf}
   InitPluginsDir
@@ -483,7 +483,7 @@ Section "Install"
   FileWriteUTF16LE $0 '  </Actions>$\r$\n'
   FileWriteUTF16LE $0 '</Task>$\r$\n'
   FileClose $0
-  nsExec::Exec 'schtasks /Create /TN "Nectarlink Update" /XML "$PLUGINSDIR\update-task.xml" /F'
+  nsExec::Exec '"$SYSDIR\schtasks.exe" /Create /TN "Nectarlink Update" /XML "$PLUGINSDIR\update-task.xml" /F'
   ; Where each account keeps its "off" for updates that install by
   ; themselves: HKLM\Software\${APP}\UpdateOff, to which every account may
   ; add a key of its own that only it and administrators can delete
@@ -521,7 +521,7 @@ Section "Install"
   ; app registers it when reopened after an update.
   Delete "$INSTDIR\sparse-package.log"
   System::Call 'kernel32::SetEnvironmentVariableW(w "NECTARLINK_INSTDIR", w "$INSTDIR")'
-  nsExec::Exec 'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "if (-not [Security.Principal.WindowsIdentity]::GetCurrent().IsSystem) { try { Add-AppxPackage -Register \"$$env:NECTARLINK_INSTDIR\AppxManifest.xml\" -ExternalLocation $$env:NECTARLINK_INSTDIR -ErrorAction Stop } catch { $$_ | Out-File -Encoding utf8 -LiteralPath \"$$env:NECTARLINK_INSTDIR\sparse-package.log\" } }"'
+  nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "if (-not [Security.Principal.WindowsIdentity]::GetCurrent().IsSystem) { try { Add-AppxPackage -Register \"$$env:NECTARLINK_INSTDIR\AppxManifest.xml\" -ExternalLocation $$env:NECTARLINK_INSTDIR -ErrorAction Stop } catch { $$_ | Out-File -Encoding utf8 -LiteralPath \"$$env:NECTARLINK_INSTDIR\sparse-package.log\" } }"'
 
   WriteRegStr HKLM "Software\${APP}" "InstallDir" "$INSTDIR"
   WriteRegDWORD HKLM "Software\${APP}" "AdminOnlyFolder" $AdminOnly
@@ -588,12 +588,12 @@ Section "Uninstall"
   ${EndIf}
 
   !insertmacro Progress "step cleanup"
-  nsExec::Exec 'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "try { Get-AppxPackage -Name \"Nectarlink.Desktop\" -ErrorAction SilentlyContinue | Remove-AppxPackage -ErrorAction SilentlyContinue } catch {}"'
-  nsExec::Exec 'netsh advfirewall firewall delete rule name="${FIREWALL_RULE}" dir=in'
+  nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "try { Get-AppxPackage -Name \"Nectarlink.Desktop\" -ErrorAction SilentlyContinue | Remove-AppxPackage -ErrorAction SilentlyContinue } catch {}"'
+  nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${FIREWALL_RULE}" dir=in'
   ; With the app gone, every other rule for it goes too: an older setup's
   ; (Nectarlink) and the ones Windows made from its prompt.
-  nsExec::Exec 'netsh advfirewall firewall delete rule name=all dir=in program="$INSTDIR\${EXE}"'
-  nsExec::Exec 'schtasks /Delete /TN "Nectarlink Update" /F'
+  nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name=all dir=in program="$INSTDIR\${EXE}"'
+  nsExec::Exec '"$SYSDIR\schtasks.exe" /Delete /TN "Nectarlink Update" /F'
   ; Users can write here, so only our own files go, and the folders only
   ; when empty: a recursive delete as administrator could follow a junction.
   ; A link in place of either folder is removed rather than followed.
