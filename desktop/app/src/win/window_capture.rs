@@ -29,8 +29,10 @@ use windows::{
                 ID3D11Texture2D,
             },
             Dxgi::{
-                Common::DXGI_FORMAT_B8G8R8A8_UNORM, Common::DXGI_SAMPLE_DESC, IDXGIAdapter1, IDXGIDevice,
+                Common::DXGI_FORMAT_B8G8R8A8_UNORM, Common::DXGI_SAMPLE_DESC, CreateDXGIFactory1,
+                IDXGIAdapter1, IDXGIDevice, IDXGIFactory1,
             },
+            Gdi::{HMONITOR, MONITOR_DEFAULTTONEAREST, MonitorFromWindow},
         },
         System::{
             Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize},
@@ -43,8 +45,66 @@ use windows::{
     core::{Interface, factory},
 };
 
+use super::hdr::{ToneMapper, white_nits};
+
 /// Frames the pool holds: one being read, one arriving.
 const BUFFERS: i32 = 2;
+
+struct WindowDisplay {
+    monitor: HMONITOR,
+    factory: Option<IDXGIFactory1>,
+    mapper: Option<ToneMapper>,
+}
+
+impl WindowDisplay {
+    fn new(hwnd: HWND, device: &ID3D11Device) -> Self {
+        // SAFETY: only queries the monitor and active outputs, including on
+        // adapters other than the one Windows chose for window capture.
+        unsafe {
+            let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+            let factory = CreateDXGIFactory1::<IDXGIFactory1>().ok();
+            let mapper = factory.as_ref().and_then(|factory| {
+                for i in 0.. {
+                    let adapter = factory.EnumAdapters1(i).ok()?;
+                    for j in 0.. {
+                        let Ok(output) = adapter.EnumOutputs(j) else { break };
+                        if output.GetDesc().is_ok_and(|desc| desc.Monitor == monitor) {
+                            return ToneMapper::new(device, white_nits(&output)?)
+                                .inspect_err(|error| tracing::info!(%error, "HDR window capture unavailable; using BGRA8"))
+                                .ok();
+                        }
+                    }
+                }
+                None
+            });
+            Self { monitor, factory, mapper }
+        }
+    }
+
+    fn changed(&self, hwnd: HWND) -> bool {
+        // SAFETY: neither query takes ownership of the window or factory.
+        unsafe {
+            MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) != self.monitor
+                || self.factory.as_ref().is_some_and(|f| !f.IsCurrent().as_bool())
+        }
+    }
+
+    fn format(&self) -> DirectXPixelFormat {
+        if self.mapper.is_some() {
+            DirectXPixelFormat::R16G16B16A16Float
+        } else {
+            DirectXPixelFormat::B8G8R8A8UIntNormalized
+        }
+    }
+
+    fn fallback(&mut self, error: windows::core::Error) -> windows::core::Result<()> {
+        if self.mapper.take().is_none() {
+            return Err(error);
+        }
+        tracing::info!(%error, "HDR window capture failed; using BGRA8");
+        Ok(())
+    }
+}
 
 struct CaptureApartment(bool);
 
@@ -65,6 +125,7 @@ pub struct WindowCapture {
     winrt_device: IDirect3DDevice,
     pool: Direct3D11CaptureFramePool,
     session: GraphicsCaptureSession,
+    display: WindowDisplay,
     size: SizeInt32,
     staging: Option<(ID3D11Texture2D, u32, u32)>,
     gpu_texture: Option<(ID3D11Texture2D, u32, u32)>,
@@ -167,24 +228,27 @@ impl WindowCapture {
             (winrt_device, item)
         };
         let size = item.Size()?;
-        let pool = Direct3D11CaptureFramePool::CreateFreeThreaded(
-            &winrt_device,
-            DirectXPixelFormat::B8G8R8A8UIntNormalized,
-            BUFFERS,
-            size,
-        )?;
-        let session = pool.CreateCaptureSession(&item)?;
-        let _ = session.SetIsCursorCaptureEnabled(false);
-        if borderless {
-            let result = session.SetIsBorderRequired(false);
-            if require_borderless {
-                result?;
-                if session.IsBorderRequired()? {
-                    return Err(windows::core::Error::from(windows::Win32::Foundation::E_ACCESSDENIED));
+        let mut display = WindowDisplay::new(hwnd, &device);
+        let start = |format| {
+            let pool = Direct3D11CaptureFramePool::CreateFreeThreaded(&winrt_device, format, BUFFERS, size)?;
+            let session = pool.CreateCaptureSession(&item)?;
+            let _ = session.SetIsCursorCaptureEnabled(false);
+            if borderless {
+                let result = session.SetIsBorderRequired(false);
+                if require_borderless {
+                    result?;
+                    if session.IsBorderRequired()? {
+                        return Err(windows::core::Error::from(windows::Win32::Foundation::E_ACCESSDENIED));
+                    }
                 }
             }
-        }
-        session.StartCapture()?;
+            session.StartCapture()?;
+            Ok((pool, session))
+        };
+        let (pool, session) = start(display.format()).or_else(|error| {
+            display.fallback(error)?;
+            start(display.format())
+        })?;
         Ok(WindowCapture {
             hwnd,
             device,
@@ -192,6 +256,7 @@ impl WindowCapture {
             winrt_device,
             pool,
             session,
+            display,
             size,
             staging: None,
             gpu_texture: None,
@@ -264,7 +329,24 @@ impl WindowCapture {
         true
     }
 
+    fn recreate(&mut self, size: SizeInt32) -> windows::core::Result<()> {
+        let recreate = |format| self.pool.Recreate(&self.winrt_device, format, BUFFERS, size);
+        if let Err(error) = recreate(self.display.format()) {
+            self.display.fallback(error)?;
+            recreate(self.display.format())?;
+        }
+        self.size = size;
+        Ok(())
+    }
+
     fn next_cropped_frame(&mut self, crop: RECT) -> windows::core::Result<Option<CroppedFrame>> {
+        if self.display.changed(self.hwnd) {
+            let previous = self.display.format();
+            self.display = WindowDisplay::new(self.hwnd, &self.device);
+            if previous != self.display.format() {
+                self.recreate(self.size)?;
+            }
+        }
         // Only the newest matters: older frames are dropped.
         let mut newest = None;
         while let Ok(frame) = self.pool.TryGetNextFrame() {
@@ -274,13 +356,7 @@ impl WindowCapture {
         let content = frame.ContentSize()?;
         if content.Width != self.size.Width || content.Height != self.size.Height {
             // The window changed size: frames come at the new size from the next one.
-            self.size = content;
-            self.pool.Recreate(
-                &self.winrt_device,
-                DirectXPixelFormat::B8G8R8A8UIntNormalized,
-                BUFFERS,
-                content,
-            )?;
+            self.recreate(content)?;
         }
         // SAFETY: COM calls on live interfaces; `_frame` keeps the surface alive for the caller.
         unsafe {
@@ -299,6 +375,28 @@ impl WindowCapture {
             }
             let (width, height) = (right - left, bottom - top);
             let area = D3D11_BOX { left, top, front: 0, right, bottom, back: 1 };
+            let texture = if desc.Format == DXGI_FORMAT_B8G8R8A8_UNORM {
+                texture
+            } else {
+                // Convert before the GPU crop and CPU staging paths diverge.
+                let converted = self
+                    .display
+                    .mapper
+                    .as_mut()
+                    .ok_or(windows::Win32::Foundation::E_FAIL)?
+                    .convert(&self.device, &self.context, &texture, &desc);
+                match converted {
+                    Ok(texture) => texture,
+                    Err(error) => {
+                        drop(texture);
+                        drop(access);
+                        drop(frame);
+                        self.display.fallback(error)?;
+                        self.recreate(self.size)?;
+                        return Ok(None);
+                    }
+                }
+            };
             Ok(Some(CroppedFrame { _frame: frame, texture, area, width, height }))
         }
     }
