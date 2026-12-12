@@ -231,9 +231,10 @@ pub(crate) struct Shared {
     discovered: Mutex<HashMap<DeviceId, DiscoveredDevice>>,
     /// Last LAN mDNS sighting per peer (timestamp and announced socket addresses).
     lan_seen: Mutex<HashMap<DeviceId, (std::time::Instant, Vec<SocketAddr>)>>,
-    /// When each peer was last heard on the network itself (an mDNS
-    /// announcement or a LocalSend sighting). Unlike `lan_seen`, a lookup
-    /// answered from mDNS's cache during a dial doesn't count.
+    /// When each peer was last heard on the network itself: any mDNS
+    /// announcement (`DiscoveryEvent::Heard`, even an unchanged one) or a
+    /// LocalSend sighting. Unlike `lan_seen`, a lookup answered from mDNS's
+    /// cache during a dial doesn't count.
     lan_heard: Mutex<HashMap<DeviceId, std::time::Instant>>,
     /// Each paired device's LocalSend fingerprint, from its hello: the
     /// LocalSend nearby list leaves those devices out.
@@ -7201,12 +7202,14 @@ fn install_mdns_locked(shared: &Arc<Shared>, cadence: Duration, clear_discovered
             match event {
                 DiscoveryEvent::Discovered { endpoint_info, .. } => {
                     let id = record_mdns_sighting(&shared, &endpoint_info);
-                    lock(&shared.lan_heard).insert(id, std::time::Instant::now());
                     if shared.store.is_paired(&id).unwrap_or(false) {
                         shared.wake_supervisor(&id);
                         continue;
                     }
                     shared.lan_device_seen(id, endpoint_info.user_data().map(|d| d.to_string()));
+                }
+                DiscoveryEvent::Heard { endpoint_id } => {
+                    lock(&shared.lan_heard).insert(crate::device_id(&endpoint_id), std::time::Instant::now());
                 }
                 DiscoveryEvent::Expired { endpoint_id } => {
                     let id = crate::device_id(&endpoint_id);

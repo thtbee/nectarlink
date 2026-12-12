@@ -311,6 +311,12 @@ pub enum DiscoveryEvent {
         /// The id of the endpoint that expired.
         endpoint_id: EndpointId,
     },
+    /// NectarLink patch: a peer's announcement arrived on the network, sent for
+    /// every one, even when its addresses are unchanged or a `resolve()` took it.
+    Heard {
+        /// The id of the endpoint that announced itself.
+        endpoint_id: EndpointId,
+    },
 }
 
 impl MdnsAddressLookup {
@@ -449,6 +455,11 @@ impl MdnsAddressLookup {
                             continue;
                         }
 
+                        // NectarLink patch: before the cache check, which drops unchanged
+                        // announcements, so a peer that keeps announcing counts as heard.
+                        subscribers.send(DiscoveryEvent::Heard {
+                            endpoint_id: discovered_endpoint_id,
+                        });
                         let item = peer_to_discovery_item(&peer_info, &discovered_endpoint_id);
                         if !cache_discovery(&mut endpoint_addrs, item.clone()) {
                             continue;
