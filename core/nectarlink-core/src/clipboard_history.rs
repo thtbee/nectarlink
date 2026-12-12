@@ -92,6 +92,8 @@ struct StoredEntry {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct StoredState {
+    #[serde(skip)]
+    unreadable: bool,
     #[serde(default = "default_enabled")]
     enabled: bool,
     #[serde(default)]
@@ -126,9 +128,19 @@ fn default_move_to_top() -> bool {
     true
 }
 
+impl StoredState {
+    fn require_readable(&self) -> Result<(), Error> {
+        if self.unreadable {
+            return Err(Error::Internal("clipboard history is unavailable".into()));
+        }
+        Ok(())
+    }
+}
+
 impl Default for StoredState {
     fn default() -> Self {
         Self {
+            unreadable: false,
             enabled: true,
             next_id: 1,
             next_seq: 1,
@@ -262,15 +274,16 @@ impl ClipboardHistoryStore {
     }
 
     pub(crate) fn open_with_pruned(data_dir: &Path, protector: Arc<dyn KeyProtector>) -> (Self, Vec<String>) {
-        let index_path = data_dir.join(INDEX_FILE);
-        let state = match fs::read(&index_path) {
-            Ok(sealed) => protector
-                .unprotect(&sealed)
-                .ok()
-                .and_then(|plain| parse_stored_state(&plain))
-                .unwrap_or_default(),
-            Err(_) => StoredState::default(),
-        };
+        let state = match fs::read(data_dir.join(INDEX_FILE)) {
+            Ok(bytes) => Self::decode(protector.as_ref(), &bytes),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Some(StoredState::default()),
+            Err(_) => None,
+        }
+        .unwrap_or_else(|| StoredState {
+            unreadable: true,
+            enabled: false,
+            ..StoredState::default()
+        });
         let store = Self { data_dir: data_dir.to_path_buf(), protector, state: Mutex::new(state) };
         let pruned = {
             let mut s = store.state.lock().unwrap_or_else(|e| e.into_inner());
@@ -291,21 +304,41 @@ impl ClipboardHistoryStore {
         (store, pruned)
     }
 
+    fn decode(protector: &dyn KeyProtector, bytes: &[u8]) -> Option<StoredState> {
+        parse_stored_state(&protector.unprotect(bytes).ok()?)
+    }
+
+    // Retry under the same lock as writes. Once a read failed, even a missing
+    // file isn't a fresh install. Don't allocate image IDs or guess the policy.
+    fn lock_state(&self) -> std::sync::MutexGuard<'_, StoredState> {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        if state.unreadable
+            && let Ok(bytes) = fs::read(self.data_dir.join(INDEX_FILE))
+            && let Some(mut recovered) = Self::decode(self.protector.as_ref(), &bytes)
+        {
+            self.backfill_image_hashes_locked(&mut recovered);
+            sort_items(&mut recovered.items);
+            *state = recovered;
+        }
+        state
+    }
+
     /// Returns `(item_count, total_bytes)` currently stored in clipboard history.
     pub fn count_and_bytes(&self) -> (usize, u64) {
-        let s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let s = self.lock_state();
         let bytes = s.items.iter().map(|i| i.size.saturating_add(i.entry.text.len() as u64)).sum();
         (s.items.len(), bytes)
     }
 
     /// Whether clipboard history recording is enabled.
     pub fn enabled(&self) -> bool {
-        self.state.lock().unwrap_or_else(|e| e.into_inner()).enabled
+        self.lock_state().enabled
     }
 
     /// Turns clipboard history recording on or off.
     pub fn set_enabled(&self, enabled: bool) -> Result<(), Error> {
-        let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = self.lock_state();
+        s.require_readable()?;
         s.enabled = enabled;
         self.save_locked(&s)
     }
@@ -313,13 +346,14 @@ impl ClipboardHistoryStore {
     /// Whether copying an item already in history moves it to the top of
     /// recent clips (#1293).
     pub fn move_to_top(&self) -> bool {
-        self.state.lock().unwrap_or_else(|e| e.into_inner()).move_to_top
+        self.lock_state().move_to_top
     }
 
     /// Sets whether re-copying an existing clip moves it to the top of recent
     /// clips (#1293).
     pub fn set_move_to_top(&self, move_to_top: bool) -> Result<(), Error> {
-        let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = self.lock_state();
+        s.require_readable()?;
         if s.move_to_top == move_to_top {
             return Ok(());
         }
@@ -331,7 +365,7 @@ impl ClipboardHistoryStore {
     /// enabled, moving it to the top of recent clips. Pinned clips keep their
     /// pinned position (#1293).
     pub(crate) fn touch_copied(&self, id: &str) -> bool {
-        let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = self.lock_state();
         if !s.move_to_top {
             return false;
         }
@@ -351,7 +385,7 @@ impl ClipboardHistoryStore {
     }
 
     pub(crate) fn policy(&self) -> (bool, usize, i64) {
-        let s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let s = self.lock_state();
         (s.incognito, s.max_items, s.retention_secs)
     }
 
@@ -361,7 +395,7 @@ impl ClipboardHistoryStore {
         max_items: usize,
         retention_secs: i64,
     ) -> Result<Vec<String>, Error> {
-        let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = self.lock_state();
         let mut next = s.clone();
         next.incognito = incognito;
         next.max_items = max_items.max(1);
@@ -372,7 +406,7 @@ impl ClipboardHistoryStore {
 
     /// How many clips a policy with these limits would delete now, to ask first.
     pub(crate) fn removed_by_policy(&self, max_items: usize, retention_secs: i64) -> usize {
-        let mut next = self.state.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        let mut next = self.lock_state().clone();
         next.max_items = max_items.max(1);
         next.retention_secs = retention_secs.max(0);
         Self::evict_locked(&mut next).len()
@@ -381,7 +415,7 @@ impl ClipboardHistoryStore {
     /// When the oldest unpinned clip runs out of time (Unix seconds), or `None`
     /// when nothing expires.
     pub(crate) fn next_expiry(&self) -> Option<i64> {
-        let s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let s = self.lock_state();
         if s.retention_secs == 0 {
             return None;
         }
@@ -393,7 +427,7 @@ impl ClipboardHistoryStore {
     }
 
     pub(crate) fn prune(&self) -> Result<Vec<String>, Error> {
-        let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = self.lock_state();
         self.prune_locked(&mut s)
     }
 
@@ -423,7 +457,7 @@ impl ClipboardHistoryStore {
         if text.trim().is_empty() || otp::is_otp_clip(text) {
             return None;
         }
-        let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = self.lock_state();
         if !s.enabled || s.incognito {
             return None;
         }
@@ -493,7 +527,7 @@ impl ClipboardHistoryStore {
         let hash = fnv1a(bytes);
         let now = now_unix();
         // Keep the index and image file together with respect to clear and delete.
-        let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = self.lock_state();
         if !s.enabled || s.incognito {
             return None;
         }
@@ -551,7 +585,7 @@ impl ClipboardHistoryStore {
     /// Lists clipboard history items (pinned in display order, then newest first),
     /// optionally filtered by `query`.
     pub fn list(&self, query: Option<&str>) -> Vec<ClipboardHistoryEntry> {
-        let s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let s = self.lock_state();
         let q = query.map(str::trim).filter(|q| !q.is_empty()).map(str::to_lowercase);
         s.items
             .iter()
@@ -573,14 +607,14 @@ impl ClipboardHistoryStore {
 
     /// Returns one entry by ID.
     pub fn entry(&self, id: &str) -> Option<ClipboardHistoryEntry> {
-        let s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let s = self.lock_state();
         s.items.iter().find(|i| i.entry.id == id).map(|i| i.entry.clone())
     }
 
     /// Decrypts and returns `(mime, bytes)` for an image entry.
     pub fn image_bytes(&self, id: &str) -> Option<(String, Vec<u8>)> {
         let mime = {
-            let s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+            let s = self.lock_state();
             let item = s.items.iter().find(|i| i.entry.id == id)?;
             if item.entry.kind != ClipboardItemKind::Image {
                 return None;
@@ -598,7 +632,7 @@ impl ClipboardHistoryStore {
     }
 
     pub(crate) fn update_pin(&self, id: &str, pinned: bool) -> Result<Vec<String>, Error> {
-        let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = self.lock_state();
         let mut next = s.clone();
         let item = next.items.iter_mut().find(|i| i.entry.id == id).ok_or(Error::NotFound)?;
         if item.entry.pinned == pinned {
@@ -613,7 +647,7 @@ impl ClipboardHistoryStore {
 
     /// Moves a pinned clip before another pinned clip, or to the end.
     pub(crate) fn move_pinned(&self, id: &str, before_id: Option<&str>) -> Result<(), Error> {
-        let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = self.lock_state();
         let mut next = s.clone();
         let source =
             next.items.iter().position(|i| i.entry.pinned && i.entry.id == id).ok_or(Error::NotFound)?;
@@ -648,7 +682,7 @@ impl ClipboardHistoryStore {
         if text.trim().is_empty() || otp::is_otp_clip(text) {
             return Err(Error::Denied);
         }
-        let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = self.lock_state();
         let mut next = s.clone();
         let Some(pos) = next.items.iter().position(|i| i.entry.id == id) else {
             return Err(Error::NotFound);
@@ -678,7 +712,7 @@ impl ClipboardHistoryStore {
 
     /// Clears unpinned items copied at or after the cutoff.
     pub(crate) fn clear_recent(&self, cutoff: Option<i64>) -> Result<Vec<String>, Error> {
-        let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = self.lock_state();
         let mut next = s.clone();
         let removed: Vec<_> = next
             .items
@@ -715,7 +749,7 @@ impl ClipboardHistoryStore {
 
     /// Deletes one entry by ID, removing its encrypted image file from disk if any.
     pub fn delete(&self, id: &str) -> bool {
-        let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = self.lock_state();
         let Some(pos) = s.items.iter().position(|i| i.entry.id == id) else {
             return false;
         };
@@ -729,7 +763,8 @@ impl ClipboardHistoryStore {
 
     /// Clears the entire clipboard history and deletes the encrypted files from disk.
     pub fn clear(&self) -> Result<(), Error> {
-        let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = self.lock_state();
+        s.require_readable()?;
         let empty = StoredState { items: Vec::new(), ..s.clone() };
         if s.enabled
             && !s.incognito
@@ -837,6 +872,7 @@ impl ClipboardHistoryStore {
     }
 
     fn save_locked(&self, state: &StoredState) -> Result<(), Error> {
+        state.require_readable()?;
         fs::create_dir_all(&self.data_dir)?;
         let plain = serde_json::to_vec(state).map_err(|e| Error::Internal(e.to_string()))?;
         let sealed = self.protector.protect(&plain)?;
@@ -1008,6 +1044,27 @@ mod tests {
         assert!(store.record_text("copied on this PC", "Pixel", true));
         let text = store.list(None).into_iter().find(|entry| entry.kind == ClipboardItemKind::Text).unwrap();
         assert_eq!((text.device_name.as_str(), text.incoming), ("Pixel", true));
+    }
+
+    #[test]
+    fn an_unreadable_index_is_retried_before_recording_or_clearing() {
+        let dir = tempfile::tempdir().unwrap();
+        let open = || ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+        let store = open();
+        let (id, _) = store.record_text_with_id("keep this", "PC", false).unwrap();
+        assert!(store.set_pinned(&id, true));
+        drop(store);
+        let path = dir.path().join(INDEX_FILE);
+        let original = fs::read(&path).unwrap();
+        fs::write(&path, b"unreadable").unwrap();
+        let store = open();
+        assert!(store.clear().is_err());
+        assert!(store.set_enabled(true).is_err());
+        assert!(!store.record_image("image/png", b"image", "PC", false));
+        assert_eq!(fs::read(&path).unwrap(), b"unreadable");
+        fs::write(&path, original).unwrap();
+        assert!(store.record_text("new clip", "PC", false));
+        assert!(open().entry(&id).unwrap().pinned);
     }
 
     #[test]
