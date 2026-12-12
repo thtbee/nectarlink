@@ -196,8 +196,10 @@ Start-Process $Setup -ArgumentList "/S /PROGRESS=$updateLog" -Wait
 if (Select-String -Path $updateLog -Pattern '^error ' -Quiet) {
     Write-Host "update progress:"; Get-Content $updateLog | Write-Host
     $env:NECTARLINK_INSTDIR = $custom
-    try { & (Join-Path $PSScriptRoot '..\desktop\installer\check-folder.ps1') -AdminOnly 1 -Existing; Write-Host "folder check passed when run alone" }
-    catch { Write-Host "folder check: $($_.Exception.Message)" }
+    $check = Join-Path $PSScriptRoot '..\desktop\installer\check-folder.ps1'
+    # Setup runs it in Windows PowerShell 5.1, like this.
+    $out = & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -Command "try { & '$check' -AdminOnly 1 -Existing; 'passed when run alone' } catch { 'folder check: ' + `$_.Exception.Message + ' at ' + `$_.InvocationInfo.PositionMessage }" 2>&1
+    $out | Write-Host
 }
 Check "an update goes to the chosen folder" ((Test-Path $customExe) -and -not (Test-Path $dir) -and
     -not (Select-String -Path $updateLog -Pattern '^error ' -Quiet))
