@@ -386,6 +386,7 @@ pub fn remove(installed: &Path, mut on_event: impl FnMut(Event)) -> Outcome {
     let outcome =
         run_tracked(&uninstaller, &params, &progress, Duration::from_secs(300), false, &mut on_event);
     if outcome == Outcome::Done {
+        crate::remove_user_entries();
         remove_user_data();
     }
     outcome

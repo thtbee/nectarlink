@@ -617,18 +617,24 @@ Section "Uninstall"
   ${If} $1 != "$PROGRAMFILES64\"
   ${AndIf} $2 != "$PROGRAMFILES\"
     !insertmacro CheckCustomFolder "-Existing"
+    StrCpy $AdminOnly 1
   ${EndIf}
   !insertmacro Progress "step closing"
   !insertmacro QuitRunningApp
-  ; What the app set up for this user: Send to entries, sign-in start,
-  ; notification registration.
+  ; Final removal only, never an upgrade. A custom tree passed the same
+  ; ownership and permissions checks above, even on an older installation.
+  ; Machine: remove camera and Phone unlock registration and the unlock key,
+  ; shared shortcuts, update task, firewall rules and package registrations.
+  ; User: --uninstall removes the invoking account's shell entries and startup.
+  ; The removal window also cleans its own account after alternate-admin UAC.
+  ; Leave other profiles, their data and their per-user settings alone.
   ${If} $AdminOnly == 1
   ${AndIf} ${FileExists} "$INSTDIR\${EXE}"
     ExecWait '"$INSTDIR\${EXE}" --uninstall'
   ${EndIf}
 
   !insertmacro Progress "step cleanup"
-  nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "try { Get-AppxPackage -Name \"Nectarlink.Desktop\" -ErrorAction SilentlyContinue | Remove-AppxPackage -ErrorAction SilentlyContinue } catch {}"'
+  nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "try { Get-AppxPackage -AllUsers -Name \"Nectarlink.Desktop\" -ErrorAction Stop | Remove-AppxPackage -AllUsers -ErrorAction Stop } catch {}"'
   nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${FIREWALL_RULE}" dir=in'
   ; With the app gone, every other rule for it goes too: an older setup's
   ; (Nectarlink) and the ones Windows made from its prompt.

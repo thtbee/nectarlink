@@ -769,11 +769,19 @@ fn start_toasts() {
 /// notification sender registration.
 fn uninstall() {
     tracing::info!("uninstalling");
+    #[cfg(windows)]
+    if let Err(e) = platform::unlock::unregister_hklm() {
+        tracing::warn!(error = %e, "can't remove Phone unlock");
+    }
+    let _ = platform::vcam::unregister_hklm();
+    remove_user_entries();
+}
+
+fn remove_user_entries() {
     if let Err(e) = send_to::remove_all() {
         tracing::warn!(error = %e, "can't remove the Send to entries");
     }
     storage::unregister_all();
-    let _ = platform::vcam::unregister_hklm();
     platform::toast::unregister();
     platform::jumplist::unregister();
     startup::remove();
