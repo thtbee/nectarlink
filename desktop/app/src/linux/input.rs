@@ -336,7 +336,7 @@ impl RemoteDesktopPortal {
         }
     }
 
-    fn connect() -> Option<Self> {
+    fn connect(declined: &mut bool) -> Option<Self> {
         let conn = zbus::blocking::connection::Builder::session()
             .ok()?
             .method_timeout(std::time::Duration::from_secs(5))
@@ -364,9 +364,12 @@ impl RemoteDesktopPortal {
                 &(&create_opts,),
             )
             .ok()?;
-        let (0, create_results) = super::portal_response(&conn, &mut iter, &create_reply)? else {
-            return None;
+        let mut response = |reply: &zbus::Message| {
+            let (code, results) = super::portal_response(&conn, &mut iter, reply)?;
+            *declined = code == 1;
+            (code == 0).then_some(results)
         };
+        let create_results = response(&create_reply)?;
         let session_str =
             create_results.get("session_handle").and_then(|v| <&str>::try_from(v).ok())?.to_owned();
         let session_path = zbus::zvariant::OwnedObjectPath::try_from(session_str).ok()?;
@@ -386,7 +389,7 @@ impl RemoteDesktopPortal {
                 &(&session_path, &select_opts),
             )
             .ok()?;
-        let (0, _) = super::portal_response(&conn, &mut iter, &select_reply)? else { return None };
+        response(&select_reply)?;
 
         // Start session.
         let start_token = format!("nectarlink_rd_start_{pid}");
@@ -402,7 +405,7 @@ impl RemoteDesktopPortal {
                 &(&session_path, "", &start_opts),
             )
             .ok()?;
-        let (0, _) = super::portal_response(&conn, &mut iter, &start_reply)? else { return None };
+        response(&start_reply)?;
 
         Some(Self { conn, session_path, stream: None, screencast_pointer: Mutex::new(None) })
     }
@@ -609,10 +612,12 @@ fn standalone_portal() -> Option<&'static RemoteDesktopPortal> {
         return None;
     }
     if PORTAL.get().is_none() {
-        if let Some(portal) = RemoteDesktopPortal::connect() {
+        let mut declined = false;
+        if let Some(portal) = RemoteDesktopPortal::connect(&mut declined) {
             let _ = PORTAL.set(portal);
         } else {
-            *retry = Some(Instant::now() + Duration::from_secs(60));
+            let delay = if declined { 30 * 60 } else { 60 };
+            *retry = Some(Instant::now() + Duration::from_secs(delay));
         }
     }
     PORTAL.get()
