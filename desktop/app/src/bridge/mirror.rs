@@ -5,15 +5,15 @@
 
 use std::pin::Pin;
 
-use cxx_qt::Threading;
+use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QString, QStringList};
 use nectarlink_core::{
-    AppManageError, Error, FeatureState, LinkState, MIRROR_SCREEN, MirrorInput, app_manage,
+    AppManageError, DeviceId, Error, FeatureState, LinkState, MIRROR_SCREEN, MirrorInput, app_manage,
 };
 
 use crate::{
     i18n::tr,
-    mirror::{self, AllApps, Apps, Phase, Window},
+    mirror::{self, AllApps, App, Apps, Phase, Window},
     state::Changes,
 };
 
@@ -308,6 +308,12 @@ pub struct MirrorRust {
     all_apps_state: QString,
     all_apps_error: QString,
     keyboard_device: QString,
+    /// Cached `(device, mirror::apps_version())` last serialized into `apps`/`apps_*`.
+    apps_cache_key: Option<(DeviceId, u64)>,
+    /// Cached `(device, mirror::all_apps_version())` last serialized into `all_apps`/`all_apps_*`.
+    all_apps_cache_key: Option<(DeviceId, u64)>,
+    /// Cached `(device, mirror::apps_version(), recent_pkgs)` last serialized into `recent_apps`.
+    recent_cache_key: Option<(DeviceId, u64, Vec<String>)>,
 }
 
 impl cxx_qt::Initialize for qobject::Mirror {
@@ -322,6 +328,26 @@ impl cxx_qt::Initialize for qobject::Mirror {
             Self::refresh,
         );
     }
+}
+
+fn recent_apps_json(recent_pkgs: &[String], apps: &[App]) -> QString {
+    let recent: Vec<serde_json::Value> = recent_pkgs
+        .iter()
+        .filter_map(|key| apps.iter().find(|a| !a.off && a.key() == *key))
+        .take(6)
+        .map(|a| {
+            serde_json::json!({
+                "key": a.key(),
+                "pkg": a.pkg,
+                "userId": a.user_id.unwrap_or(0),
+                "profileKind": a.profile_kind.as_deref().unwrap_or(""),
+                "cloned": a.user_id.is_some() && a.profile_kind.as_deref() != Some("work"),
+                "label": a.label,
+                "icon": a.icon.as_deref().map(crate::icons::file_url).unwrap_or_default(),
+            })
+        })
+        .collect();
+    QString::from(&serde_json::Value::Array(recent).to_string())
 }
 
 impl qobject::Mirror {
@@ -453,82 +479,101 @@ impl qobject::Mirror {
         }
 
         let Some(device) = super::parse_device(&self.apps_device) else { return };
-        let (state, apps, error) = match mirror::apps(&device) {
-            None => ("", Vec::new(), String::new()),
-            Some(Apps::Loading) => ("loading", Vec::new(), String::new()),
-            Some(Apps::Failed(why)) => ("failed", Vec::new(), why),
-            Some(Apps::Ready(apps)) => ("ready", apps, String::new()),
-        };
-        let recent_pkgs = mirror::recent_apps(&device);
-        let recent: Vec<serde_json::Value> = recent_pkgs
-            .iter()
-            .filter_map(|key| apps.iter().find(|a| &a.key() == key && !a.off))
-            .take(6)
-            .map(|a| {
-                serde_json::json!({
-                    "key": a.key(),
-                    "pkg": a.pkg,
-                    "userId": a.user_id.unwrap_or(0),
-                    "profileKind": a.profile_kind.as_deref().unwrap_or(""),
-                    "cloned": a.user_id.is_some() && a.profile_kind.as_deref() != Some("work"),
-                    "label": a.label,
-                    "icon": a.icon.as_deref().map(crate::icons::file_url).unwrap_or_default(),
+        let apps_ver = mirror::apps_version();
+        if self.apps_cache_key != Some((device, apps_ver)) {
+            let (apps_ver, apps_opt) = mirror::apps_with_version(&device);
+            let (state, apps, error) = match apps_opt {
+                None => ("", Vec::new(), String::new()),
+                Some(Apps::Loading) => ("loading", Vec::new(), String::new()),
+                Some(Apps::Failed(why)) => ("failed", Vec::new(), why),
+                Some(Apps::Ready(apps)) => ("ready", apps, String::new()),
+            };
+            let recent_pkgs = mirror::recent_apps(&device);
+            let recent_qstr = recent_apps_json(&recent_pkgs, &apps);
+            if *self.recent_apps() != recent_qstr {
+                self.as_mut().set_recent_apps(recent_qstr);
+            }
+            let apps_json: Vec<serde_json::Value> = apps
+                .into_iter()
+                .map(|a| {
+                    serde_json::json!({
+                        "key": a.key(),
+                        "pkg": a.pkg,
+                        "userId": a.user_id.unwrap_or(0),
+                        "profileKind": a.profile_kind.as_deref().unwrap_or(""),
+                        "cloned": a.user_id.is_some() && a.profile_kind.as_deref() != Some("work"),
+                        "label": a.label,
+                        "icon": a.icon.as_deref().map(crate::icons::file_url).unwrap_or_default(),
+                        "off": a.off,
+                    })
                 })
-            })
-            .collect();
-        let apps: Vec<serde_json::Value> = apps
-            .into_iter()
-            .map(|a| {
-                serde_json::json!({
-                    "key": a.key(),
-                    "pkg": a.pkg,
-                    "userId": a.user_id.unwrap_or(0),
-                    "profileKind": a.profile_kind.as_deref().unwrap_or(""),
-                    "cloned": a.user_id.is_some() && a.profile_kind.as_deref() != Some("work"),
-                    "label": a.label,
-                    "icon": a.icon.as_deref().map(crate::icons::file_url).unwrap_or_default(),
-                    "off": a.off,
-                })
-            })
-            .collect();
-        let recent_qstr = QString::from(&serde_json::Value::Array(recent).to_string());
-        if *self.recent_apps() != recent_qstr {
-            self.as_mut().set_recent_apps(recent_qstr);
+                .collect();
+            let apps_qstr = QString::from(&serde_json::Value::Array(apps_json).to_string());
+            if *self.apps() != apps_qstr {
+                self.as_mut().set_apps(apps_qstr);
+            }
+            let error_qstr = QString::from(&error);
+            if *self.apps_error() != error_qstr {
+                self.as_mut().set_apps_error(error_qstr);
+            }
+            let state_qstr = QString::from(state);
+            if *self.apps_state() != state_qstr {
+                self.as_mut().set_apps_state(state_qstr);
+            }
+            let mut rust = self.as_mut().rust_mut();
+            rust.apps_cache_key = Some((device, apps_ver));
+            rust.recent_cache_key = Some((device, apps_ver, recent_pkgs));
+        } else {
+            let recent_pkgs = mirror::recent_apps(&device);
+            let recent_key = (device, apps_ver, recent_pkgs);
+            if self.recent_cache_key.as_ref() != Some(&recent_key) {
+                let entries = mirror::recent_app_entries(&device, &recent_key.2);
+                let recent_qstr = recent_apps_json(&recent_key.2, &entries);
+                if *self.recent_apps() != recent_qstr {
+                    self.as_mut().set_recent_apps(recent_qstr);
+                }
+                self.as_mut().rust_mut().recent_cache_key = Some(recent_key);
+            }
         }
-        let apps_qstr = QString::from(&serde_json::Value::Array(apps).to_string());
-        if *self.apps() != apps_qstr {
-            self.as_mut().set_apps(apps_qstr);
-        }
-        self.as_mut().set_apps_error(QString::from(&error));
-        self.as_mut().set_apps_state(QString::from(state));
 
-        let (all_state, all, all_error) = match mirror::all_apps(&device) {
-            None => ("", Vec::new(), String::new()),
-            Some(AllApps::Loading) => ("loading", Vec::new(), String::new()),
-            Some(AllApps::Failed(why)) => ("failed", Vec::new(), why),
-            Some(AllApps::Ready(apps)) => ("ready", apps, String::new()),
-        };
-        let all: Vec<serde_json::Value> = all
-            .into_iter()
-            .map(|a| {
-                serde_json::json!({
-                    "key": a.app.key(),
-                    "pkg": a.app.pkg,
-                    "label": a.app.label,
-                    "icon": a.app.icon.as_deref().map(crate::icons::file_url).unwrap_or_default(),
-                    "off": a.app.off,
-                    "system": a.system,
-                    "removed": a.removed,
-                    "noLauncher": a.no_launcher,
+        let all_ver = mirror::all_apps_version();
+        if self.all_apps_cache_key != Some((device, all_ver)) {
+            let (all_ver, all_opt) = mirror::all_apps_with_version(&device);
+            let (all_state, all, all_error) = match all_opt {
+                None => ("", Vec::new(), String::new()),
+                Some(AllApps::Loading) => ("loading", Vec::new(), String::new()),
+                Some(AllApps::Failed(why)) => ("failed", Vec::new(), why),
+                Some(AllApps::Ready(apps)) => ("ready", apps, String::new()),
+            };
+            let all: Vec<serde_json::Value> = all
+                .into_iter()
+                .map(|a| {
+                    serde_json::json!({
+                        "key": a.app.key(),
+                        "pkg": a.app.pkg,
+                        "label": a.app.label,
+                        "icon": a.app.icon.as_deref().map(crate::icons::file_url).unwrap_or_default(),
+                        "off": a.app.off,
+                        "system": a.system,
+                        "removed": a.removed,
+                        "noLauncher": a.no_launcher,
+                    })
                 })
-            })
-            .collect();
-        let all_qstr = QString::from(&serde_json::Value::Array(all).to_string());
-        if *self.all_apps() != all_qstr {
-            self.as_mut().set_all_apps(all_qstr);
+                .collect();
+            let all_qstr = QString::from(&serde_json::Value::Array(all).to_string());
+            if *self.all_apps() != all_qstr {
+                self.as_mut().set_all_apps(all_qstr);
+            }
+            let all_error_qstr = QString::from(&all_error);
+            if *self.all_apps_error() != all_error_qstr {
+                self.as_mut().set_all_apps_error(all_error_qstr);
+            }
+            let all_state_qstr = QString::from(all_state);
+            if *self.all_apps_state() != all_state_qstr {
+                self.as_mut().set_all_apps_state(all_state_qstr);
+            }
+            self.as_mut().rust_mut().all_apps_cache_key = Some((device, all_ver));
         }
-        self.as_mut().set_all_apps_error(QString::from(&all_error));
-        self.as_mut().set_all_apps_state(QString::from(all_state));
     }
 
     pub fn start(&self, device: &QString) {

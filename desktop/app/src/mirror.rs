@@ -344,6 +344,46 @@ impl SavedWindows {
     }
 }
 
+/// Per-device app list cache paired with a monotonic version counter bumped on
+/// every insert or removal so the Qt bridge skips cloning and re-serializing
+/// unchanged app lists.
+#[derive(Debug)]
+struct AppCache<T> {
+    by_device: HashMap<DeviceId, T>,
+    version: u64,
+}
+
+impl<T> Default for AppCache<T> {
+    fn default() -> Self {
+        Self { by_device: HashMap::new(), version: 0 }
+    }
+}
+
+impl<T> AppCache<T> {
+    fn get(&self, device: &DeviceId) -> Option<&T> {
+        self.by_device.get(device)
+    }
+
+    fn contains_key(&self, device: &DeviceId) -> bool {
+        self.by_device.contains_key(device)
+    }
+
+    fn insert(&mut self, device: DeviceId, value: T) {
+        self.by_device.insert(device, value);
+        self.version = self.version.wrapping_add(1);
+    }
+
+    fn remove(&mut self, device: &DeviceId) {
+        if self.by_device.remove(device).is_some() {
+            self.version = self.version.wrapping_add(1);
+        }
+    }
+
+    fn version(&self) -> u64 {
+        self.version
+    }
+}
+
 #[derive(Debug)]
 struct State {
     windows: HashMap<Window, Shown>,
@@ -366,9 +406,9 @@ struct State {
     notices: HashMap<Window, (String, Instant, u64)>,
     /// Why the phone ended a window (`NodeEvent::MirrorEnded`), shown once it ends.
     end_reasons: HashMap<Window, String>,
-    apps: HashMap<DeviceId, Apps>,
+    apps: AppCache<Apps>,
     /// Every app of a phone, once System apps was turned on for it (#762).
-    all_apps: HashMap<DeviceId, AllApps>,
+    all_apps: AppCache<AllApps>,
     saved: SavedWindows,
 }
 
@@ -423,8 +463,8 @@ impl Default for State {
             keyboard_device: None,
             notices: HashMap::new(),
             end_reasons: HashMap::new(),
-            apps: HashMap::new(),
-            all_apps: HashMap::new(),
+            apps: AppCache::default(),
+            all_apps: AppCache::default(),
             saved: SavedWindows::load(),
         }
     }
@@ -2056,6 +2096,33 @@ pub fn apps(device: &DeviceId) -> Option<Apps> {
     state(|s| s.apps.get(device).cloned())
 }
 
+/// Monotonic version of the cached per-phone app lists.
+pub fn apps_version() -> u64 {
+    state(|s| s.apps.version())
+}
+
+/// Returns `(apps_version, apps(device))` atomically under the mirror state lock.
+pub fn apps_with_version(device: &DeviceId) -> (u64, Option<Apps>) {
+    state(|s| (s.apps.version(), s.apps.get(device).cloned()))
+}
+
+/// Up to 6 enabled apps matching `recent_pkgs` in order from `device`'s
+/// cached app list, without cloning the full list.
+pub fn recent_app_entries(device: &DeviceId, recent_pkgs: &[String]) -> Vec<App> {
+    if recent_pkgs.is_empty() {
+        return Vec::new();
+    }
+    state(|s| match s.apps.get(device) {
+        Some(Apps::Ready(apps)) => recent_pkgs
+            .iter()
+            .filter_map(|key| apps.iter().find(|a| !a.off && a.key() == *key))
+            .take(6)
+            .cloned()
+            .collect(),
+        _ => Vec::new(),
+    })
+}
+
 /// Loads (or reloads) a phone's apps, with their icons. A list already
 /// loaded (this run, or saved by an earlier one) shows at once and stays up
 /// while the phone sends a fresh one: only the first load ever waits.
@@ -2140,6 +2207,16 @@ pub fn load_apps(device: DeviceId) {
 /// Every app of a phone's main user, as last loaded (#762).
 pub fn all_apps(device: &DeviceId) -> Option<AllApps> {
     state(|s| s.all_apps.get(device).cloned())
+}
+
+/// Monotonic version of the cached per-phone full app lists.
+pub fn all_apps_version() -> u64 {
+    state(|s| s.all_apps.version())
+}
+
+/// Returns `(all_apps_version, all_apps(device))` atomically under the mirror state lock.
+pub fn all_apps_with_version(device: &DeviceId) -> (u64, Option<AllApps>) {
+    state(|s| (s.all_apps.version(), s.all_apps.get(device).cloned()))
 }
 
 /// Loads (or reloads) every app of a phone's main user, for System apps
@@ -4367,5 +4444,46 @@ Error type 3
         let ask = nectarlink_protocol::messages::PermAsk { what: super::CONTROL_ASK_WHAT.into() };
         assert!(ask.is_valid());
         assert_eq!(super::CONTROL_ASK_WHAT, "power");
+    }
+
+    #[test]
+    fn app_cache_bumps_version_on_every_state_icon_profile_error_and_remove_transition() {
+        let phone = super::DeviceId([9; 32]);
+        let other = super::DeviceId([8; 32]);
+        let mut cache = super::AppCache::<super::Apps>::default();
+        assert_eq!(cache.version(), 0);
+
+        // Loading transition bumps version.
+        cache.insert(phone, super::Apps::Loading);
+        assert_eq!(cache.version(), 1);
+
+        // Ready list with app bumps version.
+        let mut app = super::App {
+            pkg: "com.chat".into(),
+            label: "Chat".into(),
+            icon: None,
+            user_id: None,
+            profile_kind: None,
+            off: false,
+        };
+        cache.insert(phone, super::Apps::Ready(vec![app.clone()]));
+        assert_eq!(cache.version(), 2);
+
+        // Icon or profile transition bumps version.
+        app.icon = Some(std::path::PathBuf::from("chat.png"));
+        app.user_id = Some(10);
+        app.profile_kind = Some("work".into());
+        cache.insert(phone, super::Apps::Ready(vec![app]));
+        assert_eq!(cache.version(), 3);
+
+        // Error transition bumps version.
+        cache.insert(phone, super::Apps::Failed("offline".into()));
+        assert_eq!(cache.version(), 4);
+
+        // Removing an absent device leaves version unchanged; removing a present one bumps it.
+        cache.remove(&other);
+        assert_eq!(cache.version(), 4);
+        cache.remove(&phone);
+        assert_eq!(cache.version(), 5);
     }
 }
