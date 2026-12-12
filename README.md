@@ -189,11 +189,17 @@ in light and dark. In English, German, Turkish, Simplified Chinese, Traditional 
   switches. Remote control of the PC, shell commands and phone storage are off
   until you allow them.
 - **The only internet traffic** is the update check against GitHub (which you
-  can turn off), an anonymous daily count (app version, platform and device
-  model, no ID, which you can turn off), problem reports you choose to send, and, if you turn it on,
+  can turn off), an optional daily count, problem reports you choose to send, and, if you turn it on,
   **Connect over mobile data**, which relays encrypted traffic it can't read.
   Voice typing uses your phone's own speech recognizer, which may use its
   provider's servers.
+
+The daily count sends the app version and channel, platform, OS version,
+phone make and model or PC graphics, and yesterday's feature outcome counts.
+It includes a random 128-bit ID used only to count installs. It starts on for
+PC, GitHub and Google Play builds and off for F-Droid. Turn off **Send an
+anonymous daily count** in **Settings > Storage and privacy** to delete the ID.
+Turning it back on creates a new ID. PC packagers can set `NECTARLINK_NO_DAILY_COUNT=1`.
 
 Details: [Privacy and security](docs/guide/privacy-and-security.md) and the
 [security model](docs/technical/security-model.md).
