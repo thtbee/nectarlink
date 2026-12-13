@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui
 
-import android.app.Activity
 import android.app.Application
 import android.view.View
 import android.view.Window
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createComposeRule
 import org.junit.Assert.assertEquals
@@ -36,7 +35,7 @@ class KeepAwakeTest {
         lateinit var window: Window
         compose.setContent {
             view = LocalView.current
-            window = (LocalContext.current as Activity).window
+            window = LocalActivity.current!!.window
             if (first.value) {
                 rememberTouchedRecently()
                 KeepScreenOn(true)
