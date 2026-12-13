@@ -39,7 +39,9 @@ pub const NEW: &[(&str, &str)] = &[
     ("media-player-order", "sound"),
     ("own-name", "devices"),
     ("pin-to-sidebar", "devices"),
+    #[cfg(windows)]
     ("beside-this-pc", "control"),
+    #[cfg(any(windows, target_os = "linux"))]
     ("unlock-pc", "lock_wake"),
     ("frame-rate", "screen"),
     ("ring-sound", "sound"),
@@ -107,6 +109,13 @@ pub fn first_start(seen: &[String], updated: bool) -> Option<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn upgrade_marks_only_available_device_settings() {
+        let left = unseen(&[DECIDED.to_owned()]);
+        assert_eq!(left.iter().any(|u| u.key == "beside-this-pc"), cfg!(windows));
+        assert_eq!(left.iter().any(|u| u.key == "unlock-pc"), cfg!(any(windows, target_os = "linux")));
+    }
 
     #[test]
     fn keys_are_unique_and_name_real_sections() {
