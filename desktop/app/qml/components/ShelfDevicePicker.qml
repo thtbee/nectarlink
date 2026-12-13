@@ -97,7 +97,7 @@ Item {
             id: label
             objectName: "shelfDeviceName"
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, picker.width - (chevron.visible ? chevron.width + 2 : 0))
+            width: Math.max(0, Math.min(implicitWidth, picker.width - (chevron.visible ? chevron.width + 2 : 0)))
             role: "caption"
             size: 11
             muted: true

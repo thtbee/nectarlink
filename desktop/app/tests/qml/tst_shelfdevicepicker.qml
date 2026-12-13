@@ -70,6 +70,20 @@ Item {
 
     TestCase {
         name: "ShelfDevicePicker"
+
+        function test_name_recovers_after_a_narrow_layout() {
+            picker.devices = root.threeDevices
+            const label = root.find(picker, "shelfDeviceName")
+            try {
+                picker.width = 1
+                compare(label.width, 0)
+                picker.width = picker.implicitWidth
+                verify(label.width > 0)
+                compare(label.width, label.implicitWidth)
+            } finally {
+                picker.width = undefined
+            }
+        }
         when: windowShown
 
         function init() {
