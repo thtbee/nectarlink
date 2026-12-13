@@ -217,6 +217,9 @@ pub fn compute_capabilities(
         nectarlink_core::CAMERA_CONTINUITY.into(),
         nectarlink_core::CALLS_SHOW.into(),
         nectarlink_core::CALLS_SILENCED.into(),
+        // Plays a phone app's voice chat (call.audio.app).
+        #[cfg(any(windows, target_os = "macos"))]
+        nectarlink_core::CALLS_AUDIO_APP.into(),
         nectarlink_core::CONTACTS_SHOW.into(),
         nectarlink_core::SMS_SHOW.into(),
         // Keeps a backup of a phone's texts and calls, once both allow it (#755).

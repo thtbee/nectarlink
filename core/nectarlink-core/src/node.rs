@@ -5125,6 +5125,26 @@ impl Node {
         crate::call_audio::start(&self.shared, &session, call_id).await
     }
 
+    /// Asks `phone` to carry an app's voice chat to this PC, as
+    /// [`Node::call_audio_start`]: the app `package` from
+    /// [`Node::call_audio_apps`], or the app call `call_id`.
+    pub async fn call_audio_app_start(
+        &self,
+        phone: DeviceId,
+        package: Option<String>,
+        call_id: Option<String>,
+    ) -> Result<()> {
+        let session = self.connected(&phone)?;
+        let app = nectarlink_protocol::messages::CallAudioAppStart { package, call: call_id };
+        crate::call_audio::start_app(&self.shared, &session, app).await
+    }
+
+    /// The apps in a voice chat on `phone` right now.
+    pub async fn call_audio_apps(&self, phone: DeviceId) -> Result<crate::CallAudioApps> {
+        let session = self.connected(&phone)?;
+        crate::call_audio::apps(&self.shared, &session).await
+    }
+
     /// Stops a call's sound with `peer` (either side) and tells `peer`.
     pub async fn call_audio_stop(&self, peer: DeviceId) {
         self.shared.stop_call_audio(&peer);

@@ -14,7 +14,10 @@ use std::sync::Arc;
 use iroh::endpoint::{RecvStream, SendStream, VarInt};
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, PacketKind,
-    messages::{CallAudioStart, CallAudioStop, MirrorAudioConfig, StreamHeader, calls, types},
+    messages::{
+        CallAudioAppStart, CallAudioApps, CallAudioStart, CallAudioStop, MirrorAudioConfig, StreamHeader,
+        calls, types,
+    },
     read_video_packet, video_packet_header, write_frame,
 };
 
@@ -68,6 +71,37 @@ pub(crate) async fn start(shared: &Shared, session: &Session, id: String) -> Res
     let env = Envelope::new(types::CALL_AUDIO_START, &CallAudioStart { id })?;
     session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect(types::OK)?;
     Ok(())
+}
+
+/// Asks the phone to carry an app's voice chat here, as [`start`].
+pub(crate) async fn start_app(shared: &Shared, session: &Session, app: CallAudioAppStart) -> Result<()> {
+    if !allowed(shared, &session.peer) {
+        return Err(Error::Denied);
+    }
+    if !shared.store.get_peer(&session.peer)?.is_some_and(|p| p.caps.contains(calls::AUDIO_APP)) {
+        return Err(Error::Unsupported);
+    }
+    shared.stop_call_audio_test(&session.peer);
+    let env = Envelope::new(types::CALL_AUDIO_APP_START, &app)?;
+    session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect(types::OK)?;
+    Ok(())
+}
+
+/// The apps in a voice chat on the phone now; none from a phone that doesn't say.
+pub(crate) async fn apps(shared: &Shared, session: &Session) -> Result<CallAudioApps> {
+    if !allowed(shared, &session.peer) {
+        return Err(Error::Denied);
+    }
+    if !shared.store.get_peer(&session.peer)?.is_some_and(|p| p.caps.contains(calls::AUDIO_APP)) {
+        return Ok(CallAudioApps::default());
+    }
+    let env = Envelope::empty(types::CALL_AUDIO_APPS);
+    let apps: CallAudioApps =
+        session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::CALL_AUDIO_APPS)?;
+    if !apps.is_valid() {
+        return Err(Error::Protocol("invalid voice chat list".into()));
+    }
+    Ok(apps)
 }
 
 pub(crate) async fn stop(session: &Session) -> Result<()> {
@@ -145,6 +179,56 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             };
             session.send(reply.reply_to(env.id)).await?;
         }
+        types::CALL_AUDIO_APP_START => {
+            let start: CallAudioAppStart = env.body()?;
+            let reply = if !allowed(shared, &peer) {
+                Envelope::error(ErrorCode::Denied, "calls are off for this device")
+            } else if !shared.we_offer(calls::AUDIO_APP) {
+                Envelope::error(ErrorCode::Unsupported, "this phone doesn't carry an app's voice chat")
+            } else if !start.is_valid() {
+                Envelope::error(ErrorCode::BadMessage, "invalid request")
+            } else if start.call.as_ref().is_some_and(|id| {
+                !shared
+                    .calls
+                    .get()
+                    .is_some_and(|c| &c.id == id && c.state == calls::ACTIVE && c.app.is_some())
+            }) {
+                Envelope::error(ErrorCode::NotFound, "no such app call in progress")
+            } else {
+                shared.stop_call_audio_test(&peer);
+                let asked = tokio::task::spawn_blocking(move || {
+                    platform.call_audio_app_requested(&peer, start.package.as_deref(), start.call.as_deref())
+                })
+                .await
+                .unwrap_or_else(|e| Err(e.to_string()));
+                match asked {
+                    Ok(()) => Envelope::empty(types::OK),
+                    Err(reason) => {
+                        tracing::warn!(reason, "can't carry the app's voice chat");
+                        Envelope::error(ErrorCode::Unsupported, "the phone can't reach the app's sound")
+                    }
+                }
+            };
+            session.send(reply.reply_to(env.id)).await?;
+        }
+        types::CALL_AUDIO_APPS => {
+            let reply = if !allowed(shared, &peer) {
+                Envelope::error(ErrorCode::Denied, "calls are off for this device")
+            } else if !shared.we_offer(calls::AUDIO_APP) {
+                Envelope::error(ErrorCode::Unsupported, "this phone doesn't list voice chats")
+            } else {
+                let mut apps = tokio::task::spawn_blocking(move || platform.call_audio_apps(&peer))
+                    .await
+                    .unwrap_or_default();
+                apps.apps.truncate(calls::MAX_AUDIO_APPS);
+                if apps.is_valid() {
+                    Envelope::new(types::CALL_AUDIO_APPS, &apps)?
+                } else {
+                    Envelope::error(ErrorCode::BadMessage, "invalid voice chat list")
+                }
+            };
+            session.send(reply.reply_to(env.id)).await?;
+        }
         types::CALL_AUDIO_STOP => {
             // Either side: the phone stops carrying the sound, the PC stops playing it.
             // A body that doesn't read is a plain stop, as from older devices.
@@ -198,7 +282,8 @@ pub(crate) async fn receive_uplink(
     send: SendStream,
     mut recv: RecvStream,
 ) {
-    if !allowed(&shared, &peer) || !shared.we_offer(calls::AUDIO) {
+    let offers = shared.we_offer(calls::AUDIO) || shared.we_offer(calls::AUDIO_APP);
+    if !allowed(&shared, &peer) || !offers {
         return refuse(send, recv);
     }
     if read_config(&mut recv).await.is_none() {
