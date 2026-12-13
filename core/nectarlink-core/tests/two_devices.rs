@@ -13257,6 +13257,97 @@ impl SlowLink {
     }
 }
 
+/// A loopback relay standing in for the platform's Bluetooth pipe that can be
+/// cut, as when the phone walks out of Bluetooth range.
+struct CutLink {
+    addr: SocketAddr,
+    cut: Arc<tokio::sync::Notify>,
+}
+
+impl CutLink {
+    async fn to(target: SocketAddr) -> CutLink {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let cut = Arc::new(tokio::sync::Notify::new());
+        let cut_rx = cut.clone();
+        tokio::spawn(async move {
+            let Ok((mut inbound, _)) = listener.accept().await else { return };
+            let Ok(mut outbound) = tokio::net::TcpStream::connect(target).await else { return };
+            let _ = (inbound.set_nodelay(true), outbound.set_nodelay(true));
+            tokio::select! {
+                _ = cut_rx.notified() => {}
+                _ = tokio::io::copy_bidirectional(&mut inbound, &mut outbound) => {}
+            }
+        });
+        CutLink { addr, cut }
+    }
+
+    /// Drops both sockets: each side's tunnel ends.
+    fn cut(&self) {
+        self.cut.notify_one();
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_dropped_bluetooth_link_ends_the_session_instead_of_calling_it_the_lan() {
+    use nectarlink_core::ConnectionPath;
+    // The session runs only over a Bluetooth link. When the link goes, the
+    // session on it is closed at once; it used to be reported online over the
+    // LAN on the dead tunnel until the heartbeat gave up.
+    let mut pc = start_usb_device("Desktop BT", DeviceKind::Desktop, None, &[]).await;
+    let mut phone = start_usb_device("Pixel BT", DeviceKind::Phone, None, &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    let (TestDevice { node: pc_node, dir: pc_dir, .. }, TestDevice { node: phone_node, dir: phone_dir, .. }) =
+        (pc, phone);
+    pc_node.shutdown().await;
+    phone_node.shutdown().await;
+    drop((pc_node, phone_node));
+    for dir in [&pc_dir, &phone_dir] {
+        let db = rusqlite::Connection::open(dir.path().join("nectarlink.db")).unwrap();
+        db.execute("UPDATE peers SET last_addrs = ''", []).unwrap();
+    }
+    let mut pc = start_pinned_usb_device_in(pc_dir, "Desktop BT", DeviceKind::Desktop, &[]).await;
+    let phone = start_pinned_usb_device_in(phone_dir, "Pixel BT", DeviceKind::Phone, &[]).await;
+
+    let port = phone.node.start_bluetooth_listener().expect("the Bluetooth listener is up");
+    let link = CutLink::to(("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), port).into()).await;
+    let connected = with_timeout("connect over Bluetooth", pc.node.connect_bluetooth(link.addr)).await;
+    assert_eq!(connected.unwrap(), phone_id);
+    let path = wait_for(&mut pc, "the phone online", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path, .. } } if *device == phone_id => {
+            Some(*path)
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(path, ConnectionPath::Bluetooth, "the session runs over the Bluetooth link");
+
+    link.cut();
+    // Well under the heartbeat's timeout, so only closing the session gets here.
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    loop {
+        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+        match tokio::time::timeout(remaining, pc.events.recv()).await {
+            Err(_) => panic!("the session on the dropped link stayed up"),
+            Ok(Ok(NodeEvent::LinkChanged { device, link })) if device == phone_id => match link {
+                LinkState::Offline { .. } | LinkState::Connecting => break,
+                // A round trip measured just before the cut.
+                LinkState::Online { path: ConnectionPath::Bluetooth, .. } => {}
+                LinkState::Online { path, .. } => {
+                    panic!("the phone was reported online over {path:?} on a dropped link")
+                }
+            },
+            Ok(Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_))) => {}
+            Ok(Err(e)) => panic!("event stream ended: {e}"),
+        }
+    }
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn quick_settings_work_over_bluetooth_and_a_network_change_keeps_the_link() {
     use nectarlink_core::{

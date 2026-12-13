@@ -1546,6 +1546,9 @@ impl Shared {
 
     pub(crate) async fn on_usb_tunnel_disconnected(&self, peer: DeviceId, bridge_addr: SocketAddr) {
         let bridge_port = bridge_addr.port();
+        // Asked before the tunnel is forgotten below: afterwards nothing says the
+        // session ran over it, and a session still on the dead tunnel read as the LAN.
+        let on_tunnel = self.session(&peer).filter(|s| s.uses_usb_bridge_port(bridge_port));
         lock(&self.usb_pending).remove(&bridge_port);
         lock(&self.bt_bridge_ports).remove(&bridge_port);
         let removed = {
@@ -1581,7 +1584,8 @@ impl Shared {
         }
         self.endpoint.network_change().await;
         if let Some(session) = self.session(&peer) {
-            if session.uses_usb_bridge_port(bridge_port) {
+            let rode_tunnel = on_tunnel.is_some_and(|s| Arc::ptr_eq(&s, &session));
+            if rode_tunnel && !session.selected_path_avoids(bridge_addr) {
                 session.close(CLOSE_NORMAL, b"tunnel disconnected");
             } else {
                 self.publish_online(&session);

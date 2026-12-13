@@ -526,6 +526,17 @@ impl Session {
             })
     }
 
+    /// Whether iroh has a path selected other than the tunnel at `tunnel`, so
+    /// the session goes on without that tunnel.
+    pub(crate) fn selected_path_avoids(&self, tunnel: std::net::SocketAddr) -> bool {
+        self.conn.paths().iter().find(|p| p.is_selected()).is_some_and(|p| match p.remote_addr() {
+            iroh::TransportAddr::Ip(addr) => {
+                !(addr.ip().to_canonical().is_loopback() && addr.port() == tunnel.port())
+            }
+            _ => true,
+        })
+    }
+
     pub(crate) fn relay_url(&self) -> Option<iroh::RelayUrl> {
         if self.has_usb_tunnel() {
             return None;

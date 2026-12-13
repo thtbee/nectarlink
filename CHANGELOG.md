@@ -2458,6 +2458,9 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   frames such as 864x1920 are now turned into the window's picture on several cores instead of one,
   which leaves more of each frame's time for decoding at 60 fps. Thanks to
   [@romzip](https://github.com/romzip) ([#1156](https://github.com/thtbee/nectarlink/issues/1156)).
+- **Unplugging the USB cable or losing the Bluetooth link no longer leaves the phone shown as
+  connected over Wi-Fi for a few seconds.** The connection that ran over the cable or link now
+  closes straight away, and the app reconnects over whatever else reaches the phone.
 
 ## 0.1.6 (2026-12-02)
 
