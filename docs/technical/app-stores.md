@@ -125,9 +125,9 @@ Play's policies, and the review of this build (owner decisions of 2026-11-24 and
   - doesn't let a PC stop, clear or turn off other apps (#762 isn't offered,
     and the helper refuses it);
   - never opens, lists or reads the phone's input devices (`/dev/input`,
-    `/sys/class/input`), which Play Protect takes for a keylogger: touching the
-    phone doesn't light a screen turned off for mirroring, and the phone
-    doesn't offer `mirror.screen.pickup`, so the PC's notice points to its
+    `/sys/class/input`, `getevent`), which Play Protect takes for a keylogger:
+    touching the phone doesn't light a screen turned off for mirroring, and the
+    phone doesn't offer `mirror.screen.pickup`, so the PC's notice points to its
     screen button instead (#1424).
 - **Uninstalling from a PC** opens Android's own uninstall dialog on the phone
   (with or without Elevated), never `pm uninstall`; the PC hears back once the

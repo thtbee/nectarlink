@@ -102,7 +102,7 @@ PLAY_FORBIDDEN_TEXT = STORE_FORBIDDEN_TEXT + [
     b"ALLAPPS", b"pm disable-user", b"disable-user", b"pm clear", b"install-existing",
     # The helper reading the phone's input devices to light a screen dark for a PC
     # (#1424): Play Protect takes it for a keylogger.
-    b"/dev/input/", b"/sys/class/input",
+    b"/dev/input/", b"/sys/class/input", b"getevent",
 ]
 FDROID_FORBIDDEN_TEXT = STORE_FORBIDDEN_TEXT + [b"play.google.com", b"market://"]
 

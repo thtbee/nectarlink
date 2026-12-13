@@ -142,7 +142,7 @@ class PhysicalInputTest {
             device("event2", "fts_ts", "b", "400 0 0 0 0 0", touchAbs, "2")
             device("event4", "hall", "21", null, null, "0")
             File(root, "mice").mkdirs()
-            val found = PhysicalInput.devices(root, arch = "aarch64", abis64 = true)
+            val found = PhysicalInput.devices(root, arch = "aarch64", abis64 = true) { error("sysfs was readable") }
             assertEquals(
                 listOf(
                     PhysicalInput.Device("/dev/input/event0", "qpnp_pon", Kind.KEYS),
@@ -150,7 +150,201 @@ class PhysicalInputTest {
                 ),
                 found,
             )
-            assertEquals(emptyList<PhysicalInput.Device>(), PhysicalInput.devices(File(root, "missing"), "aarch64", true))
+            assertEquals(emptyList<PhysicalInput.Device>(), PhysicalInput.devices(File(root, "missing"), "aarch64", true) { null })
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    // What `getevent -i` printed on a user build, where sysfs's capabilities can't be read:
+    // the phone's keys, its touchscreen, and what isn't the phone's own.
+    private val listed = """
+        add device 1: /dev/input/event0
+          bus:      0019
+          vendor    0001
+          product   0001
+          version   0100
+          name:     "gpio-keys"
+          location: "gpio-keys/input0"
+          id:       ""
+          version:  1.0.1
+          events:
+            KEY (0001): 0072  0073  0074
+          input props:
+            <none>
+        could not get driver version for /dev/input/mice, Not a typewriter
+        add device 2: /dev/input/event2
+          bus:      0018
+          vendor    0000
+          product   0000
+          version   0000
+          name:     "fts_ts"
+          location: ""
+          id:       ""
+          version:  1.0.1
+          events:
+            KEY (0001): 0141  014a  014b
+            ABS (0003): 0000  : value 0, min 0, max 1079, fuzz 0, flat 0, resolution 0
+                        0001  : value 0, min 0, max 2399, fuzz 0, flat 0, resolution 0
+                        002f  : value 0, min 0, max 9, fuzz 0, flat 0, resolution 0
+                        0030  : value 0, min 0, max 255, fuzz 0, flat 0, resolution 0
+                        0035  : value 0, min 0, max 1079, fuzz 0, flat 0, resolution 0
+                        0036  : value 0, min 0, max 2399, fuzz 0, flat 0, resolution 0
+                        0039  : value 0, min 0, max 65535, fuzz 0, flat 0, resolution 0
+          input props:
+            INPUT_PROP_DIRECT
+        add device 3: /dev/input/event5
+          bus:      0005
+          vendor    046d
+          product   b342
+          version   0001
+          name:     "Keyboard K380"
+          location: "aa:bb:cc:dd:ee:ff"
+          id:       "11:22:33:44:55:66"
+          version:  1.0.1
+          events:
+            KEY (0001): 0001  0002  0072  0073
+          input props:
+            <none>
+        add device 4: /dev/input/event6
+          bus:      0006
+          vendor    0000
+          product   0000
+          version   0000
+          name:     "virtio_input_multi_touch_1"
+          location: "virtio5/input0"
+          id:       ""
+          version:  1.0.1
+          events:
+            ABS (0003): 0035  : value 0, min 0, max 1079, fuzz 0, flat 0, resolution 0
+                        0036  : value 0, min 0, max 2399, fuzz 0, flat 0, resolution 0
+                        0039  : value 0, min 0, max 65535, fuzz 0, flat 0, resolution 0
+          input props:
+            INPUT_PROP_DIRECT
+        add device 5: /dev/input/event7
+          bus:      0003
+          vendor    18d1
+          product   0002
+          version   0001
+          name:     "NectarLink keyboard"
+          location: "nectarlink/uhid"
+          id:       "nectarlink-2"
+          version:  1.0.1
+          events:
+            KEY (0001): 0072  0073
+          input props:
+            <none>
+        add device 6: /dev/input/event8
+          bus:      0018
+          vendor    0000
+          product   0000
+          version   0000
+          name:     "touchpad"
+          location: ""
+          id:       ""
+          version:  1.0.1
+          events:
+            ABS (0003): 0035  : value 0, min 0, max 1079, fuzz 0, flat 0, resolution 0
+                        0036  : value 0, min 0, max 2399, fuzz 0, flat 0, resolution 0
+          input props:
+            INPUT_PROP_POINTER
+        add device 7: /dev/input/event9
+          bus:      0000
+          vendor    0000
+          product   0000
+          version   0000
+          name:     "hall"
+          location: ""
+          id:       ""
+          version:  1.0.1
+          events:
+            SW  (0005): 0000
+          input props:
+            <none>
+    """.trimIndent()
+
+    @Test
+    fun thePhonesOwnKeysAndTouchscreenAreFoundInGeteventsList() {
+        assertEquals(
+            listOf(
+                PhysicalInput.Device("/dev/input/event0", "gpio-keys", Kind.KEYS),
+                PhysicalInput.Device("/dev/input/event2", "fts_ts", Kind.TOUCHSCREEN),
+            ),
+            PhysicalInput.parseListed(listed),
+        )
+    }
+
+    @Test
+    fun geteventsListIsReadWithCare() {
+        // Keys that wrap onto a second line, and properties that couldn't be read.
+        val wrapped = """
+            add device 1: /dev/input/event3
+              bus:      0019
+              name:     "keys"
+              events:
+                KEY (0001): 0001  0002  0003
+                            0072  0073
+            add device 2: /dev/input/event4
+              bus:      0018
+              name:     "panel"
+              events:
+                ABS (0003): 0035  : value 0, min 0, max 1079, fuzz 0, flat 0, resolution 0
+                            0036  : value 0, min 0, max 2399, fuzz 0, flat 0, resolution 0
+              input props:
+        """.trimIndent()
+        assertEquals(
+            listOf(
+                PhysicalInput.Device("/dev/input/event3", "keys", Kind.KEYS),
+                PhysicalInput.Device("/dev/input/event4", "panel", Kind.TOUCHSCREEN),
+            ),
+            PhysicalInput.parseListed(wrapped),
+        )
+        // An error line in the middle of the codes ends them; its words aren't codes.
+        val broken = """
+            add device 1: /dev/input/event3
+              bus:      0019
+              events:
+                KEY (0001): 0001
+            could not get device input props for /dev/input/event3, face dead beef
+                            0072
+        """.trimIndent()
+        assertEquals(emptyList<PhysicalInput.Device>(), PhysicalInput.parseListed(broken))
+        // No bus, a node that isn't an input device, or nothing at all: nothing counts.
+        assertEquals(emptyList<PhysicalInput.Device>(), PhysicalInput.parseListed("add device 1: /dev/input/event3\n  events:\n    KEY (0001): 0072"))
+        assertEquals(emptyList<PhysicalInput.Device>(), PhysicalInput.parseListed("add device 1: /dev/uhid\n  bus: 0019\n  events:\n    KEY (0001): 0072"))
+        assertEquals(emptyList<PhysicalInput.Device>(), PhysicalInput.parseListed(""))
+        assertEquals(emptyList<PhysicalInput.Device>(), PhysicalInput.parseListed("getevent: not found"))
+    }
+
+    @Test
+    fun onlyThePhonesOwnListedDevicesCount() {
+        val touch = setOf(PhysicalInput.ABS_MT_POSITION_X, PhysicalInput.ABS_MT_POSITION_Y)
+        val volume = setOf(PhysicalInput.KEY_VOLUMEUP)
+        assertEquals(Kind.TOUCHSCREEN, PhysicalInput.classifyListed(0x18, "", emptySet(), touch, true))
+        assertEquals(Kind.TOUCHSCREEN, PhysicalInput.classifyListed(0x18, "", emptySet(), touch, null))
+        assertNull(PhysicalInput.classifyListed(0x18, "", emptySet(), touch, false))
+        assertEquals(Kind.KEYS, PhysicalInput.classifyListed(0x19, "gpio-keys/input0", volume, emptySet(), false))
+        assertNull(PhysicalInput.classifyListed(PhysicalInput.BUS_BLUETOOTH, "", volume, emptySet(), false))
+        assertNull(PhysicalInput.classifyListed(PhysicalInput.BUS_VIRTUAL, "", emptySet(), touch, true))
+        assertNull(PhysicalInput.classifyListed(0x03, "nectarlink/uhid", volume, emptySet(), false))
+        assertNull(PhysicalInput.classifyListed(null, "", volume, emptySet(), false))
+        // The power key alone is left to Android.
+        assertNull(PhysicalInput.classifyListed(0x19, "", setOf(PhysicalInput.KEY_POWER), emptySet(), false))
+    }
+
+    @Test
+    fun geteventIsAskedOnlyWhereSysfsCantBeRead() {
+        val root = Files.createTempDirectory("input").toFile()
+        try {
+            // The devices are listed, but their capabilities can't be read.
+            File(root, "event0/device").mkdirs()
+            File(root, "event2/device").mkdirs()
+            var asked = 0
+            val found = PhysicalInput.devices(root, arch = "aarch64", abis64 = true) { asked++; listed }
+            assertEquals(1, asked)
+            assertEquals(listOf("/dev/input/event0", "/dev/input/event2"), found.map { it.node })
+            // getevent couldn't run.
+            assertEquals(emptyList<PhysicalInput.Device>(), PhysicalInput.devices(root, "aarch64", true) { null })
         } finally {
             root.deleteRecursively()
         }

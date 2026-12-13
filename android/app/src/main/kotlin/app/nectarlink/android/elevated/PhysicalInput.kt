@@ -5,6 +5,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
@@ -22,6 +23,11 @@ import kotlin.concurrent.thread
  * the phone's own hardware counts. The helper's own gamepads, and Bluetooth
  * keyboards, are kernel devices made in software (`uhid`, under
  * `/devices/virtual`), and are left out too.
+ *
+ * What each device is comes from sysfs where the helper may read it, and
+ * otherwise from `getevent -i`, which asks the devices themselves: a user
+ * build's SELinux keeps the shell out of sysfs's capabilities files, not out
+ * of the devices.
  *
  * Read only: the devices are never grabbed, so Android gets every event as
  * usual and at once. Each device is read on its own thread, blocked in the
@@ -44,6 +50,13 @@ internal object PhysicalInput {
     const val ABS_MT_TRACKING_ID = 0x39
     /** A touchscreen, not a touchpad: what's touched is what's shown. */
     const val INPUT_PROP_DIRECT = 1
+    const val BUS_BLUETOOTH = 0x05
+    const val BUS_VIRTUAL = 0x06
+
+    private const val GETEVENT_MS = 2_000L
+    private const val GETEVENT_CHARS = 256 * 1024
+    /** Where the helper's own uhid devices say they are (InputServer's `phys`). */
+    private const val OWN_UHID = "nectarlink/uhid"
 
     /** The phone's own keys that pick it up. */
     private val KEYS = setOf(KEY_VOLUMEUP, KEY_VOLUMEDOWN)
@@ -113,11 +126,15 @@ internal object PhysicalInput {
         return if (longWord || arch64 || abis64) 64 else 32
     }
 
-    /** The phone's own touchscreens and keys, from sysfs under [root]. */
+    /**
+     * The phone's own touchscreens and keys, from sysfs under [root], or where
+     * no device's capabilities there can be read, from [listed] (`getevent -i`).
+     */
     fun devices(
         root: File = File(SYS_INPUT),
         arch: String? = System.getProperty("os.arch"),
         abis64: Boolean = android.os.Build.SUPPORTED_64_BIT_ABIS.isNotEmpty(),
+        listed: () -> String? = ::listInputDevices,
     ): List<Device> {
         val entries = root.listFiles { file -> file.name.startsWith("event") }?.sortedBy { it.name }.orEmpty()
         fun read(dir: File, name: String) = runCatching { File(dir, name).readText().trim() }.getOrNull()
@@ -127,6 +144,13 @@ internal object PhysicalInput {
             val maps = listOf(read(caps, "ev"), read(caps, "key"), read(caps, "abs"), read(device, "properties"))
             Triple(entry, device, maps)
         }
+        if (found.none { it.third[0] != null }) {
+            return parseListed(listed().orEmpty()).filter { device ->
+                // Made in software, where sysfs still says where a device is.
+                val entry = File(root, device.node.substringAfterLast('/'))
+                "/devices/virtual/" !in runCatching { entry.canonicalPath }.getOrDefault(entry.path)
+            }
+        }
         val bits = wordBits(found.flatMap { it.third }, arch, abis64)
         return found.mapNotNull { (entry, device, maps) ->
             val path = runCatching { entry.canonicalPath }.getOrDefault(entry.path)
@@ -134,6 +158,134 @@ internal object PhysicalInput {
             Device("/dev/input/${entry.name}", read(device, "name").orEmpty(), kind)
         }
     }
+
+    /**
+     * What a device `getevent -i` listed is, from its [bus], where it says it
+     * is ([location]), its [keys] and [abs] axes, and whether it's a direct
+     * input device ([direct]; null when its properties couldn't be read): null
+     * for one that can't pick the phone up, or that isn't the phone's own (a
+     * Bluetooth or virtual device, the helper's own uhid devices). A device
+     * whose bus isn't known isn't counted.
+     */
+    fun classifyListed(bus: Int?, location: String, keys: Set<Int>, abs: Set<Int>, direct: Boolean?): Kind? {
+        if (bus == null || bus == BUS_BLUETOOTH || bus == BUS_VIRTUAL || OWN_UHID in location) return null
+        if (ABS_MT_POSITION_X in abs && ABS_MT_POSITION_Y in abs && direct != false) return Kind.TOUCHSCREEN
+        if (KEYS.any { it in keys }) return Kind.KEYS
+        return null
+    }
+
+    /**
+     * The phone's own touchscreens and keys in [text], what `getevent -i`
+     * prints: per device its node, bus, name and location, its events (codes
+     * in hex, an axis per line with its range), and its input properties.
+     * Lines it doesn't know (an error about a device) are skipped.
+     */
+    fun parseListed(text: String): List<Device> {
+        // Here, not in the object: none of it may be in the Play build (InputServer.pickupDevicesFor).
+        val listedDevice = Regex("add device \\d+: (/dev/input/event\\d+)")
+        val listedType = Regex("[A-Z]+\\s*\\(([0-9a-fA-F]{4})\\):(.*)")
+        val listedCodes = Regex("[0-9a-fA-F]{4}(\\s+[0-9a-fA-F]{4})*")
+        val listedAxis = Regex("([0-9a-fA-F]{4})\\s*:.*")
+        val listedProp = Regex("INPUT_PROP_[A-Z0-9_]+")
+        val devices = ArrayList<Device>()
+        var node: String? = null
+        var bus: Int? = null
+        var name = ""
+        var location = ""
+        val keys = HashSet<Int>()
+        val abs = HashSet<Int>()
+        var direct: Boolean? = null
+        var inEvents = false
+        var inProps = false
+        var type = -1
+        fun finish() {
+            val at = node ?: return
+            classifyListed(bus, location, keys, abs, direct)?.let { devices += Device(at, name, it) }
+        }
+        fun quoted(value: String) = value.trim().removeSurrounding("\"")
+        fun add(code: Int) {
+            when (type) {
+                EV_KEY -> keys += code
+                EV_ABS -> abs += code
+            }
+        }
+        fun codes(rest: String) {
+            val axis = listedAxis.matchEntire(rest)
+            when {
+                axis != null -> add(axis.groupValues[1].toInt(16))
+                listedCodes.matches(rest) -> rest.split(Regex("\\s+")).forEach { add(it.toInt(16)) }
+                else -> type = -1
+            }
+        }
+        for (raw in text.lineSequence()) {
+            val line = raw.trim()
+            if (line.startsWith("add device")) {
+                finish()
+                node = listedDevice.matchEntire(line)?.groupValues?.get(1)
+                bus = null
+                name = ""
+                location = ""
+                keys.clear()
+                abs.clear()
+                direct = null
+                inEvents = false
+                inProps = false
+                type = -1
+                continue
+            }
+            if (node == null || line.isEmpty()) continue
+            val labelled = if (inEvents) listedType.matchEntire(line) else null
+            when {
+                line.startsWith("bus:") -> bus = line.removePrefix("bus:").trim().toIntOrNull(16)
+                line.startsWith("name:") -> name = quoted(line.removePrefix("name:"))
+                line.startsWith("location:") -> location = quoted(line.removePrefix("location:"))
+                line == "events:" -> {
+                    inEvents = true
+                    inProps = false
+                }
+                line == "input props:" -> {
+                    inEvents = false
+                    inProps = true
+                }
+                labelled != null -> {
+                    type = labelled.groupValues[1].toInt(16)
+                    codes(labelled.groupValues[2].trim())
+                }
+                inEvents && type >= 0 -> codes(line)
+                inProps && line == "<none>" -> direct = false
+                inProps && listedProp.matches(line) -> direct = direct == true || line == "INPUT_PROP_DIRECT"
+            }
+        }
+        finish()
+        return devices
+    }
+
+    /**
+     * What `getevent -i` prints, read for at most [GETEVENT_MS] (it lists the
+     * devices and ends); null when it can't be run.
+     */
+    private fun listInputDevices(): String? = runCatching {
+        val proc = ProcessBuilder("/system/bin/getevent", "-i").redirectErrorStream(true).start()
+        val text = StringBuilder()
+        val reader = thread(isDaemon = true, name = "input-list") {
+            runCatching {
+                proc.inputStream.bufferedReader().use { r ->
+                    // All of it is read, so it never waits on a full pipe; the start is kept.
+                    val buf = CharArray(4096)
+                    while (true) {
+                        val n = r.read(buf)
+                        if (n < 0) break
+                        synchronized(text) {
+                            if (text.length < GETEVENT_CHARS) text.append(buf, 0, minOf(n, GETEVENT_CHARS - text.length))
+                        }
+                    }
+                }
+            }
+        }
+        if (!proc.waitFor(GETEVENT_MS, TimeUnit.MILLISECONDS)) proc.destroy()
+        reader.join(500)
+        synchronized(text) { text.toString() }
+    }.getOrNull()
 
     /**
      * The size of one `struct input_event` as the kernel hands it to this
