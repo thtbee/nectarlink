@@ -527,7 +527,7 @@ internal class PhonePlatform(
     }
 
     override fun callAudioRequested(pcId: String, callId: String): Boolean =
-        app.nectarlink.android.calls.CallAudioService.start(context, pcId)
+        app.nectarlink.android.calls.CallAudioService.start(context, pcId, callId)
 
     override fun callAudioStopRequested(pcId: String) =
         app.nectarlink.android.calls.CallAudioService.stop(pcId)

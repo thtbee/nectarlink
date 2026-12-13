@@ -23,6 +23,13 @@ internal object AppCallRules {
     private val TELEPHONY = setOf("com.android.server.telecom", "com.android.phone")
 
     /**
+     * Voice chats that post no call notification, only the ongoing one of the
+     * service that holds them: the PlayStation App's party.
+     */
+    fun isVoiceChat(pkg: String, channel: String?, ongoing: Boolean): Boolean =
+        ongoing && pkg == "com.scee.psxandroid" && channel == "040_Party"
+
+    /**
      * Whether a notification is a call in another app. The dialer's own
      * call notifications aren't: those calls reach PCs as phone calls.
      *

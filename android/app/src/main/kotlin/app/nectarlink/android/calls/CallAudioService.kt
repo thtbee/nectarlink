@@ -136,7 +136,8 @@ class CallAudioService : Service() {
                         return@launch
                     }
                     // The PC plays the call now; the phone's copy goes quiet (#133).
-                    CallEarpiece.quiet(this@CallAudioService)
+                    // An app call's sound is taken off the phone altogether.
+                    if (call.appCall == null) CallEarpiece.quiet(this@CallAudioService)
                     val input = call.socket.inputStream
                     val chunk = ByteArray(CallAudio.CHUNK_BYTES)
                     var samples = 0L
@@ -184,7 +185,9 @@ class CallAudioService : Service() {
         if (synchronized(lock) { active !== call }) return
         // Why the helper ended it, which way failed and how, when it said: the PC logs it too (#1429).
         val why = Elevated.takeCallAudioEnded()
-        if (CallAudio.inCall(telecomInCall(), audioMode())) {
+        val going = call.appCall?.let { core().appCalls.has(it) }
+            ?: CallAudio.inCall(telecomInCall(), audioMode())
+        if (going) {
             Log.w(TAG, "the call's sound stopped reaching the PC while the call went on: ${why ?: "the helper didn't say why"}")
             core().callAudioLost(call.pcId, why)
             // The phone's user hears why too: the core keeps this call on the phone from now on (#1343).
@@ -236,7 +239,9 @@ class CallAudioService : Service() {
         while (isActive) {
             delay(CallAudioStall.CHECK_MS)
             if (synchronized(lock) { active !== call }) return@launch
-            if (telecomInCall() == false) {
+            // Telecom knows nothing of app calls: their notification says when one ends.
+            val over = call.appCall?.let { !core().appCalls.has(it) } ?: (telecomInCall() == false)
+            if (over) {
                 core().callAudioStop(call.pcId)
                 end(call)
                 return@launch
@@ -294,7 +299,12 @@ class CallAudioService : Service() {
     }
 
     /** A call's sound carried to [pcId] over the helper's [socket]. */
-    private class Active(val pcId: String, val socket: ElevatedCallAudioStream) {
+    private class Active(
+        val pcId: String,
+        val socket: ElevatedCallAudioStream,
+        /** The app call's ID when the sound is an app call's, null for a phone call. */
+        val appCall: String? = null,
+    ) {
         @Volatile var started = false
 
         /** When [carry] began, and when the PC's microphone last arrived (0 before the first), on the elapsed clock. */
@@ -327,12 +337,17 @@ class CallAudioService : Service() {
          * phone that can't reach it says no, then starts carrying it. Blocks
          * briefly (called off the main thread).
          */
-        fun start(context: Context, pcId: String): Boolean {
+        fun start(context: Context, pcId: String, callId: String = ""): Boolean {
+            val appCall = callId.takeIf { it.startsWith("app:") }
+            val uid = appCall?.let {
+                (context.applicationContext as NectarlinkApplication).core.appCalls.uidOf(it) ?: return false
+            }
             val intent = Intent(context, CallAudioService::class.java).setAction(ACTION_START).putExtra(EXTRA_PC, pcId)
             return startWith(
                 pcId = pcId,
-                open = { Elevated.openCallAudio() },
+                open = { if (uid == null) Elevated.openCallAudio() else Elevated.openAppCallAudio(uid) },
                 launch = { ForegroundServiceStart.start(context, intent).getOrThrow() },
+                appCall = appCall,
             )
         }
 
@@ -341,9 +356,10 @@ class CallAudioService : Service() {
             open: () -> ElevatedCallAudioStream?,
             launch: () -> Unit,
             onFailure: (Throwable) -> Unit = { Log.w(TAG, "can't start the call sound service", it) },
+            appCall: String? = null,
         ): Boolean {
             val socket = open() ?: return false
-            val next = Active(pcId, socket)
+            val next = Active(pcId, socket, appCall)
             val previous = synchronized(lock) { active.also { active = next } }
             previous?.let { runCatching { it.socket.close() } }
             return runCatching { launch() }
@@ -372,7 +388,7 @@ class CallAudioService : Service() {
         fun uplink(pcId: String, pcm: ByteArray) {
             val call = synchronized(lock) { active?.takeIf { it.pcId == pcId } } ?: return
             call.heardAt = SystemClock.elapsedRealtime()
-            if (CallCompanion.controls()?.muted == true) return
+            if (call.appCall == null && CallCompanion.controls()?.muted == true) return
             runCatching {
                 val out = call.socket.outputStream
                 synchronized(call) { out.write(pcm) }

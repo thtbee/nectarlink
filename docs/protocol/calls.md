@@ -42,7 +42,7 @@ t = "call.state"            b = {
   ? name:    text,      // The contact's name, when the number is a contact
   ? photo:   bytes,     // The contact's photo, a JPEG of at most 64 KiB, with "ringing"
   ? missed:  bool,      // With "ended": it rang and nobody answered (default false)
-  ? app:     text,      // The app the call is in ("WhatsApp"), when it isn't a phone call; answered, declined and ended through the app (its sound stays on the phone)
+  ? app:     text,      // The app the call is in ("WhatsApp"), when it isn't a phone call; answered, declined and ended through the app (its sound can move as in §2.6)
   ? quiet:   bool,      // With "ringing" and a missed "ended": the phone's Do Not Disturb keeps this call from ringing (true), or lets it ring through (false); absent from phones before it
   ? silenced: bool,     // With "ringing": the phone's ringer stopped (its volume key, or a PC's "silence") while the call still rings for the caller; absent when false and from phones before it
   ? since:   int,       // With "active": when it was answered, in Unix milliseconds
@@ -330,6 +330,14 @@ is reset with code `14`, as for a call's sound. The test has its own stream
 ops and stop signals, so it never reaches a call's sound, and the call's
 streams (`uplink`, `downlink`) never carry a test. Nothing is stored on
 either device.
+
+**App calls.** When `id` is an app call's (`app:...`), the phone takes that
+app's sound instead: the Elevated helper registers two loopback audio policy
+mixes for the app's uid, one recording its `USAGE_VOICE_COMMUNICATION`
+playback and one feeding its `VOICE_COMMUNICATION` recording. The streams
+and messages are the same. A phone that can't do it answers `UNSUPPORTED`.
+The PlayStation App posts no call notification for a party, so its party
+service's ongoing notification is reported as an app call.
 
 Not in this service:
 

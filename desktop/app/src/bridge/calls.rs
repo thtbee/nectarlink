@@ -361,9 +361,9 @@ impl qobject::PhoneCall {
 
         let here = call_device.is_some_and(|d| crate::call_audio::phase().device() == Some(d));
         self.as_mut().set_call_audio(here);
-        // An app call's sound stays on the phone (#434).
+        // App calls move too: a phone that can't take one's sound says so when asked.
         self.as_mut().set_call_audio_available(
-            !is_ringing && app.is_empty() && (here || call_device.is_some_and(crate::call_audio::available)),
+            !is_ringing && (here || call_device.is_some_and(crate::call_audio::available)),
         );
 
         let view = calls::view();

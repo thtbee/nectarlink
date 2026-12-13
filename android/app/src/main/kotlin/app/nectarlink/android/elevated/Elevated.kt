@@ -1936,6 +1936,12 @@ object Elevated {
         return askCallAudio("CALL")?.let(::SocketCallAudioStream)
     }
 
+    /** Opens an app call's sound ([AppCallAudio]) for the app running as [uid], through the helper. */
+    fun openAppCallAudio(uid: Int): ElevatedCallAudioStream? {
+        callAudioEnded.set(null)
+        return askCallAudio("CALLAPP $uid")?.let(::SocketCallAudioStream)
+    }
+
     /**
      * Whether this phone lets the helper reach a call's sound (Android 13+ and
      * the audio HAL's telephony Rx/Tx devices): checked each time the helper

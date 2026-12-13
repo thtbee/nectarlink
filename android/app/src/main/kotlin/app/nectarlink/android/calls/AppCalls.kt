@@ -41,6 +41,8 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
         var declinedHere: Boolean = false,
         /** Whether Do Not Disturb keeps it from ringing, as it rang (#1058). */
         var quiet: Boolean? = null,
+        /** The app's uid, for its call sound on a PC; -1 where Android doesn't say. */
+        val uid: Int = -1,
     )
 
     private val byPkg = HashMap<String, Tracked>()
@@ -66,6 +68,7 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
     fun isAppCall(sbn: StatusBarNotification): Boolean {
         val n = sbn.notification
         val ongoing = n.flags and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE) != 0
+        if (AppCallRules.isVoiceChat(sbn.packageName, n.channelId, ongoing)) return true
         return AppCallRules.isAppCall(
             sbn.packageName,
             n.category,
@@ -108,7 +111,12 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
         val n = sbn.notification
         val callType = callType(n)
         val titles = n.actions.orEmpty().map { it.title?.toString().orEmpty() }
-        val phase = AppCallRules.phase(callType, showsTimer(n), AppCallRules.ringing(callType, fullScreen(n), titles))
+        // A voice chat was joined, never rung, whatever its buttons are called.
+        val phase = if (AppCallRules.isVoiceChat(sbn.packageName, n.channelId, ongoing = true)) {
+            CallPhase.ACTIVE
+        } else {
+            AppCallRules.phase(callType, showsTimer(n), AppCallRules.ringing(callType, fullScreen(n), titles))
+        }
         endings.remove(sbn.packageName)?.let(main::removeCallbacks)
         val known = byPkg[sbn.packageName]
         if (known == null) {
@@ -123,6 +131,7 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
                 app = app,
                 answered = phase == CallPhase.ACTIVE,
                 quiet = quiet,
+                uid = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) sbn.uid else -1,
             )
             byPkg[sbn.packageName] = call
             report(call, if (phase == CallPhase.RINGING) photo() else null)
@@ -140,6 +149,14 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
             report(known, null)
         }
     }
+
+    /** The uid of the app holding call [id], or null when there's no such call or no uid for it. */
+    @Synchronized
+    fun uidOf(id: String): Int? = byPkg.values.firstOrNull { it.id == id }?.uid?.takeIf { it >= 0 }
+
+    /** Whether the app call [id] is still going. */
+    @Synchronized
+    fun has(id: String): Boolean = byPkg.values.any { it.id == id }
 
     /** A call notification went away: the call ends unless its app shows another soon. */
     @Synchronized
