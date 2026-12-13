@@ -39,6 +39,10 @@ const SETTLE: Duration = Duration::from_secs(2);
 /// A new home relay is never published sooner than this after the previous
 /// attempt, so a relay that keeps flipping can't turn into a request loop.
 pub(crate) const MIN_GAP: Duration = Duration::from_secs(30);
+/// The longest one publish may take. iroh's HTTP client has no timeout of
+/// its own, and a request stuck on a connection that went quiet would hold
+/// up every publish after it.
+const PUBLISH_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// The wait before the next attempt after `failures` failed ones in a row:
 /// [`RETRY_FIRST`] doubled per failure up to [`RETRY_MAX`], moved by up to
@@ -187,12 +191,34 @@ async fn publish(
     info: &EndpointInfo,
 ) -> std::result::Result<(), String> {
     let packet = info.to_pkarr_signed_packet(secret, DEFAULT_PKARR_TTL).map_err(|e| e.to_string())?;
-    client.publish(&packet).await.map_err(|e| e.to_string())
+    within(PUBLISH_TIMEOUT, client.publish(&packet)).await
+}
+
+/// `publish` as a failure once it has taken longer than `limit`.
+async fn within<E: std::fmt::Display>(
+    limit: Duration,
+    publish: impl Future<Output = std::result::Result<(), E>>,
+) -> std::result::Result<(), String> {
+    match tokio::time::timeout(limit, publish).await {
+        Ok(result) => result.map_err(|e| e.to_string()),
+        Err(_) => Err(format!("no answer in {} s", limit.as_secs())),
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_publish_that_never_answers_fails_in_time() {
+        let stuck = std::future::pending::<std::result::Result<(), String>>();
+        assert!(within(Duration::from_millis(20), stuck).await.is_err());
+        assert_eq!(within(Duration::from_secs(5), async { Ok::<(), String>(()) }).await, Ok(()));
+        assert_eq!(
+            within(Duration::from_secs(5), async { Err::<(), _>("refused") }).await,
+            Err("refused".to_owned())
+        );
+    }
 
     #[test]
     fn failures_back_off_exponentially_up_to_a_cap() {
