@@ -418,40 +418,46 @@ fn hide_cursor_now() -> bool {
 }
 
 unsafe extern "system" fn catcher_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    match msg {
-        // The cursor over this window: none at all while the mouse is on the
-        // phone. Anywhere else, or once it's back, the window under it sets
-        // it again as usual.
-        WM_SETCURSOR if hide_cursor_now() => {
-            // SAFETY: no cursor is a valid cursor; it only applies while the
-            // cursor is over this thread's window.
-            let _ = unsafe { SetCursor(None) };
-            LRESULT(1)
-        }
-        // Shown under the cursor that's held still: Windows asks it about
-        // the cursor on the next move it works out, and this hides it now.
-        WM_WINDOWPOSCHANGED => {
-            // SAFETY: for WM_WINDOWPOSCHANGED, lparam points at a WINDOWPOS.
-            let pos = unsafe { &*(lparam.0 as *const WINDOWPOS) };
-            if pos.flags.0 & SWP_SHOWWINDOW.0 != 0 && hide_cursor_now() {
-                // SAFETY: as above.
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        match msg {
+            // The cursor over this window: none at all while the mouse is on the
+            // phone. Anywhere else, or once it's back, the window under it sets
+            // it again as usual.
+            WM_SETCURSOR if hide_cursor_now() => {
+                // SAFETY: no cursor is a valid cursor; it only applies while the
+                // cursor is over this thread's window.
                 let _ = unsafe { SetCursor(None) };
+                LRESULT(1)
             }
-            // SAFETY: the rest as any window would.
-            unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
-        }
-        WM_MOUSEWHEEL => {
-            if ON_PHONE.load(Ordering::Acquire) {
-                wheel(i32::from((wparam.0 >> 16) as u16 as i16));
+            // Shown under the cursor that's held still: Windows asks it about
+            // the cursor on the next move it works out, and this hides it now.
+            WM_WINDOWPOSCHANGED => {
+                // SAFETY: for WM_WINDOWPOSCHANGED, lparam points at a WINDOWPOS.
+                let pos = unsafe { &*(lparam.0 as *const WINDOWPOS) };
+                if pos.flags.0 & SWP_SHOWWINDOW.0 != 0 && hide_cursor_now() {
+                    // SAFETY: as above.
+                    let _ = unsafe { SetCursor(None) };
+                }
+                // SAFETY: the rest as any window would.
+                unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
             }
-            LRESULT(0)
+            WM_MOUSEWHEEL => {
+                if ON_PHONE.load(Ordering::Acquire) {
+                    wheel(i32::from((wparam.0 >> 16) as u16 as i16));
+                }
+                LRESULT(0)
+            }
+            // The phone takes no sideways scrolling; it doesn't reach the PC either.
+            WM_MOUSEHWHEEL => LRESULT(0),
+            WM_MOUSEACTIVATE => LRESULT(MA_NOACTIVATE as isize),
+            // SAFETY: everything else as any window would.
+            _ => unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) },
         }
-        // The phone takes no sideways scrolling; it doesn't reach the PC either.
-        WM_MOUSEHWHEEL => LRESULT(0),
-        WM_MOUSEACTIVATE => LRESULT(MA_NOACTIVATE as isize),
-        // SAFETY: everything else as any window would.
-        _ => unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) },
-    }
+    }))
+    .unwrap_or_else(|_| {
+        // SAFETY: as any window would if the handling above panicked.
+        unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
+    })
 }
 
 /// The wheel turned by `delta` (120 a notch) while the mouse is on the phone:

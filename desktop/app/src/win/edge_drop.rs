@@ -21,7 +21,8 @@ use nectarlink_core::DeviceId;
 use windows::{
     Win32::{
         Foundation::{
-            COLORREF, DRAGDROP_E_INVALIDHWND, HWND, LPARAM, LRESULT, POINT, POINTL, RECT, S_OK, WPARAM,
+            COLORREF, DRAGDROP_E_INVALIDHWND, E_UNEXPECTED, HWND, LPARAM, LRESULT, POINT, POINTL, RECT, S_OK,
+            WPARAM,
         },
         Graphics::Gdi::{
             EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITOR_DEFAULTTONEAREST,
@@ -434,17 +435,19 @@ unsafe extern "system" fn capture_started(
     source_thread: u32,
     _: u32,
 ) {
-    if is_ole_capture(hwnd) {
-        // SAFETY: the out-of-context callback runs on the worker's message queue.
-        let _ = unsafe {
-            PostThreadMessageW(
-                GetCurrentThreadId(),
-                WM_APP_DRAG_STARTED,
-                WPARAM(source_thread as usize),
-                LPARAM(0),
-            )
-        };
-    }
+    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        if is_ole_capture(hwnd) {
+            // SAFETY: the out-of-context callback runs on the worker's message queue.
+            let _ = unsafe {
+                PostThreadMessageW(
+                    GetCurrentThreadId(),
+                    WM_APP_DRAG_STARTED,
+                    WPARAM(source_thread as usize),
+                    LPARAM(0),
+                )
+            };
+        }
+    }));
 }
 
 fn ole_drag_in_progress(source_thread: u32) -> bool {
@@ -499,10 +502,14 @@ fn monitor_rects() -> Option<Vec<RECT>> {
         rect: *mut RECT,
         data: LPARAM,
     ) -> windows::core::BOOL {
-        // SAFETY: EnumDisplayMonitors supplies the rectangle, and data
-        // points to the vector borrowed for the duration of that call.
-        unsafe { (*(data.0 as *mut Vec<RECT>)).push(*rect) };
-        true.into()
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            // SAFETY: EnumDisplayMonitors supplies the rectangle, and data
+            // points to the vector borrowed for the duration of that call.
+            unsafe { (*(data.0 as *mut Vec<RECT>)).push(*rect) };
+            true
+        }))
+        .unwrap_or(false)
+        .into()
     }
     let mut monitors = Vec::new();
     // SAFETY: enumeration is synchronous and monitors lives through the callbacks.
@@ -859,6 +866,26 @@ fn has_cf_hdrop(pdataobj: &Ref<'_, IDataObject>) -> bool {
     unsafe { obj.QueryGetData(&fmt) == S_OK }
 }
 
+/// The longest path Windows has, in UTF-16 code units.
+const MAX_PATH_LEN: u32 = 32_768;
+
+/// How many of a drop's `count` entries to read: none when there are more
+/// than one send can take, so a huge drop isn't read on every hover.
+fn readable_count(count: u32) -> u32 {
+    if count as usize > nectarlink_protocol::messages::files::MAX_FILES { 0 } else { count }
+}
+
+/// Whether an entry `len` UTF-16 code units long can be a path.
+fn readable_len(len: u32) -> bool {
+    (1..=MAX_PATH_LEN).contains(&len)
+}
+
+/// Runs an `IDropTarget` method, answering `E_UNEXPECTED` if it panics
+/// rather than unwinding into OLE.
+fn guarded(f: impl FnOnce() -> windows::core::Result<()>) -> windows::core::Result<()> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).unwrap_or_else(|_| Err(E_UNEXPECTED.into()))
+}
+
 fn extract_dropped_paths(pdataobj: &Ref<'_, IDataObject>) -> Vec<PathBuf> {
     let Some(obj) = pdataobj.as_ref() else {
         return Vec::new();
@@ -884,10 +911,10 @@ fn extract_dropped_paths(pdataobj: &Ref<'_, IDataObject>) -> Vec<PathBuf> {
             let hdrop = HDROP(hglobal.0);
             // SAFETY: `hdrop` is the live `CF_HDROP` handle in `medium`.
             let count = unsafe { DragQueryFileW(hdrop, 0xFFFF_FFFF, None) };
-            for i in 0..count {
+            for i in 0..readable_count(count) {
                 // SAFETY: queries buffer length in UTF-16 code units.
                 let len = unsafe { DragQueryFileW(hdrop, i, None) };
-                if len == 0 {
+                if !readable_len(len) {
                     continue;
                 }
                 let mut buf = vec![0u16; (len as usize) + 1];
@@ -986,37 +1013,41 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
         pt: &POINTL,
         pdweffect: *mut DROPEFFECT,
     ) -> windows::core::Result<()> {
-        *lock(&self.entered) = None;
-        // SAFETY: OLE supplies a writable output pointer.
-        let Some(effect) = (unsafe { pdweffect.as_mut() }) else {
-            return Err(DRAGDROP_E_INVALIDHWND.into());
-        };
-        if !offer_copy(effect) || self.cancelled.load(Ordering::Acquire) {
-            return Ok(());
-        }
-        let Some(strip) = (*lock(&self.strip)).filter(|strip| strip_contains(*strip, pt)) else {
-            return Ok(());
-        };
-        let enabled = match strip.mode {
-            Mode::Standalone(side) => side == current_side() && standalone_enabled() && has_online_phone(),
-            Mode::Phone(device, side) => pointer_hooks::phone_drop_target() == Some((device, side)),
-        };
-        if !enabled
-            || !has_cf_hdrop(&pdataobj)
-            || !accepts_paths(strip.mode, &sendable(extract_dropped_paths(&pdataobj)))
-        {
-            return Ok(());
-        }
-        if *lock(&self.strip) != Some(strip) || self.cancelled.load(Ordering::Acquire) {
-            return Ok(());
-        }
-        *lock(&self.entered) = Some(strip);
-        *effect = DROPEFFECT_COPY;
-        match strip.mode {
-            Mode::Standalone(side) => enter_pill(self.hwnd(), strip, side, pt.y, keys),
-            Mode::Phone(..) => set_strip_alpha(self.hwnd(), HOVER_ALPHA),
-        }
-        Ok(())
+        guarded(|| {
+            *lock(&self.entered) = None;
+            // SAFETY: OLE supplies a writable output pointer.
+            let Some(effect) = (unsafe { pdweffect.as_mut() }) else {
+                return Err(DRAGDROP_E_INVALIDHWND.into());
+            };
+            if !offer_copy(effect) || self.cancelled.load(Ordering::Acquire) {
+                return Ok(());
+            }
+            let Some(strip) = (*lock(&self.strip)).filter(|strip| strip_contains(*strip, pt)) else {
+                return Ok(());
+            };
+            let enabled = match strip.mode {
+                Mode::Standalone(side) => {
+                    side == current_side() && standalone_enabled() && has_online_phone()
+                }
+                Mode::Phone(device, side) => pointer_hooks::phone_drop_target() == Some((device, side)),
+            };
+            if !enabled
+                || !has_cf_hdrop(&pdataobj)
+                || !accepts_paths(strip.mode, &sendable(extract_dropped_paths(&pdataobj)))
+            {
+                return Ok(());
+            }
+            if *lock(&self.strip) != Some(strip) || self.cancelled.load(Ordering::Acquire) {
+                return Ok(());
+            }
+            *lock(&self.entered) = Some(strip);
+            *effect = DROPEFFECT_COPY;
+            match strip.mode {
+                Mode::Standalone(side) => enter_pill(self.hwnd(), strip, side, pt.y, keys),
+                Mode::Phone(..) => set_strip_alpha(self.hwnd(), HOVER_ALPHA),
+            }
+            Ok(())
+        })
     }
 
     fn DragOver(
@@ -1025,34 +1056,38 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
         pt: &POINTL,
         pdweffect: *mut DROPEFFECT,
     ) -> windows::core::Result<()> {
-        // SAFETY: OLE supplies a writable output pointer.
-        let Some(effect) = (unsafe { pdweffect.as_mut() }) else { return Ok(()) };
-        if offer_copy(effect)
-            && let Some(strip) = self.entered_at(pt)
-        {
-            *effect = DROPEFFECT_COPY;
-            if matches!(strip.mode, Mode::Standalone(_)) {
-                crate::bridge::app::on_edge_drop_shift(shift_held(keys));
+        guarded(|| {
+            // SAFETY: OLE supplies a writable output pointer.
+            let Some(effect) = (unsafe { pdweffect.as_mut() }) else { return Ok(()) };
+            if offer_copy(effect)
+                && let Some(strip) = self.entered_at(pt)
+            {
+                *effect = DROPEFFECT_COPY;
+                if matches!(strip.mode, Mode::Standalone(_)) {
+                    crate::bridge::app::on_edge_drop_shift(shift_held(keys));
+                }
             }
-        }
-        Ok(())
+            Ok(())
+        })
     }
 
     fn DragLeave(&self) -> windows::core::Result<()> {
-        // Taken on its own line: a guard in the `if let` would stay locked
-        // through the window calls below.
-        let entered = lock(&self.entered).take();
-        if let Some(strip) = entered {
-            match strip.mode {
-                Mode::Standalone(_) if *lock(&self.strip) == Some(strip) => {
-                    leave_pill();
-                    update_strip(self.hwnd(), &self.strip, None);
+        guarded(|| {
+            // Taken on its own line: a guard in the `if let` would stay locked
+            // through the window calls below.
+            let entered = lock(&self.entered).take();
+            if let Some(strip) = entered {
+                match strip.mode {
+                    Mode::Standalone(_) if *lock(&self.strip) == Some(strip) => {
+                        leave_pill();
+                        update_strip(self.hwnd(), &self.strip, None);
+                    }
+                    Mode::Phone(..) => set_strip_alpha(self.hwnd(), IDLE_ALPHA),
+                    _ => {}
                 }
-                Mode::Phone(..) => set_strip_alpha(self.hwnd(), IDLE_ALPHA),
-                _ => {}
             }
-        }
-        Ok(())
+            Ok(())
+        })
     }
 
     fn Drop(
@@ -1062,44 +1097,47 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
         pt: &POINTL,
         pdweffect: *mut DROPEFFECT,
     ) -> windows::core::Result<()> {
-        let strip = self.entered_at(pt);
-        *lock(&self.entered) = None;
-        let had_pill = IN_DROP_SESSION.swap(false, Ordering::AcqRel);
-        update_strip(self.hwnd(), &self.strip, None);
-        // SAFETY: OLE supplies a writable output pointer.
-        let accepted = if let Some(effect) = unsafe { pdweffect.as_mut() }
-            && offer_copy(effect)
-            && let Some(strip) = strip
-        {
-            let paths = sendable(extract_dropped_paths(&pdataobj));
-            let accepted = if self.cancelled.load(Ordering::Acquire) || !accepts_paths(strip.mode, &paths) {
-                false
-            } else {
-                match strip.mode {
-                    Mode::Standalone(_) => {
-                        crate::bridge::app::on_edge_drop_files(paths, shift_held(keys));
-                        true
+        guarded(|| {
+            let strip = self.entered_at(pt);
+            *lock(&self.entered) = None;
+            let had_pill = IN_DROP_SESSION.swap(false, Ordering::AcqRel);
+            update_strip(self.hwnd(), &self.strip, None);
+            // SAFETY: OLE supplies a writable output pointer.
+            let accepted = if let Some(effect) = unsafe { pdweffect.as_mut() }
+                && offer_copy(effect)
+                && let Some(strip) = strip
+            {
+                let paths = sendable(extract_dropped_paths(&pdataobj));
+                let accepted = if self.cancelled.load(Ordering::Acquire) || !accepts_paths(strip.mode, &paths)
+                {
+                    false
+                } else {
+                    match strip.mode {
+                        Mode::Standalone(_) => {
+                            crate::bridge::app::on_edge_drop_files(paths, shift_held(keys));
+                            true
+                        }
+                        Mode::Phone(device, side) => {
+                            let x = match side {
+                                pointer_flow::Side::Left => strip.rect.left,
+                                pointer_flow::Side::Right => strip.rect.right - 1,
+                            };
+                            pointer_hooks::queue_file_drop((device, side), x, pt.y, paths)
+                        }
                     }
-                    Mode::Phone(device, side) => {
-                        let x = match side {
-                            pointer_flow::Side::Left => strip.rect.left,
-                            pointer_flow::Side::Right => strip.rect.right - 1,
-                        };
-                        pointer_hooks::queue_file_drop((device, side), x, pt.y, paths)
-                    }
+                };
+                if accepted {
+                    *effect = DROPEFFECT_COPY;
                 }
+                accepted
+            } else {
+                false
             };
-            if accepted {
-                *effect = DROPEFFECT_COPY;
+            if had_pill && !accepted {
+                crate::bridge::app::on_edge_drop_leave();
             }
-            accepted
-        } else {
-            false
-        };
-        if had_pill && !accepted {
-            crate::bridge::app::on_edge_drop_leave();
-        }
-        Ok(())
+            Ok(())
+        })
     }
 }
 
@@ -1236,6 +1274,21 @@ fn window_title(hwnd: HWND) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_drop_reads_no_more_than_one_send_takes() {
+        let max = nectarlink_protocol::messages::files::MAX_FILES as u32;
+        assert_eq!(readable_count(0), 0);
+        assert_eq!(readable_count(3), 3);
+        assert_eq!(readable_count(max), max);
+        assert_eq!(readable_count(max + 1), 0);
+        assert_eq!(readable_count(u32::MAX), 0);
+        assert!(!readable_len(0));
+        assert!(readable_len(1));
+        assert!(readable_len(MAX_PATH_LEN));
+        assert!(!readable_len(MAX_PATH_LEN + 1));
+        assert!(!readable_len(u32::MAX));
+    }
 
     #[test]
     fn side_parse_defaults_to_right() {
