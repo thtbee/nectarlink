@@ -853,6 +853,9 @@ async fn writer(session: &Session, mut send: SendStream, mut outbox: mpsc::Recei
                 tracing::debug!(error = %e, "control stream write failed");
                 return;
             }
+        } else if let Some(answer) = unsent_request_answer(&env) {
+            // The asker hears at once instead of waiting out its timeout.
+            let _ = session.complete(answer);
         }
         if buf.capacity() > FRAME_SCRATCH_SHRINK_CAP {
             buf = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
@@ -874,6 +877,15 @@ fn encode_outgoing_into(env: &Envelope, buf: &mut Vec<u8>) -> Option<usize> {
     tracing::warn!(t = %env.t, size, "a message too large to send was left out");
     let reply = Envelope::error(ErrorCode::FrameTooLarge, "the answer is too large").reply_to(Some(env.re?));
     frame_in_place(&reply, buf)
+}
+
+/// What a request left out for being too large is answered with, locally:
+/// the error the other side would give. `None` for anything but a request.
+fn unsent_request_answer(env: &Envelope) -> Option<Envelope> {
+    if env.re.is_some() {
+        return None;
+    }
+    Some(Envelope::error(ErrorCode::FrameTooLarge, "the request is too large").reply_to(Some(env.id?)))
 }
 
 /// Writes `env` into `buf` behind room for the longest length prefix, then
@@ -1659,6 +1671,16 @@ mod tests {
         assert_eq!((error.t.as_str(), error.re), (types::ERROR, Some(7)));
         let body: nectarlink_protocol::messages::ErrorBody = error.body().unwrap();
         assert_eq!(body.code, ErrorCode::FrameTooLarge);
+
+        // A request left out is answered here, so its asker doesn't wait it out.
+        let request = huge.clone().with_id(11);
+        assert_eq!(outgoing_frame(&request), None);
+        let answer = unsent_request_answer(&request).expect("answered");
+        assert_eq!((answer.t.as_str(), answer.re), (types::ERROR, Some(11)));
+        let body: nectarlink_protocol::messages::ErrorBody = answer.body().unwrap();
+        assert_eq!(body.code, ErrorCode::FrameTooLarge);
+        assert!(unsent_request_answer(&huge).is_none(), "nobody waits on a one-way message");
+        assert!(unsent_request_answer(&huge.reply_to(Some(7))).is_none());
     }
 
     #[test]
