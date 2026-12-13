@@ -1933,7 +1933,7 @@ fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), String> {
     }
 
     if staged_name.ends_with(".tar.gz") {
-        let exe = std::env::current_exe().ok();
+        let exe = installed_exe();
         let resolved_exe = exe.as_ref().map(|p| std::fs::canonicalize(p).unwrap_or_else(|_| p.clone()));
         let needs_root =
             resolved_exe.as_ref().is_some_and(|p| p.starts_with("/opt/") || p.starts_with("/usr/"));

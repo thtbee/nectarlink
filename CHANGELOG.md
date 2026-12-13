@@ -1068,6 +1068,7 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - Canary builds on Windows can start scheduled updates again.
 - Windows setup can replace the agent while a client is still using it.
 - macOS can ask for permission to lock your Mac from your phone.
+- Linux tarball updates can reopen the app even if its executable was already replaced.
 - **The PC app no longer crashes now and then while a phone is connected.** Checking whether the PC's
   Wi-Fi and Bluetooth were on, for the phone's Deck, set Windows' COM up and took it down again each
   time. When that took down the last of it, the radios' cached connection to Windows pointed at code
