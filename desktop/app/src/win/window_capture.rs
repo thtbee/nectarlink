@@ -354,6 +354,12 @@ impl WindowCapture {
         }
         let Some(frame) = newest else { return Ok(None) };
         let content = frame.ContentSize()?;
+        // Nothing to show (minimized, or mid-resize): no frame, and the pool
+        // keeps its size, since recreating it at 0x0 fails and would give up
+        // HDR capture for good.
+        if content.Width <= 0 || content.Height <= 0 {
+            return Ok(None);
+        }
         if content.Width != self.size.Width || content.Height != self.size.Height {
             // The window changed size: frames come at the new size from the next one.
             self.recreate(content)?;
