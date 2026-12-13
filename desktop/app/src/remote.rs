@@ -113,12 +113,14 @@ pub fn magnify(peer: &DeviceId, action: nectarlink_core::MagnifyAction) -> Resul
         return Ok(());
     }
     tracing::debug!(peer = %peer.short(), kind = ?action, "magnifier step from the phone");
-    crate::magnifier::apply(action)
+    crate::magnifier::apply(Some(*peer), action)
 }
 
 /// Clears any active laser pointer and releases held mouse buttons (e.g. when
 /// `remote_input` is turned off).
-pub fn stop_all() {
+pub fn stop_all(_peer: DeviceId) {
+    #[cfg(windows)]
+    platform::magnifier::reset_for(_peer);
     let _ = crate::input_share::leave_remote();
     platform::input::release_held_buttons();
     platform::input::close_switcher();
@@ -128,13 +130,10 @@ pub fn stop_all() {
 
 pub fn on_event(event: &NodeEvent) {
     match event {
-        NodeEvent::LinkChanged { link: LinkState::Offline { .. }, device, .. } => {
-            let _ = crate::input_share::leave_remote();
-            platform::input::release_held_buttons();
-            crate::gamepad::off(*device);
-            hide_laser_for(*device);
-        }
-        NodeEvent::DeviceRemoved(device) => {
+        NodeEvent::LinkChanged { link: LinkState::Offline { .. }, device, .. }
+        | NodeEvent::DeviceRemoved(device) => {
+            #[cfg(windows)]
+            platform::magnifier::reset_for(*device);
             let _ = crate::input_share::leave_remote();
             platform::input::release_held_buttons();
             crate::gamepad::off(*device);

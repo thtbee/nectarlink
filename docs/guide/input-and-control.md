@@ -39,7 +39,7 @@ Tap **Control PC** on the Android Home screen. The first time you open it, click
   These work as on a Windows laptop's touchpad, and on Linux with the desktop's own keys. They need the PC on the newest NectarLink; macOS doesn't take them yet.
 - **Click and drag**: Double-tap and hold with one finger, then drag.
 - **Zoom the PC's screen**: The small pill at the pad's top corner zooms the whole PC monitor with its magnifier, for when you're too far away to read it. Tap the magnifying glass with a plus to zoom in a step (1.5x, 2x, 3x, 4x, 6x, 8x), the one with a minus to zoom out, and the struck-through one to go back to normal size. While it's zoomed, the view follows the pointer, so move a finger on the pad to look around. This is the PC's own screen, not the zoom inside a mirror window; **Zoom** with two fingers above still zooms the app under the pointer.
-  - **Windows**: the whole screen zooms smoothly around the pointer. If Windows doesn't let NectarLink do that, it steps Windows' own Magnifier instead (as `Win`+`Plus`, `Win`+`Minus` and `Win`+`Esc` do).
+  - **Windows**: the whole screen zooms smoothly around the pointer. Press `Win`+`Esc` to return to normal size. The screen also returns to normal when the phone disconnects or you turn off Remote input. If Windows doesn't let NectarLink zoom the screen directly, it steps Windows' own Magnifier instead.
   - **Linux**: on GNOME it turns on Accessibility › Zoom and sets how far it zooms; on KDE Plasma it uses the desktop's Zoom effect, which has to be on (it is by default). Other desktops don't show the pill.
   - **macOS** doesn't take input from the phone yet, so there's no pill.
 

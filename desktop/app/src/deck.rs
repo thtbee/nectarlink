@@ -601,7 +601,7 @@ fn run_tile(tile_id: &str, peer: Option<&DeviceId>) -> Result<(), String> {
     {
         return Err("Deck commands are turned off for this device".to_owned());
     }
-    let res = execute_action(&action);
+    let res = execute_action(&action, peer.copied());
     // A toggle turns over only when its action ran (#640).
     if let (Ok(()), Some(on)) = (&res, toggled) {
         set_toggle(&id, on);
@@ -626,7 +626,7 @@ fn set_toggle(tile_id: &str, on: bool) {
     }
 }
 
-fn execute_action(action: &DeckAction) -> Result<(), String> {
+fn execute_action(action: &DeckAction, peer: Option<DeviceId>) -> Result<(), String> {
     match action {
         DeckAction::MediaPlayPause => {
             platform::input::press_key("play_pause", &[]);
@@ -658,9 +658,9 @@ fn execute_action(action: &DeckAction) -> Result<(), String> {
             platform::input::press_key("tab", &[KeyMod::Alt]);
             Ok(())
         }
-        DeckAction::ZoomIn => crate::magnifier::apply(nectarlink_core::MagnifyAction::In),
-        DeckAction::ZoomOut => crate::magnifier::apply(nectarlink_core::MagnifyAction::Out),
-        DeckAction::MagnifierOff => crate::magnifier::apply(nectarlink_core::MagnifyAction::Off),
+        DeckAction::ZoomIn => crate::magnifier::apply(peer, nectarlink_core::MagnifyAction::In),
+        DeckAction::ZoomOut => crate::magnifier::apply(peer, nectarlink_core::MagnifyAction::Out),
+        DeckAction::MagnifierOff => crate::magnifier::apply(peer, nectarlink_core::MagnifyAction::Off),
         DeckAction::Screenshot => {
             #[cfg(target_os = "linux")]
             {
@@ -706,7 +706,7 @@ fn execute_action(action: &DeckAction) -> Result<(), String> {
             let steps = steps.clone();
             std::thread::Builder::new()
                 .name("deck-macro".into())
-                .spawn(move || run_macro(&steps))
+                .spawn(move || run_macro(&steps, peer))
                 .map(|_| ())
                 .map_err(|e| format!("macro: {e}"))
         }
@@ -715,9 +715,9 @@ fn execute_action(action: &DeckAction) -> Result<(), String> {
 
 /// Runs a macro's steps in order, pausing after each as set. A step that
 /// fails is logged and the rest still run, as with keys pressed by hand.
-fn run_macro(steps: &[nectarlink_core::deck::MacroStep]) {
+fn run_macro(steps: &[nectarlink_core::deck::MacroStep], peer: Option<DeviceId>) {
     for (i, step) in steps.iter().enumerate() {
-        if let Err(e) = execute_action(&step.action) {
+        if let Err(e) = execute_action(&step.action, peer) {
             tracing::info!(step = i, kind = step.action.kind(), error = %e, "a macro step didn't run");
         }
         if step.delay_ms > 0 && i + 1 < steps.len() {

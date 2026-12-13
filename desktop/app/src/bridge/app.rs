@@ -3175,7 +3175,7 @@ impl qobject::AppController {
         if name_str == "remote_input" && !on {
             #[cfg(target_os = "linux")]
             crate::pc_mirror::release_screencast_pointer(&id);
-            crate::remote::stop_all();
+            crate::remote::stop_all(id);
         }
         if name_str == "pc_mirror" && !on {
             crate::pc_mirror::stop_for(&id);
@@ -3194,6 +3194,11 @@ impl qobject::AppController {
                     object.as_mut().set_toggles_revision(revision);
                 });
                 return;
+            }
+            #[cfg(windows)]
+            if name_str == "remote_input" && !on {
+                // Cover steps accepted between the switch moving and the write.
+                crate::platform::magnifier::reset_for(id);
             }
             #[cfg(windows)]
             if name_str == nectarlink_core::unlock::TOGGLE {
