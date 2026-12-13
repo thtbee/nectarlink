@@ -562,6 +562,8 @@ struct State {
     thumb_revision: u64,
     /// Rows currently visible in the Files view that still want a thumbnail.
     wanted_thumbs: HashMap<String, ThumbKey>,
+    /// Disk lookups not yet registered with the phone scheduler.
+    checking_thumbs: HashSet<(u64, ThumbKey)>,
     /// Subset of `wanted_thumbs` registered as active waiters in `storage_thumbs`.
     active_thumb_keys: HashMap<String, ThumbKey>,
     /// Keys that produced no thumbnail on the phone in this session.
@@ -569,6 +571,13 @@ struct State {
 }
 
 impl State {
+    fn wants_thumb(&self, generation: u64, visit: u64, key: &ThumbKey) -> bool {
+        self.shown
+            && self.generation == generation
+            && self.folder.visit == visit
+            && self.wanted_thumbs.get(&key.path) == Some(key)
+    }
+
     /// A path was typed: its number, which answers to earlier ones no longer match.
     fn ask_typed(&mut self) -> u64 {
         self.typed = self.typed.wrapping_add(1);
@@ -1112,14 +1121,14 @@ pub fn thumb_for(path: &str) -> String {
 }
 
 /// Requests a thumbnail for a visible row at `path`. Returns its `file:` URL
-/// immediately when already cached on disk; otherwise queues a coalesced fetch
+/// immediately when already loaded; otherwise queues a coalesced fetch
 /// (up to 4 in flight per phone, skipped while relayed/away or unsupported) and
 /// bumps `thumb_revision` once ready.
 pub fn need_thumb(path: String) -> String {
     enum Prep {
         Ready(String),
         Skip,
-        Fetch(u64, u64, ThumbKey, bool),
+        Fetch(u64, u64, ThumbKey),
     }
     let prep = state(|s| {
         if let Some((_, _, url)) = s.thumbs.get(&path) {
@@ -1135,50 +1144,59 @@ pub fn need_thumb(path: String) -> String {
             return Prep::Skip;
         }
         s.wanted_thumbs.insert(path.clone(), key.clone());
-        let already_active = s.active_thumb_keys.get(&path) == Some(&key);
-        Prep::Fetch(s.generation, s.folder.visit, key, already_active)
+        Prep::Fetch(s.generation, s.folder.visit, key)
     });
-    let (generation, visit, key, already_active) = match prep {
+    let (generation, visit, key) = match prep {
         Prep::Ready(url) => return url,
         Prep::Skip => return String::new(),
-        Prep::Fetch(g, v, k, a) => (g, v, k, a),
+        Prep::Fetch(g, v, k) => (g, v, k),
     };
+    request_thumb(generation, visit, key);
+    String::new()
+}
 
-    if let Some(disk_path) = storage_thumbs::lookup_cached(&key) {
-        let url = crate::icons::file_url(&disk_path);
-        state(|s| {
-            if s.generation == generation && s.folder.visit == visit {
-                s.wanted_thumbs.remove(&key.path);
-                s.thumbs.insert(key.path.clone(), (key.size, key.mtime, url.clone()));
-            }
-        });
-        return url;
+fn request_thumb(generation: u64, visit: u64, key: ThumbKey) {
+    // The disk index has one lock. Don't occupy the blocking pool waiting for it.
+    static DISK: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+    if !state(|s| {
+        s.wants_thumb(generation, visit, &key)
+            && s.active_thumb_keys.get(&key.path) != Some(&key)
+            && s.checking_thumbs.insert((visit, key.clone()))
+    }) {
+        return;
     }
+    core_host::spawn(async move {
+        let _permit = DISK.acquire().await.expect("thumbnail lookup stays open");
+        let _ = tokio::task::spawn_blocking(move || check_thumb(generation, visit, key)).await;
+    });
+}
 
-    if already_active || !storage_thumbs::can_fetch_from(key.device) {
-        return String::new();
+fn check_thumb(generation: u64, visit: u64, key: ThumbKey) {
+    let lookup = (visit, key.clone());
+    if !state(|s| {
+        if s.generation != generation {
+            return false;
+        }
+        if !s.wants_thumb(generation, visit, &key) || !s.checking_thumbs.contains(&lookup) {
+            s.checking_thumbs.remove(&lookup);
+            return false;
+        }
+        true
+    }) {
+        return;
     }
-
     let on_done: storage_thumbs::ThumbCallback = Arc::new(move |done_key, saved| {
         thumb_arrived(generation, visit, done_key, saved);
     });
-    match storage_thumbs::request(key.clone(), on_done) {
-        storage_thumbs::RequestResult::Hit(disk_path) => {
-            let url = crate::icons::file_url(&disk_path);
-            state(|s| {
-                if s.generation == generation && s.folder.visit == visit {
-                    s.wanted_thumbs.remove(&key.path);
-                    s.thumbs.insert(key.path.clone(), (key.size, key.mtime, url.clone()));
-                }
-            });
-            url
+    let result = storage_thumbs::request(key.clone(), on_done);
+    let current = state(|s| s.generation == generation && s.checking_thumbs.contains(&lookup));
+    match result {
+        storage_thumbs::RequestResult::Hit(path) if current => {
+            thumb_arrived(generation, visit, key, Some(path))
         }
         storage_thumbs::RequestResult::Scheduled => {
             let (keep, old) = state(|s| {
-                if s.generation != generation
-                    || s.folder.visit != visit
-                    || !s.wanted_thumbs.contains_key(&key.path)
-                {
+                if !current || !s.wants_thumb(generation, visit, &key) {
                     return (false, None);
                 }
                 (true, s.active_thumb_keys.insert(key.path.clone(), key.clone()))
@@ -1190,10 +1208,14 @@ pub fn need_thumb(path: String) -> String {
             {
                 storage_thumbs::cancel(&old_key);
             }
-            String::new()
         }
-        storage_thumbs::RequestResult::Skipped => String::new(),
+        _ => {}
     }
+    state(|s| {
+        if s.generation == generation {
+            s.checking_thumbs.remove(&lookup);
+        }
+    });
 }
 
 /// Cancels any queued or in-flight thumbnail request for a row leaving the view.
@@ -1218,6 +1240,7 @@ pub fn clear_thumbnails(device: Option<DeviceId>) {
             return false;
         }
         s.active_thumb_keys.clear();
+        s.checking_thumbs.clear();
         s.thumbs.clear();
         s.thumb_revision = s.thumb_revision.wrapping_add(1);
         true
@@ -1254,37 +1277,13 @@ fn retry_wanted_thumbs() {
         if !storage_thumbs::can_fetch_from(key.device) {
             break;
         }
-        let on_done: storage_thumbs::ThumbCallback = Arc::new(move |done_key, saved| {
-            thumb_arrived(generation, visit, done_key, saved);
-        });
-        match storage_thumbs::request(key.clone(), on_done) {
-            storage_thumbs::RequestResult::Hit(disk_path) => {
-                thumb_arrived(generation, visit, key, Some(disk_path));
-            }
-            storage_thumbs::RequestResult::Scheduled => {
-                let keep = state(|s| {
-                    if s.generation != generation
-                        || s.folder.visit != visit
-                        || !s.wanted_thumbs.contains_key(&key.path)
-                        || s.active_thumb_keys.contains_key(&key.path)
-                    {
-                        return false;
-                    }
-                    s.active_thumb_keys.insert(key.path.clone(), key.clone());
-                    true
-                });
-                if !keep {
-                    storage_thumbs::cancel(&key);
-                }
-            }
-            storage_thumbs::RequestResult::Skipped => break,
-        }
+        request_thumb(generation, visit, key);
     }
 }
 
 fn thumb_arrived(generation: u64, visit: u64, key: ThumbKey, saved: Option<PathBuf>) {
     let updated = state(|s| {
-        if s.generation != generation || s.folder.visit != visit {
+        if !s.wants_thumb(generation, visit, &key) {
             return false;
         }
         if s.active_thumb_keys.get(&key.path) == Some(&key) {
@@ -2170,6 +2169,20 @@ fn run_delete(picked: Vec<(String, String)>, for_good: bool, skip_trash: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_disk_thumbnail_only_returns_to_the_same_visible_file() {
+        let mut s = State { shown: true, ..State::default() };
+        let key = ThumbKey::new(DeviceId([1; 32]), "a.jpg".into(), 12, 1);
+        s.wanted_thumbs.insert(key.path.clone(), key.clone());
+        assert!(s.wants_thumb(0, 0, &key));
+        assert!(!s.wants_thumb(1, 0, &key));
+        assert!(!s.wants_thumb(0, 1, &key));
+        s.wanted_thumbs.get_mut(&key.path).unwrap().size += 1;
+        assert!(!s.wants_thumb(0, 0, &key));
+        s.wanted_thumbs.clear();
+        assert!(!s.wants_thumb(0, 0, &key));
+    }
 
     fn file(name: &str, size: u64, modified: i64) -> StorageEntry {
         StorageEntry { name: name.into(), size, modified, is_dir: false }
