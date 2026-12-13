@@ -550,7 +550,6 @@ private fun DeskContent(
                     try {
                         do {
                             val event = awaitPointerEvent(PointerEventPass.Initial)
-                            lastPageTouch = SystemClock.uptimeMillis()
                         } while (event.changes.any { it.pressed })
                     } finally {
                         pointerDown = false
