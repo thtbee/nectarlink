@@ -1343,6 +1343,22 @@ Item {
             }
         }
 
+        function test_rtl_marquee_starts_at_the_right_edge() {
+            island.LayoutMirroring.enabled = true
+            AppController.reduceMotion = false
+            try {
+                player("phone", "spotify", "Song ".repeat(30))
+                island.recomputeMedia()
+                const title = root.findByObjectName(island.contentItem, "compactTitleTxt")
+                tryVerify(() => title.parent.shouldMarquee && title.parent.width > 0)
+                fuzzyCompare(title.x + title.width, title.parent.width, 1)
+                tryVerify(() => title.x + title.width > title.parent.width + 1, 4000)
+            } finally {
+                island.LayoutMirroring.enabled = Qt.application.layoutDirection === Qt.RightToLeft
+                AppController.reduceMotion = true
+            }
+        }
+
         function test_small_pill_uses_a_concentric_icon_and_shows_a_label_when_it_fits() {
             underAWindow()
             verify(island.small)

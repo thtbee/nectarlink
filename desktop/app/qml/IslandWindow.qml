@@ -1618,15 +1618,17 @@ Window {
                         elide: compactTitleClip.shouldMarquee ? Text.ElideNone : Text.ElideRight
                         text: compactTitleMetrics.text
 
-                        SequentialAnimation on x {
+                        property real travel: 0
+                        x: LayoutMirroring.enabled ? compactTitleClip.width - width + travel : -travel
+                        SequentialAnimation on travel {
                             running: compactTitleClip.shouldMarquee && islandWin.visible && !islandWin.expanded
                                      && !Theme.reduceMotion
-                            onRunningChanged: if (!running) compactTitleTxt.x = 0
+                            onRunningChanged: if (!running) compactTitleTxt.travel = 0
                             loops: Animation.Infinite
                             PauseAnimation { duration: 1200 }
                             NumberAnimation {
                                 from: 0
-                                to: -Math.max(0, compactTitleMetrics.width - compactTitleClip.width + 12)
+                                to: Math.max(0, compactTitleMetrics.width - compactTitleClip.width + 12)
                                 duration: Math.max(1800, (compactTitleMetrics.width - compactTitleClip.width) * 28)
                                 easing.type: Easing.InOutSine
                             }
@@ -1637,7 +1639,7 @@ Window {
                                 easing.type: Easing.OutCubic
                             }
                         }
-                        onTextChanged: x = 0
+                        onTextChanged: travel = 0
                     }
                 }
             }
