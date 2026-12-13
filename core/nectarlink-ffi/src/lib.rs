@@ -913,6 +913,8 @@ pub struct DeckTile {
     /// The picture shown instead of the icon (#490), by ID: read it with
     /// `deck_image` once the phone has it.
     pub image: Option<String>,
+    #[uniffi(default = false)]
+    pub needs_commands: bool,
 }
 
 impl std::fmt::Debug for DeckTile {
@@ -928,7 +930,15 @@ impl std::fmt::Debug for DeckTile {
 
 impl From<core::DeckTile> for DeckTile {
     fn from(t: core::DeckTile) -> Self {
-        DeckTile { id: t.id, label: t.label, icon: t.icon, color: t.color, kind: t.kind, image: t.image }
+        DeckTile {
+            id: t.id,
+            label: t.label,
+            icon: t.icon,
+            color: t.color,
+            kind: t.kind,
+            image: t.image,
+            needs_commands: t.needs_commands,
+        }
     }
 }
 
@@ -7380,6 +7390,20 @@ mod conversion_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn deck_toggle_keeps_its_command_requirement() {
+        let tile = DeckTile::from(core::DeckTile {
+            id: "lights".into(),
+            label: "Lights".into(),
+            icon: "bolt".into(),
+            color: "amber".into(),
+            kind: "toggle".into(),
+            image: None,
+            needs_commands: true,
+        });
+        assert!(tile.needs_commands);
+    }
 
     /// Records what reaches it, and throws (as an app's exception would) on
     /// the thread change it's told to.
