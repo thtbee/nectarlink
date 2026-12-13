@@ -186,6 +186,14 @@ where
                         bail!("the command stopped waiting, so the transfer was cancelled");
                     }
                 };
+                // Fell behind: how the transfer stands now, as its missed events left it.
+                let event = match event {
+                    Err(RecvError::Lagged(_)) => match transfer_now(node.latest_state(), &transfer) {
+                        Some(event) => Ok(event),
+                        None => continue,
+                    },
+                    event => event,
+                };
                 match event {
                     Ok(NodeEvent::Transfer(t)) if t.id == transfer => {
                         let message = match t.state {
@@ -268,6 +276,8 @@ where
     W: tokio::io::AsyncWrite + Unpin,
 {
     let mut events = node.events();
+    // A pairing step from before this one, or one already handled, isn't news.
+    let mut seen = pairing_now(node.latest_state(), None);
     let link = node.pairing_start_qr().await?;
     send(write, &Reply::PairLink { link: link.to_uri() }).await?;
     loop {
@@ -276,6 +286,17 @@ where
             event = events.recv() => event,
             () = caller_gone(lines) => bail!("the command stopped waiting"),
         };
+        // Fell behind: the pairing step the missed events left, if it's new.
+        let event = match event {
+            Err(RecvError::Lagged(_)) => match pairing_now(node.latest_state(), seen.as_ref()) {
+                Some(event) => Ok(event),
+                None => continue,
+            },
+            event => event,
+        };
+        if let Ok(step @ NodeEvent::Pairing(_)) = &event {
+            seen = Some(step.clone());
+        }
         match event {
             Ok(NodeEvent::Pairing(PairingEvent::Paired(d))) => {
                 // Let the first session connect so both sides know each other.
@@ -297,6 +318,16 @@ where
             Err(RecvError::Closed) => bail!("the daemon is stopping"),
         }
     }
+}
+
+/// `transfer` as it stands in the node's latest state.
+fn transfer_now(latest: Vec<NodeEvent>, transfer: &str) -> Option<NodeEvent> {
+    latest.into_iter().find(|e| matches!(e, NodeEvent::Transfer(t) if t.id == transfer))
+}
+
+/// The node's latest pairing step, unless it's still `before`.
+fn pairing_now(latest: Vec<NodeEvent>, before: Option<&NodeEvent>) -> Option<NodeEvent> {
+    latest.into_iter().find(|e| matches!(e, NodeEvent::Pairing(_))).filter(|e| Some(e) != before)
 }
 
 fn status(node: &Node, config: &DaemonConfig) -> Result<Status> {
@@ -468,6 +499,42 @@ fn print_status(status: &Status, shown: Shown) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_daemon_that_fell_behind_finds_how_things_stand() {
+        use nectarlink_core::{DeviceId, Direction, PairingFailure, Transfer};
+        let transfer = |id: &str, state| {
+            NodeEvent::Transfer(Transfer {
+                id: id.into(),
+                device: DeviceId([3; 32]),
+                direction: Direction::Outgoing,
+                names: vec!["a.txt".into()],
+                files: 1,
+                total: 10,
+                done: 10,
+                state,
+                recording: false,
+                markers: Vec::new(),
+                open_on_arrival: false,
+                share_on_arrival: false,
+            })
+        };
+        let done = transfer("t1", TransferState::Done { saved: Vec::new() });
+        let latest = vec![transfer("t0", TransferState::Cancelled), done.clone()];
+        assert_eq!(transfer_now(latest.clone(), "t1"), Some(done));
+        assert_eq!(transfer_now(latest, "t2"), None);
+
+        let old = NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::Expired));
+        let new = NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::Declined));
+        assert_eq!(pairing_now(vec![old.clone()], None), Some(old.clone()));
+        assert_eq!(
+            pairing_now(vec![old.clone()], Some(&old)),
+            None,
+            "an earlier pairing's end isn't this one's"
+        );
+        assert_eq!(pairing_now(vec![new.clone()], Some(&old)), Some(new));
+        assert_eq!(pairing_now(Vec::new(), Some(&old)), None);
+    }
 
     #[test]
     fn requests_and_replies_read_back() {
