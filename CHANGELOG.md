@@ -624,7 +624,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   phone**, **Play on phone** or **Sound on phone** sends the PC's sound to a phone, the PC's own
   speakers are muted so you don't hear it twice. They come back as they were when the sound
   stops, the phone disconnects or NectarLink quits, and at the next start after a crash. Speakers
-  you had muted stay muted. Turn off **Mute this PC while a phone plays its sound**, now in
+  you had muted stay muted. If you're updating from 0.1.6, your mute setting for **Play on phone**
+  now applies to **Stream PC audio to phone** too. Turn off **Mute this PC while a phone plays its sound**, now in
   **Settings › Sound and media**, to keep both playing. On Linux it covers Play on phone and Sound
   on phone, as before. Thanks to [@jed84](https://github.com/jed84) for asking
   ([#1082](https://github.com/thtbee/nectarlink/issues/1082)).
