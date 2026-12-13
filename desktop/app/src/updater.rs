@@ -896,7 +896,8 @@ fn quiet() -> bool {
 /// Whether the installer registered [`TASK`] on this PC.
 #[cfg(windows)]
 fn task_registered() -> bool {
-    std::process::Command::new("schtasks.exe")
+    let Some(windows) = crate::platform::admin_folder::windows_dir() else { return false };
+    std::process::Command::new(windows.join(r"System32\schtasks.exe"))
         .args(["/Query", "/TN", TASK])
         .creation_flags(CREATE_NO_WINDOW)
         .stdout(std::process::Stdio::null())
@@ -1186,13 +1187,14 @@ pub fn stage(update: &Update, progress: impl FnMut(u64, u64)) -> Result<PathBuf,
 /// Starts [`TASK`], and quits so the installer can replace this copy; a
 /// hidden relauncher opens the new version afterwards. `shown`: open its
 /// window again (the user asked for the update) rather than start in the tray.
+#[cfg(windows)]
 fn install_with_task(shown: bool) -> Result<(), String> {
+    let windows = crate::platform::admin_folder::windows_dir().ok_or("Windows didn't say where it is")?;
     let update = available().ok_or("no update")?;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     spawn_relauncher(&exe, env!("CARGO_PKG_VERSION"), shown)?;
-    let mut cmd = std::process::Command::new("schtasks.exe");
+    let mut cmd = std::process::Command::new(windows.join(r"System32\schtasks.exe"));
     cmd.args(["/Run", "/TN", TASK]).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
-    #[cfg(windows)]
     cmd.creation_flags(CREATE_NO_WINDOW);
     let started = cmd.status().map_err(|e| e.to_string())?;
     if !started.success() {
@@ -1205,6 +1207,11 @@ fn install_with_task(shown: bool) -> Result<(), String> {
 
 fn relaunch_version_allowed(version: &str) -> bool {
     version.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+'))
+}
+
+#[cfg(not(windows))]
+fn install_with_task(_shown: bool) -> Result<(), String> {
+    Err("no Windows update task".into())
 }
 
 /// A hidden PowerShell that waits (up to ten minutes) until something other

@@ -286,7 +286,8 @@ fn native_record(module: &str, location: &str, code: &str, at: u64, version: &st
 fn query_events() -> Option<String> {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let out = std::process::Command::new("wevtutil")
+    let windows = crate::platform::admin_folder::windows_dir()?;
+    let out = std::process::Command::new(windows.join(r"System32\wevtutil.exe"))
         .args([
             "qe",
             "Application",
