@@ -3168,6 +3168,15 @@ impl Video {
     }
 }
 
+/// How long to wait for the window to finish copying the last picture before
+/// showing a new one. With more packets queued, a newer picture replaces it
+/// soon, so it isn't worth waiting for; the last one queued may be all a still
+/// screen sends, so it waits a little rather than leave the window behind.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn publish_wait_ms(waiting: usize) -> u32 {
+    if waiting == 0 { 8 } else { 0 }
+}
+
 /// Whether a stream already running (`previous_*` is the last config it sent)
 /// now comes at another size or in another codec.
 fn stream_format_changed(
@@ -3466,6 +3475,8 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
                         match frame.gpu_surface() {
                             Ok(Some((texture, index))) => {
                                 let (dst_w, dst_h) = if w > 0 && h > 0 { (w, h) } else { (src_w, src_h) };
+                                gpu_publisher
+                                    .set_mutex_wait(publish_wait_ms(waiting.load(Ordering::Acquire)));
                                 match gpu_publisher.publish(
                                     &texture,
                                     index,
@@ -4429,6 +4440,13 @@ Error type 3
         assert_eq!(super::join_by(vec![quick, stuck], Instant::now() + Duration::from_millis(300)), 1);
         assert!(started.elapsed() < Duration::from_secs(2));
         release.send(()).unwrap();
+    }
+
+    #[test]
+    fn only_the_last_queued_picture_waits_for_the_window() {
+        assert_eq!(super::publish_wait_ms(0), 8);
+        assert_eq!(super::publish_wait_ms(1), 0);
+        assert_eq!(super::publish_wait_ms(5), 0);
     }
 
     #[test]

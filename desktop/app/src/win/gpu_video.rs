@@ -134,6 +134,9 @@ struct ProcessorState {
 pub struct GpuVideoPublisher {
     output: Option<SharedOutput>,
     processor: Option<ProcessorState>,
+    /// How long `publish` waits for the window to let go of the shared
+    /// texture; 0 gives up at once.
+    mutex_wait_ms: u32,
 }
 
 impl std::fmt::Debug for GpuVideoPublisher {
@@ -153,7 +156,13 @@ impl Default for GpuVideoPublisher {
 
 impl GpuVideoPublisher {
     pub fn new() -> Self {
-        Self { output: None, processor: None }
+        Self { output: None, processor: None, mutex_wait_ms: 0 }
+    }
+
+    /// How long the next `publish` calls wait while the window is copying the
+    /// shared texture, before they give up and return `Ok(None)`.
+    pub fn set_mutex_wait(&mut self, ms: u32) {
+        self.mutex_wait_ms = ms;
     }
 
     /// Returns a screenshot reader for the current shared output texture, if any.
@@ -253,7 +262,12 @@ impl GpuVideoPublisher {
             }
             let proc_state = self.processor.as_mut().ok_or(E_FAIL)?;
 
-            if !acquire_mutex_nowait(&output.mutex)? {
+            let acquired = if self.mutex_wait_ms == 0 {
+                acquire_mutex_nowait(&output.mutex)?
+            } else {
+                acquire_mutex_wait(&output.mutex, self.mutex_wait_ms)?
+            };
+            if !acquired {
                 return Ok(None);
             }
 

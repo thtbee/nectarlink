@@ -2505,6 +2505,9 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **The PC's screen on the phone no longer smears after the phone falls behind for a moment.** When
   frames had to be skipped, the ones after them were shown anyway and the picture broke up until the
   next full frame. The phone now asks the PC for a full frame and waits for it.
+- **A mirrored phone screen on Windows no longer stops one step short when the phone goes still.**
+  The last picture before a still screen could be skipped if the window was drawing at that moment,
+  so the window showed the one before it until something changed.
 
 ## 0.1.6 (2026-12-02)
 
