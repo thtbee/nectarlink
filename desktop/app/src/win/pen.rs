@@ -334,9 +334,11 @@ impl Tablet for PlatformTablet {
     }
 
     fn flush(&mut self) {
-        for frame in std::mem::take(&mut self.frames) {
+        let mut frames = std::mem::take(&mut self.frames);
+        for frame in frames.drain(..) {
             self.show(frame);
         }
+        self.frames = frames;
     }
 
     fn refresh_at(&self) -> Option<Instant> {

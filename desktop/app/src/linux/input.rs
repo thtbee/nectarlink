@@ -67,6 +67,7 @@ pub(super) struct UinputSetup {
 }
 
 #[repr(C)]
+#[derive(Debug)]
 pub(super) struct InputEvent {
     pub(super) tv_sec: libc::time_t,
     pub(super) tv_usec: libc::suseconds_t,

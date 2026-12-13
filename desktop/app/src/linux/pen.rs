@@ -227,12 +227,13 @@ struct PenDevice {
     fd: c_int,
     screen: (i32, i32),
     axes: Axes,
+    frames: Vec<InputEvent>,
 }
 
 impl PenDevice {
     fn create(screen: (i32, i32)) -> io::Result<Self> {
         let fd = open_uinput().ok_or_else(|| io::Error::other("/dev/uinput isn't writable"))?;
-        let device = Self { fd, screen, axes: Axes::for_screen(screen) };
+        let device = Self { fd, screen, axes: Axes::for_screen(screen), frames: Vec::new() };
         if device.set_up() {
             Ok(device)
         } else {
@@ -282,11 +283,16 @@ impl PenDevice {
         unsafe { libc::ioctl(self.fd, UI_DEV_SETUP, &setup) >= 0 && libc::ioctl(self.fd, UI_DEV_CREATE) >= 0 }
     }
 
-    fn write(&self, events: &[Event]) -> bool {
-        let frames: Vec<InputEvent> = events
-            .iter()
-            .map(|&(type_, code, value)| InputEvent { tv_sec: 0, tv_usec: 0, type_, code, value })
-            .collect();
+    fn write(&mut self, events: &[Event]) -> bool {
+        let frames = &mut self.frames;
+        frames.clear();
+        frames.extend(events.iter().map(|&(type_, code, value)| InputEvent {
+            tv_sec: 0,
+            tv_usec: 0,
+            type_,
+            code,
+            value,
+        }));
         let size = std::mem::size_of_val(frames.as_slice());
         // SAFETY: `frames` is a slice of repr(C) `input_event`s, `size` bytes long.
         let written = unsafe { libc::write(self.fd, frames.as_ptr().cast::<c_void>(), size) };
