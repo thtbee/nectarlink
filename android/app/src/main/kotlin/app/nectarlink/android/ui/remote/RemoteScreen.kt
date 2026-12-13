@@ -1393,6 +1393,10 @@ private fun AirMouseView(
                                 // even when Keep aiming is on.
                                 pausedForGesture = pressedCount >= 2 || scrolled
                                 padHeld = hasGyro && pressedCount == 1 && !scrolled
+                                // Aiming owns horizontal motion too, even inside the Desk pager.
+                                if (padHeld && sumDx != 0f) {
+                                    for (i in changes.indices) if (changes[i].pressed) changes[i].consume()
+                                }
 
                                 if (pressedCount >= 2) {
                                     val avgDx = sumDx / pressedCount
