@@ -1522,6 +1522,29 @@ Item {
 
         // "Briefly": a new song shows it for a moment, then it's out of sight
         // until the next one.
+        function test_briefly_pauses_cover_checks_and_bars_until_the_next_song() {
+            AppController.islandAwareForTest = true
+            AppController.reduceMotion = false
+            try {
+                Preferences.nectarIslandShow = "brief"
+                player("phone", "spotify", "Song")
+                island.recomputeMedia()
+                tryCompare(island, "eqRunning", true)
+                tryVerify(() => AppController.lastIslandCoverArea !== null)
+                island.briefShown = false
+                AppController.lastIslandCoverArea = null
+                wait(300)
+                compare(AppController.lastIslandCoverArea, null)
+                verify(!island.eqRunning)
+                MediaList.setProperty(0, "title", "Next Song")
+                island.recomputeMedia()
+                tryVerify(() => AppController.lastIslandCoverArea !== null)
+                tryCompare(island, "eqRunning", true)
+            } finally {
+                AppController.reduceMotion = true
+            }
+        }
+
         function test_briefly_shows_a_new_song_for_a_moment() {
             island.briefMs = 150
             Preferences.nectarIslandShow = "brief"

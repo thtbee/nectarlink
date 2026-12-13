@@ -241,7 +241,7 @@ Window {
     // bindings on this clock, so music playing doesn't keep the Island presenting
     // at the display's rate. It stops while the pill is hidden (behind a
     // full-screen app, say) or open.
-    readonly property bool eqRunning: visible && mode === "media" && !expanded && mediaPlaying
+    readonly property bool eqRunning: visible && !briefHidden && mode === "media" && !expanded && mediaPlaying
         && !Theme.reduceMotion
     // Milliseconds since the bars started rising.
     property real eqTime: 0
@@ -835,9 +835,10 @@ Window {
         triggeredOnStart: true
         // Not tied to `visible`: hidden behind a full-screen app, it still has to
         // notice when that app goes.
-        running: islandWin.stepAside && Preferences.nectarIsland
+        running: islandWin.stepAside && Preferences.nectarIsland && !islandWin.briefHidden
             && (islandWin.hasActivity || islandWin.keptForMinutes)
-        onRunningChanged: if (!running) islandWin.cover = 0
+        // Keep the last cover for peek() until the first fresh answer.
+        onRunningChanged: if (!running && !islandWin.briefHidden) islandWin.cover = 0
         onTriggered: islandWin.lookAround()
     }
 
