@@ -243,7 +243,10 @@ pub fn probe_status(phone_name: Option<&str>) -> HfpStatus {
         available: false,
         connected: false,
         device_name: phone_name.unwrap_or_default().to_string(),
-        detail: tr!("CallsPage", "Pair your phone over system Bluetooth to route call audio through this PC."),
+        detail: tr!(
+            "CallsPage",
+            "Pair your phone over system Bluetooth to route call audio through this PC."
+        ),
     }
 }
 
