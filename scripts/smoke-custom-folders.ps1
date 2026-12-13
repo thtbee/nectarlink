@@ -130,6 +130,14 @@ try {
     # Use a user-owned empty target, then change only files, never directories.
     New-Item -ItemType Directory -Path $folder | Out-Null
     Set-TestOwner $folder $user.SID.Value
+    $keep = Join-Path $folder 'keep.txt'
+    Set-Content $keep 'keep'
+    $before = (Get-Acl $folder).Sddl
+    Invoke-Setup $Setup "/ADMINONLY=1 /D=$folder" -refusal 'Setup '
+    if ((Get-Acl $folder).Sddl -ne $before -or (Get-Content $keep) -ne 'keep') {
+        throw 'Setup changed a populated folder'
+    }
+    Remove-Item -LiteralPath $keep
     Invoke-Setup $Setup "/ADMINONLY=1 /D=$folder"
     Check-Install $folder 1
     $files = @("$folder\nectarlink-desktop.exe", "$folder\uninstall.exe", "$folder\platforms\qwindows.dll")

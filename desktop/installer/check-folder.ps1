@@ -90,4 +90,6 @@ if ($Existing) {
     # LockFolder takes ownership of an empty folder the user made.
     try { Check-Link $target }
     catch [IO.DirectoryNotFoundException], [IO.FileNotFoundException] { exit 0 }
+    # Check before changing ownership. LockFolder checks again once locked.
+    foreach ($entry in [IO.Directory]::EnumerateFileSystemEntries($target)) { exit 1 }
 }
