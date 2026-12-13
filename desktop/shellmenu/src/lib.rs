@@ -61,6 +61,13 @@ mod com {
 
     /// Objects from this DLL still alive, for [`DllCanUnloadNow`].
     static ACTIVE_OBJECTS: AtomicU32 = AtomicU32::new(0);
+    static SERVER_LOCKS: AtomicU32 = AtomicU32::new(0);
+
+    fn change_lock_count(count: &AtomicU32, lock: bool) {
+        let _ = count.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
+            if lock { n.checked_add(1) } else { n.checked_sub(1) }
+        });
+    }
 
     /// Counts one live object while it exists.
     #[derive(Debug)]
@@ -340,7 +347,7 @@ mod com {
                 return E_POINTER;
             }
             let start = self.next.load(Ordering::Relaxed).min(self.commands.len());
-            let given = &self.commands[start..(start + wanted as usize).min(self.commands.len())];
+            let given = &self.commands[start..start.saturating_add(wanted as usize).min(self.commands.len())];
             for (i, command) in given.iter().enumerate() {
                 // SAFETY: Explorer passes room for `wanted` commands.
                 unsafe { out.add(i).write(Some(command.to_interface())) };
@@ -354,7 +361,7 @@ mod com {
         }
 
         fn Skip(&self, count: u32) -> windows::core::Result<()> {
-            let next = self.next.load(Ordering::Relaxed) + count as usize;
+            let next = self.next.load(Ordering::Relaxed).saturating_add(count as usize);
             self.next.store(next.min(self.commands.len()), Ordering::Relaxed);
             if next <= self.commands.len() { Ok(()) } else { Err(S_FALSE.into()) }
         }
@@ -403,11 +410,7 @@ mod com {
         }
 
         fn LockServer(&self, lock: BOOL) -> windows::core::Result<()> {
-            if lock.as_bool() {
-                ACTIVE_OBJECTS.fetch_add(1, Ordering::Relaxed);
-            } else {
-                ACTIVE_OBJECTS.fetch_sub(1, Ordering::Relaxed);
-            }
+            change_lock_count(&SERVER_LOCKS, lock.as_bool());
             Ok(())
         }
     }
@@ -445,7 +448,11 @@ mod com {
     /// Standard COM entry point: whether nothing from this DLL is still alive.
     #[unsafe(no_mangle)]
     pub extern "system" fn DllCanUnloadNow() -> HRESULT {
-        if ACTIVE_OBJECTS.load(Ordering::Relaxed) == 0 { S_OK } else { S_FALSE }
+        if ACTIVE_OBJECTS.load(Ordering::Relaxed) == 0 && SERVER_LOCKS.load(Ordering::Relaxed) == 0 {
+            S_OK
+        } else {
+            S_FALSE
+        }
     }
 
     #[cfg(test)]
@@ -471,6 +478,15 @@ mod com {
                 CoTaskMemFree(Some(s.0 as *const _));
                 t
             }
+        }
+
+        #[test]
+        fn extra_unlocks_leave_the_server_unlocked() {
+            let count = AtomicU32::new(0);
+            for lock in [false, true, false, false] {
+                change_lock_count(&count, lock);
+            }
+            assert_eq!(count.load(Ordering::Relaxed), 0);
         }
 
         #[test]
@@ -533,6 +549,8 @@ mod com {
                 assert_eq!(list.Next(&mut one, None), S_OK);
                 let tip = text(one[0].as_ref().unwrap().GetToolTip(None).unwrap());
                 assert_eq!(tip, "Send to Pixel 8 with NectarLink");
+                let _ = list.Skip(u32::MAX);
+                assert_eq!(list.Next(&mut one, None), S_FALSE);
             }
         }
 
