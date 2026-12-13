@@ -1809,7 +1809,7 @@ apt-get install -y -- \"$dst\" || dpkg -i -- \"$dst\"\n";
 #[cfg(not(windows))]
 const RPM_INSTALL_COMMAND: &str = "\
 if command -v dnf >/dev/null 2>&1; then dnf install -y --nogpgcheck -- \"$1\"; \
-elif command -v zypper >/dev/null 2>&1; then zypper --non-interactive --no-gpg-checks install -- \"$1\"; \
+elif command -v zypper >/dev/null 2>&1; then zypper --non-interactive install --allow-unsigned-rpm -- \"$1\"; \
 else rpm -U --replacepkgs -- \"$1\"; fi";
 
 /// The `.rpm` counterpart of [`PRIVILEGED_DEB_INSTALL_SCRIPT`].
@@ -1824,7 +1824,7 @@ install -m 0600 -o 0 -g 0 \"$1\" \"$dst\"\n\
 printf '%s  %s\\n' \"$2\" \"$dst\" | sha256sum -c --status -\n\
 set -- \"$dst\"\n\
 if command -v dnf >/dev/null 2>&1; then dnf install -y --nogpgcheck -- \"$1\"; \
-elif command -v zypper >/dev/null 2>&1; then zypper --non-interactive --no-gpg-checks install -- \"$1\"; \
+elif command -v zypper >/dev/null 2>&1; then zypper --non-interactive install --allow-unsigned-rpm -- \"$1\"; \
 else rpm -U --replacepkgs -- \"$1\"; fi\n";
 
 #[cfg(target_os = "linux")]
@@ -2299,6 +2299,11 @@ mod tests {
             assert_eq!(pick(&feed9(), LinuxInstallKind::Tarball).unwrap().installer_name, tarball_name);
             assert!(PRIVILEGED_RPM_INSTALL_SCRIPT.contains("sha256sum -c --status -"));
             assert!(PRIVILEGED_RPM_INSTALL_SCRIPT.contains("dnf install -y --nogpgcheck -- \"$1\""));
+            // Only our unsigned file skips the signature check, not the repositories' packages.
+            for script in [PRIVILEGED_RPM_INSTALL_SCRIPT, RPM_INSTALL_COMMAND] {
+                assert!(script.contains("zypper --non-interactive install --allow-unsigned-rpm -- \"$1\""));
+                assert!(!script.contains("--no-gpg-checks"));
+            }
             // An RPM install never falls back to a tarball, a second copy in /opt.
             let mut no_rpm = feed9();
             no_rpm.files.retain(|f| !f.name.ends_with(".rpm"));

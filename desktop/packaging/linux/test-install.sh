@@ -155,8 +155,24 @@ check home-folder docker.io/library/ubuntu:24.04 '
     su user -c "NECTARLINK_ASSETS_DIR=/dist sh /dist/install.sh"
     su user -c "~/.local/bin/nectarlink-desktop --version" >/dev/null
     test -f /home/user/.local/share/applications/nectarlink.desktop
-    su user -c "NECTARLINK_ASSETS_DIR=/dist sh /dist/install.sh --uninstall"
+    # With sudo there now, removing the copy in the home folder still needs no password.
+    apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq sudo >/dev/null
+    su user -c "NECTARLINK_ASSETS_DIR=/dist sh /dist/install.sh --uninstall" </dev/null > /tmp/uninstall.log 2>&1 \
+        || { cat /tmp/uninstall.log; exit 1; }
+    cat /tmp/uninstall.log
+    if grep -F "sudo" /tmp/uninstall.log; then
+        echo "removing the copy in the home folder asked for sudo" >&2
+        exit 1
+    fi
     ! test -e /home/user/.local/bin/nectarlink-desktop'
+check bad-version docker.io/library/ubuntu:24.04 '
+    if sh /dist/install.sh --version ../../tmp/x > /tmp/install.log 2>&1; then
+        cat /tmp/install.log
+        echo "installer accepted a version that is not a release number" >&2
+        exit 1
+    fi
+    cat /tmp/install.log
+    grep -F -e "--version takes a release number" /tmp/install.log'
 check bad-checksum docker.io/library/ubuntu:24.04 '
     mkdir /tampered && cp /dist/* /tampered/
     echo tampered >> /tampered/nectarlink_9.9.9_amd64.deb

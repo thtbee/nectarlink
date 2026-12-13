@@ -2396,6 +2396,13 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **Closing the window on a Linux desktop without a tray quits NectarLink.** On desktops that show
   notifications but have no tray, closing the window used to leave NectarLink running with no
   icon to bring it back ([#814](https://github.com/thtbee/nectarlink/issues/814)).
+- **`install.sh --uninstall` asks for your password up front.** Removing a package asked for the
+  sudo or doas password in the middle of a step, where the question could get lost and parts
+  could stay behind. It now asks
+  once at the start, and only when something outside your home folder is there to remove: a copy
+  in your home folder comes off without it. `--version` takes only a release number, and on
+  openSUSE, zypper skips the signature check for the NectarLink package alone, not for the
+  packages it brings in with it.
 - **The main window moves by its title bar again on Linux.** Since 0.1.6, dragging the top bar
   didn't move the window, and its top edge didn't resize it, on Wayland desktops such as GNOME
   (and on X11 too). Holding Super and dragging still worked. Thanks to
