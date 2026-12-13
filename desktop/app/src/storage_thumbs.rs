@@ -25,6 +25,7 @@ use crate::core_host;
 
 /// Maximum concurrent `storage.thumb` RPCs per phone.
 pub const MAX_IN_FLIGHT_PER_PHONE: usize = 4;
+const MAX_QUEUED_PER_PHONE: usize = 256;
 
 /// Default disk cache cap across all cached storage thumbnails (64 MiB).
 pub const DEFAULT_CACHE_MAX_BYTES: u64 = 64 * 1024 * 1024;
@@ -243,6 +244,7 @@ fn collect_jpg_files(dir: &Path, out: &mut Vec<(SystemTime, u64, PathBuf)>) {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RequestOutcome {
+    Full,
     /// Already queued or in flight; caller coalesced onto the existing request.
     Coalesced,
     /// Slot acquired immediately; caller should start the RPC now.
@@ -274,6 +276,11 @@ pub struct FetchScheduler {
 
 impl FetchScheduler {
     pub fn request(&mut self, key: ThumbKey) -> RequestOutcome {
+        if !self.waiters.contains_key(&key)
+            && self.queued.get(&key.device).is_some_and(|q| q.len() >= MAX_QUEUED_PER_PHONE)
+        {
+            return RequestOutcome::Full;
+        }
         let count = self.waiters.entry(key.clone()).or_insert(0);
         *count += 1;
         if *count > 1 {
@@ -364,6 +371,19 @@ struct Manager {
 }
 
 impl Manager {
+    fn expire_waiter(&mut self, key: &ThumbKey, waiter: &ThumbCallback) {
+        let Some(callbacks) = self.callbacks.get_mut(key) else { return };
+        let Some(index) = callbacks.iter().position(|cb| Arc::ptr_eq(cb, waiter)) else { return };
+        // A running fetch still fills the cache. Only abandon work that hasn't started.
+        if self.scheduler.waiters.get(key) == Some(&1) && self.cancels.contains_key(key) {
+            return;
+        }
+        callbacks.remove(index);
+        if self.scheduler.cancel(key) == CancelOutcome::RemovedFromQueue {
+            self.callbacks.remove(key);
+        }
+    }
+
     fn clear_all(&mut self, data_dir: &Path) {
         // Dropping the senders cancels outstanding requests. Reopen lazily
         // so the next count also reflects any files the OS kept open.
@@ -476,7 +496,7 @@ pub enum FetchOutcome {
 }
 
 /// Returns a cached thumbnail immediately or blocks up to `timeout` for the
-/// coalesced `storage.thumb` fetch to complete. On timeout, leaves the fetch
+/// coalesced `storage.thumb` fetch to complete. On timeout, leaves a started fetch
 /// running so slow thumbnails still land in the disk cache for the next request.
 /// Returns [`FetchOutcome::Unavailable`] promptly if `stop` becomes `true`
 /// (e.g. during app shutdown).
@@ -502,10 +522,19 @@ where
     let cb: ThumbCallback = Arc::new(move |_k, path| {
         let _ = tx.try_send(path);
     });
-    match start_req(key, cb) {
+    let waiter = Arc::downgrade(&cb);
+    match start_req(key.clone(), cb) {
         RequestResult::Hit(path) => FetchOutcome::Hit(path),
         RequestResult::Skipped => FetchOutcome::Unavailable,
-        RequestResult::Scheduled => wait_for_fetch(rx, timeout, stop),
+        RequestResult::Scheduled => {
+            let result = wait_for_fetch(rx, timeout, stop);
+            if matches!(result, FetchOutcome::Timeout | FetchOutcome::Unavailable)
+                && let Some(waiter) = waiter.upgrade()
+            {
+                manager(|m| m.expire_waiter(&key, &waiter));
+            }
+            result
+        }
     }
 }
 
@@ -552,16 +581,20 @@ pub fn request(key: ThumbKey, on_done: ThumbCallback) -> RequestResult {
         return RequestResult::Skipped;
     }
     let start = manager(|m| {
-        m.callbacks.entry(key.clone()).or_default().push(on_done);
-        match m.scheduler.request(key.clone()) {
+        let outcome = m.scheduler.request(key.clone());
+        let start = match outcome {
             RequestOutcome::StartNow => {
                 let (tx, rx) = oneshot::channel();
                 m.cancels.insert(key.clone(), tx);
-                Some((key, rx))
+                Some((key.clone(), rx))
             }
+            RequestOutcome::Full => return Err(()),
             RequestOutcome::Coalesced | RequestOutcome::Queued => None,
-        }
+        };
+        m.callbacks.entry(key).or_default().push(on_done);
+        Ok(start)
     });
+    let Ok(start) = start else { return RequestResult::Skipped };
     if let Some((key, rx)) = start {
         spawn_fetch(key, rx);
     }
@@ -843,6 +876,28 @@ mod tests {
         assert_eq!(neg, epoch);
         assert_eq!(neg.digest(), epoch.digest());
         assert_eq!(normalize_mtime(1_700_000_000_000), 1_700_000_000_000);
+    }
+
+    #[test]
+    fn expired_explorer_waiters_leave_only_running_fetches() {
+        let mut m = Manager::new();
+        for n in 0..MAX_IN_FLIGHT_PER_PHONE {
+            assert_eq!(m.scheduler.request(key(1, "busy", n as u64, 0)), RequestOutcome::StartNow);
+        }
+        for n in 0..MAX_QUEUED_PER_PHONE {
+            let k = key(1, "queued", n as u64, 0);
+            assert_eq!(m.scheduler.request(k.clone()), RequestOutcome::Queued);
+            m.callbacks.insert(k, vec![Arc::new(|_, _| {})]);
+        }
+        assert_eq!(m.scheduler.request(key(1, "extra", 0, 0)), RequestOutcome::Full);
+        for n in 0..MAX_QUEUED_PER_PHONE {
+            let k = key(1, "queued", n as u64, 0);
+            let waiter = m.callbacks[&k][0].clone();
+            m.expire_waiter(&k, &waiter);
+        }
+        assert!(m.callbacks.is_empty());
+        assert!(m.scheduler.queued.is_empty());
+        assert_eq!(m.scheduler.waiters.len(), MAX_IN_FLIGHT_PER_PHONE);
     }
 
     #[test]
