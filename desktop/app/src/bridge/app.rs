@@ -893,6 +893,7 @@ pub struct AppControllerRust {
     command_palette_results: QString,
     command_palette_open_ms: f64,
     data_retention_summary: QString,
+    retention_refresh: RetentionRefresh,
     relay_probes: QString,
     relay_check_busy: bool,
     relay_check_generation: u64,
@@ -1388,13 +1389,42 @@ fn spawn_update_support_refresh(qt: CxxQtThread<qobject::AppController>) {
     });
 }
 
+#[derive(Default)]
+struct RetentionRefresh {
+    scheduled: bool,
+    running: bool,
+    pending: bool,
+}
+
+impl RetentionRefresh {
+    fn schedule(&mut self) -> bool {
+        !std::mem::replace(&mut self.scheduled, true)
+    }
+
+    fn start(&mut self) -> bool {
+        self.pending = self.running;
+        self.running = true;
+        !self.pending
+    }
+
+    fn finish(&mut self) -> bool {
+        self.running = false;
+        std::mem::take(&mut self.pending)
+    }
+}
+
 fn spawn_data_retention_refresh(qt: CxxQtThread<qobject::AppController>) {
-    core_host::host().runtime.spawn_blocking(move || {
-        let summary = compute_data_retention_json();
+    core_host::spawn(async move {
+        let summary = tokio::task::spawn_blocking(compute_data_retention_json).await;
         let _ = qt.queue(move |mut object| {
-            let q = QString::from(&summary);
-            if *object.data_retention_summary() != q {
-                object.as_mut().set_data_retention_summary(q);
+            if let Ok(summary) = summary {
+                let q = QString::from(&summary);
+                if *object.data_retention_summary() != q {
+                    object.as_mut().set_data_retention_summary(q);
+                }
+            }
+            if object.as_mut().rust_mut().retention_refresh.finish() {
+                object.refresh_data_retention();
             }
         });
     });
@@ -1534,9 +1564,20 @@ impl cxx_qt::Initialize for qobject::AppController {
                 | Changes::HISTORY
                 | Changes::MESSAGES
                 | Changes::PHOTOS,
-            |object| {
-                if String::from(&object.current_page) == "settings" {
-                    spawn_data_retention_refresh(object.qt_thread());
+            |mut object| {
+                if String::from(&object.current_page) == "settings"
+                    && object.as_mut().rust_mut().retention_refresh.schedule()
+                {
+                    let qt = object.qt_thread();
+                    core_host::spawn(async move {
+                        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+                        let _ = qt.queue(|mut object| {
+                            object.as_mut().rust_mut().retention_refresh.scheduled = false;
+                            if String::from(&object.current_page) == "settings" {
+                                object.refresh_data_retention();
+                            }
+                        });
+                    });
                 }
             },
         );
@@ -3425,8 +3466,10 @@ impl qobject::AppController {
         super::native::ffi::trim_memory_caches();
     }
 
-    pub fn refresh_data_retention(self: Pin<&mut Self>) {
-        spawn_data_retention_refresh(self.qt_thread());
+    pub fn refresh_data_retention(mut self: Pin<&mut Self>) {
+        if self.as_mut().rust_mut().retention_refresh.start() {
+            spawn_data_retention_refresh(self.qt_thread());
+        }
     }
 
     pub fn relay_snapshot(&self) -> QString {
@@ -6067,6 +6110,20 @@ mod tests {
             ])
         );
         assert_eq!(localsend_peers_json(Vec::new()), "[]");
+    }
+
+    #[test]
+    fn retention_bursts_schedule_one_walk_and_one_catch_up() {
+        let mut refresh = RetentionRefresh::default();
+        assert!(refresh.schedule());
+        assert!(refresh.start());
+        for _ in 0..100 {
+            assert!(!refresh.schedule());
+            assert!(!refresh.start());
+        }
+        assert!(refresh.finish());
+        assert!(refresh.start());
+        assert!(!refresh.finish());
     }
 
     // Settings' Storage and privacy reads AppController.dataRetentionSummary.
