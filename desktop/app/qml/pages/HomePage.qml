@@ -3028,6 +3028,7 @@ Item {
                     Accessible.name: qsTr("Search notification history")
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
                         visible: Theme.hintShown(historySearch)
                         role: "body"
                         muted: true
@@ -3163,6 +3164,7 @@ Item {
                     Accessible.name: qsTr("Search clipboard history")
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
                         visible: Theme.hintShown(clipboardSearch)
                         role: "body"
                         muted: true

@@ -911,6 +911,7 @@ Item {
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
                     visible: Theme.hintShown(search)
                     role: "body"
                     muted: true

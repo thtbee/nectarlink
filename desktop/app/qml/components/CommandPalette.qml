@@ -147,6 +147,7 @@ ModalLayer {
 
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
                         visible: Theme.hintShown(searchInput)
                         text: qsTr("Type a command, contact, or app…")
                         role: "body"

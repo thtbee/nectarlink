@@ -995,6 +995,7 @@ Item {
                         Keys.onEscapePressed: text = ""
                         Txt {
                             anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width
                             visible: Theme.hintShown(searchInput)
                             role: "body"
                             muted: true
@@ -3860,6 +3861,7 @@ Item {
                                     Accessible.name: qsTr("OBS WebSocket password")
                                     Txt {
                                         anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width
                                         visible: Theme.hintShown(obsPasswordEdit) && !obsPasswordEdit.activeFocus
                                         role: "bodySmall"
                                         muted: true
@@ -6892,6 +6894,7 @@ Item {
                     }
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
                         visible: Theme.hintShown(phoneFolderInput)
                         role: "body"
                         muted: true
@@ -7289,6 +7292,7 @@ Item {
                         Keys.onEnterPressed: sheet.pick(sheet.shown[Math.max(0, fontList.currentIndex)])
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
                         visible: Theme.hintShown(fontSearch)
                         role: "body"
                         muted: true
@@ -7438,6 +7442,7 @@ Item {
                             onTextChanged: sheet.refresh()
                         Txt {
                             anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width
                             visible: Theme.hintShown(logFilter)
                             role: "body"
                             muted: true

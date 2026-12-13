@@ -634,6 +634,7 @@ Item {
 
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
                     visible: Theme.hintShown(input)
                     role: "body"
                     muted: true

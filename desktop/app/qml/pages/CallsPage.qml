@@ -275,6 +275,7 @@ Item {
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
                     visible: Theme.hintShown(search)
                     role: "body"
                     muted: true
@@ -667,6 +668,8 @@ Item {
                                 Keys.onEnterPressed: page.placeCall(dialInput.text)
                                 Txt {
                                     anchors.centerIn: parent
+                                    width: parent.width
+                                    horizontalAlignment: Text.AlignHCenter
                                     visible: Theme.hintShown(dialInput)
                                     role: "body"
                                     muted: true
