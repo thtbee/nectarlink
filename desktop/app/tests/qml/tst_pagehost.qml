@@ -155,6 +155,23 @@ Item {
             compare(slotOf(host.currentItem).opacity, 1)
         }
 
+        function test_preload_sleeps_until_attached_to_a_shown_window() {
+            const timer = findChild(host, "pagePreloadTimer")
+            host.preload = ["settings"]
+            host._schedulePreload()
+            verify(timer.running)
+            try {
+                host.parent = null
+                tryCompare(host, "_windowShown", false)
+                verify(!timer.running)
+                host._preloadNext()
+                verify(!timer.running)
+            } finally {
+                host.parent = root
+            }
+            tryCompare(timer, "running", true)
+        }
+
         function test_preloads_build_inactive_and_hidden() {
             host.preloadDelay = 20
             host.preload = ["settings", "home"]
