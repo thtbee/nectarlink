@@ -1064,26 +1064,44 @@ fn reconfigure_active_stream() {
 /// Publishes a top-down BGRX frame into the virtual camera shared mapping
 /// (scaling down if larger than `MAX_WIDTH × MAX_HEIGHT`, mirroring horizontally
 /// if `mirror()` is on) and into the in-app preview `VideoView` when visible.
+thread_local! {
+    /// The flipped or scaled copy of the last frame published on this thread,
+    /// kept for the next one: a 1080p frame is 8 MB, and a new buffer each
+    /// frame means fresh pages faulted in 30 to 60 times a second.
+    static PUBLISH_SCRATCH: std::cell::RefCell<Vec<u8>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
 fn publish_bgrx_frame(label: &str, width: u32, height: u32, time_us: u64, bgrx: &[u8]) {
+    PUBLISH_SCRATCH
+        .with_borrow_mut(|scratch| publish_bgrx_frame_with(label, width, height, time_us, bgrx, scratch));
+}
+
+fn publish_bgrx_frame_with(
+    label: &str,
+    width: u32,
+    height: u32,
+    time_us: u64,
+    bgrx: &[u8],
+    scratch: &mut Vec<u8>,
+) {
     if width == 0 || height == 0 || bgrx.len() < (width as usize) * (height as usize) * 4 {
         return;
     }
     let flip = mirror();
-    let mut scratch = Vec::new();
+    scratch.clear();
     let (out_w, out_h, slice): (u32, u32, &[u8]) = if width > MAX_WIDTH || height > MAX_HEIGHT {
-        let (sw, sh) =
-            webcam_sources::scale_bgrx_fit(bgrx, width, height, MAX_WIDTH, MAX_HEIGHT, &mut scratch);
+        let (sw, sh) = webcam_sources::scale_bgrx_fit(bgrx, width, height, MAX_WIDTH, MAX_HEIGHT, scratch);
         if sw == 0 || sh == 0 {
             return;
         }
         if flip {
-            mirror_bgrx_in_place(&mut scratch, sw, sh);
+            mirror_bgrx_in_place(scratch, sw, sh);
         }
-        (sw, sh, &scratch)
+        (sw, sh, scratch.as_slice())
     } else if flip {
         scratch.extend_from_slice(&bgrx[..(width as usize) * (height as usize) * 4]);
-        mirror_bgrx_in_place(&mut scratch, width, height);
-        (width, height, &scratch)
+        mirror_bgrx_in_place(scratch, width, height);
+        (width, height, scratch.as_slice())
     } else {
         (width, height, &bgrx[..(width as usize) * (height as usize) * 4])
     };
