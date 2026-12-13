@@ -598,6 +598,10 @@ pub fn link_test_row(name: &str, result: &nectarlink_core::Result<LinkTest>) -> 
             "Doctor",
             "Speed not tested: the connection goes through a relay, which can use mobile data"
         )),
+        (_, _, Some(ThroughputSkipped::Internet)) => parts.push(tr!(
+            "Doctor",
+            "Speed not tested: the connection goes over the internet, which can use mobile data"
+        )),
         (_, _, Some(ThroughputSkipped::Bluetooth)) => {
             parts.push(tr!("Doctor", "Speed not tested over Bluetooth"))
         }
@@ -981,6 +985,12 @@ mod tests {
         assert!(row.detail.starts_with("While away · round trip 49 ms · Speed not tested"), "{}", row.detail);
         assert!(row.detail.contains("mobile data"), "it says why: {}", row.detail);
         assert!(row.ok, "nothing went wrong");
+
+        let mut direct = link_test(ConnectionPath::Lan);
+        (direct.up_mbps, direct.down_mbps, direct.skipped) = (None, None, Some(ThroughputSkipped::Internet));
+        let row = link_test_row("Pixel", &Ok(direct));
+        assert!(row.detail.contains("over the internet, which can use mobile data"), "{}", row.detail);
+        assert!(row.ok);
 
         let mut old = link_test(ConnectionPath::Lan);
         (old.up_mbps, old.down_mbps, old.skipped) = (None, None, Some(ThroughputSkipped::Unsupported));

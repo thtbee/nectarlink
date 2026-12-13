@@ -123,7 +123,8 @@ enum Command {
     LinkTest {
         /// Paired device (omit when only one is paired).
         device: Option<String>,
-        /// Test the speed through a relay too: that can use mobile data.
+        /// Test the speed through a relay or straight over the internet too:
+        /// that can use mobile data.
         #[arg(long)]
         over_relay: bool,
     },
@@ -3051,7 +3052,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
             };
             wait_until_online(node, id).await?;
             if *over_relay {
-                println!("Through a relay the speed test can use up to 256 MiB of mobile data.");
+                println!("Over the internet the speed test can use up to 256 MiB of mobile data.");
             }
             println!("Testing…");
             let test = node.link_test(id, *over_relay).await.context("link test failed")?;
@@ -5625,6 +5626,9 @@ fn link_test_line(test: &nectarlink_core::LinkTest) -> String {
         )),
         Some(ThroughputSkipped::Relay) => {
             line.push_str("; speed not tested through a relay (add --over-relay)")
+        }
+        Some(ThroughputSkipped::Internet) => {
+            line.push_str("; speed not tested over the internet (add --over-relay)")
         }
         Some(ThroughputSkipped::Bluetooth) => line.push_str("; speed not tested over Bluetooth"),
         Some(ThroughputSkipped::Unsupported) => line.push_str("; speed not tested: the other app is too old"),

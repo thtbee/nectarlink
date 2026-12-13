@@ -17,7 +17,7 @@ NectarLink includes a built-in diagnostic tool on Windows that automatically det
 
 No shared Wi-Fi at all? Connect the PC to the phone's hotspot or USB tethering. The phone looks for paired PCs there even with only mobile data, and the connection stays between the two devices.
 
-**Test the connection**, below the checks, measures how the PC reaches each connected phone right now: the way it's connected, the round trip, and the speed each way. It takes about five seconds and sends at most 128 MiB each way. Through a relay (**Connect over mobile data**) it measures only the round trip: the speed test could use the phone's mobile data. A slow round trip or speed on Wi-Fi usually means a weak signal or a busy network; try the same test with a USB cable to compare. `nectarlink link-test` does the same from the command line, and `--over-relay` lets it test the speed through a relay too.
+**Test the connection**, below the checks, measures how the PC reaches each connected phone right now: the way it's connected, the round trip, and the speed each way. It takes about five seconds and sends at most 128 MiB each way. Through a relay (**Connect over mobile data**), or straight over the internet, it measures only the round trip: the speed test could use the phone's mobile data. A slow round trip or speed on Wi-Fi usually means a weak signal or a busy network; try the same test with a USB cable to compare. `nectarlink link-test` does the same from the command line, and `--over-relay` lets it test the speed through a relay or over the internet too.
 
 ## 2. Phone Disconnects When Its Screen Is Off (Per-OEM Battery Guides)
 
