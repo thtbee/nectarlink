@@ -1129,6 +1129,35 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **The USB only tile shows its saved setting** even before NectarLink starts.
 - **The Power Menu widget no longer closes** while NectarLink loads your PCs.
 - **Android shortcuts open the right PC screen** even when a chat is open.
+- **Screen recordings over 4 GB with the phone's sound play properly on Linux and Mac.** The saved
+  file pointed at the wrong place for the sound once it was that big.
+- **Turning the phone or resizing a shared app window while recording no longer spoils the
+  recording.** The recording now stops there and saves what it has, so the file plays. Before, the
+  saved file could not be played from the start.
+- **Mirroring the phone over a slow connection no longer fills it with full pictures after a
+  hiccup.** The phone asked for a fresh full picture for every frame that couldn't be sent, and some
+  phones then sent one after another. It now asks at most twice a second, like the PC does.
+- **The PC's screen on the phone no longer smears after the phone falls behind for a moment.** When
+  frames had to be skipped, the ones after them were shown anyway and the picture broke up until the
+  next full frame. The phone now asks the PC for a full frame and waits for it.
+- **A mirrored phone screen on Windows no longer stops one step short when the phone goes still.**
+  The last picture before a still screen could be skipped if the window was drawing at that moment,
+  so the window showed the one before it until something changed.
+- **Phones without a hardware HEVC encoder share their screen in H.264 again.** They could pick
+  Android's software HEVC encoder, which made the mirror slow and used a lot of battery. A phone also
+  only offers to show the PC's screen in HEVC when it can decode it in hardware.
+- **On Linux, the PC's volume and mute say when they couldn't be changed.** Setting them from the
+  phone reported success even when the sound system didn't take it, and the PC could then forget to
+  unmute or restore its speakers later.
+- **The phone's media volume comes back after its sound played on the PC, even if Android refused
+  the first try.** The volume to give back was forgotten before it was put back, so one refusal left
+  the phone silent. It's now kept and tried again.
+- **The PC's sound on the phone plays at the right speed with an output set above 96 kHz on
+  Windows.** With a 192 kHz DAC it played slow and low, and parts went missing. Windows now converts
+  it to 48 kHz for the phone.
+- **The phone's sound keeps playing on Windows after you switch the PC's output more than five
+  times.** Each switch used up one of five tries for the whole session, and after the fifth the sound
+  stopped for good until it was started again.
 - **The PC app carries on when Windows won't start another thread.** Saving what you've read,
   making clipboard previews, media commands, update checks and a few other jobs each started a
   thread in a way that closed the whole app if Windows refused one, as it does when the PC is short
@@ -2494,35 +2523,6 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **Unplugging the USB cable or losing the Bluetooth link no longer leaves the phone shown as
   connected over Wi-Fi for a few seconds.** The connection that ran over the cable or link now
   closes straight away, and the app reconnects over whatever else reaches the phone.
-- **Screen recordings over 4 GB with the phone's sound play properly on Linux and Mac.** The saved
-  file pointed at the wrong place for the sound once it was that big.
-- **Turning the phone or resizing a shared app window while recording no longer spoils the
-  recording.** The recording now stops there and saves what it has, so the file plays. Before, the
-  saved file could not be played from the start.
-- **Mirroring the phone over a slow connection no longer fills it with full pictures after a
-  hiccup.** The phone asked for a fresh full picture for every frame that couldn't be sent, and some
-  phones then sent one after another. It now asks at most twice a second, like the PC does.
-- **The PC's screen on the phone no longer smears after the phone falls behind for a moment.** When
-  frames had to be skipped, the ones after them were shown anyway and the picture broke up until the
-  next full frame. The phone now asks the PC for a full frame and waits for it.
-- **A mirrored phone screen on Windows no longer stops one step short when the phone goes still.**
-  The last picture before a still screen could be skipped if the window was drawing at that moment,
-  so the window showed the one before it until something changed.
-- **Phones without a hardware HEVC encoder share their screen in H.264 again.** They could pick
-  Android's software HEVC encoder, which made the mirror slow and used a lot of battery. A phone also
-  only offers to show the PC's screen in HEVC when it can decode it in hardware.
-- **On Linux, the PC's volume and mute say when they couldn't be changed.** Setting them from the
-  phone reported success even when the sound system didn't take it, and the PC could then forget to
-  unmute or restore its speakers later.
-- **The phone's media volume comes back after its sound played on the PC, even if Android refused
-  the first try.** The volume to give back was forgotten before it was put back, so one refusal left
-  the phone silent. It's now kept and tried again.
-- **The PC's sound on the phone plays at the right speed with an output set above 96 kHz on
-  Windows.** With a 192 kHz DAC it played slow and low, and parts went missing. Windows now converts
-  it to 48 kHz for the phone.
-- **The phone's sound keeps playing on Windows after you switch the PC's output more than five
-  times.** Each switch used up one of five tries for the whole session, and after the fifth the sound
-  stopped for good until it was started again.
 
 ## 0.1.6 (2026-12-02)
 
