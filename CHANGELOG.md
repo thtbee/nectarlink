@@ -1071,6 +1071,9 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 
 ### Fixed
 
+- **The phone's Connected notification shows after the first setup.** The phone pairs before
+  it asks to show notifications, so Android dropped the notification and it only appeared after
+  the app restarted. It now shows as soon as notifications are allowed.
 - **Two fingers scroll the PC again on the phone's view of its screen.** Dragging two fingers on
   the picture, in full screen or not, in Touch or Mouse mode, now scrolls the PC under the pointer.
   It was taken for a pinch every time, so nothing scrolled. Spreading or pinching still zooms the

@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -109,6 +110,7 @@ class ConnectionService : LifecycleService() {
                         fun post(next: OngoingLook) {
                             if (next == postedLook) return
                             postedLook = next
+                            postedWhileBlocked = !NotificationManagerCompat.from(this@ConnectionService).areNotificationsEnabled()
                             getSystemService(NotificationManager::class.java)
                                 ?.notify(ONGOING_ID, ongoingNotification(next))
                         }
@@ -255,6 +257,12 @@ class ConnectionService : LifecycleService() {
         if (intent?.action == ACTION_STOP_RINGING) {
             (application as NectarlinkApplication).core.stopRinging()
         }
+        if (intent?.action == ACTION_REPOST) {
+            postedLook?.let {
+                postedWhileBlocked = false
+                getSystemService(NotificationManager::class.java)?.notify(ONGOING_ID, ongoingNotification(it))
+            }
+        }
         return START_STICKY
     }
 
@@ -354,6 +362,7 @@ class ConnectionService : LifecycleService() {
         }
         ServiceCompat.startForeground(this, ONGOING_ID, ongoingNotification(look), type)
         postedLook = look
+        postedWhileBlocked = !NotificationManagerCompat.from(this).areNotificationsEnabled()
     }.onFailure {
         android.util.Log.w("ConnectionService", "can't enter foreground", it)
         // Kept in the report's feature counts too: the log is often left out,
@@ -537,6 +546,20 @@ class ConnectionService : LifecycleService() {
         private const val EXTRA_FOREGROUND_START = ForegroundServiceStart.EXTRA_FOREGROUND_START
         @Volatile
         internal var runningInForeground: Boolean = false
+        private const val ACTION_REPOST = "app.nectarlink.action.REPOST_ONGOING"
+        /**
+         * The ongoing notification last went out while notifications were off, so
+         * Android dropped it: on a first setup the phone pairs before it asks for them.
+         */
+        @Volatile
+        private var postedWhileBlocked: Boolean = false
+
+        /** Back in the app with notifications now allowed: show the ongoing notification Android dropped. */
+        fun repostIfAllowedNow(context: Context) {
+            if (!runningInForeground || !postedWhileBlocked) return
+            if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+            runCatching { context.startService(Intent(context, ConnectionService::class.java).setAction(ACTION_REPOST)) }
+        }
 
         internal fun intentRequiresForeground(action: String?, foregroundExtra: Boolean): Boolean =
             foregroundExtra || action == ACTION_USB_WAKE

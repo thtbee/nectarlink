@@ -320,6 +320,8 @@ class MainActivity : ComponentActivity() {
         // Back from Android's settings (app info, battery, restricted settings, a
         // permission prompt): every access is read again, so nothing shows stale.
         app.core.refreshNotificationAccess()
+        // Notifications allowed after pairing: the Connected notification went out before.
+        ConnectionService.repostIfAllowedNow(this)
         // Opened after the phone stopped looking for its PCs: look again (#397).
         app.core.retryReconnecting()
         if (app.updater.enabled) {
