@@ -245,7 +245,7 @@ pub fn probe_status(phone_name: Option<&str>) -> HfpStatus {
         device_name: phone_name.unwrap_or_default().to_string(),
         detail: tr!(
             "CallsPage",
-            "Pair your phone over system Bluetooth to route call audio through this PC."
+            "Pair your phone in this PC's Bluetooth settings to hear calls on this PC."
         ),
     }
 }
@@ -258,7 +258,7 @@ pub fn connect_audio(phone_name: Option<&str>) -> Result<HfpStatus, String> {
         enumerate_paired_devices()
     };
     let Some((mac, name)) = match_endpoint(&endpoints, phone_name) else {
-        return Err(tr!("CallsPage", "No paired Bluetooth phone endpoint found on this PC."));
+        return Err(tr!("CallsPage", "No phone is paired with this PC over Bluetooth."));
     };
     let display = if name.trim().is_empty() {
         phone_name.map(str::trim).filter(|s| !s.is_empty()).unwrap_or(mac.as_str()).to_owned()
@@ -317,7 +317,7 @@ pub fn connect_audio(phone_name: Option<&str>) -> Result<HfpStatus, String> {
         *guard = Some((mac.clone(), display.clone()));
     }
     let detail = if connected {
-        tr!("CallsPage", "Bluetooth HFP call audio connected (%1).", display)
+        tr!("CallsPage", "Call sound connected over Bluetooth (%1).", display)
     } else {
         tr!("CallsPage", "Bluetooth paired with %1 (not currently connected).", display)
     };
