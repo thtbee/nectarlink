@@ -49,6 +49,7 @@ pub mod qobject {
         #[qproperty(i32, count)]
         #[qproperty(bool, has_any)]
         #[qproperty(bool, has_more)]
+        #[qproperty(bool, page_active)]
         #[qproperty(QString, search_query)]
         #[qproperty(QString, kind_filter)]
         #[qproperty(QString, device_filter)]
@@ -157,6 +158,8 @@ pub struct TimelineModelRust {
     count: i32,
     has_any: bool,
     has_more: bool,
+    page_active: bool,
+    refresh_pending: bool,
     search_query: QString,
     kind_filter: QString,
     device_filter: QString,
@@ -213,12 +216,26 @@ fn role_value(row: &Row, role: &str) -> QVariant {
     }
 }
 
+impl TimelineModelRust {
+    fn take_refresh(&mut self) -> bool {
+        self.refresh_pending = !self.page_active;
+        self.page_active
+    }
+}
+
 impl cxx_qt::Initialize for qobject::TimelineModel {
     fn initialize(mut self: Pin<&mut Self>) {
         self.as_mut().on_search_query_changed(Self::reset_and_refresh).release();
         self.as_mut().on_kind_filter_changed(Self::reset_and_refresh).release();
         self.as_mut().on_device_filter_changed(Self::reset_and_refresh).release();
-        self.as_mut().refresh();
+        self.as_mut().rust_mut().refresh_pending = true;
+        self.as_mut()
+            .on_page_active_changed(|model| {
+                if model.page_active && model.refresh_pending {
+                    model.refresh();
+                }
+            })
+            .release();
         super::subscribe(
             self.qt_thread(),
             Changes::TIMELINE | Changes::DEVICES | Changes::CLIPBOARD | Changes::STATUS,
@@ -246,7 +263,11 @@ impl qobject::TimelineModel {
         self.refresh_with_limit(PAGE_SIZE);
     }
 
-    fn refresh(self: Pin<&mut Self>) {
+    fn refresh(mut self: Pin<&mut Self>) {
+        // Clipboard and status changes can arrive long after leaving the page.
+        if !self.as_mut().rust_mut().take_refresh() {
+            return;
+        }
         let loaded = (self.rows.len() as u32).clamp(PAGE_SIZE, 5_000);
         self.refresh_with_limit(loaded);
     }
@@ -316,7 +337,7 @@ impl qobject::TimelineModel {
     }
 
     pub fn load_more(mut self: Pin<&mut Self>) {
-        if !self.has_more {
+        if !self.page_active || !self.has_more {
             return;
         }
         let Some(node) = core_host::node() else { return };
@@ -911,6 +932,17 @@ fn note_full_text(entry: &TimelineEntry) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hidden_changes_need_only_one_refresh_on_return() {
+        let mut model = TimelineModelRust::default();
+        for _ in 0..10 {
+            assert!(!model.take_refresh());
+        }
+        model.page_active = true;
+        assert!(model.refresh_pending && model.take_refresh());
+        assert!(!model.refresh_pending);
+    }
 
     #[test]
     fn notes_show_their_first_line_and_offer_the_rest() {
