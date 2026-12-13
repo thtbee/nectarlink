@@ -944,7 +944,7 @@ internal fun PcMirrorView(
     val canView = session != null && (watch != null || pcInfo.online)
     var requestTick by remember(pcId) { mutableIntStateOf(0) }
     val attempt = remember(core, pcId, watch, session, canView, requestTick, sourceSelectionTick) { Any() }
-    var surface by remember { mutableStateOf<Surface?>(null) }
+    var surface by remember { mutableStateOf<DecoderTarget<Surface>?>(null) }
     var hasRenderedFrame by remember(attempt) { mutableStateOf(false) }
     var initialRequestFinished by remember(attempt) { mutableStateOf(false) }
     var reconnectTick by remember { mutableIntStateOf(0) }
@@ -1368,7 +1368,8 @@ internal fun PcMirrorView(
         initialRequestFinished,
     ) {
         if (!canView || !initialRequestFinished || captureFailed) return@LaunchedEffect
-        val targetSurface = surface?.takeIf { it.isValid } ?: return@LaunchedEffect
+        val target = surface ?: return@LaunchedEffect
+        val targetSurface = target.output.takeIf { it.isValid } ?: return@LaunchedEffect
         hasRenderedFrame = false
         val gen = streamGen
         // After a switch, only the new screen's packets, starting at a keyframe.
@@ -1388,6 +1389,7 @@ internal fun PcMirrorView(
                 ensureActive()
                 var codec: MediaCodec? = null
                 val codecLock = Any()
+                if (!target.begin()) return@withLock
                 try {
                     val created = createVideoDecoder(mime, preferSoftware = useSoftwareDecoder)
                     codec = created
@@ -1530,9 +1532,13 @@ internal fun PcMirrorView(
                     }
                 } catch (e: Throwable) {
                     if (e is CancellationException) throw e
+                    ensureActive()
+                    if (!targetSurface.isValid || surface !== target) return@withLock
                     android.util.Log.w("PcMirrorView", "decoder failed (software=$useSoftwareDecoder); retrying", e)
                     if (!useSoftwareDecoder) {
-                        withContext(Dispatchers.Main) { useSoftwareDecoder = true }
+                        withContext(Dispatchers.Main) {
+                            if (surface === target && targetSurface.isValid) useSoftwareDecoder = true
+                        }
                         core.requestPcMirrorKeyframe(pcId)
                     } else {
                         delay(800L)
@@ -1543,6 +1549,7 @@ internal fun PcMirrorView(
                         runCatching { codec?.stop() }
                         runCatching { codec?.release() }
                     }
+                    target.end()
                 }
             }
         }
@@ -2270,18 +2277,18 @@ internal fun PcMirrorView(
                                 isOpaque = false
                                 surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                                     private var activeSt: SurfaceTexture? = null
+                                    private var activeTarget: DecoderTarget<Surface>? = null
 
                                     override fun onSurfaceTextureAvailable(
                                         st: SurfaceTexture,
                                         width: Int,
                                         height: Int,
                                     ) {
-                                        if (activeSt === st && surface?.isValid == true) {
-                                            return
-                                        }
+                                        if (activeSt === st && activeTarget?.output?.isValid == true) return
+                                        activeTarget?.retire()
                                         activeSt = st
-                                        surface?.release()
-                                        surface = Surface(st)
+                                        activeTarget = DecoderTarget(Surface(st)) { it.release() }
+                                        surface = activeTarget
                                     }
 
                                     override fun onSurfaceTextureSizeChanged(
@@ -2291,12 +2298,14 @@ internal fun PcMirrorView(
                                     ) = Unit
 
                                     override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
-                                        if (activeSt === st) {
-                                            activeSt = null
-                                        }
-                                        surface?.release()
-                                        surface = null
-                                        return true
+                                        if (activeSt !== st) return true
+                                        val old = activeTarget ?: return true
+                                        activeSt = null
+                                        activeTarget = null
+                                        if (surface === old) surface = null
+                                        // TextureView must leave the texture to the last decoder.
+                                        old.retire { st.release() }
+                                        return false
                                     }
 
                                     override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
