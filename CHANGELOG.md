@@ -1073,6 +1073,7 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - The setup guide shows pairing and network check results in your language.
 - Linux shows Bluetooth call audio messages in your language.
 - Automations show the Deck tile action in your language.
+- Recent calls keeps your place when older calls load.
 - Filled buttons in Graphite show their shadow again in both Paper and Slate.
 - **The PC app no longer crashes now and then while a phone is connected.** Checking whether the PC's
   Wi-Fi and Bluetooth were on, for the phone's Deck, set Windows' COM up and took it down again each
