@@ -402,7 +402,7 @@ fn save_images(event: &NodeEvent) -> Vec<((DeviceId, String), Option<std::path::
             // new picture gets a new file (the UI caches by name).
             let name = format!(
                 "{:016x}.jpg",
-                fnv(&[device.to_string().as_bytes(), n.key.as_bytes(), image].concat())
+                fnv(&[device.to_string().as_bytes(), n.key.as_bytes(), image])
             );
             let path = dir.join(name);
             let saved = std::fs::create_dir_all(&dir)
@@ -467,8 +467,10 @@ pub fn cached_image_bytes() -> u64 {
         .sum()
 }
 
-fn fnv(bytes: &[u8]) -> u64 {
-    bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3))
+fn fnv(parts: &[&[u8]]) -> u64 {
+    parts.iter().fold(0xcbf2_9ce4_8422_2325_u64, |hash, part| {
+        part.iter().fold(hash, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3))
+    })
 }
 
 /// Saves the app icons an event carries; returns where each app's went.
@@ -1011,6 +1013,11 @@ mod tests {
     use nectarlink_core::NotificationLive;
 
     use super::*;
+
+    #[test]
+    fn hashing_picture_parts_keeps_existing_cache_names() {
+        assert_eq!(fnv(&[b"h", b"el", b"lo"]), 0xa430_d846_80aa_bd0b);
+    }
 
     #[test]
     fn notification_cleanup_keeps_message_state_and_avatars() {
