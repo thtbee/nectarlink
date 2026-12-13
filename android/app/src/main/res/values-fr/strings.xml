@@ -938,8 +938,8 @@
     <string name="walkthrough_perm_calls_does">Voyez les appels entrants sur votre PC et répondez, refusez ou composez un numéro depuis votre bureau.</string>
     <string name="walkthrough_perm_calls_requires">Android demande les autorisations Téléphone et Journal d\'appels.</string>
     <string name="walkthrough_perm_sms_title">Messages</string>
-    <string name="walkthrough_perm_sms_does">Lisez et envoyez des SMS et MMS depuis votre PC avec les noms de vos contacts.</string>
-    <string name="walkthrough_perm_sms_requires">Android demande l\'autorisation SMS. Contacts ajoute les noms.</string>
+    <string name="walkthrough_perm_sms_does">Lisez et envoyez des SMS et MMS depuis votre PC.</string>
+    <string name="walkthrough_perm_sms_requires">Android demande l\'autorisation SMS. Les noms des contacts nécessitent Contacts, que vous autorisez à part.</string>
     <string name="walkthrough_perm_photos_title">Photos</string>
     <string name="walkthrough_perm_photos_does">Parcourez les photos récentes du téléphone sur votre PC et enregistrez les originaux.</string>
     <string name="walkthrough_perm_photos_requires">Android demande l\'accès aux Photos et vidéos.</string>
@@ -1403,7 +1403,7 @@
     <string name="settings_usb_only_title">USB uniquement</string>
     <string name="settings_usb_only_body">Connexion aux PC uniquement par câble USB : pas de Wi-Fi, de données mobiles ni de découverte locale</string>
     <string name="usb_only_tile_label">USB uniquement</string>
-    <string name="settings_mobile_data_body">Restez connecté en 4G/5G ou via relais loin du Wi-Fi</string>
+    <string name="settings_mobile_data_body">Restez connecté en 4G/5G ou via relais loin du Wi-Fi. Les serveurs relais voient l\'adresse IP de votre téléphone.</string>
     <string name="settings_bluetooth_link_title">Bluetooth sans réseau</string>
     <string name="settings_bluetooth_link_body">Un PC associé à ce téléphone dans les paramètres Bluetooth reste connecté sans Wi-Fi ni données, pour les notifications, SMS, appels et le presse-papiers</string>
     <string name="settings_guide_card_body">Parcourez chaque fonction, vérifiez les prérequis en direct ou accédez directement à ses réglages.</string>

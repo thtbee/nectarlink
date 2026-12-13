@@ -971,8 +971,8 @@
     <string name="walkthrough_perm_calls_does">在电脑上查看来电，并从桌面接听、拒接或拨号。</string>
     <string name="walkthrough_perm_calls_requires">Android 需要电话和通话记录权限。</string>
     <string name="walkthrough_perm_sms_title">消息</string>
-    <string name="walkthrough_perm_sms_does">在电脑上读取和发送短信与彩信，并显示联系人姓名。</string>
-    <string name="walkthrough_perm_sms_requires">Android 需要短信权限。联系人权限用于显示姓名。</string>
+    <string name="walkthrough_perm_sms_does">在电脑上读取和发送短信与彩信。</string>
+    <string name="walkthrough_perm_sms_requires">Android 需要短信权限。显示联系人姓名需要通讯录权限，需另外允许。</string>
     <string name="walkthrough_perm_photos_title">照片</string>
     <string name="walkthrough_perm_photos_does">在电脑上浏览手机近期照片并保存原图。</string>
     <string name="walkthrough_perm_photos_requires">Android 需要照片和视频访问权限。</string>
@@ -1442,7 +1442,7 @@
     <string name="power_tile_state_on">NectarLink 已开启</string>
     <string name="power_tile_state_off">NectarLink 已关闭</string>
     <string name="settings_theme_artwork_color">跟随封面取色</string>
-    <string name="settings_mobile_data_body">离开 Wi-Fi 时通过 LTE/5G 或中继保持连接</string>
+    <string name="settings_mobile_data_body">离开 Wi-Fi 时通过 LTE/5G 或中继保持连接。中继服务器可以看到手机的 IP 地址。</string>
     <string name="settings_bluetooth_link_title">没有网络时使用蓝牙</string>
     <string name="settings_bluetooth_link_body">在蓝牙设置中与此手机配对的电脑，在没有 Wi-Fi 或移动数据时仍保持连接，用于通知、短信、通话和剪贴板</string>
     <string name="bt_link_status_no_bluetooth">这部手机没有蓝牙</string>

@@ -1037,8 +1037,8 @@
     <string name="walkthrough_perm_calls_requires">Android에서 전화 및 통화 기록 권한이 필요합니다.</string>
 
     <string name="walkthrough_perm_sms_title">메시지</string>
-    <string name="walkthrough_perm_sms_does">PC에서 연락처 이름과 함께 SMS 및 MMS 메시지를 읽고 보냅니다.</string>
-    <string name="walkthrough_perm_sms_requires">Android에서 SMS 권한이 필요합니다. 연락처를 허용하면 이름이 표시됩니다.</string>
+    <string name="walkthrough_perm_sms_does">PC에서 SMS 및 MMS 메시지를 읽고 보냅니다.</string>
+    <string name="walkthrough_perm_sms_requires">Android에서 SMS 권한이 필요합니다. 연락처 이름에는 따로 허용하는 연락처 권한이 필요합니다.</string>
     <string name="walkthrough_perm_photos_title">사진</string>
     <string name="walkthrough_perm_photos_does">PC에서 휴대폰의 최근 사진을 보고 원본을 저장합니다.</string>
     <string name="walkthrough_perm_photos_requires">Android에서 사진 및 동영상 접근 권한이 필요합니다.</string>
@@ -1576,7 +1576,7 @@
     <string name="power_tile_connected">연결됨</string>
     <string name="power_tile_state_on">NectarLink 켜짐</string>
     <string name="power_tile_state_off">NectarLink 꺼짐</string>
-    <string name="settings_mobile_data_body">Wi-Fi가 없는 곳에서도 LTE/5G 또는 릴레이로 연결 유지</string>
+    <string name="settings_mobile_data_body">Wi-Fi가 없는 곳에서도 LTE/5G 또는 릴레이로 연결 유지. 릴레이 서버는 휴대전화의 IP 주소를 볼 수 있습니다.</string>
     <string name="settings_bluetooth_link_title">네트워크가 없을 때 Bluetooth 사용</string>
     <string name="settings_bluetooth_link_body">Bluetooth 설정에서 이 휴대폰과 페어링한 PC는 Wi-Fi나 데이터 없이도 알림, 문자, 전화, 클립보드를 위해 연결이 유지됩니다</string>
     <string name="bt_link_status_no_bluetooth">이 휴대전화에는 Bluetooth가 없습니다</string>

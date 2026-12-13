@@ -986,8 +986,8 @@
     <string name="walkthrough_perm_calls_does">Видите входящие вызовы на ПК и отвечайте, отклоняйте или звоните с компьютера.</string>
     <string name="walkthrough_perm_calls_requires">Android требует разрешения на телефон и журнал вызовов.</string>
     <string name="walkthrough_perm_sms_title">Сообщения</string>
-    <string name="walkthrough_perm_sms_does">Читайте и отправляйте SMS и MMS с ПК с именами контактов.</string>
-    <string name="walkthrough_perm_sms_requires">Android требует разрешение на SMS. Контакты добавляют имена.</string>
+    <string name="walkthrough_perm_sms_does">Читайте и отправляйте SMS и MMS с ПК.</string>
+    <string name="walkthrough_perm_sms_requires">Android требует разрешение на SMS. Для имён контактов нужен доступ к контактам, который даётся отдельно.</string>
     <string name="walkthrough_perm_photos_title">Фото</string>
     <string name="walkthrough_perm_photos_does">Просматривайте недавние фото телефона на ПК и сохраняйте оригиналы.</string>
     <string name="walkthrough_perm_photos_requires">Android требует доступ к фото и видео.</string>
@@ -1456,7 +1456,7 @@
     <string name="power_tile_state_on">NectarLink включён</string>
     <string name="power_tile_state_off">NectarLink выключен</string>
     <string name="settings_theme_artwork_color">Цвет обложки медиа</string>
-    <string name="settings_mobile_data_body">Оставайтесь на связи через LTE/5G или ретранслятор вдали от Wi-Fi</string>
+    <string name="settings_mobile_data_body">Оставайтесь на связи через LTE/5G или ретранслятор вдали от Wi-Fi. Серверы-ретрансляторы видят IP-адрес телефона.</string>
     <string name="settings_bluetooth_link_title">Bluetooth, когда нет сети</string>
     <string name="settings_bluetooth_link_body">ПК, сопряжённый с этим телефоном в настройках Bluetooth, остаётся на связи без Wi-Fi и мобильных данных: уведомления, SMS, звонки и буфер обмена</string>
     <string name="bt_link_status_no_bluetooth">На этом телефоне нет Bluetooth</string>

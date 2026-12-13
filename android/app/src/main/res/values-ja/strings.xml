@@ -1033,8 +1033,8 @@
     <string name="walkthrough_perm_calls_requires">Androidでは「電話」および「通話履歴」の権限が必要です。</string>
 
     <string name="walkthrough_perm_sms_title">メッセージ</string>
-    <string name="walkthrough_perm_sms_does">連絡先名付きのSMSおよびMMSメッセージをPCから送受信できます。</string>
-    <string name="walkthrough_perm_sms_requires">Android では SMS の権限が必要です。連絡先を許可すると名前が表示されます。</string>
+    <string name="walkthrough_perm_sms_does">PCからSMSおよびMMSメッセージを読んだり送信したりできます。</string>
+    <string name="walkthrough_perm_sms_requires">Android では SMS の権限が必要です。連絡先名には連絡先の権限が必要で、別に許可します。</string>
     <string name="walkthrough_perm_photos_title">写真</string>
     <string name="walkthrough_perm_photos_does">スマートフォンで撮った最近の写真をPCで閲覧し、オリジナルを保存できます。</string>
     <string name="walkthrough_perm_photos_requires">Androidでは写真と動画へのアクセス権限が必要です。</string>
@@ -1572,7 +1572,7 @@
     <string name="power_tile_state_on">NectarLink はオンです</string>
     <string name="power_tile_state_off">NectarLink はオフです</string>
     <string name="settings_theme_artwork_color">メディアアートワークの色</string>
-    <string name="settings_mobile_data_body">Wi-Fi環境外でもLTE/5Gやリレーで接続を維持</string>
+    <string name="settings_mobile_data_body">Wi-Fi環境外でもLTE/5Gやリレーで接続を維持。リレーサーバーにはスマートフォンのIPアドレスが見えます。</string>
     <string name="settings_bluetooth_link_title">ネットワークがないときは Bluetooth</string>
     <string name="settings_bluetooth_link_body">Bluetooth 設定でこのスマートフォンとペアリングした PC は、Wi-Fi やモバイルデータがなくても通知、メッセージ、通話、クリップボードのために接続されたままになります</string>
     <string name="bt_link_status_no_bluetooth">このスマートフォンには Bluetooth がありません</string>

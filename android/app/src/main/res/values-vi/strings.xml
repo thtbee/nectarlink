@@ -1005,8 +1005,8 @@
 <string name="walkthrough_perm_calls_does">Xem cuộc gọi đến trên PC và trả lời, từ chối hoặc gọi từ máy tính của bạn.</string>
 <string name="walkthrough_perm_calls_requires">Android yêu cầu quyền Điện thoại và Nhật ký cuộc gọi.</string>
 <string name="walkthrough_perm_sms_title">Tin nhắn</string>
-<string name="walkthrough_perm_sms_does">Đọc và gửi tin nhắn SMS và MMS từ PC kèm tên liên hệ.</string>
-    <string name="walkthrough_perm_sms_requires">Android yêu cầu quyền SMS. Danh bạ thêm tên.</string>
+<string name="walkthrough_perm_sms_does">Đọc và gửi tin nhắn SMS và MMS từ PC.</string>
+    <string name="walkthrough_perm_sms_requires">Android yêu cầu quyền SMS. Tên liên hệ cần quyền Danh bạ, bạn cho phép riêng.</string>
 <string name="walkthrough_perm_photos_title">Ảnh</string>
 <string name="walkthrough_perm_photos_does">Duyệt ảnh gần đây trên điện thoại từ PC và lưu bản gốc.</string>
 <string name="walkthrough_perm_photos_requires">Android yêu cầu quyền truy cập Ảnh và video.</string>
@@ -1508,7 +1508,7 @@
     <string name="power_tile_state_on">NectarLink đang bật</string>
     <string name="power_tile_state_off">NectarLink đang tắt</string>
 <string name="settings_theme_artwork_color">Màu từ ảnh bìa media</string>
-<string name="settings_mobile_data_body">Giữ kết nối qua LTE/5G hoặc chuyển tiếp khi không có Wi-Fi</string>
+<string name="settings_mobile_data_body">Giữ kết nối qua LTE/5G hoặc chuyển tiếp khi không có Wi-Fi. Máy chủ chuyển tiếp thấy địa chỉ IP của điện thoại.</string>
     <string name="settings_bluetooth_link_title">Bluetooth khi không có mạng</string>
     <string name="settings_bluetooth_link_body">Máy tính đã ghép nối với điện thoại này trong cài đặt Bluetooth vẫn kết nối khi không có Wi-Fi hay dữ liệu, cho thông báo, tin nhắn, cuộc gọi và bộ nhớ tạm</string>
     <string name="bt_link_status_no_bluetooth">Điện thoại này không có Bluetooth</string>

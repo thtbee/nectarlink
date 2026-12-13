@@ -1041,8 +1041,8 @@
     <string name="walkthrough_perm_calls_requires">O Android exige as permissões de Telefone e Registro de chamadas.</string>
 
     <string name="walkthrough_perm_sms_title">Mensagens</string>
-    <string name="walkthrough_perm_sms_does">Leia e envie SMS e MMS pelo PC, com os nomes dos contatos.</string>
-    <string name="walkthrough_perm_sms_requires">O Android exige a permissão de SMS. Contatos adiciona os nomes.</string>
+    <string name="walkthrough_perm_sms_does">Leia e envie SMS e MMS pelo PC.</string>
+    <string name="walkthrough_perm_sms_requires">O Android exige a permissão de SMS. Os nomes dos contatos precisam de Contatos, que você permite separadamente.</string>
     <string name="walkthrough_perm_photos_title">Fotos</string>
     <string name="walkthrough_perm_photos_does">Veja as fotos recentes do celular no PC e salve os arquivos originais.</string>
     <string name="walkthrough_perm_photos_requires">O Android exige acesso a Fotos e vídeos.</string>
@@ -1580,7 +1580,7 @@
     <string name="power_tile_state_on">NectarLink está ativado</string>
     <string name="power_tile_state_off">NectarLink está desativado</string>
     <string name="settings_theme_artwork_color">Cor da capa da mídia</string>
-    <string name="settings_mobile_data_body">Continue conectado por LTE/5G ou retransmissor quando estiver fora do Wi-Fi</string>
+    <string name="settings_mobile_data_body">Continue conectado por LTE/5G ou retransmissor quando estiver fora do Wi-Fi. Os servidores de retransmissão veem o endereço IP do seu celular.</string>
     <string name="settings_bluetooth_link_title">Bluetooth quando não há rede</string>
     <string name="settings_bluetooth_link_body">Um PC pareado com este celular nas configurações de Bluetooth continua conectado sem Wi-Fi ou dados, para notificações, mensagens, chamadas e a área de transferência</string>
     <string name="bt_link_status_no_bluetooth">Este celular não tem Bluetooth</string>

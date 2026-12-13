@@ -1050,8 +1050,8 @@
     <string name="walkthrough_perm_calls_requires">Android requiere permisos de registro de llamadas y teléfono.</string>
 
     <string name="walkthrough_perm_sms_title">Mensajes</string>
-    <string name="walkthrough_perm_sms_does">Lee y envía mensajes SMS y MMS desde tu PC con los nombres de los contactos.</string>
-    <string name="walkthrough_perm_sms_requires">Android requiere el permiso de SMS. Contactos añade los nombres.</string>
+    <string name="walkthrough_perm_sms_does">Lee y envía mensajes SMS y MMS desde tu PC.</string>
+    <string name="walkthrough_perm_sms_requires">Android requiere el permiso de SMS. Los nombres de los contactos necesitan Contactos, que permites por separado.</string>
     <string name="walkthrough_perm_photos_title">Fotos</string>
     <string name="walkthrough_perm_photos_does">Explora las fotos recientes del teléfono en tu PC y guarda las originales.</string>
     <string name="walkthrough_perm_photos_requires">Android requiere acceso a fotos y vídeos.</string>
@@ -1589,7 +1589,7 @@
     <string name="power_tile_state_on">NectarLink está activado</string>
     <string name="power_tile_state_off">NectarLink está desactivado</string>
     <string name="settings_theme_artwork_color">Color de la carátula multimedia</string>
-    <string name="settings_mobile_data_body">Mantén la conexión mediante LTE/5G o un servidor de retransmisión cuando estés fuera de la red Wi-Fi</string>
+    <string name="settings_mobile_data_body">Mantén la conexión mediante LTE/5G o un servidor de retransmisión cuando estés fuera de la red Wi-Fi. Los servidores de retransmisión ven la dirección IP de tu teléfono.</string>
     <string name="settings_bluetooth_link_title">Bluetooth cuando no hay red</string>
     <string name="settings_bluetooth_link_body">Un PC emparejado con este teléfono en los ajustes de Bluetooth sigue conectado sin Wi-Fi ni datos, para notificaciones, mensajes, llamadas y el portapapeles</string>
     <string name="bt_link_status_no_bluetooth">Este teléfono no tiene Bluetooth</string>

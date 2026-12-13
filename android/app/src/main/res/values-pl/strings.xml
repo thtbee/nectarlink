@@ -1054,8 +1054,8 @@
     <string name="walkthrough_perm_calls_requires">Android wymaga uprawnień do telefonu i historii rozmów.</string>
 
     <string name="walkthrough_perm_sms_title">Wiadomości</string>
-    <string name="walkthrough_perm_sms_does">Czytaj i wysyłaj wiadomości SMS i MMS z komputera z wyświetlaniem nazw kontaktów.</string>
-    <string name="walkthrough_perm_sms_requires">Android wymaga uprawnienia do SMS. Kontakty dodają nazwy.</string>
+    <string name="walkthrough_perm_sms_does">Czytaj i wysyłaj wiadomości SMS i MMS z komputera.</string>
+    <string name="walkthrough_perm_sms_requires">Android wymaga uprawnienia do SMS. Nazwy kontaktów wymagają Kontaktów, na które zezwalasz osobno.</string>
     <string name="walkthrough_perm_photos_title">Zdjęcia</string>
     <string name="walkthrough_perm_photos_does">Przeglądaj ostatnie zdjęcia z telefonu na komputerze i zapisuj oryginały.</string>
     <string name="walkthrough_perm_photos_requires">Android wymaga dostępu do zdjęć i filmów.</string>
@@ -1593,7 +1593,7 @@
     <string name="power_tile_state_on">NectarLink jest włączony</string>
     <string name="power_tile_state_off">NectarLink jest wyłączony</string>
     <string name="settings_theme_artwork_color">Kolor okładki multimediów</string>
-    <string name="settings_mobile_data_body">Utrzymuj połączenie przez LTE/5G lub serwer pośredniczący poza zasięgiem Wi-Fi</string>
+    <string name="settings_mobile_data_body">Utrzymuj połączenie przez LTE/5G lub serwer pośredniczący poza zasięgiem Wi-Fi. Serwery pośredniczące widzą adres IP telefonu.</string>
     <string name="settings_bluetooth_link_title">Bluetooth, gdy nie ma sieci</string>
     <string name="settings_bluetooth_link_body">Komputer sparowany z tym telefonem w ustawieniach Bluetooth pozostaje połączony bez Wi-Fi i danych komórkowych: powiadomienia, SMS-y, połączenia i schowek</string>
     <string name="bt_link_status_no_bluetooth">Ten telefon nie ma Bluetooth</string>

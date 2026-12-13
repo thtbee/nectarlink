@@ -327,7 +327,7 @@
     <string name="settings_theme_artwork_color">Warna sampul media</string>
     <string name="settings_usb_only_title">Hanya USB</string>
     <string name="settings_usb_only_body">Hubungkan ke PC hanya melalui kabel USB: tanpa Wi-Fi, data seluler, atau penemuan lokal</string>
-    <string name="settings_mobile_data_body">Tetap terhubung lewat LTE/5G atau relay saat jauh dari Wi-Fi</string>
+    <string name="settings_mobile_data_body">Tetap terhubung lewat LTE/5G atau relay saat jauh dari Wi-Fi. Server relay melihat alamat IP ponsel Anda.</string>
     <string name="settings_bluetooth_link_title">Bluetooth saat tidak ada jaringan</string>
     <string name="settings_bluetooth_link_body">PC yang dipasangkan dengan ponsel ini di pengaturan Bluetooth tetap terhubung tanpa Wi-Fi atau data, untuk notifikasi, pesan teks, panggilan, dan papan klip</string>
     <string name="bt_link_status_no_bluetooth">Ponsel ini tidak punya Bluetooth</string>
@@ -1096,8 +1096,8 @@
     <string name="walkthrough_perm_calls_does">Lihat panggilan masuk di PC Anda dan jawab, tolak, atau telepon dari desktop.</string>
     <string name="walkthrough_perm_calls_requires">Android memerlukan izin Telepon dan Log panggilan.</string>
     <string name="walkthrough_perm_sms_title">Pesan</string>
-    <string name="walkthrough_perm_sms_does">Baca dan kirim pesan SMS dan MMS dari PC Anda lengkap dengan nama kontak.</string>
-    <string name="walkthrough_perm_sms_requires">Android memerlukan izin SMS. Kontak menambahkan nama.</string>
+    <string name="walkthrough_perm_sms_does">Baca dan kirim pesan SMS dan MMS dari PC Anda.</string>
+    <string name="walkthrough_perm_sms_requires">Android memerlukan izin SMS. Nama kontak memerlukan Kontak, yang Anda izinkan secara terpisah.</string>
     <string name="walkthrough_perm_photos_title">Foto</string>
     <string name="walkthrough_perm_photos_does">Telusuri foto ponsel terbaru di PC Anda dan simpan aslinya.</string>
     <string name="walkthrough_perm_photos_requires">Android memerlukan akses Foto dan video.</string>

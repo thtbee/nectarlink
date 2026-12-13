@@ -1054,8 +1054,8 @@
     <string name="walkthrough_perm_calls_requires">Android вимагає дозволів на телефон і журнал дзвінків.</string>
 
     <string name="walkthrough_perm_sms_title">Повідомлення</string>
-    <string name="walkthrough_perm_sms_does">Читайте й надсилайте SMS і MMS з ПК з іменами контактів.</string>
-    <string name="walkthrough_perm_sms_requires">Android вимагає дозволу на SMS. Контакти додають імена.</string>
+    <string name="walkthrough_perm_sms_does">Читайте й надсилайте SMS і MMS з ПК.</string>
+    <string name="walkthrough_perm_sms_requires">Android вимагає дозволу на SMS. Для імен контактів потрібен доступ до контактів, який надається окремо.</string>
     <string name="walkthrough_perm_photos_title">Фото</string>
     <string name="walkthrough_perm_photos_does">Переглядайте нещодавні фото з телефона на ПК і зберігайте оригінали.</string>
     <string name="walkthrough_perm_photos_requires">Android вимагає доступу до фото й відео.</string>
@@ -1593,7 +1593,7 @@
     <string name="power_tile_connected">Підключено</string>
     <string name="power_tile_state_on">NectarLink увімкнено</string>
     <string name="power_tile_state_off">NectarLink вимкнено</string>
-    <string name="settings_mobile_data_body">Лишатися на зв\'язку через LTE/5G або ретранслятор поза Wi-Fi</string>
+    <string name="settings_mobile_data_body">Лишатися на зв\'язку через LTE/5G або ретранслятор поза Wi-Fi. Сервери-ретранслятори бачать IP-адресу телефона.</string>
     <string name="settings_guide_card_body">Перегляньте всі функції, перевірте вимоги або переходьте просто до керування.</string>
     <string name="settings_walkthrough_body">Знову відкрити посібник з налаштування дозволів, спарювання й рівнів можливостей.</string>
     <string name="desk_customize">Налаштувати</string>

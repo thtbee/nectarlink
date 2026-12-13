@@ -1040,8 +1040,8 @@
     <string name="walkthrough_perm_calls_requires">Android, Telefon ve Arama kayıtları izinleri gerektirir.</string>
 
     <string name="walkthrough_perm_sms_title">Mesajlar</string>
-    <string name="walkthrough_perm_sms_does">Kişi adlarıyla birlikte SMS ve MMS mesajlarını bilgisayarınızdan okuyun ve gönderin.</string>
-    <string name="walkthrough_perm_sms_requires">Android, SMS izni gerektirir. Kişiler adları ekler.</string>
+    <string name="walkthrough_perm_sms_does">SMS ve MMS mesajlarını bilgisayarınızdan okuyun ve gönderin.</string>
+    <string name="walkthrough_perm_sms_requires">Android, SMS izni gerektirir. Kişi adları için ayrıca izin verdiğiniz Kişiler gerekir.</string>
     <string name="walkthrough_perm_photos_title">Fotoğraflar</string>
     <string name="walkthrough_perm_photos_does">Son telefon fotoğraflarına bilgisayarınızdan göz atın ve orijinallerini kaydedin.</string>
     <string name="walkthrough_perm_photos_requires">Android, Fotoğraflar ve videolar erişimi gerektirir.</string>
@@ -1579,7 +1579,7 @@
     <string name="power_tile_state_on">NectarLink açık</string>
     <string name="power_tile_state_off">NectarLink kapalı</string>
     <string name="settings_theme_artwork_color">Medya kapak görseli rengi</string>
-    <string name="settings_mobile_data_body">Wi-Fi\'dan uzaktayken LTE/5G veya aktarma sunucusu üzerinden bağlı kalın</string>
+    <string name="settings_mobile_data_body">Wi-Fi\'dan uzaktayken LTE/5G veya aktarma sunucusu üzerinden bağlı kalın. Aktarma sunucuları telefonunuzun IP adresini görür.</string>
     <string name="settings_bluetooth_link_title">Ağ yokken Bluetooth</string>
     <string name="settings_bluetooth_link_body">Bluetooth ayarlarında bu telefonla eşlenen bir bilgisayar, Wi-Fi veya veri olmadan bildirimler, mesajlar, aramalar ve pano için bağlı kalır</string>
     <string name="bt_link_status_no_bluetooth">Bu telefonda Bluetooth yok</string>

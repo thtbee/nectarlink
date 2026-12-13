@@ -999,8 +999,8 @@
     <string name="walkthrough_perm_calls_does">اعرض المكالمات الواردة على الكمبيوتر، ورُدّ عليها أو ارفضها أو اطلب الأرقام من سطح المكتب.</string>
     <string name="walkthrough_perm_calls_requires">يتطلب Android إذنَي الهاتف وسجل المكالمات.</string>
     <string name="walkthrough_perm_sms_title">الرسائل</string>
-    <string name="walkthrough_perm_sms_does">اقرأ رسائل SMS وMMS وأرسلها من الكمبيوتر مع أسماء جهات الاتصال.</string>
-    <string name="walkthrough_perm_sms_requires">يتطلب Android إذن SMS. تضيف جهات الاتصال الأسماء.</string>
+    <string name="walkthrough_perm_sms_does">اقرأ رسائل SMS وMMS وأرسلها من الكمبيوتر.</string>
+    <string name="walkthrough_perm_sms_requires">يتطلب Android إذن SMS. أسماء جهات الاتصال تحتاج إذن جهات الاتصال، وتسمح به على حدة.</string>
     <string name="walkthrough_perm_photos_title">الصور</string>
     <string name="walkthrough_perm_photos_does">تصفح أحدث صور الهاتف على الكمبيوتر واحفظ النسخ الأصلية.</string>
     <string name="walkthrough_perm_photos_requires">يتطلب Android الوصول إلى الصور ومقاطع الفيديو.</string>
@@ -1469,7 +1469,7 @@
     <string name="power_tile_connected">متصل</string>
     <string name="power_tile_state_on">\u200FNectarLink يعمل</string>
     <string name="power_tile_state_off">\u200FNectarLink متوقف</string>
-    <string name="settings_mobile_data_body">ابقَ متصلًا عبر LTE/5G أو خادم الترحيل عندما تكون بعيدًا عن Wi-Fi</string>
+    <string name="settings_mobile_data_body">ابقَ متصلًا عبر LTE/5G أو خادم الترحيل عندما تكون بعيدًا عن Wi-Fi. خوادم الترحيل ترى عنوان IP لهاتفك.</string>
     <string name="settings_bluetooth_link_title">\u200FBluetooth عند عدم توفر شبكة</string>
     <string name="settings_bluetooth_link_body">يظل الكمبيوتر المقترن بهذا الهاتف في إعدادات Bluetooth متصلًا دون Wi-Fi أو بيانات الجوال، لتلقي الإشعارات والرسائل النصية والمكالمات والحافظة</string>
     <string name="bt_link_status_no_bluetooth">لا يحتوي هذا الهاتف على Bluetooth</string>
