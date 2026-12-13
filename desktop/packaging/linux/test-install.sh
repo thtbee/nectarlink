@@ -155,6 +155,9 @@ check home-folder docker.io/library/ubuntu:24.04 '
     su user -c "NECTARLINK_ASSETS_DIR=/dist sh /dist/install.sh"
     su user -c "~/.local/bin/nectarlink-desktop --version" >/dev/null
     test -f /home/user/.local/share/applications/nectarlink.desktop
+    # The menu entry starts the launcher by its full path, which the session PATH may not have.
+    grep -qxF "Exec=\"/home/user/.local/bin/nectarlink-desktop\" %U" /home/user/.local/share/applications/nectarlink.desktop
+    grep -qxF "Exec=\"/home/user/.local/bin/nectarlink-desktop\" --task find-phone" /home/user/.local/share/applications/nectarlink.desktop
     # With sudo there now, removing the copy in the home folder still needs no password.
     apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq sudo >/dev/null
     su user -c "NECTARLINK_ASSETS_DIR=/dist sh /dist/install.sh --uninstall" </dev/null > /tmp/uninstall.log 2>&1 \

@@ -102,7 +102,7 @@ pub fn build_desktop_file(exe: &Path, icon_path: &Path, custom_data_dir: Option<
          Icon={icon_str}\n\
          Terminal=false\n\
          Categories=Network;FileTransfer;Telephony;\n\
-         MimeType=x-scheme-handler/nectarlink;x-scheme-handler/tel;x-scheme-handler/geo;\n\
+         MimeType=x-scheme-handler/nectarlink;x-scheme-handler/tel;x-scheme-handler/sms;x-scheme-handler/smsto;x-scheme-handler/geo;\n\
          StartupWMClass=nectarlink\n\
          Actions={};\n",
         actions_list.join(";")
@@ -215,9 +215,11 @@ mod tests {
 
         let text = std::fs::read_to_string(&desktop_path).expect("read desktop file");
         assert!(text.contains("[Desktop Entry]"));
-        assert!(
-            text.contains("MimeType=x-scheme-handler/nectarlink;x-scheme-handler/tel;x-scheme-handler/geo;")
-        );
+        // The same links as the packages' entry, which this one hides once written.
+        let packaged = include_str!("../../../packaging/linux/nectarlink.desktop");
+        let mime = packaged.lines().find(|l| l.starts_with("MimeType=")).expect("packaged MimeType");
+        assert!(mime.contains("x-scheme-handler/smsto;"));
+        assert!(text.lines().any(|l| l == mime), "MimeType differs from the packaged entry's");
         assert!(text.contains("StartupWMClass=nectarlink"));
         assert!(text.contains("Actions=send-files;send-clipboard;find-phone;take-photo;open-timeline;"));
         assert!(text.contains(&format!("Icon={}", icon.display())));

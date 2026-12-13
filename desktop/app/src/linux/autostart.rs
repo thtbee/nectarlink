@@ -30,16 +30,82 @@ pub(crate) fn escape_desktop_exec_arg(raw: &str) -> String {
 
 /// What a launcher should run to start this copy: the AppImage itself when
 /// running from one (`exe` is then inside a mount that changes every run),
-/// otherwise `exe`.
+/// the script a package starts it through when there is one, otherwise `exe`.
 pub fn launcher(exe: &Path) -> PathBuf {
-    launcher_from(exe, std::env::var_os("APPIMAGE").map(PathBuf::from))
+    launcher_from(exe, std::env::var_os("APPIMAGE").map(PathBuf::from), dirs::home_dir().as_deref())
 }
 
-fn launcher_from(exe: &Path, appimage: Option<PathBuf>) -> PathBuf {
+fn launcher_from(exe: &Path, appimage: Option<PathBuf>, home: Option<&Path>) -> PathBuf {
     match appimage {
         Some(path) if path.is_absolute() && path.is_file() => path,
-        _ => exe.to_path_buf(),
+        _ => wrapper_for(exe, home).unwrap_or_else(|| exe.to_path_buf()),
     }
+}
+
+/// The script the .deb, .rpm, tarball or Nix package starts `exe` through. It
+/// sets up the bundled Qt, its input methods among it, which `exe` started
+/// directly goes without. Only one that starts this very `exe`.
+fn wrapper_for(exe: &Path, home: Option<&Path>) -> Option<PathBuf> {
+    wrapper_candidates(exe, home).into_iter().find(|wrapper| starts(wrapper, exe))
+}
+
+/// Where each package puts the script for a program installed at `exe`.
+fn wrapper_candidates(exe: &Path, home: Option<&Path>) -> Vec<PathBuf> {
+    let (Some(name), Some(dir)) = (exe.file_name().and_then(|n| n.to_str()), exe.parent()) else {
+        return Vec::new();
+    };
+    let mut found = Vec::new();
+    // Nix's wrapQtAppsHook: bin/.nectarlink-desktop-wrapped behind bin/nectarlink-desktop.
+    if let Some(wrapped) = name.strip_prefix('.').and_then(|n| n.strip_suffix("-wrapped")) {
+        found.push(dir.join(wrapped));
+    }
+    let above = dir.parent();
+    let above_is = |want: &str| above.and_then(Path::file_name).is_some_and(|n| n == want);
+    match dir.file_name().and_then(|n| n.to_str()) {
+        // .deb and .rpm: /usr/lib/nectarlink/ behind /usr/bin/.
+        Some("nectarlink") if above_is("lib") => {
+            if let Some(usr) = above.and_then(Path::parent) {
+                found.push(usr.join("bin").join(name));
+            }
+        }
+        // The tarball as root: /opt/nectarlink/ behind /usr/local/bin/.
+        Some("nectarlink") if above_is("opt") => {
+            if let Some(root) = above.and_then(Path::parent) {
+                found.push(root.join("usr/local/bin").join(name));
+            }
+        }
+        // The tarball in the home folder: <data>/nectarlink-app/ behind ~/.local/bin/.
+        Some("nectarlink-app") => {
+            if let Some(home) = home {
+                found.push(home.join(".local/bin").join(name));
+            }
+        }
+        _ => {}
+    }
+    found
+}
+
+/// Whether the file at `wrapper` starts `exe`: a link to it, or a short
+/// script that names it.
+fn starts(wrapper: &Path, exe: &Path) -> bool {
+    use std::os::unix::ffi::OsStrExt;
+    const MAX_SCRIPT: u64 = 64 * 1024;
+    if let (Ok(a), Ok(b)) = (fs::canonicalize(wrapper), fs::canonicalize(exe))
+        && a == b
+    {
+        return true;
+    }
+    let Ok(meta) = fs::metadata(wrapper) else {
+        return false;
+    };
+    if !meta.is_file() || meta.len() > MAX_SCRIPT {
+        return false;
+    }
+    let Ok(script) = fs::read(wrapper) else {
+        return false;
+    };
+    let exe = exe.as_os_str().as_bytes();
+    !exe.is_empty() && script.windows(exe.len()).any(|w| w == exe)
 }
 
 /// The command line written into the autostart entry's `Exec=` line.
@@ -176,12 +242,79 @@ mod tests {
         let appimage = dir.path().join("Nectarlink-0.1.5-x86_64.AppImage");
         fs::write(&appimage, b"").unwrap();
         let mounted = Path::new("/tmp/.mount_NectarAbc123/usr/bin/nectarlink-desktop");
-        assert_eq!(launcher_from(mounted, Some(appimage.clone())), appimage);
+        assert_eq!(launcher_from(mounted, Some(appimage.clone()), None), appimage);
         // Not from an AppImage, or one that isn't there: the program itself.
-        let exe = Path::new("/usr/lib/nectarlink/nectarlink-desktop");
-        assert_eq!(launcher_from(exe, None), exe);
-        assert_eq!(launcher_from(exe, Some(dir.path().join("gone.AppImage"))), exe);
-        assert_eq!(launcher_from(exe, Some(PathBuf::from("relative.AppImage"))), exe);
+        let exe = Path::new("/nonexistent/usr/lib/nectarlink/nectarlink-desktop");
+        assert_eq!(launcher_from(exe, None, None), exe);
+        assert_eq!(launcher_from(exe, Some(dir.path().join("gone.AppImage")), None), exe);
+        assert_eq!(launcher_from(exe, Some(PathBuf::from("relative.AppImage")), None), exe);
+    }
+
+    /// Writes a stand-in file at `path`, with its folders.
+    fn put(path: &Path, contents: &str) {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, contents).unwrap();
+    }
+
+    /// A launcher script like the packages', starting `exe`.
+    fn script_for(exe: &Path) -> String {
+        format!("#!/usr/bin/env sh\nexport QT_IM_MODULES=\"fcitx;ibus\"\nexec {} \"$@\"\n", exe.display())
+    }
+
+    #[test]
+    fn launchers_run_the_package_script_that_starts_this_copy() {
+        let root = tempfile::tempdir().unwrap();
+        let root = root.path();
+        let home = root.join("home/user");
+        // .deb and .rpm.
+        let deb = root.join("usr/lib/nectarlink/nectarlink-desktop");
+        put(&deb, "");
+        let deb_script = root.join("usr/bin/nectarlink-desktop");
+        assert_eq!(launcher_from(&deb, None, Some(&home)), deb, "no script yet");
+        put(&deb_script, &script_for(&deb));
+        assert_eq!(launcher_from(&deb, None, Some(&home)), deb_script);
+        // The tarball as root.
+        let opt = root.join("opt/nectarlink/nectarlink-desktop");
+        put(&opt, "");
+        let opt_script = root.join("usr/local/bin/nectarlink-desktop");
+        put(&opt_script, &script_for(&opt));
+        assert_eq!(launcher_from(&opt, None, Some(&home)), opt_script);
+        // The tarball in the home folder: its script, and the link it makes without a private Qt.
+        let user = home.join(".local/share/nectarlink-app/nectarlink-desktop");
+        put(&user, "");
+        let user_script = home.join(".local/bin/nectarlink-desktop");
+        put(&user_script, &script_for(&user));
+        assert_eq!(launcher_from(&user, None, Some(&home)), user_script);
+        fs::remove_file(&user_script).unwrap();
+        std::os::unix::fs::symlink(&user, &user_script).unwrap();
+        assert_eq!(launcher_from(&user, None, Some(&home)), user_script);
+        // Nix.
+        let nix = root.join("nix/store/abc-nectarlink/bin/.nectarlink-desktop-wrapped");
+        put(&nix, "");
+        let nix_script = root.join("nix/store/abc-nectarlink/bin/nectarlink-desktop");
+        put(&nix_script, &script_for(&nix));
+        assert_eq!(launcher_from(&nix, None, Some(&home)), nix_script);
+        // An AppImage still runs as itself.
+        let appimage = root.join("Nectarlink-0.1.7-x86_64.AppImage");
+        put(&appimage, "");
+        assert_eq!(launcher_from(&deb, Some(appimage.clone()), Some(&home)), appimage);
+    }
+
+    #[test]
+    fn launchers_skip_a_script_that_starts_another_copy() {
+        let root = tempfile::tempdir().unwrap();
+        let root = root.path();
+        let deb = root.join("usr/lib/nectarlink/nectarlink-desktop");
+        put(&deb, "");
+        put(
+            &root.join("usr/bin/nectarlink-desktop"),
+            &script_for(Path::new("/somewhere/else/nectarlink-desktop")),
+        );
+        assert_eq!(launcher_from(&deb, None, None), deb);
+        // A build folder is the program itself.
+        let build = root.join("src/target/release/nectarlink-desktop");
+        put(&build, "");
+        assert_eq!(launcher_from(&build, None, None), build);
     }
 
     #[test]
