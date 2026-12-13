@@ -245,7 +245,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   once a day while the phone is connected, keeping only what's new. It only reads: nothing on the
   phone changes. **Save as file** writes it all to one JSON file you can keep, and **Delete**
   removes it from the PC and turns the switch off. A backup stays when you unpair its phone, and
-  Settings still lists it. Off by default on both devices. Thanks to [@farfromrefug](https://github.com/farfromrefug)
+  Settings still lists it. Off by default on both devices. On Android it's in the GitHub build
+  only: the Google Play and F-Droid builds don't have it. Thanks to [@farfromrefug](https://github.com/farfromrefug)
   for the plan ([#755](https://github.com/thtbee/nectarlink/issues/755)).
 - **NectarLink on a server.** `nectarlink daemon` keeps a computer without a screen, like a Linux
   server, NAS or Raspberry Pi, online as a NectarLink device. Pair it from your phone or PC with
