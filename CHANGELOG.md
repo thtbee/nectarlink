@@ -1579,6 +1579,11 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   Mode), the phone showed a black screen with only the cursor. The PC now shares what Gamescope
   shows, straight from PipeWire. Desktop Mode is as before. Thanks to Salme Bale on Discord for the
   report.
+- **Control PC › Screen takes input in Game Mode.** In a Gamescope session the picture had no
+  pointer, and taps and moves on it did nothing on the PC. They now go through a virtual pointer
+  Gamescope reads like a real mouse, and the PC draws its pointer into the picture while it moves.
+  It needs access to `/dev/uinput`, as the touchpad already does. Thanks to Salme Bale on Discord
+  for the report.
 - **Portrait monitors stream upright to Android.** Sharing a rotated Windows monitor with the phone
   no longer shows it sideways and squeezed, and the pointer lines up in both views. Thanks to
   [@w-rakeeb](https://github.com/w-rakeeb) ([#906](https://github.com/thtbee/nectarlink/pull/906),

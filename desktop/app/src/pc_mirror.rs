@@ -3194,6 +3194,80 @@ mod imp {
         .unwrap_or((1920, 1080))
     }
 
+    /// Where X has the pointer, and the size of its screen. In Gamescope's
+    /// session Xwayland's pointer follows Gamescope's own.
+    #[cfg(target_os = "linux")]
+    fn x11_pointer() -> Option<((i32, i32), (u32, u32))> {
+        with_x11_display(|api, dpy| unsafe {
+            let root = (api.default_root_window)(dpy);
+            let mut attrs: XWindowAttributes = std::mem::zeroed();
+            if (api.get_window_attributes)(dpy, root, &mut attrs) == 0
+                || attrs.width <= 0
+                || attrs.height <= 0
+            {
+                return None;
+            }
+            let mut root_ret: std::ffi::c_ulong = 0;
+            let mut child_ret: std::ffi::c_ulong = 0;
+            let mut root_x: std::ffi::c_int = 0;
+            let mut root_y: std::ffi::c_int = 0;
+            let mut win_x: std::ffi::c_int = 0;
+            let mut win_y: std::ffi::c_int = 0;
+            let mut mask_ret: std::ffi::c_uint = 0;
+            let on_screen = (api.query_pointer)(
+                dpy,
+                root,
+                &mut root_ret,
+                &mut child_ret,
+                &mut root_x,
+                &mut root_y,
+                &mut win_x,
+                &mut win_y,
+                &mut mask_ret,
+            ) != 0;
+            (on_screen && root_x >= 0 && root_y >= 0)
+                .then_some(((root_x, root_y), (attrs.width as u32, attrs.height as u32)))
+        })
+    }
+
+    /// The pointer drawn into a picture that comes without one (Gamescope's):
+    /// shown while it moves, and hidden a while after it stops, as Gamescope
+    /// hides its own. A pointer that hasn't moved since sharing began stays
+    /// hidden, so a game played with a controller gets no arrow on top.
+    #[cfg(target_os = "linux")]
+    #[derive(Default)]
+    struct DrawnPointer {
+        last: Option<(i32, i32)>,
+        moved: Option<Instant>,
+    }
+
+    #[cfg(target_os = "linux")]
+    impl DrawnPointer {
+        const HIDE_AFTER: Duration = Duration::from_secs(3);
+
+        /// Where to draw the pointer in a `dst`-sized picture, given where it
+        /// is on its screen and that screen's size, if it shows at all.
+        fn place(
+            &mut self,
+            pointer: Option<((i32, i32), (u32, u32))>,
+            (dst_w, dst_h): (u32, u32),
+            now: Instant,
+        ) -> Option<(i32, i32)> {
+            let ((x, y), (screen_w, screen_h)) = pointer?;
+            if self.last != Some((x, y)) {
+                if self.last.is_some() {
+                    self.moved = Some(now);
+                }
+                self.last = Some((x, y));
+            }
+            self.moved.filter(|&moved| now.saturating_duration_since(moved) < Self::HIDE_AFTER)?;
+            let scale = |at: i32, screen: u32, dst: u32| {
+                (i64::from(at) * i64::from(dst) / i64::from(screen.max(1))) as i32
+            };
+            Some((scale(x, screen_w, dst_w), scale(y, screen_h, dst_h)))
+        }
+    }
+
     #[cfg(target_os = "linux")]
     fn draw_cursor_pointer(bgra: &mut [u8], dst_w: u32, dst_h: u32, cx: i32, cy: i32) {
         // 12x16 arrow cursor bitmap (1 = black border, 2 = white fill).
@@ -3807,6 +3881,9 @@ mod imp {
             Some(source) => {
                 tracing::info!(node = source.node_id, serial = ?source.serial, size = ?source.size,
                     "sharing Gamescope's screen");
+                if remote_input_allowed(peer) {
+                    platform::input::prepare_gamescope_pointer();
+                }
                 ScreenPortal::gamescope(source)
             }
             None => runtime.block_on(ScreenPortal::open(
@@ -4051,6 +4128,8 @@ mod imp {
         let mut stream_dims: Option<(u32, u32)> = None;
         #[cfg(target_os = "linux")]
         let mut stream_dims = wayland_dims;
+        #[cfg(target_os = "linux")]
+        let mut drawn_pointer = DrawnPointer::default();
         let mut encoder: Option<ScreenEncoder> = None;
         // The stream's config goes to the phone with the encoder's first
         // packet, not before: an encoder that fails to start, and the next
@@ -4346,6 +4425,13 @@ mod imp {
             if let (Some(caster), Some(portal)) = (wayland.as_mut(), portal.as_deref()) {
                 match caster.capture(runtime, portal, &mut bgra) {
                     Ok(true) => {
+                        if portal.draws_pointer() {
+                            let (w, h) = caster.size;
+                            if let Some((cx, cy)) = drawn_pointer.place(x11_pointer(), (w, h), Instant::now())
+                            {
+                                draw_cursor_pointer(&mut bgra, w, h, cx, cy);
+                            }
+                        }
                         if last_video.is_none() && encoder.is_some() {
                             force_keyframe.store(true, Ordering::Relaxed);
                         }
@@ -5912,6 +5998,26 @@ mod imp {
             assert_eq!(RetryPipeWire.fallback(), Some(LastOpenGl));
             assert!(LastOpenGl.uses_gl());
             assert_eq!(LastOpenGl.fallback(), None);
+        }
+
+        #[cfg(target_os = "linux")]
+        #[test]
+        fn the_drawn_pointer_shows_while_it_moves() {
+            let mut pointer = DrawnPointer::default();
+            let start = Instant::now();
+            let screen = (1280, 800);
+            let dst = (640, 400);
+            // Parked since before sharing: not drawn, nor without a pointer.
+            assert_eq!(pointer.place(Some(((100, 100), screen)), dst, start), None);
+            assert_eq!(pointer.place(None, dst, start), None);
+            // Moved: drawn where it is, scaled to the picture.
+            assert_eq!(pointer.place(Some(((640, 400), screen)), dst, start), Some((320, 200)));
+            let later = start + Duration::from_secs(2);
+            assert_eq!(pointer.place(Some(((640, 400), screen)), dst, later), Some((320, 200)));
+            // Still for as long as Gamescope waits: hidden, until it moves again.
+            let still = start + DrawnPointer::HIDE_AFTER;
+            assert_eq!(pointer.place(Some(((640, 400), screen)), dst, still), None);
+            assert_eq!(pointer.place(Some(((1279, 799), screen)), dst, still), Some((639, 399)));
         }
 
         #[cfg(target_os = "linux")]

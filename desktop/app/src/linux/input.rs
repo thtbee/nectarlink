@@ -6,6 +6,8 @@
 //! Input backends are tried in order of lowest overhead and broadest display-server
 //! support:
 //! 1. In-process `/dev/uinput` virtual input device (works on both X11 and Wayland).
+//!    In Gamescope's session (Steam's Game Mode) a second one, with absolute
+//!    axes, also takes moves and taps to a point on the screen.
 //! 2. On Wayland: in-process `org.freedesktop.portal.RemoteDesktop` D-Bus session.
 //! 3. On X11 / XWayland: in-process `libX11.so.6` + `libXtst.so.6` (`XTest`).
 //! 4. Subprocess fallbacks (`ydotool`, `wtype`, `xdotool`), piping text via stdin
@@ -50,6 +52,32 @@ pub(super) const UI_DEV_SETUP: c_ulong = 0x405c_5503;
 pub(super) const UI_SET_EVBIT: c_ulong = 0x4004_5564;
 pub(super) const UI_SET_KEYBIT: c_ulong = 0x4004_5565;
 const UI_SET_RELBIT: c_ulong = 0x4004_5566;
+pub(super) const UI_SET_ABSBIT: c_ulong = 0x4004_5567;
+pub(super) const UI_ABS_SETUP: c_ulong = 0x401c_5504;
+
+pub(super) const EV_ABS: u16 = 0x03;
+pub(super) const ABS_X: u16 = 0x00;
+pub(super) const ABS_Y: u16 = 0x01;
+const BUS_VIRTUAL: u16 = 0x06;
+
+#[repr(C)]
+pub(super) struct AbsInfo {
+    pub(super) value: i32,
+    pub(super) minimum: i32,
+    pub(super) maximum: i32,
+    pub(super) fuzz: i32,
+    pub(super) flat: i32,
+    pub(super) resolution: i32,
+}
+
+#[repr(C)]
+pub(super) struct UinputAbsSetup {
+    pub(super) code: u16,
+    pub(super) absinfo: AbsInfo,
+}
+
+// `UI_ABS_SETUP` carries the size of `struct uinput_abs_setup`.
+const _: () = assert!(std::mem::size_of::<UinputAbsSetup>() == 28);
 
 #[repr(C)]
 pub(super) struct InputId {
@@ -212,6 +240,169 @@ fn with_uinput<F: FnOnce(&UinputDevice) -> bool>(f: F) -> bool {
     let mutex = UINPUT.get_or_init(|| Mutex::new(UinputDevice::open()));
     let guard = mutex.lock().unwrap_or_else(|e| e.into_inner());
     guard.as_ref().is_some_and(f)
+}
+
+/// A uinput pointer that goes straight to a point on the screen, for
+/// Gamescope's Game Mode: Gamescope takes input only from devices, through
+/// libinput, so XTest moves just one Xwayland's pointer and there's no
+/// RemoteDesktop portal. Its axes count the screen's pixels, because
+/// Gamescope reads an absolute device's values as pixels and pins any
+/// larger range to the corner (ValveSoftware/gamescope#2458).
+struct UinputPointer {
+    fd: c_int,
+    screen: (i32, i32),
+    /// The point it last went to.
+    last: std::cell::Cell<Option<(i32, i32)>>,
+}
+
+impl UinputPointer {
+    fn open(screen: (i32, i32)) -> Option<Self> {
+        let pointer = Self { fd: open_uinput()?, screen, last: std::cell::Cell::new(None) };
+        pointer.set_up().then_some(pointer)
+    }
+
+    fn set_up(&self) -> bool {
+        let ioctl_int = |request: c_ulong, value: u16| {
+            // SAFETY: `self.fd` is an open uinput descriptor; these requests take an int.
+            unsafe { libc::ioctl(self.fd, request, c_int::from(value)) >= 0 }
+        };
+        let axis = |code: u16, pixels: i32| {
+            let setup = UinputAbsSetup {
+                code,
+                absinfo: AbsInfo {
+                    value: 0,
+                    minimum: 0,
+                    maximum: axis_max(pixels),
+                    fuzz: 0,
+                    flat: 0,
+                    resolution: 0,
+                },
+            };
+            // SAFETY: `setup` is a repr(C) `struct uinput_abs_setup` that outlives the call.
+            ioctl_int(UI_SET_ABSBIT, code) && unsafe { libc::ioctl(self.fd, UI_ABS_SETUP, &setup) >= 0 }
+        };
+        // Mouse buttons make it a mouse with absolute axes to udev and
+        // libinput (as a virtual machine's tablet is), not a touchscreen.
+        let capable = [EV_SYN, EV_KEY, EV_ABS].into_iter().all(|ev| ioctl_int(UI_SET_EVBIT, ev))
+            && [BTN_LEFT, BTN_RIGHT, BTN_MIDDLE].into_iter().all(|btn| ioctl_int(UI_SET_KEYBIT, btn))
+            && axis(ABS_X, self.screen.0)
+            && axis(ABS_Y, self.screen.1);
+        if !capable {
+            return false;
+        }
+        let mut setup = UinputSetup {
+            id: InputId { bustype: BUS_VIRTUAL, vendor: 0x1d6b, product: 0x0106, version: 1 },
+            name: [0u8; 80],
+            ff_effects_max: 0,
+        };
+        let name = b"NectarLink Virtual Pointer";
+        setup.name[..name.len()].copy_from_slice(name);
+        // SAFETY: `setup` is a repr(C) `struct uinput_setup` that outlives the call.
+        unsafe { libc::ioctl(self.fd, UI_DEV_SETUP, &setup) >= 0 && libc::ioctl(self.fd, UI_DEV_CREATE) >= 0 }
+    }
+
+    fn write(&self, events: &[(u16, u16, i32)]) -> bool {
+        let frames: Vec<InputEvent> = events
+            .iter()
+            .map(|&(type_, code, value)| InputEvent { tv_sec: 0, tv_usec: 0, type_, code, value })
+            .collect();
+        let size = std::mem::size_of_val(frames.as_slice());
+        // SAFETY: `frames` is a slice of repr(C) `input_event`s, `size` bytes long.
+        let written = unsafe { libc::write(self.fd, frames.as_ptr().cast::<c_void>(), size) };
+        written == size as isize
+    }
+
+    fn move_to(&self, x: i32, y: i32) -> bool {
+        // The kernel drops a value an axis already has, but another device
+        // may have moved the pointer since: step off the point and back.
+        if self.last.get() == Some((x, y)) {
+            let off = if x > 0 { x - 1 } else { x + 1 };
+            if !self.write(&[(EV_ABS, ABS_X, off), (EV_SYN, SYN_REPORT, 0)]) {
+                return false;
+            }
+        }
+        let moved = self.write(&[(EV_ABS, ABS_X, x), (EV_ABS, ABS_Y, y), (EV_SYN, SYN_REPORT, 0)]);
+        self.last.set(moved.then_some((x, y)));
+        moved
+    }
+
+    /// Moves to `(x, y)`, then presses or lets go of `button` there: two
+    /// reports from one device, so the press can't land before the move.
+    fn press_at(&self, x: i32, y: i32, button: u16, down: bool) -> bool {
+        self.move_to(x, y) && self.write(&[(EV_KEY, button, i32::from(down)), (EV_SYN, SYN_REPORT, 0)])
+    }
+}
+
+/// The last value of an axis that counts `pixels` pixels: the last pixel
+/// [`normalized_to_pixels`] gives.
+fn axis_max(pixels: i32) -> i32 {
+    (pixels - 1).max(1)
+}
+
+impl Drop for UinputPointer {
+    fn drop(&mut self) {
+        // SAFETY: `self.fd` is a uinput descriptor owned by `self`.
+        unsafe {
+            let _ = libc::ioctl(self.fd, UI_DEV_DESTROY);
+            let _ = libc::close(self.fd);
+        }
+    }
+}
+
+static UINPUT_POINTER: Mutex<Option<UinputPointer>> = Mutex::new(None);
+
+/// Uses the uinput pointer for a `screen` of this size, made again when the
+/// screen's size changes.
+fn with_uinput_pointer(screen: (i32, i32), f: impl FnOnce(&UinputPointer) -> bool) -> bool {
+    let mut pointer = UINPUT_POINTER.lock().unwrap_or_else(|e| e.into_inner());
+    if pointer.as_ref().is_none_or(|p| p.screen != screen) {
+        // The old device goes before the new one comes.
+        *pointer = None;
+        *pointer = UinputPointer::open(screen);
+    }
+    pointer.as_ref().is_some_and(f)
+}
+
+/// Whether this is Gamescope's own session (Steam's Game Mode), found once.
+fn gamescope_session() -> bool {
+    static SESSION: OnceLock<bool> = OnceLock::new();
+    *SESSION.get_or_init(super::gamescope::session)
+}
+
+/// Makes Gamescope's uinput pointer ahead of the first tap, as sharing its
+/// screen starts: libinput only reads a new device once udev has announced
+/// it, and the events before that are lost.
+pub(crate) fn prepare_gamescope_pointer() {
+    if gamescope_session() {
+        let _ = with_uinput_pointer(display_dimensions(), |_| true);
+    }
+}
+
+/// One way a tap from the phone's view of the screen reaches this PC.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TouchPath {
+    /// The uinput pointer moves there and presses (Gamescope's Game Mode).
+    UinputPointer,
+    /// XTest moves there and presses (X11).
+    XTest,
+    /// xdotool moves there and presses (X11).
+    Xdotool,
+    /// A move, then a press, each by the first backend that takes it.
+    MoveThenPress,
+}
+
+/// The ways a tap is tried, in order. Gamescope reads only input devices, so
+/// its session tries the uinput pointer first; the rest is as on any desktop.
+fn touch_paths(gamescope: bool, wayland: bool) -> Vec<TouchPath> {
+    let mut paths = Vec::with_capacity(4);
+    if gamescope {
+        paths.push(TouchPath::UinputPointer);
+    }
+    if !wayland {
+        paths.extend([TouchPath::XTest, TouchPath::Xdotool]);
+    }
+    paths.push(TouchPath::MoveThenPress);
+    paths
 }
 
 fn evdev_button_code(button: MouseButton) -> u16 {
@@ -1020,6 +1211,9 @@ pub fn move_absolute(x: f32, y: f32) {
     }
     let (w, h) = display_dimensions();
     let (px, py) = normalized_to_pixels(x, y, w, h);
+    if gamescope_session() && with_uinput_pointer((w, h), |p| p.move_to(px, py)) {
+        return;
+    }
     if with_wayland_portal(|p| p.move_absolute(x, y, w, h)) {
         return;
     }
@@ -1044,51 +1238,40 @@ pub fn mirror_touch(action: TouchAction, x: f32, y: f32) {
     if !x.is_finite() || !y.is_finite() {
         return;
     }
+    let down = match action {
+        TouchAction::Move => {
+            move_absolute(x, y);
+            return;
+        }
+        TouchAction::Down => true,
+        TouchAction::Up => false,
+    };
+    if let Ok(mut s) = STATE.lock() {
+        s.held_left = down;
+    }
     let (w, h) = display_dimensions();
     let (px, py) = normalized_to_pixels(x, y, w, h);
     let sx = px.to_string();
     let sy = py.to_string();
-
-    match action {
-        TouchAction::Down => {
-            if let Ok(mut s) = STATE.lock() {
-                s.held_left = true;
+    for path in touch_paths(gamescope_session(), has_wayland_display()) {
+        let done = match path {
+            TouchPath::UinputPointer => with_uinput_pointer((w, h), |p| p.press_at(px, py, BTN_LEFT, down)),
+            TouchPath::XTest => with_xtest(|api, dpy| unsafe {
+                let _ = (api.fake_motion)(dpy, -1, px, py, 0);
+                let _ = (api.fake_button)(dpy, 1, c_int::from(down), 0);
+            }),
+            TouchPath::Xdotool => {
+                let button = if down { "mousedown" } else { "mouseup" };
+                run_quiet("xdotool", &["mousemove", "--", &sx, &sy, button, "1"])
             }
-            if !has_wayland_display()
-                && with_xtest(|api, dpy| unsafe {
-                    let _ = (api.fake_motion)(dpy, -1, px, py, 0);
-                    let _ = (api.fake_button)(dpy, 1, 1, 0);
-                })
-            {
-                return;
-            }
-            if has_wayland_display()
-                || !run_quiet("xdotool", &["mousemove", "--", &sx, &sy, "mousedown", "1"])
-            {
+            TouchPath::MoveThenPress => {
                 move_absolute(x, y);
-                mouse_button(MouseButton::Left, ButtonAction::Down);
+                mouse_button(MouseButton::Left, if down { ButtonAction::Down } else { ButtonAction::Up });
+                true
             }
-        }
-        TouchAction::Move => {
-            move_absolute(x, y);
-        }
-        TouchAction::Up => {
-            if let Ok(mut s) = STATE.lock() {
-                s.held_left = false;
-            }
-            if !has_wayland_display()
-                && with_xtest(|api, dpy| unsafe {
-                    let _ = (api.fake_motion)(dpy, -1, px, py, 0);
-                    let _ = (api.fake_button)(dpy, 1, 0, 0);
-                })
-            {
-                return;
-            }
-            if has_wayland_display() || !run_quiet("xdotool", &["mousemove", "--", &sx, &sy, "mouseup", "1"])
-            {
-                move_absolute(x, y);
-                mouse_button(MouseButton::Left, ButtonAction::Up);
-            }
+        };
+        if done {
+            return;
         }
     }
 }
@@ -1180,6 +1363,16 @@ pub fn release_held_buttons() {
     };
     if !left && !right && !middle {
         return;
+    }
+    // A tap in Gamescope's session presses the uinput pointer's button. The
+    // kernel drops a release for a button that isn't down, so this is safe
+    // whichever device pressed it, and the other backends still run.
+    if let Some(pointer) = UINPUT_POINTER.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+        let held = [(left, BTN_LEFT), (middle, BTN_MIDDLE), (right, BTN_RIGHT)];
+        let mut events: Vec<_> =
+            held.into_iter().filter(|&(down, _)| down).map(|(_, btn)| (EV_KEY, btn, 0)).collect();
+        events.push((EV_SYN, SYN_REPORT, 0));
+        let _ = pointer.write(&events);
     }
     if with_uinput(|u| {
         let mut ok = true;
@@ -2122,6 +2315,24 @@ mod tests {
         assert_eq!(parse_idle_output_ms("(uint64 4250,)", false), Some(4250));
         assert_eq!(parse_idle_output_ms("(uint32 19,)", true), Some(19_000));
         assert_eq!(parse_idle_output_ms("12", true), Some(12_000));
+    }
+
+    #[test]
+    fn taps_in_gamescope_go_to_the_uinput_pointer_first() {
+        use TouchPath::*;
+        // Other desktops keep their order.
+        assert_eq!(touch_paths(false, false), [XTest, Xdotool, MoveThenPress]);
+        assert_eq!(touch_paths(false, true), [MoveThenPress]);
+        // Gamescope tries its pointer first, then whatever the desktop would.
+        assert_eq!(touch_paths(true, false), [UinputPointer, XTest, Xdotool, MoveThenPress]);
+        assert_eq!(touch_paths(true, true), [UinputPointer, MoveThenPress]);
+    }
+
+    #[test]
+    fn the_uinput_pointer_counts_the_screens_pixels() {
+        assert_eq!(normalized_to_pixels(1.0, 1.0, 1280, 800), (axis_max(1280), axis_max(800)));
+        assert_eq!(normalized_to_pixels(0.5, 0.5, 1920, 1080), (960, 540));
+        assert_eq!(axis_max(1), 1);
     }
 
     #[test]

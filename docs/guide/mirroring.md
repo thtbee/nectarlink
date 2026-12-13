@@ -222,6 +222,8 @@ On Linux Wayland, NectarLink automatically tries the CUDA/NVENC capture path for
 
 Game Mode on Bazzite, SteamOS and other Gamescope sessions works too. There's no screen sharing dialog there: the PC shares the picture Gamescope shows, read straight from PipeWire, so it needs the same GStreamer PipeWire plugin (`gst-launch-1.0` and `pipewiresrc`) as Wayland.
 
+Gamescope takes input only from input devices, so in Game Mode taps and moves from the phone go through a virtual pointer, **NectarLink Virtual Pointer**, which needs the same access to `/dev/uinput` as the touchpad. Gamescope's picture comes without its pointer, so the PC draws one in while the pointer moves, and hides it a few seconds after it stops, as Gamescope does.
+
 ## What the Options Do
 
 - **Mirror quality**: On a direct connection, **Smoother** lowers both screen mirroring and app windows to at most 1280 pixels and 4 Mbps. Reopen an app window after changing it. This reduces encoding, network and decoding work; it can help responsiveness when several apps are open.
