@@ -38,7 +38,14 @@ constexpr int kBackdropAcrylic = 3;          // DWMSBT_TRANSIENTWINDOW (Desktop 
 constexpr int kBackdropMicaAlt = 4;          // DWMSBT_TABBEDWINDOW
 constexpr COLORREF kColorNone = 0xFFFFFFFE;  // DWMWA_COLOR_NONE
 
-constexpr DWORD kFirstWindows11Build = 22000;
+constexpr bool supportsSystemBackdrop(DWORD build)
+{
+    return build >= 22621; // DWMWA_SYSTEMBACKDROP_TYPE, Windows 11 22H2
+}
+
+static_assert(!supportsSystemBackdrop(19045));
+static_assert(!supportsSystemBackdrop(22000));
+static_assert(supportsSystemBackdrop(22621));
 
 // The frameless fallback has no non-client area on any of the four sides.
 constexpr long resizeHit(POINT pt, RECT client, int border, bool frameless)
@@ -486,7 +493,7 @@ NativeWindow::NativeWindow(QWindow *parent)
 bool NativeWindow::systemBackdropSupported()
 {
 #ifdef _WIN32
-    return windows_build_number() >= kFirstWindows11Build;
+    return supportsSystemBackdrop(windows_build_number());
 #else
     return false;
 #endif
@@ -705,7 +712,7 @@ void NativeWindow::applyFrame()
     const MARGINS margins { 0, 0, 0, 0 };
     DwmExtendFrameIntoClientArea(hwnd, &margins);
     if (!systemBackdropSupported()) {
-        // Windows 10, frameless: give back the frame styles so Snap, Win+arrow,
+        // Frameless fallback: give back the frame styles so Snap, Win+arrow,
         // min/max animations and the shadow work. WM_NCCALCSIZE below keeps the
         // whole window as client area, so no caption is drawn.
         const LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
@@ -814,7 +821,7 @@ bool NativeWindow::nativeEvent(const QByteArray &eventType, void *message, qintp
 
     switch (msg->message) {
     case WM_NCCALCSIZE:
-        // Windows 10 (frame styles on a frameless window): all client area.
+        // Frame styles on a frameless window: all client area.
         if (msg->wParam == TRUE && !systemBackdropSupported()) {
             if (IsZoomed(msg->hwnd)) {
                 // Maximized windows hang their frame off-screen: pull it back in.

@@ -36,7 +36,7 @@ class NativeWindow : public QQuickWindow
     Q_PROPERTY(bool maximizeHovered READ maximizeHovered NOTIFY maximizeStateChanged)
     Q_PROPERTY(bool maximizePressed READ maximizePressed NOTIFY maximizeStateChanged)
     // Whether Windows can draw Mica/Acrylic behind the window (Windows 11,
-    // build 22000 and later). Elsewhere the window must stay opaque.
+    // build 22621 and later). Elsewhere the window must stay opaque.
     Q_PROPERTY(bool systemBackdropSupported READ systemBackdropSupported CONSTANT)
     // Whether this OS build supports excluding windows from screen capture.
     Q_PROPERTY(bool hideFromScreenCaptureSupported READ hideFromScreenCaptureSupported CONSTANT)
