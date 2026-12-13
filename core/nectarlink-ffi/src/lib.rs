@@ -2006,7 +2006,7 @@ pub struct CallSim {
 /// An app in a voice chat on this phone now (docs/protocol/calls.md §2.7).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct VoiceChatApp {
-    pub package: String,
+    pub pkg: String,
     pub name: String,
 }
 
@@ -3681,14 +3681,9 @@ pub trait Platform: Send + Sync {
     fn call_audio_requested(&self, pc_id: String, call_id: String) -> bool;
     /// A PC asked which apps are in a voice chat now.
     fn call_audio_apps(&self, pc_id: String) -> Vec<VoiceChatApp>;
-    /// A PC asked for an app's voice chat: the app `package`, or the app
+    /// A PC asked for an app's voice chat: the app `pkg`, or the app
     /// call `call_id`. False if the phone can't reach its sound.
-    fn call_audio_app_requested(
-        &self,
-        pc_id: String,
-        package: Option<String>,
-        call_id: Option<String>,
-    ) -> bool;
+    fn call_audio_app_requested(&self, pc_id: String, pkg: Option<String>, call_id: Option<String>) -> bool;
     /// The PC stopped taking the call's sound: give it back to the phone.
     fn call_audio_stop_requested(&self, pc_id: String);
     /// The PC needs a fresh H.264 keyframe on the webcam stream.
@@ -4146,7 +4141,7 @@ impl core::Platform for PlatformAdapter {
     fn call_audio_apps(&self, peer: &DeviceId) -> core::CallAudioApps {
         let apps = self.0.call_audio_apps(peer.to_string());
         core::CallAudioApps {
-            apps: apps.into_iter().map(|a| core::CallAudioApp { package: a.package, name: a.name }).collect(),
+            apps: apps.into_iter().map(|a| core::CallAudioApp { package: a.pkg, name: a.name }).collect(),
         }
     }
     fn call_audio_app_requested(

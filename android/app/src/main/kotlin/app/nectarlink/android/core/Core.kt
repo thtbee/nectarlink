@@ -3410,6 +3410,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } else {
                 emptyList()
             }) +
+            // An app's voice chat on a PC: the Elevated helper sets up its audio policy (Android 13+).
+            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && Elevated.appCallAudioAvailable) {
+                listOf("call.audio.app")
+            } else {
+                emptyList()
+            }) +
             // A PC's "Test call audio": plays its microphone on the speaker and sends it back. Needs no call and no Elevated.
             listOf("call.audio.test") +
             (if (PhoneCalls.canReadLog(context)) listOf("call.log") else emptyList()) +

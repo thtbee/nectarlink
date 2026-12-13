@@ -33,14 +33,6 @@ class AppCallRulesTest {
     private fun phase(s: Sample) =
         AppCallRules.phase(s.callType, s.timer, AppCallRules.ringing(s.callType, s.fullScreen, s.titles))
 
-    @Test
-    fun aPlayStationPartyIsAVoiceChatByItsServiceNotification() {
-        assertTrue(AppCallRules.isVoiceChat("com.scee.psxandroid", "040_Party", ongoing = true))
-        assertFalse(AppCallRules.isVoiceChat("com.scee.psxandroid", "040_Party", ongoing = false))
-        assertFalse(AppCallRules.isVoiceChat("com.scee.psxandroid", "010_Message", ongoing = true))
-        assertFalse(AppCallRules.isVoiceChat("com.example.other", "040_Party", ongoing = true))
-    }
-
     private val samples = listOf(
         // Firefox and every browser built on its components (Fennec, Focus, IronFox,
         // Tor Browser) post these while a page records: CATEGORY_CALL, ongoing,

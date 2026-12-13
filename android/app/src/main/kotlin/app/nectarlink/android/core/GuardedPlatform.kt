@@ -230,6 +230,10 @@ internal class GuardedPlatform internal constructor(
 
     override fun callAudioRequested(pcId: String, callId: String): Boolean = guard("callAudioRequested", false) { inner.callAudioRequested(pcId, callId) }
 
+    override fun callAudioApps(pcId: String): List<app.nectarlink.core.VoiceChatApp> = guard("callAudioApps", emptyList()) { inner.callAudioApps(pcId) }
+
+    override fun callAudioAppRequested(pcId: String, pkg: String?, callId: String?): Boolean = guard("callAudioAppRequested", false) { inner.callAudioAppRequested(pcId, pkg, callId) }
+
     override fun callAudioStopRequested(pcId: String) = guard("callAudioStopRequested", Unit) { inner.callAudioStopRequested(pcId) }
 
     override fun webcamKeyframeRequested(pcId: String) = guard("webcamKeyframeRequested", Unit) { inner.webcamKeyframeRequested(pcId) }

@@ -68,7 +68,6 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
     fun isAppCall(sbn: StatusBarNotification): Boolean {
         val n = sbn.notification
         val ongoing = n.flags and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE) != 0
-        if (AppCallRules.isVoiceChat(sbn.packageName, n.channelId, ongoing)) return true
         return AppCallRules.isAppCall(
             sbn.packageName,
             n.category,
@@ -111,12 +110,7 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
         val n = sbn.notification
         val callType = callType(n)
         val titles = n.actions.orEmpty().map { it.title?.toString().orEmpty() }
-        // A voice chat was joined, never rung, whatever its buttons are called.
-        val phase = if (AppCallRules.isVoiceChat(sbn.packageName, n.channelId, ongoing = true)) {
-            CallPhase.ACTIVE
-        } else {
-            AppCallRules.phase(callType, showsTimer(n), AppCallRules.ringing(callType, fullScreen(n), titles))
-        }
+        val phase = AppCallRules.phase(callType, showsTimer(n), AppCallRules.ringing(callType, fullScreen(n), titles))
         endings.remove(sbn.packageName)?.let(main::removeCallbacks)
         val known = byPkg[sbn.packageName]
         if (known == null) {

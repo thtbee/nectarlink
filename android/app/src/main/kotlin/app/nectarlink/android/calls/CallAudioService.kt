@@ -53,6 +53,9 @@ internal fun callFrame(chunk: ByteArray, read: Int): ByteArray =
  * When the phone stops letting the helper reach the sound while the call goes
  * on, the PC is told so (`call.audio.stop` with reason `lost`) rather than
  * seeing it flip back.
+ *
+ * An app's voice chat (`call.audio.app`, §2.7) is carried the same way; it
+ * ends when the app leaves the chat instead of when Telecom says so.
  */
 class CallAudioService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -136,8 +139,8 @@ class CallAudioService : Service() {
                         return@launch
                     }
                     // The PC plays the call now; the phone's copy goes quiet (#133).
-                    // An app call's sound is taken off the phone altogether.
-                    if (call.appCall == null) CallEarpiece.quiet(this@CallAudioService)
+                    // An app's sound is taken off the phone altogether.
+                    if (call.app == null) CallEarpiece.quiet(this@CallAudioService)
                     val input = call.socket.inputStream
                     val chunk = ByteArray(CallAudio.CHUNK_BYTES)
                     var samples = 0L
@@ -185,8 +188,9 @@ class CallAudioService : Service() {
         if (synchronized(lock) { active !== call }) return
         // Why the helper ended it, which way failed and how, when it said: the PC logs it too (#1429).
         val why = Elevated.takeCallAudioEnded()
-        val going = call.appCall?.let { core().appCalls.has(it) }
-            ?: CallAudio.inCall(telecomInCall(), audioMode())
+        val going = call.app?.let { app ->
+            app.callId?.let { core().appCalls.has(it) } ?: (app.playing() != false)
+        } ?: CallAudio.inCall(telecomInCall(), audioMode())
         if (going) {
             Log.w(TAG, "the call's sound stopped reaching the PC while the call went on: ${why ?: "the helper didn't say why"}")
             core().callAudioLost(call.pcId, why)
@@ -236,11 +240,24 @@ class CallAudioService : Service() {
      * microphone, and that gap ends it.
      */
     private fun watch(call: Active) = scope.launch {
+        val left = VoiceChatRules.LeftWatch(APP_LEFT_MS)
+        var askedAt = 0L
         while (isActive) {
             delay(CallAudioStall.CHECK_MS)
             if (synchronized(lock) { active !== call }) return@launch
-            // Telecom knows nothing of app calls: their notification says when one ends.
-            val over = call.appCall?.let { !core().appCalls.has(it) } ?: (telecomInCall() == false)
+            // Telecom knows nothing of apps' chats: an app call ends with its
+            // notification, and any app's chat when the app stops playing it.
+            val app = call.app
+            if (app != null && SystemClock.elapsedRealtime() - askedAt >= APP_ASK_MS) {
+                askedAt = SystemClock.elapsedRealtime()
+                if (left.left(app.playing(), askedAt) && app.callId?.let { core().appCalls.has(it) } != false) {
+                    Log.w(TAG, "the app stopped playing its voice chat; the sound is back on the phone")
+                    core().callAudioLost(call.pcId, "the app left its voice chat")
+                    end(call)
+                    return@launch
+                }
+            }
+            val over = if (app == null) telecomInCall() == false else app.callId?.let { !core().appCalls.has(it) } == true
             if (over) {
                 core().callAudioStop(call.pcId)
                 end(call)
@@ -302,8 +319,8 @@ class CallAudioService : Service() {
     private class Active(
         val pcId: String,
         val socket: ElevatedCallAudioStream,
-        /** The app call's ID when the sound is an app call's, null for a phone call. */
-        val appCall: String? = null,
+        /** The app whose voice chat this is, null for a phone call. */
+        val app: AppSound? = null,
     ) {
         @Volatile var started = false
 
@@ -313,8 +330,18 @@ class CallAudioService : Service() {
         @Volatile var heardAt = 0L
     }
 
+    /** An app's voice chat: the app's [uid], and the app call's ID when it posts one. */
+    internal class AppSound(val uid: Int, val callId: String?) {
+        /** Whether the app plays voice chat now, or null if the helper can't say. */
+        fun playing(): Boolean? = Elevated.voiceChatUids()?.contains(uid)
+    }
+
     companion object {
         private const val TAG = "CallAudioService"
+
+        /** How often the helper is asked whether the app still plays, and how long it may not. */
+        private const val APP_ASK_MS = 2_000L
+        private const val APP_LEFT_MS = 10_000L
         /** High importance without sound or vibration, so it pops up quietly. */
         private const val CHANNEL = "call_audio_on_pc"
         private const val NOTIFICATION_ID = 21
@@ -337,18 +364,32 @@ class CallAudioService : Service() {
          * phone that can't reach it says no, then starts carrying it. Blocks
          * briefly (called off the main thread).
          */
-        fun start(context: Context, pcId: String, callId: String = ""): Boolean {
-            val appCall = callId.takeIf { it.startsWith("app:") }
-            val uid = appCall?.let {
-                (context.applicationContext as NectarlinkApplication).core.appCalls.uidOf(it) ?: return false
-            }
-            val intent = Intent(context, CallAudioService::class.java).setAction(ACTION_START).putExtra(EXTRA_PC, pcId)
+        fun start(context: Context, pcId: String): Boolean =
+            startWith(pcId, open = { Elevated.openCallAudio() }, launch = launcher(context, pcId))
+
+        /**
+         * A PC asked for an app's voice chat: the app [pkg], or the app call
+         * [callId]. As [start]; false too when that app isn't in a voice chat.
+         */
+        fun startApp(context: Context, pcId: String, pkg: String?, callId: String?): Boolean {
+            val application = context.applicationContext as NectarlinkApplication
+            val uid = if (callId != null) {
+                application.core.appCalls.uidOf(callId)
+            } else {
+                val playing = Elevated.voiceChatUids().orEmpty()
+                playing.firstOrNull { pkg in context.packageManager.getPackagesForUid(it).orEmpty() }
+            } ?: return false
             return startWith(
                 pcId = pcId,
-                open = { if (uid == null) Elevated.openCallAudio() else Elevated.openAppCallAudio(uid) },
-                launch = { ForegroundServiceStart.start(context, intent).getOrThrow() },
-                appCall = appCall,
+                open = { Elevated.openAppCallAudio(uid) },
+                launch = launcher(context, pcId),
+                app = AppSound(uid, callId),
             )
+        }
+
+        private fun launcher(context: Context, pcId: String): () -> Unit {
+            val intent = Intent(context, CallAudioService::class.java).setAction(ACTION_START).putExtra(EXTRA_PC, pcId)
+            return { ForegroundServiceStart.start(context, intent).getOrThrow() }
         }
 
         internal fun startWith(
@@ -356,10 +397,10 @@ class CallAudioService : Service() {
             open: () -> ElevatedCallAudioStream?,
             launch: () -> Unit,
             onFailure: (Throwable) -> Unit = { Log.w(TAG, "can't start the call sound service", it) },
-            appCall: String? = null,
+            app: AppSound? = null,
         ): Boolean {
             val socket = open() ?: return false
-            val next = Active(pcId, socket, appCall)
+            val next = Active(pcId, socket, app)
             val previous = synchronized(lock) { active.also { active = next } }
             previous?.let { runCatching { it.socket.close() } }
             return runCatching { launch() }
@@ -388,7 +429,7 @@ class CallAudioService : Service() {
         fun uplink(pcId: String, pcm: ByteArray) {
             val call = synchronized(lock) { active?.takeIf { it.pcId == pcId } } ?: return
             call.heardAt = SystemClock.elapsedRealtime()
-            if (call.appCall == null && CallCompanion.controls()?.muted == true) return
+            if (call.app == null && CallCompanion.controls()?.muted == true) return
             runCatching {
                 val out = call.socket.outputStream
                 synchronized(call) { out.write(pcm) }
