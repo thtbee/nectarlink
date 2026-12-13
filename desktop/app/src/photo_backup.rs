@@ -238,13 +238,12 @@ pub fn summary(device: DeviceId, name: &str) -> Summary {
 }
 
 fn update(device: DeviceId, f: impl FnOnce(&mut DeviceBackup)) {
-    let snapshot = {
+    {
         let mut s = state();
         let backup = s.devices.entry(device).or_default();
         f(backup);
-        backup.clone()
-    };
-    save(device, &snapshot);
+        save(device, &s);
+    }
     changed();
 }
 
@@ -328,10 +327,16 @@ fn load_from(dir: &Path) -> HashMap<DeviceId, DeviceBackup> {
         .collect()
 }
 
-fn save(device: DeviceId, backup: &DeviceBackup) {
-    if let Err(e) = save_to(&dir(), device, backup) {
+fn save(device: DeviceId, s: &MutexGuard<'_, State>) {
+    if let Err(e) = save_current(&dir(), device, s) {
         tracing::warn!(error = %e, "can't save the photo backup's state");
     }
+}
+
+// Keep the state locked through rename so saves cannot overtake one another.
+fn save_current(dir: &Path, device: DeviceId, s: &MutexGuard<'_, State>) -> std::io::Result<()> {
+    let Some(backup) = s.devices.get(&device) else { return Ok(()) };
+    save_to(dir, device, backup)
 }
 
 /// Writes a new file and moves it over the old one, so a crash never leaves half a file.
@@ -421,7 +426,7 @@ fn finish(device: DeviceId, transfer: String, outcome: TransferState) {
         .name("photo-backup-file".into())
         .spawn(move || {
             let filed = file_download(device, &transfer, &outcome);
-            let (snapshot, tell) = {
+            let tell = {
                 let mut s = state();
                 s.filing.remove(&transfer);
                 s.seen.remove(&transfer);
@@ -440,12 +445,10 @@ fn finish(device: DeviceId, transfer: String, outcome: TransferState) {
                     }
                     _ => {}
                 }
-                let snapshot = backup.clone();
+                save(device, &s);
                 // Once per phone while the app runs, however many items it is.
-                let tell = tell && s.told.insert(device);
-                (snapshot, tell)
+                tell && s.told.insert(device)
             };
-            save(device, &snapshot);
             changed();
             if tell {
                 tell_some_not_saved(device);
@@ -768,10 +771,7 @@ async fn run(node: &nectarlink_core::Node, device: DeviceId) {
             Err(problem) => return stopped(device, &problem),
         }
         if (copied + 1) % SAVE_EVERY == 0 {
-            let snapshot = state().devices.get(&device).cloned();
-            if let Some(b) = snapshot {
-                save(device, &b);
-            }
+            save(device, &state());
         }
     }
     set_activity(device, Activity::Idle);
@@ -787,15 +787,11 @@ enum Outcome {
 
 /// An item gone from the phone needs no more tries.
 fn forget_retry(device: DeviceId, id: &str) {
-    let snapshot = {
-        let mut s = state();
-        let Some(backup) = s.devices.get_mut(&device) else { return };
-        if backup.retries.remove(id).is_none() {
-            return;
-        }
-        backup.clone()
-    };
-    save(device, &snapshot);
+    let mut s = state();
+    let Some(backup) = s.devices.get_mut(&device) else { return };
+    if backup.retries.remove(id).is_some() {
+        save(device, &s);
+    }
 }
 
 /// Asks for one item and waits until it's filed, or stops making progress.
@@ -821,11 +817,9 @@ async fn copy_one(
         let transfer = asked?;
         s.devices.entry(device).or_default().pending.insert(transfer.clone(), Pending::from(item));
         s.seen.insert(transfer.clone(), Instant::now());
+        save(device, &s);
         transfer
     };
-    if let Some(b) = state().devices.get(&device).cloned() {
-        save(device, &b);
-    }
     // It may have finished before its ID was known.
     let early = state().recent.remove(&transfer);
     if let Some((_, _, outcome)) = early {
@@ -863,7 +857,7 @@ async fn copy_one(
 /// Forgets downloads that stopped without finishing (the phone restarted,
 /// say), so their items are asked for again.
 fn give_up_stalled(device: DeviceId) {
-    let snapshot = {
+    {
         let mut s = state();
         let since = s.since.unwrap_or_else(Instant::now);
         let stalled: Vec<String> = s
@@ -886,10 +880,9 @@ fn give_up_stalled(device: DeviceId) {
         }
         let backup = s.devices.entry(device).or_default();
         backup.pending.retain(|t, _| !stalled.contains(t));
-        backup.clone()
-    };
+        save(device, &s);
+    }
     tracing::info!("photo backup gave up on downloads that stopped");
-    save(device, &snapshot);
 }
 
 /// Whether a download last seen making progress at `seen` (`None`: not
@@ -1100,6 +1093,25 @@ mod tests {
         assert_eq!(place(&edited, &folder, &stale).unwrap(), 6);
         assert_eq!(std::fs::read(folder.join("2024").join("03").join("IMG_3.jpg")).unwrap(), b"edited");
         assert!(!edited.exists());
+    }
+
+    #[test]
+    fn concurrent_saves_keep_the_latest_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let device = DeviceId([7; 32]);
+        let shared = Mutex::new(State::default());
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    for _ in 0..8 {
+                        let mut s = shared.lock().unwrap();
+                        s.devices.entry(device).or_default().full_scan_ms += 1;
+                        save_current(dir.path(), device, &s).unwrap();
+                    }
+                });
+            }
+        });
+        assert_eq!(load_from(dir.path())[&device].full_scan_ms, 32);
     }
 
     #[test]
