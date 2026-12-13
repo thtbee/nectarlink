@@ -114,6 +114,10 @@ mod mixer {
     pub(super) const DEFAULT_QUANTUM_TICKS: u64 = 100_000;
     const ALIGN_WAIT: Duration = Duration::from_millis(20);
     pub(super) const MAX_SUBTRACTORS: usize = 8;
+    /// The most packets a subtracted stream keeps waiting for the main one,
+    /// about 640 ms: while the main stream sends nothing (silent or stalled),
+    /// nothing drains them, and older ones would be passed over anyway.
+    const MAX_REF_PACKETS: usize = 64;
 
     /// Returns whether `pid` equals `ancestor` or descends from it through `parents`.
     pub(super) fn is_self_or_descendant(mut pid: u32, ancestor: u32, parents: &HashMap<u32, u32>) -> bool {
@@ -220,6 +224,14 @@ mod mixer {
             let entry = self.refs.entry(pid).or_default();
             entry.seen_any = true;
             entry.packets.push_back(QuantumPacket { qpc, arrived: now, samples });
+            while entry.packets.len() > MAX_REF_PACKETS {
+                entry.packets.pop_front();
+            }
+        }
+
+        #[cfg(test)]
+        pub(super) fn waiting_refs(&self, pid: u32) -> usize {
+            self.refs.get(&pid).map_or(0, |queue| queue.packets.len())
         }
 
         pub(super) fn retain_refs(&mut self, active_pids: &HashSet<u32>) {
@@ -398,6 +410,23 @@ mod tests {
         mixer.push_main(1_300_000, vec![0.2, -0.2], t0 + Duration::from_millis(50));
         mixer.push_ref(42, 1_300_000, vec![0.1], t0 + Duration::from_millis(50));
         assert_eq!(mixer.pop_ready(t0 + Duration::from_millis(50)), Some(vec![0.2, -0.2]));
+    }
+
+    #[test]
+    fn a_silent_main_stream_leaves_a_bounded_queue_of_subtracted_sound() {
+        use super::mixer::QuantumMixer;
+        use std::{collections::HashSet, time::Instant};
+
+        let mut mixer = QuantumMixer::new();
+        let t0 = Instant::now();
+        mixer.retain_refs(&HashSet::from([42]));
+        for n in 0..10_000u64 {
+            mixer.push_ref(42, n * 100_000, vec![0.1, -0.1], t0);
+        }
+        assert_eq!(mixer.waiting_refs(42), 64);
+        // The main stream comes back: the newest subtracted sound still lines up.
+        mixer.push_main(9_999 * 100_000, vec![0.5, -0.5], t0);
+        assert_eq!(mixer.pop_ready(t0), Some(vec![0.4, -0.4]));
     }
 }
 
