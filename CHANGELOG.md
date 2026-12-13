@@ -1065,12 +1065,6 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 
 ### Fixed
 
-- **The phone screen** could go to sleep while showing the PC screen or stay awake after you
-  went back to Home. It now stays awake until the last screen that needs it closes or times out.
-- **Pause for banking apps** now turns Developer options, debugging and Assist back on if it
-  turned them off and you stop the service or disconnect the cable in USB only mode.
-- **Watching the PC screen on Android.** Rotating the phone or switching apps could leave the
-  phone decoding video in software for the rest of the session.
 - **The PC app no longer crashes now and then while a phone is connected.** Checking whether the PC's
   Wi-Fi and Bluetooth were on, for the phone's Deck, set Windows' COM up and took it down again each
   time. When that took down the last of it, the radios' cached connection to Windows pointed at code
@@ -1961,6 +1955,15 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   reconnecting**, on the PC or on the phone, it could blame the router (AP isolation) for a phone
   that wasn't connecting. It now says which side has reconnecting off and where to turn it back on
   ([#964](https://github.com/thtbee/nectarlink/issues/964)).
+- **Pause for banking apps turns everything back on when NectarLink stops.** If the pause had
+  turned off Developer options, debugging or Assist, stopping the service, quitting, or going idle
+  in USB only mode now turns them back on.
+- **The phone's screen stays awake only as long as it should.** It could go to sleep while showing
+  the PC's screen, or stay awake after you went back to Home. It now stays awake until the last
+  screen that needs it closes.
+- **The PC's screen on the phone keeps using the phone's video chip.** Rotating the phone or
+  switching apps while watching it could leave the phone decoding in software, slower and warmer,
+  for the rest of the session.
 - **No camera question right after pairing.** As the phone's pairing screen closed after pairing by
   link or nearby, it showed the code scanner for a moment, and the scanner asked for the camera. The
   camera is now asked only when you scan a code.
