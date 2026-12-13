@@ -2517,6 +2517,9 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **The phone's media volume comes back after its sound played on the PC, even if Android refused
   the first try.** The volume to give back was forgotten before it was put back, so one refusal left
   the phone silent. It's now kept and tried again.
+- **The PC's sound on the phone plays at the right speed with an output set above 96 kHz on
+  Windows.** With a 192 kHz DAC it played slow and low, and parts went missing. Windows now converts
+  it to 48 kHz for the phone.
 
 ## 0.1.6 (2026-12-02)
 

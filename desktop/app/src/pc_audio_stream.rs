@@ -1368,6 +1368,25 @@ mod imp {
                 return Err("GetMixFormat returned null".into());
             }
             let mix = *mix_ptr;
+            // The phone plays up to 96 kHz, and the samples go as captured: a
+            // faster output (a 192 kHz DAC) would play slow and low there. Ask
+            // Windows to convert to 48 kHz instead; as before if it can't.
+            if converts_to_48k(mix.nSamplesPerSec) {
+                match loopback_48k_float(&device) {
+                    Ok((client, capture)) => {
+                        CoTaskMemFree(Some(mix_ptr.cast()));
+                        return Ok(CaptureStream {
+                            client,
+                            capture,
+                            rate: 48_000,
+                            channels: 2,
+                            bits_per_sample: 32,
+                            is_process_loopback: false,
+                        });
+                    }
+                    Err(e) => tracing::info!(error = %e, "can't capture the output at 48 kHz"),
+                }
+            }
             let rate = mix.nSamplesPerSec.clamp(8_000, 96_000);
             let channels = mix.nChannels.max(1) as usize;
             let bits_per_sample = mix.wBitsPerSample;
@@ -1385,6 +1404,49 @@ mod imp {
             let capture: IAudioCaptureClient = client.GetService().map_err(|e| e.to_string())?;
             client.Start().map_err(|e| e.to_string())?;
             Ok(CaptureStream { client, capture, rate, channels, bits_per_sample, is_process_loopback: false })
+        }
+    }
+
+    /// Whether an output playing at `native_rate` is captured converted to
+    /// 48 kHz: more than the phone's 96 kHz.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    fn converts_to_48k(native_rate: u32) -> bool {
+        native_rate > 96_000
+    }
+
+    /// A loopback capture of `device` that Windows converts to 48 kHz float stereo.
+    #[cfg(windows)]
+    fn loopback_48k_float(
+        device: &windows::Win32::Media::Audio::IMMDevice,
+    ) -> windows::core::Result<(IAudioClient, IAudioCaptureClient)> {
+        use windows::Win32::Media::Audio::{
+            AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM, AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
+        };
+        let format = WAVEFORMATEX {
+            wFormatTag: WAVE_FORMAT_IEEE_FLOAT_TAG,
+            nChannels: 2,
+            nSamplesPerSec: 48_000,
+            nAvgBytesPerSec: 48_000 * 8,
+            nBlockAlign: 8,
+            wBitsPerSample: 32,
+            cbSize: 0,
+        };
+        // SAFETY: shared-mode loopback capture of a format we own, on a client of its own.
+        unsafe {
+            let client: IAudioClient = device.Activate(CLSCTX_ALL, None)?;
+            client.Initialize(
+                AUDCLNT_SHAREMODE_SHARED,
+                AUDCLNT_STREAMFLAGS_LOOPBACK
+                    | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM
+                    | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
+                100_000,
+                0,
+                &format,
+                None,
+            )?;
+            let capture: IAudioCaptureClient = client.GetService()?;
+            client.Start()?;
+            Ok((client, capture))
         }
     }
 
@@ -1848,6 +1910,14 @@ mod imp {
     #[cfg(test)]
     mod tests {
         use super::*;
+
+        #[test]
+        fn outputs_faster_than_the_phone_plays_are_captured_at_48k() {
+            assert!(converts_to_48k(192_000));
+            assert!(converts_to_48k(176_400));
+            assert!(!converts_to_48k(96_000));
+            assert!(!converts_to_48k(48_000));
+        }
 
         /// Plays a tone too quiet to hear and checks what each capture picks up:
         /// everything sees it, the one for Phone as speaker doesn't. Needs a sound
