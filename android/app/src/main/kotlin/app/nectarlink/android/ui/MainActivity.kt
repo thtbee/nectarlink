@@ -1174,16 +1174,6 @@ private fun App(
                     val mirrorSession by MirrorService.session.collectAsStateWithLifecycle()
                     val webcamSession by WebcamService.session.collectAsStateWithLifecycle()
                     val micStreamingTo by app.nectarlink.android.mic.MicService.streaming.collectAsStateWithLifecycle()
-                    val recorderFlow = remember {
-                        RecorderService.session.distinctUntilChanged { a, b ->
-                            a.active == b.active &&
-                                a.paused == b.paused &&
-                                a.pcId == b.pcId &&
-                                (a.elapsedMs / 1000L) == (b.elapsedMs / 1000L)
-                        }
-                    }
-                    val recorderInitial = remember { RecorderService.currentSession() }
-                    val recorderSession by recorderFlow.collectAsStateWithLifecycle(recorderInitial)
                     val touchpadSensitivity by preferences.touchpadSensitivity.collectAsStateWithLifecycle()
                     val screenResolution by preferences.screenResolution.collectAsStateWithLifecycle()
                     val screenFrameRate by preferences.screenFrameRate.collectAsStateWithLifecycle()
@@ -1240,6 +1230,16 @@ private fun App(
                                     enabled = !homeEditing && state.devices.isNotEmpty(),
                                     modifier = Modifier.fillMaxSize(),
                                 ) {
+                                    val recorderFlow = remember {
+                                        RecorderService.session.distinctUntilChanged { a, b ->
+                                            a.active == b.active &&
+                                                a.paused == b.paused &&
+                                                a.pcId == b.pcId &&
+                                                (a.elapsedMs / 1000L) == (b.elapsedMs / 1000L)
+                                        }
+                                    }
+                                    val recorderInitial = remember { RecorderService.currentSession() }
+                                    val recorderSession by recorderFlow.collectAsStateWithLifecycle(recorderInitial)
                                     HomeScreen(
                                         state = state,
                                         crashCard = crashCard?.let { card ->
