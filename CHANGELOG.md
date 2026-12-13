@@ -1092,6 +1092,9 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - Android shortcuts now open the right PC screen even when a chat is open.
 - The USB only tile shows the saved setting even before NectarLink starts.
 - The Power Menu widget no longer closes while NectarLink loads your PCs.
+- **Folder Sync checks again before replacing a file or sending it to the Recycle Bin.** If you
+  edited it while the folder was syncing, the PC leaves it in place until the next sync.
+
 - **The PC app no longer crashes now and then while a phone is connected.** Checking whether the PC's
   Wi-Fi and Bluetooth were on, for the phone's Deck, set Windows' COM up and took it down again each
   time. When that took down the last of it, the radios' cached connection to Windows pointed at code

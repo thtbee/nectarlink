@@ -931,21 +931,25 @@ struct Fetched {
     hash: blake3::Hash,
 }
 
-/// Copies a phone file to `dest`, giving it the phone's date. Returns the size
-/// and date the phone gave for it.
-async fn pull_phone_file_streaming(
-    node: &Node,
-    peer: DeviceId,
-    remote: String,
-    dest: &Path,
-) -> Result<(u64, i64), String> {
-    let fetched = fetch_phone_file(node, peer, remote, dest).await?;
-    if let Err(error) = tokio::fs::rename(&fetched.part, dest).await {
-        let _ = tokio::fs::remove_file(&fetched.part).await;
-        return Err(error.to_string());
+fn still_as_listed(path: &Path, listed: Option<(u64, i64)>) -> std::io::Result<bool> {
+    match std::fs::symlink_metadata(path) {
+        Ok(m) => Ok(m.is_file() && listed == Some((m.len(), mtime_ms(&m)))),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(listed.is_none()),
+        Err(e) => Err(e),
     }
-    keep_phone_date(dest, fetched.phone_ms);
-    Ok((fetched.size, fetched.phone_ms))
+}
+
+fn place_pull(part: &Path, dest: &Path, listed: Option<(u64, i64)>) -> std::io::Result<bool> {
+    let placed = still_as_listed(dest, listed).and_then(|unchanged| {
+        if unchanged {
+            std::fs::rename(part, dest)?;
+        }
+        Ok(unchanged)
+    });
+    if !matches!(placed, Ok(true)) {
+        let _ = std::fs::remove_file(part);
+    }
+    placed
 }
 
 /// Reads a phone file into a `.nectarlink.part` file beside `dest` and checks
@@ -1244,7 +1248,7 @@ struct Copied {
     unsure: Option<WriteWindow>,
 }
 
-/// Carries out one copy. `pc_ms` is the PC file's date when the pass looked.
+/// Carries out one copy. `listed` is the PC file's size and date when the pass looked.
 /// `None`: the PC's file changed while it was compared, and nothing was done.
 async fn copy(
     node: &Node,
@@ -1252,8 +1256,9 @@ async fn copy(
     rule: &FolderSyncRule,
     pc_dir: &Path,
     action: SyncAction,
-    pc_ms: Option<i64>,
+    listed: Option<(u64, i64)>,
 ) -> Result<Option<Copied>, String> {
+    let pc_ms = listed.map(|(_, ms)| ms);
     let pulled = |size: u64, phone_ms: i64, dest: &Path| {
         // The date the PC really kept: FAT drives round it, for one.
         let pc_ms = std::fs::metadata(dest).map_or(phone_ms, |m| mtime_ms(&m));
@@ -1263,8 +1268,16 @@ async fn copy(
         SyncAction::PullToPc { phone_path, pc_path } => {
             let remote = join_phone_path(&rule.phone_folder, &phone_path);
             let dest = pc_dir.join(&pc_path);
-            let (size, phone_ms) = pull_phone_file_streaming(node, peer, remote, &dest).await?;
-            Ok(pulled(size, phone_ms, &dest))
+            let fetched = fetch_phone_file(node, peer, remote, &dest).await?;
+            tokio::task::spawn_blocking(move || {
+                if !place_pull(&fetched.part, &dest, listed).map_err(|e| e.to_string())? {
+                    return Ok(None);
+                }
+                keep_phone_date(&dest, fetched.phone_ms);
+                Ok(pulled(fetched.size, fetched.phone_ms, &dest))
+            })
+            .await
+            .map_err(|e| e.to_string())?
         }
         SyncAction::PushToPhone { pc_path, phone_path } => {
             if let Some((parent_rel, _)) = phone_path.rsplit_once('/') {
@@ -1430,8 +1443,7 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
                 report.held_back += 1;
                 break;
             }
-            let pc_ms = states.1.map(|(_, ms)| ms);
-            match copy(node, peer, &rule, &pc_dir, action, pc_ms).await {
+            match copy(node, peer, &rule, &pc_dir, action, states.1).await {
                 Ok(None) => {
                     // Being edited on the PC: the next pass looks again.
                     if toast_shown {
@@ -1468,10 +1480,18 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
 
         for rel_path in removals {
             let path = pc_dir.join(&rel_path);
-            let recycled =
-                tokio::task::spawn_blocking(move || crate::platform::shell::recycle_file(&path)).await;
+            let Some(entry) = pc_map.get(&sync_key(&rel_path)) else { continue };
+            let listed = (entry.size, entry.modified_ms);
+            let recycled = tokio::task::spawn_blocking(move || {
+                if !still_as_listed(&path, Some(listed)).map_err(|e| e.to_string())? {
+                    return Ok(false);
+                }
+                crate::platform::shell::recycle_file(&path).map(|()| true)
+            })
+            .await;
             match recycled {
-                Ok(Ok(())) => {
+                Ok(Ok(false)) => continue,
+                Ok(Ok(true)) => {
                     updated_baseline.remove(&sync_key(&rel_path));
                     report.removed += 1;
                 }
@@ -2773,6 +2793,23 @@ mod tests {
         assert_eq!(std::fs::read(&dest).unwrap(), b"abc");
         let left: Vec<_> = std::fs::read_dir(dir.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
         assert_eq!(left, vec![std::ffi::OsString::from("b.mp3")]);
+    }
+
+    #[test]
+    fn a_pc_edit_during_a_pull_stays_in_place() {
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("notes");
+        let part = temp_part_path(&dest).unwrap();
+        std::fs::write(&dest, b"old").unwrap();
+        let listed = Some((3, mtime_ms(&std::fs::metadata(&dest).unwrap())));
+        assert!(still_as_listed(&dest, listed).unwrap());
+        std::fs::write(&dest, b"edited").unwrap();
+        for snapshot in [listed, None] {
+            std::fs::write(&part, b"phone").unwrap();
+            assert!(!place_pull(&part, &dest, snapshot).unwrap());
+            assert!(!part.exists());
+            assert_eq!(std::fs::read(&dest).unwrap(), b"edited");
+        }
     }
 
     #[test]
