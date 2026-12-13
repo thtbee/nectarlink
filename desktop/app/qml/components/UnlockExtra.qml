@@ -54,6 +54,7 @@ Column {
     // The core offers this for phones with compatible biometric keys.
     ListRow {
         id: unlockRow
+        readonly property bool platformExcluded: Qt.platform.os === "osx"
         objectName: "unlockRow"
         readonly property var item: deviceCard.unlockItem
         // Windows loads the sign-in part only from Program Files (#783).

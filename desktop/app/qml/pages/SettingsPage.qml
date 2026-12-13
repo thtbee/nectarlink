@@ -1443,7 +1443,8 @@ Item {
 
                 // Calls through this PC (call.audio): what a phone call uses here.
                 Card {
-                    visible: Qt.platform.os === "windows" || Qt.platform.os === "osx"
+                    readonly property bool platformExcluded: Qt.platform.os !== "windows" && !page.onMac
+                    visible: !platformExcluded
                     width: parent.width
                     Column {
                         width: parent.width
@@ -1493,7 +1494,8 @@ Item {
                 }
                 // The Mac's own contacts, next to the phone's (which are asked of the phone as needed).
                 Card {
-                    visible: Qt.platform.os === "osx"
+                    readonly property bool platformExcluded: !page.onMac
+                    visible: !platformExcluded
                     width: parent.width
                     Column {
                         width: parent.width
@@ -1854,7 +1856,8 @@ Item {
                         Divider { width: parent.width; visible: Qt.platform.os === "windows" }
                         ListRow {
                             width: parent.width
-                            visible: Qt.platform.os === "windows"
+                            readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                            visible: !platformExcluded
                             iconPath: StrokeIcons.moon
                             title: qsTr("Quiet hours")
                             description: qsTr("Configure automatic DND schedule in Windows.")
@@ -2191,7 +2194,8 @@ Item {
                         }
                         ListRow {
                             width: parent.width
-                            visible: Qt.platform.os === "windows" && Preferences.screenEdgeDrop
+                            readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                            visible: !platformExcluded && Preferences.screenEdgeDrop
                             title: qsTr("Drop edge")
                             description: qsTr("Which screen edge catches dragged files.")
                             Segmented {
@@ -2554,7 +2558,8 @@ Item {
                         }
                         ListRow {
                             width: parent.width
-                            visible: Qt.platform.os !== "osx"
+                            readonly property bool platformExcluded: page.onMac
+                            visible: !platformExcluded
                             iconPath: StrokeIcons.lock
                             title: qsTr("Sync copied passwords")
                             description: qsTr("Also sends what password managers mark private. It leaves the phone's clipboard after a minute where Android allows it, and is never kept in history.")
@@ -2571,7 +2576,8 @@ Item {
                         ListRow {
                             objectName: "smallerCopiedPhotoPngRow"
                             width: parent.width
-                            visible: Qt.platform.os === "linux"
+                            readonly property bool platformExcluded: Qt.platform.os !== "linux"
+                            visible: !platformExcluded
                             iconPath: StrokeIcons.photo
                             title: qsTr("Make copied photos smaller for apps that only take PNG")
                             description: qsTr("Shrinks the PNG copy of large photos to at most 2048 px on the longest side. Apps that take JPEG still get the original photo.")
@@ -2734,7 +2740,8 @@ Item {
                         Divider { width: parent.width; visible: Qt.platform.os === "windows" }
                         ListRow {
                             width: parent.width
-                            visible: Qt.platform.os === "windows"
+                            readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                            visible: !platformExcluded
                             iconPath: StrokeIcons.desktop
                             title: qsTr("Open Shelf at screen edge")
                             description: qsTr("Opens when the pointer reaches the edge of the main screen. It waits while a full-screen app or game is in front.")
@@ -2746,7 +2753,8 @@ Item {
                         }
                         Column {
                             width: parent.width
-                            visible: Qt.platform.os === "windows" && Boolean(shelfControls.controls.edgeEnabled)
+                            readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                            visible: !platformExcluded && Boolean(shelfControls.controls.edgeEnabled)
                             ListRow {
                                 width: parent.width
                                 title: qsTr("Screen edge")
@@ -2982,7 +2990,8 @@ Item {
                         ListRow {
                             id: pcScreenResolutionRow
                             width: parent.width
-                            visible: Qt.platform.os !== "osx"
+                            readonly property bool platformExcluded: page.onMac
+                            visible: !platformExcluded
                             iconPath: Icons.desktop
                             title: qsTr("Resolution")
                             description: qsTr("Use the phone's settings or set the quality here for the next stream.")
@@ -3615,7 +3624,8 @@ Item {
                         ListRow {
                             id: muteWhilePlayedRow
                             width: parent.width
-                            visible: Qt.platform.os !== "osx"
+                            readonly property bool platformExcluded: page.onMac
+                            visible: !platformExcluded
                             iconPath: StrokeIcons.soundOff
                             title: qsTr("Mute this PC while a phone plays its sound")
                             description: Qt.platform.os === "windows"
@@ -4100,7 +4110,8 @@ Item {
                         ListRow {
                             id: textDrawingRow
                             width: parent.width
-                            visible: Qt.platform.os !== "osx"
+                            readonly property bool platformExcluded: page.onMac
+                            visible: !platformExcluded
                             iconPath: Icons.brightness
                             lightIcon: true
                             title: qsTr("Text")
@@ -4372,7 +4383,8 @@ Item {
                         ListRow {
                             id: fluentBackdropRow
                             width: parent.width
-                            visible: Theme.fluent && Qt.platform.os === "windows"
+                            readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                            visible: Theme.fluent && !platformExcluded
                                 && !!Window.window && Window.window.systemBackdropSupported === true
                             iconPath: Icons.desktop
                             lightIcon: true
@@ -4476,6 +4488,7 @@ Item {
 
                             ListRow {
                                 id: micaRow
+                                readonly property bool platformExcluded: Qt.platform.os !== "windows"
                                 visible: appearanceBottomPair.showMica
                                 x: appearanceBottomPair.splitCols && !LayoutMirroring.enabled ? (parent.width - width) : 0
                                 y: !appearanceBottomPair.showGraphiteAmoled
@@ -4713,7 +4726,8 @@ Item {
                         }
 
                         Column {
-                            visible: Qt.platform.os !== "osx"
+                            readonly property bool platformExcluded: page.onMac
+                            visible: !platformExcluded
                             width: parent.width
                             spacing: 0
 
@@ -4725,7 +4739,8 @@ Item {
                             }
 
                             Column {
-                                visible: Qt.platform.os === "windows"
+                                readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                                visible: !platformExcluded
                                 width: parent.width
                                 spacing: 0
 
@@ -4809,7 +4824,8 @@ Item {
                             // Activities, or the floating pill (off unless chosen).
                             ListRow {
                                 id: islandStyleRow
-                                visible: page.onMac
+                                readonly property bool platformExcluded: !page.onMac
+                                visible: !platformExcluded
                                 width: parent.width
                                 title: qsTr("Island style")
                                 description: qsTr("On the menu bar icon, like the Mac's own Live Activities, or as a pill floating below the menu bar.")
@@ -5080,7 +5096,8 @@ Item {
                             ListRow {
                                 id: islandPcMediaRow
                                 width: parent.width
-                                visible: Preferences.nectarIslandMedia && Qt.platform.os !== "osx"
+                                readonly property bool platformExcluded: page.onMac
+                                visible: Preferences.nectarIslandMedia && !platformExcluded
                                 title: qsTr("This PC's players too")
                                 description: qsTr("Also show music and videos playing on this PC. With more than one, a button switches between them.")
                                 Toggle {
@@ -6084,7 +6101,8 @@ Item {
                             readonly property string status: Preferences.bluetoothLink ? AppController.bluetoothLinkStatus : "off"
                             readonly property bool canFix: status === "bt_off" || status === "not_paired"
                             width: parent.width
-                            visible: Qt.platform.os !== "osx"
+                            readonly property bool platformExcluded: page.onMac
+                            visible: !platformExcluded
                             iconPath: StrokeIcons.bluetooth
                             title: qsTr("Bluetooth when there's no network")
                             newKey: "bluetooth-link"
@@ -6138,7 +6156,8 @@ Item {
                         Divider { width: parent.width; visible: Qt.platform.os === "linux" }
                         ListRow {
                             width: parent.width
-                            visible: Qt.platform.os === "linux"
+                            readonly property bool platformExcluded: Qt.platform.os !== "linux"
+                            visible: !platformExcluded
                             iconPath: StrokeIcons.wifi
                             title: qsTr("Network interface")
                             description: qsTr("Local connections switch after a restart. Relays switch right away if the app started with an interface selected.")
@@ -6612,7 +6631,8 @@ Item {
             // Another PC too: its mouse and keyboard, over that edge (D432).
             ListRow {
                 width: parent.width
-                visible: Qt.platform.os === "windows"
+                readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                visible: !platformExcluded
                 iconPath: StrokeIcons.desktop
                 title: qsTr("Beside this PC")
                 newKey: "beside-this-pc"
@@ -6644,7 +6664,8 @@ Item {
             }
             ListRow {
                 width: parent.width
-                visible: Qt.platform.os === "windows" && Preferences.phoneBeside === deviceCard.deviceId
+                readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                visible: !platformExcluded && Preferences.phoneBeside === deviceCard.deviceId
                 iconPath: StrokeIcons.eyeOff
                 title: deviceCard.isPc
                     ? qsTr("Hide this PC's pointer while it's on that PC")

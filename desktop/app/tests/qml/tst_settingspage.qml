@@ -237,6 +237,14 @@ Item {
             }
         }
 
+        function test_search_skips_rows_for_other_platforms() {
+            const page = make()
+            for (const [title, os] of [["Quiet hours", "windows"], ["Network interface", "linux"],
+                                       ["Island style", "osx"], ["Mica backdrop", "windows"]]) {
+                compare(page.findSettings(title).some(r => r.title === title), Qt.platform.os === os, title)
+            }
+        }
+
         function test_search_finds_a_row_in_every_section() {
             addPhone()
             const page = make()
@@ -305,7 +313,8 @@ Item {
             ]
             for (let i = 0; i < cases.length; i++) {
                 const row = page.findRow(cases[i][0], cases[i][1])
-                if (Qt.platform.os === "osx" && cases[i][0] === "shortcuts") {
+                if ((Qt.platform.os === "osx" && (cases[i][0] === "shortcuts" || cases[i][1] === "passwords"))
+                        || (Qt.platform.os === "linux" && cases[i][1] === "calls")) {
                     compare(row, null)
                     continue
                 }
@@ -590,9 +599,9 @@ Item {
         function test_a_link_builds_its_section_at_once() {
             const page = make()
             verify(!page.sectionItem("clipboard").loaded)
-            const row = page.findRow("clipboard", "passwords")
+            const row = page.findRow("clipboard", "sync-clipboard")
             verify(row !== null)
-            compare(row.title, "Sync copied passwords")
+            compare(row.title, "Sync clipboard")
             // Quit NectarLink, at the foot of General.
             verify(!page.sectionItem("general").loaded)
             const quit = page.quitRow()
