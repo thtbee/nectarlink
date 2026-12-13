@@ -75,7 +75,8 @@ function UpdateTask {
 }
 
 Write-Host "Installing $Setup"
-Start-Process $Setup -ArgumentList '/S' -Wait
+$run = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
+Check "setup exited with $($run.ExitCode)" ($run.ExitCode -eq 0)
 Check "the app is installed" (Test-Path $exe)
 Check "an uninstaller is installed" (Test-Path (Join-Path $dir 'uninstall.exe'))
 $thumbDll = Join-Path $dir 'nectarlink_thumbprov.dll'
@@ -125,22 +126,28 @@ Check "users can't replace the downloads folder in it" (-not (Test-OthersMayRepl
 # What Windows makes from its "allow access" prompt, named after the app (#782):
 # an update leaves it, and uninstalling removes it with the app.
 netsh advfirewall firewall add rule name=NectarLink dir=in action=allow program="$exe" enable=yes profile=private protocol=UDP | Out-Null
-Start-Process $Setup -ArgumentList '/S' -Wait
+$run = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
+Check "setup exited with $($run.ExitCode)" ($run.ExitCode -eq 0)
 Check "an update keeps the rules Windows made from its prompt" ((FirewallRules 'NectarLink').Count -eq 1)
 Check "an update keeps a single firewall rule of its own" ([bool](FirewallRule))
 
 # The desktop shortcut: an update (no /DESKTOP, as the updater runs it) leaves
 # a deleted one deleted; the setup window's choice adds or removes it.
 Remove-Item $desktopShortcut
-Start-Process $Setup -ArgumentList '/S' -Wait
+$run = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
+Check "setup exited with $($run.ExitCode)" ($run.ExitCode -eq 0)
 Check "an update doesn't bring back a deleted desktop shortcut" (-not (Test-Path $desktopShortcut))
-Start-Process $Setup -ArgumentList '/S', '/DESKTOP=1' -Wait
+$run = Start-Process $Setup -ArgumentList '/S', '/DESKTOP=1' -Wait -PassThru
+Check "setup exited with $($run.ExitCode)" ($run.ExitCode -eq 0)
 Check "asking for a desktop shortcut adds it" (Test-Path $desktopShortcut)
-Start-Process $Setup -ArgumentList '/S' -Wait
+$run = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
+Check "setup exited with $($run.ExitCode)" ($run.ExitCode -eq 0)
 Check "an update keeps the desktop shortcut" (Test-Path $desktopShortcut)
-Start-Process $Setup -ArgumentList '/S', '/DESKTOP=0' -Wait
+$run = Start-Process $Setup -ArgumentList '/S', '/DESKTOP=0' -Wait -PassThru
+Check "setup exited with $($run.ExitCode)" ($run.ExitCode -eq 0)
 Check "declining a desktop shortcut removes it" (-not (Test-Path $desktopShortcut))
-Start-Process $Setup -ArgumentList '/S', '/DESKTOP=1' -Wait
+$run = Start-Process $Setup -ArgumentList '/S', '/DESKTOP=1' -Wait -PassThru
+Check "setup exited with $($run.ExitCode)" ($run.ExitCode -eq 0)
 
 # The installed copy starts on its own files and quits when asked.
 $app = Start-Process $exe -ArgumentList '--minimized', '--data-dir', $data -PassThru
@@ -178,7 +185,8 @@ function Test-Locked($path) {
     $acl.Owner -eq 'BUILTIN\Administrators' -and -not (Test-OthersMayWrite $sd)
 }
 Write-Host "Installing into $custom"
-Start-Process $Setup -ArgumentList "/S /ADMINONLY=1 /D=$custom" -Wait
+$run = Start-Process $Setup -ArgumentList "/S /ADMINONLY=1 /D=$custom" -Wait -PassThru
+Check "setup exited with $($run.ExitCode)" ($run.ExitCode -eq 0)
 Check "the app is installed in the chosen folder" (Test-Path $customExe)
 Check "nothing went into Program Files" (-not (Test-Path $dir))
 Check "the chosen folder is locked like Program Files" (Test-Locked $custom)
@@ -192,7 +200,8 @@ Check "the unlock event log source points to the chosen folder" (
     $customEventLog.EventMessageFile -eq (Join-Path $custom 'nectarlink_credprov.dll') -and
     $customEventLog.TypesSupported -eq 7)
 $updateLog = Join-Path ([IO.Path]::GetTempPath()) 'custom-update.progress'
-Start-Process $Setup -ArgumentList "/S /PROGRESS=$updateLog" -Wait
+$run = Start-Process $Setup -ArgumentList "/S /PROGRESS=$updateLog" -Wait -PassThru
+Check "setup exited with $($run.ExitCode)" ($run.ExitCode -eq 0)
 if (Select-String -Path $updateLog -Pattern '^error ' -Quiet) {
     Write-Host "update progress:"; Get-Content $updateLog | Write-Host
     $env:NECTARLINK_INSTDIR = $custom
@@ -212,12 +221,14 @@ Check "uninstalling removes the update task" ($null -eq (UpdateTask))
 Check "uninstalling removes the unlock event log source" (-not (Test-Path $eventLogKey))
 
 # Where folders above it aren't admin-only: no task running it as SYSTEM.
-Start-Process $Setup -ArgumentList "/S /ADMINONLY=0 /D=$custom" -Wait
+$run = Start-Process $Setup -ArgumentList "/S /ADMINONLY=0 /D=$custom" -Wait -PassThru
+Check "setup exited with $($run.ExitCode)" ($run.ExitCode -eq 0)
 Check "the app is installed there" (Test-Path $customExe)
 Check "a folder others could swap gets no update task" ($null -eq (UpdateTask))
 Check "a folder others could swap does not register the global thumbnail provider" (-not (Test-Path $thumbClsidKey))
 Check "updates there will ask" ((Get-ItemProperty $reg).AdminOnlyFolder -eq 0)
-Start-Process $Setup -ArgumentList '/S' -Wait
+$run = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
+Check "setup exited with $($run.ExitCode)" ($run.ExitCode -eq 0)
 Check "an update there still adds no update task" ($null -eq (UpdateTask))
 Start-Process (Join-Path $custom 'uninstall.exe') -ArgumentList '/S' -Wait
 $deadline = (Get-Date).AddSeconds(60)
