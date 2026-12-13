@@ -1065,12 +1065,6 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 
 ### Fixed
 
-- On Linux, mirroring could crash if parts of different FFmpeg versions were installed. The
-  software decoder now uses libraries from the same version.
-- On Linux, an incomplete NVIDIA driver no longer stops mirroring from trying the other graphics
-  cards in your PC.
-- On Linux, mirroring no longer restarts the decoder for the same H.265 settings or gives up
-  on the graphics card after one bad video packet.
 - **The PC app no longer crashes now and then while a phone is connected.** Checking whether the PC's
   Wi-Fi and Bluetooth were on, for the phone's Deck, set Windows' COM up and took it down again each
   time. When that took down the last of it, the radios' cached connection to Windows pointed at code
@@ -1251,6 +1245,10 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   window. The Try Hive card's comb holds still after 10 seconds without the pointer moving, a webcam
   preview scrolled out of sight stops taking pictures, and a phone app window no longer blurs every
   frame for a resize that isn't happening.
+- **Mirroring on Linux holds up better.** With parts of two FFmpeg versions installed, the software
+  decoder could crash; it now uses libraries from the same version. An incomplete NVIDIA driver no
+  longer stops the app from trying the PC's other graphics cards, and one bad video packet no
+  longer makes it give up on the graphics card for the rest of the session.
 - **Linux no longer wakes the graphics card at startup.** NectarLink used to open a hardware video
   decoder (and on some PCs an encoder) as it started, just to check what the GPU can do, which kept a
   laptop's NVIDIA GPU awake for the whole run. It now asks a short-lived helper process once,
