@@ -467,7 +467,7 @@ class SendActivity : ComponentActivity() {
             val trimmed = text.trim()
             var start = 0
             var words = 1
-            for (space in Regex("\s+").findAll(trimmed)) {
+            for (space in Regex("\\s+").findAll(trimmed)) {
                 if (++words > 12) return null
                 start = space.range.last + 1
             }
