@@ -202,7 +202,7 @@ FocusScope {
         }
         return problems === 0
             ? qsTr("All network and firewall checks passed.")
-            : qsTr("%n item(s) need attention.", "", problems)
+            : problems === 1 ? qsTr("1 item needs attention.") : qsTr("%n items need attention.", "", problems)
     }
 
     function goNext() {
