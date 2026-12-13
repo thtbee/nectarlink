@@ -154,7 +154,10 @@ impl PenReport {
         let Some((&DATAGRAM_TAG, body)) = bytes.split_first() else {
             return Err(ProtocolError::BadMessage("not a pen datagram".into()));
         };
-        if body.is_empty() || body.len() > MAX_DATAGRAM_BYTES {
+        if body.is_empty() {
+            return Err(ProtocolError::BadMessage("empty pen datagram".into()));
+        }
+        if body.len() > MAX_DATAGRAM_BYTES {
             return Err(ProtocolError::FrameTooLarge(body.len()));
         }
         let report: Self =
@@ -250,7 +253,7 @@ mod tests {
         let mut bytes = report(1, &[0.5]).to_datagram();
         bytes[0] = 0x01;
         assert!(PenReport::from_datagram(&bytes).is_err());
-        assert!(PenReport::from_datagram(&[DATAGRAM_TAG]).is_err());
+        assert!(matches!(PenReport::from_datagram(&[DATAGRAM_TAG]), Err(ProtocolError::BadMessage(_))));
 
         assert!(!report(1, &[]).is_valid());
         assert!(!report(1, &[0.5; MAX_SAMPLES + 1]).is_valid());

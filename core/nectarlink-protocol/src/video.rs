@@ -103,7 +103,10 @@ pub async fn read_video_packet<R: AsyncRead + Unpin>(
         // The length is checked as soon as its four bytes are in.
         if !checked && filled >= 4 {
             let len = u32::from_be_bytes([prefix[0], prefix[1], prefix[2], prefix[3]]) as usize;
-            if !(HEADER..=MAX_VIDEO_PACKET).contains(&len) {
+            if len < HEADER {
+                return Err(ProtocolError::BadLength);
+            }
+            if len > MAX_VIDEO_PACKET {
                 return Err(ProtocolError::FrameTooLarge(len));
             }
         }
@@ -175,8 +178,12 @@ mod tests {
         bytes[4] = 9;
         bytes.push(0);
         assert!(read_video_packet(&mut bytes.as_slice()).await.is_err());
-        // A length too short for the header.
-        assert!(read_video_packet(&mut [0u8, 0, 0, 3, 1, 2, 3].as_slice()).await.is_err());
+        // A length too short for the header is malformed, not too large.
+        assert!(matches!(
+            read_video_packet(&mut [0u8, 0, 0, 3, 1, 2, 3].as_slice()).await,
+            Err(ProtocolError::BadLength)
+        ));
+        assert!(matches!(read_video_packet(&mut [0u8; 4].as_slice()).await, Err(ProtocolError::BadLength)));
         // A packet that claims 8 MiB and sends 5 bytes fails without setting the 8 MiB aside.
         let mut huge =
             video_packet_header(PacketKind::Keyframe, 42, MAX_VIDEO_PACKET - HEADER).unwrap().to_vec();

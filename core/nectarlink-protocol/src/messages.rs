@@ -5043,7 +5043,10 @@ impl RemoteInput {
             return Err(crate::ProtocolError::BadMessage("unknown datagram channel tag".into()));
         }
         let body = &bytes[1..];
-        if body.is_empty() || body.len() > remote::MAX_DATAGRAM_BYTES {
+        if body.is_empty() {
+            return Err(crate::ProtocolError::BadMessage("empty remote input datagram".into()));
+        }
+        if body.len() > remote::MAX_DATAGRAM_BYTES {
             return Err(crate::ProtocolError::FrameTooLarge(body.len()));
         }
         let input: Self =
@@ -9025,6 +9028,15 @@ name"
         let click = RemoteInput::Button { button: MouseButton::Left, action: ButtonAction::Click };
         assert!(click.is_valid() && click.is_control_allowed() && !click.is_datagram_allowed());
         assert!(RemoteInput::from_datagram(&click.to_datagram()).is_err());
+        // An empty datagram is malformed, not too large.
+        assert!(matches!(
+            RemoteInput::from_datagram(&[remote::DATAGRAM_TAG]),
+            Err(crate::ProtocolError::BadMessage(_))
+        ));
+        assert!(matches!(
+            RemoteInput::from_datagram(&vec![remote::DATAGRAM_TAG; remote::MAX_DATAGRAM_BYTES + 2]),
+            Err(crate::ProtocolError::FrameTooLarge(_))
+        ));
 
         // Bounds checks.
         assert!(!RemoteInput::Move { dx: 5000.0, dy: 0.0 }.is_valid());

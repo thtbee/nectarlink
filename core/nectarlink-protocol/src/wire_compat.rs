@@ -1892,9 +1892,13 @@ async fn video_packets_round_trip_at_the_size_limits() {
         video_packet_header(PacketKind::Frame, 0, max_data + 1),
         Err(ProtocolError::FrameTooLarge(_))
     ));
-    let mut bad_lengths: Vec<u32> = (0..counted as u32).collect();
-    bad_lengths.extend([MAX_VIDEO_PACKET as u32 + 1, u32::MAX]);
-    for bad in bad_lengths {
+    for bad in 0..counted as u32 {
+        let mut bytes = bad.to_be_bytes().to_vec();
+        bytes.extend_from_slice(&[2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3]);
+        let got = read_video_packet(&mut Trickle { data: &bytes, step: 1 }).await;
+        assert!(matches!(got, Err(ProtocolError::BadLength)), "length {bad}: {got:?}");
+    }
+    for bad in [MAX_VIDEO_PACKET as u32 + 1, u32::MAX] {
         let mut bytes = bad.to_be_bytes().to_vec();
         bytes.extend_from_slice(&[2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3]);
         let got = read_video_packet(&mut Trickle { data: &bytes, step: 1 }).await;
