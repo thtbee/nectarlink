@@ -1370,18 +1370,24 @@ pub fn delete_messages(device: DeviceId, thread: String, ids: Vec<String>, on_ph
     }
 }
 
-/// Shows `device`'s messages (again: reloads).
-pub fn open_device(device: DeviceId) {
-    let same = state(|s| {
-        let same = s.device == Some(device);
-        if !same {
-            *s = State {
+impl State {
+    fn select_phone(&mut self, device: DeviceId) {
+        if self.device != Some(device) {
+            *self = State {
                 device: Some(device),
-                generation: s.generation + 1,
+                generation: self.generation + 1,
                 seen: load_seen(device),
                 ..State::default()
             };
         }
+    }
+}
+
+/// Shows `device`'s messages (again: reloads).
+pub fn open_device(device: DeviceId) {
+    let same = state(|s| {
+        let same = s.device == Some(device);
+        s.select_phone(device);
         same
     });
     if !same {
@@ -1695,41 +1701,46 @@ pub fn start_chat(device: DeviceId, number: String, name: String) {
     let name = name.trim().to_owned();
     let wanted = digits(&number);
     LINK_BODY.lock().unwrap_or_else(|e| e.into_inner()).take();
-    let existing = state(|s| {
-        s.compose_body = None;
-        if s.device != Some(device) {
-            *s = State { device: Some(device), generation: s.generation + 1, ..State::default() };
-        }
-        let found = (!wanted.is_empty()).then(|| {
-            s.threads
-                .iter()
-                .find(|t| t.addresses.len() == 1 && digits(&t.addresses[0]) == wanted)
-                .map(|t| t.id.clone())
-        })?;
-        if found.is_none() {
-            s.thread = None;
-            s.messages.clear();
-            s.chat_messages.clear();
-            s.more = false;
-            s.compose_to = Some(number.clone());
-            s.compose_name = (!name.is_empty() && name != number).then_some(name);
-        } else {
-            s.compose_to = None;
-            s.compose_name = None;
-        }
-        found
-    });
+    let existing = state(|s| select_chat(s, device, number, name, &wanted));
+    *PENDING_OPEN.lock().unwrap_or_else(|e| e.into_inner()) =
+        (existing.is_none() && !wanted.is_empty()).then(|| vec![wanted]);
     if let Some(thread) = existing {
-        PENDING_OPEN.lock().unwrap_or_else(|e| e.into_inner()).take();
         open_thread(thread);
-        load_threads();
     } else {
-        if !wanted.is_empty() {
-            PENDING_OPEN.lock().unwrap_or_else(|e| e.into_inner()).replace(vec![wanted]);
-        }
         changed();
-        load_threads();
     }
+    load_threads();
+}
+
+fn select_chat(
+    s: &mut State,
+    device: DeviceId,
+    number: String,
+    name: String,
+    wanted: &str,
+) -> Option<String> {
+    s.compose_body = None;
+    s.select_phone(device);
+    let found = if wanted.is_empty() {
+        None
+    } else {
+        s.threads
+            .iter()
+            .find(|t| t.addresses.len() == 1 && digits(&t.addresses[0]) == wanted)
+            .map(|t| t.id.clone())
+    };
+    if found.is_none() {
+        s.thread = None;
+        s.messages.clear();
+        s.chat_messages.clear();
+        s.more = false;
+        s.compose_to = Some(number.clone());
+        s.compose_name = (!name.is_empty() && name != number).then_some(name);
+    } else {
+        s.compose_to = None;
+        s.compose_name = None;
+    }
+    found
 }
 
 /// A clicked link's text, until the phone's conversations are listed and
@@ -1858,7 +1869,7 @@ pub fn palette_recipients(device: DeviceId) -> Vec<(String, String, String)> {
             }
             s.threads.is_empty() && s.status != Status::Loading
         } else if s.device.is_none() {
-            *s = State { device: Some(device), generation: s.generation + 1, ..State::default() };
+            s.select_phone(device);
             true
         } else {
             false
@@ -3241,6 +3252,17 @@ mod tests {
         assert_eq!(found("Your code is ready. Pay Rs.5000 at the counter"), None, "an amount");
         assert_eq!(found("OTP 12"), None, "too short");
         assert_eq!(found("PIN 1,234 used"), None, "a formatted number");
+    }
+
+    #[test]
+    fn a_named_recipient_replaces_the_previous_chat_without_losing_read_dates() {
+        let phone = DeviceId([5; 32]);
+        let mut s = State { device: Some(phone), thread: Some("old".into()), ..State::default() };
+        s.seen.insert("old".into(), 99);
+        assert_eq!(select_chat(&mut s, phone, "BANK-ALERT".into(), String::new(), ""), None);
+        assert_eq!(s.thread, None);
+        assert_eq!(s.compose_to.as_deref(), Some("BANK-ALERT"));
+        assert_eq!(s.seen["old"], 99);
     }
 
     #[test]
