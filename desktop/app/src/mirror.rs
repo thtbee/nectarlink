@@ -3146,7 +3146,8 @@ impl Sink {
 }
 
 impl Video {
-    fn start(window: Window) -> Video {
+    /// Starts the decoder thread for a stream whose first config says `codec`.
+    fn start(window: Window, codec: String) -> Video {
         let (queue, items) = sync_channel(BACKLOG);
         let waiting = Arc::new(AtomicUsize::new(0));
         let counter = waiting.clone();
@@ -3155,7 +3156,7 @@ impl Video {
         }
         let started = std::thread::Builder::new()
             .name("mirror-decoder".into())
-            .spawn(move || decode(window, &items, &counter));
+            .spawn(move || decode(window, &codec, &items, &counter));
         match started {
             Ok(thread) => {
                 let mut threads = DECODERS.lock().unwrap_or_else(|e| e.into_inner());
@@ -3240,7 +3241,7 @@ impl MirrorSink for Sink {
         if finish_recording {
             stop_recording(self.window);
         }
-        let video = self.video.get_or_init(|| Video::start(self.window));
+        let video = self.video.get_or_init(|| Video::start(self.window, config.codec.clone()));
         // The format matters: wait for room rather than drop it.
         let _ = video.queue.send(Item::Config(config));
     }
@@ -3353,12 +3354,22 @@ impl MirrorSink for Sink {
 
 /// The decoder thread: decodes everything (later pictures depend on
 /// earlier ones), shows the newest picture of each batch.
-fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
+fn decode(window: Window, codec: &str, items: &Receiver<Item>, waiting: &AtomicUsize) {
     let stream = window.key();
     // On the GPU when the PC has one (falling back to software on its own),
-    // so big phone screens and several app windows stay smooth.
-    let mut decoder = match Decoder::new_gpu("h264") {
+    // so big phone screens and several app windows stay smooth. In the first
+    // config's codec, so an H.265 stream doesn't start an H.264 decoder only
+    // to replace it at once.
+    let mut decoder = match Decoder::new_gpu(codec) {
         Ok(decoder) => decoder,
+        Err(e) if codec != "h264" => {
+            tracing::error!(error = %e, %codec, "no decoder for codec");
+            set_phase(
+                window,
+                Phase::Ended(Some(format!("This PC can't decode {} video.", codec.to_uppercase()))),
+            );
+            return;
+        }
         Err(e) => {
             tracing::error!(error = %e, "no H.264 decoder");
             // Windows N editions have no decoder until the Media Feature Pack is added (#883).
