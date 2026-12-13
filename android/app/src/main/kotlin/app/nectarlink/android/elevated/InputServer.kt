@@ -952,6 +952,17 @@ object InputServer {
     }
 
     /**
+     * Reports a brightness decision where logcat can see it, whatever started
+     * the helper: root, Shizuku, wireless debugging or USB. A helper started
+     * over USB has its output drained by the PC and dropped (elevated_usb.rs),
+     * so stderr alone never reaches the app's log; the helper logs directly.
+     */
+    private fun report(line: String) {
+        System.err.println(line)
+        android.util.Log.i("Elevated", "root-helper: $line")
+    }
+
+    /**
      * The app's connection ended but the helper stays ([staysForApp]): it puts
      * back what only made sense with the app there (the PC's mouse, a gamepad,
      * watching the clipboard) and waits for the app to connect again.
@@ -1444,26 +1455,26 @@ object InputServer {
                     val target = screenBeforeOff?.reading?.adjusted
                     val afterCycle = if (done == ScreenDark.Relight.POWER_CYCLE) currentBrightness() else null
                     if (done == ScreenDark.Relight.POWER_CYCLE && afterCycle?.adjusted == null) {
-                        System.err.println("brightness: can't read it after the power cycle: not guessing")
+                        report("brightness: can't read it after the power cycle: not guessing")
                         return false
                     }
                     val stillLow = ScreenDark.fellBelow(target, afterCycle?.adjusted)
                     if (now == false || stillLow) {
-                        System.err.println("the screen is still dark after ${done.name.lowercase()}")
+                        report("the screen is still dark after ${done.name.lowercase()}")
                         // The last resort is the public setting path, never a
                         // pinned temporary brightness: write the brightness
                         // read before the screen went dark back once and see.
                         if (done == ScreenDark.Relight.POWER_CYCLE) {
-                            System.err.println("brightness: still dark after the power cycle: writing the setting back")
+                            report("brightness: still dark after the power cycle: writing the setting back")
                             val wrote = writeSettingBack()
                             Thread.sleep(ScreenDark.RELEASE_SETTLE_MS)
                             val after = currentBrightness()
                             if (wrote == null || after?.adjusted == null) {
-                                System.err.println("brightness: can't read the setting back: not guessing")
+                                report("brightness: can't read the setting back: not guessing")
                                 return false
                             }
                             if (ScreenDark.fellBelow(target, after.adjusted)) {
-                                System.err.println("brightness: still below its target after writing the setting back: giving up")
+                                report("brightness: still below its target after writing the setting back: giving up")
                                 return false
                             }
                             return wrote
@@ -1473,9 +1484,9 @@ object InputServer {
                 }
                 ScreenDark.Relight.NUDGE -> return pushed
                 ScreenDark.Relight.POWER_CYCLE -> {
-                    System.err.println("the screen is still dark: cycling the display's power (#1314)")
+                    report("the screen is still dark: cycling the display's power (#1314)")
                     if (!requestDisplayPower(false)) {
-                        System.err.println("the display's power can't be cycled here")
+                        report("the display's power can't be cycled here")
                         return false
                     }
                     Thread.sleep(ScreenDark.POWER_CYCLE_MS)
@@ -1566,7 +1577,7 @@ object InputServer {
         // Nothing read now and nothing read before the screen went dark: the
         // scale and target are unknown, so nothing is pushed.
         if (reading == null && saved == null) {
-            System.err.println("brightness: no reading to push from: not guessing")
+            report("brightness: no reading to push from: not guessing")
             return PushResult(false)
         }
         // ColorOS 16: setBrightness takes BrightnessInfo.brightness's own scale,
@@ -1579,7 +1590,7 @@ object InputServer {
         if (level != null) {
             val steps = ScreenDark.restoreSteps(level)
             val nudge = (steps.first() as ScreenDark.Step.Setting).brightness
-            System.err.println(
+            report(
                 "brightness: b=" + level.value + " scale=" + level.minimum + ".." + level.maximum +
                     " nudge=" + nudge + " via=public",
             )
@@ -1596,10 +1607,10 @@ object InputServer {
             Thread.sleep(ScreenDark.RELEASE_SETTLE_MS)
             val after = screenBrightness(manager, display)
             if (level.adjusted == null || after?.adjusted == null) {
-                System.err.println("brightness: can't read the brightness back: not guessing")
+                report("brightness: can't read the brightness back: not guessing")
             }
             val low = ScreenDark.fellBelow(level.adjusted, after?.adjusted)
-            System.err.println("brightness: restored b=" + level.value + " now=" + after?.adjusted)
+            report("brightness: restored b=" + level.value + " now=" + after?.adjusted)
             return PushResult(pushed, low)
         }
         val temporary = manager.javaClass.methods.firstNotNullOfOrNull { method ->
@@ -1611,7 +1622,7 @@ object InputServer {
             // own brightness back. The release is only read back as a fallback.
             val aosp = reading ?: saved!!
             val nudge = ScreenDark.nudge(aosp.value, aosp.minimum, aosp.maximum)
-            System.err.println(
+            report(
                 "brightness: b=" + aosp.value + " scale=" + aosp.minimum + ".." + aosp.maximum +
                     " nudge=" + nudge + " via=temporary",
             )
@@ -1628,9 +1639,9 @@ object InputServer {
                 Thread.sleep(ScreenDark.RELEASE_SETTLE_MS)
                 val after = screenBrightness(manager, display)
                 val node = backlightNode()
-                System.err.println("brightness: restored b=" + aosp.value + " now=" + after?.adjusted)
+                report("brightness: restored b=" + aosp.value + " now=" + after?.adjusted)
                 if (ScreenDark.fellToFloor(before, after?.adjusted, node)) {
-                    System.err.println(
+                    report(
                         "brightness: WARNING: this ROM's NaN release fell below its target: NaN doesn't follow AOSP here; " +
                             "writing " + aosp.value + " back through setBrightness",
                     )

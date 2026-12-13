@@ -226,6 +226,30 @@ class ScreenDarkTest {
     }
 
     @Test
+    fun theLowestSettingNudgesUpAndStaysInRange() {
+        // At the bottom of ColorOS 16's 2..4095 scale the step must go up,
+        // never below the minimum: 2 + 1% of the range is 42.93.
+        val minimum = 2f
+        val maximum = 4095f
+        val nudged = ScreenDark.nudge(minimum, minimum, maximum)
+        assertTrue("nudge from the minimum should go up, got $nudged", nudged > minimum)
+        assertTrue("nudge $nudged is outside $minimum..$maximum", nudged in minimum..maximum)
+        assertEquals(42.93f, nudged, 0.01f)
+    }
+
+    @Test
+    fun theHighestSettingNudgesDownAndStaysInRange() {
+        // At the top the same 1% step must go down and stay at or below the
+        // maximum: 4095 - 40.93 is 4054.07.
+        val minimum = 2f
+        val maximum = 4095f
+        val nudged = ScreenDark.nudge(maximum, minimum, maximum)
+        assertTrue("nudge from the maximum should go down, got $nudged", nudged < maximum)
+        assertTrue("nudge $nudged is outside $minimum..$maximum", nudged in minimum..maximum)
+        assertEquals(4054.07f, nudged, 0.01f)
+    }
+
+    @Test
     fun aPhoneScaleRelightNudgesAndRestoresThroughThePublicSetting() {
         val reading = ScreenDark.Reading(1998f, 1572f, 2f, 4095f)
         val steps = ScreenDark.restoreSteps(reading)
