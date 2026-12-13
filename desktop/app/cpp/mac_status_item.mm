@@ -310,28 +310,32 @@ void nl_mac_status_item_destroy(void)
 // when `is_template` (a black glyph), as it is otherwise.
 void nl_mac_status_item_set_icon(const char *path, bool is_template)
 {
-    NSString *file = text(path);
-    onMain(^{
-        NSImage *image = file.length > 0 ? [[NSImage alloc] initWithContentsOfFile:file] : nil;
-        if (!image)
-            return;
-        // A menu bar icon is 18 points; the file has the pixels for it.
-        image.size = NSMakeSize(18, 18);
-        [image setTemplate:is_template];
-        gIcon = image;
-        if (gItem)
-            applyLook();
-    });
+    @autoreleasepool {
+        NSString *file = text(path);
+        onMain(^{
+            NSImage *image = file.length > 0 ? [[NSImage alloc] initWithContentsOfFile:file] : nil;
+            if (!image)
+                return;
+            // A menu bar icon is 18 points; the file has the pixels for it.
+            image.size = NSMakeSize(18, 18);
+            [image setTemplate:is_template];
+            gIcon = image;
+            if (gItem)
+                applyLook();
+        });
+    }
 }
 
 void nl_mac_status_item_set_tooltip(const char *tooltip)
 {
-    NSString *tip = text(tooltip);
-    onMain(^{
-        gTooltip = tip;
-        if (gItem)
-            applyLook();
-    });
+    @autoreleasepool {
+        NSString *tip = text(tooltip);
+        onMain(^{
+            gTooltip = tip;
+            if (gItem)
+                applyLook();
+        });
+    }
 }
 
 // What's live: `glyph` (menu_bar_island::Glyph), the text with the caller's
@@ -340,22 +344,24 @@ void nl_mac_status_item_set_tooltip(const char *tooltip)
 void nl_mac_status_item_set_live(
     int32_t glyph, const char *full, const char *short_text, const char *tooltip, double cap)
 {
-    NSString *fullText = text(full);
-    NSString *shortText = text(short_text);
-    NSString *tip = text(tooltip);
-    onMain(^{
-        const bool same = glyph == gGlyph && [fullText isEqualToString:gFull]
-            && [shortText isEqualToString:gShort] && [tip isEqualToString:gLiveTooltip] && cap == gCap;
-        if (same)
-            return;
-        gGlyph = glyph;
-        gFull = fullText;
-        gShort = shortText;
-        gLiveTooltip = tip;
-        gCap = cap > 0 ? cap : 110;
-        if (gItem)
-            applyLook();
-    });
+    @autoreleasepool {
+        NSString *fullText = text(full);
+        NSString *shortText = text(short_text);
+        NSString *tip = text(tooltip);
+        onMain(^{
+            const bool same = glyph == gGlyph && [fullText isEqualToString:gFull]
+                && [shortText isEqualToString:gShort] && [tip isEqualToString:gLiveTooltip] && cap == gCap;
+            if (same)
+                return;
+            gGlyph = glyph;
+            gFull = fullText;
+            gShort = shortText;
+            gLiveTooltip = tip;
+            gCap = cap > 0 ? cap : 110;
+            if (gItem)
+                applyLook();
+        });
+    }
 }
 
 // Where the item is, its screen, and that screen below the menu bar, each as
@@ -384,21 +390,23 @@ bool nl_mac_status_item_in_sight(void)
 // closes it (a mouse click, which needs no permission to watch).
 void nl_mac_status_item_set_panel_open(bool open)
 {
-    onMain(^{
-        if (gItem)
-            gItem.button.highlighted = open;
-        if (open && !gClickMonitor) {
-            gClickMonitor = [NSEvent
-                addGlobalMonitorForEventsMatchingMask:NSEventMaskLeftMouseDown | NSEventMaskRightMouseDown
-                    | NSEventMaskOtherMouseDown
-                                              handler:^(NSEvent *event) {
-                                                  (void)event;
-                                                  nl_mac_tray_push_action("PANEL_DISMISS");
-                                              }];
-        } else if (!open) {
-            stopClickWatch();
-        }
-    });
+    @autoreleasepool {
+        onMain(^{
+            if (gItem)
+                gItem.button.highlighted = open;
+            if (open && !gClickMonitor) {
+                gClickMonitor = [NSEvent
+                    addGlobalMonitorForEventsMatchingMask:NSEventMaskLeftMouseDown | NSEventMaskRightMouseDown
+                        | NSEventMaskOtherMouseDown
+                                                  handler:^(NSEvent *event) {
+                                                      (void)event;
+                                                      nl_mac_tray_push_action("PANEL_DISMISS");
+                                                  }];
+            } else if (!open) {
+                stopClickWatch();
+            }
+        });
+    }
 }
 
 } // extern "C"

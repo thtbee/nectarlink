@@ -131,21 +131,25 @@ extern "C" {
 // Broadcasts the 16-byte service UUID at `uuid`, or nothing when it's null.
 void mac_beacon_set(const uint8_t *uuid)
 {
-    NLBeacon *b = beacon();
-    CBUUID *wanted = nil;
-    if (uuid) {
-        NSData *bytes = [NSData dataWithBytes:uuid length:16];
-        wanted = [CBUUID UUIDWithData:bytes];
+    @autoreleasepool {
+        NLBeacon *b = beacon();
+        CBUUID *wanted = nil;
+        if (uuid) {
+            NSData *bytes = [NSData dataWithBytes:uuid length:16];
+            wanted = [CBUUID UUIDWithData:bytes];
+        }
+        dispatch_async(b.queue, ^{
+            [b want:wanted];
+        });
     }
-    dispatch_async(b.queue, ^{
-        [b want:wanted];
-    });
 }
 
 // What the beacon can do now (the values above).
 int32_t mac_beacon_state(void)
 {
-    return beacon().state;
+    @autoreleasepool {
+        return beacon().state;
+    }
 }
 
 } // extern "C"
