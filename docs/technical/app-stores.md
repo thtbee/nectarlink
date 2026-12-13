@@ -22,7 +22,7 @@ their store allows and in who updates them.
 | Touching the phone lights a screen turned off for mirroring (Elevated, #1424) | Yes | No: the PC's screen button, its power button, a call or an alarm | Yes |
 | Donation and GitHub links | Yes | No (a privacy page link instead) | Yes |
 | Disclosures before Android's permission prompts | No | Yes | No |
-| Anonymous daily count | On by default | On by default, first sent the day after installing | Off by default |
+| Daily count | On by default | Off until the user says yes when the app first asks, first sent a day after that | Off by default |
 
 Everything else is the same: live texts and calls, notifications, photos, files,
 clipboard, screen sharing, control from the PC, webcam, microphone, Deck, chat,
@@ -149,8 +149,9 @@ Play's policies, and the review of this build (owner decisions of 2026-11-24 and
 - **The daily follow-up** (the daily count, reports waiting to go, replies to
   them) runs every six hours in the background from the updater's stand-in,
   since there's no update check to run it with (`FollowUpSchedule`). The daily
-  count starts off: the app asks once when it first opens, and the first count
-  goes a day after it's turned on.
+  count is off until the user says yes when the app first asks
+  (`Reports.askDailyCount`), and the first count goes a day after that, so the
+  user can still turn it off first.
 - **No GitHub paths:** no Releases link in What's new, no "Open on GitHub" in
   reports, no repository or donation rows, and the Discord invite doesn't
   promise early builds. Settings › Storage and privacy links the privacy page

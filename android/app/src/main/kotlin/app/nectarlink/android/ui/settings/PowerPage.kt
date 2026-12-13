@@ -244,7 +244,10 @@ private fun SettingsCardScope.AndroidPermissionRows(env: SettingsEnv) {
     if (BuildConfig.PLAY) AppsListRow(env)
 }
 
-/** Notification access, which mirroring needs; sideloaded apps on Android 13+ may first need restricted settings allowed. */
+/**
+ * Notification access, which mirroring needs; sideloaded apps on Android 13+ may first need
+ * restricted settings allowed (never an install from Google Play, so not in the Play build).
+ */
 @Composable
 internal fun SettingsCardScope.NotificationAccessRow(granted: Boolean, asks: PermissionRequests) {
     PermissionRow(
@@ -253,7 +256,7 @@ internal fun SettingsCardScope.NotificationAccessRow(granted: Boolean, asks: Per
         granted = granted,
         offText = stringResource(R.string.notifications_off),
         onClick = asks::notificationAccess,
-        extra = if (!granted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        extra = if (!granted && !BuildConfig.PLAY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             { RestrictedNote(asks) }
         } else {
             null
@@ -446,7 +449,8 @@ private fun SettingsCardScope.AssistStep(env: SettingsEnv) {
         description = stringResource(R.string.walkthrough_power_assist_desc),
         detail = when {
             blocked -> stringResource(R.string.control_harmony_blocked)
-            !on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> stringResource(R.string.notifications_restricted)
+            // Restricted settings hold back sideloaded apps only, never one from Google Play.
+            !on && !BuildConfig.PLAY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> stringResource(R.string.notifications_restricted)
             else -> null
         },
         actions = if (blocked) {
