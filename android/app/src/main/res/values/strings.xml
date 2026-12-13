@@ -1057,8 +1057,8 @@
     <string name="walkthrough_perm_calls_requires">Android requires Phone and Call log permissions.</string>
 
     <string name="walkthrough_perm_sms_title">Messages</string>
-    <string name="walkthrough_perm_sms_does">Read and send SMS and MMS messages from your PC with contact names.</string>
-    <string name="walkthrough_perm_sms_requires">Android requires SMS permission. Contacts adds names.</string>
+    <string name="walkthrough_perm_sms_does">Read and send SMS and MMS messages from your PC.</string>
+    <string name="walkthrough_perm_sms_requires">Android requires SMS permission. Contact names need Contacts, which you allow separately.</string>
 
     <string name="walkthrough_perm_photos_title">Photos</string>
     <string name="walkthrough_perm_photos_does">Browse recent phone photos on your PC and save originals.</string>
