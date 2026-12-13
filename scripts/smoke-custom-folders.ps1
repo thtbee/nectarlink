@@ -142,7 +142,12 @@ try {
     Check-Install $folder 1
     $files = @("$folder\nectarlink-desktop.exe", "$folder\uninstall.exe", "$folder\platforms\qwindows.dll")
     foreach ($file in $files) { Set-TestOwner $file $user.SID.Value }
+    $agent = Join-Path $folder 'nectarlink-agent.exe'
+    Set-Content $agent 'old'
     Upgrade $folder 1
+    if ((Get-FileHash $agent).Hash -ne (Get-FileHash "$Staged\nectarlink-agent.exe").Hash) {
+        throw 'Agent not replaced'
+    }
     foreach ($file in $files) {
         if ((Get-Acl $file).GetOwner([Security.Principal.SecurityIdentifier]).Value -ne 'S-1-5-32-544') {
             throw "Owner not reset on $file"

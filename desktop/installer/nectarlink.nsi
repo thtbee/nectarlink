@@ -259,6 +259,7 @@ FunctionEnd
 !macro MoveAsideCameraFiles
   ; Moved aside earlier and no longer loaded.
   Delete "$INSTDIR\*.dll.*.old"
+  !insertmacro MoveAsideInUse "nectarlink-agent.exe"
   !insertmacro MoveAsideInUse "nectarlink_vcam.dll"
   ; LogonUI keeps the unlock credential provider loaded once it has used it.
   !insertmacro MoveAsideInUse "nectarlink_credprov.dll"
@@ -773,7 +774,7 @@ Section "Uninstall"
     RMDir /r /REBOOTOK "$INSTDIR"
   ${Else}
     Delete "$INSTDIR\${EXE}"
-    Delete "$INSTDIR\nectarlink-agent.exe"
+    !insertmacro MoveAsideInUse "nectarlink-agent.exe"
     !insertmacro MoveAsideInUse "nectarlink_vcam.dll"
     !insertmacro MoveAsideInUse "nectarlink_credprov.dll"
     !insertmacro MoveAsideInUse "nectarlink_shellmenu.dll"
