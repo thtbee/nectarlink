@@ -12,6 +12,7 @@ Sheet {
 
     property bool picking: false
     property var runningApps: []
+    property bool scanning: false
 
     readonly property var excludedApps: {
         try { return JSON.parse(Preferences.clipboardExcludedApps || "[]") } catch (e) { return [] }
@@ -24,11 +25,21 @@ Sheet {
     }
 
     function refreshRunning() {
-        try {
-            const list = JSON.parse(Preferences.runningClipboardApps() || "[]")
-            runningApps = Array.isArray(list) ? list : []
-        } catch (e) {
-            runningApps = []
+        if (scanning) return
+        scanning = true
+        Preferences.runningClipboardApps()
+    }
+
+    Connections {
+        target: Preferences
+        function onRunningClipboardAppsReady(apps) {
+            sheet.scanning = false
+            try {
+                const list = JSON.parse(apps || "[]")
+                sheet.runningApps = Array.isArray(list) ? list : []
+            } catch (e) {
+                sheet.runningApps = []
+            }
         }
     }
 
@@ -385,7 +396,7 @@ Sheet {
 
         Txt {
             objectName: "runningAppsEmptyText"
-            visible: sheet.availableRunningApps.length === 0
+            visible: !sheet.scanning && sheet.availableRunningApps.length === 0
             width: parent.width
             role: "body"
             muted: true

@@ -66,6 +66,17 @@ Item {
             verify(listRow.description.indexOf("2 on the list") >= 0)
         }
 
+        function test_late_scan_respects_an_app_added_while_loading() {
+            sheet.runningApps = []
+            sheet.show()
+            sheet.openPicker()
+            verify(sheet.scanning)
+            Preferences.addClipboardExcludedApp("chrome.exe")
+            tryCompare(sheet, "scanning", false)
+            compare(sheet.availableRunningApps.length, 1)
+            compare(sheet.availableRunningApps[0].exe, "KeePassXC.exe")
+        }
+
         function test_add_from_running_apps_and_remove() {
             const manageBtn = findChild(rowLoader, "manageExcludedAppsButton")
             verify(manageBtn !== null)
@@ -79,7 +90,7 @@ Item {
             waitForPolish(sheet)
             mouseClick(addBtn)
             verify(sheet.picking)
-            compare(sheet.availableRunningApps.length, 2)
+            tryVerify(() => sheet.availableRunningApps.length === 2)
 
             tryVerify(() => findChild(sheet, "pickRunningApp:KeePassXC.exe") !== null)
             const pickKeepass = findChild(sheet, "pickRunningApp:KeePassXC.exe")

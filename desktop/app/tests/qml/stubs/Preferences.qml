@@ -466,7 +466,10 @@ QtObject {
     property bool clipboardExcludedAppsSupported: true
     property string clipboardExcludedApps: "[]"
     property var stubRunningClipboardApps: []
-    function runningClipboardApps() { return JSON.stringify(stubRunningClipboardApps) }
+    signal runningClipboardAppsReady(string apps)
+    function runningClipboardApps() {
+        Qt.callLater(() => runningClipboardAppsReady(JSON.stringify(stubRunningClipboardApps)))
+    }
     function addClipboardExcludedApp(app) {
         let raw = String(app || "").trim()
         if (raw.startsWith("file:///"))

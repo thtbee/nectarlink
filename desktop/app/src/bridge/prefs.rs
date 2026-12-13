@@ -547,7 +547,10 @@ pub mod qobject {
         /// `[{ exe, name, icon }]` (#1279); empty on OSes without owner info.
         #[qinvokable]
         #[cxx_name = "runningClipboardApps"]
-        fn running_clipboard_apps(self: Pin<&mut Preferences>) -> QString;
+        fn running_clipboard_apps(self: Pin<&mut Preferences>);
+        #[qsignal]
+        #[cxx_name = "runningClipboardAppsReady"]
+        fn running_clipboard_apps_ready(self: Pin<&mut Preferences>, apps: QString);
         /// Adds an app (executable name, path, or `file:` URL) to the
         /// clipboard exclusion list (#1279).
         #[qinvokable]
@@ -2665,24 +2668,29 @@ impl qobject::Preferences {
         self.save();
     }
 
-    pub fn running_clipboard_apps(self: Pin<&mut Self>) -> QString {
+    pub fn running_clipboard_apps(self: Pin<&mut Self>) {
         #[cfg(windows)]
         {
-            let mut this = self;
-            let running = crate::platform::clipboard::running_windowed_apps();
-            let (excluded, history_only) = crate::settings::clipboard_exclusion_lists();
-            this.as_mut().set_clipboard_excluded_apps(clipboard_excluded_apps_json(
-                &excluded,
-                &history_only,
-                true,
-            ));
-            QString::from(&serde_json::to_string(&running).unwrap_or_else(|_| "[]".into()))
+            let qt = self.qt_thread();
+            if nectarlink_core::threads::spawn("clipboard-apps", move || {
+                let running = crate::platform::clipboard::running_windowed_apps();
+                let apps = serde_json::to_string(&running).unwrap_or_else(|_| "[]".into());
+                let lists = crate::settings::clipboard_exclusion_lists();
+                let saved = clipboard_entries_json(&lists.0, &lists.1, true);
+                let _ = qt.queue(move |mut p| {
+                    // Keep edits made while the shell was looking up icons.
+                    if crate::settings::clipboard_exclusion_lists() == lists {
+                        p.as_mut().set_clipboard_excluded_apps(QString::from(&saved));
+                    }
+                    p.running_clipboard_apps_ready(QString::from(&apps));
+                });
+            })
+            .is_some()
+            {
+                return;
+            }
         }
-        #[cfg(not(windows))]
-        {
-            let _ = self;
-            QString::from("[]")
-        }
+        self.running_clipboard_apps_ready(QString::from("[]"));
     }
 
     pub fn add_clipboard_excluded_app(mut self: Pin<&mut Self>, app: &QString) {
@@ -3005,6 +3013,10 @@ fn rail_devices_json(devices: &[String]) -> QString {
 /// `[{ exe, name, icon, mode }]`, sorted by display name so switching an app's
 /// mode never jumps its row.
 fn clipboard_excluded_apps_json(excluded: &[String], history_only: &[String], lookup_icons: bool) -> QString {
+    QString::from(&clipboard_entries_json(excluded, history_only, lookup_icons))
+}
+
+fn clipboard_entries_json(excluded: &[String], history_only: &[String], lookup_icons: bool) -> String {
     let tagged: Vec<(String, &str)> = excluded
         .iter()
         .map(|exe| (exe.clone(), crate::settings::ClipboardAppExclusion::Excluded.as_str()))
@@ -3035,7 +3047,7 @@ fn clipboard_excluded_apps_json(excluded: &[String], history_only: &[String], lo
             .cmp(&b.name.to_lowercase())
             .then_with(|| a.exe.to_ascii_lowercase().cmp(&b.exe.to_ascii_lowercase()))
     });
-    QString::from(&serde_json::to_string(&entries).unwrap_or_else(|_| "[]".into()))
+    serde_json::to_string(&entries).unwrap_or_else(|_| "[]".into())
 }
 
 /// The pinned sidebar devices that are still paired, so a place counted in
