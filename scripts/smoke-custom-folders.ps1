@@ -175,6 +175,30 @@ Check-Closed $folder
 Uninstall $folder
 Write-Host "PASS: $case"
 
+$case = 'Share package registered again by the app'
+# The app's own helper (--register-package) registers the package again after
+# an update; the folder must come out of it as locked as setup left it.
+Invoke-Setup $Setup "/ADMINONLY=0 /D=$folder"
+Check-Install $folder 0
+Check-Closed $folder
+$unlock = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'
+$devMode = (Get-ItemProperty $unlock -ErrorAction SilentlyContinue).AllowDevelopmentWithoutDevLicense
+if (!(Test-Path $unlock)) { New-Item $unlock -Force | Out-Null }
+Set-ItemProperty $unlock -Name AllowDevelopmentWithoutDevLicense -Value 1 -Type DWord
+try {
+    $helperLog = Join-Path $Work 'register-package.txt'
+    $helper = Start-Process "$folder\nectarlink-desktop.exe" -ArgumentList '--register-package' -Wait -PassThru -RedirectStandardError $helperLog
+    if ($helper.ExitCode -ne 0) { throw "--register-package exited $($helper.ExitCode): $(Get-Content $helperLog -Raw)" }
+    if (!(Get-AppxPackage -Name 'Nectarlink.Desktop')) { throw 'Package not registered' }
+    Check-Closed $folder
+} finally {
+    if ($null -eq $devMode) { Remove-ItemProperty $unlock -Name AllowDevelopmentWithoutDevLicense -ErrorAction SilentlyContinue }
+    else { Set-ItemProperty $unlock -Name AllowDevelopmentWithoutDevLicense -Value $devMode -Type DWord }
+}
+Uninstall $folder
+if (Get-AppxPackage -Name 'Nectarlink.Desktop') { throw 'Package left registered' }
+Write-Host "PASS: $case"
+
 $case = 'Custom folder with a junction'
 Invoke-Setup $Setup "/ADMINONLY=0 /D=$folder"
 Check-Install $folder 0
