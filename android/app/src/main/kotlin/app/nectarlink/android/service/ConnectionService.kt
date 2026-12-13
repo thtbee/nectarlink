@@ -68,12 +68,12 @@ class ConnectionService : LifecycleService() {
         // after every startForegroundService() (a PC's USB wake after Quit is one), and stopping
         // before it crashes the app (#980).
         if (!startInForeground(initialStatus())) {
-            stopSelf()
+            stopAndRestore()
             return
         }
         foregroundStarted = true
         if (Preferences.isAppQuit(this)) {
-            stopSelf()
+            stopAndRestore()
             return
         }
         runningInForeground = true
@@ -102,7 +102,7 @@ class ConnectionService : LifecycleService() {
                     .distinctUntilChanged()
                     .collectLatest { (unpaired, look) ->
                         if (unpaired) {
-                            stopSelf()
+                            stopAndRestore()
                             return@collectLatest
                         }
                         if (OngoingLook.waitsBeforeShowing(postedLook, look)) delay(DROP_GRACE_MS)
@@ -129,7 +129,7 @@ class ConnectionService : LifecycleService() {
                     .collectLatest { idle ->
                         if (!idle) return@collectLatest
                         delay(USB_IDLE_GRACE_MS)
-                        stopSelf()
+                        stopAndRestore()
                         (application as NectarlinkApplication).onUsbIdle()
                     }
             }
@@ -177,6 +177,7 @@ class ConnectionService : LifecycleService() {
                     continue
                 }
                 if (!BankingPause.isReady(context)) {
+                    if (BankingPause.isPaused(context)) BankingPause.resume(context)
                     // Chosen, but a permission is missing: wait for Usage Access,
                     // Elevated, a choice change, or a screen return instead of polling,
                     // with a long screen-on fallback for PC `adb shell pm grant`.
@@ -212,6 +213,11 @@ class ConnectionService : LifecycleService() {
         }
     }
 
+    private fun stopAndRestore(startId: Int? = null) {
+        endBankingWatch(this)
+        if (startId == null) stopSelf() else stopSelf(startId)
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
         val requiresForeground = intentRequiresForeground(
@@ -224,24 +230,24 @@ class ConnectionService : LifecycleService() {
             if (foregroundStarted) runningInForeground = true
         }
         if (Preferences.isAppQuit(this)) {
-            stopSelf(startId)
+            stopAndRestore(startId)
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_STOP_SERVICE) {
             Preferences.setBackgroundServiceEnabled(this, false)
-            stopSelf(startId)
+            stopAndRestore(startId)
             getSystemService(NotificationManager::class.java)?.cancel(ONGOING_ID)
             (application as? NectarlinkApplication)?.onBackgroundServiceDisabled()
             return START_NOT_STICKY
         }
         if (!foregroundStarted) {
-            stopSelf(startId)
+            stopAndRestore(startId)
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_USB_WAKE) {
             // The PC started this through adb. Settings that want no service here say so.
             if (!Preferences.isUsbOnlyEnabled(this) && !Preferences.isBackgroundServiceEnabled(this)) {
-                stopSelf(startId)
+                stopAndRestore(startId)
                 return START_NOT_STICKY
             }
             (application as NectarlinkApplication).core.start()
@@ -626,7 +632,7 @@ class ConnectionService : LifecycleService() {
                     context.startService(intent)
                 }.onFailure {
                     Log.w("ConnectionService", if (fromForeground) "can't start in foreground" else "can't start in background", it)
-                }.isSuccess
+                }.getOrNull() != null
                 StartStrategy.START_FOREGROUND_SERVICE -> startFromBackground(
                     plain = { context.startService(intent) },
                     foreground = {
@@ -644,7 +650,13 @@ class ConnectionService : LifecycleService() {
             (context.applicationContext as? NectarlinkApplication)?.coreIfInitialized()?.state?.value
                 ?.devices?.any { it.online } == true
 
+        private fun endBankingWatch(context: Context) {
+            runningInForeground = false
+            if (BuildConfig.BANKING_PAUSE) BankingPause.restoreOnStop(context)
+        }
+
         fun stop(context: Context) {
+            endBankingWatch(context)
             runCatching {
                 context.stopService(Intent(context, ConnectionService::class.java))
             }

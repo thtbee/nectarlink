@@ -22,8 +22,9 @@ class OpenWithPauseActivity : Activity() {
         super.onCreate(savedInstanceState)
         val pkg = intent.getStringExtra(EXTRA_PACKAGE)
         if (pkg != null && pkg in BankingPause.apps(this)) {
-            if (BankingPause.isReady(this) && app.nectarlink.android.ui.Preferences.isBackgroundServiceEnabled(this)) {
+            if (BankingPause.isReady(this) && app.nectarlink.android.ui.Preferences.isBackgroundServiceEnabled(this) &&
                 app.nectarlink.android.service.ConnectionService.start(applicationContext, fromForeground = true)
+            ) {
                 BankingPause.pause(applicationContext, bank = pkg, fromShortcut = true)
             }
             packageManager.getLaunchIntentForPackage(pkg)?.let { launch ->

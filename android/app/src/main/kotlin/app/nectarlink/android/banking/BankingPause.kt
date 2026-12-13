@@ -27,6 +27,7 @@ import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.mirror.AssistListing
 import app.nectarlink.android.mirror.InputService
 import app.nectarlink.android.service.ConnectionService
+import app.nectarlink.android.ui.Preferences
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -229,6 +230,9 @@ object BankingPause {
     @Synchronized
     fun pause(context: Context, bank: String? = null, fromShortcut: Boolean = false) {
         if (!BuildConfig.BANKING_PAUSE || isPaused(context) || !canChangeSettings(context)) return
+        // A final poll may have started just before the service stopped.
+        if (!fromShortcut && !ConnectionService.runningInForeground) return
+        if (Preferences.isAppQuit(context) || !Preferences.isBackgroundServiceEnabled(context)) return
         // The last try changed nothing: don't stop and start everything again every poll.
         if (!fromShortcut && SystemClock.elapsedRealtime() < retryAfterMs) return
         // Restore the phone's on-screen keyboard before turning Assist off (#921).
@@ -369,11 +373,18 @@ object BankingPause {
     /** At process start: a pause left over from before (a crash, a reboot) with nothing to wait for ends now. */
     @Synchronized
     fun restoreIfStranded(context: Context) {
-        if (isPaused(context) && (!isReady(context) || (BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY && prefs(context).contains(ORIGINAL_SERVICES)))) {
+        if (!isPaused(context)) return
+        if (Preferences.isAppQuit(context) || !Preferences.isBackgroundServiceEnabled(context) ||
+            Preferences.isUsbOnlyEnabled(context) || !isReady(context) ||
+            (BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY && prefs(context).contains(ORIGINAL_SERVICES))
+        ) {
             // Application startup initializes Elevated and Assist after persistent recovery.
             restore(context, restartRuntime = false)
         }
     }
+
+    @Synchronized
+    internal fun restoreOnStop(context: Context) = restore(context, restartRuntime = false)
 
     @Synchronized
     internal fun restoreOtherServicesOnServiceStop(context: Context) {

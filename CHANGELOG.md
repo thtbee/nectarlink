@@ -1065,6 +1065,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 
 ### Fixed
 
+- **Pause for banking apps** now turns Developer options, debugging and Assist back on if it
+  turned them off and you stop the service or disconnect the cable in USB only mode.
 - **Watching the PC screen on Android.** Rotating the phone or switching apps could leave the
   phone decoding video in software for the rest of the session.
 - **The PC app no longer crashes now and then while a phone is connected.** Checking whether the PC's
