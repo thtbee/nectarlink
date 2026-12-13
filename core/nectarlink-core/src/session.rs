@@ -547,12 +547,21 @@ impl Session {
     /// Whether iroh has a path selected other than the tunnel at `tunnel`, so
     /// the session goes on without that tunnel.
     pub(crate) fn selected_path_avoids(&self, tunnel: std::net::SocketAddr) -> bool {
-        self.conn.paths().iter().find(|p| p.is_selected()).is_some_and(|p| match p.remote_addr() {
-            iroh::TransportAddr::Ip(addr) => {
-                !(addr.ip().to_canonical().is_loopback() && addr.port() == tunnel.port())
-            }
-            _ => true,
-        })
+        self.conn
+            .paths()
+            .iter()
+            .find(|p| p.is_selected())
+            .is_some_and(|p| !is_tunnel_path(p.remote_addr(), tunnel))
+    }
+
+    /// Whether iroh's selected path is the tunnel at `tunnel`. With none
+    /// selected it can't be told, and the answer is no.
+    pub(crate) fn selected_path_uses(&self, tunnel: std::net::SocketAddr) -> bool {
+        self.conn
+            .paths()
+            .iter()
+            .find(|p| p.is_selected())
+            .is_some_and(|p| is_tunnel_path(p.remote_addr(), tunnel))
     }
 
     pub(crate) fn relay_url(&self) -> Option<iroh::RelayUrl> {
@@ -924,6 +933,16 @@ fn outgoing_frame(env: &Envelope) -> Option<Vec<u8>> {
     let (payload, used) = nectarlink_protocol::decode_frame(&buf[start..]).ok()??;
     assert_eq!(start + used, buf.len(), "exactly one frame");
     Some(payload.to_vec())
+}
+
+/// Whether `addr`, a path's remote address, is the loopback tunnel at `tunnel`.
+fn is_tunnel_path(addr: &iroh::TransportAddr, tunnel: std::net::SocketAddr) -> bool {
+    match addr {
+        iroh::TransportAddr::Ip(addr) => {
+            addr.ip().to_canonical().is_loopback() && addr.port() == tunnel.port()
+        }
+        _ => false,
+    }
 }
 
 fn direct_ip_addr(addr: &iroh::TransportAddr) -> Option<std::net::SocketAddr> {
@@ -1622,11 +1641,26 @@ mod tests {
     use super::{
         Gateway, address_kind, asks_when_unsure, bad_message_reply, encode_outgoing_into, gateway_at,
         is_background_rpc, is_current_gateway, is_lan_ip, is_lan_peer_ip, is_on_own_link, is_peer_router,
-        is_private_lan_ip, is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip, link_news, outgoing_frame,
-        pcm_frame_ok, unsent_request_answer,
+        is_private_lan_ip, is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip, is_tunnel_path, link_news,
+        outgoing_frame, pcm_frame_ok, unsent_request_answer,
     };
     use crate::events::{ConnectionPath, LinkState};
     use std::net::{IpAddr, Ipv6Addr, SocketAddr};
+
+    #[test]
+    fn only_the_tunnels_own_loopback_port_is_its_path() {
+        let tunnel: SocketAddr = "127.0.0.1:40100".parse().unwrap();
+        let ip = |s: &str| iroh::TransportAddr::Ip(s.parse().unwrap());
+        assert!(is_tunnel_path(&ip("127.0.0.1:40100"), tunnel));
+        assert!(is_tunnel_path(&ip("[::1]:40100"), tunnel));
+        assert!(is_tunnel_path(&ip("[::ffff:127.0.0.1]:40100"), tunnel));
+        // The tunnel that replaced it, the LAN on the same port and the relay
+        // are other paths: a session on one of them keeps going.
+        assert!(!is_tunnel_path(&ip("127.0.0.1:40200"), tunnel));
+        assert!(!is_tunnel_path(&ip("192.168.1.20:40100"), tunnel));
+        let relay = iroh::TransportAddr::Relay("https://relay.example/".parse().unwrap());
+        assert!(!is_tunnel_path(&relay, tunnel));
+    }
 
     #[test]
     fn a_relay_address_is_not_a_direct_path_for_phone_unlock() {

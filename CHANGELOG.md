@@ -2577,6 +2577,9 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   copy takes too long.** The `storage.save` action now removes it however the copy ends.
 - **A photo fetched from the phone always shows as a photo in the Timeline.** One that arrived
   very quickly could be listed as a file.
+- **Plugging in the USB cable while the phone is connected over Bluetooth moves the connection to
+  the cable straight away.** The connection stayed on the closed Bluetooth link for several seconds
+  while the phone was shown as connected over USB, and anything started then failed.
 
 ## 0.1.6 (2026-12-02)
 

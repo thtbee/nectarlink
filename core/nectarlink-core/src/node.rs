@@ -1415,6 +1415,13 @@ impl Shared {
         if let Some(cb) = pending.on_verified.take() {
             cb();
         }
+        // Asked before the old tunnel closes below: a session iroh still runs
+        // over it is left on a dead path, which nothing else ends until the
+        // heartbeat gives up.
+        let old_tunnel =
+            lock(&self.usb_peers).get(&peer).map(|(addr, _)| *addr).filter(|addr| addr.port() != bridge_port);
+        let on_old_tunnel =
+            old_tunnel.and_then(|old| self.session(&peer).filter(|s| s.selected_path_uses(old)));
         if let Some((old_addr, old_cancel)) =
             lock(&self.usb_peers).insert(peer, (bridge_addr, pending.cancel))
             && old_addr != bridge_addr
@@ -1440,7 +1447,11 @@ impl Shared {
             self.start_supervisor(peer);
             self.wake_supervisor(&peer);
             if let Some(session) = self.session(&peer) {
-                self.publish_online(&session);
+                if on_old_tunnel.is_some_and(|s| Arc::ptr_eq(&s, &session)) {
+                    session.close(CLOSE_NORMAL, b"tunnel replaced");
+                } else {
+                    self.publish_online(&session);
+                }
             }
             self.refresh_capabilities(&peer);
         } else if !pending.inbound && pending.auto_pair {

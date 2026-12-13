@@ -13465,6 +13465,73 @@ async fn a_dropped_bluetooth_link_ends_the_session_instead_of_calling_it_the_lan
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cable_plugged_in_under_a_bluetooth_link_moves_the_session_onto_it() {
+    use nectarlink_core::ConnectionPath;
+    // The session runs only over a Bluetooth link, then a USB tunnel opens.
+    // The Bluetooth link closes for the cable, so the session on it is closed
+    // at once and reconnects over the cable; it used to stay on the dead link,
+    // reported online over USB, until the heartbeat gave up.
+    let mut pc = start_usb_device("Desktop BT USB", DeviceKind::Desktop, None, &[]).await;
+    let mut phone = start_usb_device("Pixel BT USB", DeviceKind::Phone, None, &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    let (TestDevice { node: pc_node, dir: pc_dir, .. }, TestDevice { node: phone_node, dir: phone_dir, .. }) =
+        (pc, phone);
+    pc_node.shutdown().await;
+    phone_node.shutdown().await;
+    drop((pc_node, phone_node));
+    for dir in [&pc_dir, &phone_dir] {
+        let db = rusqlite::Connection::open(dir.path().join("nectarlink.db")).unwrap();
+        db.execute("UPDATE peers SET last_addrs = ''", []).unwrap();
+    }
+    let mut pc = start_pinned_usb_device_in(pc_dir, "Desktop BT USB", DeviceKind::Desktop, &[]).await;
+    let phone = start_usb_node(phone_dir, "Pixel BT USB", DeviceKind::Phone, Some(0), &[], true).await;
+
+    let port = phone.node.start_bluetooth_listener().expect("the Bluetooth listener is up");
+    let link = CutLink::to(("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), port).into()).await;
+    let connected = with_timeout("connect over Bluetooth", pc.node.connect_bluetooth(link.addr)).await;
+    assert_eq!(connected.unwrap(), phone_id);
+    let path = wait_for(&mut pc, "the phone online", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path, .. } } if *device == phone_id => {
+            Some(*path)
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(path, ConnectionPath::Bluetooth, "the session runs over the Bluetooth link");
+
+    assert_eq!(usb_tunnel_from_adb(&pc, &phone).await, phone_id);
+    // Well under the heartbeat's timeout, so only closing the session gets here.
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    loop {
+        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+        match tokio::time::timeout(remaining, pc.events.recv()).await {
+            Err(_) => panic!("the session on the replaced Bluetooth link stayed up"),
+            Ok(Ok(NodeEvent::LinkChanged {
+                device,
+                link: LinkState::Offline { .. } | LinkState::Connecting,
+            })) if device == phone_id => {
+                break;
+            }
+            Ok(Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_))) => {}
+            Ok(Err(e)) => panic!("event stream ended: {e}"),
+        }
+    }
+    let path = wait_for(&mut pc, "the phone back online", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path, .. } } if *device == phone_id => {
+            Some(*path)
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(path, ConnectionPath::Usb, "the new session runs over the cable");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn quick_settings_work_over_bluetooth_and_a_network_change_keeps_the_link() {
     use nectarlink_core::{
         ConnectionPath, PhoneToggleValue, PhoneToggles, TOGGLES_FLASHLIGHT, TOGGLES_READ, TOGGLES_SHOW,
