@@ -2199,13 +2199,6 @@ fn detect_or_convert_attachment(path: &Path, raw: Vec<u8>) -> Result<(String, Ve
     Ok(("image/png".into(), png))
 }
 
-fn stage_attachment_bytes(name: String, mime: String, data: Vec<u8>) -> bool {
-    let attachment = attachment_bytes(name, mime, data);
-    state(|s| s.staged_attachment = Some(attachment));
-    changed();
-    true
-}
-
 fn attachment_bytes(name: String, mime: String, data: Vec<u8>) -> StagedAttachment {
     let size_text = format_attachment_size(data.len());
     let is_audio = mime.starts_with("audio/");
@@ -2284,10 +2277,17 @@ pub fn attach_file(path_or_url: String) -> bool {
 /// Reserve before dispatch so even a second pick of the same file replaces this one.
 /// The phone picker awaits completion before removing its temporary file.
 pub fn prepare_attachment(path: PathBuf) -> impl Future<Output = bool> {
+    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("attachment").to_owned();
+    prepare_from(name, move || load_attachment(&path))
+}
+
+fn prepare_from(
+    name: String,
+    load: impl FnOnce() -> Result<(String, Vec<u8>), String> + Send + 'static,
+) -> impl Future<Output = bool> {
     static NEXT: AtomicU64 = AtomicU64::new(1);
     static DECODER: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
-    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("attachment").to_owned();
     state(|s| {
         s.staged_attachment =
             Some(StagedAttachment { pending: Some(id), name: name.clone(), ..Default::default() })
@@ -2298,7 +2298,7 @@ pub fn prepare_attachment(path: PathBuf) -> impl Future<Output = bool> {
         if !state(|s| s.pending_attachment(id)) {
             return false;
         }
-        let attachment = tokio::task::spawn_blocking(move || match load_attachment(&path) {
+        let attachment = tokio::task::spawn_blocking(move || match load() {
             Ok((mime, data)) => match shrink_to_fit(&mime, &data) {
                 Some(smaller) => {
                     let name = Path::new(&name).with_extension("jpg").to_string_lossy().into_owned();
@@ -2397,10 +2397,27 @@ pub fn is_attachable_name(name: &str) -> bool {
 /// Stages an image from the Windows clipboard (`Ctrl+V`) as an MMS attachment,
 /// returning `true` when an image was on the clipboard.
 pub fn paste_clipboard_image() -> bool {
+    // Ctrl+V still has to fall through to the text field when there's no image.
+    #[cfg(windows)]
+    let Some(image) = crate::platform::clipboard::read_image_for_paste() else {
+        return false;
+    };
+    #[cfg(not(windows))]
     let Some(png) = crate::platform::clipboard::read_image_png() else {
         return false;
     };
-    stage_attachment_bytes("Clipboard image.png".into(), "image/png".into(), png)
+    let pending = prepare_from("Clipboard image.png".into(), move || {
+        #[cfg(windows)]
+        let png = match image {
+            crate::platform::clipboard::Image::Png(bytes) => bytes,
+            bitmap => bitmap.to_png().map_err(|_| tr!("PhonePicker", "That file can't be attached."))?,
+        };
+        Ok(("image/png".into(), png))
+    });
+    core_host::spawn(async move {
+        pending.await;
+    });
+    true
 }
 
 /// Clears any staged MMS image attachment.

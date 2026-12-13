@@ -415,9 +415,9 @@ pub fn read_private_text() -> Option<String> {
     }
 }
 
-/// Reads an image from the clipboard as PNG bytes, if an image (`PNG`,
+/// Snapshots the original image for conversion off the UI thread, if an image (`PNG`,
 /// `CF_DIBV5`, or `CF_DIB`) is on the clipboard and isn't marked private.
-pub fn read_image_png() -> Option<Vec<u8>> {
+pub fn read_image_for_paste() -> Option<Image> {
     // SAFETY: format availability checks need no open clipboard.
     let has = |format: u32| format != 0 && unsafe { IsClipboardFormatAvailable(format) }.is_ok();
     let png = format("PNG");
@@ -442,7 +442,7 @@ pub fn read_image_png() -> Option<Vec<u8>> {
             Some(if is_png { Image::Png(bytes) } else { Image::Bitmap(bytes) })
         })?;
     drop(_open);
-    image.to_png().ok()
+    Some(image)
 }
 
 /// Puts text on the clipboard (owned by the watcher window, so it isn't
