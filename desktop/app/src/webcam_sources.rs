@@ -133,6 +133,20 @@ fn video_dimensions(width: u32, height: u32) -> bool {
         && u64::from(width) * u64::from(height) <= 8192 * 4320
 }
 
+/// When a video file's frame stamped `offset` after the pass began (at
+/// `origin`) is due; `None` when that is more than 10 s from `now`, as a
+/// damaged file's jump in the stamps can be (up to centuries), so it isn't
+/// waited for.
+#[cfg(any(windows, test))]
+fn frame_due(
+    origin: std::time::Instant,
+    offset: std::time::Duration,
+    now: std::time::Instant,
+) -> Option<std::time::Instant> {
+    const LONGEST_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
+    origin.checked_add(offset).filter(|due| due.saturating_duration_since(now) <= LONGEST_WAIT)
+}
+
 /// Offset of the lowest addressed row. Padding after the final row need not be present.
 #[cfg(any(windows, test))]
 fn row_start(len: usize, scan: usize, pitch: i32, row: usize, height: usize) -> Option<usize> {
@@ -415,9 +429,17 @@ pub fn run_video_file(
         } else {
             Duration::from_micros(pass_frames.saturating_mul(1_000_000 / u64::from(fmt.fps.max(1))))
         };
-        let due = origin + target_offset;
-        if due > now && sleep_interruptible(stop, due - now) {
-            break;
+        match frame_due(origin, target_offset, now) {
+            Some(due) => {
+                if due > now && sleep_interruptible(stop, due - now) {
+                    break;
+                }
+            }
+            // A stamp far ahead (a damaged file): shown now, timed from here on.
+            None => {
+                pass_start = Some(now);
+                first_ts_hns = Some(ts_hns);
+            }
         }
         if stop.is_stopped() {
             break;
@@ -600,6 +622,18 @@ fn run_pc_window_linux(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_jump_in_a_video_files_stamps_is_not_waited_for() {
+        use std::time::{Duration, Instant};
+        let now = Instant::now();
+        let ms = Duration::from_millis;
+        assert_eq!(frame_due(now, ms(33), now), Some(now + ms(33)));
+        assert_eq!(frame_due(now - ms(500), ms(400), now), Some(now - ms(100)), "late: shown at once");
+        assert_eq!(frame_due(now, Duration::from_secs(11), now), None);
+        assert_eq!(frame_due(now, Duration::from_micros(i64::MAX as u64 / 10), now), None);
+        assert_eq!(frame_due(now, Duration::MAX, now), None);
+    }
 
     #[test]
     fn fit_within_preserves_aspect_ratio_and_even_dimensions() {
