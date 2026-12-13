@@ -99,13 +99,17 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         getSharedPreferences("appearance", Context.MODE_PRIVATE)
             .registerOnSharedPreferenceChangeListener(prefListener)
 
-        if (Preferences.isBackgroundServiceEnabled(this)) {
+        // USB-only starts through UsbWakeReceiver or a visible activity, not a widget redraw.
+        fun startInBackground() {
+            if (Preferences.canReconnectInBackground(this)) core.start()
+        }
+        if (Preferences.canReconnectInBackground(this)) {
             android.view.Choreographer.getInstance().postFrameCallback {
-                scope.launch { core.start() }
+                scope.launch { startInBackground() }
             }
             scope.launch {
                 delay(120)
-                core.start()
+                startInBackground()
             }
         }
     }

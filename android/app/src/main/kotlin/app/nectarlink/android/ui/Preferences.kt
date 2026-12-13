@@ -439,7 +439,10 @@ class Preferences(context: Context) {
                 .getBoolean(BACKGROUND_SERVICE_ENABLED, true)
 
         fun canReconnectInBackground(context: Context): Boolean =
-            isBackgroundServiceEnabled(context) && !isAppQuit(context) && !isUsbOnlyEnabled(context)
+            canReconnectInBackground(isBackgroundServiceEnabled(context), isAppQuit(context), isUsbOnlyEnabled(context))
+
+        internal fun canReconnectInBackground(background: Boolean, quit: Boolean, usbOnly: Boolean): Boolean =
+            background && !quit && !usbOnly
 
         fun isAppQuit(context: Context): Boolean =
             context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
