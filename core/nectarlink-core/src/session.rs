@@ -23,7 +23,7 @@ use tokio_util::sync::CancellationToken;
 use crate::{
     Error, Result,
     error::Side,
-    events::{ConnectionPath, NodeEvent},
+    events::{ConnectionPath, LinkState, NodeEvent},
     node::Shared,
 };
 
@@ -1562,14 +1562,21 @@ async fn probe(session: &Arc<Session>, shared: &Weak<Shared>, started: Instant) 
     }
 }
 
-/// Keeps the round-trip time, and tells the app when it moved by 5 ms or more.
+/// Keeps the round-trip time, and tells the app when it moved by 5 ms or
+/// more, or when the connection moved to another kind of path (Wi-Fi to USB
+/// tethering can keep much the same round trip).
 fn set_rtt(session: &Arc<Session>, shared: &Weak<Shared>, rtt: u32) {
     let previous = session.rtt_ms.swap(rtt, Ordering::Relaxed);
-    if previous.abs_diff(rtt) >= 5
-        && let Some(shared_arc) = shared.upgrade()
-    {
+    let Some(shared_arc) = shared.upgrade() else { return };
+    if link_news(previous, rtt, &shared_arc.link(&session.peer, None), session.path()) {
         shared_arc.publish_online(session);
     }
+}
+
+/// Whether a session with round trip `rtt` (`previous` before) on `path`
+/// has anything to tell over the link last published, `shown`.
+fn link_news(previous: u32, rtt: u32, shown: &LinkState, path: ConnectionPath) -> bool {
+    previous.abs_diff(rtt) >= 5 || !matches!(shown, LinkState::Online { path: shown, .. } if *shown == path)
 }
 
 /// QUIC's smoothed round-trip time on the path in use, end to end over the
@@ -1657,6 +1664,15 @@ mod tests {
         let error = Envelope::from_cbor(payload).unwrap();
         assert_eq!((error.t.as_str(), error.re), (types::ERROR, Some(9)));
         assert_eq!(error.body::<ErrorBody>().unwrap().code, ErrorCode::FrameTooLarge);
+    }
+
+    #[test]
+    fn a_move_to_another_path_is_news_even_at_the_same_round_trip() {
+        let wifi = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 12 };
+        assert!(!link_news(12, 14, &wifi, ConnectionPath::Lan), "a small change on the same path");
+        assert!(link_news(12, 20, &wifi, ConnectionPath::Lan), "5 ms or more");
+        assert!(link_news(12, 12, &wifi, ConnectionPath::UsbNetwork), "Wi-Fi to USB tethering");
+        assert!(link_news(12, 12, &LinkState::Connecting, ConnectionPath::Lan));
     }
 
     #[test]
