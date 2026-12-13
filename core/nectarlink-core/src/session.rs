@@ -1615,8 +1615,10 @@ mod tests {
     use super::{
         Gateway, address_kind, asks_when_unsure, bad_message_reply, encode_outgoing_into, gateway_at,
         is_background_rpc, is_current_gateway, is_lan_ip, is_lan_peer_ip, is_on_own_link, is_peer_router,
-        is_private_lan_ip, is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip, outgoing_frame, pcm_frame_ok,
+        is_private_lan_ip, is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip, link_news, outgoing_frame,
+        pcm_frame_ok, unsent_request_answer,
     };
+    use crate::events::{ConnectionPath, LinkState};
     use std::net::{IpAddr, Ipv6Addr, SocketAddr};
 
     #[test]
