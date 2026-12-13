@@ -2494,6 +2494,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **Unplugging the USB cable or losing the Bluetooth link no longer leaves the phone shown as
   connected over Wi-Fi for a few seconds.** The connection that ran over the cable or link now
   closes straight away, and the app reconnects over whatever else reaches the phone.
+- **Screen recordings over 4 GB with the phone's sound play properly on Linux and Mac.** The saved
+  file pointed at the wrong place for the sound once it was that big.
 
 ## 0.1.6 (2026-12-02)
 
