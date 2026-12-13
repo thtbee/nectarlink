@@ -780,6 +780,7 @@ enum State {
         asked_where: bool,
         /// The held cursor was found moved during this handoff (logged once).
         held_again: bool,
+        entry_edge: Option<(i32, i32)>,
     },
 }
 
@@ -908,6 +909,7 @@ impl Flow {
                     buttons: 0,
                     asked_where: false,
                     held_again: false,
+                    entry_edge: Some((x - cx, py - cy)),
                 };
                 ON_PHONE.store(true, Ordering::Release);
                 // A touchpad's scrolling goes to the window under the cursor.
@@ -928,7 +930,10 @@ impl Flow {
                 watch.disarm();
                 self.state = State::Watching(watch);
             }
-            (State::OnPhone { track, out, buttons, asked_where, held_again }, Event::Delta(dx, dy, ms)) => {
+            (
+                State::OnPhone { track, out, buttons, asked_where, held_again, entry_edge },
+                Event::Delta(dx, dy, ms),
+            ) => {
                 // Moves are measured from where the cursor is held: one that
                 // isn't there any more would add its distance to every move.
                 if let Some((off_x, off_y)) = hold_cursor() {
@@ -938,7 +943,7 @@ impl Flow {
                     }
                     return;
                 }
-                if dx == 0 && dy == 0 {
+                if pointer_flow::queued_edge_move(entry_edge, (dx, dy)) || (dx == 0 && dy == 0) {
                     return;
                 }
                 let step = track.moved(dx, dy, ms);

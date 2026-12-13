@@ -179,6 +179,16 @@ pub fn held_move(pt: (i32, i32), cursor: (i32, i32), park: (i32, i32)) -> bool {
     cursor != park && distance(pt, park) < distance(pt, cursor)
 }
 
+/// The reverse of `held_move`: ignore moves still based at the edge until
+/// the first one based at the parked cursor (the origin of these deltas).
+pub fn queued_edge_move(edge: &mut Option<(i32, i32)>, delta: (i32, i32)) -> bool {
+    if edge.is_some_and(|old| held_move(delta, (0, 0), old)) {
+        return true;
+    }
+    *edge = None;
+    false
+}
+
 /// Adds `more` to a move waiting to go to the phone (with the same buttons
 /// and no wheel), as far as one move carries: what's over is the next move,
 /// so the phone's pointer goes as far as the PC counted however many moves
@@ -902,6 +912,17 @@ mod tests {
         // And in, at the height it left the PC.
         let on = OnPhone::new(phone(), PointerEdge::Right, fraction(108, 0, 1080));
         assert!((on.height_fraction() - 0.1).abs() < 0.001);
+    }
+
+    #[test]
+    fn queued_edge_moves_stop_at_the_first_parked_move() {
+        for dx in [-1280, 1279] {
+            let mut edge = Some((dx, -100));
+            assert!(queued_edge_move(&mut edge, (dx + 5, -98)));
+            assert!(queued_edge_move(&mut edge, (dx, -100)));
+            assert!(!queued_edge_move(&mut edge, (3, -1)));
+            assert!(!queued_edge_move(&mut edge, (dx, -100)));
+        }
     }
 
     #[test]
