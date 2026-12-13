@@ -17,7 +17,7 @@ use std::{
         atomic::{AtomicUsize, Ordering},
         mpsc::{Receiver, RecvTimeoutError, SyncSender, TrySendError, sync_channel},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use windows::Win32::{
@@ -117,13 +117,14 @@ impl Player {
         std::thread::Builder::new().name("mirror-sound".into()).spawn(move || {
             let mut attempts = 0;
             // The device can go away (headphones unplugged): start over on
-            // the new default, a few times.
+            // the new default, a few times in a row.
             while attempts < 5 {
+                let began = Instant::now();
                 match play(device.as_deref(), rate, channels, &packets) {
                     Ok(()) => return,
                     Err(e) => {
                         tracing::warn!(error = %e, "the sound stopped; trying the default device again");
-                        attempts += 1;
+                        attempts = next_attempt(attempts, began.elapsed());
                         std::thread::sleep(Duration::from_millis(300));
                     }
                 }
@@ -139,6 +140,14 @@ impl Player {
             tracing::debug!("a sound packet was dropped");
         }
     }
+}
+
+/// The count of failed tries after one that played for `played`: a device that
+/// played a good while before going away (headphones unplugged, the default
+/// output changed) starts the count over, so a long session survives more
+/// than five switches.
+fn next_attempt(attempts: u32, played: Duration) -> u32 {
+    if played >= Duration::from_secs(5) { 1 } else { attempts + 1 }
 }
 
 /// The jitter buffer, in bytes of interleaved 16-bit samples.
@@ -224,6 +233,8 @@ impl Jitter {
     }
 
     fn push(&mut self, data: &[u8]) {
+        // Whole frames only: one odd packet would shift every sample after it.
+        let data = &data[..data.len() / self.frame * self.frame];
         self.bytes.extend(data);
         if self.bytes.len() > self.per_ms * self.sizes.most_ms as usize {
             let keep = self.per_ms * self.sizes.trim_to_ms as usize;
@@ -487,6 +498,21 @@ mod tests {
         assert_eq!(jitter.bytes.len(), 60 * MS);
         assert_eq!(jitter.bytes.len() % 4, 0, "whole frames");
         assert!(jitter.bytes.iter().all(|&b| b == 2), "the newest stays");
+    }
+
+    #[test]
+    fn an_odd_packet_keeps_the_frames_in_step() {
+        let mut jitter = Jitter::new(48_000, 2, Sizes::for_buffer(40));
+        jitter.push(&[7, 7, 7]);
+        jitter.push(&[1, 2, 3, 4]);
+        assert_eq!(jitter.bytes.iter().copied().collect::<Vec<_>>(), vec![1, 2, 3, 4]);
+    }
+
+    #[test]
+    fn a_device_that_played_a_while_starts_the_tries_over() {
+        assert_eq!(next_attempt(0, Duration::from_millis(10)), 1);
+        assert_eq!(next_attempt(4, Duration::from_millis(10)), 5, "failing straight away still gives up");
+        assert_eq!(next_attempt(4, Duration::from_secs(60)), 1);
     }
 
     #[test]

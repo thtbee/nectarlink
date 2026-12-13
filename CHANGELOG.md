@@ -2520,6 +2520,9 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **The PC's sound on the phone plays at the right speed with an output set above 96 kHz on
   Windows.** With a 192 kHz DAC it played slow and low, and parts went missing. Windows now converts
   it to 48 kHz for the phone.
+- **The phone's sound keeps playing on Windows after you switch the PC's output more than five
+  times.** Each switch used up one of five tries for the whole session, and after the fifth the sound
+  stopped for good until it was started again.
 
 ## 0.1.6 (2026-12-02)
 
