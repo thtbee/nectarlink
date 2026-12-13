@@ -144,6 +144,7 @@
     <string name="mirror_request_title">%1$s が画面を表示しようとしています</string>
     <string name="mirror_request_title_sound">%1$s がお使いのスマートフォンのサウンドを再生しようとしています</string>
     <string name="mirror_request_text">タップして共有してください。いつでも中止できます。</string>
+    <string name="mirror_request_explain_sound">Android が画面の共有を求めます。PC に送られるのはこのスマートフォンで再生中の音声だけで、画面やマイクは送られません。共有を終えるには通知の［停止］をタップします。</string>
     <string name="mirror_request_text_sound">タップして共有します。Androidから画面共有を求められますが、PCには音声のみ伝わります。</string>
     <string name="mirror_sharing">%1$s と画面を共有</string>
     <string name="mirror_sharing_sound">スマートフォンの音声を%1$sと共有する</string>

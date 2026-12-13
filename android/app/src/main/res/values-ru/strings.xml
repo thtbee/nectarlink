@@ -138,6 +138,7 @@
     <string name="mirror_request_title">%1$s хочет видеть ваш экран</string>
     <string name="mirror_request_title_sound">%1$s хочет воспроизводить звук вашего телефона</string>
     <string name="mirror_request_text">Нажмите, чтобы показать. Остановить можно в любой момент.</string>
+    <string name="mirror_request_explain_sound">Android попросит разрешения на показ экрана. На компьютер передаётся только звук, который играет на этом телефоне, а не экран и не микрофон. Чтобы закончить, нажмите «Стоп» в уведомлении.</string>
     <string name="mirror_request_text_sound">Нажмите, чтобы поделиться. Android спросит про показ экрана, но на ПК пойдёт только звук.</string>
     <string name="mirror_sharing">Экран показывается на %1$s</string>
     <string name="mirror_sharing_sound">Звук телефона передаётся на %1$s</string>

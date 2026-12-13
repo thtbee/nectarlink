@@ -141,6 +141,7 @@
 <string name="mirror_request_title">%1$s muốn xem màn hình của bạn</string>
 <string name="mirror_request_title_sound">%1$s muốn phát âm thanh của điện thoại bạn</string>
 <string name="mirror_request_text">Chạm để chia sẻ. Bạn có thể dừng bất cứ lúc nào.</string>
+    <string name="mirror_request_explain_sound">Android sẽ hỏi để chia sẻ màn hình. Chỉ âm thanh đang phát trên điện thoại này được gửi tới PC, không phải màn hình hay micrô của bạn. Nhấn Dừng trong thông báo để ngừng chia sẻ.</string>
 <string name="mirror_request_text_sound">Chạm để chia sẻ. Android yêu cầu chia sẻ màn hình; chỉ âm thanh được gửi tới PC.</string>
 <string name="mirror_sharing">Đang chia sẻ màn hình với %1$s</string>
 <string name="mirror_sharing_sound">Đang chia sẻ âm thanh của điện thoại với %1$s</string>

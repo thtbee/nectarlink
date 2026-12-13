@@ -141,6 +141,7 @@
     <string name="mirror_request_title">%1$s souhaite voir votre écran</string>
     <string name="mirror_request_title_sound">%1$s souhaite lire le son de votre téléphone</string>
     <string name="mirror_request_text">Touchez pour partager. Vous pouvez arrêter à tout moment.</string>
+    <string name="mirror_request_explain_sound">Android demande à partager votre écran. Seul le son lu sur ce téléphone va au PC, pas votre écran ni votre micro. Touchez Arrêter dans la notification pour arrêter le partage.</string>
     <string name="mirror_request_text_sound">Touchez pour partager. Android demande de partager votre écran, mais seul le son est envoyé au PC.</string>
     <string name="mirror_sharing">Partage de votre écran avec %1$s</string>
     <string name="mirror_sharing_sound">Partage du son de votre téléphone avec %1$s</string>

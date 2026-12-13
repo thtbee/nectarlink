@@ -144,6 +144,7 @@
     <string name="mirror_request_title">%1$s quer ver sua tela</string>
     <string name="mirror_request_title_sound">%1$s quer tocar o som do seu celular</string>
     <string name="mirror_request_text">Toque para compartilhar. Você pode parar quando quiser.</string>
+    <string name="mirror_request_explain_sound">O Android pede para compartilhar sua tela. Só o som que toca neste celular vai para o PC, não sua tela nem seu microfone. Toque em Parar na notificação para encerrar o compartilhamento.</string>
     <string name="mirror_request_text_sound">Toque para compartilhar o áudio. O Android vai pedir para compartilhar a tela, mas só o som será enviado ao PC.</string>
     <string name="mirror_sharing">Compartilhando sua tela com %1$s</string>
     <string name="mirror_sharing_sound">Compartilhando o som do seu celular com %1$s</string>

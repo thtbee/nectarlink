@@ -148,6 +148,7 @@
     <string name="mirror_request_title">%1$s에서 내 화면을 보려고 합니다</string>
     <string name="mirror_request_title_sound">%1$s에서 휴대폰 소리를 재생하려고 합니다</string>
     <string name="mirror_request_text">탭하여 공유하세요. 언제든지 중지할 수 있습니다.</string>
+    <string name="mirror_request_explain_sound">Android에서 화면 공유를 요청합니다. PC로는 이 휴대폰에서 재생 중인 소리만 전송되며 화면이나 마이크는 전송되지 않습니다. 공유를 끝내려면 알림에서 중지를 탭하세요.</string>
     <string name="mirror_request_text_sound">탭하여 공유하세요. Android에서 화면 공유를 요청하지만 PC로는 소리만 전송됩니다.</string>
     <string name="mirror_sharing">%1$s와(과) 화면 공유 중</string>
     <string name="mirror_sharing_sound">%1$s와(과) 휴대폰 소리 공유 중</string>

@@ -141,6 +141,7 @@
     <string name="mirror_request_title">يريد %1$s رؤية شاشتك</string>
     <string name="mirror_request_title_sound">يريد %1$s تشغيل صوت هاتفك</string>
     <string name="mirror_request_text">انقر لمشاركتها. يمكنك التوقف في أي وقت.</string>
+    <string name="mirror_request_explain_sound">يطلب Android مشاركة شاشتك. يصل إلى جهاز الكمبيوتر الصوت الذي يعمل على هذا الهاتف فقط، وليس شاشتك أو الميكروفون. انقر على إيقاف في الإشعار لإنهاء المشاركة.</string>
     <string name="mirror_request_text_sound">انقر للمشاركة. يطلب Android مشاركة شاشتك، لكن الصوت وحده ينتقل إلى الكمبيوتر.</string>
     <string name="mirror_sharing">جارٍ مشاركة شاشتك مع %1$s</string>
     <string name="mirror_sharing_sound">جارٍ مشاركة صوت هاتفك مع %1$s</string>

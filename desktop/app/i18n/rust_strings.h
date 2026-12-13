@@ -126,6 +126,11 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Calls", "Unmute"), // desktop/app/src/calls.rs
     QT_TRANSLATE_NOOP("Calls", "Windows keeps NectarLink off the microphone. Turn on Settings › Privacy & security › Microphone › Let desktop apps access your microphone, then try again."), // desktop/app/src/call_audio.rs
     QT_TRANSLATE_NOOP("Calls", "macOS keeps NectarLink off the microphone. Turn on System Settings › Privacy & Security › Microphone › NectarLink, then try again."), // desktop/app/src/call_audio.rs
+    QT_TRANSLATE_NOOP("CallsPage", "Bluetooth connected (%1)."), // desktop/app/src/linux/bt_hfp.rs
+    QT_TRANSLATE_NOOP("CallsPage", "Bluetooth paired with %1 (not currently connected)."), // desktop/app/src/linux/bt_hfp.rs
+    QT_TRANSLATE_NOOP("CallsPage", "Call sound connected over Bluetooth (%1)."), // desktop/app/src/linux/bt_hfp.rs
+    QT_TRANSLATE_NOOP("CallsPage", "No phone is paired with this PC over Bluetooth."), // desktop/app/src/linux/bt_hfp.rs
+    QT_TRANSLATE_NOOP("CallsPage", "Pair your phone in this PC's Bluetooth settings to hear calls on this PC."), // desktop/app/src/linux/bt_hfp.rs
     QT_TRANSLATE_NOOP("Chat", "A note can have up to 8192 characters."), // desktop/app/src/chat.rs
     QT_TRANSLATE_NOOP("Chat", "Couldn't clear chat."), // desktop/app/src/bridge/chat.rs
     QT_TRANSLATE_NOOP("Chat", "New note"), // desktop/app/src/chat.rs

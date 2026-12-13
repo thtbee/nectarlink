@@ -138,6 +138,7 @@
     <string name="mirror_request_title">%1$s 想要查看你的屏幕</string>
     <string name="mirror_request_title_sound">%1$s 想播放你手机的声音</string>
     <string name="mirror_request_text">点按即可共享，随时可以停止。</string>
+    <string name="mirror_request_explain_sound">Android 会请求共享屏幕。发送到电脑的只有这部手机正在播放的声音，不包括屏幕和麦克风。点按通知中的“停止”即可结束共享。</string>
     <string name="mirror_request_text_sound">点按即可共享。Android 会请求共享屏幕；只有声音会发送到电脑。</string>
     <string name="mirror_sharing">正在与 %1$s 共享屏幕</string>
     <string name="mirror_sharing_sound">正在与 %1$s 共享手机声音</string>

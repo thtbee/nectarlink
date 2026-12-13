@@ -1500,6 +1500,7 @@
     <string name="mirror_request_title">%1$s ingin melihat layar Anda</string>
     <string name="mirror_request_title_sound">%1$s ingin memutar suara ponsel Anda</string>
     <string name="mirror_request_text">Ketuk untuk membagikannya. Anda dapat berhenti kapan saja.</string>
+    <string name="mirror_request_explain_sound">Android meminta izin untuk berbagi layar. Hanya suara yang diputar di ponsel ini yang dikirim ke PC, bukan layar atau mikrofon Anda. Ketuk Berhenti di notifikasi untuk mengakhiri berbagi.</string>
     <string name="mirror_request_text_sound">Ketuk untuk membagikannya. Android meminta izin berbagi layar; hanya suara yang dikirim ke PC.</string>
     <string name="mirror_sharing">Berbagi layar dengan %1$s</string>
     <string name="mirror_sharing_sound">Berbagi suara ponsel dengan %1$s</string>
@@ -2026,7 +2027,7 @@
     <string name="apps_share_off">PC yang terpasang tidak dapat melihat aplikasi di ponsel ini.</string>
     <string name="apps_share_on">PC yang terpasang dapat melihat aplikasi di ponsel ini.</string>
     <string name="settings_privacy_body">Apa yang dikirim NectarLink, ke mana dikirim, dan apa yang tetap di perangkat Anda.</string>
-    <string name="confirm_uninstall_title">Uninstall %1$s?</string>
+    <string name="confirm_uninstall_title">Uninstal %1$s?</string>
     <string name="confirm_uninstall_text">Diminta oleh %1$s. Ketuk untuk mengonfirmasi di ponsel ini.</string>
     <string name="confirm_trash_title">Pindahkan foto dan video ke sampah?</string>
     <string name="confirm_trash_text">Diminta oleh %1$s. Ketuk untuk mengonfirmasi. Anda masih bisa memulihkannya dari sampah.</string>

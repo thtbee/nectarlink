@@ -144,6 +144,7 @@
     <string name="mirror_request_title">%1$s chce zobaczyć Twój ekran</string>
     <string name="mirror_request_title_sound">%1$s chce odtwarzać dźwięk z Twojego telefonu</string>
     <string name="mirror_request_text">Dotknij, aby go udostępnić. Możesz przerwać w dowolnym momencie.</string>
+    <string name="mirror_request_explain_sound">Android poprosi o udostępnienie ekranu. Do komputera trafia tylko dźwięk odtwarzany na tym telefonie, a nie ekran ani mikrofon. Aby zakończyć udostępnianie, kliknij Zatrzymaj w powiadomieniu.</string>
     <string name="mirror_request_text_sound">Dotknij, aby go udostępnić. Android poprosi o udostępnienie ekranu, ale na komputer trafi tylko dźwięk.</string>
     <string name="mirror_sharing">Udostępnianie ekranu urządzeniu %1$s</string>
     <string name="mirror_sharing_sound">Udostępnianie dźwięku z telefonu urządzeniu %1$s</string>
