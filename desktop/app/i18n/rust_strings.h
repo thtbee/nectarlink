@@ -710,6 +710,11 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Mirror", "Mirroring stopped because %1 moved away."), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "On your phone, tap Allow / turn on Control from your PC in NectarLink"), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "Open"), // desktop/app/src/mirror.rs
+    QT_TRANSLATE_NOOP("Mirror", "Phone screen off while this mirror is open. To keep it off every time, turn on Keep phone screen off in this phone's settings."), // desktop/app/src/mirror.rs
+    QT_TRANSLATE_NOOP("Mirror", "Phone screen off, as set for this phone in Settings. The phone screen button in the toolbar turns it back on."), // desktop/app/src/mirror.rs
+    QT_TRANSLATE_NOOP("Mirror", "Phone screen off, as set for this phone in Settings. Touch the phone or press a volume key to light it."), // desktop/app/src/mirror.rs
+    QT_TRANSLATE_NOOP("Mirror", "Phone screen on for a call or an alarm."), // desktop/app/src/mirror.rs
+    QT_TRANSLATE_NOOP("Mirror", "Phone screen on: it was picked up."), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "Phone screen turned back on"), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "Phone screen turned off"), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "Phone sleep timeout restored"), // desktop/app/src/mirror.rs
