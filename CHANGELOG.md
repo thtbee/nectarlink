@@ -312,8 +312,9 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   itself or install apps sent from a PC, and phone storage on the PC uses the folders you pick.
   It says what it shares before Android asks for texts, calls, contacts, photos, notifications or
   your list of apps. With Elevated it never starts the camera or microphone without a tap on the
-  phone, leaves one-time codes Android hides alone, turns Wireless debugging back on only if you
-  ask it to, and doesn't let a PC stop, clear or turn off other apps. Uninstalling an app or
+  phone, never skips Android's own prompt to share the screen, leaves one-time codes Android hides
+  alone, turns Wireless debugging back on only if you ask it to, and doesn't let a PC stop, clear
+  or turn off other apps. Uninstalling an app or
   deleting photos from the PC asks on the phone, and the PC says to confirm there.
   Neither build is in a store yet. Thanks to [@aihehye](https://github.com/aihehye) for the
   F-Droid build ([#630](https://github.com/thtbee/nectarlink/pull/630),

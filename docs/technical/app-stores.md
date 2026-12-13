@@ -105,6 +105,10 @@ Play's policies, and the review of this build (owner decisions of 2026-11-24 and
     codes in texts still reach the PC through Messages), puts it back to
     Android's rule as its helper starts in case a GitHub build gave it, and
     doesn't offer `notify.sensitive` from Android 15 on;
+  - never lets the screen be shared without Android's own prompt (`PROJECT_MEDIA`
+    isn't allowed): its helper shares the screen through a display of its own,
+    and a fallback to MediaProjection asks Android. It puts the app-op back to
+    Android's rule as its helper starts, in case a GitHub build allowed it;
   - gives itself WRITE_SECURE_SETTINGS only when the user turns on something
     that writes secure settings (Wireless debugging back on, Assist on demand,
     Pause for banking apps), and gives it back at the helper's next start once

@@ -243,6 +243,14 @@ object InputServer {
     internal val SENSITIVE_RESET = arrayOf("appops", "set", PKG, "android:receive_sensitive_notifications", "default")
 
     /**
+     * Sharing the screen without Android's own prompt back to Android's rule, in the Play
+     * build, which never allows it: its Elevated shares the screen through a display of
+     * its own, and anything else asks Android. A Play install over a GitHub one keeps
+     * what the GitHub build allowed, so it's reset rather than left out.
+     */
+    internal val PROJECT_MEDIA_RESET = arrayOf("appops", "set", PKG, "PROJECT_MEDIA", "default")
+
+    /**
      * The commands that turn location on or off, newest Android's first: the
      * location service's own (Android 11+), then the setting it keeps.
      */
@@ -617,7 +625,7 @@ object InputServer {
         add(arrayOf("cmd", "notification", "allow_dnd", PKG))
         add(arrayOf("appops", "set", PKG, "WRITE_SETTINGS", "allow"))
         add(arrayOf("appops", "set", PKG, "READ_CLIPBOARD_IN_BACKGROUND", "allow"))
-        add(arrayOf("appops", "set", PKG, "PROJECT_MEDIA", "allow"))
+        add(if (play) PROJECT_MEDIA_RESET else arrayOf("appops", "set", PKG, "PROJECT_MEDIA", "allow"))
     }
 
     /**
@@ -625,7 +633,8 @@ object InputServer {
      * what Play would read as working around Android's own protections: the
      * sensitive-notification access Android 15 keeps for itself (one-time codes
      * in texts still reach PCs through Messages), which it sets back to Android's
-     * rule instead ([SENSITIVE_RESET]), and WRITE_SECURE_SETTINGS, which the app
+     * rule instead ([SENSITIVE_RESET]), sharing the screen without Android's
+     * prompt, also set back ([PROJECT_MEDIA_RESET]), and WRITE_SECURE_SETTINGS, which the app
      * grants itself only for what the user turned on that needs it
      * (`Elevated.grants`, `Elevated.grantSecureSettings`).
      */

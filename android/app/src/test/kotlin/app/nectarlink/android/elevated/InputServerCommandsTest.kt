@@ -98,7 +98,24 @@ class InputServerCommandsTest {
         val reset = listOf("appops", "set", pkg, "android:receive_sensitive_notifications", "default")
         assertTrue(reset in play)
         assertFalse(reset in github)
-        assertEquals(github.filterNot { it == sensitive || it == secure }, play.filterNot { it == reset })
+        // Sharing the screen without Android's prompt: allowed outside Play, set back to
+        // Android's rule in the Play build on every Android, so a GitHub build's goes too.
+        val projectMedia = listOf("appops", "set", pkg, "PROJECT_MEDIA", "allow")
+        val projectMediaReset = listOf("appops", "set", pkg, "PROJECT_MEDIA", "default")
+        assertEquals(projectMediaReset, InputServer.PROJECT_MEDIA_RESET.toList())
+        assertTrue(projectMedia in github)
+        assertFalse(projectMediaReset in github)
+        assertFalse(projectMedia in play)
+        assertTrue(projectMediaReset in play)
+        for (sdk in listOf(26, 30, 34)) {
+            val older = InputServer.startGrants(play = true, sdk = sdk).map { it.toList() }
+            assertTrue(projectMediaReset in older)
+            assertFalse(projectMedia in older)
+        }
+        assertEquals(
+            github.filterNot { it == sensitive || it == secure || it == projectMedia },
+            play.filterNot { it == reset || it == projectMediaReset },
+        )
         // Before Android 15 there's nothing sensitive to grant or reset in either.
         assertFalse(sensitive in InputServer.startGrants(play = false, sdk = 34).map { it.toList() })
         assertFalse(reset in InputServer.startGrants(play = true, sdk = 34).map { it.toList() })
