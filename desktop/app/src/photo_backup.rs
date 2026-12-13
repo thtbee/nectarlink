@@ -54,8 +54,6 @@ const LOOK_EVERY: Duration = Duration::from_secs(15 * 60);
 const STALLED_AFTER: Duration = Duration::from_secs(3 * 60);
 /// Free space kept on the folder's drive besides the file itself.
 const SPACE_MARGIN: u64 = 512 * 1024 * 1024;
-/// Saves the list of backed-up items after this many new ones (and at the end).
-const SAVE_EVERY: usize = 25;
 /// How long a finished transfer is remembered before the backup claims it.
 const KEEP_RECENT: Duration = Duration::from_secs(120);
 /// A download with no progress for this long (or, after a restart, none
@@ -770,9 +768,6 @@ async fn run(node: &nectarlink_core::Node, device: DeviceId) {
             }
             Err(problem) => return stopped(device, &problem),
         }
-        if (copied + 1) % SAVE_EVERY == 0 {
-            save(device, &state());
-        }
     }
     set_activity(device, Activity::Idle);
 }
@@ -817,9 +812,12 @@ async fn copy_one(
         let transfer = asked?;
         s.devices.entry(device).or_default().pending.insert(transfer.clone(), Pending::from(item));
         s.seen.insert(transfer.clone(), Instant::now());
-        save(device, &s);
         transfer
     };
+    // Keep the restart checkpoint. If filing already finished, save its newer state.
+    tokio::task::spawn_blocking(move || save(device, &state()))
+        .await
+        .map_err(|e| Error::Io(std::io::Error::other(e)))?;
     // It may have finished before its ID was known.
     let early = state().recent.remove(&transfer);
     if let Some((_, _, outcome)) = early {
