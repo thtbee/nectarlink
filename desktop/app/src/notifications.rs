@@ -400,10 +400,7 @@ fn save_images(event: &NodeEvent) -> Vec<((DeviceId, String), Option<std::path::
             };
             // Named after the notification and the picture: an update with a
             // new picture gets a new file (the UI caches by name).
-            let name = format!(
-                "{:016x}.jpg",
-                fnv(&[device.to_string().as_bytes(), n.key.as_bytes(), image])
-            );
+            let name = format!("{:016x}.jpg", fnv(&[device.to_string().as_bytes(), n.key.as_bytes(), image]));
             let path = dir.join(name);
             let saved = std::fs::create_dir_all(&dir)
                 .and_then(|()| if path.exists() { Ok(()) } else { std::fs::write(&path, image) });

@@ -64,7 +64,7 @@ mod com {
     static SERVER_LOCKS: AtomicU32 = AtomicU32::new(0);
 
     fn change_lock_count(count: &AtomicU32, lock: bool) {
-        let _ = count.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
+        let _ = count.try_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
             if lock { n.checked_add(1) } else { n.checked_sub(1) }
         });
     }

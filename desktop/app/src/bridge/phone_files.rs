@@ -154,7 +154,7 @@ pub mod qobject {
         #[cxx_name = "thumbFor"]
         fn thumb_for(self: &PhoneFiles, path: &QString) -> QString;
         /// Requests a thumbnail for a visible photo or video row (`""` while loading,
-        /// or a `file:` URL right away when already cached on disk).
+        /// or a `file:` URL right away when already loaded).
         #[qinvokable]
         #[cxx_name = "needThumb"]
         fn need_thumb(self: &PhoneFiles, path: &QString) -> QString;
