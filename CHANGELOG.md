@@ -2101,6 +2101,14 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   phone when a PC asked for its screen, and Elevated had let it share without Android's own prompt,
   sharing started without asking. It now shows Allow or Cancel first. Thanks to whoever sent the
   report ([#1420](https://github.com/thtbee/nectarlink/issues/1420)).
+- **With Elevated, mirroring starts without a tap on Android 13 and older too.** There Elevated
+  can't capture the screen itself unless it was started with root, so every mirror waited for a tap
+  on a notification, even with "Ask before sharing my screen" off. Elevated now opens Android's
+  screen sharing itself, which it already lets start without Android's prompt, and the mirror
+  starts on its own. While the phone is locked, the notification still waits for you. With
+  NectarLink open and asking off, a mirror request no longer shows Allow or Cancel first. The
+  Google Play build asks as before. Thanks to whoever sent the report
+  ([#1435](https://github.com/thtbee/nectarlink/issues/1435)).
 - **No camera question right after pairing.** As the phone's pairing screen closed after pairing by
   link or nearby, it showed the code scanner for a moment, and the scanner asked for the camera. The
   camera is now asked only when you scan a code.
