@@ -38,6 +38,7 @@ foreach ($name in $singletons) { Copy-Item (Join-Path $qml "$name.qml") $module 
 $components = Get-ChildItem (Join-Path $qml 'components') -Filter *.qml
 $components | Copy-Item -Destination $module
 Copy-Item (Join-Path $qml 'IslandWindow.qml') $module
+Copy-Item (Join-Path $qml 'LaserOverlay.qml') $module
 Copy-Item (Join-Path $qml 'pages\NotificationsPage.qml') $module
 Copy-Item (Join-Path $qml 'MediaFlyoutWindow.qml') $module
 Copy-Item (Join-Path $qml 'ShelfWindow.qml') $module
@@ -67,6 +68,7 @@ foreach ($item in $itemStubs) {
     $lines += "$($item.BaseName) 1.0 $($item.Name)"
 }
 $lines += 'IslandWindow 1.0 IslandWindow.qml'
+$lines += 'LaserOverlay 1.0 LaserOverlay.qml'
 $lines += 'NotificationsPage 1.0 NotificationsPage.qml'
 $lines += 'MediaFlyoutWindow 1.0 MediaFlyoutWindow.qml'
 $lines += 'ShelfWindow 1.0 ShelfWindow.qml'

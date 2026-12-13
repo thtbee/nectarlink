@@ -91,6 +91,9 @@ QtObject {
     function cancelContinuityCamera() {}
     function triggerHighlight(target) { highlightTarget = target }
     property bool layerShellSupported: false
+    property real laserX: 0
+    property real laserY: 0
+    property bool laserActive: false
     property int styleShelfWindowCalls: 0
     function styleShelfWindow(window) { styleShelfWindowCalls++ }
     function featureState(device, feature) {

@@ -23,8 +23,9 @@ Window {
 
     readonly property int targetX: Math.round(AppController.laserX * Math.max(1, Screen.width) - width / 2)
     readonly property int targetY: Math.round(AppController.laserY * Math.max(1, Screen.height) - height / 2)
-    onTargetXChanged: if (AppController.layerShellSupported) AppController.styleShelfWindow()
-    onTargetYChanged: if (AppController.layerShellSupported) AppController.styleShelfWindow()
+    function updateLayer() { AppController.styleShelfWindow() }
+    onTargetXChanged: if (layerReady && AppController.layerShellSupported) Qt.callLater(updateLayer)
+    onTargetYChanged: if (layerReady && AppController.layerShellSupported) Qt.callLater(updateLayer)
 
     x: Screen.virtualX + targetX
     y: Screen.virtualY + targetY
