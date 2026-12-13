@@ -5,10 +5,10 @@
 
 use std::collections::VecDeque;
 use std::io::{Result, Write};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, SyncSender, TrySendError};
 use std::sync::{
-    Arc,
+    Arc, Mutex,
     atomic::{AtomicBool, Ordering},
 };
 use std::thread::{self, JoinHandle};
@@ -228,7 +228,26 @@ fn spawn_pcm_sink(rate: u32, channels: u16, device_id: Option<&str>, from: usize
 pub struct Player {
     tx: SyncSender<Vec<u8>>,
     stop: Arc<AtomicBool>,
+    /// The running player process. Its stdin is the worker's, which can block
+    /// writing to it while the sound server doesn't read: [`Drop`] ends the
+    /// process, which ends that write, instead of waiting on it.
+    proc: Arc<Mutex<Option<Child>>>,
     handle: Option<JoinHandle<()>>,
+}
+
+/// Takes `child`'s stdin for writing and keeps the process in `proc`.
+fn hold(proc: &Mutex<Option<Child>>, mut child: Child) -> Option<ChildStdin> {
+    let stdin = child.stdin.take();
+    *proc.lock().unwrap_or_else(|e| e.into_inner()) = Some(child);
+    stdin
+}
+
+/// Ends the process in `proc`, if any, and waits for it.
+fn end(proc: &Mutex<Option<Child>>) {
+    if let Some(mut child) = proc.lock().unwrap_or_else(|e| e.into_inner()).take() {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
 }
 
 impl Player {
@@ -255,7 +274,9 @@ impl Player {
         let stop = Arc::new(AtomicBool::new(false));
         let thread_stop = Arc::clone(&stop);
         let dev_owned = device_id.map(str::to_owned);
-        let mut child_cell = Some(initial_child);
+        let proc = Arc::new(Mutex::new(None));
+        let thread_proc = Arc::clone(&proc);
+        let mut stdin = hold(&proc, initial_child);
 
         let handle = thread::Builder::new().name("nectarlink-audio-out".into()).spawn(move || {
             let mut jitter = Jitter::with_buffer(
@@ -266,7 +287,6 @@ impl Player {
             let frame_bytes = jitter.frame_bytes;
             let frames_per_tick = ((clean_rate as usize) / 100).max(1);
             let mut scratch = vec![0u8; frames_per_tick * frame_bytes];
-            let mut child = child_cell.take();
             let mut backend = initial_backend;
             let mut started = Instant::now();
             let tick = Duration::from_millis(10);
@@ -278,26 +298,29 @@ impl Player {
                 }
                 let has_audio = jitter.pull(&mut scratch, frames_per_tick);
                 if has_audio
-                    && let Some(proc) = child.as_mut()
-                    && let Some(stdin) = proc.stdin.as_mut()
-                    && stdin.write_all(&scratch).is_err()
+                    && let Some(pipe) = stdin.as_mut()
+                    && pipe.write_all(&scratch).is_err()
                 {
-                    let _ = proc.kill();
-                    let _ = proc.wait();
+                    stdin = None;
+                    end(&thread_proc);
+                    // Ended by `Drop`: no other player.
+                    if thread_stop.load(Ordering::Acquire) {
+                        break;
+                    }
                     let next = next_backend(backend, started.elapsed());
                     if next != Some(backend) {
                         tracing::info!(player = BACKENDS[backend], "the audio player ended at once");
                     }
-                    child = next
+                    stdin = next
                         .and_then(|from| {
                             spawn_pcm_sink(clean_rate, clean_channels, dev_owned.as_deref(), from)
                         })
-                        .map(|(proc, at)| {
+                        .and_then(|(child, at)| {
                             backend = at;
                             started = Instant::now();
-                            proc
+                            hold(&thread_proc, child)
                         });
-                    if child.is_none() {
+                    if stdin.is_none() {
                         tracing::warn!(
                             "no audio player keeps running here (pacat, pw-play, aplay); the sound is dropped"
                         );
@@ -312,14 +335,11 @@ impl Player {
                 next_tick += tick;
             }
 
-            if let Some(mut proc) = child {
-                drop(proc.stdin.take());
-                let _ = proc.kill();
-                let _ = proc.wait();
-            }
+            drop(stdin);
+            end(&thread_proc);
         })?;
 
-        Ok(Player { tx, stop, handle: Some(handle) })
+        Ok(Player { tx, stop, proc, handle: Some(handle) })
     }
 
     pub fn push(&self, data: Vec<u8>) {
@@ -335,6 +355,11 @@ impl Player {
 impl Drop for Player {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Release);
+        // A worker stuck writing to a player the sound server stopped reading
+        // gets an error from the ended process and stops too.
+        if let Some(child) = self.proc.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+            let _ = child.kill();
+        }
         if let Some(handle) = self.handle.take() {
             let _ = handle.join();
         }
