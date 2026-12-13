@@ -83,9 +83,11 @@ pub fn allows(t: &str) -> bool {
         ))
 }
 
-/// Whether a link from `peer` may carry its session now.
+/// Whether a link from `peer` may carry its session now. Never while only
+/// the cable is allowed: the session would be closed again at once.
 fn may_carry(shared: &Shared, peer: &DeviceId) -> bool {
     *peer != shared.id
+        && !shared.usb_only()
         && shared.store.is_paired(peer).unwrap_or(false)
         && shared.reconnects(peer)
         && !shared.has_cable(peer)

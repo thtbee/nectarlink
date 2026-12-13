@@ -13295,6 +13295,23 @@ async fn a_bluetooth_link_carries_light_messages_only() {
     phone.node.shutdown().await;
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_bluetooth_link_isnt_wanted_while_only_the_cable_is() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    phone.node.shutdown().await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !pc.node.bluetooth_wanted().iter().any(|(id, _)| *id == phone_id) {
+        assert!(tokio::time::Instant::now() < deadline, "the offline phone is one Bluetooth would help");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    pc.node.set_usb_only(true);
+    assert!(pc.node.bluetooth_wanted().is_empty(), "only the cable is allowed");
+    pc.node.shutdown().await;
+}
+
 /// A loopback relay standing in for the platform's Bluetooth pipe, which can
 /// hold what it passes on for a while, as a slow link does (an idle one wakes
 /// slowly, and an answer waits behind what's already on its way).
