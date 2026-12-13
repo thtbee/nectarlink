@@ -2862,10 +2862,13 @@ pub fn close_thread() {
 pub fn on_event(event: &NodeEvent) {
     let device = state(|s| s.device);
     match event {
+        // Core also sends this after a notification changes stored chats.
+        // The notification event itself doesn't need another read.
         NodeEvent::SmsChanged { device: d, .. } => {
             if Some(*d) == device {
                 load_threads();
-                if state(|s| s.thread.is_some()) {
+                // load_threads already refreshed an open chat.
+                if state(|s| s.thread.as_deref().is_some_and(|t| !t.starts_with("chat:"))) {
                     load_messages(None);
                 }
             }
@@ -2891,13 +2894,6 @@ pub fn on_event(event: &NodeEvent) {
         // A contact added or renamed on the phone: its conversations get the name now.
         NodeEvent::ContactsChanged { device: d } if Some(*d) == device => {
             reload();
-        }
-        NodeEvent::NotificationPosted { device: d, .. }
-        | NodeEvent::NotificationRemoved { device: d, .. }
-        | NodeEvent::NotificationsReset { device: d, .. } => {
-            if Some(*d) == device {
-                load_chat_threads();
-            }
         }
         // Read again on a new connection, not on another path for the same one.
         NodeEvent::LinkChanged { device: d, link: LinkState::Online { .. } }

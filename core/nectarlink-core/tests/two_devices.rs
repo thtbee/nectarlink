@@ -3177,10 +3177,7 @@ async fn history_excluded_text_requires_receiver_support() {
     pair_qr(&mut pc, &mut receiver).await;
     let peer = receiver.node.device_id();
     assert!(!pc.node.peer_offers(peer, "clip.no_history"));
-    let result = pc
-        .node
-        .send_clipboard_rich_with_options(peer, "live".into(), None, None, false, true)
-        .await;
+    let result = pc.node.send_clipboard_rich_with_options(peer, "live".into(), None, None, false, true).await;
     assert!(matches!(result, Err(nectarlink_core::Error::Unsupported)));
     assert!(pc.node.send_queue(Some(peer)).unwrap().is_empty());
 }
@@ -8621,6 +8618,15 @@ async fn messaging_style_notifications_populate_unified_chat_threads_and_reply()
 
     // Removing the notification disables inline reply while keeping local history.
     phone.node.notification_removed("wa|maya".into()).await;
+    wait_for(&mut pc, "chat reply availability changed", |e| match e {
+        NodeEvent::SmsChanged { device, thread: Some(tid) }
+            if *device == phone_id && tid == &changed_thread =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
     wait_for(&mut pc, "notification removed", |e| match e {
         NodeEvent::NotificationRemoved { device, key } if *device == phone_id && key == "wa|maya" => Some(()),
         _ => None,
