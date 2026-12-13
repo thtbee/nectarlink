@@ -1599,6 +1599,45 @@ mod tests {
     }
 
     #[test]
+    fn a_roam_next_to_the_pc_ends_nothing_but_leaving_for_good_does() {
+        let s = 1000;
+        let mut e = entry(Settings { control: true, ..Settings::default() });
+        e.watch.walk_away = true;
+        e.judge.heard(-60, 0);
+        let out = e.evaluate(Radio::On, 0);
+        assert_eq!(out.send.unwrap().state, State::Near.as_str());
+
+        // Two seconds without the local path while the beacon keeps coming.
+        for t in [s, 2 * s] {
+            e.path = Path::Remote;
+            e.judge.heard(-60, t);
+            let out = e.evaluate(Radio::On, t);
+            assert!(out.send.is_none(), "nothing new told to the PC at {t} ms");
+            assert!(!out.stop, "trusted sessions kept at {t} ms");
+        }
+        e.path = Path::Local;
+        e.judge.heard(-60, 3 * s);
+        let out = e.evaluate(Radio::On, 3 * s);
+        assert!(out.send.is_none() && !out.stop);
+
+        // Off the network for good: away once the delay is up, and the PC hears it.
+        e.path = Path::Remote;
+        let out = e.evaluate(Radio::On, 4 * s);
+        assert!(out.send.is_none() && !out.stop, "not yet");
+        let at = e.deadline(4 * s).expect("judged again when the delay is up");
+        assert_eq!(at, 4 * s + tuning::REMOTE_DELAY_MS);
+        let out = e.evaluate(Radio::On, at);
+        let sent = out.send.expect("the PC is told");
+        assert_eq!(
+            (sent.state.as_str(), sent.reason.as_deref()),
+            (State::Away.as_str(), Some(wire::REASON_RELAY))
+        );
+        assert!(out.stop, "trusted sessions end");
+        let before = Report { view: view(State::Near, Reason::Ble), since_ms: 0 };
+        assert_eq!(walked(Some(&before), &view_of(&sent), at), Some(true), "a moves-away rule runs");
+    }
+
+    #[test]
     fn a_disconnect_starts_over_and_ends_the_override() {
         let mut e = entry(Settings { notify: true, ..Settings::default() });
         e.judge.set_override(0);

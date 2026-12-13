@@ -5,9 +5,13 @@
 //! them here and nowhere else.
 
 /// How long the beacon has to be weak or silent before the phone counts as
-/// away. A pocket or a body in the way for a moment isn't leaving. A relay
-/// path counts as away at once.
+/// away. A pocket or a body in the way for a moment isn't leaving.
 pub const AWAY_DELAY_MS: u64 = 30_000;
+
+/// How long the session has to stay off this network (a relay, or no path
+/// picked yet) before the phone counts as away. A Wi-Fi roam or a path being
+/// picked again after a network change takes a few seconds and isn't leaving.
+pub const REMOTE_DELAY_MS: u64 = 10_000;
 
 /// Readings older than this don't count.
 pub const READINGS_WINDOW_MS: u64 = 15_000;
