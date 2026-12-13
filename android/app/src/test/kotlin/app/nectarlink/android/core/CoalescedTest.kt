@@ -4,7 +4,8 @@ package app.nectarlink.android.core
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -34,11 +35,8 @@ class CoalescedTest {
         withTimeout(5_000) { firstStarted.await() }
         repeat(1_000) { reload.request() }
         letFirstFinish.complete(Unit)
-        withTimeout(5_000) {
-            while (runs.get() < 2) delay(5)
-        }
-        // Nothing else was asked: no third run.
-        delay(100)
+        val workers = coroutineContext.job.children.toList()
+        withTimeout(5_000) { workers.joinAll() }
         assertEquals(2, runs.get())
         assertEquals(1, mostAtOnce.get())
     }
@@ -49,11 +47,12 @@ class CoalescedTest {
         val reload = Coalesced(this, Dispatchers.Default) { runs.incrementAndGet() }
 
         reload.request()
-        withTimeout(5_000) { while (runs.get() < 1) delay(5) }
-        delay(50)
+        val first = coroutineContext.job.children.toList()
+        withTimeout(5_000) { first.joinAll() }
+        assertEquals(1, runs.get())
         reload.request()
-        withTimeout(5_000) { while (runs.get() < 2) delay(5) }
-        delay(50)
+        val second = coroutineContext.job.children.toList()
+        withTimeout(5_000) { second.joinAll() }
         assertEquals(2, runs.get())
     }
 }

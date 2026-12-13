@@ -1281,10 +1281,8 @@ Item {
                 mouseMove(pill, pill.width / 2, pill.height / 2)
                 tryCompare(island, "expanded", true, 1500)
 
-                // Wait well past the normal toast timeout while hovering: stays visible.
-                wait(180)
+                tryCompare(island, "notificationToastExpired", true, 1500)
                 compare(island.mode, "notification", "notification stays while hovered")
-                verify(island.notificationToastExpired)
 
                 // Leaving hover dismisses it cleanly after the short leave grace.
                 mouseMove(island.contentItem, 0, 0)
@@ -1312,9 +1310,8 @@ Item {
                 mouseMove(pill, pill.width / 2, pill.height / 2)
                 tryCompare(island, "expanded", true, 1500)
 
-                wait(180)
+                tryCompare(island, "transferDoneExpired", true, 1500)
                 compare(island.mode, "transfer", "finished transfer banner stays while hovered")
-                verify(island.transferDoneExpired)
 
                 mouseMove(island.contentItem, 0, 0)
                 tryCompare(island, "mode", "idle", 1500)
