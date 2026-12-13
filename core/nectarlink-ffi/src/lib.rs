@@ -3837,9 +3837,22 @@ impl std::fmt::Debug for FfiMirrorSink {
     }
 }
 
+impl FfiMirrorSink {
+    /// Called on the core's own task, not the event thread: an exception the
+    /// app's listener throws comes back as a panic, and must not end the task
+    /// before it tidies up after the stream.
+    fn deliver(&self, event: Event) {
+        let delivered =
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.listener.on_event(event)));
+        if delivered.is_err() {
+            tracing::error!("the app's event listener failed on a screen view event; carrying on");
+        }
+    }
+}
+
 impl core::MirrorSink for FfiMirrorSink {
     fn config(&self, config: core::MirrorConfig) {
-        self.listener.on_event(Event::PcMirrorConfig {
+        self.deliver(Event::PcMirrorConfig {
             id: self.id.clone(),
             codec: config.codec,
             width: config.width,
@@ -3849,11 +3862,11 @@ impl core::MirrorSink for FfiMirrorSink {
     }
 
     fn packet(&self, keyframe: bool, time_us: u64, data: Vec<u8>) {
-        self.listener.on_event(Event::PcMirrorFrame { id: self.id.clone(), keyframe, time_us, data });
+        self.deliver(Event::PcMirrorFrame { id: self.id.clone(), keyframe, time_us, data });
     }
 
     fn ended(&self) {
-        self.listener.on_event(Event::PcMirrorEnded { id: self.id.clone() });
+        self.deliver(Event::PcMirrorEnded { id: self.id.clone() });
     }
 }
 
@@ -7437,6 +7450,24 @@ mod tests {
         drop(tx);
         thread.join().unwrap();
         assert_eq!(*recorder.seen.lock().unwrap(), vec![sms("a"), Event::QueueChanged, sms("b"), sms("c")]);
+    }
+
+    #[test]
+    fn a_screen_view_sink_survives_an_exception_and_still_ends() {
+        struct ThrowsOnFrames(std::sync::Mutex<Vec<Event>>);
+        impl EventListener for ThrowsOnFrames {
+            fn on_event(&self, event: Event) {
+                if matches!(event, Event::PcMirrorFrame { .. }) {
+                    panic!("the app threw");
+                }
+                self.0.lock().unwrap().push(event);
+            }
+        }
+        let listener = Arc::new(ThrowsOnFrames(std::sync::Mutex::default()));
+        let sink = FfiMirrorSink { id: "pc".into(), listener: listener.clone() };
+        core::MirrorSink::packet(&sink, true, 1, vec![1, 2, 3]);
+        core::MirrorSink::ended(&sink);
+        assert_eq!(*listener.0.lock().unwrap(), vec![Event::PcMirrorEnded { id: "pc".into() }]);
     }
 
     #[test]
