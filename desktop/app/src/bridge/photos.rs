@@ -355,8 +355,8 @@ impl qobject::Photos {
         if rows.is_empty() && self.rows.is_empty() {
             return;
         }
-        let edits = can_diff_lengths(self.rows.len(), rows.len())
-            .then(|| diff(&self.rows, &rows, |r| r.id.clone()));
+        let edits =
+            can_diff_lengths(self.rows.len(), rows.len()).then(|| diff(&self.rows, &rows, |r| r.id.clone()));
         match edits {
             Some(edits) if edits.len() <= MAX_ROW_EDITS => {
                 for edit in edits {
