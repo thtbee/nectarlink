@@ -1069,6 +1069,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **On Mac, sending a command to the running app no longer opens the main window first.**
 - **The PC app opens without waiting for a network drive** if you save received files there and the drive is offline.
 - **Photo backup now keeps your latest settings and progress** when a photo finishes copying as you change a setting.
+- **You can resize the window from any edge or corner on Windows 10.** Only the top edge and
+  top corners worked before.
 - **Keys no longer get stuck on Windows when you move the pointer to another device.** If you hold
   Shift on the PC and let go over the phone, Windows now sees you let go.
 - **The PC app no longer crashes now and then while a phone is connected.** Checking whether the PC's

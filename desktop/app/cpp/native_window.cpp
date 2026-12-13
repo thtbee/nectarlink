@@ -40,6 +40,41 @@ constexpr COLORREF kColorNone = 0xFFFFFFFE;  // DWMWA_COLOR_NONE
 
 constexpr DWORD kFirstWindows11Build = 22000;
 
+// The frameless fallback has no non-client area on any of the four sides.
+constexpr long resizeHit(POINT pt, RECT client, int border, bool frameless)
+{
+    if (pt.y < border) {
+        if (pt.x < border * 2)
+            return HTTOPLEFT;
+        if (pt.x >= client.right - border * 2)
+            return HTTOPRIGHT;
+        return HTTOP;
+    }
+    if (frameless) {
+        if (pt.y >= client.bottom - border) {
+            if (pt.x < border * 2)
+                return HTBOTTOMLEFT;
+            if (pt.x >= client.right - border * 2)
+                return HTBOTTOMRIGHT;
+            return HTBOTTOM;
+        }
+        if (pt.x < border)
+            return HTLEFT;
+        if (pt.x >= client.right - border)
+            return HTRIGHT;
+    }
+    return HTCLIENT;
+}
+
+constexpr RECT kTestClient { 0, 0, 800, 600 };
+static_assert(resizeHit({ 7, 300 }, kTestClient, 8, true) == HTLEFT);
+static_assert(resizeHit({ 792, 300 }, kTestClient, 8, true) == HTRIGHT);
+static_assert(resizeHit({ 400, 592 }, kTestClient, 8, true) == HTBOTTOM);
+static_assert(resizeHit({ 0, 599 }, kTestClient, 8, true) == HTBOTTOMLEFT);
+static_assert(resizeHit({ 799, 599 }, kTestClient, 8, true) == HTBOTTOMRIGHT);
+static_assert(resizeHit({ 799, 599 }, kTestClient, 8, false) == HTCLIENT);
+static_assert(resizeHit({ 799, 0 }, kTestClient, 8, false) == HTTOPRIGHT);
+
 // With ExpandedClientAreaHint, Qt adds a child window that paints a title bar
 // of its own: an opaque strip with the icon, the title and the buttons. The
 // app draws its own, and on Windows 11 23H2 Qt's strip shows over it.
@@ -740,14 +775,13 @@ long NativeWindow::hitTest(int screenX, int screenY) const
     if (!IsZoomed(hwnd) && minimumSize() != maximumSize()) {
         const UINT dpi = GetDpiForWindow(hwnd);
         const int border = GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
-        if (pt.y < border) {
+        const bool frameless = !systemBackdropSupported();
+        if (frameless || pt.y < border) {
             RECT client {};
             GetClientRect(hwnd, &client);
-            if (pt.x < border * 2)
-                return HTTOPLEFT;
-            if (pt.x >= client.right - border * 2)
-                return HTTOPRIGHT;
-            return HTTOP;
+            const long hit = resizeHit(pt, client, border, frameless);
+            if (hit != HTCLIENT)
+                return hit;
         }
     }
 
