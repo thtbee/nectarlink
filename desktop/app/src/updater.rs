@@ -1203,6 +1203,10 @@ fn install_with_task(shown: bool) -> Result<(), String> {
     Ok(())
 }
 
+fn relaunch_version_allowed(version: &str) -> bool {
+    version.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+'))
+}
+
 /// A hidden PowerShell that waits (up to ten minutes) until something other
 /// than `version`, the one running now, is installed and the installer has
 /// finished, then opens the app again. Not a particular new version: the task
@@ -1214,7 +1218,7 @@ fn spawn_relauncher(exe: &Path, version: &str, shown: bool) -> Result<(), String
     // script's quotes.
     let exe =
         exe.to_str().filter(|e| !e.contains('\'') && !e.contains('\n')).ok_or("unusual install path")?;
-    if !version.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-')) {
+    if !relaunch_version_allowed(version) {
         return Err("unusual version".into());
     }
     let arguments = if shown { UPDATED_ARG.to_owned() } else { format!("--minimized {UPDATED_ARG}") };
@@ -1246,7 +1250,7 @@ fn hidden_powershell(script: &str) -> std::process::Command {
 fn spawn_relauncher(exe: &Path, version: &str, shown: bool) -> Result<(), String> {
     let exe =
         exe.to_str().filter(|e| !e.contains('\'') && !e.contains('\n')).ok_or("unusual install path")?;
-    if !version.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-')) {
+    if !relaunch_version_allowed(version) {
         return Err("unusual version".into());
     }
     let mut cmd = std::process::Command::new("sh");
@@ -2193,6 +2197,11 @@ mod tests {
         // Going back to an older build isn't an update.
         std::fs::write(dir.path().join(LAST_VERSION_FILE), "999.0.0").unwrap();
         assert_eq!(note_running_version(dir.path()), None);
+    }
+
+    #[test]
+    fn the_relauncher_accepts_canary_build_metadata() {
+        assert!(relaunch_version_allowed("0.1.7-nightly.1+canary.abc1234"));
     }
 
     #[test]
