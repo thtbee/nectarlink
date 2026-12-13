@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package app.nectarlink.android.mirror
+
+import android.app.Application
+import android.os.Looper
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
+import org.robolectric.annotation.LooperMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
+@ConscryptMode(ConscryptMode.Mode.OFF)
+@LooperMode(LooperMode.Mode.PAUSED)
+class InputQueueTest {
+    @Test
+    fun sendWaitsForTextAndKeepsEnterAheadOfTheNextWord() {
+        // No focused field: both fallbacks record when Assist tries the action.
+        val instance = InputService::class.java.getDeclaredField("instance").apply { isAccessible = true }
+        val previous = instance.get(null)
+        val actions = mutableListOf<String>()
+        try {
+            instance.set(null, InputService())
+            InputService.typeOr("one") { actions.add("one") }
+            assertTrue(InputService.pressSend(null) { actions.add("enter") })
+            InputService.typeOr("two") { actions.add("two") }
+            assertTrue(actions.isEmpty())
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(listOf("one", "enter", "two"), actions)
+        } finally {
+            instance.set(null, previous)
+        }
+    }
+}
