@@ -396,6 +396,8 @@ impl GpuPublisher {
                 result?;
                 self.shape = Some(shape);
             }
+            // Before any slot's keyed mutex is held, so no early return leaves one acquired.
+            let context = device.GetImmediateContext()?;
             for _ in 0..self.slots.len() {
                 let slot = self.next;
                 self.next = (self.next + 1) % self.slots.len();
@@ -406,7 +408,6 @@ impl GpuPublisher {
                 // Reacquiring the slot also means its previous GPU work finished.
                 // Retaining the decoder sample prevents its surface being recycled.
                 shared.source = Some(sample.clone());
-                let context = device.GetImmediateContext()?;
                 context.CopySubresourceRegion(&shared.texture, 0, 0, 0, 0, texture, index, None);
                 context.Flush();
                 shared.mutex.ReleaseSync(1)?;
