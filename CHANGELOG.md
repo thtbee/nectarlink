@@ -1092,6 +1092,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - Android shortcuts now open the right PC screen even when a chat is open.
 - The USB only tile shows the saved setting even before NectarLink starts.
 - The Power Menu widget no longer closes while NectarLink loads your PCs.
+- **A photo that stops copying to another drive no longer leaves a half saved file behind.**
+
 - **Folder Sync checks again before replacing a file or sending it to the Recycle Bin.** If you
   edited it while the folder was syncing, the PC leaves it in place until the next sync.
 

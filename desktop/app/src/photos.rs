@@ -632,9 +632,15 @@ pub(crate) fn move_or_copy(src: &Path, dst: &Path) -> std::io::Result<()> {
     if std::fs::rename(src, dst).is_ok() {
         return Ok(());
     }
-    std::fs::copy(src, dst)?;
+    copy_into_place(dst, |part| std::fs::copy(src, part).map(|_| ()))?;
     let _ = std::fs::remove_file(src);
     Ok(())
+}
+
+fn copy_into_place(dst: &Path, copy: impl FnOnce(&Path) -> std::io::Result<()>) -> std::io::Result<()> {
+    let part = tempfile::NamedTempFile::new_in(dst.parent().unwrap_or(Path::new(".")))?.into_temp_path();
+    copy(&part)?;
+    part.persist(dst).map_err(|e| e.error)
 }
 
 pub(crate) fn free_path(dir: &Path, name: &str) -> PathBuf {
@@ -2873,6 +2879,28 @@ mod tests {
         job.completed = 349;
         job.processed = 350;
         assert!(job.next_batch().is_empty());
+    }
+
+    #[test]
+    fn interrupted_copy_leaves_no_partial_photo() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("photo.jpg");
+        for existing in [false, true] {
+            if existing {
+                std::fs::write(&target, b"original").unwrap();
+            }
+            assert!(
+                copy_into_place(&target, |part| {
+                    std::fs::write(part, b"partial")?;
+                    Err(std::io::Error::other("copy stopped"))
+                })
+                .is_err()
+            );
+            assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), usize::from(existing));
+            if existing {
+                assert_eq!(std::fs::read(&target).unwrap(), b"original");
+            }
+        }
     }
 
     #[test]
