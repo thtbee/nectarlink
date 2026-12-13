@@ -2918,7 +2918,7 @@ impl Store {
     /// Removes all `'failed'` and `'expired'` items (for `peer` when `Some`, or all peers when `None`),
     /// cleans up their staged files, and returns their `(id, payload)` pairs.
     pub fn clear_finished_queue_items(&self, peer: Option<&DeviceId>) -> Result<Vec<(String, QueuePayload)>> {
-        let removed: Vec<(String, QueuePayload)> = self.with(|c| {
+        let rows: Vec<(String, String)> = self.with(|c| {
             let rows: Vec<(String, String)> = if let Some(p) = peer {
                 let peer_str = p.to_string();
                 let mut stmt = c.prepare_cached(
