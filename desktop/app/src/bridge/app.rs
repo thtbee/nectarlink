@@ -1481,6 +1481,9 @@ impl cxx_qt::Initialize for qobject::AppController {
         self.as_mut().set_shelf_items(QString::default());
         let initial_phone_colors = core_host::host().hub.read(|s| phone_colors_json(&s.devices));
         self.as_mut().set_phone_colors(QString::from(&initial_phone_colors));
+        // On Linux, whether notifications show is asked off this thread:
+        // until it's answered, they're taken to, so no warning flashes up.
+        self.as_mut().set_toasts_enabled(true);
         self.as_mut().refresh_appearance();
         self.as_mut().refresh_localsend_state();
         let qt = self.qt_thread();
