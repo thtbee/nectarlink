@@ -29,6 +29,14 @@ Item {
     TestCase {
         name: "ThemeBackdrop"
 
+        function test_graphite_button_shadow() {
+            Preferences.theme = "graphite"
+            Preferences.colorMode = "light"
+            compare(Theme.buttonShadow.toString(), "#d5cfc2")
+            Preferences.colorMode = "dark"
+            compare(Theme.buttonShadow.toString(), "#26272a")
+        }
+
         function cleanup() {
             Preferences.theme = "bloom"
             Preferences.colorMode = "light"

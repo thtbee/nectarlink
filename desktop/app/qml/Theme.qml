@@ -290,7 +290,8 @@ QtObject {
     // Hive: the honey halo around a primary control on hover. None on pure
     // black (focus rings still show).
     readonly property color glow: hiveAmoled ? "transparent" : Qt.rgba(primary.r, primary.g, primary.b, dark ? 0.30 : 0.22)
-    readonly property color buttonShadow: graphite ? palette.buttonShadow : "transparent"
+    // The token includes the CSS offset, which Button draws separately.
+    readonly property color buttonShadow: graphite ? palette.buttonShadow.split(" ").pop() : "transparent"
     // Black over black needs more to dim what's behind.
     readonly property color scrim: Qt.rgba(0, 0, 0, hiveAmoled ? 0.72 : (dark ? 0.5 : 0.32))
 
