@@ -157,8 +157,7 @@ pub fn run(args: &[&str]) -> Result<()> {
     }
     let crates: Vec<Crate> = by_name.into_values().collect();
     if cli {
-        let mut text = String::from("NectarLink CLI: third-party notices
-");
+        let mut text = String::from("NectarLink CLI: third-party notices\n");
         write_crates(&mut text, &crates)?;
         return fs::write(out, text).with_context(|| format!("writing {out}"));
     }
