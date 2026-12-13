@@ -1399,19 +1399,19 @@ internal fun PermissionsSetupCard(
         ) {
             val smsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
                 onAccessChanged()
-                if (grants.values.none { it }) openAppDetailsSettings(context)
+                if (grants.isNotEmpty() && grants.values.none { it }) openAppDetailsSettings(context)
             }
             val callsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
                 onAccessChanged()
-                if (grants.values.none { it }) openAppDetailsSettings(context)
+                if (grants.isNotEmpty() && grants.values.none { it }) openAppDetailsSettings(context)
             }
             val contactsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
                 onAccessChanged()
-                if (grants.values.none { it }) openAppDetailsSettings(context)
+                if (grants.isNotEmpty() && grants.values.none { it }) openAppDetailsSettings(context)
             }
             val photosLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
                 onAccessChanged()
-                if (grants.values.none { it }) openAppDetailsSettings(context)
+                if (grants.isNotEmpty() && grants.values.none { it }) openAppDetailsSettings(context)
             }
             Column(
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
