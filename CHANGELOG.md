@@ -2575,6 +2575,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   link waited behind it.
 - **A phone file an agent copies to the PC no longer leaves a hidden part file behind when the
   copy takes too long.** The `storage.save` action now removes it however the copy ends.
+- **A photo fetched from the phone always shows as a photo in the Timeline.** One that arrived
+  very quickly could be listed as a file.
 
 ## 0.1.6 (2026-12-02)
 

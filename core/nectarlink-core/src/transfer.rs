@@ -400,15 +400,32 @@ static PHOTO_TRANSFERS: std::sync::Mutex<Option<std::collections::HashMap<String
     std::sync::Mutex::new(None);
 
 /// Marks an incoming transfer ID as a requested photo transfer (`photos.get`).
+/// An entry already recorded for it (the transfer finished before this)
+/// becomes a photo. The mark goes in first, as [`mark_quiet_transfer`]'s does,
+/// so a transfer finishing meanwhile sees one or the other.
 pub(crate) fn mark_photo_transfer(shared: &Shared, transfer_id: &str) {
-    if shared.store.update_timeline_kind_by_ref(transfer_id, crate::TimelineKind::Photo).unwrap_or(false) {
-        shared.emit(NodeEvent::TimelineChanged);
-    } else {
-        let now = Instant::now();
+    let now = Instant::now();
+    {
         let mut guard = PHOTO_TRANSFERS.lock().unwrap_or_else(|e| e.into_inner());
         let map = guard.get_or_insert_with(std::collections::HashMap::new);
         map.retain(|_, t| now.duration_since(*t) < RETRY_FOR);
         map.insert(transfer_id.to_owned(), now);
+    }
+    if shared.store.update_timeline_kind_by_ref(transfer_id, crate::TimelineKind::Photo).unwrap_or(false) {
+        // It had finished already, so nothing will take the mark.
+        take_photo_transfer(transfer_id);
+        shared.emit(NodeEvent::TimelineChanged);
+    }
+}
+
+/// After a finished transfer was recorded as a file: makes it a photo if its
+/// `photos.get` mark came in after the kind was chosen but before the entry
+/// was there for [`mark_photo_transfer`] to change.
+pub(crate) fn catch_late_photo_mark(shared: &Shared, transfer_id: &str) {
+    if take_photo_transfer(transfer_id)
+        && shared.store.update_timeline_kind_by_ref(transfer_id, crate::TimelineKind::Photo).unwrap_or(false)
+    {
+        shared.emit(NodeEvent::TimelineChanged);
     }
 }
 
@@ -443,7 +460,7 @@ fn take_quiet_transfer(transfer_id: &str) -> bool {
     })
 }
 
-fn take_photo_transfer(transfer_id: &str) -> bool {
+pub(crate) fn take_photo_transfer(transfer_id: &str) -> bool {
     let now = Instant::now();
     PHOTO_TRANSFERS.lock().unwrap_or_else(|e| e.into_inner()).as_mut().is_some_and(|map| {
         map.retain(|_, t| now.duration_since(*t) < RETRY_FOR);
@@ -2078,6 +2095,9 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
                         duration_secs: 0,
                         ref_id: Some(offer.id.clone()),
                     });
+                    if kind == crate::TimelineKind::File {
+                        catch_late_photo_mark(&shared, &offer.id);
+                    }
                 }
                 TransferState::Done { saved }
             }
