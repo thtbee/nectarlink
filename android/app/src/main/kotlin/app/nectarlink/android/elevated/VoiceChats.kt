@@ -9,7 +9,7 @@ import java.net.Socket
 
 /**
  * Which apps are in a voice chat now, in the shell process: those playing
- * `USAGE_VOICE_COMMUNICATION`. Answers `CALLAPPS` with `OK` and their uids on
+ * `USAGE_VOICE_COMMUNICATION`. Answers `VOICECHATS` with `OK` and their uids on
  * one line, or `ERR reason`. An app's own process sees other apps' playback
  * without their uids, so only the helper can ask.
  */

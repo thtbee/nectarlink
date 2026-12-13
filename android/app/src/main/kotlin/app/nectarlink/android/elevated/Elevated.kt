@@ -1943,7 +1943,7 @@ object Elevated {
     fun voiceChatUids(): List<Int>? {
         val (port, token) = helper ?: return null
         return runCatching {
-            HelperProof.open(port, token, "CALLAPPS", PROOF_MS).use { socket ->
+            HelperProof.open(port, token, "VOICECHATS", PROOF_MS).use { socket ->
                 socket.soTimeout = CALL_AUDIO_ANSWER_MS
                 val answer = socket.getInputStream().bufferedReader().readLine().orEmpty()
                 if (answer != "OK" && !answer.startsWith("OK ")) return null
