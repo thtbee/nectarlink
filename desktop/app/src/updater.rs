@@ -1211,7 +1211,7 @@ fn relaunch_version_allowed(version: &str) -> bool {
 
 #[cfg(not(windows))]
 fn install_with_task(_shown: bool) -> Result<(), String> {
-    Err("no Windows update task".into())
+    Err(format!("{TASK} requires Windows"))
 }
 
 /// A hidden PowerShell that waits (up to ten minutes) until something other

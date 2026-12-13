@@ -63,7 +63,9 @@ fn launch_agent(exe: &Path) -> String {
 #[test]
 fn login_starts_minimized_with_a_separate_argument() {
     let plist = launch_agent(Path::new("/Apps/A & B/NectarLink"));
-    assert!(plist.contains("<string>/Apps/A &amp; B/NectarLink</string>\n        <string>--minimized</string>"));
+    assert!(
+        plist.contains("<string>/Apps/A &amp; B/NectarLink</string>\n        <string>--minimized</string>")
+    );
 }
 
 pub fn set(enabled: bool, _exe: &Path) -> Result<(), String> {

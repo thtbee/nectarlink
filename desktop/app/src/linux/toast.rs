@@ -244,11 +244,7 @@ static MONITOR_STARTED: OnceLock<()> = OnceLock::new();
 static DBUS_SESSION: OnceLock<Mutex<Option<zbus::blocking::Connection>>> = OnceLock::new();
 
 fn connect_session() -> Option<zbus::blocking::Connection> {
-    zbus::blocking::connection::Builder::session()
-        .ok()?
-        .method_timeout(Duration::from_secs(2))
-        .build()
-        .ok()
+    zbus::blocking::connection::Builder::session().ok()?.method_timeout(Duration::from_secs(2)).build().ok()
 }
 
 /// Returns the shared D-Bus session connection so `Notify`, `CloseNotification`,
