@@ -355,6 +355,29 @@ impl Vault {
         Ok(added)
     }
 
+    /// Keeps each of `items`, rows with no attachment bytes (texts, calls),
+    /// that the backup doesn't have yet, sealed as [`Vault::add`] seals them
+    /// but in one transaction: a page of rows is one write to disk, not one
+    /// per row. How many were new.
+    pub fn add_all(&mut self, set: BackupSet, items: &[(Identity, StoredItem)]) -> Result<u64, VaultError> {
+        let mut sealed = Vec::with_capacity(items.len());
+        for (id, item) in items {
+            let plain = serde_json::to_vec(item).map_err(|_| VaultError::Damaged)?;
+            sealed.push((id, self.seal(&row_aad(set, id), &plain)?));
+        }
+        let tx = self.conn.transaction()?;
+        let mut added = 0u64;
+        {
+            let mut insert =
+                tx.prepare("INSERT OR IGNORE INTO items (id, kind, sealed) VALUES (?1, ?2, ?3)")?;
+            for (id, sealed) in &sealed {
+                added += insert.execute(params![id.as_slice(), set.as_str(), sealed])? as u64;
+            }
+        }
+        tx.commit()?;
+        Ok(added)
+    }
+
     pub fn counts(&self) -> Result<Counts, VaultError> {
         let mut counts = Counts::default();
         let mut stmt = self.conn.prepare("SELECT kind, COUNT(*) FROM items GROUP BY kind")?;
@@ -814,6 +837,48 @@ mod tests {
         assert!(!seen[0].1.cols.is_empty());
         assert_eq!(vault.part(&id, 1).unwrap().as_deref(), Some(&b"JPEGBYTES"[..]));
         assert_eq!(vault.part(&id, 0).unwrap(), None);
+    }
+
+    #[test]
+    fn a_page_of_rows_is_kept_at_once_and_reads_back_like_rows_kept_one_by_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("phone.db");
+        let rows = [
+            text(1, "+15550100", "first", "0"),
+            text(2, "+15550101", "second", "1"),
+            // The same text again (a second copy on the phone): kept once.
+            text(3, "+1 555-0101", "second", "0"),
+        ];
+        {
+            let mut vault = Vault::open(&path, &XorProtector).unwrap();
+            let one = StoredItem::from_row(BackupSet::Sms, &rows[0]);
+            let one_id = vault.identity(BackupSet::Sms, &one);
+            assert!(vault.add(BackupSet::Sms, &one_id, &one, &[]).unwrap());
+            let page: Vec<(Identity, StoredItem)> = rows
+                .iter()
+                .map(|row| {
+                    let item = StoredItem::from_row(BackupSet::Sms, row);
+                    (vault.identity(BackupSet::Sms, &item), item)
+                })
+                .collect();
+            assert_eq!(vault.add_all(BackupSet::Sms, &page).unwrap(), 1, "only the second is new");
+            assert_eq!(vault.add_all(BackupSet::Sms, &page).unwrap(), 0);
+            assert_eq!(vault.add_all(BackupSet::Calls, &[]).unwrap(), 0);
+        }
+        let raw = std::fs::read(&path).unwrap();
+        assert!(!raw.windows(6).any(|w| w == b"second"), "rows are sealed on disk");
+
+        let vault = Vault::open_existing(&path, &XorProtector).unwrap();
+        assert_eq!(vault.counts().unwrap(), Counts { sms: 2, mms: 0, calls: 0 });
+        let mut bodies = Vec::new();
+        vault
+            .for_each(BackupSet::Sms, |id, item| {
+                assert_eq!(*id, vault.identity(BackupSet::Sms, &item));
+                bodies.push(item.cols.get("body").cloned().unwrap_or_default());
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(bodies, ["first", "second"]);
     }
 
     #[test]

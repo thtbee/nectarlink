@@ -348,6 +348,8 @@ async fn run_set(
         };
         let Some(last) = rows.last() else { return Ok(()) };
         after = last.id;
+        // Texts and calls are kept a page at a time, in one write.
+        let mut fresh = Vec::new();
         for row in rows {
             seen += 1;
             let item = StoredItem::from_row(set, &row);
@@ -355,23 +357,28 @@ async fn run_set(
             if vault.has(&id).map_err(vault_error)? {
                 continue;
             }
-            let parts = if set == BackupSet::Mms {
-                match fetch_parts(node, peer, &row).await {
-                    Ok(parts) => parts,
-                    Err(e @ (Error::Offline | Error::NotPaired)) => return Err(e),
-                    Err(e) => {
-                        tracing::debug!(error = %e, "a picture message's attachments couldn't be read");
-                        report.unread += 1;
-                        continue;
-                    }
+            if set != BackupSet::Mms {
+                fresh.push((id, item));
+                continue;
+            }
+            let parts = match fetch_parts(node, peer, &row).await {
+                Ok(parts) => parts,
+                Err(e @ (Error::Offline | Error::NotPaired)) => return Err(e),
+                Err(e) => {
+                    tracing::debug!(error = %e, "a picture message's attachments couldn't be read");
+                    report.unread += 1;
+                    continue;
                 }
-            } else {
-                Vec::new()
             };
             if vault.add(set, &id, &item, &parts).map_err(vault_error)? {
                 added += 1;
                 report.added.add(set, 1);
             }
+        }
+        if !fresh.is_empty() {
+            let new = vault.add_all(set, &fresh).map_err(vault_error)?;
+            added += new;
+            report.added.add(set, new);
         }
         progress(Progress { set, seen, added });
     }
