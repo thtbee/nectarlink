@@ -1361,7 +1361,7 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
             continue;
         }
         let pc_dir = PathBuf::from(&rule.pc_folder);
-        if std::fs::create_dir_all(&pc_dir).is_err() {
+        if tokio::fs::create_dir_all(&pc_dir).await.is_err() {
             continue;
         }
         let Some(phone_folder) = phone_storage_relative(&rule.phone_folder) else {
@@ -1382,15 +1382,25 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
                 continue;
             }
         };
-        let pc_files = tokio::task::spawn_blocking({
+        let Ok((pc_files, last_synced)) = tokio::task::spawn_blocking({
             let pc_dir = pc_dir.clone();
-            move || read_pc_entries(&pc_dir)
+            let id = rule.id.clone();
+            move || {
+                let files = read_pc_entries(&pc_dir);
+                let last = baselines()
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .get(&id)
+                    .cloned()
+                    .unwrap_or_default();
+                (files, last)
+            }
         })
         .await
-        .unwrap_or_default();
-
-        let last_synced =
-            baselines().lock().unwrap_or_else(|e| e.into_inner()).get(&rule.id).cloned().unwrap_or_default();
+        else {
+            report.unreadable += 1;
+            continue;
+        };
 
         let actions = plan_two_way_sync(&phone_files, &pc_files, &last_synced, &rule.mode, &pc_hostname);
         // A subfolder that couldn't be read would look like its files were removed.
@@ -1517,10 +1527,16 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
             }
         }
 
-        let mut map = baselines().lock().unwrap_or_else(|e| e.into_inner());
-        if still_syncing(&rule, &settings::folder_sync_rules()) {
-            map.insert(rule.id, updated_baseline);
-            save_baselines(&map);
+        if let Err(error) = tokio::task::spawn_blocking(move || {
+            let mut map = baselines().lock().unwrap_or_else(|e| e.into_inner());
+            if still_syncing(&rule, &settings::folder_sync_rules()) {
+                map.insert(rule.id, updated_baseline);
+                save_baselines(&map);
+            }
+        })
+        .await
+        {
+            tracing::warn!(%error, "can't save the folder sync baseline");
         }
     }
 
