@@ -236,6 +236,10 @@ pub(crate) struct Shared {
     /// LocalSend sighting. Unlike `lan_seen`, a lookup answered from mDNS's
     /// cache during a dial doesn't count.
     lan_heard: Mutex<HashMap<DeviceId, std::time::Instant>>,
+    /// Peers whose dial timeouts already restarted mDNS since they were last
+    /// connected or the network last changed: a peer that is simply off gets
+    /// one restart, not one every cooldown all night.
+    mdns_retried: Mutex<std::collections::HashSet<DeviceId>>,
     /// Each paired device's LocalSend fingerprint, from its hello: the
     /// LocalSend nearby list leaves those devices out.
     paired_localsend: Mutex<HashMap<DeviceId, String>>,
@@ -1904,6 +1908,7 @@ impl Shared {
         lock(&self.links).remove(peer);
         lock(&self.lan_seen).remove(peer);
         lock(&self.lan_heard).remove(peer);
+        lock(&self.mdns_retried).remove(peer);
         lock(&self.dial_failures).remove(peer);
         lock(&self.declined_by_peer).remove(peer);
         lock(&self.router_peers).remove(peer);
@@ -2421,7 +2426,7 @@ async fn dial_with_usb_interrupt(
         result
     };
     if let Err(error) = result {
-        dial_failed(node, peer, &error, backoff, lan_timeouts);
+        dial_failed(node, peer, &error, backoff, lan_timeouts, std::time::Instant::now());
         return false;
     }
     true
@@ -2523,6 +2528,7 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cance
         if let Some(session) = node.session(&peer) {
             lan_timeouts = 0;
             waited_for_usb = false;
+            lock(&node.mdns_retried).remove(&peer);
             drop(node);
             tokio::select! {
                 _ = session.cancel.cancelled() => {}
@@ -2613,13 +2619,24 @@ fn should_restart_mdns(
         && restart_ago.is_none_or(|age| age >= Duration::from_secs(120))
 }
 
-fn dial_failed(node: &Arc<Shared>, peer: DeviceId, error: &Error, backoff: Duration, timeouts: &mut u32) {
+/// Logs a failed dial at `now` and, when LAN dials keep timing out, restarts
+/// mDNS once for this offline stretch. It doesn't wake the supervisor: a peer
+/// the new mDNS finds wakes it (`DiscoveryEvent::Discovered`), and a wake for
+/// one that isn't there would undo the backoff.
+fn dial_failed(
+    node: &Arc<Shared>,
+    peer: DeviceId,
+    error: &Error,
+    backoff: Duration,
+    timeouts: &mut u32,
+    now: std::time::Instant,
+) {
     let record = node.store.get_peer(&peer).ok().flatten();
     let saved = record.as_ref().map_or(&[][..], |r| r.last_addrs.as_slice());
     let mdns = lock(&node.lan_seen).get(&peer).map(|(_, addrs)| addrs.clone()).unwrap_or_default();
     // Dials resolve through mDNS's cache, which stamps `lan_seen` each time:
     // only a real announcement says the peer is out there now.
-    let seen_ago = lock(&node.lan_heard).get(&peer).map(|at| at.elapsed());
+    let seen_ago = lock(&node.lan_heard).get(&peer).map(|at| now.saturating_duration_since(*at));
     let mdns_seen_ago_secs = seen_ago.map(|age| age.as_secs());
     let addresses_match =
         !mdns.is_empty() && saved.len() == mdns.len() && saved.iter().all(|a| mdns.contains(a));
@@ -2635,8 +2652,11 @@ fn dial_failed(node: &Arc<Shared>, peer: DeviceId, error: &Error, backoff: Durat
     let mut last = lock(&node.mdns_switch);
     let Some(cadence) = lock(&node.lan_discovery).as_ref().map(|(_, c)| *c) else { return };
     let pairing = node.open_to_nearby_pairing() || node.pairing.ceremony_active();
-    let latest = lock(&node.lan_heard).get(&peer).map(|at| at.elapsed());
-    if !should_restart_mdns(*timeouts, latest, last.map(|at| at.elapsed()), pairing)
+    let latest = lock(&node.lan_heard).get(&peer).map(|at| now.saturating_duration_since(*at));
+    if !should_restart_mdns(*timeouts, latest, last.map(|at| now.saturating_duration_since(at)), pairing)
+        // The phone's screen is off: no searching the network (#800).
+        || !node.screen_interactive()
+        || lock(&node.mdns_retried).contains(&peer)
         || node.usb_only()
         || node.usb_peer_addr(&peer).is_some()
         || node.session(&peer).is_some()
@@ -2646,15 +2666,15 @@ fn dial_failed(node: &Arc<Shared>, peer: DeviceId, error: &Error, backoff: Durat
         return;
     }
     // Charge failed attempts too. A bad interface must not cause a restart loop.
-    *last = Some(std::time::Instant::now());
+    *last = Some(now);
     *timeouts = 0;
+    lock(&node.mdns_retried).insert(peer);
     if install_mdns_locked(node, cadence, false).is_err() {
         tracing::debug!(peer = %peer.short(), "could not restart mDNS after dial timeouts");
         return;
     }
     tracing::info!(peer = %peer.short(), saved_addrs = saved.len(), ?mdns_seen_ago_secs,
         mdns_addrs = mdns.len(), addresses_match, interfaces, "restarted mDNS after LAN dial timeouts");
-    node.wake_supervisor(&peer);
 }
 
 /// Whether the other device closed `conn` because reconnecting to this one is
@@ -2883,6 +2903,7 @@ impl Node {
             discovered: Mutex::new(HashMap::new()),
             lan_seen: Mutex::new(HashMap::new()),
             lan_heard: Mutex::new(HashMap::new()),
+            mdns_retried: Mutex::new(std::collections::HashSet::new()),
             paired_localsend: Mutex::new(HashMap::new()),
             update_hints: Mutex::new(HashMap::new()),
             lan_discovery: Mutex::new(None),
@@ -3387,6 +3408,8 @@ impl Node {
     /// away instead of after their backoff. Harmless when nothing changed.
     pub async fn network_changed(&self) {
         self.shared.forget_own_networks();
+        // A new network (a PC back from hibernate) may need mDNS again.
+        lock(&self.shared.mdns_retried).clear();
         self.shared.endpoint.network_change().await;
         // A network that just came up may be what mDNS was waiting for (#466).
         if self.shared.lan_wanted.load(std::sync::atomic::Ordering::Relaxed)
@@ -8113,6 +8136,112 @@ mod away_tests {
         assert!(!should_restart_mdns(8, seconds(90), seconds(120), true));
         assert!(!should_restart_mdns(8, None, seconds(119), false));
         assert!(should_restart_mdns(8, None, seconds(120), false));
+    }
+
+    /// A node with LAN discovery on and a paired peer it has a supervisor
+    /// for, or `None` where mDNS can't start (no multicast in a sandbox).
+    async fn node_with_offline_peer(dir: &tempfile::TempDir) -> Option<(Node, DeviceId, Arc<Notify>)> {
+        let info = DeviceInfo {
+            name: "Test".into(),
+            kind: DeviceKind::Desktop,
+            os: "windows".into(),
+            os_ver: "11".into(),
+            model: None,
+            accent: None,
+            screen: None,
+            install_id: None,
+        };
+        let mut config = NodeConfig::new(dir.path().to_path_buf(), info.clone(), "0.0.0-test");
+        config.localsend_port = 0;
+        let node = Node::start(config, Arc::new(NoopPlatform)).await.unwrap();
+        if lock(&node.shared.lan_discovery).is_none() {
+            node.shutdown().await;
+            return None;
+        }
+        let peer = DeviceId([9; 32]);
+        node.shared.store.upsert_peer(&peer, &DeviceInfo { name: "Phone".into(), ..info }, 1).unwrap();
+        let wake = Arc::new(Notify::new());
+        let cancel = node.shared.cancel.child_token();
+        lock(&node.shared.supervisors).insert(peer, Supervisor { wake: wake.clone(), cancel });
+        Some((node, peer, wake))
+    }
+
+    /// What `maintain` does for a peer that is off: `dials` LAN dials in a row
+    /// each time out after [`DIAL_TIMEOUT`] (counted as `Shared::dial` counts
+    /// them), go through the real `dial_failed`, then sleep the backoff unless
+    /// woken, on simulated time from `*now`. Returns the backoff after the last
+    /// one and when (from `start`) mDNS was restarted.
+    async fn time_out_dials(
+        node: &Node,
+        peer: DeviceId,
+        wake: &Notify,
+        start: std::time::Instant,
+        now: &mut std::time::Instant,
+        dials: usize,
+    ) -> (Duration, Vec<Duration>) {
+        let (mut backoff, mut timeouts, mut last_wake_reset) = (BACKOFF_MIN, 0u32, None);
+        let mut restarts = Vec::new();
+        for _ in 0..dials {
+            *now += DIAL_TIMEOUT;
+            timeouts += 1;
+            let before = *lock(&node.shared.mdns_switch);
+            dial_failed(&node.shared, peer, &Error::Timeout, backoff, &mut timeouts, *now);
+            if *lock(&node.shared.mdns_switch) != before {
+                restarts.push(now.duration_since(start));
+            }
+            // A stored wake ends the backoff sleep at once.
+            let woken = tokio::time::timeout(Duration::from_millis(5), wake.notified()).await.is_ok();
+            if !woken {
+                *now += backoff;
+            }
+            backoff = next_dial_backoff(backoff, woken, *now, &mut last_wake_reset);
+        }
+        (backoff, restarts)
+    }
+
+    #[tokio::test]
+    async fn an_offline_peer_backs_off_to_the_max_with_one_mdns_restart() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let Some((node, peer, wake)) = node_with_offline_peer(&dir).await else { return };
+        let start = std::time::Instant::now();
+        let mut now = start;
+
+        // Three timeouts (about 48 s in) restart mDNS once. It used to wake the
+        // supervisor too, which put the backoff back to 1 s, and the cooldowns
+        // ran out together every ~121 s: dialing and restarting all night.
+        let (backoff, restarts) = time_out_dials(&node, peer, &wake, start, &mut now, 12).await;
+        assert_eq!(restarts.len(), 1, "one mDNS restart for the offline stretch: {restarts:?}");
+        assert!(restarts[0] < Duration::from_secs(60), "the restart came after three timeouts: {restarts:?}");
+        assert_eq!(backoff, BACKOFF_MAX, "the backoff reached its max");
+        assert!(
+            now.duration_since(start) > Duration::from_secs(10 * 60),
+            "12 dials span well past the cooldowns"
+        );
+
+        // Still off: no more restarts, however long it stays away.
+        let (_, restarts) = time_out_dials(&node, peer, &wake, start, &mut now, 12).await;
+        assert!(restarts.is_empty(), "no restart every cooldown: {restarts:?}");
+
+        // A network change (a PC back from hibernate on a new address) is worth
+        // one more search.
+        node.network_changed().await;
+        let _ = tokio::time::timeout(Duration::from_millis(5), wake.notified()).await;
+        let (_, restarts) = time_out_dials(&node, peer, &wake, start, &mut now, 3).await;
+        assert_eq!(restarts.len(), 1, "mDNS restarts again after a network change");
+        node.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn a_phone_with_its_screen_off_does_not_restart_mdns_for_an_offline_peer() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let Some((node, peer, wake)) = node_with_offline_peer(&dir).await else { return };
+        node.set_screen_interactive(false);
+        let start = std::time::Instant::now();
+        let mut now = start;
+        let (backoff, restarts) = time_out_dials(&node, peer, &wake, start, &mut now, 12).await;
+        assert!(restarts.is_empty(), "no mDNS restart with the screen off (#800): {restarts:?}");
+        assert_eq!(backoff, BACKOFF_MAX);
+        node.shutdown().await;
     }
 
     #[test]
