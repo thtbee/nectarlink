@@ -40,6 +40,13 @@ Item {
 
         // Glass is translucent by design: turning the Mica switch off (in
         // another theme, or before Glass followed it) never makes it opaque.
+        function test_percent_prefix_is_not_another_argument() {
+            for (const level of [1, 2])
+                compare(Theme.formatArgs("%%1 · %2", [level, "1s 20d"]), "%" + level + " · 1s 20d")
+            compare(Theme.formatArgs("%1 %%2 %%3", ["%2", 2, 50]), "%2 %2 %50")
+            compare(Theme.formatArgs("%2 %1%", [1, "ETA"]), "ETA 1%")
+        }
+
         function test_glass_always_has_its_backdrop() {
             Preferences.theme = "glass"
             Preferences.backdrop = false

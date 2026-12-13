@@ -453,6 +453,12 @@ QtObject {
                 || item.focusReason === Qt.BacktabFocusReason)
     }
 
+    // A translated percent sign before a number can look like another %1.
+    // Replace only placeholders from the original text, never from an argument.
+    function formatArgs(pattern, values) {
+        return pattern.replace(/%([1-9][0-9]?)/g, (match, n) => n <= values.length ? values[n - 1] : match)
+    }
+
     // A text field's grey hint shows only while the field is empty. What an
     // input method is still composing (pinyin before it's committed, #857)
     // is in preeditText, not text, so the hint has to check both or it sits

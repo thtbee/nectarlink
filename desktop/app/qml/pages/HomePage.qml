@@ -770,7 +770,7 @@ Item {
             if (!home.charging)
                 return qsTr("%1%").arg(home.battery)
             const eta = page.formatChargeEta(home.batteryFullIn)
-            return eta.length > 0 ? qsTr("%1% · %2").arg(home.battery).arg(eta) : qsTr("%1% · charging").arg(home.battery)
+            return eta.length > 0 ? Theme.formatArgs(qsTr("%1% · %2"), [home.battery, eta]) : qsTr("%1% · charging").arg(home.battery)
         }
 
         spacing: Theme.gutter
