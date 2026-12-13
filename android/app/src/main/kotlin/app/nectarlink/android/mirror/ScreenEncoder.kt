@@ -232,15 +232,43 @@ internal class ScreenEncoder(
         private const val WAIT_US = 50_000L
         private val hevcDecoderSupported by lazy(LazyThreadSafetyMode.PUBLICATION) {
             runCatching {
-                android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS)
-                    .codecInfos
-                    .any { info ->
-                        !info.isEncoder && info.supportedTypes.any {
-                            it.equals(MediaFormat.MIMETYPE_VIDEO_HEVC, ignoreCase = true)
-                        }
-                    }
+                hasHardwareCodec(codecEntries(), MediaFormat.MIMETYPE_VIDEO_HEVC, encoder = false)
             }.getOrDefault(false)
         }
+
+        /** What choosing a codec needs to know of one of the phone's codecs. */
+        data class CodecEntry(
+            val name: String,
+            val isEncoder: Boolean,
+            val types: List<String>,
+            /** Android's own word on it (Android 10 and later); null before. */
+            val hardware: Boolean?,
+        )
+
+        private fun codecEntries(): List<CodecEntry> =
+            android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos.map { info ->
+                CodecEntry(
+                    name = info.name,
+                    isEncoder = info.isEncoder,
+                    types = info.supportedTypes.toList(),
+                    hardware = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) info.isHardwareAccelerated else null,
+                )
+            }
+
+        /**
+         * Whether a hardware codec handles [mime]. Android ships software HEVC
+         * and AV1 codecs too; sharing the screen through one is slow and
+         * drains the battery, where the hardware H.264 one is smooth.
+         */
+        fun hasHardwareCodec(entries: List<CodecEntry>, mime: String, encoder: Boolean): Boolean =
+            entries.any { entry ->
+                entry.isEncoder == encoder &&
+                    entry.types.any { it.equals(mime, ignoreCase = true) } &&
+                    (entry.hardware ?: !isSoftwareName(entry.name))
+            }
+
+        private fun isSoftwareName(name: String): Boolean =
+            name.startsWith("OMX.google.", ignoreCase = true) || name.startsWith("c2.android.", ignoreCase = true)
 
         fun mimeForCodec(name: String): String = when (name.lowercase()) {
             "h265", "hevc" -> MediaFormat.MIMETYPE_VIDEO_HEVC
@@ -248,18 +276,14 @@ internal class ScreenEncoder(
             else -> MediaFormat.MIMETYPE_VIDEO_AVC
         }
 
-        fun selectCodec(preferred: String = "h264"): String {
+        fun selectCodec(preferred: String = "h264"): String =
+            selectCodec(preferred, runCatching { codecEntries() }.getOrDefault(emptyList()))
+
+        /** [preferred] if a hardware encoder takes it, otherwise H.264. */
+        fun selectCodec(preferred: String, entries: List<CodecEntry>): String {
             val want = preferred.lowercase()
             if (want != "h265" && want != "av1") return "h264"
-            val mime = mimeForCodec(want)
-            val supported = runCatching {
-                android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS)
-                    .codecInfos
-                    .any { info ->
-                        info.isEncoder && info.supportedTypes.any { it.equals(mime, ignoreCase = true) }
-                    }
-            }.getOrDefault(false)
-            return if (supported) want else "h264"
+            return if (hasHardwareCodec(entries, mimeForCodec(want), encoder = true)) want else "h264"
         }
 
         fun supportsHevcDecoder(): Boolean = hevcDecoderSupported

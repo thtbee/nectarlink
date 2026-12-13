@@ -2508,6 +2508,9 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **A mirrored phone screen on Windows no longer stops one step short when the phone goes still.**
   The last picture before a still screen could be skipped if the window was drawing at that moment,
   so the window showed the one before it until something changed.
+- **Phones without a hardware HEVC encoder share their screen in H.264 again.** They could pick
+  Android's software HEVC encoder, which made the mirror slow and used a lot of battery. A phone also
+  only offers to show the PC's screen in HEVC when it can decode it in hardware.
 
 ## 0.1.6 (2026-12-02)
 
