@@ -1532,15 +1532,7 @@ impl Store {
         })?;
         // Its toggles went with it.
         self.toggle_cache().remove(id);
-        let dropped: Vec<(String, QueuePayload)> = rows
-            .into_iter()
-            .filter_map(|(id, json)| self.queue_seal.payload(&json).map(|p| (id, p)))
-            .collect();
-        // After the commit: files are only removed once nothing refers to them.
-        for (id, payload) in &dropped {
-            cleanup_staged_payload(self.data_dir.as_deref(), id, Some(payload));
-        }
-        Ok((existed, dropped))
+        Ok((existed, self.drop_staged(rows)))
     }
 
     pub fn get_peer(&self, id: &DeviceId) -> Result<Option<PeerRecord>> {
@@ -2954,15 +2946,25 @@ impl Store {
             } else {
                 c.execute("DELETE FROM send_queue WHERE status IN ('failed', 'expired')", [])?;
             }
-            Ok(rows
-                .into_iter()
-                .filter_map(|(id, json)| self.queue_seal.payload(&json).map(|p| (id, p)))
-                .collect())
+            Ok(rows)
         })?;
-        for (id, payload) in &removed {
-            cleanup_staged_payload(self.data_dir.as_deref(), id, Some(payload));
+        Ok(self.drop_staged(rows))
+    }
+
+    /// The payloads of queue rows just deleted, `(id, payload_json)`, once
+    /// their staged copies are removed. Each row's staging folder goes even
+    /// when its payload can't be read back; that row is left out of the list.
+    fn drop_staged(&self, rows: Vec<(String, String)>) -> Vec<(String, QueuePayload)> {
+        let mut dropped = Vec::with_capacity(rows.len());
+        // After the commit: files are only removed once nothing refers to them.
+        for (id, json) in rows {
+            let payload = self.queue_seal.payload(&json);
+            cleanup_staged_payload(self.data_dir.as_deref(), &id, payload.as_ref());
+            if let Some(payload) = payload {
+                dropped.push((id, payload));
+            }
         }
-        Ok(removed)
+        dropped
     }
 }
 
@@ -3707,6 +3709,10 @@ fn cleanup_peers_in_tx(
             )?;
             conn.execute("DELETE FROM chat_messages WHERE peer = ?1", [&stale_str])?;
             conn.execute("DELETE FROM chat_threads WHERE peer = ?1", [&stale_str])?;
+            // What unpairing removes of its settings too.
+            conn.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(&row.id)])?;
+            conn.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(&row.id)])?;
+            conn.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(&row.id)])?;
             conn.execute("DELETE FROM peers WHERE id = ?1", [row.id.as_bytes().as_slice()])?;
         }
     }
@@ -4955,9 +4961,26 @@ mod tests {
                 params![old_phone.as_bytes().as_slice(), now - 250],
             )
             .unwrap();
+            // Settings kept for the old entry go with it, as when unpairing.
+            for key in [
+                notify_hidden_key(&old_phone),
+                beacon_key_key(&old_phone),
+                crate::proximity::settings_key(&old_phone),
+                notify_hidden_key(&new_phone),
+            ] {
+                conn.execute("INSERT INTO meta (key, value) VALUES (?1, 'x')", [key]).unwrap();
+            }
         }
 
         let store = Store::open(dir.path()).unwrap();
+        let meta_keys: Vec<String> = store
+            .with(|c| {
+                let mut stmt = c.prepare("SELECT key FROM meta ORDER BY key")?;
+                stmt.query_map([], |r| r.get(0))?.collect()
+            })
+            .unwrap();
+        assert!(!meta_keys.iter().any(|k| k.ends_with(&old_phone.to_string())), "{meta_keys:?}");
+        assert!(meta_keys.contains(&notify_hidden_key(&new_phone)), "the current entry's stay");
         let mut ids: Vec<DeviceId> = store.list_peers().unwrap().into_iter().map(|p| p.id).collect();
         ids.sort_by_key(|id| id.0);
         assert_eq!(
@@ -5426,6 +5449,49 @@ mod tests {
             matches!(over_cap, Err(Error::QueueFull(_))),
             "expected QueueFull at 201st item: {over_cap:?}"
         );
+    }
+
+    #[test]
+    fn a_staged_copy_goes_even_when_its_queue_row_cant_be_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(dir.path()).unwrap();
+        let peer = DeviceId([0x45; 32]);
+        store.upsert_peer(&peer, &info("Pixel 9"), 100).unwrap();
+        for id in ["q-unreadable", "q-unpair-unreadable"] {
+            let stage_dir = dir.path().join("queue_staging").join(id);
+            std::fs::create_dir_all(&stage_dir).unwrap();
+            let path = stage_dir.join("0_doc.txt");
+            std::fs::write(&path, b"staged-bytes").unwrap();
+            let meta = std::fs::metadata(&path).unwrap();
+            let spec = QueuedFileSpec {
+                path,
+                name: "doc.txt".into(),
+                folder: None,
+                size: meta.len(),
+                mtime_ms: file_mtime_ms(&meta),
+                staged: true,
+                blake3: None,
+            };
+            store
+                .enqueue_send_item(
+                    id,
+                    &peer,
+                    &QueuePayload::Files { share_on_arrival: false, files: vec![spec] },
+                    None,
+                    1_760_000_000_000,
+                )
+                .unwrap();
+        }
+        // Damaged, or sealed with a key this install no longer has.
+        store.with(|c| c.execute("UPDATE send_queue SET payload_json = 'not a payload'", [])).unwrap();
+
+        store.mark_queue_failed("q-unreadable", "Denied").unwrap();
+        assert!(store.clear_finished_queue_items(Some(&peer)).unwrap().is_empty());
+        assert!(!dir.path().join("queue_staging").join("q-unreadable").exists());
+
+        let (existed, dropped) = store.remove_peer_with_queue(&peer).unwrap();
+        assert!(existed && dropped.is_empty());
+        assert!(!dir.path().join("queue_staging").join("q-unpair-unreadable").exists());
     }
 
     #[test]
