@@ -1065,6 +1065,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 
 ### Fixed
 
+- On Linux, mirroring could crash if parts of different FFmpeg versions were installed. The
+  software decoder now uses libraries from the same version.
 - **The PC app no longer crashes now and then while a phone is connected.** Checking whether the PC's
   Wi-Fi and Bluetooth were on, for the phone's Deck, set Windows' COM up and took it down again each
   time. When that took down the last of it, the radios' cached connection to Windows pointed at code

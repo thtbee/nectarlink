@@ -83,46 +83,46 @@ unsafe fn load_sym<T: Copy>(lib: *mut c_void, name: &CStr) -> Option<T> {
     if raw.is_null() { None } else { Some(unsafe { std::mem::transmute_copy(&raw) }) }
 }
 
+fn supported_ffmpeg_pair(codec: u32, util: u32) -> bool {
+    (58..=62).contains(&codec) && util == codec - 2
+}
+
 fn avcodec_api() -> Option<&'static AvCodecApi> {
     static API: OnceLock<Option<AvCodecApi>> = OnceLock::new();
     API.get_or_init(|| unsafe {
-        let avutil_candidates =
-            [c"libavutil.so.60", c"libavutil.so.59", c"libavutil.so.58", c"libavutil.so.57", c"libavutil.so"];
-        let mut avutil = ptr::null_mut();
-        for name in avutil_candidates {
-            avutil = libc::dlopen(name.as_ptr(), libc::RTLD_NOW | libc::RTLD_GLOBAL);
-            if !avutil.is_null() {
-                break;
-            }
-        }
-        if avutil.is_null() {
-            return None;
-        }
-
         let avcodec_candidates = [
             c"libavcodec.so.62",
             c"libavcodec.so.61",
             c"libavcodec.so.60",
             c"libavcodec.so.59",
+            c"libavcodec.so.58",
             c"libavcodec.so",
         ];
-        let mut avcodec = ptr::null_mut();
         for name in avcodec_candidates {
-            avcodec = libc::dlopen(name.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL);
-            if !avcodec.is_null() {
-                break;
+            let avcodec = libc::dlopen(name.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL);
+            if avcodec.is_null() {
+                continue;
             }
+            if let Some(api) = load_avcodec(avcodec) {
+                return Some(api);
+            }
+            libc::dlclose(avcodec);
         }
-        if avcodec.is_null() {
-            return None;
-        }
+        None
+    })
+    .as_ref()
+}
 
+unsafe fn load_avcodec(avcodec: *mut c_void) -> Option<AvCodecApi> {
+    // dlsym searches dependencies too. Use the libavutil that this codec loaded.
+    unsafe {
+        let avutil = avcodec;
         let avutil_version: unsafe extern "C" fn() -> std::ffi::c_uint = load_sym(avutil, c"avutil_version")?;
         let avcodec_version: unsafe extern "C" fn() -> std::ffi::c_uint =
             load_sym(avcodec, c"avcodec_version")?;
         let avutil_major = avutil_version() >> 16;
         let avcodec_major = avcodec_version() >> 16;
-        if !(56..=60).contains(&avutil_major) || !(58..=62).contains(&avcodec_major) {
+        if !supported_ffmpeg_pair(avcodec_major, avutil_major) || !cfg!(target_pointer_width = "64") {
             tracing::warn!(
                 avcodec_major,
                 avutil_major,
@@ -148,8 +148,7 @@ fn avcodec_api() -> Option<&'static AvCodecApi> {
             av_frame_unref: load_sym(avutil, c"av_frame_unref")?,
             av_opt_set_int: load_sym(avutil, c"av_opt_set_int"),
         })
-    })
-    .as_ref()
+    }
 }
 
 fn openh264_api() -> Option<&'static OpenH264Api> {
@@ -923,6 +922,16 @@ fn convert_rows(p: &Picture, w: usize, first: usize, out: &mut [u8]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn software_decoder_requires_matching_ffmpeg_abis() {
+        for (codec, util) in [(58, 56), (59, 57), (60, 58), (61, 59), (62, 60)] {
+            assert!(supported_ffmpeg_pair(codec, util));
+            assert!(!supported_ffmpeg_pair(codec, util + 1));
+            assert!(!supported_ffmpeg_pair(codec, util - 1));
+        }
+        assert!(!supported_ffmpeg_pair(63, 61));
+    }
 
     const SAMPLE_H264_KEYFRAME_64X64: &[u8] = &[
         0x00, 0x00, 0x00, 0x01, 0x67, 0x42, 0xc0, 0x0a, 0xd9, 0x04, 0x26, 0xc0, 0x44, 0x00, 0x00, 0x03, 0x00,
