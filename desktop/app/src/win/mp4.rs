@@ -186,6 +186,12 @@ impl MirrorRecorder {
         }
     }
 
+    /// Whether the first keyframe opened the file: from then on the size and
+    /// codec are fixed.
+    pub fn is_writing(&self) -> bool {
+        self.writer.is_some()
+    }
+
     /// Updates stream dimensions before the first keyframe initializes the writer.
     pub fn on_config(&mut self, width: u32, height: u32) {
         if self.writer.is_none() && width > 0 && height > 0 {

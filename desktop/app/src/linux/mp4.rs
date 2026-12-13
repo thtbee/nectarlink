@@ -319,6 +319,11 @@ impl MirrorRecorder {
     /// The stream's codec; only H.264 is recorded here (see [`can_record`]).
     pub fn set_codec(&mut self, _codec: VideoCodec) {}
 
+    /// Whether the first keyframe is in: from then on the size is fixed.
+    pub fn is_writing(&self) -> bool {
+        self.got_keyframe
+    }
+
     /// Updates stream dimensions before the first keyframe initializes the recording.
     pub fn on_config(&mut self, width: u32, height: u32) {
         if !self.got_keyframe && width > 0 && height > 0 {

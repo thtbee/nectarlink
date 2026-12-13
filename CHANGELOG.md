@@ -2496,6 +2496,9 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   closes straight away, and the app reconnects over whatever else reaches the phone.
 - **Screen recordings over 4 GB with the phone's sound play properly on Linux and Mac.** The saved
   file pointed at the wrong place for the sound once it was that big.
+- **Turning the phone or resizing a shared app window while recording no longer spoils the
+  recording.** The recording now stops there and saves what it has, so the file plays. Before, the
+  saved file could not be played from the start.
 
 ## 0.1.6 (2026-12-02)
 

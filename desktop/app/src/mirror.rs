@@ -3168,6 +3168,17 @@ impl Video {
     }
 }
 
+/// Whether a stream already running (`previous_*` is the last config it sent)
+/// now comes at another size or in another codec.
+fn stream_format_changed(
+    previous_size: Option<(u32, u32)>,
+    size: (u32, u32),
+    previous_codec: Option<VideoCodec>,
+    codec: VideoCodec,
+) -> bool {
+    previous_size.is_some_and(|s| s != size) || previous_codec.is_some_and(|c| c != codec)
+}
+
 impl Sink {
     fn keyframe_please(&self) {
         ask_keyframe(self.window);
@@ -3186,7 +3197,7 @@ impl MirrorSink for Sink {
             session = self.window.session,
             "mirror stream size"
         );
-        LAST_CONFIG
+        let previous_size = LAST_CONFIG
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .get_or_insert_with(HashMap::new)
@@ -3202,11 +3213,23 @@ impl MirrorSink for Sink {
         {
             sps.remove(&self.window);
         }
+        let format_changed =
+            stream_format_changed(previous_size, (config.width, config.height), previous, codec);
+        let mut finish_recording = false;
         if let Some(rec) =
             RECORDERS.lock().unwrap_or_else(|e| e.into_inner()).as_mut().and_then(|m| m.get_mut(&self.window))
         {
-            rec.on_config(config.width, config.height);
-            rec.set_codec(codec);
+            if format_changed && rec.is_writing() {
+                finish_recording = true;
+            } else {
+                rec.on_config(config.width, config.height);
+                rec.set_codec(codec);
+            }
+        }
+        // A saved file holds one size and codec: the phone turned or the window
+        // resized, so save what's recorded so far while it still plays.
+        if finish_recording {
+            stop_recording(self.window);
         }
         let video = self.video.get_or_init(|| Video::start(self.window));
         // The format matters: wait for room rather than drop it.
@@ -4406,6 +4429,16 @@ Error type 3
         assert_eq!(super::join_by(vec![quick, stuck], Instant::now() + Duration::from_millis(300)), 1);
         assert!(started.elapsed() < Duration::from_secs(2));
         release.send(()).unwrap();
+    }
+
+    #[test]
+    fn a_turn_or_resize_mid_stream_counts_as_a_new_format() {
+        use super::{VideoCodec, stream_format_changed};
+        let h264 = VideoCodec::H264;
+        assert!(!stream_format_changed(None, (1080, 2400), None, h264), "the first config");
+        assert!(!stream_format_changed(Some((1080, 2400)), (1080, 2400), Some(h264), h264), "the same again");
+        assert!(stream_format_changed(Some((1080, 2400)), (2400, 1080), Some(h264), h264), "turned");
+        assert!(stream_format_changed(Some((1080, 2400)), (1080, 2400), Some(h264), VideoCodec::Hevc));
     }
 
     #[test]
