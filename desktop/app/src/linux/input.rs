@@ -235,6 +235,7 @@ pub(crate) fn evdev_key_for_mod(m: KeyMod) -> u16 {
 pub(crate) fn evdev_key_for_sym(sym: &str) -> Option<u16> {
     let code = match sym {
         "Escape" => 1,
+        "Super_L" => 125,
         "BackSpace" => 14,
         "Tab" => 15,
         "Return" => 28,
@@ -1436,6 +1437,7 @@ pub(crate) fn resolve_key(key: &str) -> Option<(String, &'static [KeyMod])> {
     }
     let lower = trimmed.to_ascii_lowercase();
     let (sym, mods): (&str, &'static [KeyMod]) = match lower.as_str() {
+        "win" | "meta" => ("Super_L", NONE),
         "copy" => ("c", CTRL),
         "paste" => ("v", CTRL),
         "cut" => ("x", CTRL),
@@ -2038,6 +2040,12 @@ mod tests {
 
     #[test]
     fn resolves_named_keys_and_shortcuts() {
+        for key in ["win", "meta"] {
+            let (sym, mods) = resolve_key(key).unwrap();
+            assert_eq!(sym, "Super_L");
+            assert!(mods.is_empty());
+            assert_eq!(evdev_key_for_sym(&sym), Some(125));
+        }
         assert_eq!(resolve_key("enter"), Some(("Return".to_owned(), &[][..])));
         assert_eq!(resolve_key("up"), Some(("Up".to_owned(), &[][..])));
         assert_eq!(resolve_key("copy"), Some(("c".to_owned(), &[KeyMod::Ctrl][..])));

@@ -553,6 +553,7 @@ fn resolve_key(key: &str) -> Option<(VIRTUAL_KEY, bool, &'static [KeyMod])> {
         "redo" => (VK_Y, false, CTRL),
         "select_all" => (VK_A, false, CTRL),
         "task_view" => (VK_TAB, false, WIN),
+        "win" | "meta" => (VK_LWIN, true, NONE),
         "enter" => (VK_RETURN, false, NONE),
         "backspace" => (VK_BACK, false, NONE),
         "tab" => (VK_TAB, false, NONE),
@@ -997,6 +998,9 @@ mod tests {
 
     #[test]
     fn resolves_named_keys_and_shortcuts() {
+        for key in ["win", "meta"] {
+            assert_eq!(resolve_key(key), Some((VK_LWIN, true, &[][..])));
+        }
         assert_eq!(resolve_key("enter"), Some((VK_RETURN, false, &[][..])));
         assert_eq!(resolve_key("up"), Some((VK_UP, true, &[][..])));
         assert_eq!(resolve_key("copy"), Some((VK_C, false, &[KeyMod::Ctrl][..])));

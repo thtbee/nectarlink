@@ -1078,6 +1078,7 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - Settings search leaves out options that only exist on another operating system.
 - Recent calls keeps your place when older calls load.
 - Filled buttons in Graphite show their shadow again in both Paper and Slate.
+- **The Windows key works on its own** when controlling a Windows or Linux PC.
 - **Enter waits for the last letters you typed** before pressing Send on the phone (#1191).
 - **The PC app no longer crashes now and then while a phone is connected.** Checking whether the PC's
   Wi-Fi and Bluetooth were on, for the phone's Deck, set Windows' COM up and took it down again each
