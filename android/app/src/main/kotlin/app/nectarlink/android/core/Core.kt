@@ -1751,7 +1751,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             if (toggles.any { it.name == UNLOCK_TOGGLE && it.enabled }) unlock += id
             if (toggles.any { it.name == CONTROL_TOGGLE && it.enabled }) control += id
             if (toggles.any { it.name == LINKS_TOGGLE && !it.enabled }) linksOff += id
-            if (toggles.any { it.name == BACKUP_TOGGLE && it.enabled }) backup += id
+            if (StoreCapabilities.backup() && toggles.any { it.name == BACKUP_TOGGLE && it.enabled }) backup += id
         }
         return PerPcToggles(storage, micOff, unlock, control, linksOff, backup)
     }
@@ -1875,6 +1875,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
      * (#755), or not (off by default). Read-only: the PC never changes the phone's messages.
      */
     fun setBackupAllowed(pcId: String, allowed: Boolean) {
+        if (!StoreCapabilities.backup()) return
         _state.update { it.withBackupAllowed(pcId, allowed) }
         scope.launch(Dispatchers.IO) {
             startJob?.join()
@@ -2554,6 +2555,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     @Volatile private var lastAutoSentAtMs: Long = 0L
     private val startupClipboardRunSeq = AtomicLong(0L)
     private val startupClipboardGate = StartupClipboardSync.Gate()
+    private val _askStartupSync = MutableStateFlow(false)
+    val askStartupSync = _askStartupSync.asStateFlow()
+
+    fun answerStartupSync(allow: Boolean) {
+        PhoneClipboard.setStartupSync(context, allow)
+        _askStartupSync.value = false
+        if (allow) trySyncStartupClipboard()
+    }
 
     /** Called when Elevated connects or changes state; checks once for a pre-start clip (#1315). */
     fun onElevatedChanged() {
@@ -2576,6 +2585,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             val currentNode = node ?: return@launch
             if (!Elevated.helperRunning || Elevated.helperGeneration != helperGen) return@launch
             val targets = autoClipboardTargets()
+            // Ask before reading the clipboard or opening the short connection window.
+            if (BuildConfig.PLAY && PhoneClipboard.startupSync(context) != true) {
+                if (targets.isNotEmpty() && !startupClipboardGate.isSettled(runId, helperGen)) {
+                    _askStartupSync.value = PhoneClipboard.startupSync(context) == null
+                }
+                return@launch
+            }
             val nowElapsed = android.os.SystemClock.elapsedRealtime()
             if (!startupClipboardGate.beginAttempt(
                     coreRunId = runId,
@@ -2625,6 +2641,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     lastSynced = lastSynced,
                     recentEcho = recentEcho,
                     syncPasswords = PhoneClipboard.syncPasswords(context),
+                    play = BuildConfig.PLAY,
                 )
                 when (decision) {
                     is StartupClipboardSync.Decision.SyncText -> {
@@ -3374,8 +3391,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             // Not in the Play build, which doesn't write the phone's messages as the shell.
             (if (PhoneSms.canRead(context) && Elevated.helperRunning && !BuildConfig.PLAY) listOf("sms.mark_unread", "sms.delete") else emptyList()) +
             // A PC's backup of texts and calls (#755): read-only, behind the "backup" switch for that PC (off by default).
-            // Offered always; a set Android doesn't let the app read is answered as such, so the PC can say which.
-            listOf(BACKUP_CAPABILITY) +
+            // The core refuses requests when not offered, even with a saved GitHub toggle.
+            (if (StoreCapabilities.backup()) listOf(BACKUP_CAPABILITY) else emptyList()) +
             PhoneStorage.capabilities(context) +
             // Unlock a Windows or Linux PC with a strong biometric.
             (if (app.nectarlink.android.unlock.UnlockKeys.supported(context)) {

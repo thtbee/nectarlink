@@ -938,7 +938,7 @@
     <string name="walkthrough_perm_calls_requires">Android demande les autorisations Téléphone et Journal d\'appels.</string>
     <string name="walkthrough_perm_sms_title">Messages</string>
     <string name="walkthrough_perm_sms_does">Lisez et envoyez des SMS et MMS depuis votre PC avec les noms de vos contacts.</string>
-    <string name="walkthrough_perm_sms_requires">Android demande les autorisations SMS et Contacts.</string>
+    <string name="walkthrough_perm_sms_requires">Android demande l\'autorisation SMS. Contacts ajoute les noms.</string>
     <string name="walkthrough_perm_photos_title">Photos</string>
     <string name="walkthrough_perm_photos_does">Parcourez les photos récentes du téléphone sur votre PC et enregistrez les originaux.</string>
     <string name="walkthrough_perm_photos_requires">Android demande l\'accès aux Photos et vidéos.</string>
@@ -1036,7 +1036,7 @@
     <string name="guide_req_notification_access">Accès aux notifications</string>
     <string name="guide_req_unrestricted_battery">Batterie non restreinte</string>
     <string name="guide_req_calls">Téléphone et journal d\'appels</string>
-    <string name="guide_req_sms_contacts">SMS et Contacts</string>
+    <string name="guide_req_sms_contacts">SMS</string>
     <string name="guide_req_photos">Photos</string>
     <string name="guide_req_storage">Accès à tous les fichiers</string>
     <string name="guide_req_dnd">Accès à Ne pas déranger</string>
@@ -1065,7 +1065,7 @@
     <string name="guide_calls_title">Appels</string>
     <string name="guide_calls_summary">Voyez les appels entrants sur votre PC, répondez ou refusez, et composez des numéros depuis le bureau.</string>
     <string name="guide_calls_where">Paramètres › Appels et messages</string>
-    <string name="guide_calls_needs">Autorisations Téléphone, Journal d\'appels et Contacts</string>
+    <string name="guide_calls_needs">Autorisations Téléphone et Journal d\'appels</string>
     <string name="guide_calls_need_1">Autorisations Téléphone et Journal d\'appels accordées sur Android.</string>
     <string name="guide_calls_need_2">Autorisation Contacts accordée pour les noms et photos des appelants.</string>
     <string name="guide_calls_phone_1">Ouvrez Paramètres › Appels et messages et touchez Autoriser.</string>
@@ -1092,7 +1092,7 @@
     <string name="guide_sms_title">Messages</string>
     <string name="guide_sms_summary">Lisez les conversations, voyez les pièces jointes MMS et envoyez des SMS depuis votre PC.</string>
     <string name="guide_sms_where">Paramètres › Appels et messages</string>
-    <string name="guide_sms_needs">Autorisations SMS et Contacts</string>
+    <string name="guide_sms_needs">Autorisation SMS</string>
     <string name="guide_sms_need_1">Autorisation SMS accordée sur Android.</string>
     <string name="guide_sms_need_2">Autorisation Contacts accordée pour les noms et avatars des contacts.</string>
     <string name="guide_sms_phone_1">Ouvrez Paramètres › Appels et messages et autorisez Envoyer des SMS depuis votre PC et Contacts.</string>
@@ -1639,7 +1639,7 @@
     <string name="community_invite_text">Questions, idées et versions en avant-première, avec celles et ceux qui créent et utilisent NectarLink.</string>
     <string name="community_invite_join">Rejoindre Discord</string>
     <string name="community_invite_later">Pas maintenant</string>
-    <string name="settings_daily_count_title">Envoyer un comptage quotidien anonyme</string>
+    <string name="settings_daily_count_title">Envoyer un comptage quotidien</string>
     <string name="settings_daily_count_body">Une fois par jour : la version de l\'appli, la plateforme et le modèle, la fréquence de réussite ou d\'échec de chaque fonction, et un identifiant aléatoire servant uniquement à compter les installations. Rien de personnel.</string>
     <string name="deck_confirm_restart_title">Redémarrer %1$s ?</string>
     <string name="deck_confirm_shut_down_title">Éteindre %1$s ?</string>
@@ -2119,4 +2119,9 @@
     <string name="settings_device_backup">Sauvegarde</string>
     <string name="backup_pc_toggle">Sauvegarder SMS et appels sur ce PC</string>
     <string name="backup_pc_toggle_hint">Désactivé par défaut. Ce PC garde une copie chiffrée de vos SMS, MMS et de votre historique d\'appels. Il les lit seulement : rien ne change sur ce téléphone.</string>
+    <string name="connection_notifications_text">NectarLink affiche votre connexion, les demandes de votre PC et la saisie du code d\'association dans les notifications.</string>
+    <string name="clipboard_startup_title">Partager la dernière copie au démarrage ?</string>
+    <string name="clipboard_startup_text">Quand NectarLink démarre ou qu\'Elevated se reconnecte, envoyer le dernier texte copié aux PC associés qui partagent le presse-papiers ? Le texte marqué comme sensible reste sur ce téléphone.</string>
+    <string name="mirror_request_title_both">Partager votre écran et le son avec %1$s ?</string>
+    <string name="mirror_request_text_both">Le PC reçoit votre écran et le son qui joue sur ce téléphone, pas votre micro. Touchez Arrêter dans la notification pour mettre fin au partage.</string>
 </resources>

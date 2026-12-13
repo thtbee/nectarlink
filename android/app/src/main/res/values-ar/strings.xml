@@ -999,7 +999,7 @@
     <string name="walkthrough_perm_calls_requires">يتطلب Android إذنَي الهاتف وسجل المكالمات.</string>
     <string name="walkthrough_perm_sms_title">الرسائل</string>
     <string name="walkthrough_perm_sms_does">اقرأ رسائل SMS وMMS وأرسلها من الكمبيوتر مع أسماء جهات الاتصال.</string>
-    <string name="walkthrough_perm_sms_requires">يتطلب Android أذونات SMS وجهات الاتصال.</string>
+    <string name="walkthrough_perm_sms_requires">يتطلب Android إذن SMS. تضيف جهات الاتصال الأسماء.</string>
     <string name="walkthrough_perm_photos_title">الصور</string>
     <string name="walkthrough_perm_photos_does">تصفح أحدث صور الهاتف على الكمبيوتر واحفظ النسخ الأصلية.</string>
     <string name="walkthrough_perm_photos_requires">يتطلب Android الوصول إلى الصور ومقاطع الفيديو.</string>
@@ -1097,7 +1097,7 @@
     <string name="guide_req_notification_access">الوصول إلى الإشعارات</string>
     <string name="guide_req_unrestricted_battery">استخدام البطارية بلا قيود</string>
     <string name="guide_req_calls">الهاتف وسجل المكالمات</string>
-    <string name="guide_req_sms_contacts">\u200FSMS وجهات الاتصال</string>
+    <string name="guide_req_sms_contacts">\u200FSMS</string>
     <string name="guide_req_photos">الصور</string>
     <string name="guide_req_storage">الوصول إلى كل الملفات</string>
     <string name="guide_req_dnd">الوصول إلى وضع عدم الإزعاج</string>
@@ -1126,7 +1126,7 @@
     <string name="guide_calls_title">المكالمات</string>
     <string name="guide_calls_summary">شاهد المكالمات الواردة على الكمبيوتر، وردّ عليها أو ارفضها، واطلب الأرقام من الكمبيوتر.</string>
     <string name="guide_calls_where">الإعدادات › المكالمات والرسائل</string>
-    <string name="guide_calls_needs">أذونات الهاتف وسجل المكالمات وجهات الاتصال</string>
+    <string name="guide_calls_needs">أذونات الهاتف وسجل المكالمات</string>
     <string name="guide_calls_need_1">تم منح أذونات الهاتف وسجل المكالمات على Android.</string>
     <string name="guide_calls_need_2">تم منح إذن جهات الاتصال لأسماء المتصلين وصورهم.</string>
     <string name="guide_calls_phone_1">افتح الإعدادات › المكالمات والرسائل، ثم انقر فوق السماح.</string>
@@ -1153,7 +1153,7 @@
     <string name="guide_sms_title">الرسائل</string>
     <string name="guide_sms_summary">اقرأ سلاسل المحادثات، واعرض مرفقات MMS، وأرسل الرسائل النصية من الكمبيوتر.</string>
     <string name="guide_sms_where">الإعدادات › المكالمات والرسائل</string>
-    <string name="guide_sms_needs">أذونات SMS وجهات الاتصال</string>
+    <string name="guide_sms_needs">إذن SMS</string>
     <string name="guide_sms_need_1">تم منح إذن SMS على Android.</string>
     <string name="guide_sms_need_2">تم منح إذن جهات الاتصال لأسماء جهات الاتصال والصور الرمزية.</string>
     <string name="guide_sms_phone_1">افتح الإعدادات › المكالمات والرسائل واسمح بالرسائل النصية من جهاز الكمبيوتر وجهات الاتصال.</string>
@@ -1668,7 +1668,7 @@
     <string name="community_invite_text">أسئلة وأفكار وإصدارات مبكرة، مع من يصنعون NectarLink ويستخدمونه.</string>
     <string name="community_invite_join">انضم إلى Discord</string>
     <string name="community_invite_later">ليس الآن</string>
-    <string name="settings_daily_count_title">إرسال إحصاء يومي مجهول الهوية</string>
+    <string name="settings_daily_count_title">إرسال إحصاء يومي</string>
     <string name="settings_daily_count_body">مرة واحدة يوميًا: إصدار التطبيق والنظام الأساسي والطراز، وعدد مرات نجاح كل ميزة أو فشلها، ومعرّف عشوائي يُنشأ فقط لإحصاء عمليات التثبيت. لا شيء شخصي.</string>
     <string name="deck_confirm_restart_title">هل تريد إعادة تشغيل %1$s؟</string>
     <string name="deck_confirm_shut_down_title">هل تريد إيقاف تشغيل %1$s؟</string>
@@ -2155,4 +2155,9 @@
     <string name="settings_device_backup">النسخ الاحتياطي</string>
     <string name="backup_pc_toggle">نسخ الرسائل والمكالمات احتياطيًا على هذا الكمبيوتر</string>
     <string name="backup_pc_toggle_hint">متوقف افتراضيًا. يتيح لهذا الكمبيوتر الاحتفاظ بنسخة مشفّرة من رسائلك النصية ورسائل الوسائط وسجل المكالمات. يقرأها فقط: لا يتغير شيء على هذا الهاتف.</string>
+    <string name="connection_notifications_text">يعرض NectarLink الاتصال وطلبات جهاز الكمبيوتر الخاص بك وطلب رمز الاقتران في الإشعارات.</string>
+    <string name="clipboard_startup_title">هل تريد مشاركة آخر ما نسخته عند البدء؟</string>
+    <string name="clipboard_startup_text">عند بدء NectarLink أو إعادة اتصال Elevated، هل تريد إرسال آخر نص نسخته إلى أجهزة الكمبيوتر المقترنة التي تفعّل مشاركة الحافظة؟ النص المعلَّم بأنه حساس يبقى على هذا الهاتف.</string>
+    <string name="mirror_request_title_both">هل تريد مشاركة الشاشة والصوت مع %1$s؟</string>
+    <string name="mirror_request_text_both">يتلقى جهاز الكمبيوتر شاشتك والصوت الذي يعمل على هذا الهاتف، وليس الميكروفون. انقر على إيقاف في الإشعار لإنهاء المشاركة.</string>
 </resources>

@@ -1027,13 +1027,13 @@ object InputServer {
                 return listSecondaryApps(client.getOutputStream(), ownerId)
             }
             // Every app of the main user, for a PC's System apps (#762).
-            if (first == "ALLAPPS") {
-                if (!app.nectarlink.android.BuildConfig.PLAY) listAllApps(client.getOutputStream())
+            if (!app.nectarlink.android.BuildConfig.PLAY && first == "ALLAPPS") {
+                listAllApps(client.getOutputStream())
                 return
             }
             // Its own connection, so a slow `pm` never holds up input.
             if (first != null && first.startsWith("MANAGE ")) {
-                val answer = manageAnswer(first, run = ::runForResult)
+                val answer = if (app.nectarlink.android.BuildConfig.PLAY) MANAGE_REFUSED else manageAnswer(first, run = ::runForResult)
                 client.getOutputStream().apply {
                     write("$answer\n".toByteArray(Charsets.UTF_8))
                     flush()

@@ -984,6 +984,15 @@ turn it off and back on in **System Settings › Privacy & Security**.
 
 ### Changed
 
+- **Fewer questions when the phone app starts, and clearer ones when they come.** The phone now
+  asks for notifications and local network access when they're first needed, such as pairing or
+  Elevated setup, instead of all at once at launch. Texts and calls no longer need Contacts:
+  Contacts is asked separately, and without it you see numbers instead of names. Before the PC
+  shows the phone's screen with sound, the phone says the sound playing on the phone goes too,
+  not the microphone. **Open Developer options** on Home explains Elevated first, and turning
+  Elevated off forgets your answer. The daily count switch is now called **Send a daily count**,
+  and the first count waits a full day
+  ([#1413](https://github.com/thtbee/nectarlink/pull/1413)).
 - **Type to search as soon as the Shelf opens.** Opening the Shelf from the tray or its shortcut
   puts the cursor in its search field, so you can start typing right away. A Shelf that opens
   without taking focus, over a full-screen app or at the screen's edge, still leaves your typing

@@ -54,6 +54,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.core.StoreCapabilities
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.ui.AppLanguage
 import app.nectarlink.android.ui.theme.Appearance
@@ -521,6 +522,7 @@ private fun rememberRowContext(state: CoreState): RowContext {
     return remember(state.hideElevated, unlock, updates, stylus) {
         RowContext(
             play = BuildConfig.PLAY,
+            backup = StoreCapabilities.backup(),
             bankingPause = BuildConfig.BANKING_PAUSE,
             updates = updates,
             // The Play build has no All files access on Android 11 and later: only picked folders.
@@ -529,7 +531,8 @@ private fun rememberRowContext(state: CoreState): RowContext {
             unlockSupported = unlock,
             elevatedSetupShown = !state.hideElevated,
             privacyPage = app.nectarlink.android.ui.Link.PRIVACY.url.isNotEmpty(),
-            otherServices = app.nectarlink.android.banking.BankingServiceChoices.available,
+            otherServices = BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY &&
+                app.nectarlink.android.banking.BankingServiceChoices.available,
             stylus = stylus,
         )
     }

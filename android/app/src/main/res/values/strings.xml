@@ -68,6 +68,7 @@
     <string name="settings_dynamic_color_hint">Use your wallpaper\'s colors.</string>
     <string name="settings_about">About</string>
     <string name="settings_notifications">Notifications</string>
+    <string name="connection_notifications_text">NectarLink shows your connection, requests from your PC and the pairing code prompt in notifications.</string>
     <string name="notifications_title">Show notifications on your PC</string>
     <string name="notifications_off">NectarLink needs notification access to show this phone’s notifications on your PC.</string>
     <string name="notifications_restricted">Switch greyed out? Open App info, tap ⋮, choose “Allow restricted settings”, then try again.</string>
@@ -98,6 +99,8 @@
     <string name="write_settings_title">Screen brightness</string>
     <string name="write_settings_off">Let your PC adjust this phone\'s screen brightness.</string>
     <string name="local_network_title">Reach your PC on this network</string>
+    <string name="clipboard_startup_title">Share the last copy on startup?</string>
+    <string name="clipboard_startup_text">When NectarLink starts or Elevated reconnects, send the last text you copied to paired PCs with clipboard sharing on? Text marked sensitive stays on this phone.</string>
     <string name="local_network_text">Android asks before an app talks to devices on your network. NectarLink needs it to reach your PC.</string>
     <string name="channel_elevated">Wireless debugging setup</string>
     <string name="elevated_title">Elevated</string>
@@ -148,6 +151,8 @@
     <string name="channel_mirroring">Screen sharing</string>
     <string name="channel_mirror_requests">Screen sharing requests</string>
     <string name="mirror_request_title">%1$s wants to see your screen</string>
+    <string name="mirror_request_title_both">Share your screen and sound with %1$s?</string>
+    <string name="mirror_request_text_both">The PC gets your screen and the sound playing on this phone, not your microphone. Tap Stop in the notification to end sharing.</string>
     <string name="mirror_request_title_sound">%1$s wants to play your phone\'s sound</string>
     <string name="mirror_request_text">Tap to share it. You can stop anytime.</string>
     <string name="mirror_request_text_sound">Tap to share it. Android asks to share your screen; only the sound goes to the PC.</string>
@@ -1052,7 +1057,7 @@
 
     <string name="walkthrough_perm_sms_title">Messages</string>
     <string name="walkthrough_perm_sms_does">Read and send SMS and MMS messages from your PC with contact names.</string>
-    <string name="walkthrough_perm_sms_requires">Android requires SMS and Contacts permissions.</string>
+    <string name="walkthrough_perm_sms_requires">Android requires SMS permission. Contacts adds names.</string>
 
     <string name="walkthrough_perm_photos_title">Photos</string>
     <string name="walkthrough_perm_photos_does">Browse recent phone photos on your PC and save originals.</string>
@@ -1161,7 +1166,7 @@
     <string name="guide_req_notification_access">Notification access</string>
     <string name="guide_req_unrestricted_battery">Unrestricted battery</string>
     <string name="guide_req_calls">Phone and Call log</string>
-    <string name="guide_req_sms_contacts">SMS and Contacts</string>
+    <string name="guide_req_sms_contacts">SMS</string>
     <string name="guide_req_photos">Photos</string>
     <string name="guide_req_storage">All files access</string>
     <string name="guide_req_dnd">Do Not Disturb access</string>
@@ -1196,7 +1201,7 @@
     <string name="guide_calls_title">Calls</string>
     <string name="guide_calls_summary">See incoming calls on your PC, answer or reject, and dial numbers from your desktop.</string>
     <string name="guide_calls_where">Settings › Calls and messages</string>
-    <string name="guide_calls_needs">Phone, Call log, and Contacts permissions</string>
+    <string name="guide_calls_needs">Phone and Call log permissions</string>
     <string name="guide_calls_need_1">Phone and Call log permissions granted on Android.</string>
     <string name="guide_calls_need_2">Contacts permission granted for caller names and photos.</string>
     <string name="guide_calls_phone_1">Open Settings › Calls and messages and tap Allow.</string>
@@ -1227,7 +1232,7 @@
     <string name="guide_sms_title">Messages</string>
     <string name="guide_sms_summary">Read conversation threads, view MMS attachments, and send texts from your PC.</string>
     <string name="guide_sms_where">Settings › Calls and messages</string>
-    <string name="guide_sms_needs">SMS and Contacts permissions</string>
+    <string name="guide_sms_needs">SMS permission</string>
     <string name="guide_sms_need_1">SMS permission granted on Android.</string>
     <string name="guide_sms_need_2">Contacts permission granted for contact names and avatars.</string>
     <string name="guide_sms_phone_1">Open Settings › Calls and messages and allow Text from your PC and Contacts.</string>
@@ -1855,7 +1860,7 @@
     <string name="community_invite_text">Questions, ideas and early builds, with the people who make and use NectarLink.</string>
     <string name="community_invite_join">Join Discord</string>
     <string name="community_invite_later">Not now</string>
-    <string name="settings_daily_count_title">Send an anonymous daily count</string>
+    <string name="settings_daily_count_title">Send a daily count</string>
     <string name="settings_daily_count_body">Once a day: the app\'s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</string>
     <string name="deck_confirm_restart_title">Restart %1$s?</string>
     <string name="deck_confirm_shut_down_title">Shut down %1$s?</string>

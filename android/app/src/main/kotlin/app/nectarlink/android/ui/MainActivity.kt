@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui
 
-import android.Manifest
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -43,7 +40,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -72,10 +71,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
+import app.nectarlink.android.diag.Reports
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.HarmonyOs
-import app.nectarlink.android.core.LocalNetwork
 import app.nectarlink.android.core.PairingState
 import app.nectarlink.android.mirror.AssistListing
 import app.nectarlink.android.mirror.MirrorService
@@ -138,12 +137,6 @@ class MainActivity : ComponentActivity() {
     private var requestedWebcamCamera by mutableStateOf<String?>(null)
     private var requestedOpenUpdate by mutableStateOf(false)
 
-    private val permissions =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-            // The local network may have just been allowed: reconnect now.
-            (application as NectarlinkApplication).core.refreshNotificationAccess()
-        }
-
     /** The star ask was posted as the app opened: the Discord card waits for another time. */
     private var starAskedNow by mutableStateOf(true)
 
@@ -166,15 +159,6 @@ class MainActivity : ComponentActivity() {
             WhatsNew.onAppOpened(this@MainActivity)
         }
 
-        // Notifications (transfers, calls, requests from PCs) and, on Android
-        // 17, the local network, without which no PC can be reached.
-        window.decorView.post {
-            val wanted = buildList {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
-                if (LocalNetwork.needed()) add(LocalNetwork.PERMISSION)
-            }.filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
-            if (wanted.isNotEmpty()) permissions.launch(wanted.toTypedArray())
-        }
         if (savedInstanceState != null) {
             pendingPairingLink = savedInstanceState.getString(STATE_PENDING_PAIRING_LINK)
         } else {
@@ -217,8 +201,20 @@ class MainActivity : ComponentActivity() {
                 // Every screen sits on the theme's background, not the
                 // window's (which can't follow the app's own light/dark choice).
                 Surface(color = MaterialTheme.colorScheme.background) {
+                    val disclosure by Disclosures.asking.collectAsState()
+                    val askStartupSync by core.askStartupSync.collectAsStateWithLifecycle()
+                    var askCount by remember { mutableStateOf(Reports.askDailyCount(this@MainActivity)) }
+                    var notificationsDone by rememberSaveable { mutableStateOf(false) }
+                    val prompt = startupPrompt(
+                        disclosing = disclosure != null,
+                        pairingLink = pendingPairingLink != null,
+                        dailyCount = askCount,
+                        clipboard = askStartupSync,
+                        notifications = state.devices.isNotEmpty() && !notificationsDone,
+                    )
                     App(
                         core = core,
+                        holdPermissionPrompts = prompt != null,
                         state = state,
                         appearance = appearance,
                         preferences = preferences,
@@ -253,8 +249,25 @@ class MainActivity : ComponentActivity() {
                         onOpenUpdateConsumed = { requestedOpenUpdate = false },
                     )
                     // What's shared, before Android's own prompt for it (Google Play build).
-                    DisclosureHost()
+                    disclosure?.let { DisclosureHost(it) }
+                    if (prompt == StartupPrompt.DailyCount) {
+                        PrivacyChoice(R.string.settings_daily_count_title, R.string.settings_daily_count_body) {
+                            Reports.setDailyCount(this@MainActivity, it)
+                            askCount = false
+                        }
+                    } else if (prompt == StartupPrompt.Clipboard) {
+                        PrivacyChoice(R.string.clipboard_startup_title, R.string.clipboard_startup_text, core::answerStartupSync)
+                    }
+                    val askNotifications = prompt == StartupPrompt.Notifications
+                    val requestNotifications = rememberNotificationRequest(hold = !askNotifications) {
+                        notificationsDone = true
+                        core.refreshNotificationAccess()
+                    }
+                    LaunchedEffect(askNotifications) {
+                        if (askNotifications) requestNotifications()
+                    }
                     pendingPairingLink?.let { link ->
+                        var confirmed by rememberSaveable(link) { mutableStateOf(false) }
                         val pcName = remember(link) {
                             android.net.Uri.parse(link).getQueryParameter("n")?.trim()?.takeIf { it.isNotEmpty() }
                         } ?: stringResource(R.string.pair_link_unknown_pc)
@@ -264,16 +277,20 @@ class MainActivity : ComponentActivity() {
                                 setIntent(Intent(this@MainActivity, MainActivity::class.java))
                             }
                         }
-                        androidx.compose.material3.AlertDialog(
+                        if (confirmed) {
+                            if (!askingForNetwork(core::refreshNotificationAccess, hold = disclosure != null)) {
+                                LaunchedEffect(link) {
+                                    clearPending()
+                                    if (PairingLinks(this@MainActivity).consume(link)) core.joinWhenReady(link)
+                                }
+                            }
+                        } else if (prompt == StartupPrompt.PairingLink) androidx.compose.material3.AlertDialog(
                             onDismissRequest = clearPending,
                             title = { Text(stringResource(R.string.pair_link_title, pcName)) },
                             text = { Text(stringResource(R.string.pair_link_body)) },
                             confirmButton = {
                                 androidx.compose.material3.TextButton(onClick = {
-                                    clearPending()
-                                    if (PairingLinks(this@MainActivity).consume(link)) {
-                                        core.joinWhenReady(link)
-                                    }
+                                    confirmed = true
                                 }) { Text(stringResource(R.string.pair_link_confirm)) }
                             },
                             dismissButton = {
@@ -510,6 +527,7 @@ internal fun pcFeatureRoute(
 @Composable
 private fun App(
     core: Core,
+    holdPermissionPrompts: Boolean,
     state: CoreState,
     appearance: Appearance,
     preferences: Preferences,
@@ -531,7 +549,7 @@ private fun App(
     slideKeyTick: Int,
     requestedOpenUpdate: Boolean,
     onOpenUpdateConsumed: () -> Unit,
-) {
+) = CompositionLocalProvider(LocalHoldPermissionPrompts provides holdPermissionPrompts) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     var pairing by rememberSaveable { mutableStateOf(false) }
     var manualWalkthroughOpen by rememberSaveable { mutableStateOf(false) }
@@ -952,7 +970,9 @@ private fun App(
             }
             ScreenRoute.Pairing -> {
                 BackHandler(enabled = pairing || state.devices.isNotEmpty()) { core.resetPairing(); pairing = false }
-                PairingScreen(state, actions, cancellable = pairing || state.devices.isNotEmpty()) { pairing = false }
+                if (!askingForNetwork(core::refreshNotificationAccess)) {
+                    PairingScreen(state, actions, cancellable = pairing || state.devices.isNotEmpty()) { pairing = false }
+                }
             }
             is ScreenRoute.Chat -> {
                 val dev = state.device(route.deviceId) ?: return@AnimatedContent

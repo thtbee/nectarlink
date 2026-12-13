@@ -55,7 +55,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.calls.PhoneCalls
-import app.nectarlink.android.contacts.PhoneContacts
 import app.nectarlink.android.core.BackgroundAccess
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.elevated.Elevated
@@ -67,6 +66,7 @@ import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.toggles.PhoneToggles
 import app.nectarlink.android.ui.Disclosures
+import app.nectarlink.android.ui.rememberNotificationRequest
 import app.nectarlink.android.ui.launchDisclosed
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.bentoWell
@@ -106,6 +106,18 @@ fun FeaturesGuideScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val requestNotifications = rememberNotificationRequest {
+        scope.launch {
+            Disclosures.startingElevated(context)
+            if (Elevated.hasSystemService(context)) {
+                Elevated.start()
+            } else {
+                PairingNotification.show(context)
+                if (!Elevated.start()) openDevOptions(context)
+            }
+            onAccessChanged()
+        }
+    }
     val isGlass = LocalGlassTheme.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedAreaId by rememberSaveable { mutableStateOf(FeatureArea.All.id) }
@@ -188,7 +200,7 @@ fun FeaturesGuideScreen(
                     callsLauncher.launchDisclosed(context, PhoneCalls.permissions)
                 }
                 GuideFixAction.GRANT_SMS_CONTACTS -> {
-                    smsContactsLauncher.launchDisclosed(context, PhoneSms.permissions + PhoneContacts.permissions)
+                    smsContactsLauncher.launchDisclosed(context, PhoneSms.permissions)
                 }
                 GuideFixAction.GRANT_PHOTOS -> {
                     photosLauncher.launchDisclosed(context, RecentPhotos.permissions)
@@ -200,17 +212,7 @@ fun FeaturesGuideScreen(
                     Disclosures.before(context, Disclosures.Kind.Control) { InputService.openSettings(context) }
                 }
                 GuideFixAction.ENABLE_ELEVATED -> Disclosures.before(context, Disclosures.Kind.Elevated) {
-                    scope.launch {
-                        if (Elevated.hasSystemService(context)) {
-                            Elevated.start()
-                        } else {
-                            PairingNotification.show(context)
-                            if (!Elevated.start()) {
-                                openDevOptions(context)
-                            }
-                        }
-                        onAccessChanged()
-                    }
+                    requestNotifications()
                 }
                 GuideFixAction.ENABLE_DND -> {
                     runCatching { context.startActivity(PhoneToggles.dndSettingsIntent()) }

@@ -85,7 +85,8 @@ SELF_UPDATE_TEXT = [
     b"nightly.json",
     b"Lapp/nectarlink/android/update/AppUpdater$InstallResult;",
 ]
-PLAY_FORBIDDEN_TEXT = SELF_UPDATE_TEXT + [
+STORE_FORBIDDEN_TEXT = SELF_UPDATE_TEXT + [b"backup.read", b"for a backup: "]
+PLAY_FORBIDDEN_TEXT = STORE_FORBIDDEN_TEXT + [
     b"buymeacoffee.com",
     b"github.com/thtbee/nectarlink/releases",
     b"github.com/thtbee/nectarlink/issues/",
@@ -95,12 +96,12 @@ PLAY_FORBIDDEN_TEXT = SELF_UPDATE_TEXT + [
     # The screen that started the camera or microphone without a tap: out of the
     # manifest, and so out of the code too.
     b"Lapp/nectarlink/android/service/PcStartActivity;",
-    # Not yet: the Nectarlink Services add-on's client is inert on Play (it never
-    # binds, and `<queries>` for the add-on is gone), but Elevated still names its
-    # types, so R8 keeps the class. Moving it to the github/fdroid source sets
-    # with a Play stub is the follow-up that lets this check forbid it.
+    b"paused_other_services", b"original_services", b"Lapp/nectarlink/android/banking/BankingServiceChoices;",
+    b"sn.nectarlink.services", b"Lapp/nectarlink/services/INectarlinkService;",
+    # System apps (#762): the helper uses separate argv entries, not shell lines.
+    b"ALLAPPS", b"pm disable-user", b"disable-user", b"pm clear", b"install-existing",
 ]
-FDROID_FORBIDDEN_TEXT = SELF_UPDATE_TEXT + [b"play.google.com", b"market://"]
+FDROID_FORBIDDEN_TEXT = STORE_FORBIDDEN_TEXT + [b"play.google.com", b"market://"]
 
 PAGE_16K = 0x4000
 APK_SIG_BLOCK_MAGIC = b"APK Sig Block 42"
@@ -197,6 +198,12 @@ def check(path: str, store: str, readelf: str, aapt2: str | None, lean: bool) ->
     removed_text = PLAY_REMOVED_MANIFEST_TEXT if play else []
     forbidden = PLAY_FORBIDDEN_TEXT if play else FDROID_FORBIDDEN_TEXT
     if play and lean:
+        # Assist still reads enabled_accessibility_services to show its status.
+        forbidden = forbidden + [
+            b"was_wireless_debugging", b"app.nectarlink.action.BANKING_RESUME", b"was_developer",
+            b"queryEvents", b"android:get_usage_stats", b"GET_USAGE_STATS allow",
+            b"Lapp/nectarlink/android/banking/OpenWithPauseActivity;", b"USAGE_ACCESS_SETTINGS",
+        ]
         removed_permissions = removed_permissions + LEAN_REMOVED_PERMISSIONS
         removed_components = removed_components + LEAN_REMOVED_COMPONENTS
 

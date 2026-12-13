@@ -88,6 +88,17 @@ class SettingsSearchTest {
     }
 
     @Test
+    fun onlyGithubOffersPcHistoryBackup() {
+        val row = SettingRow.DEV_BACKUP
+        for (context in listOf(GITHUB, PLAY, FDROID)) {
+            val offered = context == GITHUB
+            assertEquals(offered, context.backup)
+            assertEquals(offered, row in rowsOn(SettingsPage.Device(STUDIO.id), context))
+            assertEquals(offered, search(English.label(row.title), context).any { it.row == row })
+        }
+    }
+
+    @Test
     fun eachBuildFindsOnlyItsOwnRows() {
         fun rows(context: RowContext) = SettingRow.entries.filter { context.allows(it.gate) }.toSet()
         val play = rows(PLAY)

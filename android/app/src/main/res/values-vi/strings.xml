@@ -1005,7 +1005,7 @@
 <string name="walkthrough_perm_calls_requires">Android yêu cầu quyền Điện thoại và Nhật ký cuộc gọi.</string>
 <string name="walkthrough_perm_sms_title">Tin nhắn</string>
 <string name="walkthrough_perm_sms_does">Đọc và gửi tin nhắn SMS và MMS từ PC kèm tên liên hệ.</string>
-<string name="walkthrough_perm_sms_requires">Android yêu cầu quyền SMS và Danh bạ.</string>
+    <string name="walkthrough_perm_sms_requires">Android yêu cầu quyền SMS. Danh bạ thêm tên.</string>
 <string name="walkthrough_perm_photos_title">Ảnh</string>
 <string name="walkthrough_perm_photos_does">Duyệt ảnh gần đây trên điện thoại từ PC và lưu bản gốc.</string>
 <string name="walkthrough_perm_photos_requires">Android yêu cầu quyền truy cập Ảnh và video.</string>
@@ -1105,7 +1105,7 @@
 <string name="guide_req_notification_access">Quyền truy cập thông báo</string>
 <string name="guide_req_unrestricted_battery">Pin không giới hạn</string>
 <string name="guide_req_calls">Điện thoại và Nhật ký cuộc gọi</string>
-<string name="guide_req_sms_contacts">SMS và Danh bạ</string>
+    <string name="guide_req_sms_contacts">SMS</string>
 <string name="guide_req_photos">Ảnh</string>
 <string name="guide_req_storage">Quyền truy cập tất cả tệp</string>
 <string name="guide_req_dnd">Quyền truy cập Không làm phiền</string>
@@ -1137,7 +1137,7 @@
 <string name="guide_calls_title">Cuộc gọi</string>
 <string name="guide_calls_summary">Xem cuộc gọi đến trên PC, trả lời hoặc từ chối và quay số từ máy tính.</string>
 <string name="guide_calls_where">Cài đặt › Cuộc gọi và tin nhắn</string>
-<string name="guide_calls_needs">Quyền Điện thoại, Nhật ký cuộc gọi và Danh bạ</string>
+    <string name="guide_calls_needs">Quyền Điện thoại và Nhật ký cuộc gọi</string>
 <string name="guide_calls_need_1">Đã cấp quyền Điện thoại và Nhật ký cuộc gọi trên Android.</string>
 <string name="guide_calls_need_2">Đã cấp quyền Danh bạ để hiển thị tên và ảnh người gọi.</string>
 <string name="guide_calls_phone_1">Mở Cài đặt › Cuộc gọi và tin nhắn rồi chạm Cho phép.</string>
@@ -1166,7 +1166,7 @@
 <string name="guide_sms_title">Tin nhắn</string>
 <string name="guide_sms_summary">Đọc chuỗi hội thoại, xem tệp đính kèm MMS và gửi tin nhắn từ PC.</string>
 <string name="guide_sms_where">Cài đặt › Cuộc gọi và tin nhắn</string>
-<string name="guide_sms_needs">Quyền SMS và Danh bạ</string>
+    <string name="guide_sms_needs">Quyền SMS</string>
 <string name="guide_sms_need_1">Đã cấp quyền SMS trên Android.</string>
 <string name="guide_sms_need_2">Đã cấp quyền Danh bạ để hiển thị tên và ảnh đại diện liên hệ.</string>
 <string name="guide_sms_phone_1">Mở Cài đặt › Cuộc gọi và tin nhắn rồi cho phép Nhắn tin từ PC và Danh bạ.</string>
@@ -1764,7 +1764,7 @@
     <string name="community_invite_text">Câu hỏi, ý tưởng và bản dựng sớm, cùng những người làm và dùng NectarLink.</string>
     <string name="community_invite_join">Tham gia Discord</string>
     <string name="community_invite_later">Để sau</string>
-    <string name="settings_daily_count_title">Gửi số đếm hằng ngày ẩn danh</string>
+    <string name="settings_daily_count_title">Gửi số đếm hằng ngày</string>
     <string name="settings_daily_count_body">Mỗi ngày một lần: phiên bản ứng dụng, nền tảng và mẫu máy, số lần mỗi tính năng hoạt động hoặc lỗi, và một ID ngẫu nhiên chỉ dùng để đếm số lượt cài đặt. Không có gì cá nhân.</string>
     <string name="deck_confirm_restart_title">Khởi động lại %1$s?</string>
     <string name="deck_confirm_shut_down_title">Tắt %1$s?</string>
@@ -2183,4 +2183,9 @@
     <string name="settings_device_backup">Sao lưu</string>
     <string name="backup_pc_toggle">Sao lưu tin nhắn và cuộc gọi trên PC này</string>
     <string name="backup_pc_toggle_hint">Tắt theo mặc định. PC này giữ một bản sao được mã hóa của SMS, MMS và nhật ký cuộc gọi. Chỉ đọc: không có gì thay đổi trên điện thoại này.</string>
+    <string name="connection_notifications_text">NectarLink hiển thị kết nối, yêu cầu từ PC và lời nhắc nhập mã ghép nối trong thông báo.</string>
+    <string name="clipboard_startup_title">Chia sẻ nội dung sao chép gần nhất khi khởi động?</string>
+    <string name="clipboard_startup_text">Khi NectarLink khởi động hoặc Elevated kết nối lại, gửi văn bản bạn sao chép gần nhất đến các PC đã ghép nối có bật chia sẻ bảng nhớ tạm? Văn bản được đánh dấu là nhạy cảm sẽ ở lại trên điện thoại này.</string>
+    <string name="mirror_request_title_both">Chia sẻ màn hình và âm thanh với %1$s?</string>
+    <string name="mirror_request_text_both">PC nhận màn hình và âm thanh đang phát trên điện thoại này, không phải micrô của bạn. Chạm vào Dừng trong thông báo để ngừng chia sẻ.</string>
 </resources>

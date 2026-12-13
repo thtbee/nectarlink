@@ -1210,7 +1210,7 @@ object Elevated {
             add("appops set $pkg WRITE_SETTINGS allow")
         }
         // Pause for banking apps sees which app is in front; only for those using it.
-        if (BankingPause.apps(context).isNotEmpty() && !BankingPause.hasUsageAccess(context)) {
+        if (BuildConfig.BANKING_PAUSE && BankingPause.apps(context).isNotEmpty() && !BankingPause.hasUsageAccess(context)) {
             add("appops set $pkg GET_USAGE_STATS allow")
         }
     }
@@ -1513,6 +1513,7 @@ object Elevated {
 
     /** Forgets the pairing (the user turned Elevated off). */
     suspend fun forget() {
+        app.nectarlink.android.ui.Disclosures.forgetElevated(context)
         cancelRetry()
         stop()
         prefs().edit {
@@ -1888,6 +1889,7 @@ object Elevated {
 
     /** Lets NectarLink see which app is in front (for Pause for banking apps); false if Elevated isn't running. */
     fun grantUsageAccess(): Boolean {
+        if (!BuildConfig.BANKING_PAUSE) return false
         val client = activeService()
         if (client != null) {
             return client.provisionAppPermissions(context.packageName)
@@ -2050,10 +2052,12 @@ object Elevated {
 
     /** Runs an allowed shell command through the Elevated helper or system service. */
     fun runCommand(command: String): Boolean {
-        val requiredCap = SystemServiceBridge.requiredCapability(command, context.packageName)
-        val client = activeService(requiredCap)
-        if (client != null && SystemServiceBridge.executeCommand(client, command, context.packageName)) {
-            return true
+        if (BuildConfig.SERVICES_ADDON) {
+            val requiredCap = SystemServiceBridge.requiredCapability(command, context.packageName)
+            val client = activeService(requiredCap)
+            if (client != null && SystemServiceBridge.executeCommand(client, command, context.packageName)) {
+                return true
+            }
         }
         val writer = input ?: return false
         return send(writer, "C $command")
@@ -2268,6 +2272,7 @@ object Elevated {
      * Null when the helper isn't running or didn't answer.
      */
     fun listAllApps(): List<AllApp>? {
+        if (BuildConfig.PLAY) return null
         val (port, token) = helper ?: return null
         return runCatching {
             HelperProof.open(port, token, "ALLAPPS", PROOF_MS)

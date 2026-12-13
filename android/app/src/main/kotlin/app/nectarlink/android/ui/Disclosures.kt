@@ -16,8 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -43,9 +41,7 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * A disclosure shows until what it's for is granted: Continue isn't remembered
  * on its own, so backing out of Android's prompt or page shows it again next
- * time. Two are consents of their own and are remembered on Continue: the
- * installed apps list, which has no Android permission behind it, and Elevated,
- * which may then also start when the phone is plugged into a PC.
+ * time. The apps list is remembered on Continue, Elevated when setup starts.
  */
 object Disclosures {
     enum class Kind(
@@ -55,7 +51,7 @@ object Disclosures {
         val sharedWithPcs: Boolean = true,
         /** Shown on its own, never in one dialog with another kind. */
         val alone: Boolean = false,
-        /** Continue is the consent itself, and is remembered. */
+        /** Has a consent stored by NectarLink. */
         val remembered: Boolean = false,
     ) {
         Messages(R.string.disclosure_messages_title, R.string.disclosure_messages_text),
@@ -70,7 +66,7 @@ object Disclosures {
     }
 
     /** Kinds waiting for an answer, together in one dialog, and what runs on Continue. */
-    class Ask(val kinds: List<Kind>, val then: () -> Unit)
+    class Ask(val kinds: List<Kind>, val declined: () -> Unit = {}, val then: () -> Unit)
 
     private const val PREFS = "disclosures"
     private val _asking = MutableStateFlow<Ask?>(null)
@@ -91,13 +87,25 @@ object Disclosures {
     }
 
     /** [before], for the kinds Android's runtime [permissions] are about (those not granted yet). */
-    fun beforePermissions(context: Context, permissions: Array<String>, then: () -> Unit) {
-        if (!BuildConfig.PLAY) return then()
+    fun beforePermissions(context: Context, permissions: Array<String>, then: (Array<String>) -> Unit) {
+        if (!BuildConfig.PLAY) return then(permissions)
         val app = context.applicationContext
         val missing = permissions.filter { ContextCompat.checkSelfPermission(app, it) != PackageManager.PERMISSION_GRANTED }
-        val due = kindsOf(missing.toTypedArray()).filterNot { it.remembered && remembered(app, it) }
-        ask(groups(due), then)
+        val due = kindsOf(missing.toTypedArray())
+        val primary = due - Kind.Contacts
+        ask(groups(primary)) {
+            if (Kind.Contacts !in due) {
+                then(permissions)
+            } else {
+                _asking.value = Ask(listOf(Kind.Contacts), declined = {
+                    if (primary.isNotEmpty()) then(withoutContacts(permissions))
+                }) { then(permissions) }
+            }
+        }
     }
+
+    internal fun withoutContacts(permissions: Array<String>) =
+        permissions.filterNot { it == Manifest.permission.READ_CONTACTS }.toTypedArray()
 
     /** Whether the user continued past [kind] (only [Kind.remembered] ones are kept). Always outside Play. */
     fun accepted(context: Context, kind: Kind): Boolean = !BuildConfig.PLAY || remembered(context.applicationContext, kind)
@@ -113,6 +121,14 @@ object Disclosures {
 
     /** Stops sharing the installed apps list, until the user allows it again (Play). */
     fun stopSharingApps(context: Context) = forget(context.applicationContext, Kind.Apps)
+
+    fun startingElevated(context: Context) {
+        if (BuildConfig.PLAY) remember(context.applicationContext, Kind.Elevated)
+    }
+
+    fun forgetElevated(context: Context) {
+        if (BuildConfig.PLAY) forget(context.applicationContext, Kind.Elevated)
+    }
 
     /** Asks before the installed apps list goes to paired PCs, then runs [then]. */
     fun shareApps(context: Context, then: () -> Unit = {}) = before(context, Kind.Apps, then = then)
@@ -144,9 +160,9 @@ object Disclosures {
 
     internal fun answer(context: Context, ask: Ask, continued: Boolean) {
         if (_asking.value === ask) _asking.value = null
-        if (!continued) return
+        if (!continued) return ask.declined()
         val app = context.applicationContext
-        ask.kinds.filter { it.remembered }.forEach { remember(app, it) }
+        if (Kind.Apps in ask.kinds) remember(app, Kind.Apps)
         ask.then()
     }
 
@@ -189,13 +205,22 @@ object Disclosures {
 
 /** [ActivityResultLauncher.launch] for runtime permissions, after their disclosure (Google Play build). */
 fun ActivityResultLauncher<Array<String>>.launchDisclosed(context: Context, permissions: Array<String>) =
-    Disclosures.beforePermissions(context, permissions) { launch(permissions) }
+    Disclosures.beforePermissions(context, permissions) { launch(it) }
+
+@Composable
+internal fun PrivacyChoice(@StringRes title: Int, @StringRes text: Int, answer: (Boolean) -> Unit) {
+    AlertDialog(
+        onDismissRequest = { answer(false) },
+        title = { Text(stringResource(title)) },
+        text = { Text(stringResource(text)) },
+        confirmButton = { Button(onClick = { answer(true) }) { Text(stringResource(R.string.action_allow)) } },
+        dismissButton = { TextButton(onClick = { answer(false) }) { Text(stringResource(R.string.action_decline)) } },
+    )
+}
 
 /** Shows the disclosure waiting for an answer, if any. Once, at the app's root. */
 @Composable
-fun DisclosureHost() {
-    val ask by Disclosures.asking.collectAsState()
-    val current = ask ?: return
+fun DisclosureHost(current: Disclosures.Ask) {
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = { Disclosures.answer(context, current, continued = false) },

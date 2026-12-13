@@ -2,6 +2,8 @@
 package app.nectarlink.android.ui
 
 import android.Manifest
+import app.nectarlink.android.calls.PhoneCalls
+import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.ui.Disclosures.Kind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -9,6 +11,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DisclosuresTest {
+    @Test
+    fun decliningContactsKeepsTextsOrCalls() {
+        for ((permissions, kind) in listOf(PhoneSms.permissions to Kind.Messages, PhoneCalls.permissions to Kind.Calls)) {
+            assertEquals(listOf(kind, Kind.Contacts), Disclosures.kindsOf(permissions))
+            assertEquals(listOf(kind), Disclosures.kindsOf(Disclosures.withoutContacts(permissions)))
+        }
+    }
+
     @Test
     fun each_permission_has_the_disclosure_for_its_data() {
         assertEquals(

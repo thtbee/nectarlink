@@ -119,8 +119,9 @@ object NectarlinkServiceContract {
     /** Whether the phone refuses to stop, clear, turn off or remove [pkg] (App info and Restore work for any app). */
     fun isProtectedApp(pkg: String, extraProtected: Set<String> = emptySet()): Boolean =
         isNectarlinkPackage(pkg) ||
-            pkg == SERVICE_PACKAGE ||
-            pkg.startsWith("$SERVICE_PACKAGE.") ||
+            // Play has no add-on, but its uninstall dialog must still protect the vendor namespace.
+            (if (app.nectarlink.android.BuildConfig.PLAY) pkg.startsWith("sn.nectarlink.")
+             else pkg == SERVICE_PACKAGE || pkg.startsWith("$SERVICE_PACKAGE.")) ||
             pkg in PROTECTED_APP_PACKAGES ||
             pkg in extraProtected
 

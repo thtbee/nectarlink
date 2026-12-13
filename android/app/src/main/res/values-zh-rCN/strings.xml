@@ -971,7 +971,7 @@
     <string name="walkthrough_perm_calls_requires">Android 需要电话和通话记录权限。</string>
     <string name="walkthrough_perm_sms_title">消息</string>
     <string name="walkthrough_perm_sms_does">在电脑上读取和发送短信与彩信，并显示联系人姓名。</string>
-    <string name="walkthrough_perm_sms_requires">Android 需要短信和联系人权限。</string>
+    <string name="walkthrough_perm_sms_requires">Android 需要短信权限。联系人权限用于显示姓名。</string>
     <string name="walkthrough_perm_photos_title">照片</string>
     <string name="walkthrough_perm_photos_does">在电脑上浏览手机近期照片并保存原图。</string>
     <string name="walkthrough_perm_photos_requires">Android 需要照片和视频访问权限。</string>
@@ -1069,7 +1069,7 @@
     <string name="guide_req_notification_access">通知使用权</string>
     <string name="guide_req_unrestricted_battery">电池不受限制</string>
     <string name="guide_req_calls">电话与通话记录</string>
-    <string name="guide_req_sms_contacts">短信与联系人</string>
+    <string name="guide_req_sms_contacts">短信</string>
     <string name="guide_req_photos">照片</string>
     <string name="guide_req_storage">所有文件访问权限</string>
     <string name="guide_req_dnd">勿扰模式访问权限</string>
@@ -1098,7 +1098,7 @@
     <string name="guide_calls_title">通话</string>
     <string name="guide_calls_summary">在电脑上查看来电，接听或拒接，并可直接拨号。</string>
     <string name="guide_calls_where">设置 › 通话与消息</string>
-    <string name="guide_calls_needs">电话、通话记录和联系人权限</string>
+    <string name="guide_calls_needs">电话和通话记录权限</string>
     <string name="guide_calls_need_1">已在 Android 上授予电话和通话记录权限。</string>
     <string name="guide_calls_need_2">已授予联系人权限，用于显示来电者姓名和照片。</string>
     <string name="guide_calls_phone_1">打开设置 › 通话与消息，然后点按允许。</string>
@@ -1125,7 +1125,7 @@
     <string name="guide_sms_title">消息</string>
     <string name="guide_sms_summary">在电脑上阅读会话记录、查看彩信附件并发送短信。</string>
     <string name="guide_sms_where">设置 › 通话与消息</string>
-    <string name="guide_sms_needs">短信和联系人权限</string>
+    <string name="guide_sms_needs">短信权限</string>
     <string name="guide_sms_need_1">已在 Android 上授予短信权限。</string>
     <string name="guide_sms_need_2">已授予联系人权限，用于显示联系人姓名和头像。</string>
     <string name="guide_sms_phone_1">打开设置 › 通话与消息，并允许从电脑发短信和联系人权限。</string>
@@ -1697,7 +1697,7 @@
     <string name="community_invite_text">提问、想法和抢先版本，和制作及使用 NectarLink 的人一起。</string>
     <string name="community_invite_join">加入 Discord</string>
     <string name="community_invite_later">以后再说</string>
-    <string name="settings_daily_count_title">发送匿名每日计数</string>
+    <string name="settings_daily_count_title">发送每日计数</string>
     <string name="settings_daily_count_body">每天一次：应用版本、平台和机型，各项功能成功或失败的次数，以及一个仅用于统计安装数的随机 ID。不含任何个人信息。</string>
     <string name="deck_confirm_restart_title">要重启 %1$s 吗？</string>
     <string name="deck_confirm_shut_down_title">要关闭 %1$s 吗？</string>
@@ -2116,4 +2116,9 @@
     <string name="settings_device_backup">备份</string>
     <string name="backup_pc_toggle">在这台电脑上备份短信和通话</string>
     <string name="backup_pc_toggle_hint">默认关闭。让这台电脑保存你的短信、彩信和通话记录的加密副本。只读取：这部手机上的内容不会改变。</string>
+    <string name="connection_notifications_text">NectarLink 会在通知中显示连接状态、来自电脑的请求以及输入配对码的提示。</string>
+    <string name="clipboard_startup_title">启动时分享最后复制的内容？</string>
+    <string name="clipboard_startup_text">在 NectarLink 启动或 Elevated 重新连接时，是否将最后复制的文本发送到已开启剪贴板共享的已配对电脑？标记为敏感的文本会留在这部手机上。</string>
+    <string name="mirror_request_title_both">与 %1$s 共享屏幕和声音？</string>
+    <string name="mirror_request_text_both">电脑会收到你的屏幕和这部手机正在播放的声音，不包括麦克风。点按通知中的“停止”即可结束共享。</string>
 </resources>

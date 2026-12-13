@@ -163,7 +163,7 @@ class ConnectionService : LifecycleService() {
         // Pause for banking apps: follow the app in front while it's set up.
         // Screen returns end the idle wait and start a fresh resume countdown.
         // With the screen off and nothing paused, it only waits for the screen.
-        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+        if (BuildConfig.BANKING_PAUSE) lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) {
             val context = applicationContext
             val power = getSystemService(PowerManager::class.java)
             var decider = PauseDecider()
@@ -254,7 +254,7 @@ class ConnectionService : LifecycleService() {
 
     override fun onDestroy() {
         runningInForeground = false
-        BankingPause.restoreOtherServicesOnServiceStop(this)
+        if (BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY) BankingPause.restoreOtherServicesOnServiceStop(this)
         foregroundStarted = false
         unregisterScreenWake()
         multicastLock?.runCatching { if (isHeld) release() }

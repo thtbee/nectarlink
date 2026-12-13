@@ -424,7 +424,7 @@
     <string name="report_peer_old">%1$s perlu diperbarui untuk menambahkan detailnya.</string>
     <string name="report_reply_title">Ada balasan untuk laporan Anda</string>
     <string name="report_closed_title">Laporan Anda ditutup</string>
-    <string name="settings_daily_count_title">Kirim hitungan harian anonim</string>
+    <string name="settings_daily_count_title">Kirim hitungan harian</string>
     <string name="settings_daily_count_body">Sekali sehari: versi aplikasi, platform dan model, seberapa sering tiap fitur berhasil atau gagal, serta ID acak yang dibuat hanya untuk menghitung instalasi. Tanpa data pribadi.</string>
     <string name="report_answer_line">%1$s: %2$s</string>
     <string name="report_notice_open_text">Laporan #%1$d. Ketuk untuk membacanya.</string>
@@ -1097,7 +1097,7 @@
     <string name="walkthrough_perm_calls_requires">Android memerlukan izin Telepon dan Log panggilan.</string>
     <string name="walkthrough_perm_sms_title">Pesan</string>
     <string name="walkthrough_perm_sms_does">Baca dan kirim pesan SMS dan MMS dari PC Anda lengkap dengan nama kontak.</string>
-    <string name="walkthrough_perm_sms_requires">Android memerlukan izin SMS dan Kontak.</string>
+    <string name="walkthrough_perm_sms_requires">Android memerlukan izin SMS. Kontak menambahkan nama.</string>
     <string name="walkthrough_perm_photos_title">Foto</string>
     <string name="walkthrough_perm_photos_does">Telusuri foto ponsel terbaru di PC Anda dan simpan aslinya.</string>
     <string name="walkthrough_perm_photos_requires">Android memerlukan akses Foto dan video.</string>
@@ -1196,7 +1196,7 @@
     <string name="guide_req_notification_access">Akses notifikasi</string>
     <string name="guide_req_unrestricted_battery">Baterai tanpa batasan</string>
     <string name="guide_req_calls">Telepon dan Log panggilan</string>
-    <string name="guide_req_sms_contacts">SMS dan Kontak</string>
+    <string name="guide_req_sms_contacts">SMS</string>
     <string name="guide_req_photos">Foto</string>
     <string name="guide_req_storage">Akses semua file</string>
     <string name="guide_req_dnd">Akses Jangan Ganggu</string>
@@ -1227,7 +1227,7 @@
     <string name="guide_calls_title">Panggilan</string>
     <string name="guide_calls_summary">Lihat panggilan masuk di PC Anda, jawab atau tolak, dan hubungi nomor dari desktop.</string>
     <string name="guide_calls_where">Pengaturan › Panggilan dan pesan</string>
-    <string name="guide_calls_needs">Izin Telepon, Log panggilan, dan Kontak</string>
+    <string name="guide_calls_needs">Izin Telepon dan Log panggilan</string>
     <string name="guide_calls_need_1">Izin Telepon dan Log panggilan diberikan di Android.</string>
     <string name="guide_calls_need_2">Izin Kontak diberikan untuk nama dan foto penelepon.</string>
     <string name="guide_calls_phone_1">Buka Pengaturan › Panggilan dan pesan lalu ketuk Izinkan.</string>
@@ -1258,7 +1258,7 @@
     <string name="guide_sms_title">Pesan</string>
     <string name="guide_sms_summary">Baca percakapan, lihat lampiran MMS, dan kirim pesan teks dari PC Anda.</string>
     <string name="guide_sms_where">Pengaturan › Panggilan dan pesan</string>
-    <string name="guide_sms_needs">Izin SMS dan Kontak</string>
+    <string name="guide_sms_needs">Izin SMS</string>
     <string name="guide_sms_need_1">Izin SMS diberikan di Android.</string>
     <string name="guide_sms_need_2">Izin Kontak diberikan untuk nama kontak dan avatar.</string>
     <string name="guide_sms_phone_1">Buka Pengaturan › Panggilan dan pesan lalu izinkan Pesan dari PC Anda dan Kontak.</string>
@@ -2164,4 +2164,9 @@
     <string name="settings_device_backup">Cadangan</string>
     <string name="backup_pc_toggle">Cadangkan SMS dan panggilan di PC ini</string>
     <string name="backup_pc_toggle_hint">Mati secara default. PC ini menyimpan salinan terenkripsi SMS, MMS, dan riwayat panggilan Anda. Hanya membacanya: tidak ada yang berubah di ponsel ini.</string>
+    <string name="connection_notifications_text">NectarLink menampilkan koneksi Anda, permintaan dari PC, dan permintaan kode penyandingan di notifikasi.</string>
+    <string name="clipboard_startup_title">Bagikan salinan terakhir saat mulai?</string>
+    <string name="clipboard_startup_text">Saat NectarLink mulai atau Elevated tersambung lagi, kirim teks terakhir yang Anda salin ke PC tersanding yang berbagi papan klip? Teks yang ditandai sensitif tetap di ponsel ini.</string>
+    <string name="mirror_request_title_both">Bagikan layar dan suara dengan %1$s?</string>
+    <string name="mirror_request_text_both">PC menerima layar Anda dan suara yang diputar di ponsel ini, bukan mikrofon Anda. Ketuk Hentikan di notifikasi untuk mengakhiri berbagi.</string>
 </resources>

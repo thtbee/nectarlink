@@ -2,6 +2,7 @@
 package app.nectarlink.android.ui.settings
 
 import app.nectarlink.android.R
+import app.nectarlink.android.core.StoreCapabilities
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -34,6 +35,7 @@ internal object English {
 /** The GitHub build on a phone that offers everything. */
 internal val GITHUB = RowContext(
     play = false,
+    backup = StoreCapabilities.backup("github"),
     bankingPause = true,
     updates = true,
     allFilesOffered = true,
@@ -46,10 +48,10 @@ internal val GITHUB = RowContext(
 )
 
 /** The Google Play build: no updates, no All files access, the privacy page linked. */
-internal val PLAY = GITHUB.copy(play = true, updates = false, allFilesOffered = false, privacyPage = true, otherServices = false)
+internal val PLAY = GITHUB.copy(play = true, backup = StoreCapabilities.backup("play"), updates = false, allFilesOffered = false, privacyPage = true, otherServices = false)
 
-/** The F-Droid build: like GitHub's, but F-Droid updates it. */
-internal val FDROID = GITHUB.copy(updates = false)
+/** F-Droid updates the app and has no history backup. */
+internal val FDROID = GITHUB.copy(updates = false, backup = StoreCapabilities.backup("fdroid"))
 
 internal val STUDIO = SettingsDevice("studio", "Studio PC", isPc = true, online = true)
 internal val TABLET = SettingsDevice("tab", "Pixel Tablet", isPc = false, online = false)

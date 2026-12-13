@@ -58,6 +58,7 @@ import app.nectarlink.android.elevated.ShizukuElevated
 import app.nectarlink.android.mirror.AssistListing
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.ui.Disclosures
+import app.nectarlink.android.ui.rememberNotificationAction
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
@@ -462,6 +463,8 @@ private fun SettingsCardScope.AssistStep(env: SettingsEnv) {
     )
 }
 
+private enum class WirelessAction { Retry, OpenDeveloperOptions, SetUp }
+
 /**
  * Elevated, through the phone's own Wireless debugging, Shizuku or root: real touch and
  * every key. Its state, the way to start it, and what to tap next. On HarmonyOS 5 and
@@ -472,6 +475,19 @@ private fun SettingsCardScope.AssistStep(env: SettingsEnv) {
 private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.State) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val requestNotifications = rememberNotificationAction<WirelessAction> { action ->
+        if (action == WirelessAction.Retry) {
+            scope.launch {
+                PairingNotification.show(context)
+                if (!Elevated.tryAgain()) openDeveloperOptionsSettings(context)
+            }
+        } else {
+            if (action == WirelessAction.SetUp) Elevated.useWirelessDebugging()
+            Disclosures.startingElevated(context)
+            PairingNotification.show(context)
+            openDeveloperOptionsSettings(context)
+        }
+    }
     val title = stringResource(R.string.elevated_title)
     val description = stringResource(R.string.walkthrough_power_elevated_desc)
     if (env.state.hideElevated) {
@@ -509,14 +525,15 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
     }
     fun setUp() {
         when (method) {
-            ElevatedMethod.WirelessDebugging -> {
-                Elevated.useWirelessDebugging()
-                steps = true
-            }
+            ElevatedMethod.WirelessDebugging -> steps = true
             ElevatedMethod.Shizuku -> scope.launch {
+                Disclosures.startingElevated(context)
                 if (!Elevated.setUpWithShizuku() && !ShizukuElevated.running()) openShizuku(context)
             }
-            ElevatedMethod.Root -> scope.launch { Elevated.setUpWithRoot() }
+            ElevatedMethod.Root -> scope.launch {
+                Disclosures.startingElevated(context)
+                Elevated.setUpWithRoot()
+            }
         }
     }
     val (stateText, mark) = when (state) {
@@ -598,12 +615,12 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
                                     return@before
                                 }
                                 scope.launch {
+                                    Disclosures.startingElevated(context)
                                     if (Elevated.usesShizuku()) {
                                         if (!Elevated.start() && !ShizukuElevated.running()) openShizuku(context)
                                         return@launch
                                     }
-                                    PairingNotification.show(context)
-                                    if (!Elevated.tryAgain()) openDeveloperOptionsSettings(context)
+                                    requestNotifications(WirelessAction.Retry)
                                 }
                             }
                         }) { Text(stringResource(R.string.elevated_try_again)) }
@@ -617,8 +634,9 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
                             OutlinedButton(onClick = { openShizuku(context) }) { Text(stringResource(R.string.elevated_open_shizuku)) }
                         } else {
                             OutlinedButton(onClick = {
-                                PairingNotification.show(context)
-                                openDeveloperOptionsSettings(context)
+                                Disclosures.before(context, Disclosures.Kind.Elevated) {
+                                    requestNotifications(WirelessAction.OpenDeveloperOptions)
+                                }
                             }) { Text(stringResource(R.string.elevated_open_developer)) }
                             // Where the notification has no field for the code (#669).
                             TextButton(onClick = { runCatching { context.startActivity(PairingCodeActivity.intent(context)) } }) {
@@ -640,8 +658,7 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
             confirmButton = {
                 TextButton(onClick = {
                     steps = false
-                    PairingNotification.show(context)
-                    openDeveloperOptionsSettings(context)
+                    requestNotifications(WirelessAction.SetUp)
                 }) { Text(stringResource(R.string.elevated_open_developer)) }
             },
             dismissButton = { TextButton(onClick = { steps = false }) { Text(stringResource(R.string.action_cancel)) } },

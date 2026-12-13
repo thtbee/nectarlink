@@ -96,7 +96,6 @@ import androidx.core.content.ContextCompat
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.calls.PhoneCalls
-import app.nectarlink.android.contacts.PhoneContacts
 import app.nectarlink.android.core.BackgroundAccess
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.PairingState
@@ -108,6 +107,7 @@ import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.ui.Disclosures
+import app.nectarlink.android.ui.rememberNotificationRequest
 import app.nectarlink.android.ui.launchDisclosed
 import app.nectarlink.services.client.NectarlinkServiceContract
 import app.nectarlink.android.ui.icons.NectarIconSize
@@ -197,7 +197,7 @@ fun WalkthroughScreen(
             state.notificationAccess && postNotifGranted,
             state.backgroundUnrestricted,
             state.callAccess,
-            state.smsAccess && state.contactsAccess,
+            state.smsAccess,
             state.photoAccess,
             state.storageAllFilesAccess || state.storageSafFolders.isNotEmpty(),
             // Nothing to grant where the system won't run it (#541).
@@ -281,7 +281,7 @@ fun WalkthroughScreen(
                         isGlass = isGlass,
                         onAccessChanged = notifyAccessAndPostNotifChanged,
                     )
-                    WalkthroughStep.Pair -> PairStepContent(
+                    WalkthroughStep.Pair -> if (!app.nectarlink.android.ui.askingForNetwork(onAccessChanged)) PairStepContent(
                         state = state,
                         actions = pairingActions,
                         isGlass = isGlass,
@@ -1123,9 +1123,9 @@ private fun PermissionsStepContent(
             whatItDoesRes = R.string.walkthrough_perm_sms_does,
             whatAndroidRequiresRes = R.string.walkthrough_perm_sms_requires,
             optional = false,
-            granted = state.smsAccess && state.contactsAccess,
+            granted = state.smsAccess,
             onGrant = {
-                smsContactsLauncher.launchDisclosed(context, PhoneSms.permissions + PhoneContacts.permissions)
+                smsContactsLauncher.launchDisclosed(context, PhoneSms.permissions)
             },
             onManage = { appInfo() },
             restrictable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM,
@@ -1723,6 +1723,14 @@ private fun PowerLevelStepContent(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val requestNotifications = rememberNotificationRequest {
+        scope.launch {
+            Disclosures.startingElevated(context)
+            PairingNotification.show(context)
+            if (!Elevated.start()) openDeveloperOptionsFromWalkthrough(context)
+            onAccessChanged()
+        }
+    }
     var showElevatedGuide by rememberSaveable { mutableStateOf(false) }
 
     val activeTierLabel = stringResource(
@@ -1847,13 +1855,7 @@ private fun PowerLevelStepContent(
                     FilledTonalButton(
                         onClick = {
                             Disclosures.before(context, Disclosures.Kind.Elevated) {
-                                scope.launch {
-                                    PairingNotification.show(context)
-                                    if (!Elevated.start()) {
-                                        openDeveloperOptionsFromWalkthrough(context)
-                                    }
-                                    onAccessChanged()
-                                }
+                                requestNotifications()
                             }
                         },
                         modifier = Modifier.weight(1f),
@@ -2008,7 +2010,7 @@ private fun DoneStepContent(
         if (state.notificationAccess && postNotifGranted) add(notifLabel)
         if (state.backgroundUnrestricted) add(batteryLabel)
         if (state.callAccess) add(callsLabel)
-        if (state.smsAccess && state.contactsAccess) add(smsLabel)
+        if (state.smsAccess) add(smsLabel)
         if (state.photoAccess) add(photosLabel)
         if (state.storageAllFilesAccess || state.storageSafFolders.isNotEmpty()) add(storageLabel)
         if (state.inputAccess) add(assistLabel)

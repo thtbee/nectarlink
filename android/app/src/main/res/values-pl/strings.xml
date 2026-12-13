@@ -1054,8 +1054,7 @@
 
     <string name="walkthrough_perm_sms_title">Wiadomości</string>
     <string name="walkthrough_perm_sms_does">Czytaj i wysyłaj wiadomości SMS i MMS z komputera z wyświetlaniem nazw kontaktów.</string>
-    <string name="walkthrough_perm_sms_requires">Android wymaga uprawnień do SMS i kontaktów.</string>
-
+    <string name="walkthrough_perm_sms_requires">Android wymaga uprawnienia do SMS. Kontakty dodają nazwy.</string>
     <string name="walkthrough_perm_photos_title">Zdjęcia</string>
     <string name="walkthrough_perm_photos_does">Przeglądaj ostatnie zdjęcia z telefonu na komputerze i zapisuj oryginały.</string>
     <string name="walkthrough_perm_photos_requires">Android wymaga dostępu do zdjęć i filmów.</string>
@@ -1163,7 +1162,7 @@
     <string name="guide_req_notification_access">Dostęp do powiadomień</string>
     <string name="guide_req_unrestricted_battery">Użycie baterii bez ograniczeń</string>
     <string name="guide_req_calls">Telefon i rejestr połączeń</string>
-    <string name="guide_req_sms_contacts">SMS i kontakty</string>
+    <string name="guide_req_sms_contacts">SMS</string>
     <string name="guide_req_photos">Zdjęcia</string>
     <string name="guide_req_storage">Dostęp do wszystkich plików</string>
     <string name="guide_req_dnd">Dostęp do trybu Nie przeszkadzać</string>
@@ -1198,7 +1197,7 @@
     <string name="guide_calls_title">Rozmowy</string>
     <string name="guide_calls_summary">Sprawdzaj na komputerze, kto dzwoni, odbieraj lub odrzucaj rozmowy i wybieraj numery z pulpitu.</string>
     <string name="guide_calls_where">Ustawienia › Rozmowy i wiadomości</string>
-    <string name="guide_calls_needs">Uprawnienia do telefonu, rejestru połączeń i kontaktów</string>
+    <string name="guide_calls_needs">Uprawnienia do telefonu i rejestru połączeń</string>
     <string name="guide_calls_need_1">Przyznane uprawnienia do telefonu i rejestru połączeń w systemie Android.</string>
     <string name="guide_calls_need_2">Przyznane uprawnienie do kontaktów, aby wyświetlać nazwy i zdjęcia dzwoniących.</string>
     <string name="guide_calls_phone_1">Otwórz Ustawienia › Rozmowy i wiadomości i dotknij Zezwól.</string>
@@ -1229,7 +1228,7 @@
     <string name="guide_sms_title">Wiadomości</string>
     <string name="guide_sms_summary">Czytaj wątki wiadomości, przeglądaj załączniki MMS i wysyłaj wiadomości tekstowe z komputera.</string>
     <string name="guide_sms_where">Ustawienia › Rozmowy i wiadomości</string>
-    <string name="guide_sms_needs">Uprawnienia do SMS i kontaktów</string>
+    <string name="guide_sms_needs">Uprawnienie do SMS</string>
     <string name="guide_sms_need_1">Przyznane uprawnienie do SMS w systemie Android.</string>
     <string name="guide_sms_need_2">Przyznane uprawnienie do kontaktów, aby wyświetlać nazwy i awatary kontaktów.</string>
     <string name="guide_sms_phone_1">Otwórz Ustawienia › Rozmowy i wiadomości i zezwól na Wysyłanie wiadomości z komputera oraz Kontakty.</string>
@@ -1853,7 +1852,7 @@
     <string name="community_invite_text">Pytania, pomysły i wczesne wersje, razem z twórcami i użytkownikami NectarLink.</string>
     <string name="community_invite_join">Dołącz do Discorda</string>
     <string name="community_invite_later">Nie teraz</string>
-    <string name="settings_daily_count_title">Wysyłaj anonimowe dzienne zliczenie</string>
+    <string name="settings_daily_count_title">Wysyłaj dzienne zliczenie</string>
     <string name="settings_daily_count_body">Raz dziennie: wersja aplikacji, platforma i model, ile razy każda funkcja zadziałała lub nie, oraz losowe ID utworzone tylko do liczenia instalacji. Nic osobistego.</string>
     <string name="deck_confirm_restart_title">Uruchomić ponownie %1$s?</string>
     <string name="deck_confirm_shut_down_title">Wyłączyć %1$s?</string>
@@ -2280,4 +2279,9 @@
     <string name="settings_device_backup">Kopia zapasowa</string>
     <string name="backup_pc_toggle">Kopia SMS-ów i połączeń na tym PC</string>
     <string name="backup_pc_toggle_hint">Domyślnie wyłączone. Ten PC przechowuje zaszyfrowaną kopię SMS-ów, MMS-ów i historii połączeń. Tylko je odczytuje: na tym telefonie nic się nie zmienia.</string>
+    <string name="connection_notifications_text">NectarLink pokazuje w powiadomieniach połączenie, prośby z komputera i prośbę o kod parowania.</string>
+    <string name="clipboard_startup_title">Udostępnić ostatnio skopiowany tekst przy starcie?</string>
+    <string name="clipboard_startup_text">Gdy NectarLink się uruchomi lub Elevated połączy się ponownie, wysłać ostatnio skopiowany tekst do sparowanych komputerów z udostępnianiem schowka? Tekst oznaczony jako poufny zostaje na tym telefonie.</string>
+    <string name="mirror_request_title_both">Udostępnić ekran i dźwięk komputerowi %1$s?</string>
+    <string name="mirror_request_text_both">Komputer dostaje Twój ekran i dźwięk odtwarzany na tym telefonie, nie mikrofon. Dotknij Zatrzymaj w powiadomieniu, aby zakończyć udostępnianie.</string>
 </resources>

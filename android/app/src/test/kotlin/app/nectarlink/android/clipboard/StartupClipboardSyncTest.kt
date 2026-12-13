@@ -88,6 +88,15 @@ class StartupClipboardSyncTest {
     }
 
     @Test
+    fun playNeverCatchesUpSensitiveClipsEvenWithPasswordSharing() {
+        assertEquals(
+            Decision.Skip(SkipReason.SENSITIVE_DISABLED),
+            StartupClipboardSync.decide(true, true, clip(text = "private", sensitive = true), LastSynced(),
+                recentEcho = false, syncPasswords = true, play = true),
+        )
+    }
+
+    @Test
     fun sensitiveClipRespectsSyncPasswordsSetting() {
         assertEquals(
             Decision.Skip(SkipReason.SENSITIVE_DISABLED),
