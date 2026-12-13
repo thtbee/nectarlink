@@ -2582,7 +2582,9 @@ Item {
                             visible: !platformExcluded
                             iconPath: StrokeIcons.lock
                             title: qsTr("Sync copied passwords")
-                            description: qsTr("Also sends what password managers mark private. It leaves the phone's clipboard after a minute where Android allows it, and is never kept in history.")
+                            description: Qt.platform.os === "linux"
+                                ? qsTr("Lets you send what password managers mark private. On Linux, you need to send it yourself each time.")
+                                : qsTr("Also sends what password managers mark private. It leaves the phone's clipboard after a minute where Android allows it, and is never kept in history.")
                             Toggle {
                                 label: qsTr("Sync copied passwords")
                                 checked: Preferences.syncPasswords

@@ -814,6 +814,16 @@ fn write_text_marked(
     rtf: Option<&str>,
     private: bool,
 ) -> Result<Option<u64>, String> {
+    write_text_with(text, html, rtf, private, write_to_desktop)
+}
+
+fn write_text_with(
+    text: &str,
+    html: Option<&str>,
+    rtf: Option<&str>,
+    private: bool,
+    write: impl FnOnce(&str, Option<&str>, Option<&str>, bool) -> Result<Option<u64>, String>,
+) -> Result<Option<u64>, String> {
     let mut html_owned = html.filter(|s| !s.trim().is_empty()).map(str::to_owned);
     let mut rtf_owned = rtf.filter(|s| !s.trim().is_empty()).map(str::to_owned);
 
@@ -830,8 +840,19 @@ fn write_text_marked(
 
     let text_clip = Clip::Text { text: text.to_owned(), html: html_owned.clone(), rtf: rtf_owned.clone() };
 
-    // Update LAST_REPORTED and LAST_WRITTEN_RICH BEFORE touching the OS
-    // clipboard so the background watcher never echoes our own write back.
+    // The watcher ignores marked copies. For ordinary text it needs the
+    // fingerprint before the desktop announces our own write.
+    if private {
+        let mark = write(text, None, None, true)?;
+        *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) = fingerprint(&text_clip);
+        *LAST_WRITTEN_RICH.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        *LAST_PRIVATE_TEXT.lock().unwrap_or_else(|e| e.into_inner()) = Some(text.to_owned());
+        *LAST_CLIP.lock().unwrap_or_else(|e| e.into_inner()) = Clip::Private;
+        if !cfg!(test) {
+            crate::mirror::note_remote_clipboard(text);
+        }
+        return Ok(mark);
+    }
     let previous = std::mem::replace(
         &mut *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()),
         fingerprint(&text_clip),
@@ -841,11 +862,7 @@ fn write_text_marked(
         *MAYBE_STALE.lock().unwrap_or_else(|e| e.into_inner()) = previous;
     }
 
-    if private {
-        *LAST_WRITTEN_RICH.lock().unwrap_or_else(|e| e.into_inner()) = None;
-        *LAST_PRIVATE_TEXT.lock().unwrap_or_else(|e| e.into_inner()) = Some(text.to_owned());
-        *LAST_CLIP.lock().unwrap_or_else(|e| e.into_inner()) = Clip::Private;
-    } else {
+    {
         *LAST_PRIVATE_TEXT.lock().unwrap_or_else(|e| e.into_inner()) = None;
         *LAST_WRITTEN_RICH.lock().unwrap_or_else(|e| e.into_inner()) =
             if html_owned.is_some() || rtf_owned.is_some() {
@@ -860,14 +877,18 @@ fn write_text_marked(
         crate::mirror::note_remote_clipboard(text);
     }
 
+    write(text, html_owned.as_deref(), rtf_owned.as_deref(), false)
+}
+
+fn write_to_desktop(
+    text: &str,
+    html: Option<&str>,
+    rtf: Option<&str>,
+    private: bool,
+) -> Result<Option<u64>, String> {
     if !cfg!(test)
         && super::data_control::active()
-        && let Some(mark) = super::data_control::write_owned(text_offers(
-            text,
-            html_owned.as_deref(),
-            rtf_owned.as_deref(),
-            private,
-        ))
+        && let Some(mark) = super::data_control::write_owned(text_offers(text, html, rtf, private))
     {
         return Ok(Some(mark));
     }
@@ -880,18 +901,18 @@ fn write_text_marked(
     }
 
     if !cfg!(test) && has_display_server() {
-        let html_str = html_owned.as_deref().unwrap_or("");
-        let rtf_str = rtf_owned.as_deref().unwrap_or("");
+        let html_str = html.unwrap_or("");
+        let rtf_str = rtf.unwrap_or("");
         if !crate::bridge::native::ffi::linux_clipboard_write_text(text, html_str, rtf_str, private) {
             let written = fallback_writers(private)
                 .iter()
                 .any(|(program, args)| pipe_to_cmd(program, args, text.as_bytes()).is_ok());
             if !written && private {
-                tracing::warn!(
-                    "can't copy a password without the hint that keeps it out of clipboard history"
-                );
+                return Err("can't mark the clipboard copy as private".into());
             }
         }
+    } else if private && !cfg!(test) {
+        return Err("no clipboard available for a private copy".into());
     }
     Ok(None)
 }
@@ -1304,6 +1325,16 @@ mod tests {
         let encoded = encode_cf_rtf(rtf);
         assert_eq!(decode_cf_rtf(&encoded).as_deref(), Some(rtf));
         assert!(decode_cf_rtf(b"not rtf\0").is_none());
+    }
+
+    #[test]
+    fn failed_private_write_keeps_the_previous_copy() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        write("previous").unwrap();
+        let before = read();
+        assert!(write_text_with("new", None, None, true, |_, _, _, _| Err("busy".into())).is_err());
+        assert_eq!(read(), before);
+        assert!(!report_if_changed(before, |_| panic!("previous copy echoed")));
     }
 
     #[test]
