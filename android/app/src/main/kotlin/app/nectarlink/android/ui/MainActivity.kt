@@ -40,6 +40,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -193,8 +194,9 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(state.ringingPeer) {
                 if (state.ringingPeer != null) startActivity(RingActivity.intent(this@MainActivity))
             }
+            var deskCoversBackdrop by remember { mutableStateOf(false) }
             NectarlinkTheme(
-                appearance = appearance,
+                appearance = if (deskCoversBackdrop) appearance.copy(combMotion = false) else appearance,
                 mediaSeedColor = state.activeMediaColor,
                 backdrop = true,
             ) {
@@ -244,6 +246,7 @@ class MainActivity : ComponentActivity() {
                             requestedWebcamCamera = null
                         },
                         onActiveRemoteChanged = { activeRemotePcId = it },
+                        onDeskCoversBackdrop = { deskCoversBackdrop = it },
                         slideKeyTick = slideKeyTick,
                         requestedOpenUpdate = requestedOpenUpdate,
                         onOpenUpdateConsumed = { requestedOpenUpdate = false },
@@ -546,6 +549,7 @@ private fun App(
     requestedWebcamCamera: String?,
     onWebcamConsumed: () -> Unit,
     onActiveRemoteChanged: (String?) -> Unit,
+    onDeskCoversBackdrop: (Boolean) -> Unit,
     slideKeyTick: Int,
     requestedOpenUpdate: Boolean,
     onOpenUpdateConsumed: () -> Unit,
@@ -1050,6 +1054,12 @@ private fun App(
                 @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)
                 val settled = transition.currentState == androidx.compose.animation.EnterExitState.Visible &&
                     transition.targetState == androidx.compose.animation.EnterExitState.Visible
+                if (settled) {
+                    DisposableEffect(Unit) {
+                        onDeskCoversBackdrop(true)
+                        onDispose { onDeskCoversBackdrop(false) }
+                    }
+                }
                 app.nectarlink.android.ui.desk.DeskScreen(
                     device = dev,
                     core = core,
