@@ -111,6 +111,11 @@ pub fn start(node: nectarlink_core::Node) {
                 }
             } else {
                 retry = Retry::default();
+                // macOS can stop an advert without a word (over sleep): the
+                // shim starts it again if it isn't on, and does nothing if it is.
+                if uuid.is_some() && reported == Some(PcBeacon::Broadcasting) {
+                    set(uuid);
+                }
             }
             // SAFETY: reads an atomic in the shim.
             if let Some(now) = state(unsafe { mac_beacon_state() })
