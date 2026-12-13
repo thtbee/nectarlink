@@ -49,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
+import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
@@ -95,7 +96,7 @@ class WidgetMenuActivity : ComponentActivity() {
                                     if (thenUnlock) unlock(pc.id)
                                     finishOverlay()
                                 }
-                            } else {
+                            } else if (state.status != CoreStatus.Starting || pcs.isNotEmpty()) {
                                 PowerMenu(core, pcs, pcId!!)
                             }
                         }
