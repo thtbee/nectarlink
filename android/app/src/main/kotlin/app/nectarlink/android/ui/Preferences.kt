@@ -304,7 +304,7 @@ class Preferences(context: Context) {
                 .getSharedPreferences("appearance", Context.MODE_PRIVATE)
                 .edit { putString(OWN_NAME, name) }
         }
-        private const val USB_ONLY = "usb_only"
+        internal const val USB_ONLY = "usb_only"
         private const val BLUETOOTH_LINK = "bluetooth_link"
         private const val WALKTHROUGH_COMPLETED = "walkthrough_completed"
         private const val WALKTHROUGH_STEP = "walkthrough_step"

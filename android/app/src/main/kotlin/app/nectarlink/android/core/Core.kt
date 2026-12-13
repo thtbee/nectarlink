@@ -2407,7 +2407,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         if (!enabled) {
             // Back to the usual: running, and in the foreground while a PC is paired.
             start()
-            if (_state.value.devices.isNotEmpty()) ConnectionService.start(context)
+            if (_state.value.devices.isNotEmpty()) ConnectionService.start(context, allowForegroundFallback = true)
         }
         scope.launch(Dispatchers.IO) {
             startJob?.join()
