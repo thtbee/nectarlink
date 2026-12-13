@@ -125,7 +125,8 @@ object MirrorRequests {
                 it.importance == android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
         } == true
         if (inForeground) {
-            runCatching { context.startActivity(activityIntent) }
+            // Opened without a tap: the screen-only request still asks (see MirrorConsentActivity).
+            runCatching { context.startActivity(Intent(activityIntent).putExtra(OPENED_UNASKED, true)) }
         }
         return posted
     }
@@ -136,6 +137,9 @@ object MirrorRequests {
 
     /** A request nobody answered goes away after a while. */
     private const val REQUEST_TIMEOUT_MS = 2 * 60 * 1000L
+
+    /** Set when the request opened by itself because NectarLink was on screen, not from a tap. */
+    internal const val OPENED_UNASKED = "openedUnasked"
 
     internal const val CONSENT_INTENT_FLAGS =
         Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
@@ -178,6 +182,16 @@ class MirrorConsentActivity : ComponentActivity() {
                 .setTitle(getString(if (asked.soundOnly) R.string.mirror_request_title_sound else R.string.mirror_request_title_both, name))
                 .setMessage(if (asked.soundOnly) R.string.mirror_request_explain_sound else R.string.mirror_request_text_both)
                 .setPositiveButton(R.string.disclosure_continue) { _, _ -> begin(asked) }
+                .setNegativeButton(R.string.action_cancel) { _, _ -> finishOverlay() }
+                .setOnCancelListener { finishOverlay() }
+                .show()
+        } else if (intent.getBooleanExtra(MirrorRequests.OPENED_UNASKED, false)) {
+            // With Elevated, Android may share the screen without its own prompt, so
+            // a request that opened by itself asks here instead of starting at once.
+            val name = intent.getStringExtra("pcName") ?: getString(R.string.your_pc)
+            explanation = systemDialog()
+                .setTitle(getString(R.string.mirror_request_title, name))
+                .setPositiveButton(R.string.action_allow) { _, _ -> begin(asked) }
                 .setNegativeButton(R.string.action_cancel) { _, _ -> finishOverlay() }
                 .setOnCancelListener { finishOverlay() }
                 .show()

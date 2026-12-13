@@ -2044,6 +2044,10 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **The PC's screen on the phone keeps using the phone's video chip.** Rotating the phone or
   switching apps while watching it could leave the phone decoding in software, slower and warmer,
   for the rest of the session.
+- **With "Ask before sharing my screen" on, the phone always asks.** If NectarLink was open on the
+  phone when a PC asked for its screen, and Elevated had let it share without Android's own prompt,
+  sharing started without asking. It now shows Allow or Cancel first. Thanks to whoever sent the
+  report ([#1420](https://github.com/thtbee/nectarlink/issues/1420)).
 - **No camera question right after pairing.** As the phone's pairing screen closed after pairing by
   link or nearby, it showed the code scanner for a moment, and the scanner asked for the camera. The
   camera is now asked only when you scan a code.
