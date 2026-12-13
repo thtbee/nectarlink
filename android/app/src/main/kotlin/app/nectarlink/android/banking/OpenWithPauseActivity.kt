@@ -29,7 +29,7 @@ class OpenWithPauseActivity : Activity() {
             }
             packageManager.getLaunchIntentForPackage(pkg)?.let { launch ->
                 runCatching { startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    .onFailure { Log.w(TAG, "couldn't open the banking app", it) }
+                    .onFailure { Log.w(TAG, "couldn't open the banking app: ${it.javaClass.name}") }
             }
         }
         finishOverlay()
@@ -66,7 +66,7 @@ class OpenWithPauseActivity : Activity() {
                 .setIntent(intent)
                 .build()
             manager.requestPinShortcut(shortcut, null)
-        }.onFailure { Log.w(TAG, "couldn't add the shortcut", it) }.getOrDefault(false)
+        }.onFailure { Log.w(TAG, "couldn't add the shortcut: ${it.javaClass.name}") }.getOrDefault(false)
 
         private const val ICON_PX = 192
     }

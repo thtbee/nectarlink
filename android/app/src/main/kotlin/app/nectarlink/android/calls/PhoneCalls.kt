@@ -187,7 +187,7 @@ internal class PhoneCalls(
                 }.also {
                     context.contentResolver.registerContentObserver(CallLog.Calls.CONTENT_URI, true, it)
                 }
-            }.onFailure { Log.w(TAG, "couldn't watch call log", it) }
+            }.onFailure { Log.w(TAG, "couldn't watch call log: ${it.javaClass.name}") }
         }
     }
 
@@ -361,7 +361,7 @@ internal class PhoneCalls(
             repeatCaller = number != null && calledRecently(number),
         )
     }.getOrElse {
-        Log.i(TAG, "can't tell what Do Not Disturb does with a call", it)
+        Log.i(TAG, "can't tell what Do Not Disturb does with a call: ${it.javaClass.name}")
         null
     }
 
@@ -472,7 +472,7 @@ internal class PhoneCalls(
                 cursor.getString(0) to photo
             } ?: (null to null)
         }.getOrElse {
-            Log.i(TAG, "no contact for a call", it)
+            Log.i(TAG, "no contact for a call: ${it.javaClass.name}")
             null to null
         }
     }
@@ -572,7 +572,7 @@ internal class PhoneCalls(
                     true
                 }
             }
-        }.onFailure { Log.w(TAG, "a call action failed", it) }.getOrDefault(false)
+        }.onFailure { Log.w(TAG, "a call action failed: ${it.javaClass.name}") }.getOrDefault(false)
         return done || (command == CallCommand.Decline && endCallIfIdle(id))
     }
 
@@ -650,7 +650,7 @@ internal class PhoneCalls(
                 }
             }.orEmpty()
         } catch (e: Exception) {
-            Log.w(TAG, "can't read call log", e)
+            Log.w(TAG, "can't read call log: ${e.javaClass.name}")
             emptyList()
         }
     }
@@ -684,7 +684,7 @@ internal class PhoneCalls(
                 sims.take(MAX_SIMS - apps.size) + apps
             }
         }.getOrElse {
-            Log.w(TAG, "can't list the SIMs", it)
+            Log.w(TAG, "can't list the SIMs: ${it.javaClass.name}")
             emptyList()
         }
     }
@@ -776,7 +776,7 @@ internal class PhoneCalls(
             context.startActivity(Intent(Intent.ACTION_DIAL, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             true
         }.getOrElse {
-            Log.w(TAG, "couldn't dial a call", it)
+            Log.w(TAG, "couldn't dial a call: ${it.javaClass.name}")
             false
         }
     }
@@ -834,7 +834,7 @@ internal class PhoneCalls(
             mutedRinger = true
             true
         } catch (e: SecurityException) {
-            Log.i(TAG, "can't silence the ringer here", e)
+            Log.i(TAG, "can't silence the ringer here: ${e.javaClass.name}")
             false
         }
     }

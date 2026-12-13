@@ -247,7 +247,7 @@ object PhoneClipboard {
             }
         }
     }.getOrElse {
-        Log.w(TAG, "can't read the copied image", it)
+        Log.w(TAG, "can't read the copied image: ${it.javaClass.name}")
         ImageResult.Unreadable
     }
 
@@ -421,7 +421,7 @@ object PhoneClipboard {
         val clip = ClipData.newUri(context.contentResolver, "Nectarlink", uri)
         manager(context)?.setPrimaryClip(clip) != null
     }.getOrElse {
-        Log.w(TAG, "can't put an image on the clipboard", it)
+        Log.w(TAG, "can't put an image on the clipboard: ${it.javaClass.name}")
         false
     }
 
@@ -441,7 +441,7 @@ object PhoneClipboard {
         mgr.setPrimaryClip(clip)
         true
     }.getOrElse {
-        Log.w(TAG, "can't put a file URI on the clipboard", it)
+        Log.w(TAG, "can't put a file URI on the clipboard: ${it.javaClass.name}")
         false
     }
 

@@ -2002,7 +2002,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 _messages.tryEmit(context.getString(R.string.transfer_too_many))
                 return@launch
             } catch (e: Exception) {
-                Log.w(TAG, "can't read a picked folder", e)
+                Log.w(TAG, "can't read a picked folder: ${e.javaClass.name}")
                 emptyList()
             }
             send(pcId, files)
