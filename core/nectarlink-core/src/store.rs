@@ -4976,7 +4976,8 @@ mod tests {
         let meta_keys: Vec<String> = store
             .with(|c| {
                 let mut stmt = c.prepare("SELECT key FROM meta ORDER BY key")?;
-                stmt.query_map([], |r| r.get(0))?.collect()
+                let mapped = stmt.query_map([], |r| r.get(0))?;
+                mapped.collect()
             })
             .unwrap();
         assert!(!meta_keys.iter().any(|k| k.ends_with(&old_phone.to_string())), "{meta_keys:?}");
