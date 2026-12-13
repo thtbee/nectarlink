@@ -170,7 +170,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     .await
                     .unwrap_or_else(|e| Err(e.to_string()))
                 {
-                    Ok(()) => Envelope::empty(types::OK),
+                    Ok(()) => {
+                        shared.call_audio_app.store(false, std::sync::atomic::Ordering::Relaxed);
+                        Envelope::empty(types::OK)
+                    }
                     Err(reason) => {
                         tracing::warn!(reason, "can't carry the call's sound");
                         Envelope::error(ErrorCode::Unsupported, "the phone can't reach the call's sound")
@@ -202,7 +205,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 .await
                 .unwrap_or_else(|e| Err(e.to_string()));
                 match asked {
-                    Ok(()) => Envelope::empty(types::OK),
+                    Ok(()) => {
+                        shared.call_audio_app.store(true, std::sync::atomic::Ordering::Relaxed);
+                        Envelope::empty(types::OK)
+                    }
                     Err(reason) => {
                         tracing::warn!(reason, "can't carry the app's voice chat");
                         Envelope::error(ErrorCode::Unsupported, "the phone can't reach the app's sound")
@@ -555,6 +561,9 @@ impl Shared {
     /// On a phone: it lost the sound of the call in progress while the call
     /// went on, so that call stays on the phone ([`Shared::call_audio_was_lost`]).
     pub(crate) fn call_audio_lost_now(&self) {
+        if self.call_audio_app.load(std::sync::atomic::Ordering::Relaxed) {
+            return;
+        }
         let call = self.calls.get().map(|c| c.id);
         *self.call_audio_lost.lock().unwrap_or_else(|e| e.into_inner()) = call;
     }

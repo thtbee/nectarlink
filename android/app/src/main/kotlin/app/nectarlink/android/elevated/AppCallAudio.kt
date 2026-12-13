@@ -9,6 +9,7 @@ import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
 import android.os.Looper
+import android.util.Log
 import app.nectarlink.android.calls.VoiceChatRules
 import java.io.IOException
 import java.io.OutputStream
@@ -36,6 +37,7 @@ internal object AppCallAudio {
     private const val MIX_ROLE_INJECTOR = 1
     private const val ROUTE_FLAG_LOOP_BACK = 0x2
     private const val POLICY = "android.media.audiopolicy."
+    private const val TAG = "AppCallAudio"
 
     fun serve(client: Socket, uid: Int?) {
         client.use {
@@ -88,11 +90,18 @@ internal object AppCallAudio {
                     if (n <= 0) break
                     val total = kept + n
                     val whole = total - total % 2
-                    synchronized(call.track) {
+                    val written = synchronized(call.track) {
                         if (call.track.state == AudioTrack.STATE_INITIALIZED && whole > 0) {
                             // Never waits, so the PC's voice stays near live.
                             call.track.write(chunk, 0, whole, AudioTrack.WRITE_NON_BLOCKING)
+                        } else {
+                            0
                         }
+                    }
+                    // The app can no longer hear the PC: end it, so the phone takes over.
+                    if (written < 0) {
+                        Log.w(TAG, "can't play into the app's call: write error $written")
+                        break
                     }
                     kept = total - whole
                     if (kept > 0) chunk[0] = chunk[whole]
@@ -103,7 +112,8 @@ internal object AppCallAudio {
         }
         val out = client.getOutputStream()
         val chunk = ByteArray(CallAudio.CHUNK_BYTES)
-        while (true) {
+        // Also stops here when the record has nothing to send and the other way ended.
+        while (!client.isOutputShutdown) {
             val n = call.record.read(chunk, 0, chunk.size)
             if (n < 0) return
             if (n == 0) {

@@ -195,7 +195,8 @@ class CallAudioService : Service() {
             Log.w(TAG, "the call's sound stopped reaching the PC while the call went on: ${why ?: "the helper didn't say why"}")
             core().callAudioLost(call.pcId, why)
             // The phone's user hears why too: the core keeps this call on the phone from now on (#1343).
-            showLost(call.pcId)
+            // An app's chat doesn't stay on the phone: it can be moved again.
+            if (call.app == null) showLost(call.pcId)
         } else {
             core().callAudioStop(call.pcId)
         }
