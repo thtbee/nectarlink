@@ -105,6 +105,32 @@ Var CustomFolder
   ${EndIf}
 !macroend
 
+!define INSTALL_FOLDER_ERROR "Setup couldn't make that folder safe for NectarLink. Choose another folder."
+!define UNINSTALL_FOLDER_ERROR "Couldn't uninstall NectarLink. Check the installation folder and its permissions."
+
+; Makes $INSTDIR the full path Windows itself opens (GetFullPathNameW), so
+; the Program Files check sees the folder that's really used, with no "."
+; or ".." in it. A path that's too long, or still holds a ".." folder (a
+; \\?\ path keeps them), is refused.
+!macro FullInstallPath reason
+  ; Through registers: a path can end in a backslash, right before a quote.
+  StrCpy $3 $INSTDIR
+  System::Call 'kernel32::GetFullPathNameW(w r3, i ${NSIS_MAX_STRLEN}, w .r0, p 0) i .r1'
+  StrCpy $2 1
+  ${If} $1 > 0
+  ${AndIf} $1 < ${NSIS_MAX_STRLEN}
+    StrCpy $3 "$0\"
+    StrCpy $4 "\..\"
+    System::Call 'shlwapi::StrStrW(w r3, w r4) p .r2'
+  ${EndIf}
+  ${If} $2 != 0
+    !insertmacro Progress "error ${reason}"
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
+  StrCpy $INSTDIR $0
+!macroend
+
 !macro ArchCheck
   ${If} "${ARCH}" == "x64"
     ${IfNot} ${IsNativeAMD64}
@@ -141,6 +167,7 @@ Function .onInit
         StrCpy $INSTDIR $0
       ${EndIf}
     ${EndIf}
+    !insertmacro FullInstallPath "${INSTALL_FOLDER_ERROR}"
     ; Installing needs administrator rights: ask, and let the elevated copy
     ; do it. (The app's own updater runs as SYSTEM and has them already.)
     ; NSIS takes /D off the command line, so it's passed on again.
@@ -161,6 +188,14 @@ FunctionEnd
 Function un.onInit
   SetRegView 64
   SetShellVarContext all
+  ${un.GetParameters} $R0
+  ClearErrors
+  ${un.GetOptions} $R0 "/PROGRESS=" $ProgressFile
+  ${If} ${Errors}
+    StrCpy $ProgressFile ""
+  ${EndIf}
+  ; _?= sets $INSTDIR as it's given.
+  !insertmacro FullInstallPath "${UNINSTALL_FOLDER_ERROR}"
   StrCpy $AdminOnly 0
   StrLen $0 "$PROGRAMFILES64\"
   StrCpy $1 "$INSTDIR" $0
@@ -179,12 +214,6 @@ Function un.onInit
         StrCpy $AdminOnly 0
       ${EndIf}
     ${EndIf}
-  ${EndIf}
-  ${un.GetParameters} $R0
-  ClearErrors
-  ${un.GetOptions} $R0 "/PROGRESS=" $ProgressFile
-  ${If} ${Errors}
-    StrCpy $ProgressFile ""
   ${EndIf}
 FunctionEnd
 
@@ -360,9 +389,6 @@ FunctionEnd
 
 ; Validate the whole existing tree before running the app or changing files.
 ; Don't reset a populated folder to the parent's inherited permissions.
-!define INSTALL_FOLDER_ERROR "Setup couldn't make that folder safe for NectarLink. Choose another folder."
-!define UNINSTALL_FOLDER_ERROR "Couldn't uninstall NectarLink. Check the installation folder and its permissions."
-
 ; check-folder.ps1 into $0: 0 when the folder passes, 3 when only entries
 ; it inherits from the folder above stop it (an older setup left it open).
 !macro RunFolderCheck mode

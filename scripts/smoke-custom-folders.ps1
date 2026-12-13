@@ -287,3 +287,17 @@ try {
 }
 Uninstall $folder
 Write-Host "PASS: $case"
+
+$case = 'Custom folder given through Program Files with ..'
+# Setup works out the full path first: this is the custom folder, not Program Files.
+$dotted = "$env:ProgramFiles\..\$($folder.Substring(3))"
+Invoke-Setup $Setup "/ADMINONLY=0 /D=\\?\$dotted" -refusal 'Setup '
+if (Test-Path -LiteralPath $folder) { throw "$folder made for a path still holding .." }
+Invoke-Setup $Setup "/ADMINONLY=0 /D=$dotted"
+Check-Install $folder 0
+if (Get-ScheduledTask -TaskName 'Nectarlink Update' -ErrorAction SilentlyContinue) { throw 'Update task added' }
+Check-Closed $folder
+Invoke-Setup "$folder\uninstall.exe" "_?=\\?\$dotted" -refusal "Couldn't uninstall NectarLink"
+Check-Install $folder 0
+Uninstall $folder
+Write-Host "PASS: $case"
