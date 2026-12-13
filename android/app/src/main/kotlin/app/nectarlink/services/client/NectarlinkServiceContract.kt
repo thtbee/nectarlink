@@ -54,13 +54,13 @@ object NectarlinkServiceContract {
 
     fun isAllowedUninstallPackage(pkg: String, extraForbiddenPackage: String? = null): Boolean {
         if (!isValidPackageName(pkg)) return false
-        if (isProtectedApp(pkg) || pkg in AUTHENTICATOR_PACKAGES) return false
+        if (isProtectedApp(pkg)) return false
         if (extraForbiddenPackage != null && pkg == extraForbiddenPackage) return false
         return true
     }
 
     // Standalone code generators need not register an Android account.
-    private val AUTHENTICATOR_PACKAGES = setOf(
+    internal val AUTHENTICATOR_PACKAGES = setOf(
         "com.google.android.apps.authenticator2",
         "com.azure.authenticator",
         "com.beemdevelopment.aegis",
@@ -90,7 +90,8 @@ object NectarlinkServiceContract {
      * App info changes nothing, and restoring only puts back what Android
      * shipped.
      */
-    fun appActionAllowsProtected(action: String): Boolean = action == APP_INFO || action == APP_RESTORE
+    fun appActionAllowsProtected(action: String, pkg: String): Boolean =
+        (action == APP_INFO || action == APP_RESTORE) && pkg !in AUTHENTICATOR_PACKAGES
 
     /**
      * Apps a PC may never stop, clear or turn off (#762): Android's own core,
@@ -116,24 +117,25 @@ object NectarlinkServiceContract {
     /** Whether [action] needs the phone's Manage apps from this PC switch: all but App info and Force stop, which lose nothing. */
     fun appActionNeedsSwitch(action: String): Boolean = action != APP_INFO && action != APP_FORCE_STOP
 
-    /** Whether the phone refuses to stop, clear, turn off or remove [pkg] (App info and Restore work for any app). */
+    /** Whether the phone refuses to stop, clear, turn off or remove [pkg]. */
     fun isProtectedApp(pkg: String, extraProtected: Set<String> = emptySet()): Boolean =
         isNectarlinkPackage(pkg) ||
             // Play has no add-on, but its uninstall dialog must still protect the vendor namespace.
             (if (app.nectarlink.android.BuildConfig.PLAY) pkg.startsWith("sn.nectarlink.")
              else pkg == SERVICE_PACKAGE || pkg.startsWith("$SERVICE_PACKAGE.")) ||
             pkg in PROTECTED_APP_PACKAGES ||
+            pkg in AUTHENTICATOR_PACKAGES ||
             pkg in extraProtected
 
     /**
      * The command for [action] on [pkg], the main user's app, as arguments
      * (never one shell line), or null when it may not run: not a package, an
      * action this version doesn't know, or a protected app ([isProtectedApp];
-     * App info and Restore work for any app).
+     * only [appActionAllowsProtected] makes exceptions).
      */
     fun appManageCommand(action: String, pkg: String, extraProtected: Set<String> = emptySet()): List<String>? {
         if (!isValidPackageName(pkg)) return null
-        if (!appActionAllowsProtected(action) && isProtectedApp(pkg, extraProtected)) return null
+        if (!appActionAllowsProtected(action, pkg) && isProtectedApp(pkg, extraProtected)) return null
         return when (action) {
             APP_INFO -> listOf(
                 "am", "start", "--user", "0",

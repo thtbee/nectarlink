@@ -12,6 +12,15 @@ class AppManageContractTest {
     private val c = NectarlinkServiceContract
 
     @Test
+    fun authenticatorsStayOnThePhone() {
+        for (pkg in c.AUTHENTICATOR_PACKAGES) {
+            assertTrue(c.isProtectedApp(pkg))
+            assertFalse(c.isAllowedUninstallPackage(pkg))
+            for (action in c.APP_ACTIONS) assertNull(action, c.appManageCommand(action, pkg))
+        }
+    }
+
+    @Test
     fun eachActionIsOneFixedCommandForTheMainUser() {
         val pkg = "com.example.chat"
         assertEquals(
