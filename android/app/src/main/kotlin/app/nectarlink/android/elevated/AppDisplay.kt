@@ -80,6 +80,8 @@ class AppDisplay(
         var curW = width
         var curH = height
         var curDpi = dpi
+        // Whether this window forced its display's density, to take it off at the end.
+        var densityForced = false
         var codec: MediaCodec? = null
         var surface: Surface? = null
         val data = DataOutputStream(out.buffered(1 shl 16))
@@ -126,7 +128,7 @@ class AppDisplay(
                     // Only the density (the PC's zoom): the picture's size
                     // stays, so the encoder does too, and nothing restarts.
                     made.resize(curW, curH, newDpi)
-                    forceDensity(fullScreen, displayId, newDpi)
+                    if (forceDensity(fullScreen, displayId, newDpi)) densityForced = true
                     curDpi = newDpi
                     size = Triple(curW, curH, curDpi)
                     continue
@@ -158,7 +160,11 @@ class AppDisplay(
                 }
             }
         } finally {
-            forceDensity(fullScreen, displayId, null)
+            if (mayForceDensity(fullScreen, displayId) &&
+                resetDensityAtEnd(densityForced, WindowDensity.shared.densityOf(displayId), curDpi)
+            ) {
+                forceDensity(fullScreen, displayId, null)
+            }
             running = false
             codecForKeyframes = null
             runCatching { codec?.stop() }
@@ -429,17 +435,13 @@ class AppDisplay(
      */
     /**
      * Forces (or with `null` resets) the density of an app window's own
-     * display. Never the phone's screen: `wm density` on it would stay after
-     * the window, and after a restart.
+     * display. Never the phone's screen: a forced density on it would stay
+     * after the window, and after a restart. [WindowDensity] watches the
+     * phone's screen while it does this, and stops for good if it changes
+     * (#1421). Whether it was applied.
      */
-    private fun forceDensity(fullScreen: Boolean, display: Int, dpi: Int?) {
-        if (!mayForceDensity(fullScreen, display)) return
-        runCatching {
-            Runtime.getRuntime()
-                .exec(arrayOf("wm", "density", dpi?.toString() ?: "reset", "-d", display.toString()))
-                .waitFor()
-        }.onFailure { System.err.println("can't set the density of display $display: $it") }
-    }
+    private fun forceDensity(fullScreen: Boolean, display: Int, dpi: Int?): Boolean =
+        mayForceDensity(fullScreen, display) && WindowDensity.shared.force(display, dpi)
 
     /** Hides the soft keyboard on this virtual display so typing from the PC never pops it up on the phone. */
     private fun hideIme(display: Int) {
@@ -689,6 +691,17 @@ class AppDisplay(
          * the phone's own screen, and a display not made yet is -1.
          */
         fun mayForceDensity(fullScreen: Boolean, display: Int): Boolean = !fullScreen && display > 0
+
+        /**
+         * Whether a window's display has its forced density taken off as the
+         * window ends: when the window forced one ([forced]), or when the
+         * display is drawn at a [density] other than the [dpi] it was given,
+         * one left on it by an earlier window of the same name that never got
+         * to take it off. A window that never zoomed, on a display at its own
+         * density, leaves the window manager alone (#1421).
+         */
+        fun resetDensityAtEnd(forced: Boolean, density: Int?, dpi: Int): Boolean =
+            forced || (density != null && density != dpi)
     }
 }
 

@@ -1066,6 +1066,16 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 
 ### Fixed
 
+- **Closing an app window no longer changes the phone's display size.** On some phones, an LG G8X
+  on Android 12 among them, the phone's own screen got a different display size each time an app
+  window closed, or when you zoomed one. The phone now checks its own screen around every change to
+  an app window's zoom. If its screen changed anyway, the phone puts it back as it was and app
+  windows zoom by resizing only from then on. A window you never zoomed now leaves the phone's
+  display settings alone when it closes. If an earlier version changed your display size, set it
+  back in the phone's **Settings › Display › Display size**. Thanks to
+  [@HowLinw](https://github.com/HowLinw)
+  ([#1421](https://github.com/thtbee/nectarlink/issues/1421),
+  [#1425](https://github.com/thtbee/nectarlink/issues/1425)).
 - **The PC app no longer crashes now and then while a phone is connected.** Checking whether the PC's
   Wi-Fi and Bluetooth were on, for the phone's Deck, set Windows' COM up and took it down again each
   time. When that took down the last of it, the radios' cached connection to Windows pointed at code
