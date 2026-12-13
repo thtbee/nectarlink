@@ -119,6 +119,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -478,14 +479,14 @@ private fun DeskContent(
             else -> DeskNight.BRIGHTNESS
         },
     )
-    DisposableEffect(Unit) {
+    LifecycleStartEffect(night) {
+        PhoneBatteryAlerts.deskNight = night
         PhoneBatteryAlerts.deskShowing = true
-        onDispose {
+        onStopOrDispose {
             PhoneBatteryAlerts.deskShowing = false
             PhoneBatteryAlerts.deskNight = false
         }
     }
-    LaunchedEffect(night) { PhoneBatteryAlerts.deskNight = night }
 
     // On a charger it stays up all night; on battery only while used, and not once it's at the lower limit.
     val touched = app.nectarlink.android.ui.rememberTouchedRecently()
