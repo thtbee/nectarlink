@@ -427,9 +427,8 @@ object BankingPause {
         if (AccessibilityServices.parse(enabledServices(context)) != services &&
             !Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, value)
         ) return false
-        // As writeAccessibility does: a list brought back from empty needs accessibility on too.
-        if (services.isNotEmpty()) Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
-        return AccessibilityServices.parse(enabledServices(context)) == services
+        if (AccessibilityServices.parse(enabledServices(context)) != services) return false
+        return Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, AccessibilityServices.enabledFlag(services))
     }
 
     private fun isAccessibilityEnabled(context: Context): Boolean {
@@ -471,7 +470,7 @@ object BankingPause {
         )
         val services = if (on) others + ours else others
         val listed = Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, AccessibilityServices.join(services))
-        val enabled = Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, if (services.isEmpty()) 0 else 1)
+        val enabled = Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, AccessibilityServices.enabledFlag(services))
         return listed && enabled
     }
 
