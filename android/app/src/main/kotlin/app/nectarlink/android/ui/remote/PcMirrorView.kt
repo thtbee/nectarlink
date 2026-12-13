@@ -130,6 +130,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -255,6 +256,53 @@ internal fun decideTwoFingerKind(spreadChange: Float, centroidMove: Float, slop:
         centroidMove > slop -> if (viewOnly) TwoFingerKind.Zoom else TwoFingerKind.Scroll
         else -> TwoFingerKind.Undecided
     }
+
+/**
+ * Where two fingers started, to tell a scroll from a pinch. Compose's centroid and spread
+ * count only fingers that were already down, so on the event the second finger lands they
+ * see one finger and a spread of 0: measured from there, any two-finger move reads as a
+ * pinch and never scrolls the PC. The start is taken once [steadyFingers] (fingers down
+ * since the last event) holds steady, and again whenever it changes.
+ */
+internal class TwoFingerStart {
+    private var fingers = 0
+    private var spread = 0f
+    private var centroidX = 0f
+    private var centroidY = 0f
+
+    fun kind(
+        steadyFingers: Int,
+        spread: Float,
+        centroidX: Float,
+        centroidY: Float,
+        slop: Float,
+        viewOnly: Boolean,
+    ): TwoFingerKind {
+        if (steadyFingers < 2 || steadyFingers != fingers) {
+            fingers = if (steadyFingers < 2) 0 else steadyFingers
+            this.spread = spread
+            this.centroidX = centroidX
+            this.centroidY = centroidY
+            return TwoFingerKind.Undecided
+        }
+        return decideTwoFingerKind(
+            spreadChange = abs(spread - this.spread),
+            centroidMove = hypot(centroidX - this.centroidX, centroidY - this.centroidY),
+            slop = slop,
+            viewOnly = viewOnly,
+        )
+    }
+}
+
+/** The fingers down since the last event: the ones Compose's centroid and spread count. */
+private fun PointerEvent.steadyFingers(): Int {
+    var n = 0
+    for (i in 0 until changes.size) {
+        val c = changes[i]
+        if (c.pressed && c.previousPressed) n++
+    }
+    return n
+}
 
 /**
  * Sizes the card to the picture's shape within the room offered, never past it: where
@@ -2022,8 +2070,7 @@ internal fun PcMirrorView(
                                     // Two fingers: undecided until they spread or close (zoom) or
                                     // move together (scroll) past the touch slop.
                                     var twoFingerKind = TwoFingerKind.Undecided
-                                    var spreadAtStart = 0f
-                                    var centroidAtStart = Offset.Zero
+                                    val twoFingerStart = TwoFingerStart()
                                     // Three fingers landing together: sideways switches the PC's
                                     // screen, anything else does nothing on the PC.
                                     var threeFinger: ThreeFingerKind? = null
@@ -2137,16 +2184,16 @@ internal fun PcMirrorView(
                                                     twoFingerGesture = true
                                                     // Only a press already sent (a drag) needs letting go.
                                                     press.release()
-                                                    spreadAtStart = event.calculateCentroidSize()
-                                                    centroidAtStart = event.calculateCentroid()
                                                 }
                                                 if (twoFingerKind == TwoFingerKind.Undecided) {
                                                     val spread = event.calculateCentroidSize()
                                                     val centroid = event.calculateCentroid()
                                                     // Drawing zoomed in, two fingers move the view, not the canvas.
-                                                    twoFingerKind = decideTwoFingerKind(
-                                                        spreadChange = abs(spread - spreadAtStart),
-                                                        centroidMove = (centroid - centroidAtStart).getDistance(),
+                                                    twoFingerKind = twoFingerStart.kind(
+                                                        steadyFingers = event.steadyFingers(),
+                                                        spread = spread,
+                                                        centroidX = centroid.x,
+                                                        centroidY = centroid.y,
                                                         slop = tapSlop,
                                                         viewOnly = zoom.zoomed && currentPenTaken && penInUse,
                                                     )
@@ -3180,8 +3227,7 @@ private suspend fun PointerInputScope.mouseGestures(
         var didTwoFingerScroll = false
         var didPinch = false
         var twoFingerKind = TwoFingerKind.Undecided
-        var spreadAtStart = 0f
-        var centroidAtStart = Offset.Zero
+        val twoFingerStart = TwoFingerStart()
         var scrollAccumX = 0f
         var scrollAccumY = 0f
         var threeFinger: ThreeFingerKind? = null
@@ -3332,16 +3378,16 @@ private suspend fun PointerInputScope.mouseGestures(
                             onHoldingChange(false)
                         }
                         press.release()
-                        spreadAtStart = event.calculateCentroidSize()
-                        centroidAtStart = event.calculateCentroid()
                     }
                     if (twoFingerKind == TwoFingerKind.Undecided) {
                         val spread = event.calculateCentroidSize()
                         val centroid = event.calculateCentroid()
                         // Drawing zoomed in, two fingers move the view, not the canvas.
-                        twoFingerKind = decideTwoFingerKind(
-                            spreadChange = abs(spread - spreadAtStart),
-                            centroidMove = (centroid - centroidAtStart).getDistance(),
+                        twoFingerKind = twoFingerStart.kind(
+                            steadyFingers = event.steadyFingers(),
+                            spread = spread,
+                            centroidX = centroid.x,
+                            centroidY = centroid.y,
                             slop = tapSlop,
                             viewOnly = getZoom().zoomed && penSession(),
                         )

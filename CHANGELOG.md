@@ -1071,6 +1071,10 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 
 ### Fixed
 
+- **Two fingers scroll the PC again on the phone's view of its screen.** Dragging two fingers on
+  the picture, in full screen or not, in Touch or Mouse mode, now scrolls the PC under the pointer.
+  It was taken for a pinch every time, so nothing scrolled. Spreading or pinching still zooms the
+  picture. Thanks to [@krakotay](https://github.com/krakotay) on Discord for the report.
 - **Closing an app window no longer changes the phone's display size.** On some phones, an LG G8X
   on Android 12 among them, the phone's own screen got a different display size each time an app
   window closed, or when you zoomed one. The phone now checks its own screen around every change to
