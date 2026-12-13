@@ -1069,6 +1069,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   software decoder now uses libraries from the same version.
 - On Linux, an incomplete NVIDIA driver no longer stops mirroring from trying the other graphics
   cards in your PC.
+- On Linux, mirroring no longer restarts the decoder for the same H.265 settings or gives up
+  on the graphics card after one bad video packet.
 - **The PC app no longer crashes now and then while a phone is connected.** Checking whether the PC's
   Wi-Fi and Bluetooth were on, for the phone's Deck, set Windows' COM up and took it down again each
   time. When that took down the last of it, the radios' cached connection to Windows pointed at code

@@ -185,7 +185,7 @@ fn openh264_api() -> Option<&'static OpenH264Api> {
 
 enum Backend {
     #[cfg(linux_ffmpeg_video)]
-    Native(super::video_decoder::Decoder),
+    Native(super::video_decoder::Decoder, u8),
     AvCodec {
         ctx: *mut c_void,
         pkt: *mut c_void,
@@ -203,7 +203,7 @@ impl std::fmt::Debug for Backend {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             #[cfg(linux_ffmpeg_video)]
-            Backend::Native(_) => f.write_str("Backend::Native"),
+            Backend::Native(..) => f.write_str("Backend::Native"),
             Backend::AvCodec { .. } => f.write_str("Backend::AvCodec"),
             Backend::OpenH264 { .. } => f.write_str("Backend::OpenH264"),
         }
@@ -214,7 +214,7 @@ impl Drop for Backend {
     fn drop(&mut self) {
         match self {
             #[cfg(linux_ffmpeg_video)]
-            Backend::Native(_) => {}
+            Backend::Native(..) => {}
             Backend::AvCodec { ctx, pkt, frame } => {
                 if let Some(api) = avcodec_api() {
                     unsafe {
@@ -258,17 +258,38 @@ pub(crate) fn ensure_mf_started() -> Result<()> {
     Ok(())
 }
 
+fn codec_names(codec: &str) -> (&'static str, &'static CStr) {
+    if codec.eq_ignore_ascii_case("hevc") || codec.eq_ignore_ascii_case("h265") {
+        ("h265", c"hevc")
+    } else if codec.eq_ignore_ascii_case("av1") {
+        ("av1", c"av1")
+    } else {
+        ("h264", c"h264")
+    }
+}
+
+// Mirror and webcam flush and request a keyframe on errors. Only a picture
+// proves recovery: a decoder can accept headers without producing output.
+#[cfg(any(linux_ffmpeg_video, test))]
+fn should_switch_device<T>(failures: &mut u8, decoded: &Result<Vec<T>>) -> bool {
+    match decoded {
+        Ok(frames) if !frames.is_empty() => *failures = 0,
+        Ok(_) => {}
+        Err(_) => {
+            *failures += 1;
+            if *failures >= 3 {
+                *failures = 0;
+                return true;
+            }
+        }
+    }
+    false
+}
+
 impl Decoder {
     pub fn new_for_codec(codec: &str) -> Result<Decoder> {
         ensure_mf_started()?;
-        let (codec_name, c_name) = if codec.eq_ignore_ascii_case("hevc") || codec.eq_ignore_ascii_case("h265")
-        {
-            ("hevc", c"hevc")
-        } else if codec.eq_ignore_ascii_case("av1") {
-            ("av1", c"av1")
-        } else {
-            ("h264", c"h264")
-        };
+        let (codec_name, c_name) = codec_names(codec);
 
         if let Some(backend) = Self::try_new_avcodec(c_name) {
             return Ok(Decoder { codec_name, backend, stream_colors: None });
@@ -346,8 +367,8 @@ impl Decoder {
         match super::video_decoder::Decoder::new(codec) {
             Ok(decoder) => {
                 return Ok(Self {
-                    codec_name: if codec == "h265" || codec == "hevc" { "hevc" } else { "h264" },
-                    backend: Backend::Native(decoder),
+                    codec_name: codec_names(codec).0,
+                    backend: Backend::Native(decoder, 0),
                     stream_colors: None,
                 });
             }
@@ -358,7 +379,7 @@ impl Decoder {
 
     pub fn on_gpu(&self) -> bool {
         #[cfg(linux_ffmpeg_video)]
-        if let Backend::Native(decoder) = &self.backend {
+        if let Backend::Native(decoder, _) = &self.backend {
             return decoder.on_gpu();
         }
         false
@@ -384,25 +405,20 @@ impl Decoder {
         }
         let stream_colors = self.stream_colors;
         #[cfg(linux_ffmpeg_video)]
-        if let Backend::Native(decoder) = &mut self.backend {
-            match decoder.decode(data) {
-                Ok(pictures) => return Ok(pictures),
-                Err(error) => {
-                    if decoder.next_device() {
-                        return Err(error);
-                    }
-                    tracing::warn!(%error, codec = self.codec_name, "Video decoder failed; trying another software decoder");
-                    if let Ok(mut software) = Self::new_for_codec(self.codec_name) {
-                        software.stream_colors = stream_colors;
-                        *self = software;
-                    }
-                    return Err(error);
-                }
+        if let Backend::Native(decoder, failures) = &mut self.backend {
+            let decoded = decoder.decode(data);
+            if should_switch_device(failures, &decoded)
+                && !(decoder.on_gpu() && decoder.next_device())
+                && let Ok(mut software) = Self::new_for_codec(self.codec_name)
+            {
+                software.stream_colors = stream_colors;
+                *self = software;
             }
+            return decoded;
         }
         match &mut self.backend {
             #[cfg(linux_ffmpeg_video)]
-            Backend::Native(_) => unreachable!("native decoding handled above"),
+            Backend::Native(..) => unreachable!("native decoding handled above"),
             Backend::OpenH264 { dec } => Self::decode_openh264(*dec, data, stream_colors),
             Backend::AvCodec { ctx, pkt, frame } => {
                 Self::decode_avcodec(*ctx, *pkt, *frame, data, stream_colors)
@@ -512,7 +528,7 @@ impl Decoder {
     pub fn flush(&mut self) {
         match &mut self.backend {
             #[cfg(linux_ffmpeg_video)]
-            Backend::Native(decoder) => decoder.flush(),
+            Backend::Native(decoder, _) => decoder.flush(),
             Backend::AvCodec { ctx, .. } => {
                 if let Some(api) = avcodec_api()
                     && !ctx.is_null()
@@ -922,6 +938,28 @@ fn convert_rows(p: &Picture, w: usize, first: usize, out: &mut [u8]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn decoder_reports_wire_codec_not_ffmpeg_name() {
+        for name in ["h265", "hevc", "HEVC"] {
+            assert_eq!(codec_names(name), ("h265", c"hevc"));
+        }
+        assert_eq!(codec_names("h264"), ("h264", c"h264"));
+        assert_eq!(codec_names("av1"), ("av1", c"av1"));
+    }
+
+    #[test]
+    fn decoder_retries_until_three_errors_without_a_picture() {
+        let mut failures = 0;
+        let error: Result<Vec<()>> = Err(Error::other("bad packet"));
+        assert!(!should_switch_device(&mut failures, &error));
+        assert!(!should_switch_device(&mut failures, &Ok(vec![()])));
+        assert!(!should_switch_device(&mut failures, &error));
+        assert!(!should_switch_device(&mut failures, &Ok(Vec::<()>::new())));
+        assert!(!should_switch_device(&mut failures, &error));
+        assert!(should_switch_device(&mut failures, &error));
+        assert!(!should_switch_device(&mut failures, &error));
+    }
 
     #[test]
     fn software_decoder_requires_matching_ffmpeg_abis() {
