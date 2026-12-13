@@ -427,8 +427,10 @@ object BankingPause {
         if (AccessibilityServices.parse(enabledServices(context)) != services &&
             !Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, value)
         ) return false
-        if (AccessibilityServices.parse(enabledServices(context)) != services) return false
-        return Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, AccessibilityServices.enabledFlag(services))
+        // Never turn accessibility off over a service added during the write.
+        if (services.isEmpty() && AccessibilityServices.parse(enabledServices(context)).isNotEmpty()) return false
+        Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, AccessibilityServices.enabledFlag(services))
+        return AccessibilityServices.parse(enabledServices(context)) == services
     }
 
     private fun isAccessibilityEnabled(context: Context): Boolean {
