@@ -899,7 +899,7 @@ internal class PhoneCalls(
             Manifest.permission.ANSWER_PHONE_CALLS,
             Manifest.permission.CALL_PHONE,
         )
-        val permissions = required + Manifest.permission.READ_CONTACTS
+        val permissions get() = required.copyOf()
 
         private fun granted(context: Context, permission: String) =
             ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

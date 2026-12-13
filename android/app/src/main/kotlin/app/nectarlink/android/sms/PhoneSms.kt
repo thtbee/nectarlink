@@ -529,7 +529,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             Manifest.permission.READ_SMS,
             Manifest.permission.SEND_SMS,
         )
-        val permissions = required + Manifest.permission.READ_CONTACTS
+        val permissions get() = required.copyOf()
 
         private fun granted(context: Context, permission: String) =
             ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

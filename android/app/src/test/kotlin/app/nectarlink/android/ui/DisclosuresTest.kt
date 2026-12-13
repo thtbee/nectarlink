@@ -12,10 +12,11 @@ import org.junit.Test
 
 class DisclosuresTest {
     @Test
-    fun decliningContactsKeepsTextsOrCalls() {
+    fun contactsAreSeparateFromTextsAndCalls() {
         for ((permissions, kind) in listOf(PhoneSms.permissions to Kind.Messages, PhoneCalls.permissions to Kind.Calls)) {
-            assertEquals(listOf(kind, Kind.Contacts), Disclosures.kindsOf(permissions))
-            assertEquals(listOf(kind), Disclosures.kindsOf(Disclosures.withoutContacts(permissions)))
+            assertFalse(Manifest.permission.READ_CONTACTS in permissions)
+            assertEquals(listOf(kind), Disclosures.kindsOf(permissions))
+            assertEquals(listOf(kind), Disclosures.kindsOf(Disclosures.withoutContacts(permissions + Manifest.permission.READ_CONTACTS)))
         }
     }
 
