@@ -16,7 +16,7 @@ use crate::{core_host, settings};
 
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 #[cfg(target_os = "linux")]
-static LISTENER_STARTED: OnceLock<()> = OnceLock::new();
+static LISTENER: OnceLock<Option<std::thread::Thread>> = OnceLock::new();
 
 /// Builds a sanitized [`Notification`] representing a PC notification.
 pub fn build_pc_notification(
@@ -169,11 +169,17 @@ pub fn extract_notify_call(msg: &zbus::message::Message) -> Option<(String, Stri
 /// Starts a background listener for desktop notifications on Linux via `zbus`.
 #[cfg(target_os = "linux")]
 pub fn start_listener() {
-    LISTENER_STARTED.get_or_init(|| {
-        if !cfg!(test) {
-            let _ = std::thread::Builder::new().name("pc-notifications".into()).spawn(dbus_monitor_loop);
-        }
-    });
+    if cfg!(test) || !settings::forward_pc_notifications_to_phone() {
+        return;
+    }
+    if let Some(thread) = LISTENER.get_or_init(|| {
+        nectarlink_core::threads::spawn("pc-notifications", dbus_monitor_loop)
+            .map(|worker| worker.thread().clone())
+    }) {
+        // The settings setter calls us on every enable. A wake just before
+        // park leaves a token, so that transition can't be missed.
+        thread.unpark();
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -181,9 +187,8 @@ fn dbus_monitor_loop() {
     use std::time::Duration;
 
     loop {
-        if !settings::forward_pc_notifications_to_phone() {
-            std::thread::sleep(Duration::from_secs(1));
-            continue;
+        while !settings::forward_pc_notifications_to_phone() {
+            std::thread::park();
         }
 
         let Ok(conn) = zbus::blocking::Connection::session() else {
