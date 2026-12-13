@@ -4584,8 +4584,11 @@ mod imp {
                 let wayland_captured = wayland.is_some();
                 let captured = wayland_captured
                     || match (place, window_capture.as_mut()) {
+                        // Stopping cancels a slow `import` grab at once.
                         (Some(place), Some(capture)) => {
-                            capture.capture(place.in_window, dst_w, dst_h, &mut bgra)
+                            capture.capture_until(place.in_window, dst_w, dst_h, &mut bgra, || {
+                                stop.load(Ordering::Relaxed)
+                            })
                         }
                         (Some(place), None) => {
                             capture_screen(Some(place.on_screen), dst_w, dst_h, &mut bgra).is_some()
