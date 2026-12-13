@@ -834,6 +834,7 @@ pub struct PreferencesRust {
     ring_sound_name: QString,
     ring_sound_missing: bool,
     received_folder: QString,
+    received_pick: u64,
     received_folder_is_default: bool,
     received_folder_unavailable: bool,
     timeline_retention_days: i32,
@@ -1065,7 +1066,6 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().rust_mut().custom_recordings_folder = settings.recordings_folder.clone();
         self.as_mut().set_recordings_format(QString::from(settings.recordings_format.as_str()));
         self.as_mut().show_ring_sound(settings.ring_sound.clone());
-        core_host::refresh_downloads_dir();
         self.as_mut().show_received_folder();
         self.as_mut()
             .set_timeline_retention_days(i32::try_from(settings.timeline_retention_days).unwrap_or(i32::MAX));
@@ -2374,18 +2374,36 @@ impl qobject::Preferences {
     }
 
     pub fn choose_received_folder(mut self: Pin<&mut Self>, url: &QString) {
-        let Some(path) = picked_folder(url, "received files") else {
+        let pick = self.received_pick.wrapping_add(1);
+        self.as_mut().rust_mut().received_pick = pick;
+        let Some(path) = local_folder(url, "received files") else {
             return;
         };
-        crate::settings::set_received_folder(Some(path));
-        core_host::refresh_downloads_dir();
-        self.as_mut().show_received_folder();
-        self.save();
+        let qt = self.qt_thread();
+        nectarlink_core::threads::spawn("received-folder", move || {
+            let (dir, unavailable) =
+                crate::settings::pick_received_folder(Some(&path), core_host::default_downloads_dir());
+            let _ = qt.queue(move |mut p| {
+                if p.received_pick != pick {
+                    return;
+                }
+                if unavailable {
+                    folder_unwritable("received files");
+                    return;
+                }
+                crate::settings::set_received_folder(Some(dir));
+                core_host::use_received_folder();
+                p.as_mut().show_received_folder();
+                p.save();
+            });
+        });
     }
 
     pub fn reset_received_folder(mut self: Pin<&mut Self>) {
+        let pick = self.received_pick.wrapping_add(1);
+        self.as_mut().rust_mut().received_pick = pick;
         crate::settings::set_received_folder(None);
-        core_host::refresh_downloads_dir();
+        core_host::use_received_folder();
         self.as_mut().show_received_folder();
         self.save();
     }
@@ -3115,7 +3133,7 @@ fn names_a_path(text: &str) -> bool {
 /// The folder a folder picker chose for `what` ("recordings", "received
 /// files"), when files can be saved in it. Otherwise the user hears why
 /// (#1102): a choice that just doesn't stick looks like a picker that's broken.
-fn picked_folder(url: &QString, what: &str) -> Option<PathBuf> {
+fn local_folder(url: &QString, what: &str) -> Option<PathBuf> {
     let Some(path) = folder_from_url(url) else {
         tracing::warn!(what, "the folder picker gave no folder on this PC");
         crate::bridge::app::show_message(tr!(
@@ -3124,12 +3142,21 @@ fn picked_folder(url: &QString, what: &str) -> Option<PathBuf> {
         ));
         return None;
     };
+    Some(path)
+}
+
+fn folder_unwritable(what: &str) {
+    tracing::warn!(what, "the folder picked can't take files");
+    crate::bridge::app::show_message(tr!(
+        "Prefs",
+        "Files can't be saved in that folder. Choose another one."
+    ));
+}
+
+fn picked_folder(url: &QString, what: &str) -> Option<PathBuf> {
+    let path = local_folder(url, what)?;
     if !crate::settings::folder_is_writable(&path) {
-        tracing::warn!(what, "the folder picked can't take files");
-        crate::bridge::app::show_message(tr!(
-            "Prefs",
-            "Files can't be saved in that folder. Choose another one."
-        ));
+        folder_unwritable(what);
         return None;
     }
     tracing::info!(what, "a new folder was picked");

@@ -403,7 +403,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         // The core can start before the settings are applied: its name is read here.
         crate::settings::set_own_name(settings.own_name.clone());
         crate::settings::set_received_folder(settings.received_folder.clone());
-        refresh_downloads_dir();
+        use_received_folder();
         let mut config = NodeConfig::new(&data_dir, this_device(), env!("CARGO_PKG_VERSION"));
         config.downloads_dir = Some(downloads_dir());
         config.adb_server = adb_enabled().then(nectarlink_core::configured_adb_server);
@@ -451,7 +451,6 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     }
     node.set_wake_info(wake.info.clone()).await;
     crate::pc_battery::spawn(node.clone());
-    spawn(watch_received_folder());
     // Subscribe before reading the initial state so no event is missed.
     let mut events = node.events();
     let devices = node.paired_devices().unwrap_or_else(|e| {
@@ -486,6 +485,8 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         max_entries: nectarlink_core::DEFAULT_TIMELINE_MAX_ENTRIES,
     });
     let _ = host.node.set(node);
+    use_received_folder();
+    spawn(watch_received_folder());
     spawn(async {
         loop {
             tokio::time::sleep(Duration::from_secs(60 * 60)).await;
@@ -792,23 +793,21 @@ static TOLD_PASSED_OVER: AtomicBool = AtomicBool::new(false);
 /// `Downloads\Nectarlink`. Every receive path asks here.
 pub fn downloads_dir() -> PathBuf {
     let known = DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|(dir, _)| dir.clone());
-    known.unwrap_or_else(|| {
-        refresh_downloads_dir();
-        DOWNLOADS
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .as_ref()
-            .map_or_else(default_downloads_dir, |(dir, _)| dir.clone())
-    })
+    known.unwrap_or_else(|| crate::settings::received_folder().unwrap_or_else(default_downloads_dir))
 }
 
-/// Checks the chosen folder again and sends files there from now on (or to
-/// `Downloads\Nectarlink` when it can't take them). Transfers already under
-/// way keep their folder. Returns whether the chosen folder was passed over.
-pub fn refresh_downloads_dir() -> bool {
-    let chosen = crate::settings::received_folder();
-    let (dir, passed_over) =
-        crate::settings::pick_received_folder(chosen.as_deref(), default_downloads_dir());
+/// Use the saved or newly validated choice without probing a network drive
+/// on the caller's thread. The watcher checks it as soon as the node starts.
+pub fn use_received_folder() {
+    publish_folder(crate::settings::received_folder(), false);
+}
+
+fn publish_folder(chosen: Option<PathBuf>, passed_over: bool) {
+    let mut current = DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner());
+    if chosen != crate::settings::received_folder() {
+        return;
+    }
+    let dir = received_destination(chosen, passed_over);
     if passed_over {
         tracing::warn!("the folder chosen for received files can't take files; using the default");
     } else {
@@ -817,8 +816,19 @@ pub fn refresh_downloads_dir() -> bool {
     if let Some(node) = node() {
         node.set_downloads_dir(dir.clone());
     }
-    *DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner()) = Some((dir, passed_over));
-    passed_over
+    *current = Some((dir, passed_over));
+}
+
+fn received_destination(chosen: Option<PathBuf>, passed_over: bool) -> PathBuf {
+    chosen.filter(|_| !passed_over).unwrap_or_else(default_downloads_dir)
+}
+
+#[test]
+fn a_saved_folder_is_used_until_the_watcher_reports_it_unavailable() {
+    let missing = tempfile::tempdir().unwrap().path().join("received");
+    assert_eq!(received_destination(Some(missing.clone()), false), missing);
+    assert_eq!(received_destination(Some(missing), true), default_downloads_dir());
+    assert_eq!(received_destination(None, false), default_downloads_dir());
 }
 
 /// How often the folder chosen for received files is looked at again.
@@ -877,14 +887,11 @@ async fn look_at_received_folder(chosen: PathBuf, looks: u32, last: &mut Option<
     } else {
         there && last.as_ref().is_some_and(|(_, _, usable)| *usable)
     };
-    *last = Some((chosen, there, usable));
+    *last = Some((chosen.clone(), there, usable));
     // Something to do only when it no longer matches where files go now.
     if usable == downloads_dir_passed_over() {
-        let was = downloads_dir_passed_over();
-        let passed_over = tokio::task::spawn_blocking(refresh_downloads_dir).await.unwrap_or(was);
-        if passed_over != was {
-            host().hub.changed(Changes::PREFS);
-        }
+        publish_folder(Some(chosen), !usable);
+        host().hub.changed(Changes::PREFS);
     }
 }
 
