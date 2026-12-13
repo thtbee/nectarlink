@@ -285,9 +285,10 @@ pub fn write_owned(contents: Vec<(String, Vec<u8>)>) -> Option<u64> {
         if let Some((old, _)) = selection.source.replace((source.clone(), Arc::new(contents))) {
             old.destroy();
         }
+        // Queue this request before another writer can destroy the source.
+        shared.device.set_selection(Some(&source));
         selection.owned.took()
     };
-    shared.device.set_selection(Some(&source));
     shared.conn.flush().is_ok().then_some(mark)
 }
 
