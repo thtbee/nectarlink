@@ -210,7 +210,7 @@ private fun ClipboardPage(env: SettingsEnv) {
 private fun SettingsCardScope.ScreenshotsRow(env: SettingsEnv) {
     val context = LocalContext.current
     var enabled by remember { mutableStateOf(PhoneClipboard.screenshotSyncSince(context) != Long.MAX_VALUE) }
-    var hasAccess by remember { mutableStateOf(RecentPhotos.hasImageAccess(context)) }
+    var hasAccess by remember(env.state.photoAccess, env.state.photoPartialAccess) { mutableStateOf(RecentPhotos.hasImageAccess(context)) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         hasAccess = RecentPhotos.hasImageAccess(context)
         env.onAccessChanged()

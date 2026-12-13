@@ -395,11 +395,11 @@ fun HomeScreen(
 
     fun enterEditMode() {
         val current = activeLayout ?: return
-        HomeLayoutStore.markEditOpened(context)
         editState.enterEdit(current)
     }
 
     fun finishEditMode() {
+        HomeLayoutStore.markEditOpened(context)
         val revertTo = editState.exitEdit()
         val dev = activeDevice
         if (revertTo != null && dev != null) {
