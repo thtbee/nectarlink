@@ -196,7 +196,7 @@ fn run(ready: mpsc::SyncSender<u32>) {
     // SAFETY: the message loop a low-level hook needs on its thread. Only
     // thread messages arrive here, so nothing needs dispatching.
     unsafe {
-        while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+        while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
             if msg.message == WM_SYNC {
                 sync();
             }

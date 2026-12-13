@@ -462,7 +462,7 @@ unsafe fn walk_context(
                 break;
             }
             // SAFETY: `sp` is inside this thread's stack, checked above.
-            context.0.Rip = unsafe { (sp as *const u64).read() };
+            context.0.Rip = unsafe { (sp as *const u64).read_unaligned() };
             context.0.Rsp = sp + 8;
         } else {
             let mut handler_data = std::ptr::null_mut();

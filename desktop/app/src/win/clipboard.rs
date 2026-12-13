@@ -231,7 +231,7 @@ fn run() -> windows::core::Result<()> {
     let mut msg = MSG::default();
     // SAFETY: a plain message loop for this thread's window.
     unsafe {
-        while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+        while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
             DispatchMessageW(&msg);
         }
     }
