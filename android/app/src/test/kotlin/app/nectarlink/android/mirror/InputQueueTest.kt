@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -25,7 +26,8 @@ class InputQueueTest {
         val previous = instance.get(null)
         val actions = mutableListOf<String>()
         try {
-            instance.set(null, InputService())
+            // A real context, so looking for the focused field finds none instead of crashing.
+            instance.set(null, Robolectric.buildService(InputService::class.java).get())
             InputService.typeOr("one") { actions.add("one") }
             assertTrue(InputService.pressSend(null) { actions.add("enter") })
             InputService.typeOr("two") { actions.add("two") }
