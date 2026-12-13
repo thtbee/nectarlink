@@ -418,7 +418,8 @@ Item {
                 for (const left of [false, true]) {
                     Preferences.mirrorToolbarLeft = left
                     tryCompare(video(), "x", left ? 52 : 0)
-                    compare(video().width, mirror.width - 52)
+                    // The window grows by the strip a moment before its content does.
+                    tryCompare(video(), "width", mirror.width - 52)
                     verify(video().width > 0)
                 }
             } finally {
