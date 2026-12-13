@@ -377,7 +377,7 @@ internal fun SettingsScreen(
                 when (shown) {
                     SettingsPage.Home -> Unit
                     SettingsPage.Search -> SettingsSearchPage(
-                        context = rowContext,
+                        context = searchContext(rowContext, appearance, state.storageAllFilesAccess),
                         devices = homeModel.devices,
                         bottomPadding = env.bottomPadding,
                         onBack = { nav.pop() },
@@ -508,6 +508,33 @@ internal fun RefreshAccessOnShow(refresh: () -> Unit) {
 }
 
 /** What the running build and phone offer, for which rows show and what search finds. */
+@Composable
+private fun searchContext(rows: RowContext, appearance: Appearance, allFiles: Boolean): RowContext {
+    val context = LocalContext.current
+    val limits by app.nectarlink.android.notifications.BatteryLimits.flow(context).collectAsStateWithLifecycle()
+    val hasBanks = BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY && rows.otherServices &&
+        app.nectarlink.android.banking.BankingPause.apps(context).isNotEmpty()
+    return remember(rows, appearance, allFiles, limits.enabled, hasBanks) {
+        val dynamic = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+        val wallpaper = dynamic && appearance.dynamicColor
+        val bloom = appearance.theme == "bloom" || appearance.theme == "glass"
+        val artwork = appearance.seed == "artwork"
+        val black = bloom && !wallpaper && appearance.seed == "black"
+        rows.copy(hiddenRows = buildSet {
+            if (!hasBanks) add(SettingRow.BANKING_SERVICES)
+            if (allFiles) add(SettingRow.FOLDERS)
+            if (!limits.enabled) addAll(listOf(SettingRow.LIMIT_UPPER, SettingRow.LIMIT_LOWER, SettingRow.LIMIT_SILENT, SettingRow.LIMIT_PC))
+            if (!bloom || artwork || !dynamic) add(SettingRow.WALLPAPER_COLORS)
+            if (!bloom || artwork || wallpaper) add(SettingRow.SWATCHES)
+            if (!bloom) add(SettingRow.ARTWORK_COLOR)
+            if (appearance.theme != "hive") add(SettingRow.COMB)
+            if (appearance.mode == "light" || !(black || appearance.theme == "graphite" || appearance.theme == "hive")) {
+                add(SettingRow.AMOLED)
+            }
+        })
+    }
+}
+
 @Composable
 private fun rememberRowContext(state: CoreState): RowContext {
     val context = LocalContext.current

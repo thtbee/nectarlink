@@ -258,7 +258,7 @@ private fun OtherAccessibilityAccess(paused: Boolean) {
     val chosen by produceState(initialValue = emptyList<BankingServiceChoice>(), key1 = saved) {
         value = withContext(Dispatchers.IO) { BankingServiceChoices.chosen(context, saved) }
     }
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().settingsRow(SettingRow.BANKING_SERVICES.key)) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(stringResource(R.string.banking_other_accessibility_title), style = MaterialTheme.typography.titleSmall)
             Note(

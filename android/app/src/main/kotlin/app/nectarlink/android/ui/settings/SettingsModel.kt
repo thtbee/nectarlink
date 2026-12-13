@@ -152,6 +152,7 @@ internal data class RowContext(
     val otherServices: Boolean = false,
     /** The phone has a stylus, or had one (#1247). */
     val stylus: Boolean = false,
+    val hiddenRows: Set<SettingRow> = emptySet(),
 ) {
     fun allows(gate: RowGate): Boolean = when (gate) {
         RowGate.ALL -> true
@@ -375,7 +376,7 @@ internal fun searchRows(
         if (words.all { it in text }) hits += rank to SearchHit(row, link, title, crumb)
     }
     for (row in SettingRow.entries) {
-        if (!context.allows(row.gate)) continue
+        if (!context.allows(row.gate) || row in context.hiddenRows) continue
         when (val place = row.place) {
             RowPlace.Home -> consider(row, SettingsLink(SettingsPage.Home, row.key), label(R.string.settings_group_devices), 1)
             is RowPlace.InSection -> consider(
