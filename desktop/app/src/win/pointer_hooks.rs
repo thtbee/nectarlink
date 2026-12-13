@@ -554,15 +554,42 @@ fn track_buttons(msg: u32, data: u32) {
     }
 }
 
+thread_local! {
+    // A hook runs on its installing thread. Keep ownership across a return
+    // to the PC until the matching release, but not across hook lifetimes.
+    static REMOTE_KEYS: [std::cell::Cell<bool>; 256] = const { [const { std::cell::Cell::new(false) }; 256] };
+}
+
+fn swallow_key(remote: &std::cell::Cell<bool>, on_phone: bool, down: bool, held_here: bool) -> bool {
+    if !down {
+        return remote.replace(false);
+    }
+    // A repeat after crossing the edge isn't a new press. Suppress the
+    // repeat over there, but Windows still needs the original release.
+    remote.set(on_phone && !held_here);
+    on_phone
+}
+
 unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        if code == HC_ACTION as i32 && ON_PHONE.load(Ordering::Acquire) {
+        if code == HC_ACTION as i32 {
             // SAFETY: for HC_ACTION, lparam points at a KBDLLHOOKSTRUCT.
             let info = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
             let down = matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
             let up = matches!(wparam.0 as u32, WM_KEYUP | WM_SYSKEYUP);
-            if down || up {
-                queue(Event::Key { code: info.vkCode as u16, scan: info.scanCode as u16, down });
+            let on_phone = ON_PHONE.load(Ordering::Acquire);
+            // The low-level hook runs before Windows updates async key state.
+            // SAFETY: querying the virtual key supplied by Windows.
+            let held_here = down && on_phone && unsafe { GetAsyncKeyState(info.vkCode as i32) < 0 };
+            if (down || up)
+                && REMOTE_KEYS.with(|keys| {
+                    keys.get(info.vkCode as usize)
+                        .is_some_and(|key| swallow_key(key, on_phone, down, held_here))
+                })
+            {
+                if on_phone && !held_here {
+                    queue(Event::Key { code: info.vkCode as u16, scan: info.scanCode as u16, down });
+                }
                 return LRESULT(1);
             }
         }
@@ -1201,6 +1228,20 @@ mod tests {
     };
 
     use super::*;
+
+    #[test]
+    fn key_release_follows_the_original_press_across_the_edge() {
+        let key = std::cell::Cell::new(false);
+        assert!(!swallow_key(&key, false, true, false));
+        assert!(!swallow_key(&key, true, false, false), "pre-held modifier");
+        assert!(swallow_key(&key, true, true, true), "repeat of a local press");
+        assert!(!swallow_key(&key, true, false, false));
+        assert!(swallow_key(&key, true, true, false));
+        assert!(swallow_key(&key, true, false, false), "remote modifier release");
+        assert!(swallow_key(&key, true, true, false));
+        assert!(swallow_key(&key, false, false, false), "no stray release on return");
+        assert!(!swallow_key(&key, true, false, false), "ownership cleared");
+    }
 
     /// The window under (`x`, `y`) and the process it belongs to.
     fn window_at(x: i32, y: i32) -> (isize, u32) {
