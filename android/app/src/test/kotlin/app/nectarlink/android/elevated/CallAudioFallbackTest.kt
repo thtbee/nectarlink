@@ -13,6 +13,21 @@ import org.junit.Test
 /** #1183: a source that fails during a real call is replaced, never taken for the call ending. */
 class CallAudioFallbackTest {
     @Test
+    fun playbackAndReleaseShareTheSameLock() {
+        val released = mutableListOf<Int>()
+        val speaking = CallAudio.Speaking<Int> { released.add(it) }
+        assertTrue(speaking.swap(1, Uplink.REDIRECTED))
+        assertEquals(1, speaking.withCurrent { track, _ ->
+            assertTrue(Thread.holdsLock(speaking))
+            track
+        })
+        speaking.close()
+        assertNull(speaking.withCurrent { track, _ -> track })
+        assertFalse(speaking.swap(2, Uplink.ASSISTANT))
+        assertEquals(listOf(1, 2), released)
+    }
+
+    @Test
     fun startingMovesStraightToTheNextWay() {
         val ways = CallAudio.Fallback(Downlink.entries)
         assertEquals(Downlink.DOWNLINK, ways.next(Downlink.REDIRECTED, retry = false))

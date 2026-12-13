@@ -156,7 +156,7 @@ internal object CallAudio {
     fun serve(client: Socket) {
         val out = client.getOutputStream()
         var record: AudioRecord? = null
-        val speaking = Speaking()
+        val speaking = Speaking<AudioTrack>(::release)
         try {
             val audio = audioService()
             val mode = { audio.javaClass.getMethod("getMode").invoke(audio) as Int }
@@ -270,7 +270,7 @@ internal object CallAudio {
      * Plays what the app sends into the call until the connection closes, on
      * the next way of playing ([uplinks]) when one stops.
      */
-    private fun speak(client: Socket, speaking: Speaking, uplinks: Fallback<Uplink>) {
+    private fun speak(client: Socket, speaking: Speaking<AudioTrack>, uplinks: Fallback<Uplink>) {
         val chunk = ByteArray(CHUNK_BYTES)
         runCatching {
             val input = client.getInputStream()
@@ -286,8 +286,11 @@ internal object CallAudio {
                 // voice stays within the track's buffer (about 80 ms) of live, even
                 // when the PC's microphone runs a little fast or is switched.
                 if (whole > 0) {
-                    val (track, kind) = speaking.current() ?: break
-                    val written = track.write(chunk, 0, whole, AudioTrack.WRITE_NON_BLOCKING)
+                    var written = 0
+                    val kind = speaking.withCurrent { track, way ->
+                        written = track.write(chunk, 0, whole, AudioTrack.WRITE_NON_BLOCKING)
+                        way
+                    } ?: break
                     if (written < 0) {
                         System.err.println("call sound: playing via $kind stopped ($written)")
                         val reopened = uplinks.next(kind, retry = true)?.let { openFirst(it, uplinks, ::uplinkTrack) }
@@ -328,25 +331,23 @@ internal object CallAudio {
      * stops, released by [close] once the call's sound ends, whichever thread
      * gets there last.
      */
-    private class Speaking {
-        private var track: AudioTrack? = null
+    internal class Speaking<T : Any>(private val release: (T) -> Unit) {
+        private var track: T? = null
         private var kind: Uplink? = null
         private var closed = false
 
-        @Synchronized fun current(): Pair<AudioTrack, Uplink>? {
+        internal inline fun <R> withCurrent(write: (T, Uplink) -> R): R? = synchronized(this) {
             if (closed) return null
-            val t = track ?: return null
-            val k = kind ?: return null
-            return t to k
+            write(track ?: return null, kind ?: return null)
         }
 
         /** Puts [next] in place of the track there; false, with [next] released, once closed. */
-        @Synchronized fun swap(next: AudioTrack, nextKind: Uplink): Boolean {
+        @Synchronized fun swap(next: T, nextKind: Uplink): Boolean {
             if (closed) {
-                CallAudio.release(next)
+                release(next)
                 return false
             }
-            track?.let { CallAudio.release(it) }
+            track?.let(release)
             track = next
             kind = nextKind
             return true
@@ -354,7 +355,7 @@ internal object CallAudio {
 
         @Synchronized fun close() {
             closed = true
-            track?.let { CallAudio.release(it) }
+            track?.let(release)
             track = null
         }
     }
