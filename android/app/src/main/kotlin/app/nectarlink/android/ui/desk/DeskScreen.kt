@@ -535,7 +535,8 @@ private fun DeskContent(
     val cutoutLeft = cutout.calculateLeftPadding(layoutDirection)
     val cutoutRight = cutout.calculateRightPadding(layoutDirection)
     val cutoutBottom = cutout.calculateBottomPadding()
-    val pageTopClearance = max(28.dp, cutoutTop + 24.dp)
+    val indicatorTop = max(8.dp, cutoutTop + 4.dp) + DeskDrift.Y_DP.dp
+    val pageTopClearance = indicatorTop + 20.dp
 
     Box(
         modifier = modifier
@@ -859,7 +860,7 @@ private fun DeskContent(
                 exit = fadeOut(tween(if (reduced) 0 else 150)),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = max(8.dp, cutoutTop + 4.dp))
+                    .padding(top = indicatorTop)
                     .graphicsLayer {
                         if (drifting) {
                             translationX = dx.dp.toPx()
