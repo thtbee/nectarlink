@@ -322,6 +322,8 @@ jobs:
           docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/desktop/packaging/linux:/scripts:ro" \
             -v /tmp/appimage/squashfs-root:/appimage:ro ubuntu:24.04 bash -euc '
             apt-get update -qq
+            # The image leaves out /usr/share/doc. Real systems keep it, so this test does too.
+            rm -f /etc/dpkg/dpkg.cfg.d/excludes
             DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends /dist/*.deb >/dev/null
             nectarlink-desktop --version
             # The CLI and the units of the headless node (#731).
@@ -339,7 +341,8 @@ jobs:
             bash /scripts/check-libraries.sh /tarball/Nectarlink-*
             bash /scripts/check-libraries.sh /appimage/usr'
           docker run --rm -v "$PWD/dist:/dist:ro" fedora:40 bash -euc '
-            dnf install -y -q --nogpgcheck /dist/*.rpm >/dev/null
+            # The image installs no docs (tsflags=nodocs). Real systems do.
+            dnf install -y -q --nogpgcheck --setopt=tsflags= /dist/*.rpm >/dev/null
             grep -q "^Third-party code inside Qt$" /usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
             nectarlink-desktop --version'
           APPIMAGE_EXTRACT_AND_RUN=1 ./dist/*.AppImage --version
@@ -377,6 +380,8 @@ jobs:
           # and removing just it leaves exactly the libraries the app needs.
           docker run --rm -v "$PWD/dist:/dist:ro" ubuntu:24.04 sh -euc '
             apt-get update -qq
+            # The image leaves out /usr/share/doc. Real systems keep it, so this test does too.
+            rm -f /etc/dpkg/dpkg.cfg.d/excludes
             DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends /dist/*.deb >/dev/null
             apt-get remove -y -qq nectarlink >/dev/null
             useradd -m user
