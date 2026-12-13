@@ -44,6 +44,9 @@ pub(crate) struct State {
     /// The phones this PC asked for their wallpaper: what they send while
     /// not asked is dropped.
     asked: Mutex<HashSet<DeviceId>>,
+    /// The PCs a picture is on its way to (phone side): one at a time each,
+    /// as the one on its way reads the wallpaper as it is then.
+    sending: Mutex<HashSet<DeviceId>>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -197,14 +200,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 }
                 return Ok(true);
             }
+            // With no other PC watching, the phone's app may not have been
+            // listening for changes (it stops while no PC is connected), so
+            // the picture kept from before can be out of date: read it anew.
+            let fresh = watch.on && !shared.wallpaper.watching(shared).iter().any(|s| s.peer != peer);
             if watch.on {
-                // With no other PC watching, the phone's app may not have been
-                // listening for changes (it stops while no PC is connected), so
-                // the picture kept from before can be out of date: read it anew.
-                let others = shared.wallpaper.watching(shared).iter().any(|s| s.peer != peer);
-                if !others {
-                    *shared.wallpaper.latest.lock().await = None;
-                }
                 shared.wallpaper.watch(peer, session);
             } else {
                 shared.wallpaper.unwatch(&peer);
@@ -212,10 +212,18 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             if env.id.is_some() {
                 session.send(Envelope::empty(types::OK).reply_to(env.id)).await?;
             }
-            if watch.on {
-                // Reading the picture takes a moment: not on the session's own loop.
+            // Reading the picture takes a moment, and waits for a read already
+            // going: not on the session's own loop. One on its way to this PC
+            // already reads it as it is then.
+            if watch.on && lock(&shared.wallpaper.sending).insert(peer) {
                 let (shared, session) = (shared.clone(), session.clone());
-                tokio::spawn(async move { shared.send_wallpaper(&session).await });
+                tokio::spawn(async move {
+                    if fresh {
+                        *shared.wallpaper.latest.lock().await = None;
+                    }
+                    shared.send_wallpaper(&session).await;
+                    lock(&shared.wallpaper.sending).remove(&peer);
+                });
             }
         }
         types::WALLPAPER_IMAGE => {

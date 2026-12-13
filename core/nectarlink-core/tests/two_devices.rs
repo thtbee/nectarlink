@@ -149,6 +149,8 @@ struct RecordingPlatform {
     /// What `phone_wallpaper` reads (none when unset), and how often it's read.
     wallpaper: Mutex<Option<nectarlink_core::Wallpaper>>,
     wallpaper_reads: std::sync::atomic::AtomicU32,
+    /// Holds the next wallpaper read until the test lets it go.
+    wallpaper_pause: Mutex<Option<MirrorStopPause>>,
 }
 
 impl Platform for RecordingPlatform {
@@ -934,6 +936,11 @@ impl Platform for RecordingPlatform {
         Ok(())
     }
     fn phone_wallpaper(&self) -> nectarlink_core::Wallpaper {
+        let pause = self.wallpaper_pause.lock().unwrap().take();
+        if let Some((started, resume)) = pause {
+            started.send(()).unwrap();
+            resume.recv_timeout(WAIT).expect("test did not let the wallpaper read go");
+        }
         self.wallpaper_reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         self.wallpaper
             .lock()
@@ -9087,6 +9094,48 @@ async fn a_phones_wallpaper_comes_when_asked_again_on_change_and_respects_both_p
     // Photos off for the phone on this PC: it doesn't ask.
     pc.node.set_device_toggle(phone_id, "photos", false).unwrap();
     assert!(matches!(pc.node.watch_wallpaper(phone_id, true).await, Err(Error::Denied)));
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_slow_wallpaper_read_holds_up_nothing_else_from_that_pc() {
+    use nectarlink_core::{Wallpaper, wallpaper};
+    use std::sync::atomic::Ordering;
+
+    let mut pc = device("PC", DeviceKind::Desktop).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[wallpaper::SEND]).await;
+    *phone.platform.wallpaper.lock().unwrap() = Some(Wallpaper::without(wallpaper::LIVE));
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    let (entered, reading) = tokio::sync::oneshot::channel();
+    let (release, resume) = std::sync::mpsc::channel();
+    *phone.platform.wallpaper_pause.lock().unwrap() = Some((entered, resume));
+    with_timeout("watch the wallpaper", pc.node.watch_wallpaper(phone_id, true)).await.unwrap();
+    with_timeout("the phone starts reading it", reading).await.unwrap();
+
+    // While that read takes its time, the PC asking again and anything else
+    // it sends are answered at once.
+    let quick = Duration::from_secs(3);
+    tokio::time::timeout(quick, pc.node.watch_wallpaper(phone_id, true))
+        .await
+        .expect("asking again isn't held up by the read")
+        .unwrap();
+    tokio::time::timeout(quick, pc.node.ring(phone_id, true))
+        .await
+        .expect("a ring isn't held up by the read")
+        .unwrap();
+
+    release.send(()).unwrap();
+    let got = wait_for(&mut pc, "the wallpaper", |e| match e {
+        NodeEvent::Wallpaper { device, wallpaper } if *device == phone_id => Some(wallpaper.clone()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(got, Wallpaper::without(wallpaper::LIVE));
+    assert_eq!(phone.platform.wallpaper_reads.load(Ordering::SeqCst), 1, "read once for both asks");
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;
