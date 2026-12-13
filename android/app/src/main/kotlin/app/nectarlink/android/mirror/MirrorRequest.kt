@@ -80,12 +80,13 @@ object MirrorRequests {
         )
     }
 
-    /** Shows the request; false if notifications are off for the app. */
+    /**
+     * Shows the request; false if it couldn't be shown: notifications are off for the
+     * app and it isn't in front, where the consent screen opens by itself.
+     */
     fun show(context: Context, request: MirrorRequest, pcName: String): Boolean {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            return false
-        }
-        createChannel(context)
+        val notifications = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
         val name = pcName.ifEmpty { context.getString(R.string.your_pc) }
         val activityIntent = request.toIntent(Intent(context, MirrorConsentActivity::class.java))
             .putExtra("pcName", name)
@@ -118,17 +119,19 @@ object MirrorRequests {
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
-        val posted = runCatching { NotificationManagerCompat.from(context).notify(TAG, request.pcId.hashCode(), notification) }.isSuccess
+        val posted = notifications && runCatching {
+            createChannel(context)
+            NotificationManagerCompat.from(context).notify(TAG, request.pcId.hashCode(), notification)
+        }.isSuccess
         val am = context.getSystemService(android.app.ActivityManager::class.java)
         val inForeground = am?.runningAppProcesses?.any {
             it.pid == android.os.Process.myPid() &&
                 it.importance == android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
         } == true
-        if (inForeground) {
-            // Opened without a tap: the screen-only request still asks (see MirrorConsentActivity).
-            runCatching { context.startActivity(Intent(activityIntent).putExtra(OPENED_UNASKED, true)) }
-        }
-        return posted
+        // Opened without a tap: the screen-only request still asks (see MirrorConsentActivity).
+        val opened = inForeground &&
+            runCatching { context.startActivity(Intent(activityIntent).putExtra(OPENED_UNASKED, true)) }.isSuccess
+        return posted || opened
     }
 
     fun dismiss(context: Context, pcId: String) {
