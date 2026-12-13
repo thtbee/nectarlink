@@ -328,23 +328,25 @@ class AppUpdater(context: Context) {
         val etagKey = "signedFeedEtag.${channel.key}"
         val envelopeKey = "signedFeedEnvelope.${channel.key}"
         // Earlier builds kept the opened feed, not what was signed.
-        prefs.edit { remove("signedFeedBody.${channel.key}") }
+        val legacyKey = "signedFeedBody.${channel.key}"
+        if (prefs.contains(legacyKey)) prefs.edit { remove(legacyKey) }
         val etag = prefs.getString(etagKey, null)
         val connection = connect("$FEEDS${channel.key}.sig.json", etag = etag?.takeIf { prefs.contains(envelopeKey) })
-        val body = try {
+        val feed = try {
             when (val code = connection.responseCode) {
                 HttpURLConnection.HTTP_NOT_MODIFIED -> {
                     val kept = prefs.getString(envelopeKey, null) ?: throw IOException("no kept feed")
-                    openSignedFeed(kept.toByteArray(Charsets.UTF_8)) ?: run {
+                    val text = openSignedFeed(kept.toByteArray(Charsets.UTF_8)) ?: run {
                         prefs.edit { remove(etagKey).remove(envelopeKey) }
                         throw UnverifiedFeed()
                     }
+                    checkedFeed(JSONObject(text), channel)
                 }
                 HttpURLConnection.HTTP_OK -> {
                     val envelope = readLimited(connection, MAX_FEED)
                     val text = openSignedFeed(envelope) ?: throw UnverifiedFeed()
                     val newEtag = connection.getHeaderField("ETag")?.takeIf { it.length <= 200 }
-                    checkedFeed(JSONObject(text), channel)
+                    val checked = checkedFeed(JSONObject(text), channel)
                     prefs.edit {
                         if (newEtag != null) {
                             putString(etagKey, newEtag).putString(envelopeKey, String(envelope, Charsets.UTF_8))
@@ -352,7 +354,7 @@ class AppUpdater(context: Context) {
                             remove(etagKey).remove(envelopeKey)
                         }
                     }
-                    text
+                    checked
                 }
                 HttpURLConnection.HTTP_NOT_FOUND -> return null
                 else -> throw HttpStatus(code)
@@ -360,7 +362,7 @@ class AppUpdater(context: Context) {
         } finally {
             connection.disconnect()
         }
-        return takeFeed(channel, checkedFeed(JSONObject(body), channel))
+        return takeFeed(channel, feed)
     }
 
     /**
