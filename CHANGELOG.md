@@ -1281,6 +1281,11 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   connections (AP isolation), but there the phone is the router. It now says the PC is on the
   phone's hotspot and points at what on the PC can get in the way, such as a hotspot the PC shares
   itself. Thanks to the reporter of [#1418](https://github.com/thtbee/nectarlink/issues/1418).
+- **Connections stay up when another network comes up on the PC or phone.** When a network
+  appeared, such as the PC's own Mobile Hotspot, NectarLink pinged every connected device and closed
+  the connection to any that didn't answer within 2 seconds, though nothing it used had changed. A
+  change that only adds a network now leaves working connections alone. One that takes a network
+  away still checks them. Thanks to the reporter of [#1418](https://github.com/thtbee/nectarlink/issues/1418).
 - **Home says Hotspot when the PC is on the phone's hotspot.** The link showed the phone's own
   mobile network, such as 5G, though the PC was connected directly over the phone's hotspot.
   Thanks to the person who asked in [#1351](https://github.com/thtbee/nectarlink/issues/1351).

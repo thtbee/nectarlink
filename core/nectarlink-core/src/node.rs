@@ -241,6 +241,10 @@ pub(crate) struct Shared {
     /// connected or the network last changed: a peer that is simply off gets
     /// one restart, not one every cooldown all night.
     mdns_retried: Mutex<std::collections::HashSet<DeviceId>>,
+    /// This device's addresses as the last network change found them, to
+    /// tell a change that only brought an interface up from one that took
+    /// something away. `None` until the first change.
+    networks_seen: Mutex<Option<Arc<[netdev::ipnet::IpNet]>>>,
     /// Each paired device's LocalSend fingerprint, from its hello: the
     /// LocalSend nearby list leaves those devices out.
     paired_localsend: Mutex<HashMap<DeviceId, String>>,
@@ -2906,6 +2910,7 @@ impl Node {
             lan_seen: Mutex::new(HashMap::new()),
             lan_heard: Mutex::new(HashMap::new()),
             mdns_retried: Mutex::new(std::collections::HashSet::new()),
+            networks_seen: Mutex::new(None),
             paired_localsend: Mutex::new(HashMap::new()),
             update_hints: Mutex::new(HashMap::new()),
             lan_discovery: Mutex::new(None),
@@ -3410,6 +3415,18 @@ impl Node {
     /// away instead of after their backoff. Harmless when nothing changed.
     pub async fn network_changed(&self) {
         self.shared.forget_own_networks();
+        let networks = self.shared.own_networks();
+        let seen = lock(&self.shared.networks_seen).replace(networks.clone());
+        // An interface that only came up (the PC's own hotspot, a VPN) leaves
+        // every working path as it was. Pinging each session with a 2 s
+        // deadline then only risked closing healthy links, such as the phone
+        // whose Wi-Fi the PC is on when the PC's own hotspot comes up (#1418).
+        let check_sessions = !only_added(seen.as_deref(), &networks);
+        if !check_sessions {
+            tracing::info!(
+                "the network change only added addresses; sessions kept without a reachability check"
+            );
+        }
         // A new network (a PC back from hibernate) may need mDNS again.
         lock(&self.shared.mdns_retried).clear();
         self.shared.endpoint.network_change().await;
@@ -3426,7 +3443,7 @@ impl Node {
         for session in self.shared.live_sessions() {
             let shared = self.shared.clone();
             tokio::spawn(async move {
-                crate::session::probe_after_network_change(&shared, &session).await;
+                crate::session::probe_after_network_change(&shared, &session, check_sessions).await;
             });
         }
         self.shared.nudge_reconnect();
@@ -6957,6 +6974,19 @@ async fn bind_endpoint(
     builder.bind().await.map_err(crate::error::net)
 }
 
+/// Whether going from the addresses `seen` at the last network change to
+/// `now` only added some: every address seen is still there and at least one
+/// is new. Nothing seen yet, or the same addresses (a resume from sleep),
+/// doesn't count, so those changes still check their sessions.
+fn only_added(seen: Option<&[netdev::ipnet::IpNet]>, now: &[netdev::ipnet::IpNet]) -> bool {
+    let Some(seen) = seen else { return false };
+    let addrs = |nets: &[netdev::ipnet::IpNet]| {
+        nets.iter().map(|n| n.addr()).collect::<std::collections::BTreeSet<_>>()
+    };
+    let (seen, now) = (addrs(seen), addrs(now));
+    seen.is_subset(&now) && now.len() > seen.len()
+}
+
 /// Whether every device in `paths` (one entry per auto-reconnecting paired
 /// device, `None` while it's offline) is connected over a local path.
 fn all_local(paths: &[Option<ConnectionPath>]) -> bool {
@@ -7856,6 +7886,49 @@ async fn persist_queue_state_with_delays<T>(
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod network_change_tests {
+    use super::only_added;
+    use netdev::ipnet::IpNet;
+
+    fn nets(list: &[&str]) -> Vec<IpNet> {
+        list.iter().map(|n| n.parse().unwrap()).collect()
+    }
+
+    #[test]
+    fn the_pcs_own_hotspot_coming_up_only_adds() {
+        // #1418: the PC on a phone's hotspot, then its Bluetooth hotspot's
+        // adapter appears.
+        let wifi = nets(&["10.111.193.110/24", "fe80::1/64"]);
+        let both = nets(&["10.111.193.110/24", "fe80::1/64", "192.168.138.1/24"]);
+        assert!(only_added(Some(&wifi[..]), &both));
+    }
+
+    #[test]
+    fn a_change_that_takes_an_address_away_is_checked() {
+        let both = nets(&["10.111.193.110/24", "192.168.138.1/24"]);
+        assert!(!only_added(Some(&both[..]), &nets(&["10.111.193.110/24"])), "an interface went away");
+        assert!(
+            !only_added(Some(&both[..]), &nets(&["10.111.193.57/24", "192.168.138.1/24", "192.168.1.20/24"])),
+            "a new address in place of an old one, even with one more"
+        );
+        assert!(!only_added(Some(&both[..]), &[]), "every address gone");
+    }
+
+    #[test]
+    fn the_same_addresses_or_nothing_seen_yet_are_checked() {
+        let wifi = nets(&["192.168.1.20/24"]);
+        assert!(!only_added(Some(&wifi[..]), &wifi), "same addresses, as after a resume from sleep");
+        assert!(!only_added(None, &wifi), "the first change after start");
+        assert!(!only_added(Some(&wifi[..]), &nets(&["192.168.1.20/16"])), "only the prefix changed");
+    }
+
+    #[test]
+    fn coming_back_from_no_network_only_adds() {
+        assert!(only_added(Some(&[][..]), &nets(&["192.168.1.20/24"])));
     }
 }
 

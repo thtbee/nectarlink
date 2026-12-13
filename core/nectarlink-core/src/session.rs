@@ -1414,7 +1414,14 @@ async fn datagrams(session: &Arc<Session>, shared: &Weak<Shared>) {
     }
 }
 
-pub(crate) async fn probe_after_network_change(shared: &Arc<Shared>, session: &Arc<Session>) {
+/// After a network change: closes `session` if this network no longer allows
+/// it, and with `check_reachable`, if it doesn't answer a ping within 2 s.
+/// A change that only added addresses passes `false` (#1418).
+pub(crate) async fn probe_after_network_change(
+    shared: &Arc<Shared>,
+    session: &Arc<Session>,
+    check_reachable: bool,
+) {
     if !session.is_alive() {
         return;
     }
@@ -1432,7 +1439,7 @@ pub(crate) async fn probe_after_network_change(shared: &Arc<Shared>, session: &A
     // and the answer can be queued behind a larger message. The probe closed
     // a working link each time either device saw a network event, so the
     // heartbeat, which allows for a slow link, watches it instead (#1220).
-    if session.on_bluetooth() {
+    if !check_reachable || session.on_bluetooth() {
         return;
     }
     let probe_start = Instant::now();
