@@ -167,8 +167,10 @@ class RecorderService : Service() {
         val app = application as NectarlinkApplication
         encodeJob = scope.launch(Dispatchers.IO) {
             var savedId: String? = null
+            var recordedFile: File? = null
             try {
                 val outFile = app.core.recordings.newRecordingFile()
+                recordedFile = outFile
                 val durationMs = recordM4a(outFile, pcId)
                 val finalMarkers = _session.value.markers
                 savedId = if (outFile.exists() && outFile.length() > 0L) {
@@ -179,6 +181,9 @@ class RecorderService : Service() {
             } catch (e: Exception) {
                 Log.w(TAG, "recording failed", e)
             } finally {
+                // A recording that failed before any sound leaves an empty file behind.
+                recordedFile?.takeIf { savedId == null && it.exists() && it.length() == 0L }
+                    ?.let { runCatching { it.delete() } }
                 running = false
                 paused = false
                 _session.value = RecorderSession(
