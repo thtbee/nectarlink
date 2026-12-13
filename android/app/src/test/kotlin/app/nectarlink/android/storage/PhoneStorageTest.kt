@@ -12,6 +12,14 @@ import java.nio.file.Files
 
 class PhoneStorageTest {
     @Test
+    fun folderPickerForScopedAndroidTenAndPlay() {
+        assertFalse(PhoneStorage.offersAllFiles(play = false, sdk = 29, legacy = false))
+        assertTrue(PhoneStorage.offersAllFiles(play = false, sdk = 29, legacy = true))
+        assertTrue(PhoneStorage.offersAllFiles(play = false, sdk = 30, legacy = false))
+        for (sdk in 26..37) assertFalse(PhoneStorage.offersAllFiles(play = true, sdk = sdk, legacy = true))
+    }
+
+    @Test
     fun namesMatchWhateverTheirCaseAndAccentEncoding() {
         assertEquals(PhoneStorage.nameKey("rock"), PhoneStorage.nameKey("Rock"))
         assertEquals(PhoneStorage.nameKey("Canción.mp3"), PhoneStorage.nameKey("canción.MP3"))

@@ -551,8 +551,7 @@ private fun rememberRowContext(state: CoreState): RowContext {
             backup = StoreCapabilities.backup(),
             bankingPause = BuildConfig.BANKING_PAUSE,
             updates = updates,
-            // The Play build has no All files access on Android 11 and later: only picked folders.
-            allFilesOffered = !BuildConfig.PLAY || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R,
+            allFilesOffered = app.nectarlink.android.storage.PhoneStorage.offersAllFiles(),
             languagePicker = AppLanguage.supported,
             unlockSupported = unlock,
             elevatedSetupShown = !state.hideElevated,

@@ -842,6 +842,15 @@ class PhoneStorage(
 
         fun sharedRoot(): File = Environment.getExternalStorageDirectory()
 
+        internal fun offersAllFiles(play: Boolean, sdk: Int, legacy: Boolean): Boolean =
+            !play && (sdk != Build.VERSION_CODES.Q || legacy)
+
+        fun offersAllFiles(): Boolean = offersAllFiles(
+            BuildConfig.PLAY,
+            Build.VERSION.SDK_INT,
+            Build.VERSION.SDK_INT != Build.VERSION_CODES.Q || Environment.isExternalStorageLegacy(),
+        )
+
         /** Whether full shared-storage access (`MANAGE_EXTERNAL_STORAGE` on Android 11+) is granted. */
         fun hasAllFilesAccess(context: Context): Boolean =
             // The Play build never has it on Android 11 and later, even with an app-op left
@@ -850,6 +859,8 @@ class PhoneStorage(
                 false
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 Environment.isExternalStorageManager()
+            } else if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q && !Environment.isExternalStorageLegacy()) {
+                false
             } else {
                 ContextCompat.checkSelfPermission(
                     context,
@@ -875,7 +886,7 @@ class PhoneStorage(
          * there it opens the folder picker instead (src/play: `PickFolderActivity`).
          */
         fun allFilesAccessIntent(context: Context): Intent {
-            if (BuildConfig.PLAY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (BuildConfig.PLAY) {
                 // The Play build's own activity (src/play), which only it declares.
                 return Intent().setClassName(context, "app.nectarlink.android.storage.PickFolderActivity")
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
