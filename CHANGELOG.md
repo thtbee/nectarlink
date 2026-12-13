@@ -1078,6 +1078,7 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - Settings search leaves out options that only exist on another operating system.
 - Recent calls keeps your place when older calls load.
 - Filled buttons in Graphite show their shadow again in both Paper and Slate.
+- **A Mac no longer sends copied text straight back** to the phone it came from.
 - **On Mac, starting NectarLink at login no longer opens its window.**
 - **Deck now explains why a switch won't work** when it runs a command and the PC has commands off.
 - **Pushing the mouse against the screen edge three times** works even when Windows reports

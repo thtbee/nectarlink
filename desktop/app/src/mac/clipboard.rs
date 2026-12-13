@@ -73,6 +73,8 @@ pub fn start(on_copy: impl Fn(Clip, bool) + Send + Sync + 'static) {
                     std::time::Duration::from_millis(2000)
                 };
                 std::thread::sleep(poll);
+                // A write publishes the pasteboard and its change count together.
+                let mut last_text = LAST_TEXT.lock().unwrap_or_else(|e| e.into_inner());
                 let count = crate::bridge::native::ffi::mac_clipboard_change_count();
                 let last = LAST_COUNT.load(Ordering::Relaxed);
                 if count != last {
@@ -80,7 +82,6 @@ pub fn start(on_copy: impl Fn(Clip, bool) + Send + Sync + 'static) {
                     let clip = read();
                     match &clip {
                         Clip::Text { text, .. } => {
-                            let mut last_text = LAST_TEXT.lock().unwrap_or_else(|e| e.into_inner());
                             if last_text.as_deref() != Some(text) {
                                 *last_text = Some(text.clone());
                                 drop(last_text);
@@ -90,6 +91,9 @@ pub fn start(on_copy: impl Fn(Clip, bool) + Send + Sync + 'static) {
                             }
                         }
                         Clip::Private => {
+                            // Only external copies reach here. Private text isn't readable.
+                            *last_text = None;
+                            drop(last_text);
                             if let Some(cb) = ON_COPY.get() {
                                 cb(clip, false);
                             }
@@ -118,8 +122,7 @@ pub fn clear_private(text: &str) {
 /// Puts a one-time code on the clipboard as [`write_private`] does, and gives
 /// the pasteboard's change count for this copy, for [`clear_secret`].
 pub fn write_secret(text: &str) -> Result<Option<u64>, String> {
-    write_private(text)?;
-    Ok(u64::try_from(LAST_COUNT.load(Ordering::Relaxed)).ok())
+    Ok(u64::try_from(write_text(text, true)?).ok())
 }
 
 /// Empties the clipboard if it's still our copy of `text` that `mark`
@@ -174,10 +177,16 @@ pub fn read_image_png() -> Option<Vec<u8>> {
 }
 
 pub fn write(text: &str) -> Result<(), String> {
-    if crate::bridge::native::ffi::mac_clipboard_write_text(text, false) {
-        *LAST_TEXT.lock().unwrap_or_else(|e| e.into_inner()) = Some(text.to_string());
-        LAST_COUNT.store(crate::bridge::native::ffi::mac_clipboard_change_count(), Ordering::Relaxed);
-        Ok(())
+    write_text(text, false).map(|_| ())
+}
+
+fn write_text(text: &str, private: bool) -> Result<i64, String> {
+    let mut last_text = LAST_TEXT.lock().unwrap_or_else(|e| e.into_inner());
+    if crate::bridge::native::ffi::mac_clipboard_write_text(text, private) {
+        *last_text = Some(text.to_string());
+        let count = crate::bridge::native::ffi::mac_clipboard_change_count();
+        LAST_COUNT.store(count, Ordering::Relaxed);
+        Ok(count)
     } else {
         Err("mac_clipboard_write_text failed".into())
     }
@@ -188,13 +197,7 @@ pub fn write_rich(text: &str, _html: Option<&str>, _rtf: Option<&str>) -> Result
 }
 
 pub fn write_private(text: &str) -> Result<(), String> {
-    if crate::bridge::native::ffi::mac_clipboard_write_text(text, true) {
-        *LAST_TEXT.lock().unwrap_or_else(|e| e.into_inner()) = Some(text.to_string());
-        LAST_COUNT.store(crate::bridge::native::ffi::mac_clipboard_change_count(), Ordering::Relaxed);
-        Ok(())
-    } else {
-        Err("mac_clipboard_write_text failed".into())
-    }
+    write_text(text, true).map(|_| ())
 }
 
 pub fn write_image(mime: &str, bytes: &[u8]) -> Result<(), String> {
