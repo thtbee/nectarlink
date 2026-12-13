@@ -1271,7 +1271,7 @@ Item {
                 anchors.leftMargin: 20
                 id: dayBanner
                 // Clicking the day selects all of it, or clears it again (#388).
-                readonly property bool allSelected: page.selectedCount >= 0 && grid.stickyRow >= 0
+                readonly property bool allSelected: page.selectedCount > 0 && grid.stickyRow >= 0
                     && Photos.revision >= 0 && page.dayAllSelected(grid.stickyRow)
                 visible: Photos.count > 0 && grid.stickyDay.length > 0
                 height: 28

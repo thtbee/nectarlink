@@ -53,7 +53,11 @@ ListModel {
             album: e.album, thumb: e.thumb, fullUrl: e.fullUrl
         })
     }
-    function idAt(row) { return row >= 0 && row < count ? get(row).itemId : "" }
+    signal idRead()
+    function idAt(row) {
+        idRead()
+        return row >= 0 && row < count ? get(row).itemId : ""
+    }
     function dateAt(row) { return row >= 0 && row < count ? get(row).date : 0 }
     function step(row, delta) {
         const r = row + delta

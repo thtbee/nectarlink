@@ -30,6 +30,8 @@ Item {
         return null
     }
 
+    SignalSpy { id: reads; target: Photos; signalName: "idRead" }
+
     TestCase {
         name: "PhotosViewer"
         when: windowShown
@@ -44,6 +46,15 @@ Item {
             page.viewerIndex = -1
             page.confirmViewerDelete = false
             PhoneFiles.section = "photos"
+        }
+
+        function test_thumbnail_change_skips_day_scan_without_selection() {
+            reads.clear()
+            Photos.revision++
+            compare(reads.count, 0)
+            page.toggleDay(0)
+            verify(reads.count > 0)
+            page.clearSelection()
         }
 
         function test_received_album_keeps_multiple_columns() {
