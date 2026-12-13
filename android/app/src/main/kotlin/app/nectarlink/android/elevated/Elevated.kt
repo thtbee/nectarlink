@@ -211,7 +211,7 @@ object Elevated {
     private fun fileExists(path: String) = runCatching { java.io.File(path).exists() }.getOrDefault(false)
 
     /** Whether the user set Elevated up through root. */
-    private fun usesRoot() = isRootAvailable() && prefs().getBoolean(ROOT, false)
+    private fun usesRoot() = prefs().getBoolean(ROOT, false) && isRootAvailable()
 
     /** Whether the user set Elevated up through Shizuku. */
     fun usesShizuku(): Boolean = prefs().getBoolean(SHIZUKU, false)
