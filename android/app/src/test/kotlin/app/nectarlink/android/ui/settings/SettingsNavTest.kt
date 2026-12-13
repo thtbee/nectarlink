@@ -11,6 +11,17 @@ import org.junit.Test
 /** Settings' pages, where Back goes from each, and its own back stack. */
 class SettingsNavTest {
 
+    @Test
+    fun tabletReselectOpensSearchAndBackClosesIt() {
+        val nav = SettingsNav(listOf(SettingsPage.Home, SettingsPage.Section(SettingsSection.POWER)))
+        assertFalse(nav.handlesBack(twoPane = true))
+        nav.reselect(twoPane = true)
+        assertEquals(SettingsPage.Search, nav.top)
+        assertTrue(nav.handlesBack(twoPane = true))
+        assertTrue(nav.pop())
+        assertTrue(nav.atHome)
+    }
+
     private val everyPage: List<SettingsPage> = buildList {
         add(SettingsPage.Home)
         add(SettingsPage.Search)

@@ -243,10 +243,6 @@ internal fun SettingsScreen(
         nav.open(open)
         onLinkConsumed()
     }
-    LaunchedEffect(reselect) {
-        if (reselect == 0) return@LaunchedEffect
-        if (nav.atHome) nav.push(SettingsPage.Search) else nav.home()
-    }
     // A device unpaired elsewhere takes its pages with it.
     LaunchedEffect(nav.top, state.devices, state.status) {
         val gone = when (val top = nav.top) {
@@ -279,13 +275,16 @@ internal fun SettingsScreen(
     val heroHeight = heroHeightFor(LocalConfiguration.current.screenHeightDp, LocalDensity.current.fontScale)
     BoxWithConstraints(modifier.fillMaxSize()) {
         val twoPane = maxWidth >= TWO_PANE_WIDTH
+        LaunchedEffect(reselect) {
+            if (reselect != 0) nav.reselect(twoPane)
+        }
         // On a wide screen a page always shows beside the list.
         LaunchedEffect(twoPane, nav.atHome) {
             if (twoPane && nav.atHome) nav.showBeside(SettingsPage.Section(SettingsSection.POWER))
         }
         val deep = !twoPane && !nav.atHome
         LaunchedEffect(deep) { onDepthChange(deep) }
-        BackHandler(enabled = if (twoPane) nav.stack.size > 2 else !nav.atHome) { nav.pop() }
+        BackHandler(enabled = nav.handlesBack(twoPane)) { nav.pop() }
 
         val env = SettingsEnv(
             state = state,
