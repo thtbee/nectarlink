@@ -421,7 +421,7 @@ Item {
         }
         if (!contentFlickable.moving && Math.abs(contentFlickable.contentY - flashScrollY) < 0.5)
             scrollToFound(row)
-        const pos = row.mapToItem(column, 0, 0)
+        const pos = row.mapToItem(rowFlash.parent, 0, 0)
         rowFlash.x = pos.x - 6
         rowFlash.y = pos.y - 4
         rowFlash.width = row.width + 12
@@ -873,11 +873,11 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         clip: true
 
-        // A found row flashes once (#522).
+        // Overlay the column without taking a row in its layout (#522).
         Rectangle {
             id: rowFlash
             objectName: "rowFlash"
-            parent: column
+            visible: opacity > 0
             z: 10
             radius: Theme.radiusMd
             color: "transparent"

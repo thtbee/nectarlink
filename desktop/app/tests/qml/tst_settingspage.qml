@@ -480,7 +480,7 @@ Item {
         }
 
         // The search's landing flash sits on its row: drawn around it, in
-        // column coordinates, and showing.
+        // content coordinates, and showing.
         function flashOnRow(page, row) {
             const flash = findChild(page, "rowFlash")
             if (!flash || flash.opacity <= 0 || !row.visible)
@@ -540,6 +540,20 @@ Item {
                 if (findChild(page, "rowFlash").opacity > 0)
                     verify(flashOnRow(page, row), found[i][1] + ": still on its row")
             }
+        }
+
+        function test_search_flash_never_takes_a_row_in_the_column() {
+            const page = make()
+            waitForSections(page)
+            page.showSection("files")
+            waitForPolish(root.Window.window)
+            const flick = findChild(page, "settingsContent")
+            const flash = findChild(page, "rowFlash")
+            const before = flick.contentHeight
+            openFound(page, "files", "Synced folders")
+            compare(flick.contentHeight, before)
+            tryCompare(flash, "visible", false, 2500)
+            compare(flick.contentHeight, before)
         }
 
         function test_the_flash_follows_its_row_when_rows_above_grow() {

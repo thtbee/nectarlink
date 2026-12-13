@@ -1073,6 +1073,7 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - The setup guide shows pairing and network check results in your language.
 - Linux shows Bluetooth call audio messages in your language.
 - Automations show the Deck tile action in your language.
+- Opening a search result in Settings no longer leaves a blank gap at the bottom of the page.
 - Settings no longer marks device controls as new on computers that don't offer them.
 - Settings search leaves out options that only exist on another operating system.
 - Recent calls keeps your place when older calls load.
