@@ -3930,14 +3930,18 @@ pub mod photos {
     /// A preview or thumbnail: a JPEG of at most this many bytes.
     pub const MAX_THUMB_BYTES: usize = 96 * 1024;
     /// A new-photo preview is at most 512 pixels a side. Batch thumbnails are
-    /// documented as about 256; 512 is the hard compatibility ceiling receivers
-    /// use before decoding either kind.
+    /// documented as about 256.
     pub const MAX_THUMB_SIDE: u32 = 512;
+    /// The most pixels a side a receiver takes before decoding either kind.
+    /// Larger than [`MAX_THUMB_SIDE`] because phones before 0.1.7 sent
+    /// Android's thumbnails as they came: `loadThumbnail` samples down by whole
+    /// steps, so a tall screenshot comes back 270x600 and a 4:3 photo 1000x750.
+    pub const MAX_RECEIVED_THUMB_SIDE: u32 = 2048;
 
     /// Whether `jpeg` is a photo preview/thumbnail within the protocol's byte
-    /// and pixel bounds.
+    /// bound and the pixel bound receivers take.
     pub fn is_valid_thumb(jpeg: &[u8]) -> bool {
-        super::valid_jpeg_within(jpeg, MAX_THUMB_BYTES, MAX_THUMB_SIDE)
+        super::valid_jpeg_within(jpeg, MAX_THUMB_BYTES, MAX_RECEIVED_THUMB_SIDE)
     }
     /// Most items in one `photos.list` answer.
     pub const MAX_PAGE: u32 = 200;
@@ -3986,17 +3990,16 @@ impl PhotoNew {
             // Empty is deliberate on phones that can't make a preview; a
             // preview that is present must still be the bounded JPEG the
             // protocol describes.
-            && (self.thumb.is_empty() || valid_jpeg_within(&self.thumb, photos::MAX_THUMB_BYTES, photos::MAX_THUMB_SIDE))
+            && (self.thumb.is_empty() || photos::is_valid_thumb(&self.thumb))
     }
 
     /// The photo with a preview that breaks the bounds dropped rather than the
     /// whole photo: phones before 0.1.7 sent previews as Android made them,
-    /// which can be larger than [`photos::MAX_THUMB_SIDE`]. `None` when the ID
-    /// or name itself is invalid.
+    /// which can be larger than [`photos::MAX_THUMB_SIDE`] (kept up to
+    /// [`photos::MAX_RECEIVED_THUMB_SIDE`]). `None` when the ID or name itself
+    /// is invalid.
     pub fn with_valid_thumb(mut self) -> Option<Self> {
-        if !self.thumb.is_empty()
-            && !valid_jpeg_within(&self.thumb, photos::MAX_THUMB_BYTES, photos::MAX_THUMB_SIDE)
-        {
+        if !self.thumb.is_empty() && !photos::is_valid_thumb(&self.thumb) {
             self.thumb = Vec::new();
         }
         self.is_valid().then_some(self)
@@ -8652,8 +8655,14 @@ name"
         assert!(photo.is_valid());
         assert!(PhotoNew { thumb: jpeg(512, 512), ..photo.clone() }.is_valid());
         assert!(PhotoNew { thumb: Vec::new(), ..photo.clone() }.is_valid(), "empty previews are intentional");
-        assert!(!PhotoNew { thumb: jpeg(513, 320), ..photo.clone() }.is_valid());
-        assert!(!PhotoNew { thumb: jpeg(320, 513), ..photo.clone() }.is_valid());
+        // What phones before 0.1.7 sent: Android's thumbnails as they came.
+        assert!(PhotoNew { thumb: jpeg(270, 600), ..photo.clone() }.is_valid());
+        assert!(PhotoNew { thumb: jpeg(1000, 750), ..photo.clone() }.is_valid());
+        assert!(photos::is_valid_thumb(&jpeg(270, 600)));
+        assert!(photos::is_valid_thumb(&jpeg(1000, 750)));
+        assert!(!PhotoNew { thumb: jpeg(2049, 320), ..photo.clone() }.is_valid());
+        assert!(!PhotoNew { thumb: jpeg(320, 2049), ..photo.clone() }.is_valid());
+        assert!(!photos::is_valid_thumb(&jpeg(6000, 6000)));
         assert!(!PhotoNew { thumb: vec![0xff, 0xd8], ..photo.clone() }.is_valid());
         assert!(!format!("{photo:?}").contains("Screenshot_"));
         assert!(!PhotoNew { id: String::new(), ..photo.clone() }.is_valid());
@@ -8665,11 +8674,13 @@ name"
         assert!(!PhotoNew { name: "../x.png".into(), ..photo.clone() }.is_valid());
         assert!(!PhotoNew { thumb: vec![0; photos::MAX_THUMB_BYTES + 1], ..photo.clone() }.is_valid());
 
-        // A preview over the bounds costs the preview, never the photo: phones
-        // before 0.1.7 sent Android's thumbnails as they came, often 600 px tall.
+        // A preview over the bounds costs the preview, never the photo.
+        let kept =
+            PhotoNew { thumb: jpeg(3000, 600), ..photo.clone() }.with_valid_thumb().expect("photo kept");
+        assert!(kept.thumb.is_empty());
         let kept =
             PhotoNew { thumb: jpeg(270, 600), ..photo.clone() }.with_valid_thumb().expect("photo kept");
-        assert!(kept.thumb.is_empty());
+        assert_eq!(kept.thumb, jpeg(270, 600), "an older phone's 600 px preview stays");
         assert_eq!(kept.id, photo.id);
         let kept =
             PhotoNew { thumb: vec![0xff, 0xd8], ..photo.clone() }.with_valid_thumb().expect("photo kept");

@@ -470,10 +470,13 @@ mod tests {
             PhotoThumb { id: "p1".into(), data: jpeg(256, 256) },
             PhotoThumb { id: "p2".into(), data: Vec::new() },
             PhotoThumb { id: "p3".into(), data: vec![0; photos::MAX_THUMB_BYTES + 1] },
-            PhotoThumb { id: "p4".into(), data: jpeg(513, 256) },
+            PhotoThumb { id: "p4".into(), data: jpeg(2049, 256) },
             PhotoThumb { id: "p5".into(), data: vec![0xff, 0xd8] },
+            // Phones before 0.1.7 sent Android's thumbnails unscaled.
+            PhotoThumb { id: "p6".into(), data: jpeg(270, 600) },
+            PhotoThumb { id: "p7".into(), data: jpeg(1000, 750) },
         ]);
-        assert_eq!(thumbs.len(), 1);
-        assert_eq!(thumbs[0].id, "p1");
+        let ids: Vec<_> = thumbs.iter().map(|t| t.id.as_str()).collect();
+        assert_eq!(ids, ["p1", "p6", "p7"]);
     }
 }
