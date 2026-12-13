@@ -112,7 +112,8 @@ Play's policies, and the review of this build (owner decisions of 2026-11-24 and
   - gives itself WRITE_SECURE_SETTINGS only when the user turns on something
     that writes secure settings (Wireless debugging back on, Assist on demand,
     Pause for banking apps), and gives it back at the helper's next start once
-    none of them is on;
+    none of them is on, and when the user turns Elevated off (every build gives
+    back what its helper granted then, `GiveBack`);
   - leaves "turn Wireless debugging back on by itself" off until the user turns
     it on in Settings;
   - doesn't write the phone's messages as the shell: no marking texts read

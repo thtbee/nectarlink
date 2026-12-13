@@ -1109,6 +1109,11 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   crash reports also now capture the stack for heap corruption, user-callback crashes and Qt fatal
   aborts, and repeat crash reports with new stack frames are no longer dropped when an older issue
   is already open. Thanks to everyone who sent crash reports.
+- **Turning Elevated off gives back what it granted.** Its helper gave NectarLink permissions,
+  such as changing secure settings, reading the clipboard in the background and sharing the screen
+  without Android's prompt, and they stayed after you turned Elevated off. Now they go back to
+  Android's rule before the helper stops. Do Not Disturb access, Modify system settings and usage
+  access stay if you had given them yourself.
 - **Keys no longer get stuck on Windows when you move the pointer to another device.** If you hold
   Shift on the PC and let go over the phone, Windows now sees you let go.
 - **You can resize the window from any edge or corner on Windows 10.** Only the top edge and

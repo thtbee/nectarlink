@@ -412,6 +412,20 @@ object InputServer {
         return (digitsToLong(seq) ?: return null) to clip
     }
 
+    /**
+     * `<seq> <command>`: a command the app waits on (`CW`, turning Elevated off), or null
+     * when it's anything else. The helper runs it only when it's one of [GiveBack.allowed].
+     */
+    internal fun parseAckedCommand(rest: String): Pair<Long, String>? {
+        val (seq, cmd) = rest.split(' ', limit = 2).takeIf { it.size == 2 && it[1].isNotEmpty() } ?: return null
+        return (digitsToLong(seq) ?: return null) to cmd
+    }
+
+    /** Whether the helper runs [cmd] for `CW`: only what turning Elevated off gives back. */
+    internal fun isGiveBackCommand(cmd: String): Boolean = cmd in giveBackCommands
+
+    private val giveBackCommands by lazy { GiveBack.allowed(PKG) }
+
     /** `<seq>`: the number of a clipboard read the app waits on, or null when it's anything else. */
     internal fun parseClipboardRead(rest: String): Long? = digitsToLong(rest.trim())
 
@@ -2525,6 +2539,13 @@ object InputServer {
                         COMPILE_APP_COMMAND -> Thread { runCatching { Runtime.getRuntime().exec(rest.split(' ').toTypedArray()).waitFor() } }.start()
                         else -> Runtime.getRuntime().exec(rest.split(' ').toTypedArray()).waitFor()
                     }
+                }
+                // `CW <seq> <command>`: what turning Elevated off gives back, saying when it ran
+                // (`SW <seq> ok|fail`), so the app stops the helper only after the last one.
+                "CW" -> if (display < 0) parseAckedCommand(rest)?.let { (seq, cmd) ->
+                    val ran = isGiveBackCommand(cmd) &&
+                        runCatching { Runtime.getRuntime().exec(cmd.split(' ').toTypedArray()).waitFor() == 0 }.getOrDefault(false)
+                    reply("SW $seq ${if (ran) "ok" else "fail"}")
                 }
                 // The Play build doesn't write the phone's messages as the shell: not read,
                 // unread or deleted.

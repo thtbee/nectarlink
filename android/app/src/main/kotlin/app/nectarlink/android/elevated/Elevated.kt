@@ -114,6 +114,10 @@ object Elevated {
     private const val WIRELESS_DECLINED = "wireless_debugging_declined"
     /** Stopped on purpose ([held]), kept so a restart of the app doesn't undo it. */
     private const val HELD = "held"
+    /** What Elevated gave that the user may also give in Android's settings ([GiveBack.Shared] keys). */
+    private const val GAVE = "gave"
+    /** How long the helper may take over one command that turning Elevated off gives back. */
+    private const val GIVE_BACK_MS = 5_000L
     /** How long after the helper starts the compile waits, so Android has recorded which code starting up uses. */
     private const val COMPILE_AFTER_MS = 2 * 60_000L
 
@@ -1172,9 +1176,14 @@ object Elevated {
         return start()
     }
 
-    /** What the shell grants NectarLink once, before the helper starts (however it starts). */
+    /**
+     * What the shell grants NectarLink once, before the helper starts (however it starts).
+     * Notes what of it the user could have given in Android's settings but hadn't
+     * ([noteGiven]), which the helper gives as it starts too ([InputServer.startGrants]).
+     */
     private fun grants(): List<String> = buildList {
         val pkg = context.packageName
+        val giving = mutableListOf<GiveBack.Shared>()
         // Turning wireless debugging back on later is NectarLink's to do (in the Play build,
         // only once the user turned on something that writes secure settings).
         if (needsSecureSettings() &&
@@ -1205,13 +1214,43 @@ object Elevated {
         // Lets PCs toggle Do Not Disturb / silent mode and screen brightness without extra prompts.
         if (context.getSystemService(android.app.NotificationManager::class.java)?.isNotificationPolicyAccessGranted == false) {
             add("cmd notification allow_dnd $pkg")
+            giving += GiveBack.Shared.DoNotDisturb
         }
         if (!Settings.System.canWrite(context)) {
             add("appops set $pkg WRITE_SETTINGS allow")
+            giving += GiveBack.Shared.WriteSettings
         }
         // Pause for banking apps sees which app is in front; only for those using it.
         if (BuildConfig.BANKING_PAUSE && BankingPause.apps(context).isNotEmpty() && !BankingPause.hasUsageAccess(context)) {
             add("appops set $pkg GET_USAGE_STATS allow")
+            giving += GiveBack.Shared.UsageAccess
+        }
+        noteGiven(giving)
+    }
+
+    /** Notes [given] as Elevated's to give back when the user turns it off ([giveBack]). */
+    private fun noteGiven(given: Collection<GiveBack.Shared>) {
+        if (given.isEmpty()) return
+        val noted = prefs().getStringSet(GAVE, null).orEmpty()
+        prefs().edit { putStringSet(GAVE, noted + given.map { it.key }) }
+    }
+
+    /**
+     * Gives back, through the running helper, what Elevated granted NectarLink
+     * ([GiveBack.commands]): the user turned Elevated off. Each command waits for the
+     * helper to say it ran, so the helper stops only after the last. True when the
+     * helper was there for all of them (one that didn't work, such as an app-op an older
+     * Android lacks, goes to the log); false without it, when nothing can run them: see [forget].
+     */
+    private suspend fun giveBack(): Boolean = withContext(Dispatchers.IO) {
+        lock.withLock {
+            val writer = input ?: return@withLock false
+            val given = prefs().getStringSet(GAVE, null).orEmpty()
+            for (cmd in GiveBack.commands(context.packageName, Build.VERSION.SDK_INT, given)) {
+                if (!ackedWriteTo(writer, GIVE_BACK_MS) { seq -> "CW $seq $cmd" }) Log.i(TAG, "giving back didn't work: $cmd")
+            }
+            // The helper went away on the way: what's noted stays noted.
+            input === writer
         }
     }
 
@@ -1525,15 +1564,23 @@ object Elevated {
         notifyChange()
     }
 
-    /** Forgets the pairing (the user turned Elevated off). */
+    /**
+     * Forgets the pairing (the user turned Elevated off), after giving back what Elevated
+     * granted while its helper still runs ([giveBack]). With no helper running nothing can
+     * run it, and none starts while Elevated is off, except, outside Play, one a PC on USB
+     * starts, which grants it all again as it starts. What Elevated noted it gave stays
+     * noted until it's given back.
+     */
     suspend fun forget() {
         app.nectarlink.android.ui.Disclosures.forgetElevated(context)
         cancelRetry()
+        val gaveBack = giveBack()
         stop()
         prefs().edit {
             putBoolean(PAIRED, false)
             putBoolean(ROOT, false)
             putBoolean(SHIZUKU, false)
+            if (gaveBack) remove(GAVE)
         }
         runCatching { adb?.close() }
         adb = null
@@ -1928,7 +1975,10 @@ object Elevated {
         if (client != null) {
             return client.provisionAppPermissions(context.packageName)
         }
-        return runCommand("appops set ${context.packageName} GET_USAGE_STATS allow")
+        val had = BankingPause.hasUsageAccess(context)
+        return runCommand("appops set ${context.packageName} GET_USAGE_STATS allow").also { sent ->
+            if (sent && !had) noteGiven(listOf(GiveBack.Shared.UsageAccess))
+        }
     }
 
     /**
