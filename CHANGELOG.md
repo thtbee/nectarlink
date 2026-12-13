@@ -1088,6 +1088,7 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **The pointer no longer jumps across the phone** as it leaves the edge of a Windows screen.
 - **The Windows key works on its own** when controlling a Windows or Linux PC.
 - **Enter waits for the last letters you typed** before pressing Send on the phone (#1191).
+- Show me in the Android features guide now scrolls to Home cards below the fold.
 - Android shortcuts now open the right PC screen even when a chat is open.
 - The USB only tile shows the saved setting even before NectarLink starts.
 - The Power Menu widget no longer closes while NectarLink loads your PCs.

@@ -36,6 +36,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
@@ -177,6 +179,32 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+// Count the actual Home items, including banners and the setup rows between card groups.
+// Only used while the guide is pointing at a row.
+private class GuideItems(
+    private val list: LazyListScope,
+    private val indices: MutableMap<Any, Int>,
+) : LazyListScope by list {
+    private var next = 0
+
+    override fun item(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) {
+        if (key != null) indices[key] = next
+        next++
+        list.item(key, contentType, content)
+    }
+
+    override fun items(
+        count: Int,
+        key: ((Int) -> Any)?,
+        contentType: (Int) -> Any?,
+        itemContent: @Composable LazyItemScope.(Int) -> Unit,
+    ) {
+        if (key != null) repeat(count) { indices[key(it)] = next + it }
+        next += count
+        list.items(count, key, contentType, itemContent)
+    }
+}
 
 /**
  * Home: each paired PC with its connection and quick actions. When a PC
@@ -406,9 +434,13 @@ fun HomeScreen(
         editState.clearFlash()
     }
 
+    val guideIndices = remember { mutableMapOf<Any, Int>() }
     LaunchedEffect(highlightTarget) {
         val target = highlightTarget ?: return@LaunchedEffect
         pulsingTarget = target
+    }
+    LaunchedEffect(pulsingTarget) {
+        val target = pulsingTarget ?: return@LaunchedEffect
         onHighlightConsumed()
         if (target == GuideHighlightTarget.HOME_CLIPBOARD_HISTORY && state.clipboardHistory.isEmpty() && state.clipboardHistoryEnabled) {
             showClipboardHistory = true
@@ -431,9 +463,8 @@ fun HomeScreen(
             GuideHighlightTarget.HOME_TIMELINE -> "home_card_${HomeCardIds.TIMELINE}"
             else -> "home_header"
         }
-        val visibleMatch = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == targetKey }
-        if (visibleMatch != null) {
-            runCatching { listState.animateScrollToItem(visibleMatch.index) }
+        guideIndices[targetKey]?.let { index ->
+            if (index < listState.layoutInfo.totalItemsCount) listState.animateScrollToItem(index)
         }
         delay(2200)
         if (pulsingTarget == target) {
@@ -486,21 +517,7 @@ fun HomeScreen(
     val density = androidx.compose.ui.platform.LocalDensity.current
 
     Box(modifier = modifier) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                start = 16.dp,
-                top = 16.dp,
-                end = 16.dp,
-                bottom = when {
-                    editState.editing -> 32.dp
-                    clipsPending -> 104.dp + clipNoticeHeight
-                    else -> 104.dp
-                },
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        val homeItems: LazyListScope.() -> Unit = {
             item(key = "home_header", contentType = "header") {
                 if (editState.editing && activeDevice != null) {
                     HomeEditBar(
@@ -752,6 +769,28 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+        }
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                start = 16.dp,
+                top = 16.dp,
+                end = 16.dp,
+                bottom = when {
+                    editState.editing -> 32.dp
+                    clipsPending -> 104.dp + clipNoticeHeight
+                    else -> 104.dp
+                },
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (pulsingTarget == null) {
+                homeItems()
+            } else {
+                guideIndices.clear()
+                homeItems(GuideItems(this, guideIndices))
             }
         }
         PendingClipNoticeHost(
