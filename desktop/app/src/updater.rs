@@ -1205,6 +1205,8 @@ fn install_with_task(shown: bool) -> Result<(), String> {
     Ok(())
 }
 
+// Only Windows and Linux relaunch after an update; the Mac app doesn't update itself yet.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn relaunch_version_allowed(version: &str) -> bool {
     version.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+'))
 }
@@ -1254,6 +1256,7 @@ fn hidden_powershell(script: &str) -> std::process::Command {
 }
 
 #[cfg(not(windows))]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn spawn_relauncher(exe: &Path, version: &str, shown: bool) -> Result<(), String> {
     let exe =
         exe.to_str().filter(|e| !e.contains('\'') && !e.contains('\n')).ok_or("unusual install path")?;
