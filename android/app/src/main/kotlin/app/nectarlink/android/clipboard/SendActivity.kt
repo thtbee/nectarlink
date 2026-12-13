@@ -463,12 +463,18 @@ class SendActivity : ComponentActivity() {
 
         /** The text as a web link, if it's one (apps often share "Title https://…"). */
         fun webLink(text: String): String? {
-            val words = text.trim().split(Regex("\\s+"))
-            val link = words.lastOrNull() ?: return null
-            val lower = link.lowercase()
-            val web = (lower.startsWith("https://") || lower.startsWith("http://")) && link.length in 9..4096
-            // Only when the link is the point: alone, or after a short title.
-            return link.takeIf { web && words.size <= 12 }
+            // Only a link alone or after a short title. Don't split a whole shared document.
+            val trimmed = text.trim()
+            var start = 0
+            var words = 1
+            for (space in Regex("\s+").findAll(trimmed)) {
+                if (++words > 12) return null
+                start = space.range.last + 1
+            }
+            if (trimmed.length - start !in 9..4096) return null
+            return trimmed.substring(start).takeIf {
+                it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true)
+            }
         }
 
         /**
