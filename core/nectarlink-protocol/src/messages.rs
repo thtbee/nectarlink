@@ -5032,7 +5032,9 @@ impl RemoteInput {
 
     /// Encodes a datagram prefixed with [`remote::DATAGRAM_TAG`].
     pub fn to_datagram(&self) -> Vec<u8> {
-        let mut out = vec![remote::DATAGRAM_TAG];
+        // Room for the largest one up front: no regrowing for each move.
+        let mut out = Vec::with_capacity(1 + remote::MAX_DATAGRAM_BYTES);
+        out.push(remote::DATAGRAM_TAG);
         let _ = ciborium::into_writer(self, &mut out);
         out
     }

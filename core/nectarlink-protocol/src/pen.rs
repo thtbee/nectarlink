@@ -144,7 +144,9 @@ impl PenReport {
 
     /// Encodes a datagram prefixed with [`DATAGRAM_TAG`].
     pub fn to_datagram(&self) -> Vec<u8> {
-        let mut out = vec![DATAGRAM_TAG];
+        // Room for the largest one up front: no regrowing at up to 240 a second.
+        let mut out = Vec::with_capacity(1 + MAX_DATAGRAM_BYTES);
+        out.push(DATAGRAM_TAG);
         let _ = ciborium::into_writer(self, &mut out);
         out
     }
