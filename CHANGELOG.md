@@ -2580,6 +2580,9 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **Plugging in the USB cable while the phone is connected over Bluetooth moves the connection to
   the cable straight away.** The connection stayed on the closed Bluetooth link for several seconds
   while the phone was shown as connected over USB, and anything started then failed.
+- **Listing a Windows PC's windows and screens to share no longer holds up the connection.** While
+  the PC took their previews, up to two seconds, it read nothing else from the phone, and a network
+  change then could close a working connection.
 
 ## 0.1.6 (2026-12-02)
 

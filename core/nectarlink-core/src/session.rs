@@ -1115,6 +1115,9 @@ fn is_background_rpc(t: &str) -> bool {
             | types::BACKUP_PART
             | types::MIRROR_START
             | types::MIRROR_APPS
+            // A Windows PC captures a preview of each window or screen.
+            | types::MIRROR_WINDOWS
+            | types::MIRROR_DISPLAYS
             // The phone waits up to 8 s for the app to be gone.
             | types::MIRROR_APP_UNINSTALL
             // The phone runs a command and checks it worked.
@@ -1765,6 +1768,8 @@ mod tests {
             types::MIRROR_APPS,
             types::MIRROR_APP_UNINSTALL,
             types::MIRROR_APP_MANAGE,
+            types::MIRROR_WINDOWS,
+            types::MIRROR_DISPLAYS,
             types::UNLOCK_REQUEST,
         ] {
             assert!(is_background_rpc(t), "{t}");
