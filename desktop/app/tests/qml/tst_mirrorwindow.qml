@@ -392,6 +392,23 @@ Item {
             compare(mirror.width, before)
         }
 
+        function test_rtl_keeps_the_picture_out_of_the_side_strip() {
+            mirror.LayoutMirroring.enabled = true
+            try {
+                Preferences.mirrorToolbarLayout = "side"
+                Preferences.mirrorToolbarOutside = true
+                tryCompare(mirror, "sideStrip", 52)
+                for (const left of [false, true]) {
+                    Preferences.mirrorToolbarLeft = left
+                    tryCompare(video(), "x", left ? 52 : 0)
+                    compare(video().width, mirror.width - 52)
+                    verify(video().width > 0)
+                }
+            } finally {
+                mirror.LayoutMirroring.enabled = Qt.application.layoutDirection === Qt.RightToLeft
+            }
+        }
+
         function test_right_click_on_the_toolbar_picks_a_layout() {
             Preferences.mirrorToolbarOutside = true
             wait(300)

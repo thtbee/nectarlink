@@ -135,6 +135,8 @@ Window {
 
         Rectangle {
             id: pill
+            // The drag target follows the physical screen edge, not the text.
+            LayoutMirroring.enabled: false
             anchors.verticalCenter: parent.verticalCenter
             anchors.right: edgeDropWin.side === "right" ? parent.right : undefined
             anchors.left: edgeDropWin.side === "left" ? parent.left : undefined

@@ -592,7 +592,8 @@ NativeWindow {
         glowColor: Theme.combGlow
         // The center of the logo mark in the rail; the comb and its pulses
         // carry across the whole window.
-        origin: Qt.point(Theme.railWidth / 2, Theme.topBarHeight / 2)
+        origin: Qt.point(LayoutMirroring.enabled ? width - Theme.railWidth / 2 : Theme.railWidth / 2,
+                         Theme.topBarHeight / 2)
         reach: 2.4
         pulseReach: 1.05
     }

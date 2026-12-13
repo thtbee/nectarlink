@@ -621,6 +621,8 @@ Window {
 
     VideoView {
         id: video
+        // The toolbar preference names a physical edge, even in Arabic.
+        LayoutMirroring.enabled: false
         anchors.fill: parent
         anchors.topMargin: win.toolbarBottom ? 0 : win.strip
         anchors.bottomMargin: win.toolbarBottom ? win.strip : 0
@@ -2020,6 +2022,7 @@ Window {
     // How to control it, until the phone allows it.
     Rectangle {
         id: hintBanner
+        LayoutMirroring.enabled: false
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
