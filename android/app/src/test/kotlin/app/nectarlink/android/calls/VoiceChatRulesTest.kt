@@ -32,6 +32,14 @@ class VoiceChatRulesTest {
     }
 
     @Test
+    fun onlyAnAppSeenInAVoiceChatMayBeTaken() {
+        assertTrue(VoiceChatRules.mayTake(10_100, listOf(10_100)))
+        assertFalse(VoiceChatRules.mayTake(10_100, listOf(10_102)))
+        assertFalse(VoiceChatRules.mayTake(10_100, emptyList()))
+        assertFalse(VoiceChatRules.mayTake(10_100, null))
+    }
+
+    @Test
     fun anAppHasLeftOnlyAfterTheWholeGrace() {
         val watch = VoiceChatRules.LeftWatch(graceMs = 1_000)
         assertFalse(watch.left(playing = true, now = 0))

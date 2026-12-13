@@ -353,6 +353,10 @@ call.audio.app.start   PC → phone, request
   reply: ok, or error
 ```
 
+The phone takes an app's sound only while that app is in a voice chat, on
+both ways of starting; if it can't tell, it refuses. The helper checks this
+itself before it registers the mixes.
+
 From there it is §2.6: the same `downlink` and `uplink` streams, config
 packets, 16 kHz mono 16-bit PCM and `call.audio.stop`. If the phone can't set
 the sound up, it answers with an error and the PC says why. If the app leaves

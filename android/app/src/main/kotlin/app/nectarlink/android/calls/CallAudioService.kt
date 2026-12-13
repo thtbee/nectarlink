@@ -369,16 +369,19 @@ class CallAudioService : Service() {
 
         /**
          * A PC asked for an app's voice chat: the app [pkg], or the app call
-         * [callId]. As [start]; false too when that app isn't in a voice chat.
+         * [callId]. As [start]; false too when that app isn't in a voice chat,
+         * or the helper can't tell.
          */
         fun startApp(context: Context, pcId: String, pkg: String?, callId: String?): Boolean {
             val application = context.applicationContext as NectarlinkApplication
+            val playing = Elevated.voiceChatUids()
             val uid = if (callId != null) {
                 application.core.appCalls.uidOf(callId)
             } else {
-                val playing = Elevated.voiceChatUids().orEmpty()
-                playing.firstOrNull { pkg in context.packageManager.getPackagesForUid(it).orEmpty() }
+                playing?.firstOrNull { pkg in context.packageManager.getPackagesForUid(it).orEmpty() }
             } ?: return false
+            // A call's notification alone isn't enough: the app must be in its voice chat.
+            if (!VoiceChatRules.mayTake(uid, playing)) return false
             return startWith(
                 pcId = pcId,
                 open = { Elevated.openAppCallAudio(uid) },

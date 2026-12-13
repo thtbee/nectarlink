@@ -40,7 +40,8 @@ internal object VoiceChats {
         }
     }
 
-    private fun playing(): List<Int> {
+    /** The uids of the apps playing voice chat now; throws when Android won't say. */
+    fun playing(): List<Int> {
         val binder = Class.forName("android.os.ServiceManager")
             .getMethod("getService", String::class.java)
             .invoke(null, "audio") as IBinder

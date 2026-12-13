@@ -9,6 +9,7 @@ import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
 import android.os.Looper
+import app.nectarlink.android.calls.VoiceChatRules
 import java.io.IOException
 import java.io.OutputStream
 import java.net.Socket
@@ -40,6 +41,9 @@ internal object AppCallAudio {
         client.use {
             val out = it.getOutputStream()
             if (uid == null) return refuse(out, "no app to take the call from")
+            // Checked here too, so the mixes never rest on the app's check alone.
+            val playing = runCatching { VoiceChats.playing() }.getOrNull()
+            if (!VoiceChatRules.mayTake(uid, playing)) return refuse(out, "the app isn't in a voice chat")
             val call = try {
                 open(uid)
             } catch (e: Exception) {

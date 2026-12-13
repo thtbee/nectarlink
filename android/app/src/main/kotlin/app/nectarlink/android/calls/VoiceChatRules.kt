@@ -24,6 +24,13 @@ object VoiceChatRules {
     }
 
     /**
+     * Whether a PC may take the sound of the app running as [uid]: only while it
+     * is in a voice chat. [playing] is null when the phone can't tell, which
+     * refuses.
+     */
+    fun mayTake(uid: Int, playing: List<Int>?): Boolean = playing?.contains(uid) == true
+
+    /**
      * Says when an app left its voice chat: not playing for [graceMs] on end.
      * A shorter gap is an app switching its audio around.
      */
