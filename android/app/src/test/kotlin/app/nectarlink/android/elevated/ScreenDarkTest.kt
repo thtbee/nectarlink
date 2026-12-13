@@ -168,6 +168,15 @@ class ScreenDarkTest {
     }
 
     @Test
+    fun theTemporaryBrightnessReleaseValueHasOnePlace() {
+        assertTrue(ScreenDark.releaseBrightness().isNaN())
+        val release = ScreenDark.releaseArgs(ScreenDark.Temporary.DISPLAY_FLOAT, 2)
+        assertEquals(2, release[0])
+        assertTrue((release[1] as Float).isNaN())
+        assertEquals(listOf<Any>(-1), ScreenDark.releaseArgs(ScreenDark.Temporary.INT, 0).toList())
+    }
+
+    @Test
     fun aBacklightReadsLitWhenAnyNodeIsAboveZero() {
         assertEquals(true, ScreenDark.lit(listOf(0, 812)))
         assertEquals(false, ScreenDark.lit(listOf(0, 0)))
@@ -203,4 +212,165 @@ class ScreenDarkTest {
             assertNull(ScreenDark.nextRelight(ScreenDark.Relight.POWER_CYCLE, litBefore = true, litNow = now))
         }
     }
+
+    @Test
+    fun aPhoneScaleIsNudgedOnThatScaleNotAndroidZeroToOne() {
+        // ColorOS 16 reads 1998 on 2..4095; pushing Android's 0.9 landed at node
+        // 175. One percent of the range is 40.93.
+        assertEquals(2038.93f, ScreenDark.nudge(1998f, 2f, 4095f), 0.01f)
+        assertEquals(2560.07f, ScreenDark.nudge(2601f, 2f, 4095f), 0.01f)
+        assertEquals(42.93f, ScreenDark.nudge(2f, 2f, 4095f), 0.01f)
+        assertEquals(4054.07f, ScreenDark.nudge(4095f, 2f, 4095f), 0.01f)
+        // The old pushed value read as a setting is clamped to the minimum, not near black.
+        assertEquals(42.93f, ScreenDark.nudge(0.9f, 2f, 4095f), 0.01f)
+    }
+
+    @Test
+    fun aPhoneScaleRelightNudgesAndRestoresThroughThePublicSetting() {
+        val reading = ScreenDark.Reading(1998f, 1572f, 2f, 4095f)
+        val steps = ScreenDark.restoreSteps(reading)
+        // Current 1998, the nudge 2039, then the brightness itself, both through
+        // setBrightness: no temporary brightness and no release value (NaN or
+        // any other sentinel), all of which ColorOS treats as its floor
+        // (adjusted 2.0, node 28).
+        assertEquals(2, steps.size)
+        assertEquals(2038.93f, (steps[0] as ScreenDark.Step.Setting).brightness, 0.01f)
+        assertEquals(ScreenDark.Step.Setting(1998f), steps[1])
+        assertTrue(steps.none { it is ScreenDark.Step.Temporary || it is ScreenDark.Step.Release })
+    }
+
+    @Test
+    fun anAndroidRelightKeepsTheOldNudgeThenRelease() {
+        val steps = ScreenDark.restoreSteps(ScreenDark.Reading(0.8f, 0.6f, 0f, 1f))
+        assertEquals(2, steps.size)
+        val nudge = steps[0] as ScreenDark.Step.Temporary
+        assertEquals(0.7f, nudge.brightness, 0.0001f)
+        assertEquals(ScreenDark.Step.Release, steps[1])
+    }
+
+    @Test
+    fun theSettingIsWrittenBackOnTheScaleItWasReadFrom() {
+        // The ColorOS reading (1998 on 2..4095) is written back as 1998.
+        assertEquals(1998f, ScreenDark.settingValue(ScreenDark.Reading(1998f, 1572f, 2f, 4095f)), 0f)
+        // An Android 0 to 1 reading stays on 0 to 1.
+        assertEquals(0.8f, ScreenDark.settingValue(ScreenDark.Reading(0.8f, 0.6f, 0f, 1f)), 0f)
+        // A single-brightness scale has nothing to normalize to.
+        assertEquals(7f, ScreenDark.settingValue(ScreenDark.Reading(7f, 7f, 7f, 7f)), 0f)
+    }
+
+    @Test
+    fun anUnreadableSettingOnAPhoneScaleNudgesFromTheMiddleOfIt() {
+        assertEquals(2048.5f, ScreenDark.nudge(null, 2f, 4095f), 0.01f)
+        assertEquals(2048.5f, ScreenDark.nudge(Float.NaN, 2f, 4095f), 0.01f)
+        assertEquals(100.5f, ScreenDark.nudge(null, 100f, 101f), 0.01f)
+    }
+
+    @Test
+    fun aPhoneScaleWithNoRangeNudgesToItsOnlyBrightness() {
+        assertEquals(7f, ScreenDark.nudge(7f, 7f, 7f), 0f)
+        assertEquals(7f, ScreenDark.nudge(null, 7f, 7f), 0f)
+        assertEquals(7f, ScreenDark.nudge(3f, 7f, 7f), 0f)
+    }
+
+    @Test
+    fun aTinyPhoneRangeStillMovesAtLeastOneUnit() {
+        assertEquals(3f, ScreenDark.nudge(2f, 2f, 3f), 0f)
+        assertEquals(2f, ScreenDark.nudge(3f, 2f, 3f), 0f)
+    }
+
+    @Test
+    fun aReadingBelowThePhoneScaleIsClampedToIt() {
+        assertEquals(101f, ScreenDark.nudge(0.5f, 100f, 200f), 0f)
+        assertEquals(101f, ScreenDark.nudge(-40f, 100f, 200f), 0f)
+        assertEquals(199f, ScreenDark.nudge(999f, 100f, 200f), 0f)
+    }
+
+    @Test
+    fun androidZeroToOnePhonesKeepTheOldNudgeExactly() {
+        for (current in listOf(0f, 0.05f, 0.3f, 0.49f, 0.5f, 0.51f, 0.8f, 1f)) {
+            assertEquals(ScreenDark.nudge(current), ScreenDark.nudge(current, 0f, 1f), 0f)
+        }
+        assertEquals(0.4f, ScreenDark.nudge(0.5f, 0f, 1f), 0f)
+        assertEquals(0.9f, ScreenDark.nudge(1.4f, 0f, 1f), 0f)
+    }
+
+    @Test
+    fun aReadingNeedsItsValueAndOrderedRange() {
+        assertEquals(ScreenDark.Reading(1998f, 1572f, 2f, 4095f), ScreenDark.reading(1998f, 1572f, 2f, 4095f))
+        assertNull(ScreenDark.reading(null, 1572f, 2f, 4095f))
+        assertNull(ScreenDark.reading(Float.NaN, 1572f, 2f, 4095f))
+        assertNull(ScreenDark.reading(1f, null, 2f, 1f))
+        assertNull(ScreenDark.reading(1f, null, Float.NaN, 1f))
+        assertNull(ScreenDark.reading(1f, null, 0f, Float.NaN))
+        // The adjusted reading is optional, and NaN is dropped.
+        assertNull(ScreenDark.reading(0.5f, Float.NaN, 0f, 1f)?.adjusted)
+        assertFalse(ScreenDark.reading(0.5f, null, 0f, 1f)!!.deviceScale)
+        assertFalse(ScreenDark.reading(1.5f, null, 0f, 1.5f)!!.deviceScale)
+        assertTrue(ScreenDark.reading(2f, null, 2f, 7f)!!.deviceScale)
+    }
+
+    @Test
+    fun aReleaseThatFallsToThePhoneFloorIsRecognised() {
+        // ColorOS 16: NaN collapsed adjusted from 1572 to 2.0 and the node from 1361 to 28.
+        assertTrue(ScreenDark.fellToFloor(colorosBefore(), adjusted = 2f, node = 28))
+        // 10% of 2..4095 is 409.3: below the target by that much is the floor...
+        assertTrue(ScreenDark.fellToFloor(colorosBefore(), adjusted = 1162f, node = null))
+        // ...and not by less.
+        assertFalse(ScreenDark.fellToFloor(colorosBefore(), adjusted = 1163f, node = null))
+        // The node alone does it, at under half what it was.
+        assertTrue(ScreenDark.fellToFloor(colorosBefore(), adjusted = null, node = 680))
+        assertFalse(ScreenDark.fellToFloor(colorosBefore(), adjusted = null, node = 681))
+        // A normal release reads back where it was.
+        assertFalse(ScreenDark.fellToFloor(colorosBefore(), adjusted = 1572f, node = 1361))
+    }
+
+    @Test
+    fun anAndroidReleaseIsOnlyAFallbackWhenItFallsBelowItsTarget() {
+        val aosp = ScreenDark.BeforeOff(ScreenDark.Reading(0.8f, 0.6f, 0f, 1f), lit = true, node = 900)
+        // A normal release reads back where it was, so the NaN release is left alone.
+        assertFalse(ScreenDark.fellToFloor(aosp, adjusted = 0.6f, node = 900))
+        // If it ever did fall away, the target is pushed again and held.
+        assertTrue(ScreenDark.fellToFloor(aosp, adjusted = 0.01f, node = 0))
+    }
+
+    @Test
+    fun aFloorIsNotGuessedWithoutAReadingOrANode() {
+        assertFalse(ScreenDark.fellToFloor(null, adjusted = 2f, node = 28))
+        assertFalse(ScreenDark.fellToFloor(ScreenDark.BeforeOff(null, lit = true, node = 1361), 2f, 28))
+        assertFalse(ScreenDark.fellToFloor(colorosBefore(adjusted = null, node = null), adjusted = 2f, node = 28))
+        // A node that was never lit is no sign of the floor.
+        assertFalse(ScreenDark.fellToFloor(colorosBefore(adjusted = 2f, node = 0), adjusted = 2f, node = 0))
+    }
+
+    @Test
+    fun aReadbackWellBelowTheBrightnessBeforeThePushIsDark() {
+        // 80% of 1572 is 1257.6; the floor reads 2.0.
+        assertTrue(ScreenDark.fellBelow(1572f, 2f))
+        assertFalse(ScreenDark.fellBelow(1572f, 1572f))
+        assertTrue(ScreenDark.fellBelow(1572f, 1257f))
+        assertFalse(ScreenDark.fellBelow(1572f, 1258f))
+        // Nothing is guessed when either reading is missing.
+        assertFalse(ScreenDark.fellBelow(null, 2f))
+        assertFalse(ScreenDark.fellBelow(1572f, null))
+        assertFalse(ScreenDark.fellBelow(Float.NaN, 2f))
+    }
+
+    @Test
+    fun aLowReadbackHasTheDisplayPowerCycledEvenWhereTheNodeReadsLit() {
+        // ColorOS 16's floor is 28, not 0: the node alone would stop the relight.
+        assertEquals(
+            ScreenDark.Relight.POWER_CYCLE,
+            ScreenDark.nextRelight(ScreenDark.Relight.NUDGE, litBefore = true, litNow = true, low = true),
+        )
+        assertEquals(
+            ScreenDark.Relight.POWER_CYCLE,
+            ScreenDark.nextRelight(ScreenDark.Relight.NUDGE, litBefore = null, litNow = null, low = true),
+        )
+        // Once cycled, nothing follows, as before.
+        assertNull(ScreenDark.nextRelight(ScreenDark.Relight.POWER_CYCLE, litBefore = true, litNow = true, low = true))
+    }
+
+    /** The ColorOS 16 reading taken before the screen went dark: 1998 on 2..4095, adjusted 1572, node 1361. */
+    private fun colorosBefore(adjusted: Float? = 1572f, node: Int? = 1361) =
+        ScreenDark.BeforeOff(ScreenDark.Reading(1998f, adjusted, 2f, 4095f), lit = true, node = node)
 }

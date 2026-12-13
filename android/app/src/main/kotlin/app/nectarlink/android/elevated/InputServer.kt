@@ -128,10 +128,12 @@ object InputServer {
     /** The backlight is put back if the helper exits while it's off ([restoreBacklightAtExit]). */
     private val backlightAtExit = java.util.concurrent.atomic.AtomicBoolean()
     /**
-     * Whether the backlight read lit just before the screen went dark, null when
-     * it couldn't be read: only then does a 0 afterwards mean a dark panel (#1314).
+     * The brightness, its scale and the backlight read just before the screen
+     * went dark, null when they couldn't be read: only a backlight seen lit
+     * then makes a 0 afterwards a dark panel (#1314), and the brightness is
+     * what a release that fell to the phone's floor is pushed back to.
      */
-    @Volatile private var backlightLitBefore: Boolean? = null
+    @Volatile private var screenBeforeOff: ScreenDark.BeforeOff? = null
     private val phoneInteractive by lazy { UserActivity.interactive() }
     /** The phone was asleep and was woken, dark, for app windows (#483): it sleeps again after them. */
     @Volatile private var wokenForWindows = false
@@ -1322,7 +1324,7 @@ object InputServer {
             System.err.println("the phone's screen is mirrored now: its display goes back on, dark another way")
             requestDisplayPower(true)
         }
-        if (current == null) backlightLitBefore = backlightLit()
+        if (current == null) screenBeforeOff = beforeOff()
         darkWay = null
         var how: ScreenDark.Way? = null
         for (way in ScreenDark.offWays(sdk, backlightWritable, shown)) {
@@ -1426,20 +1428,52 @@ object InputServer {
      * backlight still reads 0.
      */
     private fun pushBrightnessAgain(): Boolean {
-        var pushed = nudgeBrightness()
+        val result = nudgeBrightness()
+        var pushed = result.pushed
+        var low = result.low
         var done = ScreenDark.Relight.NUDGE
-        val before = backlightLitBefore
-        while (before == true) {
+        // A power cycle gets one readback even where the node was never read
+        // lit and only the brightness readback asked for it.
+        var cycled = false
+        val before = screenBeforeOff?.lit
+        while (before == true || low || cycled) {
             Thread.sleep(ScreenDark.RELIGHT_SETTLE_MS)
             val now = backlightLit()
-            when (ScreenDark.nextRelight(done, before, now)) {
+            when (ScreenDark.nextRelight(done, before, now, low)) {
                 null -> {
-                    if (now == false) System.err.println("the backlight still reads 0 after ${done.name.lowercase()}")
+                    val target = screenBeforeOff?.reading?.adjusted
+                    val afterCycle = if (done == ScreenDark.Relight.POWER_CYCLE) currentBrightness() else null
+                    if (done == ScreenDark.Relight.POWER_CYCLE && afterCycle?.adjusted == null) {
+                        System.err.println("brightness: can't read it after the power cycle: not guessing")
+                        return false
+                    }
+                    val stillLow = ScreenDark.fellBelow(target, afterCycle?.adjusted)
+                    if (now == false || stillLow) {
+                        System.err.println("the screen is still dark after ${done.name.lowercase()}")
+                        // The last resort is the public setting path, never a
+                        // pinned temporary brightness: write the brightness
+                        // read before the screen went dark back once and see.
+                        if (done == ScreenDark.Relight.POWER_CYCLE) {
+                            System.err.println("brightness: still dark after the power cycle: writing the setting back")
+                            val wrote = writeSettingBack()
+                            Thread.sleep(ScreenDark.RELEASE_SETTLE_MS)
+                            val after = currentBrightness()
+                            if (wrote == null || after?.adjusted == null) {
+                                System.err.println("brightness: can't read the setting back: not guessing")
+                                return false
+                            }
+                            if (ScreenDark.fellBelow(target, after.adjusted)) {
+                                System.err.println("brightness: still below its target after writing the setting back: giving up")
+                                return false
+                            }
+                            return wrote
+                        }
+                    }
                     return pushed && now != false
                 }
                 ScreenDark.Relight.NUDGE -> return pushed
                 ScreenDark.Relight.POWER_CYCLE -> {
-                    System.err.println("the backlight still reads 0: cycling the display's power (#1314)")
+                    System.err.println("the screen is still dark: cycling the display's power (#1314)")
                     if (!requestDisplayPower(false)) {
                         System.err.println("the display's power can't be cycled here")
                         return false
@@ -1448,6 +1482,8 @@ object InputServer {
                     // Never leave the display off: a second try if the first didn't take.
                     pushed = requestDisplayPower(true) || requestDisplayPower(true)
                     done = ScreenDark.Relight.POWER_CYCLE
+                    low = false
+                    cycled = true
                 }
             }
         }
@@ -1458,66 +1494,188 @@ object InputServer {
     private fun backlightLit(): Boolean? =
         runCatching { ScreenDark.lit(backlight.nodes().map { it.value }) }.getOrNull()
 
+    /** The highest backlight node now; null when none could be read. */
+    private fun backlightNode(): Int? =
+        runCatching { backlight.nodes().maxOfOrNull { it.value } }.getOrNull()
+
+    /** The screen's brightness and scale now; null when they can't be read. */
+    private fun currentBrightness(): ScreenDark.Reading? =
+        runCatching { displayManager() }.getOrNull()
+            ?.let { screenBrightness(it, android.view.Display.DEFAULT_DISPLAY) }
+
     /**
-     * A temporary brightness a step away ([ScreenDark.nudge]) held for a moment,
-     * then let go with NaN so the screen's own brightness, set or adaptive, comes
-     * back. Where there's no temporary brightness, the brightness setting is
-     * moved and put back. False when neither could be done.
+     * Writes the brightness read before the screen went dark back through the
+     * public setting path. Null when there's no reading to write or the manager
+     * can't be reached: nothing is guessed.
+     */
+    private fun writeSettingBack(): Boolean? {
+        val reading = screenBeforeOff?.reading ?: return null
+        val manager = runCatching { displayManager() }.getOrNull() ?: return null
+        return writeBrightnessSetting(manager, android.view.Display.DEFAULT_DISPLAY, ScreenDark.settingValue(reading))
+    }
+
+    /**
+     * What the screen shows now, before it's turned dark: its brightness and
+     * scale from one `BrightnessInfo` read, and the backlight, all at the same
+     * moment. The reading is null when it couldn't be read, so nothing is guessed.
+     */
+    private fun beforeOff(): ScreenDark.BeforeOff {
+        val reading = runCatching { displayManager() }.getOrNull()
+            ?.let { screenBrightness(it, android.view.Display.DEFAULT_DISPLAY) }
+        return ScreenDark.BeforeOff(reading, backlightLit(), backlightNode())
+    }
+
+    /** How a brightness push went: whether it worked, and whether a readback stayed below the brightness before it. */
+    private data class PushResult(val pushed: Boolean, val low: Boolean = false)
+
+    /**
+     * Writes the screen's brightness setting through `DisplayManager.setBrightness`,
+     * the public path that also clears a temporary brightness. The one place
+     * that call is made: the value it takes is [ScreenDark.settingValue]'s.
+     */
+    private fun writeBrightnessSetting(manager: Any, display: Int, brightness: Float): Boolean =
+        runCatching {
+            manager.javaClass
+                .getMethod("setBrightness", Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
+                .invoke(manager, display, brightness)
+        }.onFailure { System.err.println("setBrightness: $it") }.isSuccess
+
+    /**
+     * A temporary brightness a step away ([ScreenDark.nudge]) held for a moment.
+     * On Android's 0 to 1 scale it is let go with NaN so the screen's own
+     * brightness, set or adaptive, comes back; a release that reads below its
+     * target (a ROM whose NaN is its floor) has the target pushed again and
+     * held, with a warning. On a phone with a scale of its own nothing is
+     * released: the nudge is followed by writing the brightness setting back
+     * ([ScreenDark.restoreSteps]), the public path that also clears the
+     * temporary brightness, since every release sentinel is that phone's floor
+     * (ColorOS 16: adjusted 2.0, node 28). A readback below it is reported as
+     * [PushResult.low], which has the display's power cycled. Where there's no
+     * temporary brightness, the setting is moved and put back. False when
+     * neither could be done.
      */
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
-    private fun nudgeBrightness(): Boolean {
+    private fun nudgeBrightness(): PushResult {
         val manager = runCatching { displayManager() }
             .onFailure { System.err.println("can't push the brightness again: $it") }
-            .getOrNull() ?: return false
+            .getOrNull() ?: return PushResult(false)
         val display = android.view.Display.DEFAULT_DISPLAY
-        val current = screenBrightness(manager, display)
-        val nudge = ScreenDark.nudge(current)
+        val reading = screenBrightness(manager, display)
+        val before = screenBeforeOff
+        val saved = before?.reading
+        // Nothing read now and nothing read before the screen went dark: the
+        // scale and target are unknown, so nothing is pushed.
+        if (reading == null && saved == null) {
+            System.err.println("brightness: no reading to push from: not guessing")
+            return PushResult(false)
+        }
+        // ColorOS 16: setBrightness takes BrightnessInfo.brightness's own scale,
+        // writes the user's setting, and even when the value is unchanged it
+        // clears mTemporaryScreenBrightness and relights the panel. So the
+        // nudge and the write-back both go through it: no temporary brightness
+        // and no release sentinel at all (each sentinel is this phone's floor,
+        // adjusted 2.0 / node 28).
+        val level = reading?.takeIf { it.deviceScale } ?: saved?.takeIf { it.deviceScale }
+        if (level != null) {
+            val steps = ScreenDark.restoreSteps(level)
+            val nudge = (steps.first() as ScreenDark.Step.Setting).brightness
+            System.err.println(
+                "brightness: b=" + level.value + " scale=" + level.minimum + ".." + level.maximum +
+                    " nudge=" + nudge + " via=public",
+            )
+            var pushed = true
+            for ((index, step) in steps.withIndex()) {
+                val brightness = (step as? ScreenDark.Step.Setting)?.brightness
+                if (brightness == null) {
+                    pushed = false
+                    continue
+                }
+                pushed = writeBrightnessSetting(manager, display, brightness) && pushed
+                if (index == 0) Thread.sleep(ScreenDark.NUDGE_MS)
+            }
+            Thread.sleep(ScreenDark.RELEASE_SETTLE_MS)
+            val after = screenBrightness(manager, display)
+            if (level.adjusted == null || after?.adjusted == null) {
+                System.err.println("brightness: can't read the brightness back: not guessing")
+            }
+            val low = ScreenDark.fellBelow(level.adjusted, after?.adjusted)
+            System.err.println("brightness: restored b=" + level.value + " now=" + after?.adjusted)
+            return PushResult(pushed, low)
+        }
         val temporary = manager.javaClass.methods.firstNotNullOfOrNull { method ->
             if (method.name == "setTemporaryBrightness") ScreenDark.temporary(method.parameterTypes.toList())?.let { method to it } else null
         }
         if (temporary != null) {
             val (method, form) = temporary
+            // Android's 0 to 1 scale: the old push, then NaN to give the screen's
+            // own brightness back. The release is only read back as a fallback.
+            val aosp = reading ?: saved!!
+            val nudge = ScreenDark.nudge(aosp.value, aosp.minimum, aosp.maximum)
+            System.err.println(
+                "brightness: b=" + aosp.value + " scale=" + aosp.minimum + ".." + aosp.maximum +
+                    " nudge=" + nudge + " via=temporary",
+            )
             val pushed = runCatching {
                 method.invoke(manager, *ScreenDark.temporaryArgs(form, display, nudge))
                 Thread.sleep(ScreenDark.NUDGE_MS)
                 true
             }.onFailure { System.err.println("setTemporaryBrightness: $it") }.getOrDefault(false)
             // Let go even if holding it failed halfway, so the screen isn't left at the nudge.
-            val letGo = runCatching { method.invoke(manager, *ScreenDark.temporaryArgs(form, display, null)) }
+            val letGo = runCatching { method.invoke(manager, *ScreenDark.releaseArgs(form, display)) }
                 .onFailure { System.err.println("setTemporaryBrightness: $it") }.isSuccess
-            if (pushed && letGo) return true
+            if (pushed && letGo) {
+                if (saved == null) return PushResult(true)
+                Thread.sleep(ScreenDark.RELEASE_SETTLE_MS)
+                val after = screenBrightness(manager, display)
+                val node = backlightNode()
+                System.err.println("brightness: restored b=" + aosp.value + " now=" + after?.adjusted)
+                if (ScreenDark.fellToFloor(before, after?.adjusted, node)) {
+                    System.err.println(
+                        "brightness: WARNING: this ROM's NaN release fell below its target: NaN doesn't follow AOSP here; " +
+                            "writing " + aosp.value + " back through setBrightness",
+                    )
+                    return PushResult(writeBrightnessSetting(manager, display, ScreenDark.settingValue(aosp)))
+                }
+                return PushResult(true)
+            }
         }
         // Android 12 and newer, without a temporary brightness: the setting itself, then back.
         return runCatching {
-            val set = manager.javaClass.getMethod("setBrightness", Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
             val saved = manager.javaClass.getMethod("getBrightness", Int::class.javaPrimitiveType).invoke(manager, display) as Float
             check(saved.isFinite()) { "no brightness to put back" }
-            set.invoke(manager, display, ScreenDark.nudge(saved))
+            val nudged = writeBrightnessSetting(manager, display, ScreenDark.nudge(saved))
             Thread.sleep(ScreenDark.NUDGE_MS)
-            set.invoke(manager, display, saved)
-            true
-        }.onFailure { System.err.println("setBrightness: $it") }.getOrDefault(false)
+            nudged && writeBrightnessSetting(manager, display, saved)
+        }.onFailure { System.err.println("setBrightness: $it") }.getOrDefault(false).let { PushResult(it) }
     }
 
     /**
-     * The built-in screen's brightness on Android's 0 to 1 scale: what it shows
-     * (`getBrightnessInfo`, adaptive brightness included), else its setting
-     * (`getBrightness`), else the old 0 to 255 setting. Null when none can be read.
+     * The built-in screen's brightness on the scale its `BrightnessInfo` uses:
+     * what it shows and its range (`getBrightnessInfo`, adaptive brightness
+     * included), else its setting (`getBrightness`) on Android's 0 to 1 scale,
+     * else the old 0 to 255 setting. Null when none can be read.
      */
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
-    private fun screenBrightness(manager: Any, display: Int): Float? {
+    private fun screenBrightness(manager: Any, display: Int): ScreenDark.Reading? {
         val int = Int::class.javaPrimitiveType
         runCatching {
             val info = manager.javaClass.getMethod("getBrightnessInfo", int).invoke(manager, display)
-            info?.javaClass?.getField("brightness")?.getFloat(info)
-        }.getOrNull()?.takeIf { it.isFinite() }?.let { return it }
+            val type = info.javaClass
+            ScreenDark.reading(
+                type.getField("brightness").getFloat(info),
+                runCatching { type.getField("adjustedBrightness").getFloat(info) }.getOrNull(),
+                type.getField("brightnessMinimum").getFloat(info),
+                type.getField("brightnessMaximum").getFloat(info),
+            )
+        }.getOrNull()?.let { return it }
         runCatching { manager.javaClass.getMethod("getBrightness", int).invoke(manager, display) as Float }
-            .getOrNull()?.takeIf { it.isFinite() }?.let { return it }
+            .getOrNull()?.takeIf { it.isFinite() }
+            ?.let { return ScreenDark.reading(it, null, 0f, 1f) }
         return runCatching {
             val proc = Runtime.getRuntime().exec(arrayOf("settings", "get", "system", "screen_brightness"))
             val out = proc.inputStream.bufferedReader().use { it.readText().trim().toIntOrNull() }
             proc.waitFor()
-            out?.let { it / 255f }
+            out?.let { ScreenDark.reading(it / 255f, null, 0f, 1f) }
         }.getOrNull()
     }
 

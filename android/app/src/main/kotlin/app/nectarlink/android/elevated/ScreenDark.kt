@@ -24,7 +24,11 @@ package app.nectarlink.android.elevated
  * When the screen comes back on, its brightness is pushed to the panel again
  * ([nudge]), whichever way it went dark: Android never saw a panel turned off
  * on its own, so it doesn't send the brightness again, and some panels come
- * back with their backlight still at 0 (#1314, ColorOS 16).
+ * back with their backlight still at 0 (#1314, ColorOS 16). A phone with a
+ * scale of its own (ColorOS 16: 2 to 4095) is nudged and restored on that
+ * scale through the public setting ([restoreSteps]), since NaN is that
+ * phone's floor; Android's 0 to 1 release keeps its NaN and is only read back
+ * as a fallback ([fellToFloor]).
  */
 internal object ScreenDark {
     enum class Way {
@@ -112,17 +116,144 @@ internal object ScreenDark {
     /** How far from the brightness the screen had a [nudge] goes, on Android's 0 to 1 scale. */
     private const val NUDGE_STEP = 0.1f
 
+    /** Above this, a brightness scale is the phone's own, not Android's 0 to 1. */
+    private const val UNIT_SCALE = 1.5f
+
+    /** How much of a phone scale's range a release must fall below its target to be the floor. */
+    private const val FLOOR_SHARE = 0.1f
+
+    /** How far below the brightness before a push a readback must fall to count as dark. */
+    private const val LOW_SHARE = 0.8f
+
+    /** How long a release is given to reach the panel before it's read back. */
+    const val RELEASE_SETTLE_MS = 150L
+
     /**
-     * A brightness, on Android's 0 to 1 scale, a step away from [current] (the
-     * screen's brightness, null when it couldn't be read), held for a moment
-     * before the screen's own brightness is let back. Android sends a
-     * brightness to the panel only when it changes, so the same value again
-     * would never reach a backlight left at 0 (#1314). It goes down from a
-     * bright screen and up from a dim one, so it stays inside the scale.
+     * The brightness read from one `BrightnessInfo`: the setting ([value]), what
+     * the panel shows ([adjusted], null when it can't be read), and the scale
+     * it is on ([minimum] to [maximum]). ColorOS 16 reads 1998, 1572, 2 and
+     * 4095; AOSP reads 0 to 1.
      */
+    data class Reading(val value: Float, val adjusted: Float?, val minimum: Float, val maximum: Float) {
+        /** Whether this phone uses a scale of its own, not Android's 0 to 1. */
+        val deviceScale: Boolean get() = maximum > UNIT_SCALE
+    }
+
+    /**
+     * What the screen showed just before it went dark: [reading] and whether
+     * the backlight was [lit] at that moment, with the highest backlight
+     * [node]. The reading is null when it couldn't be read, and then nothing
+     * is guessed.
+     */
+    data class BeforeOff(val reading: Reading?, val lit: Boolean?, val node: Int?)
+
+    /** A [Reading], or null unless its value and range are finite and ordered. */
+    fun reading(value: Float?, adjusted: Float?, minimum: Float?, maximum: Float?): Reading? {
+        if (value == null || minimum == null || maximum == null) return null
+        if (!value.isFinite() || !minimum.isFinite() || !maximum.isFinite()) return null
+        if (maximum < minimum) return null
+        return Reading(value, adjusted?.takeIf { it.isFinite() }, minimum, maximum)
+    }
+
+    /**
+     * A brightness a step away from [current] (the screen's setting, null when
+     * it couldn't be read), on the [minimum] to [maximum] scale the phone
+     * reads. On Android's 0 to 1 scale that is [nudge]'s 0.1; on a phone's own
+     * (ColorOS 16: 2 to 4095) it is 1% of the range, at least one unit, so a
+     * setting of 1998 is nudged to 2039 instead of being clamped to 0.9.
+     * Android sends a brightness to the panel only when it changes, so the
+     * same value again would never reach a backlight left at 0 (#1314). On
+     * Android's 0 to 1 scale the nudge is held for a moment and let back
+     * (NaN); on a phone's own scale it is a public setting write, then the
+     * screen's brightness is written back ([restoreSteps]). It goes down from
+     * a bright screen and up from a dim one, so it stays inside the scale.
+     */
+    fun nudge(current: Float?, minimum: Float, maximum: Float): Float {
+        if (!minimum.isFinite() || !maximum.isFinite() || maximum <= UNIT_SCALE || maximum < minimum) {
+            return nudge(current)
+        }
+        val middle = minimum + (maximum - minimum) / 2f
+        val now = current?.takeIf { it.isFinite() }?.coerceIn(minimum, maximum) ?: return middle
+        val step = maxOf(1f, (maximum - minimum) * 0.01f)
+        return if (now >= middle) (now - step).coerceIn(minimum, maximum) else (now + step).coerceIn(minimum, maximum)
+    }
+
+    /** [nudge] on Android's own 0 to 1 scale, unchanged for phones that use it. */
     fun nudge(current: Float?): Float {
         val now = current?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: return 0.5f
         return if (now >= 0.5f) now - NUDGE_STEP else now + NUDGE_STEP
+    }
+
+    /**
+     * What `setBrightness` is given to write [reading]'s brightness back. Its
+     * input is on the same scale as `BrightnessInfo.brightness` (measured:
+     * ColorOS 16 takes 0 to 4095, AOSP 0 to 1), so it is the reading itself.
+     */
+    fun settingValue(reading: Reading): Float = reading.value
+
+    /** One call a relight makes: a temporary brightness, its release, or the setting written back. */
+    sealed interface Step {
+        /** `setTemporaryBrightness` to [brightness]. */
+        data class Temporary(val brightness: Float) : Step
+
+        /** Let the temporary brightness go ([releaseArgs]). */
+        data object Release : Step
+
+        /** `setBrightness` to [brightness], the public path that also clears a temporary one. */
+        data class Setting(val brightness: Float) : Step
+    }
+
+    /**
+     * What a relight sends, in order. On Android's 0 to 1 scale: a temporary
+     * [nudge], then its NaN release, exactly the old push. On a phone's own
+     * scale: the same nudge through the public `setBrightness`, then the
+     * brightness itself written back ([settingValue]). No temporary brightness
+     * and no release at all there: `setBrightness` both clears
+     * `mTemporaryScreenBrightness` and relights the panel, while every
+     * release sentinel is that phone's floor (ColorOS 16: adjusted 2.0, node 28).
+     */
+    fun restoreSteps(reading: Reading): List<Step> {
+        val nudge = nudge(reading.value, reading.minimum, reading.maximum)
+        return if (reading.deviceScale) {
+            listOf(Step.Setting(nudge), Step.Setting(settingValue(reading)))
+        } else {
+            listOf(Step.Temporary(nudge), Step.Release)
+        }
+    }
+
+    /**
+     * Whether letting a temporary brightness go fell to the phone's floor
+     * instead of giving the screen's brightness back: [before] was read just
+     * before the screen went dark, and either [adjusted] now is more than
+     * [FLOOR_SHARE] of the range below the one read then (ColorOS 16: 2.0
+     * where it was 1572), or the backlight [node] now is under half what it
+     * was. Phone-scale phones never release (their NaN is the floor), so this
+     * is Android's 0 to 1 fallback; there a normal release reads back where it
+     * was and this stays false. False when there is nothing to compare.
+     */
+    fun fellToFloor(before: BeforeOff?, adjusted: Float?, node: Int?): Boolean {
+        val read = before?.reading ?: return false
+        val range = read.maximum - read.minimum
+        val target = read.adjusted
+        if (target != null && adjusted != null && adjusted.isFinite() && range > 0f &&
+            adjusted < target - range * FLOOR_SHARE
+        ) {
+            return true
+        }
+        val was = before.node
+        return was != null && was > 0 && node != null && node * 2 < was
+    }
+
+    /**
+     * Whether a brightness read back after a push is clearly below [before],
+     * the one read before it (ColorOS 16: adjusted 2.0 where it was 1572), at
+     * under [LOW_SHARE] of it. False when either can't be read: nothing is
+     * guessed about the screen's state.
+     */
+    fun fellBelow(before: Float?, after: Float?): Boolean {
+        if (before == null || after == null) return false
+        if (!before.isFinite() || !after.isFinite()) return false
+        return after < before * LOW_SHARE
     }
 
     /**
@@ -155,19 +286,38 @@ internal object ScreenDark {
     }
 
     /**
-     * The arguments that set the temporary brightness to [brightness] (0 to 1)
-     * on [display] through [form], or let it go when [brightness] is null: NaN
-     * for the float forms, -1 for the old int one.
+     * The arguments that set the temporary brightness to [brightness] on
+     * [display] through [form], or let it go ([releaseArgs]) when [brightness]
+     * is null.
      */
-    fun temporaryArgs(form: Temporary, display: Int, brightness: Float?): Array<Any> = when (form) {
-        Temporary.DISPLAY_FLOAT -> arrayOf(display, brightness ?: Float.NaN)
-        Temporary.FLOAT -> arrayOf(brightness ?: Float.NaN)
-        Temporary.INT -> arrayOf(brightness?.let { Math.round(it.coerceIn(0f, 1f) * 255f) } ?: -1)
+    fun temporaryArgs(form: Temporary, display: Int, brightness: Float?): Array<Any> =
+        if (brightness == null) {
+            releaseArgs(form, display)
+        } else {
+            when (form) {
+                Temporary.DISPLAY_FLOAT -> arrayOf(display, brightness)
+                Temporary.FLOAT -> arrayOf(brightness)
+                Temporary.INT -> arrayOf(Math.round(brightness.coerceIn(0f, 1f) * 255f))
+            }
+        }
+
+    /**
+     * The brightness that lets a temporary brightness go: NaN, the AOSP
+     * convention. One place, so a phone with another convention (ColorOS 16 may
+     * take -1, the old int one) is changed here alone.
+     */
+    fun releaseBrightness(): Float = Float.NaN
+
+    /** The arguments that let the temporary brightness go through [form]. */
+    fun releaseArgs(form: Temporary, display: Int): Array<Any> = when (form) {
+        Temporary.DISPLAY_FLOAT -> arrayOf(display, releaseBrightness())
+        Temporary.FLOAT -> arrayOf(releaseBrightness())
+        Temporary.INT -> arrayOf(-1)
     }
 
     /** The ways tried, in turn, to light the panel again after the screen was dark (#1314). */
     enum class Relight {
-        /** A [nudge] held for a moment and let go: the brightness slider's own way. */
+        /** A [nudge], then the setting written back on a phone's own scale or NaN released on Android's. */
         NUDGE,
 
         /**
@@ -191,13 +341,17 @@ internal object ScreenDark {
      * What to try after [done], given whether the backlight read lit before the
      * screen went dark ([litBefore]) and whether it does now ([litNow]). Only a
      * backlight seen lit before and reading 0 now counts as dark: a node the
-     * panel doesn't use reads 0 all along. Null when there's nothing more to
-     * do: lit, unknown, or every way tried.
+     * panel doesn't use reads 0 all along. [low] is a brightness read back
+     * below the one before the push: that is dark too, even where the node
+     * reads lit (ColorOS 16's floor is 28, not 0), so it has the display's
+     * power cycled just the same. Null when there's nothing more to do: lit,
+     * unknown, or every way tried.
      */
-    fun nextRelight(done: Relight, litBefore: Boolean?, litNow: Boolean?): Relight? = when {
+    fun nextRelight(done: Relight, litBefore: Boolean?, litNow: Boolean?, low: Boolean = false): Relight? = when {
+        done != Relight.NUDGE -> null
+        low -> Relight.POWER_CYCLE
         litBefore != true || litNow != false -> null
-        done == Relight.NUDGE -> Relight.POWER_CYCLE
-        else -> null
+        else -> Relight.POWER_CYCLE
     }
 
     /** What the helper's log says a way is. */
