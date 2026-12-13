@@ -1065,6 +1065,7 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 
 ### Fixed
 
+- **On Mac, sending a command to the running app no longer opens the main window first.**
 - **The PC app opens without waiting for a network drive** if you save received files there and the drive is offline.
 - **Photo backup now keeps your latest settings and progress** when a photo finishes copying as you change a setting.
 - **The PC app no longer crashes now and then while a phone is connected.** Checking whether the PC's
