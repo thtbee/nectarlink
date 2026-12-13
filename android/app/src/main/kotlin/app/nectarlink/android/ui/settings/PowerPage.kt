@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -63,8 +64,10 @@ import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.services.client.NectarlinkServiceContract
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Power and permissions: the power level as one thing (Standard, Assist, Elevated, each
@@ -513,13 +516,16 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
         return
     }
     var steps by remember { mutableStateOf(false) }
-    val shizukuInstalled = remember { ShizukuElevated.installed(context) }
+    val methods by produceState<List<ElevatedMethod>>(emptyList(), context) {
+        value = withContext(Dispatchers.IO) {
+            ElevatedMethod.available(ShizukuElevated.installed(context), Elevated.isRootAvailable())
+        }
+    }
     val failure = (state as? Elevated.State.Failed)?.reason
     val shizukuFailure = failure == Elevated.Reason.ShizukuNotRunning ||
         failure == Elevated.Reason.ShizukuDenied || failure == Elevated.Reason.ShizukuRoot
     // Through Shizuku, the way back is in Shizuku's app, not Developer options.
     val viaShizuku = Elevated.usesShizuku() || shizukuFailure
-    val methods = remember { ElevatedMethod.available(shizukuInstalled, Elevated.isRootAvailable()) }
     var method by remember {
         mutableStateOf(if (Elevated.usesShizuku()) ElevatedMethod.Shizuku else ElevatedMethod.WirelessDebugging)
     }
@@ -629,8 +635,8 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
                         }
                         Elevated.State.Starting -> Unit
                     }
-                    if (state == Elevated.State.Waiting || state is Elevated.State.Failed) {
-                        if (viaShizuku && shizukuInstalled) {
+                    if (methods.isNotEmpty() && (state == Elevated.State.Waiting || state is Elevated.State.Failed)) {
+                        if (viaShizuku && ElevatedMethod.Shizuku in methods) {
                             OutlinedButton(onClick = { openShizuku(context) }) { Text(stringResource(R.string.elevated_open_shizuku)) }
                         } else {
                             OutlinedButton(onClick = {

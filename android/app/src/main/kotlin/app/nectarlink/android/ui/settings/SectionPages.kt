@@ -318,7 +318,7 @@ private fun FilesPage(env: SettingsEnv) {
             key = SettingRow.RECEIVED_FOLDER.key,
             title = stringResource(R.string.settings_received_folder),
             hint = stringResource(R.string.settings_received_folder_hint),
-            value = remember { receivedFolderName(context) } ?: stringResource(R.string.settings_received_folder_downloads),
+            value = receivedFolderName(context) ?: stringResource(R.string.settings_received_folder_downloads),
             onClick = { env.go(SettingsPage.Sub(SettingsSub.RECEIVED_FOLDER)) },
         )
         DeviceLinks(env, "files.dev", stringResource(R.string.settings_xref_files), pcsOnly = false) { SettingRow.DEV_STORAGE }

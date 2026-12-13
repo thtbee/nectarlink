@@ -642,7 +642,7 @@ private fun settingsHomeModel(env: SettingsEnv, needs: List<NeedsYou>, off: Int,
     val context = LocalContext.current
     val limits by app.nectarlink.android.notifications.BatteryLimits.flow(context).collectAsStateWithLifecycle()
     // Read again whenever the page changes: coming back from where they're picked.
-    val receivedIn = remember(refresh) { receivedFolderName(context) }
+    val receivedIn = receivedFolderName(context, refresh)
     val language = if (AppLanguage.supported) {
         val tag = remember { AppLanguage.current(context) }
         AppLanguage.languages.firstOrNull { it.first == tag }?.second
