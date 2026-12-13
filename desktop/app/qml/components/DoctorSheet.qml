@@ -37,6 +37,7 @@ Sheet {
             height: Math.max(heading.height, busy.height)
             Txt {
                 id: heading
+                anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Connection Doctor")
                 role: "headline"

@@ -118,7 +118,7 @@ Card {
         Item {
             width: parent.width
             height: heading.height
-            Txt { id: heading; text: qsTr("Test call"); role: "label"; muted: true }
+            Txt { id: heading; anchors.left: parent.left; text: qsTr("Test call"); role: "label"; muted: true }
             Txt {
                 anchors.right: parent.right
                 role: "label"

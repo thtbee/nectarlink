@@ -606,6 +606,7 @@ Column {
                 height: Math.max(phoneText.height, actionBtn.height)
                 Column {
                     id: phoneText
+                    anchors.left: parent.left
                     width: parent.width - actionBtn.width - 12
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2

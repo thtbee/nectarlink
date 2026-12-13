@@ -57,6 +57,7 @@ Sheet {
             height: Math.max(heading.height, busy.height)
             Txt {
                 id: heading
+                anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: sheet.step === 0 ? qsTr("Report a problem") : qsTr("Your report")
                 role: "headline"

@@ -565,6 +565,7 @@ Item {
                         height: Math.max(standaloneTransfersHeader.height, standaloneClearTransfers.height)
                         Txt {
                             id: standaloneTransfersHeader
+                            anchors.left: parent.left
                             anchors.verticalCenter: parent.verticalCenter
                             role: "label"
                             muted: true
@@ -1763,6 +1764,7 @@ Item {
                             width: parent.width
                             height: 20
                             Row {
+                                anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 6
                                 Icon {
@@ -2960,7 +2962,7 @@ Item {
             Item {
                 width: parent.width
                 height: Math.max(historyTitle.height, clearHistory.height)
-                Txt { id: historyTitle; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Notification history"); role: "headline" }
+                Txt { id: historyTitle; anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Notification history"); role: "headline" }
                 Button {
                     id: clearHistory
                     anchors.right: parent.right
@@ -3094,7 +3096,7 @@ Item {
             Item {
                 width: parent.width
                 height: Math.max(clipboardTitle.height, clearClipboard.height)
-                Txt { id: clipboardTitle; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Clipboard history"); role: "headline" }
+                Txt { id: clipboardTitle; anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Clipboard history"); role: "headline" }
                 Button {
                     id: clearClipboard
                     objectName: "homeClearClipboard"
@@ -3526,6 +3528,7 @@ Item {
                 height: Math.max(transfersHeader.height, clearTransfers.height)
                 Txt {
                     id: transfersHeader
+                    anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     role: "label"
                     muted: true
@@ -3660,6 +3663,8 @@ Item {
             anchors.margins: 12
             spacing: 8
             Rectangle {
+                objectName: "actionTileIcon"
+                anchors.left: parent.left
                 width: 32; height: 32
                 radius: Theme.graphite ? Theme.radiusSm : Theme.radiusMd
                 color: tile.active
@@ -3700,6 +3705,7 @@ Item {
         // On the tile's padding, level with the icon box, and never larger
         // than the tile's own icon.
         IconButton {
+            objectName: "actionTileSide"
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.margins: 12
@@ -3744,6 +3750,7 @@ Item {
             width: parent.width
             height: 20
             Row {
+                anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
                 Icon {

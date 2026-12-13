@@ -11,6 +11,13 @@ Item {
     width: 1100
     height: 900
 
+    Item {
+        id: mirrored
+        anchors.fill: parent
+        LayoutMirroring.enabled: true
+        LayoutMirroring.childrenInherit: true
+    }
+
     Component {
         id: pageComponent
         HomePage {
@@ -118,6 +125,29 @@ Item {
                     return hit
             }
             return null
+        }
+
+        function test_mirrored_tile_keeps_its_two_icons_apart() {
+            addPhone()
+            AppController.featureStates = ({ "files.send": { state: "available" } })
+            AppController.capsRevision += 1
+            const page = createTemporaryObject(pageComponent, mirrored)
+            tryCompare(page, "currentDeviceId", "phone-1")
+            const quick = frames(page, {})["quickActions"]
+            function folderButton(item) {
+                if (item.objectName === "actionTileSide" && item.iconPath === Icons.folder && item.visible)
+                    return item
+                for (const child of item.children) {
+                    const found = folderButton(child)
+                    if (found) return found
+                }
+                return null
+            }
+            tryVerify(() => !!folderButton(quick))
+            const side = folderButton(quick)
+            const icon = find(side.parent, "actionTileIcon")
+            verify(icon)
+            tryVerify(() => icon.mapToItem(side, 0, 0).x >= side.width)
         }
 
         function test_loads_without_script_errors() {
