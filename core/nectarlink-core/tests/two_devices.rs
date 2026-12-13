@@ -4343,6 +4343,7 @@ async fn a_pc_looks_after_the_phones_apps() {
                 nectarlink_core::MIRROR_CAPTURE.into(),
                 nectarlink_core::MIRROR_APP_MANAGE.into(),
                 nectarlink_core::MIRROR_APP_LIST_ALL.into(),
+                "mirror.apps.uninstall".into(),
             ],
         )
         .await;
@@ -4382,8 +4383,26 @@ async fn a_pc_looks_after_the_phones_apps() {
     // Turning mirroring off also stops any mirror session, so count only app requests.
     let manage_asks =
         || phone.platform.mirror_asks.lock().unwrap().iter().filter(|a| a.starts_with("manage ")).count();
-    phone.node.set_device_toggle(pc_id, "mirroring", false).unwrap();
     let before = manage_asks();
+    phone.node.set_proximity_radio(nectarlink_core::ProximityRadio::Off);
+    phone
+        .node
+        .set_proximity_settings(
+            pc_id,
+            nectarlink_core::ProximitySettings { control: true, ..Default::default() },
+        )
+        .unwrap();
+    assert!(matches!(
+        manage("com.example.chat", app_manage::CLEAR_DATA).await,
+        Err(AppManageError::Other(Error::PhoneAway))
+    ));
+    assert!(matches!(
+        pc.node.uninstall_phone_app(phone_id, "com.example.chat".into()).await,
+        Err(Error::PhoneAway)
+    ));
+    assert_eq!(manage_asks(), before);
+    phone.node.set_proximity_settings(pc_id, Default::default()).unwrap();
+    phone.node.set_device_toggle(pc_id, "mirroring", false).unwrap();
     assert!(matches!(
         manage("com.example.chat", app_manage::INFO).await,
         Err(AppManageError::Other(Error::Denied))

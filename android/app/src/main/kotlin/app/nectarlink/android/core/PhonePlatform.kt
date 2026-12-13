@@ -215,6 +215,7 @@ internal class PhonePlatform(
     override fun appUninstallRequested(pcId: String, pkg: String): Boolean {
         if (!AppManage.canUninstall(context, pkg)) return false
         if (BuildConfig.PLAY) return uninstallWithDialog(pcId, pkg)
+        if (!AppManage.isOn(context, pcId)) return false
         if (!Elevated.hasCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_UNINSTALL_PACKAGES)) {
             return false
         }

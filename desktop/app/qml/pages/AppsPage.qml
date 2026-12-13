@@ -968,8 +968,8 @@ Item {
                         page.confirming = "uninstall"
                         return
                     }
-                    if (page.keepData && page.canListAll) {
-                        page.manage("remove_keep_data", false)
+                    if (page.canListAll) {
+                        page.manage(page.keepData ? "remove_keep_data" : "remove", false)
                         return
                     }
                     appActions.close()

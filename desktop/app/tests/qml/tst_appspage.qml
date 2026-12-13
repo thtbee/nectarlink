@@ -335,7 +335,15 @@ Item {
             compare(Mirror.managed[0].action, "remove_keep_data")
             compare(Mirror.managed[0].pkg, "com.example.chat")
 
-            // Without it, the usual uninstall.
+            // Both choices use the same per-user action on phones that offer it.
+            page.showActions(chat)
+            button("uninstallButton").clicked()
+            button("uninstallButton").clicked()
+            compare(Mirror.uninstalled.length, 0)
+            compare(Mirror.managed[1].action, "remove")
+
+            offer(true, true, false)
+            wait(0)
             page.showActions(chat)
             button("uninstallButton").clicked()
             button("uninstallButton").clicked()

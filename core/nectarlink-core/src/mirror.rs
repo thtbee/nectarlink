@@ -1124,6 +1124,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 Envelope::error(ErrorCode::Denied, "mirroring is off for this device")
             } else if !shared.we_offer(mirror::APP_UNINSTALL) {
                 Envelope::error(ErrorCode::Unsupported, "this phone doesn't uninstall apps for a PC")
+            } else if !shared.proximity_allows_now(&peer) {
+                Envelope::error(
+                    ErrorCode::Other(crate::proximity::PHONE_AWAY.into()),
+                    "this phone is away from the PC",
+                )
             } else if !request.is_valid() {
                 Envelope::error(ErrorCode::BadMessage, "not an app")
             } else {
@@ -1147,6 +1152,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 Envelope::error(ErrorCode::Denied, "mirroring is off for this device")
             } else if !shared.we_offer(mirror::APP_MANAGE) {
                 Envelope::error(ErrorCode::Unsupported, "this phone doesn't look after its apps for a PC")
+            } else if !shared.proximity_allows_now(&peer) {
+                Envelope::error(
+                    ErrorCode::Other(crate::proximity::PHONE_AWAY.into()),
+                    "this phone is away from the PC",
+                )
             } else if !request.is_valid() {
                 Envelope::error(ErrorCode::BadMessage, "not an app")
             } else if !app_manage::is_action(&request.action)
