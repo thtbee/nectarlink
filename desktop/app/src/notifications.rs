@@ -418,36 +418,34 @@ fn save_images(event: &NodeEvent) -> Vec<((DeviceId, String), Option<std::path::
         .collect()
 }
 
-/// Deletes pictures older than [`KEEP_IMAGES`].
+/// Deletes notification pictures older than the configured retention period.
 pub fn prune_images() {
-    let Ok(entries) = std::fs::read_dir(images_dir()) else { return };
-    let now = std::time::SystemTime::now();
-    for entry in entries.flatten() {
-        let old = entry
-            .metadata()
-            .and_then(|m| m.modified())
-            .is_ok_and(|t| now.duration_since(t).unwrap_or_default() > keep_images());
-        if old {
-            let _ = std::fs::remove_file(entry.path());
-        }
-    }
+    remove_images(&images_dir(), Some(keep_images()));
 }
 
 fn is_notification_image_file(name: &str) -> bool {
-    !name.starts_with("sms-")
-        && !name.starts_with("mms-")
-        && !name.starts_with("chat-")
-        && !name.starts_with("photo-")
+    name.strip_suffix(".jpg")
+        .is_some_and(|hash| hash.len() == 16 && hash.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
 /// Immediately removes cached notification images from `cache/images/`.
 pub fn clear_cached_images() {
-    let Ok(entries) = std::fs::read_dir(images_dir()) else { return };
+    remove_images(&images_dir(), None);
+}
+
+fn remove_images(dir: &std::path::Path, keep: Option<std::time::Duration>) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    let now = std::time::SystemTime::now();
     for entry in entries.flatten() {
-        let path = entry.path();
-        let is_notif = path.file_name().and_then(|n| n.to_str()).is_some_and(is_notification_image_file);
-        if is_notif {
-            let _ = std::fs::remove_file(path);
+        if entry.file_name().to_str().is_some_and(is_notification_image_file)
+            && keep.is_none_or(|age| {
+                entry
+                    .metadata()
+                    .and_then(|m| m.modified())
+                    .is_ok_and(|t| now.duration_since(t).unwrap_or_default() > age)
+            })
+        {
+            let _ = std::fs::remove_file(entry.path());
         }
     }
 }
@@ -1013,6 +1011,25 @@ mod tests {
     use nectarlink_core::NotificationLive;
 
     use super::*;
+
+    #[test]
+    fn notification_cleanup_keeps_message_state_and_avatars() {
+        let dir = tempfile::tempdir().unwrap();
+        let others =
+            ["sms-seen-1.json", "sms-1.jpg", "chat-a.jpg", "call-a.jpg", "contact-a.jpg", "pccontact-a.jpg"];
+        for keep in [Some(keep_images()), None] {
+            let picture = "0123456789abcdef.jpg";
+            for name in others.into_iter().chain([picture]) {
+                std::fs::File::create(dir.path().join(name))
+                    .unwrap()
+                    .set_modified(std::time::SystemTime::UNIX_EPOCH)
+                    .unwrap();
+            }
+            remove_images(dir.path(), keep);
+            assert!(!dir.path().join(picture).exists());
+            assert!(others.iter().all(|name| dir.path().join(name).exists()));
+        }
+    }
 
     #[test]
     fn a_new_notification_is_left_to_the_island_only_while_it_takes_alerts() {
