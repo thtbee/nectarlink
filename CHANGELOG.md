@@ -1065,6 +1065,7 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 
 ### Fixed
 
+- **Stopping PC audio on Mac no longer risks closing the app** if macOS stops the stream at the same time.
 - **On Mac, sending a command to the running app no longer opens the main window first.**
 - **The PC app opens without waiting for a network drive** if you save received files there and the drive is offline.
 - **Photo backup now keeps your latest settings and progress** when a photo finishes copying as you change a setting.
