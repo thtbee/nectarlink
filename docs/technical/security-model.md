@@ -102,7 +102,7 @@ When a session is connected over `ConnectionPath::Relay` (**Connect over mobile 
 
 - Remote file system browsing and downloads are blocked on relay connections unless the user has enabled **both** the `storage` toggle and the opt-in `remote_files` toggle for that peer.
 - With **Connect over mobile data** (`away_mode`) off, the relay map is empty and no internet address lookup runs, so nothing is published or relayed. The switch applies while running, both ways (`apply_internet_services`). Turning it off closes non-LAN sessions, removes the relays and lookups, and refuses relay paths. iroh keeps its idle connection to the current home relay until the endpoint closes, so that one connection, carrying nothing, lasts until the next restart.
-- What's published while it's on holds the device's addresses, not its name (`WithoutName`).
+- What's published while it's on holds only the device's home relay URL, never its IP addresses or its name (`pkarr::published_data`).
 - Local means a private, link-local or Tailscale address (`session::is_lan_ip`), or an address inside one of the device's own interface networks (`session::is_on_own_link`), which covers global IPv6 and public IPv4 networks. Prefixes wider than /16 (IPv4) or /48 (IPv6) never count. Pairing links may name such own-network addresses too (`Node::is_pairing_addr`), never one a relay reports.
 
 ### Bluetooth Link

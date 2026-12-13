@@ -5694,11 +5694,11 @@ Item {
                         ListRow {
                             width: parent.width
                             iconPath: StrokeIcons.shield
-                            title: qsTr("Send an anonymous daily count")
+                            title: qsTr("Send a daily count")
                             newKey: "daily-count"
                             description: qsTr("Once a day: the app's version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.")
                             Toggle {
-                                label: qsTr("Send an anonymous daily count")
+                                label: qsTr("Send a daily count")
                                 checked: Preferences.dailyCount
                                 onToggled: (on) => Preferences.dailyCount = on
                             }

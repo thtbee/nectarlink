@@ -1,6 +1,6 @@
 # Privacy and Security
 
-NectarLink is built so that your personal data stays on your own devices under your direct control. There is no user account, no cloud database and no advertising SDK. The only usage data is an anonymous daily count, with a random ID made only for counting installs (see below). Every connection between your phone and your PC is mutually authenticated and encrypted end to end.
+NectarLink is built so that your personal data stays on your own devices under your direct control. There is no user account, no cloud database and no advertising SDK. The only usage data is a daily count you can turn off, with a random ID made only for counting installs (see below). Every connection between your phone and your PC is mutually authenticated and encrypted end to end.
 
 For a line-by-line engineering audit of every network, IPC, shared-memory, and filesystem boundary, see [`docs/SECURITY-REVIEW.md`](../SECURITY-REVIEW.md).
 
@@ -50,7 +50,7 @@ Every post-pairing session (`ALPN = "nectarlink/0"`) runs over **QUIC** (via `ir
 - **Phone hotspot**: a PC on the phone's own hotspot or USB tethering is on the same local network. The phone looks for paired PCs there even when its only other connection is mobile data. A device whose router is the other paired device (a PC on the phone's hotspot) counts every direct path to it as local, its mobile data addresses included: on the hotspot, packets to them go straight to the phone.
 - **Bluetooth (opt-in)**: with **Bluetooth when there's no network** on, on both devices, a PC also paired in the system's Bluetooth settings reaches the phone over a Bluetooth RFCOMM link when nothing else works. It carries the same encrypted session, only for light messages, and only between devices already paired in NectarLink. A network or cable replaces it as soon as one works.
 - **Opt-in **Connect over mobile data** (`away_mode`, off by default on both PC and Android)**: If you turn on **Connect over mobile data** in **Settings › Connection** on the PC and **Settings › Connection** on Android, NectarLink maintains your connection when your phone is on LTE/5G or a different Wi-Fi network.
-- **What it publishes**: While it's on, your device publishes its network addresses to `iroh`'s public address service under its public key, so your other device can find it. Your device's name isn't included.
+- **What it publishes**: While it's on, your device publishes the address of its home relay, the `iroh` relay server it stays connected to, to `iroh`'s public address service under its public key, so your other device can find it. Its IP addresses and its name aren't included.
 - **Your router**: when NectarLink starts with it on, it may also ask your router to forward a port to it (UPnP, NAT-PMP or PCP), so direct connections work more often. Routers that don't allow this say no. Turning the setting on starts this only from the next start of NectarLink, and after turning it off, a forward it asked for can stay until NectarLink next starts.
 - **Turning it off**: It takes effect right away. Publishing and looking up stop, connections that aren't on your local network or USB close, and no relay carries anything more. One idle connection to the relay stays open, carrying nothing, until NectarLink next restarts.
 - **End-to-end encryption over relays**: When a direct UDP hole-punch cannot be established while **Connect over mobile data** is enabled, encrypted QUIC packets are forwarded through an `iroh` relay. Because TLS 1.3 terminates exclusively inside your phone and your PC using your paired Ed25519 keys, a relay only sees opaque encrypted UDP datagrams and can never decrypt your messages, notifications, clipboard, or files.
@@ -75,12 +75,13 @@ Turn either setting off in **Settings › Updates** on the PC, or **Settings ›
 The phone app also comes from Google Play and F-Droid ([the three builds](../technical/app-stores.md)).
 Neither checks for updates or downloads anything from GitHub: the store updates it.
 
-- **F-Droid** is otherwise the GitHub app, except that its daily count starts **off**.
+- **F-Droid** is otherwise the GitHub app, except that its daily count starts **off** and it has no **Back up texts and calls on this PC**.
 - **Google Play** says what it shares before Android asks for each permission (texts, calls,
   contacts, photos, notifications, and the list of your apps, which it sends to PCs only once you
   allow it). It doesn't give itself Android 15's access to one-time codes in notifications, doesn't
   write the phone's messages, never starts the camera or microphone for a PC without a tap on the
-  phone, and asks on the phone before uninstalling an app or deleting photos a PC asked for.
+  phone, and asks on the phone before uninstalling an app or deleting photos a PC asked for. It has
+  no **Back up texts and calls on this PC**.
   **Settings › Storage and privacy** links the privacy policy, nectarlink.org/privacy.
 
 ### Network Connections NectarLink Makes

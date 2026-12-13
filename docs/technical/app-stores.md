@@ -7,7 +7,7 @@ their store allows and in who updates them.
 | | GitHub (`github`) | Google Play (`play`) | F-Droid (`fdroid`) |
 |---|---|---|---|
 | Where it comes from | GitHub Releases, Nightly | Google Play | F-Droid, built from source by F-Droid |
-| Updates | Itself (Settings › Updates, Stable or Nightly) | Google Play | F-Droid |
+| Updates | Itself (Settings › Help and about, Stable or Nightly) | Google Play | F-Droid |
 | Signed by | Our key | Our key (Play App Signing), uploaded with an upload key | F-Droid's key |
 | Elevated (Wireless debugging, Shizuku, root, USB) | Yes | Yes, after a disclosure, with the changes below | Yes |
 | Assist on demand, Pause for banking apps | Yes | Yes (a build flag takes them out) | Yes |
@@ -18,12 +18,13 @@ their store allows and in who updates them.
 | Asks to run unrestricted in the background | Yes | No: opens the battery settings list | Yes |
 | Nectarlink Services (custom ROM add-on) | Yes | No | Yes |
 | A PC stopping, clearing or turning off phone apps (Elevated, #762) | Yes | No | Yes |
+| Backing up texts and calls on a PC (#755) | Yes | No | No |
 | Touching the phone lights a screen turned off for mirroring (Elevated, #1424) | Yes | No: the PC's screen button, its power button, a call or an alarm | Yes |
 | Donation and GitHub links | Yes | No (a privacy page link instead) | Yes |
 | Disclosures before Android's permission prompts | No | Yes | No |
 | Anonymous daily count | On by default | On by default, first sent the day after installing | Off by default |
 
-Everything else is the same: texts, calls, notifications, photos, files,
+Everything else is the same: live texts and calls, notifications, photos, files,
 clipboard, screen sharing, control from the PC, webcam, microphone, Deck, chat,
 unlock with phone.
 
@@ -97,7 +98,8 @@ Play's policies, and the review of this build (owner decisions of 2026-11-24 and
   on its own), Elevated (on its own), and usage access for Pause for banking
   apps (on its own). It shows again until the permission is granted. The
   installed apps list has no Android permission behind it, so it doesn't go to
-  PCs until the user allows it (a Home card and a row under Settings › Control).
+  PCs until the user allows it (a Home card and a row under Settings › Power and
+  permissions).
 - **Elevated** stays, as something the user turns on after its disclosure, and:
   - doesn't give itself Android 15's sensitive-notification access (one-time
     codes in texts still reach the PC through Messages), puts it back to
@@ -141,11 +143,12 @@ Play's policies, and the review of this build (owner decisions of 2026-11-24 and
   and enables it again if a GitHub build hid it before.
 - **The daily follow-up** (the daily count, reports waiting to go, replies to
   them) runs every six hours in the background from the updater's stand-in,
-  since there's no update check to run it with (`FollowUpSchedule`). The first
-  daily count goes the day after installing, so the user can turn it off first.
+  since there's no update check to run it with (`FollowUpSchedule`). The daily
+  count starts off: the app asks once when it first opens, and the first count
+  goes a day after it's turned on.
 - **No GitHub paths:** no Releases link in What's new, no "Open on GitHub" in
   reports, no repository or donation rows, and the Discord invite doesn't
-  promise early builds. Settings › About links the privacy page
+  promise early builds. Settings › Storage and privacy links the privacy page
   (nectarlink.org/privacy).
 
 The fallbacks the review planned, in the order to use them: build the bundle
@@ -170,7 +173,8 @@ Nothing in the build is non-free: no Google Play services, Firebase or ML Kit
 Central and JitPack (libadb-android, built from its source). The anti-features
 the recipe declares, and why:
 
-- none for the daily count: it starts off in this build and is anonymous;
+- none for the daily count: it starts off in this build and carries nothing
+  personal;
 - `NonFreeNet` isn't needed: "Connect over mobile data" uses iroh's open-source
   relays and address lookup, run by n0, only when the user turns it on.
 

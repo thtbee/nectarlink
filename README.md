@@ -200,9 +200,11 @@ in light and dark. In English, German, Turkish, Simplified Chinese, Traditional 
 The daily count sends the app version and channel, platform, OS version,
 phone make and model on Android, and yesterday's feature outcome counts.
 It includes a random 128-bit ID used only to count installs. It starts on for
-PC, GitHub and Google Play builds and off for F-Droid. Debug builds send
-nothing. Google Play waits a day before the first count. Turn off **Send an
-anonymous daily count** in **Settings > Storage and privacy** to delete the ID.
+PC and GitHub builds and off for F-Droid. The Google Play build asks once when
+you first open it and stays off unless you say yes. Debug builds send nothing.
+Android waits a day after installing, or after you turn it on, before the first
+count. Turn off **Send a daily count** in **Settings > Storage and privacy** to
+delete the ID.
 Turning it back on creates a new ID. PC packagers can set `NECTARLINK_NO_DAILY_COUNT=1`.
 
 Details: [Privacy and security](docs/guide/privacy-and-security.md) and the

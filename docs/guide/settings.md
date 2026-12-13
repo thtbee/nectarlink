@@ -380,7 +380,7 @@ History, caches and what leaves this PC.
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
 | **Hide from screen sharing** | **Off** | Keeps NectarLink windows, mirrored screens and pop-ups out of screen shares and screenshots. |
-| **Send an anonymous daily count** | **On** | Once a day sends the app's version, the platform and how often each feature worked or failed, with a random ID made only for counting installs. Off, nothing goes and that ID is deleted. See [Privacy and Security](privacy-and-security.md). |
+| **Send a daily count** | **On** | Once a day sends the app's version, the platform and how often each feature worked or failed, with a random ID made only for counting installs. Off, nothing goes and that ID is deleted. See [Privacy and Security](privacy-and-security.md). |
 | **Clipboard history** | **On** (default) / up to 50 clips / 128 MB / kept 7 days | Toggles the Windows DPAPI encrypted local clipboard history (`clipboard_history.enc` and `clipboard_images/<id>.enc`) and provides a **Clear** button. |
 | **Notification history** | **On** (default) / up to 300 alerts a day, at most 3,000 | Keeps dismissed phone notifications (`notification-history.json`) and cached notification images on this PC, with a **Clear** button. |
 | **Keep notification history for** | **1 day** (default), 3 days, 1 week or 30 days | How long notification history is kept before it's removed. Cached images stay a day longer. |
@@ -454,7 +454,7 @@ On a tablet or an unfolded foldable in landscape, the list stays on the left and
 
 Where something else sends you to a setting, Settings lands on that row: a guide's **Show me**, a PC's **Ask on phone** (its away limits open on that PC's page), and a PC's request to allow something (the permission's own row). Every setting keeps its value from before; nothing to set again.
 
-A switch that needs Elevated or Assist says so (*Needs Elevated* with **Set up**, which opens the power level) and can't be turned on until then. One you turned on before stays on and can still be turned off. The whole row is the switch, for touch and for TalkBack. The Google Play build has no All files access, starting the camera and microphone without a tap, managing apps from a PC, **Keep Assist in Android's Accessibility list**, **Display over other apps**, GitHub, **Support NectarLink** or the update settings, and adds **Your apps on your PC** and the privacy policy. The F-Droid build has no update settings, and its daily count starts off.
+A switch that needs Elevated or Assist says so (*Needs Elevated* with **Set up**, which opens the power level) and can't be turned on until then. One you turned on before stays on and can still be turned off. The whole row is the switch, for touch and for TalkBack. The Google Play build has no All files access, starting the camera and microphone without a tap, managing apps from a PC, **Keep Assist in Android's Accessibility list**, **Display over other apps**, GitHub, **Support NectarLink**, **Back up texts and calls on this PC** or the update settings, asks once whether to send the daily count, and adds **Your apps on your PC** and the privacy policy. The F-Droid build has no update settings or **Back up texts and calls on this PC**, and its daily count starts off.
 
 ### Your devices
 
@@ -471,7 +471,7 @@ A switch that needs Elevated or Assist says so (*Needs Elevated* with **Set up**
 | **Clipboard and links › Share my clipboard with it** | **On** | What you copy goes there by itself while Elevated is on. Sending it by hand works without. |
 | **Clipboard and links › Accept its clipboard** | **On** | What it copies lands here. |
 | **Clipboard and links › Open its links here** | **On** | Links it sends open in this phone's browser. Turned off, it hears that links are off for it. |
-| **Backup › Back up texts and calls on this PC** *(PC)* | **Off** | Lets this PC keep an encrypted copy of your texts, picture messages and call history. It only reads them. The PC must turn it on too. |
+| **Backup › Back up texts and calls on this PC** *(PC, GitHub build)* | **Off** | Lets this PC keep an encrypted copy of your texts, picture messages and call history. It only reads them. The PC must turn it on too. |
 | **Unlock › Unlock this PC with your fingerprint** *(PC)* | **Off** | Turn it on here and on the PC; every unlock asks. Outside the Play build, **Allow** under it lets the fingerprint prompt open straight away instead of a notification to tap (Display over other apps). |
 | **When you're away from <PC>** *(PC)* | All **Off** | A page of its own: **Hide notifications while I'm away**, **Mirroring and control only while I'm near** and **Clipboard sync only while I'm near**, with **How near** (**In the same room**, **On the same network**, **At the desk**) and **Measure where I sit**. The status line says whether the phone is near, away, or can't tell and why. **I'm at <PC>** counts as near for an hour. See [Holding Notifications While You're Away](notifications.md#holding-notifications-while-youre-away-from-the-pc). |
 | **Unpair** | | Forgets the device on this phone, after you confirm. |
@@ -613,7 +613,7 @@ Each paired device keeps its own Home layout. The PC card comes first, with the 
 | **Caches › Photo thumbnails & camera cache** | **Clear** | Temporary Continuity Camera captures, cleared by themselves within 24 hours. |
 | **Caches › Received-file history** | **Clear** | The transfer list, not the files in `Download/Nectarlink`. |
 | **Caches › Clear everything** | **Clear**, after you confirm | Clipboard history, the Timeline, transfer records and caches on this phone. Your paired devices and settings stay. |
-| **Privacy › Send an anonymous daily count** | **On** (**Off** in the F-Droid build) | As on the PC. |
+| **Privacy › Send a daily count** | **On** (**Off** in the F-Droid build; the Google Play build asks once when it first opens) | As on the PC. |
 | **Privacy › Privacy policy** *(Play)* | | Opens nectarlink.org/privacy. |
 
 ### Help and about
