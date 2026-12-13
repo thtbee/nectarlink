@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Check the GitHub APK's ELF segments without applying store policies."""
+"""Check GitHub APK library and ELF alignment without applying store policies."""
 
 import runpy
 import sys
@@ -21,6 +21,8 @@ def check(apk, readelf):
             alignments = elf["load_alignments"](readelf, archive.read(entry))
             if not alignments or min(alignments) < elf["PAGE_16K"]:
                 raise SystemExit(f"{entry.filename}: expected 16 KB LOAD alignment, found {alignments}")
+            if entry.compress_type == zipfile.ZIP_STORED and elf["data_offset"](archive.fp, entry) % elf["PAGE_16K"]:
+                raise SystemExit(f"{entry.filename}: expected 16 KB ZIP alignment")
 
 
 if __name__ == "__main__":

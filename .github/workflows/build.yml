@@ -309,6 +309,7 @@ jobs:
             (cd /tmp && "$GITHUB_WORKSPACE"/dist/*.AppImage --appimage-extract "usr/share/doc/nectarlink/$doc" >/dev/null)
             test -s "/tmp/squashfs-root/usr/share/doc/nectarlink/$doc"
           done
+          grep -q '^Third-party code inside Qt$' /tmp/squashfs-root/usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
           ls -l dist
       - name: Check that each package starts
         # A package that doesn't start must not ship. The .deb goes into a
@@ -326,6 +327,7 @@ jobs:
             # The CLI and the units of the headless node (#731).
             nectarlink --version
             nectarlink daemon --check >/dev/null
+            grep -q "^Third-party code inside Qt$" /usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
             test -f /usr/lib/systemd/user/nectarlink-node.service
             test -f /usr/lib/systemd/system/nectarlink-node.service
             # --version loads no platform plugin or QML module: check every
@@ -333,10 +335,12 @@ jobs:
             # app loads, qt-bundle.sh) finds what it links.
             bash /scripts/check-libraries.sh /usr/lib/nectarlink
             mkdir /tarball && tar -xzf /dist/*.tar.gz -C /tarball
+            grep -q "^Third-party code inside Qt$" /tarball/Nectarlink-*/THIRD-PARTY-NOTICES.txt
             bash /scripts/check-libraries.sh /tarball/Nectarlink-*
             bash /scripts/check-libraries.sh /appimage/usr'
           docker run --rm -v "$PWD/dist:/dist:ro" fedora:40 bash -euc '
             dnf install -y -q --nogpgcheck /dist/*.rpm >/dev/null
+            grep -q "^Third-party code inside Qt$" /usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
             nectarlink-desktop --version'
           APPIMAGE_EXTRACT_AND_RUN=1 ./dist/*.AppImage --version
           # The AppImage says where its updates are, and its .zsync is there (#672).
@@ -588,7 +592,7 @@ jobs:
           lipo -archs "$MNT/NectarLink.app/Contents/MacOS/nectarlink-desktop"
           "$MNT/NectarLink.app/Contents/MacOS/nectarlink-desktop" --version
           ls "$MNT/NectarLink.app/Contents/Resources/"nectarlink_*.qm
-          test -s "$MNT/NectarLink.app/Contents/Resources/THIRD-PARTY-NOTICES.txt"
+          grep -q '^Third-party code inside Qt$' "$MNT/NectarLink.app/Contents/Resources/THIRD-PARTY-NOTICES.txt"
           test -s "$MNT/NectarLink.app/Contents/Resources/LICENSE"
           test -x "$MNT/NectarLink.app/Contents/MacOS/nectarlink-agent"
           # The camera extension, both architectures, signed.

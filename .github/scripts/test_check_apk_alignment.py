@@ -8,9 +8,9 @@ from check_apk_alignment import check
 
 
 class ApkAlignmentTests(unittest.TestCase):
-    def apk(self, *libraries):
+    def apk(self, *libraries, compression=zipfile.ZIP_DEFLATED):
         data = io.BytesIO()
-        with zipfile.ZipFile(data, "w") as archive:
+        with zipfile.ZipFile(data, "w", compression=compression) as archive:
             for library in libraries:
                 archive.writestr("lib/" + library, b"fixture")
         return data
@@ -18,6 +18,12 @@ class ApkAlignmentTests(unittest.TestCase):
     def test_requires_arm64_ffi(self):
         with self.assertRaisesRegex(SystemExit, "Missing ARM64"):
             check(self.apk("armeabi-v7a/libnectarlink_ffi.so"), "readelf")
+
+    @patch("subprocess.run")
+    def test_stored_library_needs_aligned_zip_data_even_with_aligned_segments(self, run):
+        run.return_value.stdout = "LOAD ... R E 0x4000"
+        with self.assertRaisesRegex(SystemExit, "16 KB ZIP alignment"):
+            check(self.apk("arm64-v8a/libnectarlink_ffi.so", compression=zipfile.ZIP_STORED), "readelf")
 
     @patch("subprocess.run")
     def test_checks_every_load_in_every_64_bit_library(self, run):
