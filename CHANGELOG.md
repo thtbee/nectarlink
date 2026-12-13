@@ -1092,6 +1092,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - Android shortcuts now open the right PC screen even when a chat is open.
 - The USB only tile shows the saved setting even before NectarLink starts.
 - The Power Menu widget no longer closes while NectarLink loads your PCs.
+- **You still get a missed call alert if the PC couldn't decline the call and the caller hung up.**
+
 - **Starting a text from Contacts or search keeps your read messages marked as read.** A recipient
   with a name instead of a number now appears in the new message too.
 

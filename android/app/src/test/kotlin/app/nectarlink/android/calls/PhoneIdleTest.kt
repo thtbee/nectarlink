@@ -8,6 +8,15 @@ import org.junit.Test
 
 class PhoneIdleTest {
     @Test
+    fun failedDeclineStillChecksForAMissedCallWhenTheCallerHangsUp() {
+        val call = PhoneCalls.Tracked("1", incoming = true, number = null)
+        assertFalse(call.decline { false })
+        assertTrue(call.checkMissed())
+        assertTrue(call.decline { true })
+        assertFalse(call.checkMissed())
+    }
+
+    @Test
     fun either_service_can_confirm_idle_but_unknown_is_not_idle() {
         assertTrue(phoneIdle(TelephonyManager.CALL_STATE_IDLE, false))
         assertTrue(phoneIdle(TelephonyManager.CALL_STATE_IDLE, null))

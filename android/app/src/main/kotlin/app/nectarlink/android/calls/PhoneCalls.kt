@@ -92,21 +92,29 @@ internal class PhoneCalls(
     @Volatile
     private var lastDialed: Pair<String, Long>? = null
 
-    private data class Tracked(
+    internal data class Tracked(
         val id: String,
         val incoming: Boolean,
         var number: String?,
         var name: String? = null,
-        var answered: Boolean = false,
+        @Volatile var answered: Boolean = false,
         /** Declined from a PC: not a missed call. */
-        var declined: Boolean = false,
+        @Volatile var declined: Boolean = false,
         /** When it was answered (Unix ms). */
         var since: Long? = null,
         /** Started from [CallCompanion] without a telephony broadcast (for example, READ_PHONE_STATE not granted). */
         var fromCompanion: Boolean = false,
         /** Still ringing for the caller, with this phone's ringer silenced (the volume key, or a PC). */
         var silenced: Boolean = false,
-    )
+    ) {
+        fun decline(hangUp: () -> Boolean): Boolean {
+            if (!hangUp()) return false
+            if (!answered) declined = true
+            return true
+        }
+
+        fun checkMissed() = incoming && !answered && !declined
+    }
 
     /** Hears the ringtone stop while a call still rings (the volume key). */
     private val ringSilence = RingSilence(
@@ -215,7 +223,7 @@ internal class PhoneCalls(
                 current = null
                 lastDialed = null
                 restoreRinger()
-                if (call.incoming && !call.answered && !call.declined) {
+                if (call.checkMissed()) {
                     // Missed, or turned down on the phone: the call log knows,
                     // once it's written.
                     main.postDelayed({ report(call, CallPhase.ENDED, missedCheck = true) }, LOG_DELAY_MS)
@@ -543,8 +551,7 @@ internal class PhoneCalls(
                     it.acceptRingingCall()
                     true
                 } == true
-                CallCommand.Decline -> {
-                    call.declined = !call.answered
+                CallCommand.Decline -> call.decline {
                     CallCompanion.hangUp() || hangUpWithTelecom()
                 }
                 CallCommand.Silence -> !call.answered && silenceRinger().also { silenced -> if (silenced) main.post(::ringSilenced) }
