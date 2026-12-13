@@ -26,6 +26,8 @@
     <string>14.4</string>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>NectarLink uses System Events to lock your Mac when you ask from your paired phone.</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>NectarLink discovers and connects to your paired phone over the local network.</string>
     <key>NSBluetoothAlwaysUsageDescription</key>
