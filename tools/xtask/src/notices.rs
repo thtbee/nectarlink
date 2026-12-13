@@ -79,7 +79,8 @@ impl Os {
                 "nectarlink-shellmenu",
                 "nectarlink-thumbprov",
             ],
-            Os::Linux | Os::Mac => &["nectarlink-desktop", "nectarlink-mcp"],
+            Os::Linux => &["nectarlink-desktop", "nectarlink-mcp", "nectarlink-cli"],
+            Os::Mac => &["nectarlink-desktop", "nectarlink-mcp"],
         }
     }
 }
@@ -128,7 +129,8 @@ fn parse_args<'a>(args: &[&'a str]) -> Result<Args<'a>> {
 }
 
 pub fn run(args: &[&str]) -> Result<()> {
-    let Args { out, targets, qt } = parse_args(args)?;
+    let cli = args.first() == Some(&"--cli");
+    let Args { out, targets, qt } = parse_args(if cli { &args[1..] } else { args })?;
     let os = Os::from_target(targets[0])?;
     for &target in &targets {
         if Os::from_target(target)? != os {
@@ -136,6 +138,7 @@ pub fn run(args: &[&str]) -> Result<()> {
         }
     }
     let root = crate::repo_root();
+    let packages = if cli { &["nectarlink-cli"][..] } else { os.shipped_packages() };
     // Every crate any of the targets builds in, once.
     let mut by_name: BTreeMap<(String, String), Crate> = BTreeMap::new();
     for &target in &targets {
@@ -148,11 +151,17 @@ pub fn run(args: &[&str]) -> Result<()> {
             bail!("cargo metadata failed: {}", String::from_utf8_lossy(&output.stderr));
         }
         let metadata: Value = serde_json::from_slice(&output.stdout).context("parsing cargo metadata")?;
-        for c in shipped_crates(&metadata, os.shipped_packages())? {
+        for c in shipped_crates(&metadata, packages)? {
             by_name.entry((c.name.clone(), c.version.clone())).or_insert(c);
         }
     }
     let crates: Vec<Crate> = by_name.into_values().collect();
+    if cli {
+        let mut text = String::from("NectarLink CLI: third-party notices
+");
+        write_crates(&mut text, &crates)?;
+        return fs::write(out, text).with_context(|| format!("writing {out}"));
+    }
     let qt_code = match qt {
         Some((qt, shipped)) => Some(qt_third_party(Path::new(qt), Path::new(shipped))?),
         None => None,
@@ -593,6 +602,11 @@ mod tests {
         write_icons(&mut text, &crate::repo_root()).unwrap();
         assert!(text.contains("Material Symbols") && text.contains("Apache License"));
         assert!(text.contains("Lucide") && text.contains("ISC License"));
+    }
+
+    #[test]
+    fn linux_packages_include_the_command_line_program() {
+        assert!(Os::Linux.shipped_packages().contains(&"nectarlink-cli"));
     }
 
     #[test]
