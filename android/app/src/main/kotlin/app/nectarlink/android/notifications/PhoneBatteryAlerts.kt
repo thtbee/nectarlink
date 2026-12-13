@@ -65,6 +65,8 @@ object PhoneBatteryAlerts {
         /** When a snoozed upper alert reminds again ([SystemClock.elapsedRealtime]), or null. */
         var remindAt: Long? = null
 
+        fun reminderDue(now: Long): Boolean = remindAt?.let { now >= it } == true
+
         /** The limits what was told was about: a new limit starts afresh. */
         var unplugAt: Int? = null
         var plugInAt: Int? = null
@@ -128,7 +130,7 @@ object PhoneBatteryAlerts {
                 watch.toldUpper = true
                 if (first) null else Alert.Unplug(level)
             }
-            atUpper && watch.remindAt?.let { now >= it } == true -> {
+            atUpper && watch.reminderDue(now) -> {
                 watch.remindAt = null
                 Alert.Unplug(level)
             }
@@ -167,6 +169,11 @@ object PhoneBatteryAlerts {
         lastLevel = battery.level.toInt()
         lastPowered = battery.charging || battery.plugged != null
         check(context)
+    }
+
+    /** An unchanged battery broadcast can be the first one after a long sleep. */
+    fun checkReminder(context: Context) {
+        if (synchronized(watch) { watch.reminderDue(SystemClock.elapsedRealtime()) }) check(context)
     }
 
     /** The limits changed: what's posted may no longer hold, or something new may. */

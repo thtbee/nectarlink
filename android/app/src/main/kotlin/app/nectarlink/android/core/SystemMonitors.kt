@@ -448,6 +448,8 @@ class BatteryMonitor(private val context: Context, private val onChange: (Batter
             if (battery != last) {
                 last = battery
                 onChange(battery)
+            } else {
+                app.nectarlink.android.notifications.PhoneBatteryAlerts.checkReminder(context)
             }
         }
     }
