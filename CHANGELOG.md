@@ -2502,6 +2502,9 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **Mirroring the phone over a slow connection no longer fills it with full pictures after a
   hiccup.** The phone asked for a fresh full picture for every frame that couldn't be sent, and some
   phones then sent one after another. It now asks at most twice a second, like the PC does.
+- **The PC's screen on the phone no longer smears after the phone falls behind for a moment.** When
+  frames had to be skipped, the ones after them were shown anyway and the picture broke up until the
+  next full frame. The phone now asks the PC for a full frame and waits for it.
 
 ## 0.1.6 (2026-12-02)
 

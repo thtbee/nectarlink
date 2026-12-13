@@ -23,4 +23,19 @@ class PcDecoderFeedTest {
     fun `an unknown size doesn't count`() {
         assertFalse(PcDecoderFeed.outgrew(640, 480, null, null))
     }
+
+    @Test
+    fun `packets dropped in front of the decoder are noticed`() {
+        assertTrue(PcDecoderFeed.missed(10, 12))
+        assertTrue(PcDecoderFeed.missed(10, 43))
+    }
+
+    @Test
+    fun `the next packet, a repeat or the first one is no gap`() {
+        assertFalse(PcDecoderFeed.missed(10, 11))
+        assertFalse(PcDecoderFeed.missed(10, 10))
+        assertFalse(PcDecoderFeed.missed(10, 4))
+        assertFalse(PcDecoderFeed.missed(0, 57))
+        assertFalse(PcDecoderFeed.missed(10, 0))
+    }
 }

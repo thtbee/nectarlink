@@ -496,6 +496,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val configSeq: Long = 0,
         /** The [PcMirrorConfigState.display] of that format. */
         val display: Int? = null,
+        /** Counts this PC's packets from 1 (0: not counted), so a gap shows where some were dropped. */
+        val seq: Long = 0,
     )
 
     /** Windows' secure desktop is up on [pcId] (a UAC prompt or Ctrl+Alt+Del, or with [locked] the lock screen). */
@@ -512,6 +514,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     val pcMirrorSecureScreen: StateFlow<PcMirrorSecureScreenState?> = _pcMirrorSecureScreen.asStateFlow()
 
     @Volatile private var lastPcMirrorKeyframe: PcMirrorPacket? = null
+    private val pcMirrorPacketCounts =
+        java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
     private val pcMirrorConfigCount = java.util.concurrent.atomic.AtomicLong(0)
     /** The screen the PC's last format said it shows (null: it didn't say). */
     @Volatile private var pcMirrorConfigDisplay: Int? = null
@@ -1210,6 +1214,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     data = event.data,
                     configSeq = pcMirrorConfigCount.get(),
                     display = pcMirrorConfigDisplay,
+                    seq = pcMirrorPacketCounts.getOrPut(event.id) { java.util.concurrent.atomic.AtomicLong() }
+                        .incrementAndGet(),
                 )
                 if (pkt.keyframe) {
                     lastPcMirrorKeyframe = pkt

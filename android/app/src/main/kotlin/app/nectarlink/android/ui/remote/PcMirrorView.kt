@@ -1483,6 +1483,7 @@ internal fun PcMirrorView(
                     val gateStart = SystemClock.uptimeMillis()
                     var needKeyframe = since >= 0
                     var askedKeyframe = false
+                    var lastSeq = 0L
                     fun admit(packet: Core.PcMirrorPacket): Boolean {
                         val waited = SystemClock.uptimeMillis() - gateStart
                         if (!ScreenSwipeMath.freshPacket(packet.configSeq, since, waited, packet.display, wantedDisplay)) {
@@ -1531,6 +1532,13 @@ internal fun PcMirrorView(
                                 .onSubscription { core.latestPcMirrorKeyframe(pcId)?.let { emit(it) } }
                                 .collect { packet ->
                                     if (packet.pcId != pcId || !targetSurface.isValid) return@collect
+                                    // Packets dropped while this fell behind: the next ones lean on
+                                    // them, so wait for a keyframe rather than show a smeared picture.
+                                    if (PcDecoderFeed.missed(lastSeq, packet.seq)) {
+                                        needKeyframe = true
+                                        askedKeyframe = false
+                                    }
+                                    lastSeq = maxOf(lastSeq, packet.seq)
                                     if (!admit(packet)) return@collect
                                     if (queuePacket(packet, renderedLocal)) markRendered()
                                 }

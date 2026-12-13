@@ -13,6 +13,14 @@ object PcDecoderFeed {
         return width.coerceAtLeast(MIN_SIDE) > decoderWidth || height.coerceAtLeast(MIN_SIDE) > decoderHeight
     }
 
+    /**
+     * Whether packets were dropped between the last one fed ([lastSeq]) and
+     * [seq]: the buffer in front of the decoder drops the oldest when it falls
+     * behind. 0 is a packet that wasn't counted; an older or repeated one (the
+     * last keyframe, sent again on subscribing) is no gap.
+     */
+    fun missed(lastSeq: Long, seq: Long): Boolean = lastSeq > 0 && seq > lastSeq + 1
+
     /** The smallest side the decoder is ever set up for. */
     const val MIN_SIDE = 64
 }
