@@ -372,31 +372,34 @@ void qtLogMessageHandler(QtMsgType type, const QMessageLogContext &ctx, const QS
     else
         line += msg + QStringLiteral(" (") + QLatin1String(ctx.file ? ctx.file : "") + QLatin1Char(':')
             + QString::number(ctx.line) + QStringLiteral(")\n");
-    const QString path = dirPath + QStringLiteral("/qml.log");
-    if (keepQtDebug()) {
-        // Frame timings come every frame, from the render thread too: keep
-        // the file open rather than open it hundreds of times a second,
-        // which would show in the very timings being measured.
-        static std::mutex lock;
-        static QFile *held = nullptr; // open until the process ends
-        const std::lock_guard<std::mutex> guard(lock);
-        if (!held) {
-            QDir().mkpath(dirPath);
-            held = new QFile(path);
-            if (!held->open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) {
-                delete held;
-                held = nullptr;
-                return;
-            }
-        }
-        held->write(line.toUtf8());
-        held->flush();
-        return;
+    static const QString home = QDir::homePath();
+    if (home.size() > 1) {
+#ifdef Q_OS_WIN
+        line.replace(home, QStringLiteral("~"), Qt::CaseInsensitive);
+        line.replace(QDir::toNativeSeparators(home), QStringLiteral("~"), Qt::CaseInsensitive);
+#else
+        line.replace(home, QStringLiteral("~"));
+#endif
     }
-    QDir().mkpath(dirPath);
-    QFile file(path);
-    if (file.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text))
-        file.write(line.toUtf8());
+    constexpr qint64 limit = 2 * 1024 * 1024;
+    const QByteArray bytes = line.toUtf8();
+    if (bytes.size() > limit)
+        return;
+
+    // The render and GUI threads share one handle, including at rollover.
+    static std::mutex lock;
+    static QFile *held = nullptr; // open until the process ends
+    const std::lock_guard<std::mutex> guard(lock);
+    if (!held) {
+        QDir().mkpath(dirPath);
+        held = new QFile(dirPath + QStringLiteral("/qml.log"));
+    }
+    if (!held->isOpen() && !held->open(QIODevice::WriteOnly | QIODevice::Append))
+        return;
+    if (held->pos() + bytes.size() > limit && !held->resize(0))
+        return;
+    held->write(bytes);
+    held->flush();
 }
 
 // NECTARLINK_FRAME_LOG=1: how evenly each window gets new frames, written to
