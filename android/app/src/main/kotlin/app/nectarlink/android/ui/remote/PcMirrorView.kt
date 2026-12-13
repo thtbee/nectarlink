@@ -494,6 +494,9 @@ object PcMirrorMath {
             isPhysicalPortrait(sensorDegrees)
 }
 
+/** A keyframe didn't fit the decoder because the PC's picture got bigger. */
+private class DecoderOutgrown : Exception("the PC's picture outgrew the decoder")
+
 /**
  * Extracts leading H.264 SPS (NAL type 7) and PPS (NAL type 8) parameter sets from an Annex-B
  * keyframe so hardware decoders on Qualcomm/Exynos/MediaTek receive explicit `BUFFER_FLAG_CODEC_CONFIG`.
@@ -1376,8 +1379,12 @@ internal fun PcMirrorView(
         val gate = streamGate.takeIf { it.gen == gen }
         val since = gate?.since ?: -1L
         val wantedDisplay = gate?.display
-        val width = (activeConfig?.width ?: 1280).coerceAtLeast(64)
-        val height = (activeConfig?.height ?: 720).coerceAtLeast(64)
+        val width = (activeConfig?.width ?: 1280).coerceAtLeast(PcDecoderFeed.MIN_SIDE)
+        val height = (activeConfig?.height ?: 720).coerceAtLeast(PcDecoderFeed.MIN_SIDE)
+        fun outgrown(): Boolean {
+            val now = core.pcMirrorConfig.value?.takeIf { it.pcId == pcId } ?: return false
+            return PcDecoderFeed.outgrew(width, height, now.width, now.height)
+        }
         val mime = when (effectiveCodec) {
             "h265" -> MediaFormat.MIMETYPE_VIDEO_HEVC
             "av1" -> "video/av01"
@@ -1422,6 +1429,8 @@ internal fun PcMirrorView(
                             return true
                         } else {
                             created.queueInputBuffer(inIdx, 0, 0, 0L, 0)
+                            // Asking for another keyframe wouldn't help: it won't fit either.
+                            if (inBuf != null && outgrown()) throw DecoderOutgrown()
                             return false
                         }
                     }
@@ -1534,6 +1543,13 @@ internal fun PcMirrorView(
                     if (e is CancellationException) throw e
                     ensureActive()
                     if (!targetSurface.isValid || surface !== target) return@withLock
+                    if (outgrown()) {
+                        // A shared window grew (#968): set the decoder up again at the new size,
+                        // rather than moving to the software decoder for good.
+                        android.util.Log.i("PcMirrorView", "the PC's picture grew; restarting the decoder", e)
+                        withContext(Dispatchers.Main) { if (surface === target) reconnectTick++ }
+                        return@withLock
+                    }
                     android.util.Log.w("PcMirrorView", "decoder failed (software=$useSoftwareDecoder); retrying", e)
                     if (!useSoftwareDecoder) {
                         withContext(Dispatchers.Main) {
