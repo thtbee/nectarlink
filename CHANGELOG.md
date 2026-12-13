@@ -1065,6 +1065,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 
 ### Fixed
 
+- **The phone screen** could go to sleep while showing the PC screen or stay awake after you
+  went back to Home. It now stays awake until the last screen that needs it closes or times out.
 - **Pause for banking apps** now turns Developer options, debugging and Assist back on if it
   turned them off and you stop the service or disconnect the cable in USB only mode.
 - **Watching the PC screen on Android.** Rotating the phone or switching apps could leave the
