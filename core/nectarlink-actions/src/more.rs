@@ -484,6 +484,9 @@ handler!(storage_save, StoragePathArgs, |ctx, a| {
         .open(&partial)
         .await
         .map_err(|e| ActionError::internal(e.to_string()))?;
+    // Gone however this ends, the action's time limit included; once saved
+    // it has been moved away and there's nothing left to remove.
+    let _part = PartFile(partial.clone());
     let result: Result<u64, ActionError> = async {
         let mut written = 0u64;
         let mut first = Some((meta, recv));
@@ -549,18 +552,21 @@ handler!(storage_save, StoragePathArgs, |ctx, a| {
             .and_then(|r| r.map_err(|e| e.to_string()));
             match saved {
                 Ok(target) => Ok(json!({ "saved": target.to_string_lossy(), "size": size })),
-                Err(e) => {
-                    let _ = tokio::fs::remove_file(&partial).await;
-                    Err(ActionError::internal(e))
-                }
+                Err(e) => Err(ActionError::internal(e)),
             }
         }
-        Err(e) => {
-            let _ = tokio::fs::remove_file(&partial).await;
-            Err(e)
-        }
+        Err(e) => Err(e),
     }
 });
+
+/// A part file that is removed when dropped.
+struct PartFile(std::path::PathBuf);
+
+impl Drop for PartFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
 
 handler!(storage_upload, StorageUploadArgs, |ctx, a| {
     let source = crate::paths::checked(&a.source)?;
@@ -933,6 +939,22 @@ fn clean_event_value(value: &mut Value, key: Option<&str>, show_codes: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_copy_cut_short_leaves_no_part_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let partial = dir.path().join(".0011223344556677.nectarlink-part");
+        let copy = {
+            let partial = partial.clone();
+            async move {
+                tokio::fs::write(&partial, b"half a file").await.unwrap();
+                let _part = PartFile(partial);
+                std::future::pending::<()>().await;
+            }
+        };
+        assert!(tokio::time::timeout(Duration::from_millis(50), copy).await.is_err());
+        assert!(!partial.exists(), "the part file goes with the cancelled copy");
+    }
 
     #[test]
     fn phone_paths_stay_inside_shared_storage() {
