@@ -149,11 +149,9 @@ class PullRequests(unittest.TestCase):
 
     def test_the_changelog_runs_the_core_tests(self):
         # whats_new.rs embeds CHANGELOG.md and tests it.
-        result = pr("CHANGELOG.md", "android/app/build.gradle.kts")
-        self.assertTrue({"core", "android"} <= ran(result))
-        self.assertNotIn("desktop", ran(result))
-        self.assertIn("core", ran(pr("CHANGELOG.md")))
-        self.assertEqual(ran(classify(["CHANGELOG.md"], "push")), set())
+        for paths in (["CHANGELOG.md"], ["CHANGELOG.md", "android/app/build.gradle.kts"]):
+            self.assertTrue({"core", "android", "desktop"} <= ran(pr(*paths)))
+        self.assertEqual(classify(["CHANGELOG.md"], "push"), classify([], "all"))
 
     def test_checks_only(self):
         for path in ("docs/design/README-colors.txt", ".github/dependabot.yml", "deny.toml", "rustfmt.toml"):

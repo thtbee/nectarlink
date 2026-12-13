@@ -154,12 +154,9 @@ def classify(paths, mode, root=Path(".")):
     paths = [p for p in paths if p]
     if mode == "all":
         return everything(fast_profile=False)
-    if paths and all(is_docs(p) for p in paths):
-        # A pull request that only edits the changelog still runs the core
-        # tests that read it. A push to main that only changes docs still
-        # builds nothing.
-        if mode == "push" or not any(CORE.match(p) for p in paths):
-            return nothing()
+    # The changelog is docs for publishing, but compiled into both apps.
+    if paths and all(is_docs(p) and not CORE.match(p) for p in paths):
+        return nothing()
     if mode == "push":
         return everything(fast_profile=False)
 
@@ -189,8 +186,8 @@ def classify(paths, mode, root=Path(".")):
     out = {
         "code": True,
         "core": touched(CORE),
-        "desktop": touched(DESKTOP),
-        "android": touched(ANDROID),
+        "desktop": touched(DESKTOP) or "CHANGELOG.md" in code,
+        "android": touched(ANDROID) or "CHANGELOG.md" in code,
         "linux_pkg": touched(LINUX_PACKAGES),
         "worker": touched(REPORT_SERVICE),
         "powertoys": touched(POWERTOYS),
