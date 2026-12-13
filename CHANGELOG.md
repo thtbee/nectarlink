@@ -2523,6 +2523,13 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **Unplugging the USB cable or losing the Bluetooth link no longer leaves the phone shown as
   connected over Wi-Fi for a few seconds.** The connection that ran over the cable or link now
   closes straight away, and the app reconnects over whatever else reaches the phone.
+- **A phone that moves between Wi-Fi and its USB tethering is shown on the right one.** The
+  device page kept the old way of connecting when the round trip stayed about the same.
+- **The PC's sound no longer fills a Bluetooth link.** With the phone reached only over Bluetooth,
+  the PC kept sending its sound there, which the phone drops, and messages that do go over the
+  link waited behind it.
+- **A phone file an agent copies to the PC no longer leaves a hidden part file behind when the
+  copy takes too long.** The `storage.save` action now removes it however the copy ends.
 
 ## 0.1.6 (2026-12-02)
 
