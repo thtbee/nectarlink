@@ -15,8 +15,7 @@ class SendActivityColdStartTest {
     @Test
     fun webLinkKeepsShortTitlesButSkipsLongDocuments() {
         val link = "HTTPS://example.com"
-        assertEquals(link, SendActivity.webLink("  " + "word	".repeat(11) + link + "
-"))
+        assertEquals(link, SendActivity.webLink("  " + "word\t".repeat(11) + link + "\n"))
         assertNull(SendActivity.webLink("word ".repeat(12) + link))
         assertNull(SendActivity.webLink("word ".repeat(100_000) + link))
         assertNull(SendActivity.webLink(link + "x".repeat(4096)))
