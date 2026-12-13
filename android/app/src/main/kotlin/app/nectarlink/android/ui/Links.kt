@@ -13,7 +13,7 @@ import android.net.Uri
  * which checks each is https on a known host; `LinksTest` pins them.
  */
 internal enum class Link(val url: String) {
-    DISCORD("https://discord.gg/nectarlink"),
+    DISCORD("https://nectarlink.org/discord"),
     X("https://x.com/thtbee_"),
     // Per build (StoreLinks in src/github, src/play, src/fdroid): the Google Play
     // build links neither donations (Play's payments policy) nor the code and its
@@ -26,7 +26,7 @@ internal enum class Link(val url: String) {
 
     companion object {
         /** The hosts these may point at; anything else isn't opened. */
-        val HOSTS = setOf("discord.gg", "x.com") + StoreLinks.HOSTS
+        val HOSTS = setOf("nectarlink.org", "x.com") + StoreLinks.HOSTS
 
         /** Whether [address] is https on one of [HOSTS]. */
         fun allowed(address: String): Boolean {
