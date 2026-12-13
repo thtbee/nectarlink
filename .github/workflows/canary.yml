@@ -170,7 +170,7 @@ jobs:
           # so it isn't part of a canary.
           shopt -s nullglob
           assets=()
-          for f in *.exe *.dmg *.deb *.rpm *.AppImage *.tar.gz *.tar.xz *.apk; do
+          for f in *.exe *.dmg *.deb *.rpm *.AppImage *.AppImage.zsync *.tar.gz *.tar.xz *.apk; do
             [ -f "$f" ] || continue
             n="${f//$VERSION/canary}"
             [ "$f" = "$n" ] || mv -- "$f" "$n"
