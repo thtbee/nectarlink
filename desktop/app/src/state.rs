@@ -650,6 +650,10 @@ impl AppState {
             }
             NodeEvent::Pairing(event) => self.apply_pairing(event),
             NodeEvent::NotificationsReset { device, items } => {
+                self.notification_images.retain(|(d, key), _| {
+                    d != device || items.iter().any(|n| n.key == *key)
+                        || self.last_dismissed.iter().any(|n| n.device == *d && n.notification.key == *key)
+                });
                 // What the phone no longer shows can't come back as the same post.
                 self.cleared.retain(|(d, key), _| d != device || items.iter().any(|i| i.key == *key));
                 let before = self.notifications.len();
@@ -714,6 +718,9 @@ impl AppState {
                 changes
             }
             NodeEvent::NotificationRemoved { device, key } => {
+                if !self.last_dismissed.iter().any(|n| n.device == *device && n.notification.key == *key) {
+                    self.notification_images.remove(&(*device, key.clone()));
+                }
                 let Some(at) =
                     self.notifications.iter().position(|n| n.device == *device && n.notification.key == *key)
                 else {
@@ -1054,6 +1061,7 @@ impl AppState {
         if views.is_empty() {
             return Changes::NONE;
         }
+        self.clear_undo();
         self.last_dismissed = views;
         self.last_dismissed_label = label;
         Changes::NOTIFICATIONS
@@ -1086,7 +1094,15 @@ impl AppState {
         if self.last_dismissed.is_empty() && self.last_dismissed_label.is_empty() {
             return Changes::NONE;
         }
-        self.last_dismissed.clear();
+        for view in self.last_dismissed.drain(..) {
+            if !self
+                .notifications
+                .iter()
+                .any(|n| n.device == view.device && n.notification.key == view.notification.key)
+            {
+                self.notification_images.remove(&(view.device, view.notification.key));
+            }
+        }
         self.last_dismissed_label.clear();
         Changes::NOTIFICATIONS
     }
@@ -1189,6 +1205,11 @@ impl AppState {
         };
         let mut changes = self.apply(event);
         for (key, path) in images {
+            if self.cleared.contains_key(&key)
+                && !self.notifications.iter().any(|n| n.device == key.0 && n.notification.key == key.1)
+            {
+                continue;
+            }
             changes |= match path {
                 Some(path) => self.set_notification_image(key, path),
                 None if unchanged.contains(&key) => Changes::NONE,
@@ -1615,6 +1636,29 @@ mod tests {
             live: None,
             conversation: None,
         }
+    }
+
+    #[test]
+    fn notification_pictures_follow_removal_reset_and_undo() {
+        let mut s = AppState::default();
+        let phone = DeviceId([1; 32]);
+        for i in 0..500 {
+            let key = i.to_string();
+            s.apply_with_images(
+                &NodeEvent::NotificationPosted { device: phone, notification: note(&key, 10) },
+                vec![((phone, key.clone()), Some("pic.jpg".into()))],
+            );
+            if i % 2 == 0 {
+                s.apply(&NodeEvent::NotificationRemoved { device: phone, key });
+            }
+        }
+        assert_eq!(s.notification_images.len(), 250);
+        let view = s.notifications[0].clone();
+        s.record_dismissed(vec![view], String::new());
+        s.apply(&NodeEvent::NotificationsReset { device: phone, items: vec![] });
+        assert_eq!(s.notification_images.len(), 1);
+        s.clear_undo();
+        assert!(s.notification_images.is_empty());
     }
 
     #[test]
