@@ -303,7 +303,7 @@ pub fn copy_otp(code: &str) {
 /// clipboard again later (`crate::otp::copied`).
 fn copy_otp_as(code: &str, automatically: bool) {
     let trimmed = code.trim();
-    if trimmed.is_empty() {
+    if trimmed.is_empty() || crate::platform::session_locked() {
         return;
     }
     if let Ok(mark) = crate::platform::clipboard::write_secret(trimmed) {
@@ -315,6 +315,11 @@ fn copy_otp_as(code: &str, automatically: bool) {
 /// A one-time code arrived from the phone: kept for the shortcut that types
 /// it, and copied when the setting says so.
 pub fn otp_received(code: &str) {
+    // Both text messages and notifications arrive here. Codes always wait
+    // for an unlocked session, even when pop-ups are allowed while locked.
+    if stays_quiet(paused(), true, crate::platform::session_locked) {
+        return;
+    }
     crate::otp::received(code);
     maybe_auto_copy_otp(code);
 }
@@ -543,8 +548,11 @@ pub fn update_toasts(event: &NodeEvent) {
         }
         NodeEvent::NotificationsReset { device, items } => {
             for n in items {
-                if let Some(code) = notification_otp(n) {
+                let rule = core_host::host().hub.read(|s| s.app_rule(&n.app));
+                if let Some(code) = visible_code(n, rule) {
                     otp_codes(|c| c.insert((*device, n.key.clone()), code));
+                } else {
+                    otp_codes(|c| c.remove(&(*device, n.key.clone())));
                 }
             }
             let keep: HashSet<&str> = items.iter().map(|n| n.key.as_str()).collect();
@@ -603,15 +611,14 @@ fn live_toast_progress(n: &Notification) -> Option<toast::Progress> {
     Some(toast::Progress { status, value, label })
 }
 
+fn visible_code(n: &Notification, rule: AppRule) -> Option<String> {
+    (rule != AppRule::Hidden).then(|| notification_otp(n)).flatten()
+}
+
 fn show(device: DeviceId, n: &Notification) {
     // Cleared here already: the same post sent again doesn't pop up again.
     if core_host::host().hub.read(|s| s.is_cleared(device, n)) {
         return;
-    }
-    let otp = notification_otp(n);
-    if let Some(code) = &otp {
-        otp_codes(|c| c.insert((device, n.key.clone()), code.clone()));
-        otp_received(code);
     }
     let (device_name, icon, rule, image, phone_dnd) = core_host::host().hub.read(|s| {
         let dnd = s.toggles.get(&device).is_some_and(|t| t.dnd);
@@ -623,6 +630,13 @@ fn show(device: DeviceId, n: &Notification) {
             dnd,
         )
     });
+    let otp = visible_code(n, rule);
+    if let Some(code) = &otp {
+        otp_codes(|c| c.insert((device, n.key.clone()), code.clone()));
+        otp_received(code);
+    } else {
+        otp_codes(|c| c.remove(&(device, n.key.clone())));
+    }
     // The user chose no pop-ups (or nothing at all) for this app, or the phone
     // is in Do Not Disturb while DND quieting is turned on.
     if rule != AppRule::Show || (SYNC_DND.load(Ordering::Relaxed) && phone_dnd) {
@@ -862,7 +876,7 @@ pub fn on_toast(event: ToastEvent) {
                         s.notifications
                             .iter()
                             .find(|n| n.device == dev && n.notification.key == key)
-                            .and_then(|n| notification_otp(&n.notification))
+                            .and_then(|n| visible_code(&n.notification, s.app_rule(&n.notification.app)))
                     })
                 });
                 if let Some(code) = code {
@@ -923,6 +937,7 @@ pub fn set_app_rule(app: &str, rule: AppRule) {
             .collect()
     });
     for (device, key) in shown {
+        otp_codes(|c| c.remove(&(device, key.clone())));
         toasted(|t| t.get_mut(&device).map(|keys| keys.remove(&key)));
         live_toasts(|l| l.remove(&(device, key.clone())));
         toast::remove(&device.to_string(), &key);
@@ -1118,6 +1133,15 @@ mod tests {
             live: None,
             conversation: None,
         }
+    }
+
+    #[test]
+    fn only_visible_apps_supply_codes() {
+        let n = make_note(None, Some("Your verification code is 482913"));
+        assert_eq!(visible_code(&n, AppRule::Hidden), None);
+        assert_eq!(visible_code(&n, AppRule::Quiet).as_deref(), Some("482913"));
+        assert!(stays_quiet(false, true, || true));
+        assert!(stays_quiet(true, true, || false));
     }
 
     #[test]

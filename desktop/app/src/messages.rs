@@ -2843,6 +2843,8 @@ pub fn on_event(event: &NodeEvent) {
             }
             // A code in a new text: copied, or kept for the shortcut that types it.
             if (crate::notifications::auto_copy_otp_enabled() || crate::otp::shortcut_on())
+                && !crate::notifications::paused()
+                && !crate::platform::session_locked()
                 && let Some(node) = core_host::node()
             {
                 let dev = *d;
