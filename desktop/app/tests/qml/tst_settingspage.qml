@@ -586,6 +586,23 @@ Item {
             verify(rowsOf(page, "storage").length > 0)
         }
 
+        function test_search_waits_for_typing_but_not_for_enter_or_clear() {
+            const page = make()
+            const input = findChild(page, "settingsSearchInput")
+            input.text = "ne"
+            input.text = "nectar island"
+            compare(page.searchQuery, "")
+            tryCompare(page, "searchQuery", "nectar island")
+            input.text = "quit"
+            input.openFirst()
+            compare(input.text, "")
+            compare(page.searchQuery, "")
+            input.text = "quit"
+            input.text = ""
+            wait(150)
+            compare(page.searchResults.length, 0)
+        }
+
         function test_search_builds_every_section_at_once() {
             const page = make()
             verify(!page.sectionItem("general").loaded)

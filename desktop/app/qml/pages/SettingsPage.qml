@@ -976,6 +976,7 @@ Item {
                     }
                     TextInput {
                         id: searchInput
+                        objectName: "settingsSearchInput"
                         anchors.left: searchIconSettings.right
                         anchors.leftMargin: 10
                         anchors.right: parent.right
@@ -990,9 +991,27 @@ Item {
                         selectedTextColor: Theme.primaryContainerContent
                         clip: true
                         Accessible.name: qsTr("Search settings")
-                        onTextChanged: page.searchQuery = text
-                        Keys.onReturnPressed: if (page.searchResults.length > 0) page.openResult(page.searchResults[0])
-                        Keys.onEnterPressed: if (page.searchResults.length > 0) page.openResult(page.searchResults[0])
+                        Timer {
+                            id: searchDelay
+                            interval: 100
+                            onTriggered: page.searchQuery = searchInput.text
+                        }
+                        onTextChanged: {
+                            if (text.trim().length > 0)
+                                searchDelay.restart()
+                            else {
+                                searchDelay.stop()
+                                page.searchQuery = ""
+                            }
+                        }
+                        function openFirst() {
+                            searchDelay.stop()
+                            page.searchQuery = text
+                            if (page.searchResults.length > 0)
+                                page.openResult(page.searchResults[0])
+                        }
+                        Keys.onReturnPressed: openFirst()
+                        Keys.onEnterPressed: openFirst()
                         Keys.onEscapePressed: text = ""
                         Txt {
                             anchors.verticalCenter: parent.verticalCenter
@@ -1025,6 +1044,7 @@ Item {
             Card {
                 width: parent.width
                 visible: page.searchQuery.trim().length > 0
+                enabled: !searchDelay.running
                 Column {
                     width: parent.width
                     Txt {
