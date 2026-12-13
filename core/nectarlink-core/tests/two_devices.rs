@@ -13232,6 +13232,15 @@ async fn a_bluetooth_link_carries_light_messages_only() {
         ),
         "listing storage isn't sent over Bluetooth"
     );
+    // The PC's sound neither as a datagram nor queued on the control stream.
+    pc.node.set_device_toggle(phone_id, "media", true).unwrap();
+    assert!(
+        matches!(
+            pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, vec![0; 480]).await,
+            Err(Error::Unsupported)
+        ),
+        "the PC's sound isn't sent over Bluetooth"
+    );
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;

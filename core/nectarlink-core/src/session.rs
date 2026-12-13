@@ -739,6 +739,10 @@ impl Session {
     /// capacity or full, so real-time media never fills the control stream outbox and
     /// starves heartbeats or RPCs. Do not use this for messages that must arrive.
     pub fn try_send_realtime(&self, env: Envelope) -> Result<()> {
+        // The same rule as `send`: a Bluetooth link carries light messages only.
+        if env.re.is_none() && self.on_bluetooth() && !crate::bluetooth::allows(&env.t) {
+            return Err(Error::Unsupported);
+        }
         if self.outbox.capacity() <= OUTBOX_CAPACITY / 2 {
             return Ok(());
         }
