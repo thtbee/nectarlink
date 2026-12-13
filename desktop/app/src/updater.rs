@@ -469,8 +469,8 @@ pub fn start() {
                     && AUTO_INSTALL.load(Ordering::Relaxed)
                     && available().is_some()
                     && quiet()
-                    && task_registered()
                     && task_may_install()
+                    && task_registered()
                 {
                     tracing::info!("installing the update at a quiet moment");
                     if let Some((started, update)) = prepare_install() {
