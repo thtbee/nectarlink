@@ -382,8 +382,19 @@ internal class PhonePlatform(
         if (requested is MirrorInputEvent.Key && requested.key == "send") {
             // An app window's box is on that window's display, not the screen's (#220).
             val display = if (session == SCREEN) null else appWindows.displayOf(pcId, session)
-            if ((session == SCREEN || display != null) && InputService.pressSend(display)) return
-            input = MirrorInputEvent.Key("enter")
+            val enter = MirrorInputEvent.Key("enter")
+            if (session == SCREEN || display != null) {
+                val queued = InputService.pressSend(display) {
+                    if (session == SCREEN) {
+                        Elevated.takesInput(InputService.running) && Elevated.handle(enter)
+                    } else {
+                        appWindows.input(pcId, session, enter)
+                        true
+                    }
+                }
+                if (queued) return
+            }
+            input = enter
         }
         if (session != SCREEN) return appWindows.input(pcId, session, input)
         if (input is MirrorInputEvent.Key) {

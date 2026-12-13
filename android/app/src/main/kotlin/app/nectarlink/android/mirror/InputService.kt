@@ -509,7 +509,7 @@ class InputService : AccessibilityService() {
      */
     private fun pressAction(display: Int?): Boolean {
         // A sent box is emptied by its app: the next letter starts afresh.
-        main.post { forgetFields() }
+        forgetFields()
         val field = (if (display == null) focused() else focusedOn(display))
         if (field == null) {
             Log.i(TAG, "send: no text box on display ${display ?: 0}")
@@ -587,10 +587,15 @@ class InputService : AccessibilityService() {
         /** Whether the user turned it on (and Android has it running). */
         val running: Boolean get() = instance != null
 
-        /** The PC's input; ignored while the service is off. */
-        /** Presses the focused field's action, like Send. False if that isn't possible here. */
-        /** Presses Send on [display] (an app window's), or on the phone's screen when null. */
-        fun pressSend(display: Int? = null): Boolean = instance?.pressAction(display) == true
+        /** Queue Send behind typed text. Keep a plain Enter in the same queue slot. */
+        fun pressSend(display: Int?, otherwise: () -> Boolean): Boolean {
+            val service = instance ?: return false
+            return service.main.post {
+                if (!service.pressAction(display) && !otherwise()) {
+                    service.handle(MirrorInputEvent.Key("enter"))
+                }
+            }
+        }
 
         fun handle(input: MirrorInputEvent) {
             val service = instance ?: return
@@ -711,4 +716,3 @@ internal fun clampScrollDelta(pos: Float, rawDelta: Float, screenExtent: Float):
     val safeRaw = if (rawDelta.isFinite()) rawDelta else 0f
     return safeRaw.coerceIn(minDelta, maxDelta)
 }
-
