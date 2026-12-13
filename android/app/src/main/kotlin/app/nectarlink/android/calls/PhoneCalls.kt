@@ -114,6 +114,18 @@ internal class PhoneCalls(
         }
 
         fun checkMissed() = incoming && !answered && !declined
+
+        fun updateCaller(newNumber: String?, newName: String?): Boolean {
+            if (newNumber != null && number != newNumber) {
+                if (number != null) name = null
+                number = newNumber
+                if (newName != null) name = newName
+                return true
+            }
+            if (newName == null || name == newName) return false
+            name = newName
+            return true
+        }
     }
 
     /** Hears the ringtone stop while a call still rings (the volume key). */
@@ -399,25 +411,15 @@ internal class PhoneCalls(
                     stateChanged(TelephonyManager.EXTRA_STATE_IDLE, null)
                     return@post
                 }
+                val updated = call.updateCaller(number, name)
                 if (call.fromCompanion && !call.answered &&
                     (state == android.telecom.Call.STATE_ACTIVE || state == android.telecom.Call.STATE_HOLDING)
                 ) {
-                    if (call.number == null && number != null) call.number = number
-                    if (name != null) call.name = name
                     call.answered = true
                     call.since = System.currentTimeMillis()
                     ringSilence.stop()
                     report(call, CallPhase.ACTIVE)
                     return@post
-                }
-                var updated = false
-                if (call.number == null && number != null) {
-                    call.number = number
-                    updated = true
-                }
-                if (name != null && call.name != name) {
-                    call.name = name
-                    updated = true
                 }
                 if (updated) {
                     report(call, if (call.answered) CallPhase.ACTIVE else CallPhase.RINGING)

@@ -7,6 +7,19 @@ import org.junit.Test
 
 class CallCompanionTargetTest {
     @Test
+    fun switchingActiveCallsReplacesTheNumberAndTheFallbackName() {
+        val call = PhoneCalls.Tracked("1", true, "111", "Sam", answered = true)
+        assertEquals(true, call.updateCaller("222", null))
+        assertEquals("222", call.number)
+        assertEquals(null, call.name)
+        assertEquals(true, call.updateCaller("222", "Alex"))
+        assertEquals(false, call.updateCaller(null, null))
+        assertEquals("Alex", call.name)
+        assertEquals(true, call.updateCaller("111", "Sam"))
+        assertEquals("Sam", call.name)
+    }
+
+    @Test
     fun waitingCallDoesNotTakeOverTheActiveOne() {
         assertEquals(0, controlledIndex(listOf(Call.STATE_ACTIVE, Call.STATE_RINGING)))
         assertEquals(0, controlledIndex(listOf(Call.STATE_HOLDING, Call.STATE_RINGING)))
