@@ -6,10 +6,13 @@
 
 **你的 Android 手机和电脑，合为一体。**
 
+**[nectarlink.org](https://nectarlink.org)**
+
 通知、消息、通话、剪贴板、文件、照片、屏幕镜像，以及把手机应用放进窗口——在 Android 与 Windows 10 (2004+)、Windows 11、Linux 或 Mac（预览版）之间。免费开源。本地优先，端到端加密，无需账号、不进云端。
 
 你好，我是 Bee。是的，一只蜜蜂做了个叫 NectarLink 的应用。我在 [𝕏 @thtbee_](https://x.com/thtbee_) 上公开做一些有趣的东西，欢迎来看看接下来有什么。想提反馈、报 bug 或出主意？可以直接私信我，或者来 [Discord 蜂巢（Hive）](https://discord.gg/nectarlink) 一起玩。
 
+[![Website: nectarlink.org](https://img.shields.io/badge/website-nectarlink.org-F5A623)](https://nectarlink.org)
 [![Latest release](https://img.shields.io/github/v/release/thtbee/nectarlink?label=download)](https://github.com/thtbee/nectarlink/releases/latest)
 [![CI](https://github.com/thtbee/nectarlink/actions/workflows/ci.yml/badge.svg)](https://github.com/thtbee/nectarlink/actions/workflows/ci.yml)
 [![Apps: GPL-3.0-or-later](https://img.shields.io/badge/apps-GPL--3.0--or--later-blue)](LICENSE)
@@ -41,6 +44,8 @@ NectarLink 源于我自己的烦恼。我一直同时开着 Phone Link 看通知
 | **Android** | [应用 (.apk)](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-android.apk) | Android 8.0 或更新 |
 
 应用会从 GitHub Releases 自动更新，并且每个下载都会对照其 SHA-256 校验。
+
+<a id="on-linux"></a>
 
 ### 在 Linux 上
 
@@ -130,7 +135,9 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
 - **本地优先。** 设备直接通过你的网络、USB 线或 Tailscale 通信。一切都不经过服务器，也没有账号。
 - **端到端加密。** 每条连接都是带 TLS 1.3 的 QUIC，用配对时交换的设备密钥认证。密钥受 Windows DPAPI、macOS Keychain 和 Android Keystore 保护；Linux 目前仅靠文件权限。
 - **共享内容由你决定。** 每台已配对设备都有各自的功能开关。对电脑的远程控制、shell 命令和手机存储默认关闭，直到你主动开放。
-- **唯一的联网流量**是访问 GitHub 的更新检查（可关闭）、一个匿名每日计数（仅应用版本、平台和设备型号，无 ID，可关闭）、你选择发送的问题报告，以及——如果你打开的话——**移动数据连接**，它会中继那些它读不了的加密流量。语音输入使用手机自带的语音识别，可能由手机识别服务的厂商服务器处理。
+- **唯一的联网流量**是访问 GitHub 的更新检查（可关闭）、一个可关闭的每日计数、你选择发送的问题报告，以及在你打开时的**移动数据连接**，它会中继那些它读不了的加密流量。语音输入使用手机自带的语音识别，可能由手机识别服务的厂商服务器处理。
+
+每日计数会发送应用版本和渠道、平台、系统版本、Android 上的手机品牌和型号，以及前一天各功能的成功与失败次数。它带有一个随机的 128 位 ID，只用于统计安装数量。电脑版和 GitHub 版默认开启，F-Droid 版默认关闭。Google Play 版在你第一次打开时询问一次，你同意前一直关闭。调试版什么都不发送。Android 在安装后或你打开它后，等一天才发送第一次计数。在 **设置 › 存储与隐私** 里关闭 **发送每日计数** 会删除这个 ID，重新打开会生成新的 ID。电脑上的打包者可以设置 `NECTARLINK_NO_DAILY_COUNT=1`。
 
 细节见[隐私与安全](docs/guide/privacy-and-security.md)和[安全模型](docs/technical/security-model.md)。
 
@@ -194,6 +201,7 @@ core/
   nectarlink-protocol/   Message types, framing, pairing cryptography      (MPL-2.0)
   nectarlink-core/       Identity, trust store, pairing, sessions, features (MPL-2.0)
   nectarlink-ffi/        UniFFI bindings used by the Android app          (MPL-2.0)
+  nectarlink-feed-signature/ Signing and verification for update feeds    (MPL-2.0)
   nectarlink-adb/        Client for the PC's adb, for USB connections      (MPL-2.0)
   nectarlink-actions/    Agent action registry and gateway                 (MPL-2.0)
   nectarlink-mcp/        MCP server and CLI for AI agents (`nectarlink-agent`) (GPL)
