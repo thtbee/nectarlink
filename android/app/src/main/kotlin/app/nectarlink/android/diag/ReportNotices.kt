@@ -9,6 +9,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
@@ -18,6 +20,7 @@ import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.core.ReportAnswer
 import app.nectarlink.core.ReportNotice
 import app.nectarlink.core.ReportReplyOutcome
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -28,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
  */
 object ReportNotices {
     private const val CHANNEL = "report_replies"
+    private const val RECEIVER_MS = 8_000L
     private const val TAG = "report_reply"
     private const val KEY_TEXT = "reply"
     internal const val EXTRA_RID = "rid"
@@ -149,11 +153,17 @@ object ReportNotices {
             if (text.isNullOrEmpty()) return
             val pending = goAsync()
             val app = context.applicationContext
+            // Android stops a receiver after about ten seconds, and the proof of
+            // work plus a slow network can take longer: let it go in time; the
+            // reply carries on.
+            val released = AtomicBoolean(false)
+            val release = { if (released.compareAndSet(false, true)) pending.finish() }
+            Handler(Looper.getMainLooper()).postDelayed({ release() }, RECEIVER_MS)
             Thread {
                 try {
                     replied(app, rid, Reports.reply(rid, text))
                 } finally {
-                    pending.finish()
+                    release()
                 }
             }.apply { name = "report-reply" }.start()
         }
