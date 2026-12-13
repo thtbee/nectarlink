@@ -643,7 +643,11 @@ handler!(clipboard_history_delete, IdArgs, |ctx, a| {
 
 handler!(files_send, FilesSendArgs, |ctx, a| {
     let paths = a.paths.iter().map(|p| crate::paths::checked(p)).collect::<Result<Vec<PathBuf>, _>>()?;
-    let files = nectarlink_core::outgoing_paths(&paths).map_err(ActionError::from)?;
+    // A folder is walked file by file: not on the runtime's own threads.
+    let files = tokio::task::spawn_blocking(move || nectarlink_core::outgoing_paths(&paths))
+        .await
+        .map_err(|e| ActionError::internal(e.to_string()))?
+        .map_err(ActionError::from)?;
     crate::paths::check_contents(&files)?;
     if files.is_empty() {
         return Err(ActionError::invalid("Nothing to send there."));

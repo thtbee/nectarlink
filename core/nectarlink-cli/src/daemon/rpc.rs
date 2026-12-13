@@ -178,7 +178,11 @@ where
             let id = crate::resolve(node, &device)?;
             crate::wait_until_online(node, id).await?;
             let mut events = node.events();
-            let files = nectarlink_core::outgoing_paths(&paths).context("can't read what to send")?;
+            // A folder is walked file by file: not on the runtime's own threads.
+            let files = tokio::task::spawn_blocking(move || nectarlink_core::outgoing_paths(&paths))
+                .await
+                .context("can't read what to send")?
+                .context("can't read what to send")?;
             let transfer = if open {
                 node.send_handoff_files(id, files).await.context("can't send")?
             } else {
