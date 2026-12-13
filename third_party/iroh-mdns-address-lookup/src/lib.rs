@@ -501,6 +501,10 @@ impl MdnsAddressLookup {
                             senders_for_endpoint_id.insert(id, sender);
                             senders.insert(endpoint_id, senders_for_endpoint_id);
                         }
+                        // Finished timers keep their slot in the set until
+                        // joined: let them go, or one is kept per lookup for
+                        // as long as the service runs (NectarLink patch).
+                        while timeouts.try_join_next().is_some() {}
                         let timeout_sender = task_sender.clone();
                         timeouts.spawn(async move {
                             time::sleep(lookup_duration).await;
