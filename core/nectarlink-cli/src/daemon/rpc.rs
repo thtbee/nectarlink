@@ -129,13 +129,21 @@ pub(super) struct DaemonState {
 pub(super) async fn serve(node: Node, state: Arc<DaemonState>, stream: Box<dyn Stream>) {
     let (read, mut write) = tokio::io::split(stream);
     let mut lines = BufReader::new(read.take(MAX_REQUEST_BYTES));
+    let mut stopping = false;
     let reply = match read_line::<Request, _>(&mut lines).await {
-        Ok(Some(request)) => handle(&node, &state, request, &mut lines, &mut write).await,
+        Ok(Some(request)) => {
+            stopping = request == Request::Stop;
+            handle(&node, &state, request, &mut lines, &mut write).await
+        }
         Ok(None) => return,
         Err(e) => Err(e),
     };
     let last = reply.unwrap_or_else(|e| Reply::Error { message: format!("{e:#}") });
     let _ = send(&mut write, &last).await;
+    // Only once the caller has its answer: stopping ends this task too.
+    if stopping {
+        state.stop.notify_one();
+    }
 }
 
 async fn handle<R, W>(
@@ -262,10 +270,8 @@ where
             }
         },
         Request::Confirm { .. } => bail!("there's no pairing to confirm"),
-        Request::Stop => {
-            state.stop.notify_one();
-            Reply::Done { message: "The daemon is stopping.".into() }
-        }
+        // `serve` stops the daemon once this answer is out.
+        Request::Stop => Reply::Done { message: "The daemon is stopping.".into() },
     })
 }
 
