@@ -12,6 +12,7 @@ import android.widget.Toast
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
+import app.nectarlink.android.ui.Preferences
 import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.core.WakeState
@@ -118,7 +119,28 @@ class PcWidgetProvider : BloomWidget() {
         override fun onReceive(context: Context, intent: Intent) {
             val action = intent.action ?: return
             val app = context.applicationContext as? NectarlinkApplication ?: return
+            if (Preferences.isAppQuit(app)) return
             app.core.start()
+            if (action == ACTION_UNLOCK_PC) {
+                val pcId = intent.getStringExtra(EXTRA_PC_ID)?.takeIf { it.isNotBlank() } ?: return
+                unlock(app, pcId)
+                return
+            }
+            val pending = goAsync()
+            unlockScope.launch {
+                try {
+                    withTimeoutOrNull(CONNECT_WAIT_MS) {
+                        val ready = app.core.state.first { it.status != CoreStatus.Starting }
+                        if (ready.status is CoreStatus.Ready) dispatch(app, intent, action)
+                    }
+                } finally {
+                    pending.finish()
+                }
+            }
+        }
+
+        private suspend fun dispatch(app: NectarlinkApplication, intent: Intent, action: String) {
+            val context = app.applicationContext
             if (action == ACTION_COPY_CLIP) {
                 val clip = intent.getStringExtra(EXTRA_CLIP_ID) ?: return
                 app.core.copyClipboardHistory(clip)
@@ -126,11 +148,6 @@ class PcWidgetProvider : BloomWidget() {
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
                     Toast.makeText(context, R.string.clipboard_history_copied, Toast.LENGTH_SHORT).show()
                 }
-                return
-            }
-            if (action == ACTION_UNLOCK_PC) {
-                val pcId = intent.getStringExtra(EXTRA_PC_ID)?.takeIf { it.isNotBlank() } ?: return
-                unlock(context, app, pcId)
                 return
             }
             val state = app.core.state.value
@@ -142,7 +159,7 @@ class PcWidgetProvider : BloomWidget() {
 
             when (action) {
                 ACTION_RING_PC -> {
-                    if (pc?.online != true) return
+                    app.core.state.first { current -> current.devices.any { it.id == pcId && it.online } }
                     app.core.ring(pcId, true)
                     toast(context, context.getString(R.string.widget_pc_ringing_toast, pcName))
                 }
@@ -152,7 +169,7 @@ class PcWidgetProvider : BloomWidget() {
                 }
                 ACTION_MEDIA_PLAY_PAUSE, ACTION_MEDIA_NEXT, ACTION_MEDIA_PREVIOUS -> {
                     val media = app.core.pcMedia
-                    val summary = media.summaries.value[pcId] ?: return
+                    val summary = media.summaries.first { pcId in it }[pcId] ?: return
                     val command = when (action) {
                         ACTION_MEDIA_NEXT -> MediaAction.NEXT
                         ACTION_MEDIA_PREVIOUS -> MediaAction.PREVIOUS
@@ -168,7 +185,8 @@ class PcWidgetProvider : BloomWidget() {
          * [UnlockWidget.blocked]). A tap that starts the app gives the PC a few
          * seconds to connect before saying it isn't.
          */
-        private fun unlock(context: Context, app: NectarlinkApplication, pcId: String) {
+        private fun unlock(app: NectarlinkApplication, pcId: String) {
+            val context = app.applicationContext
             val pending = goAsync()
             unlockScope.launch {
                 try {
