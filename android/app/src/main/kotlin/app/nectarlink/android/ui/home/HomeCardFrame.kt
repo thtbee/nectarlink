@@ -178,8 +178,9 @@ internal fun HomeCardFrame(
         }
     }
 
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val chevronRotation by animateFloatAsState(
-        targetValue = if (entry.folded && !editing) -90f else 0f,
+        targetValue = if (entry.folded && !editing) (if (rtl) 90f else -90f) else 0f,
         animationSpec = if (reducedMotion) {
             tween(0)
         } else {

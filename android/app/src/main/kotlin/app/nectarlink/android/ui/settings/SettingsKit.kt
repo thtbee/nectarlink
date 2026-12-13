@@ -103,6 +103,12 @@ internal fun largeText(): Boolean = LocalDensity.current.fontScale >= LARGE_TEXT
 /** The test tag a row carries, so tests and landing find it. */
 internal fun rowTag(key: String) = "row:$key"
 
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawStartBar(color: Color) {
+    val width = 3.dp.toPx()
+    val x = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) size.width - width else 0f
+    drawRect(color, topLeft = Offset(x, 0f), size = Size(width, size.height))
+}
+
 /**
  * Where each row of the page on screen sits, for landing on one: rows report their
  * place here, and the page scrolls to the row a search result or a link named.
@@ -157,7 +163,7 @@ internal fun Modifier.settingsRow(key: String): Modifier {
             if (a <= 0f) return@drawBehind
             if (graphite) {
                 drawRect(raised.copy(alpha = a))
-                drawRect(primary.copy(alpha = a), size = Size(3.dp.toPx(), size.height))
+                drawStartBar(primary.copy(alpha = a))
             } else {
                 drawRect(primary.copy(alpha = 0.22f * a))
             }
@@ -473,7 +479,7 @@ internal fun SettingsCardScope.NavRow(
                 if (selected) {
                     Modifier.drawBehind {
                         drawRect(if (graphite) scheme.surfaceContainerHighest else scheme.secondaryContainer)
-                        if (graphite) drawRect(scheme.primary, size = Size(3.dp.toPx(), size.height))
+                        if (graphite) drawStartBar(scheme.primary)
                     }
                 } else {
                     Modifier
