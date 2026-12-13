@@ -1416,7 +1416,11 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   the call stops: it tries the others first. If the phone still won't let the sound move, the call
   stays on the phone, both the phone and the PC say why, and **On PC** doesn't flip back again for
   that call. Thanks to [@HaulerRadial](https://github.com/HaulerRadial) for testing each fix
-  ([#1343](https://github.com/thtbee/nectarlink/issues/1343)).
+  ([#1343](https://github.com/thtbee/nectarlink/issues/1343)). When it does go back, the phone's
+  and the PC's logs now say which way to the call's sound failed and how, however Elevated was
+  started, so a problem report shows why
+  ([#1428](https://github.com/thtbee/nectarlink/issues/1428),
+  [#1429](https://github.com/thtbee/nectarlink/issues/1429)).
 - **Calls follow the phone's Do Not Disturb on the PC.** With **Follow phone Do not disturb** on,
   notifications stayed quiet but phone calls and calls in apps like Telegram still popped up on the
   PC. Now a call your phone's Do Not Disturb keeps quiet doesn't pop up on the PC either, and its

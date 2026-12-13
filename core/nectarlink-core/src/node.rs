@@ -5137,12 +5137,19 @@ impl Node {
     /// system stopped letting it reach the sound while the call went on, and
     /// tells `pc` why (`call.audio.stop` with reason `lost`). The call stays on
     /// the phone: a PC that asks for its sound again is refused (#1343).
-    pub async fn call_audio_lost(&self, pc: DeviceId) {
-        tracing::warn!(peer = %pc.short(), "the call's sound stopped reaching the PC while the call went on");
+    /// `detail`, what the phone saw of it (which way failed and how), goes in
+    /// this log and to the PC's (#1429).
+    pub async fn call_audio_lost(&self, pc: DeviceId, detail: Option<String>) {
+        let body = nectarlink_protocol::messages::CallAudioStop::lost_because(detail);
+        tracing::warn!(
+            peer = %pc.short(),
+            detail = body.detail().unwrap_or("none"),
+            "the call's sound stopped reaching the PC while the call went on"
+        );
         self.shared.call_audio_lost_now();
         self.shared.stop_call_audio(&pc);
         if let Ok(session) = self.connected(&pc) {
-            let _ = crate::call_audio::lost(&session).await;
+            let _ = crate::call_audio::lost(&session, &body).await;
         }
     }
 

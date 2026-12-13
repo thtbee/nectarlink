@@ -210,7 +210,7 @@ Moves the call in progress's sound to the PC, and back:
 ```
 t = "call.audio.start"  id = n  body = { id: "<call id>" }   // PC to phone
 t = "ok"                re = n
-t = "call.audio.stop"   [id = n]  [body = { ? reason: "lost" }]  // either way
+t = "call.audio.stop"   [id = n]  [body = { ? reason: "lost", ? detail: "<text>" }]  // either way
 t = "ok"                re = n                               // when it had an id
 ```
 
@@ -234,6 +234,12 @@ it, and a reason a PC doesn't know reads as a plain stop. That call then stays
 on the phone, which says so too: a `call.audio.start` for it again gets
 `UNSUPPORTED` without the phone trying, since it would only flip back. The
 next call tries afresh.
+
+With `reason: "lost"`, newer phones add `detail`: what the phone saw of it,
+such as which way to the call's sound failed and how (`nothing left to hear
+the call with: REDIRECTED: read error -6 DEAD_OBJECT; ...`). It is one line of
+at most 512 bytes, for the PC's log only; a PC logs none that is longer or
+holds control characters. Older PCs skip it, and older phones don't send it.
 
 A phone doesn't wait for QUIC's idle timeout to notice a PC that went quiet: it
 takes the sound back when the link goes offline, and when the PC's `uplink`

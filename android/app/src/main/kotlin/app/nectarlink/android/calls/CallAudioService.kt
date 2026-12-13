@@ -182,9 +182,11 @@ class CallAudioService : Service() {
         // On a hang-up the helper can stop a moment before Telecom says the call is over.
         delay(END_SETTLE_MS)
         if (synchronized(lock) { active !== call }) return
+        // Why the helper ended it, which way failed and how, when it said: the PC logs it too (#1429).
+        val why = Elevated.takeCallAudioEnded()
         if (CallAudio.inCall(telecomInCall(), audioMode())) {
-            Log.w(TAG, "the call's sound stopped reaching the PC while the call went on")
-            core().callAudioLost(call.pcId)
+            Log.w(TAG, "the call's sound stopped reaching the PC while the call went on: ${why ?: "the helper didn't say why"}")
+            core().callAudioLost(call.pcId, why)
             // The phone's user hears why too: the core keeps this call on the phone from now on (#1343).
             showLost(call.pcId)
         } else {

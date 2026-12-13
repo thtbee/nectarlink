@@ -3593,6 +3593,8 @@ pub mod calls {
     /// call's sound by itself while the call went on: the phone's system
     /// stopped letting it reach the sound, not its user moving it back.
     pub const AUDIO_STOP_LOST: &str = "lost";
+    /// The longest `detail` of a `call.audio.stop`, in bytes.
+    pub const MAX_AUDIO_STOP_DETAIL_BYTES: usize = 512;
     /// Most SIMs (phone accounts that place calls) in one answer.
     pub const MAX_SIMS: usize = 8;
     /// A caller's photo: a JPEG of at most this many bytes.
@@ -3863,12 +3865,40 @@ pub struct CallAudioStop {
     /// call ended.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
+    /// With [`calls::AUDIO_STOP_LOST`], what the phone saw of it (which way
+    /// to the sound failed and how), for the PC's log only. Older devices
+    /// neither send nor read it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
 }
 
 impl CallAudioStop {
+    /// The phone lost the call's sound while the call went on, `detail` saying
+    /// what it saw: on one line, cut to [`calls::MAX_AUDIO_STOP_DETAIL_BYTES`].
+    pub fn lost_because(detail: Option<String>) -> Self {
+        let detail =
+            detail.map(|d| d.trim().replace(char::is_control, " ")).filter(|d| !d.is_empty()).map(|mut d| {
+                let mut end = d.len().min(calls::MAX_AUDIO_STOP_DETAIL_BYTES);
+                while !d.is_char_boundary(end) {
+                    end -= 1;
+                }
+                d.truncate(end);
+                d
+            });
+        CallAudioStop { reason: Some(calls::AUDIO_STOP_LOST.into()), detail }
+    }
+
     /// Whether the phone lost the call's sound while the call went on.
     pub fn lost(&self) -> bool {
         self.reason.as_deref() == Some(calls::AUDIO_STOP_LOST)
+    }
+
+    /// The detail, when it's one line within [`calls::MAX_AUDIO_STOP_DETAIL_BYTES`]
+    /// and not empty; a sender's other text never reaches a log.
+    pub fn detail(&self) -> Option<&str> {
+        self.detail.as_deref().filter(|d| {
+            !d.is_empty() && d.len() <= calls::MAX_AUDIO_STOP_DETAIL_BYTES && !d.chars().any(char::is_control)
+        })
     }
 }
 
@@ -8852,13 +8882,46 @@ name"
         // `call.audio.stop`: no body from older devices, a reason from newer phones.
         let plain = Envelope::empty(types::CALL_AUDIO_STOP);
         assert!(!plain.body::<CallAudioStop>().unwrap().lost());
-        let lost = CallAudioStop { reason: Some(calls::AUDIO_STOP_LOST.into()) };
+        let lost = CallAudioStop::lost_because(None);
         let env = Envelope::new(types::CALL_AUDIO_STOP, &lost).unwrap();
         let read = Envelope::from_cbor(&env.to_cbor()).unwrap().body::<CallAudioStop>().unwrap();
         assert_eq!(read, lost);
         assert!(read.lost());
-        assert!(!CallAudioStop { reason: Some("later".into()) }.lost());
+        assert_eq!(read.detail(), None);
+        assert!(!CallAudioStop { reason: Some("later".into()), detail: None }.lost());
         assert!(!CallAudioStop::default().lost());
+        // #1429: why the phone lost it, for the PC's log. On one line and cut to size
+        // when sent; refused for the log when it isn't.
+        let why = CallAudioStop::lost_because(Some(
+            " nothing left to hear the call with:\nREDIRECTED: read error -6 ".into(),
+        ));
+        assert_eq!(why.detail(), Some("nothing left to hear the call with: REDIRECTED: read error -6"));
+        let env = Envelope::new(types::CALL_AUDIO_STOP, &why).unwrap();
+        let read = Envelope::from_cbor(&env.to_cbor()).unwrap().body::<CallAudioStop>().unwrap();
+        assert_eq!(read, why);
+        assert!(read.lost());
+        let long = CallAudioStop::lost_because(Some("é".repeat(calls::MAX_AUDIO_STOP_DETAIL_BYTES)));
+        let cut = long.detail().unwrap();
+        assert!(
+            cut.len() <= calls::MAX_AUDIO_STOP_DETAIL_BYTES
+                && cut.len() >= calls::MAX_AUDIO_STOP_DETAIL_BYTES - 1
+        );
+        assert_eq!(CallAudioStop::lost_because(Some(" \n ".into())).detail, None);
+        let hostile = CallAudioStop { detail: Some("a\nb".into()), ..CallAudioStop::lost_because(None) };
+        assert_eq!(hostile.detail(), None);
+        let oversized = CallAudioStop {
+            detail: Some("a".repeat(calls::MAX_AUDIO_STOP_DETAIL_BYTES + 1)),
+            ..CallAudioStop::lost_because(None)
+        };
+        assert_eq!(oversized.detail(), None);
+        // A PC from before the detail reads the same stop: the detail is skipped.
+        #[derive(Debug, serde::Deserialize)]
+        struct OlderStop {
+            #[serde(default)]
+            reason: Option<String>,
+        }
+        let older = Envelope::from_cbor(&env.to_cbor()).unwrap().body::<OlderStop>().unwrap();
+        assert_eq!(older.reason.as_deref(), Some(calls::AUDIO_STOP_LOST));
         let old = Envelope::new(types::CALL_DIAL, &CallDial { number: "555".into(), sim: None }).unwrap();
         assert_eq!(old.body::<CallDial>().unwrap().sim, None);
         let sims = CallSims {

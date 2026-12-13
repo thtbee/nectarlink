@@ -1323,6 +1323,18 @@ object Elevated {
                         helperHeard = android.os.SystemClock.uptimeMillis()
                         return@forEach
                     }
+                    if (line.startsWith(CallAudio.SAYS)) {
+                        // What happens to a call's sound, at info: the helper's own output
+                        // doesn't reach this log on every phone or way of starting it (#1428).
+                        Log.i(TAG, "helper: ${line.removePrefix(CallAudio.SAYS)}")
+                        return@forEach
+                    }
+                    if (line.startsWith(CallAudio.ENDED)) {
+                        val why = line.removePrefix(CallAudio.ENDED)
+                        callAudioEnded.set(why)
+                        Log.i(TAG, "the helper ended the call's sound: $why")
+                        return@forEach
+                    }
                     if (line.startsWith("FI ") || line.startsWith("FP ")) {
                         pointerReplies.offer(line)
                         return@forEach
@@ -1906,6 +1918,7 @@ object Elevated {
      * call. Null, with the helper's reason logged, if it can't.
      */
     fun openCallAudio(): ElevatedCallAudioStream? {
+        callAudioEnded.set(null)
         val client = activeService(NectarlinkServiceContract.CAP_CALL_AUDIO)
         if (client != null) {
             val pfd = client.openCallAudio() ?: return null
@@ -1930,6 +1943,15 @@ object Elevated {
      */
     @Volatile var callAudioSupported: Boolean = false
         private set
+
+    /** Why the helper last ended a call's sound by itself ([CallAudio.ENDED]), until the next opens. */
+    private val callAudioEnded = java.util.concurrent.atomic.AtomicReference<String?>()
+
+    /**
+     * Why the helper ended the call's sound it carried by itself, once: null when
+     * it didn't say (the connection closed, or the system service carried it).
+     */
+    fun takeCallAudioEnded(): String? = callAudioEnded.getAndSet(null)
 
     private fun checkCallAudio() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return

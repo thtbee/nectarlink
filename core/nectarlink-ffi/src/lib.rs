@@ -6234,11 +6234,13 @@ impl NectarlinkNode {
 
     /// The phone's system stopped letting it reach the call's sound while the
     /// call went on: the sound is back on the phone, and the PC is told why.
-    pub async fn call_audio_lost(&self, pc_id: String) -> Result<()> {
+    /// `detail` is what the phone saw of it (which way failed and how), for
+    /// both devices' logs.
+    pub async fn call_audio_lost(&self, pc_id: String, detail: Option<String>) -> Result<()> {
         let id = parse_id(&pc_id)?;
         let node = self.node.clone();
         self.run(async move {
-            node.call_audio_lost(id).await;
+            node.call_audio_lost(id, detail).await;
             Ok(())
         })
         .await

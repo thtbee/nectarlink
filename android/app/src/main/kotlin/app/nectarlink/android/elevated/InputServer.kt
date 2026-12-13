@@ -1062,6 +1062,17 @@ object InputServer {
     /** Whether this connection was told its input is refused, so it's said once. */
     @Volatile private var blockedReported = false
 
+    /** A line to the app on its control connection, when it's there ([CallAudio]'s log, screen-off pickups). */
+    internal fun tellApp(line: String) {
+        val out = controlOut ?: return
+        runCatching {
+            synchronized(out) {
+                out.write(line + "\n")
+                out.flush()
+            }
+        }
+    }
+
     private fun reportInputBlocked() {
         if (blockedReported) return
         val out = controlOut ?: return
@@ -1475,17 +1486,6 @@ object InputServer {
         }
         tellApp(LIT)
         return true
-    }
-
-    /** A line to the app, on its connection, if it's there. */
-    private fun tellApp(line: String) {
-        val out = controlOut ?: return
-        runCatching {
-            synchronized(out) {
-                out.write(line + "\n")
-                out.flush()
-            }
-        }
     }
 
     /** The boot this is, to tell a [ScreenDark.RECORD] of this boot from an older one. */

@@ -12057,7 +12057,10 @@ async fn a_calls_sound_moves_to_the_pc_and_back() {
 
     // The phone loses the call's sound while the call goes on (#1183): the PC is told
     // why, not just that it stopped.
-    phone.node.call_audio_lost(pc_id).await;
+    phone
+        .node
+        .call_audio_lost(pc_id, Some("nothing left to hear the call with: REDIRECTED: read error -6".into()))
+        .await;
     let deadline = std::time::Instant::now() + WAIT;
     while !pc.platform.call_audio_asks.lock().unwrap().contains(&"lost".to_owned()) {
         assert!(std::time::Instant::now() < deadline, "the PC wasn't told the phone lost the sound");

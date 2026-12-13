@@ -73,6 +73,41 @@ class CallAudioFallbackTest {
     }
 
     @Test
+    fun keepsEveryTimeAWayFailedInOrder() {
+        // #1429: a way that stopped mid-call and then wouldn't open again says both.
+        val ways = CallAudio.Fallback(Downlink.entries)
+        ways.failed(Downlink.REDIRECTED, CallAudio.stopped(-6, unfed = false))
+        ways.failed(Downlink.DOWNLINK, CallAudio.stopped(0, unfed = false))
+        ways.failed(Downlink.REDIRECTED, "java.lang.IllegalStateException: didn't start recording")
+        assertEquals(
+            "REDIRECTED: read error -6 DEAD_OBJECT, then java.lang.IllegalStateException: didn't start recording; " +
+                "DOWNLINK: nothing for 2 s",
+            ways.reasons(),
+        )
+    }
+
+    @Test
+    fun saysWhyASourceStopped() {
+        assertEquals("read error -3 INVALID_OPERATION", CallAudio.stopped(-3, unfed = false))
+        assertEquals("read error -6 DEAD_OBJECT", CallAudio.stopped(-6, unfed = false))
+        assertEquals("read error -42", CallAudio.stopped(-42, unfed = false))
+        assertEquals("nothing for 2 s", CallAudio.stopped(0, unfed = false))
+        // Silence is what made it stop, though sound came in that read.
+        assertEquals("only silence for 3 s", CallAudio.stopped(640, unfed = true))
+        assertEquals("-1 ERROR", CallAudio.audioError(-1))
+        assertEquals("-2 BAD_VALUE", CallAudio.audioError(-2))
+    }
+
+    @Test
+    fun linesToTheAppStayOneLineAndShort() {
+        assertEquals("CE\tnothing left: a b", CallAudio.appLine(CallAudio.ENDED, "nothing left:\na\tb"))
+        val long = CallAudio.appLine(CallAudio.SAYS, "x".repeat(CallAudio.MAX_LINE_CHARS * 2))
+        assertEquals(CallAudio.SAYS.length + CallAudio.MAX_LINE_CHARS, long.length)
+        assertTrue(long.startsWith(CallAudio.SAYS))
+        assertFalse(long.drop(CallAudio.SAYS.length).any { it == '\n' || it == '\t' })
+    }
+
+    @Test
     fun aReadErrorSwitchesSourcesInsteadOfEndingTheCall() {
         assertEquals(Read.SEND, CallAudio.afterRead(640, 0))
         assertEquals(Read.SWITCH, CallAudio.afterRead(-3, 0)) // ERROR_INVALID_OPERATION

@@ -76,10 +76,10 @@ pub(crate) async fn stop(session: &Session) -> Result<()> {
 
 /// The phone stopped carrying the call's sound by itself while the call went
 /// on (its system stopped letting it reach the sound): tells the PC why, so it
-/// says so instead of going quiet. Older PCs read it as a plain stop.
-pub(crate) async fn lost(session: &Session) -> Result<()> {
-    let body = CallAudioStop { reason: Some(calls::AUDIO_STOP_LOST.into()) };
-    session.send(Envelope::new(types::CALL_AUDIO_STOP, &body)?).await
+/// says so instead of going quiet. Older PCs read it as a plain stop, and
+/// skip the detail.
+pub(crate) async fn lost(session: &Session, body: &CallAudioStop) -> Result<()> {
+    session.send(Envelope::new(types::CALL_AUDIO_STOP, body)?).await
 }
 
 /// The phone opened its `downlink` stream (header already read). The
@@ -148,10 +148,13 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         types::CALL_AUDIO_STOP => {
             // Either side: the phone stops carrying the sound, the PC stops playing it.
             // A body that doesn't read is a plain stop, as from older devices.
-            let lost = env.body::<CallAudioStop>().is_ok_and(|b| b.lost());
+            let body = env.body::<CallAudioStop>().unwrap_or_default();
             shared.stop_call_audio(&peer);
-            if lost {
-                tracing::info!("the phone lost the call's sound while the call went on");
+            if body.lost() {
+                tracing::info!(
+                    detail = body.detail().unwrap_or("none"),
+                    "the phone lost the call's sound while the call went on"
+                );
                 tokio::task::spawn_blocking(move || platform.call_audio_lost(&peer));
             } else {
                 tokio::task::spawn_blocking(move || platform.call_audio_stop_requested(&peer));
