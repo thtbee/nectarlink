@@ -671,7 +671,9 @@ pub fn caller_photo(device: DeviceId, call: &CallState) -> Option<PathBuf> {
 }
 
 fn caller_photo_in(dir: &Path, device: DeviceId, call: &CallState) -> Option<PathBuf> {
-    let path = dir.join(format!("call-{:016x}.jpg", crate::photos::fingerprint(&key(device, &call.id))));
+    // Telecom can switch the active caller without ending this call ID.
+    let caller = format!("{} {}", key(device, &call.id), call.number.as_deref().unwrap_or_default());
+    let path = dir.join(format!("call-{:016x}.jpg", crate::photos::fingerprint(&caller)));
     let Some(photo) = call.photo.as_deref() else {
         return path.exists().then_some(path);
     };
@@ -1469,6 +1471,8 @@ mod tests {
         // The phone stops sending the photo once the call is answered or over.
         let answered = CallState { state: "active".into(), photo: None, ..ringing.clone() };
         assert_eq!(caller_photo_in(dir.path(), device, &answered), Some(kept.clone()));
+        let switched = CallState { number: Some("+1666".into()), ..answered };
+        assert_eq!(caller_photo_in(dir.path(), device, &switched), None);
         let missed = CallState { state: "ended".into(), missed: true, photo: None, ..ringing.clone() };
         assert_eq!(caller_photo_in(dir.path(), device, &missed), Some(kept));
 
