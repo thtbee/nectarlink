@@ -632,7 +632,7 @@ Window {
         keepShape: win.info.app === true && !win.flexible
         fillsNearShape: win.info.app === true
         windowIcon: win.info.icon || ""
-        layer.enabled: win.dark
+        layer.enabled: win.dark && win.visible && win.visibility !== Window.Minimized && frameSize.width > 0
         layer.effect: ShaderEffect {
             fragmentShader: "qrc:/shaders/darken.frag.qsb"
         }

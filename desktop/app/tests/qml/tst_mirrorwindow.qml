@@ -343,6 +343,23 @@ Item {
             verify(!menu().opened, "it closes after a pick")
         }
 
+        function test_hidden_mirror_releases_dark_layer() {
+            const windows = Mirror.windows
+            const info = JSON.parse(windows)[0]
+            try {
+                info.dark = true
+                Mirror.windows = JSON.stringify([info])
+                tryVerify(() => video().layer.enabled)
+                mirror.hide()
+                verify(!video().layer.enabled)
+                mirror.show()
+                tryVerify(() => video().layer.enabled)
+            } finally {
+                Mirror.windows = windows
+                mirror.show()
+            }
+        }
+
         function test_side_bar_runs_down_the_edge() {
             Preferences.mirrorToolbarLayout = "side"
             wait(20)
