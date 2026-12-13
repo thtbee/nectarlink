@@ -541,7 +541,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         _state.update { it.copy(status = CoreStatus.Failed(e.message ?: e.javaClass.simpleName)) }
     }
 
-    fun start() {
+    fun start() = startCore(allowForegroundFallback = false)
+
+    private fun startCore(allowForegroundFallback: Boolean) {
         if (app.nectarlink.android.ui.Preferences.isAppQuit(context)) return
         val token = startGuard.beginStart()
         scope.launch(Dispatchers.IO) {
@@ -669,7 +671,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     proximity = proximityViews,
                 )
             }
-            if (devices.isNotEmpty()) ConnectionService.start(context)
+            if (devices.isNotEmpty()) ConnectionService.start(context, allowForegroundFallback = allowForegroundFallback)
             // With the PCs known, the wait before giving up can start.
             onDialing { reviewDialing() }
             val companionAssociated = PcCompanion.isAssociated(context)
@@ -2406,7 +2408,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         _state.update { it.copy(usbOnly = enabled) }
         if (!enabled) {
             // Back to the usual: running, and in the foreground while a PC is paired.
-            start()
+            startCore(allowForegroundFallback = true)
             if (_state.value.devices.isNotEmpty()) ConnectionService.start(context, allowForegroundFallback = true)
         }
         scope.launch(Dispatchers.IO) {
