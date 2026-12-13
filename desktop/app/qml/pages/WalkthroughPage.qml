@@ -202,7 +202,7 @@ FocusScope {
         }
         return problems === 0
             ? qsTr("All network and firewall checks passed.")
-            : (problems + (problems === 1 ? " item needs attention." : " items need attention."))
+            : qsTr("%n item(s) need attention.", "", problems)
     }
 
     function goNext() {
@@ -833,7 +833,7 @@ FocusScope {
                                     Txt {
                                         Layout.fillWidth: true
                                         text: walkthrough.hasPairedDevice
-                                            ? ("Paired with " + (walkthrough.activeDeviceName || "your phone") + ".")
+                                            ? qsTr("Paired with %1.").arg(walkthrough.activeDeviceName || qsTr("your phone"))
                                             : qsTr("No phone paired yet. You can pair in Step 4 or skip setup anytime.")
                                         role: "caption"
                                         color: Theme.surfaceContent
@@ -1665,7 +1665,7 @@ FocusScope {
                                     {
                                         icon: Icons.phone,
                                         title: walkthrough.hasPairedDevice
-                                            ? ("Paired with " + (walkthrough.activeDeviceName || "your phone"))
+                                            ? qsTr("Paired with %1").arg(walkthrough.activeDeviceName || qsTr("your phone"))
                                             : qsTr("Pair a phone anytime from Home"),
                                         body: walkthrough.hasPairedDevice
                                             ? qsTr("Your phone is linked and ready on your local network.")
