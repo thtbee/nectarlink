@@ -763,6 +763,7 @@ Item {
 
                         Txt {
                             anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width
                             text: qsTr("Search features by name, location, or permission...")
                             role: "body"
                             muted: true

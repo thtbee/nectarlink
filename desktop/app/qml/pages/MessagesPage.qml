@@ -1479,6 +1479,7 @@ Item {
                         }
                         Txt {
                             id: toHint
+                            width: parent.width
                             anchors.verticalCenter: parent.verticalCenter
                             visible: Theme.hintShown(toField)
                             role: "body"
