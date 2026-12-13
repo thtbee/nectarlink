@@ -9036,7 +9036,7 @@ name"
             Err(crate::ProtocolError::BadMessage(_))
         ));
         assert!(matches!(
-            RemoteInput::from_datagram(&vec![remote::DATAGRAM_TAG; remote::MAX_DATAGRAM_BYTES + 2]),
+            RemoteInput::from_datagram(&[remote::DATAGRAM_TAG; remote::MAX_DATAGRAM_BYTES + 2]),
             Err(crate::ProtocolError::FrameTooLarge(_))
         ));
 
