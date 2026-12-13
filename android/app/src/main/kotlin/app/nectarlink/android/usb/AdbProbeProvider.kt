@@ -27,7 +27,7 @@ class AdbProbeProvider : ContentProvider() {
         val cursor = MatrixCursor(arrayOf(AdbProbe.COLUMN))
         val app = context?.applicationContext as? NectarlinkApplication ?: return cursor
         val phone = AdbProbe.answer(Binder.getCallingUid(), uri.pathSegments) { pc, nonce ->
-            app.core.allowUsbPairing(pc, nonce)
+            app.coreIfInitialized()?.allowUsbPairing(pc, nonce)
         }
         if (phone != null) cursor.addRow(arrayOf(phone))
         return cursor
