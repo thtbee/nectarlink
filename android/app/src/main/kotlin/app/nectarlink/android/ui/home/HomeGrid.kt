@@ -42,6 +42,7 @@ internal fun LazyListScope.homeCardsList(
     device: Device,
     kind: HomeDeviceKind,
     layout: HomeLayout,
+    autoHiddenIds: Set<String>,
     state: CoreState,
     editing: Boolean,
     reducedMotion: Boolean,
@@ -108,11 +109,6 @@ internal fun LazyListScope.homeCardsList(
      */
     afterLeadCards: (LazyListScope.() -> Unit)? = null,
 ) {
-    val autoHiddenIds = computeAutoHiddenIds(
-        layout = layout,
-        state = state,
-        hasMedia = mediaEntries.isNotEmpty(),
-    )
     // In edit mode auto-hidden cards stay visible as ghosts so users can move, resize, or hide them.
     val effectiveAutoHidden = if (editing) emptySet() else autoHiddenIds
     val visibleCards = HomeLayoutRules.visibleReadingOrder(layout, autoHiddenIds = effectiveAutoHidden)
@@ -129,8 +125,8 @@ internal fun LazyListScope.homeCardsList(
         }
         val isGhost = editing && entry.id in autoHiddenIds
         val ghostNote = if (isGhost) ghostNoteFor(entry.id) else null
-        val canMoveUp = HomeLayoutRules.canMoveStep(layout, entry.id, -1, visibleLanes = 1, autoHiddenIds = effectiveAutoHidden)
-        val canMoveDown = HomeLayoutRules.canMoveStep(layout, entry.id, +1, visibleLanes = 1, autoHiddenIds = effectiveAutoHidden)
+        val canMoveUp = editing && HomeLayoutRules.canMoveStep(layout, entry.id, -1, visibleLanes = 1, autoHiddenIds = effectiveAutoHidden)
+        val canMoveDown = editing && HomeLayoutRules.canMoveStep(layout, entry.id, +1, visibleLanes = 1, autoHiddenIds = effectiveAutoHidden)
         val isHighlighted = cardMatchesHighlight(entry.id, pulsingTarget)
         val itemAnimModifier = Modifier.animateItem(
             fadeInSpec = tween(if (reducedMotion) 120 else 180),

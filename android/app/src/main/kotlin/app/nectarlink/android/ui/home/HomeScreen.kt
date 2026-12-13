@@ -513,6 +513,10 @@ fun HomeScreen(
     // Home moves when one comes or goes (#1197). The list gets that much more room at its end.
     val pendingClips = remember(state.sendQueue) { pendingClipsNewestFirst(state.sendQueue) }
     val clipsPending = pendingClips.isNotEmpty() && !editState.editing
+    val autoHidden = remember(activeLayout, mediaEntries.isNotEmpty(), state.localsendEnabled,
+        state.clipboardHistoryEnabled, state.sendQueue, state.transfers.size) {
+        activeLayout?.let { computeAutoHiddenIds(it, state, hasMedia = mediaEntries.isNotEmpty()) }.orEmpty()
+    }
     var clipNoticeHeight by remember { mutableStateOf(0.dp) }
     val density = androidx.compose.ui.platform.LocalDensity.current
 
@@ -626,12 +630,12 @@ fun HomeScreen(
             }
 
             if (activeDevice != null && activeLayout != null) {
-                val autoHidden = computeAutoHiddenIds(activeLayout, state, hasMedia = mediaEntries.isNotEmpty())
                 val effectiveAutoHidden = if (editState.editing) emptySet() else autoHidden
                 homeCardsList(
                     device = activeDevice,
                     kind = activeKind,
                     layout = activeLayout,
+                    autoHiddenIds = autoHidden,
                     state = state,
                     editing = editState.editing,
                     reducedMotion = reducedMotion,
