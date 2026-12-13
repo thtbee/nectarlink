@@ -625,8 +625,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   speakers are muted so you don't hear it twice. They come back as they were when the sound
   stops, the phone disconnects or NectarLink quits, and at the next start after a crash. Speakers
   you had muted stay muted. If you're updating from 0.1.6, your mute setting for **Play on phone**
-  now applies to **Stream PC audio to phone** too. Turn off **Mute this PC while a phone plays its sound**, now in
-  **Settings › Sound and media**, to keep both playing. On Linux it covers Play on phone and Sound
+  now applies to **Stream PC audio to phone** too. Turn off **Mute this PC while a phone plays its
+  sound**, now in **Settings › Sound and media**, to keep both playing. On Linux it covers Play on phone and Sound
   on phone, as before. Thanks to [@jed84](https://github.com/jed84) for asking
   ([#1082](https://github.com/thtbee/nectarlink/issues/1082)).
 - **Sound on phone while viewing the PC's screen.** Viewing the PC's screen from the phone used
@@ -1066,47 +1066,6 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 
 ### Fixed
 
-- Canary builds on Windows can start scheduled updates again.
-- Windows setup can replace the agent while a client is still using it.
-- macOS can ask for permission to lock your Mac from your phone.
-- Linux tarball updates can reopen the app even if its executable was already replaced.
-- Long hints now fit inside text fields, and Arabic hints start on the right.
-- The setup guide shows pairing and network check results in your language.
-- Linux shows Bluetooth call audio messages in your language.
-- Automations show the Deck tile action in your language.
-- Opening a search result in Settings no longer leaves a blank gap at the bottom of the page.
-- Settings no longer marks device controls as new on computers that don't offer them.
-- Settings search leaves out options that only exist on another operating system.
-- Recent calls keeps your place when older calls load.
-- Filled buttons in Graphite show their shadow again in both Paper and Slate.
-- **On Linux, bringing the window forward no longer waits for notification settings.**
-- **Two copies arriving together on Wayland** no longer interrupt clipboard sharing.
-- **A Mac no longer sends copied text straight back** to the phone it came from.
-- **On Mac, starting NectarLink at login no longer opens its window.**
-- **Deck now explains why a switch won't work** when it runs a command and the PC has commands off.
-- **Pushing the mouse against the screen edge three times** works even when Windows reports
-  slightly different positions past the edge.
-- **The pointer no longer jumps across the phone** as it leaves the edge of a Windows screen.
-- **The Windows key works on its own** when controlling a Windows or Linux PC.
-- **Enter waits for the last letters you typed** before pressing Send on the phone (#1191).
-- Show me in the Android features guide now scrolls to Home cards below the fold.
-- Android shortcuts now open the right PC screen even when a chat is open.
-- The USB only tile shows the saved setting even before NectarLink starts.
-- The Power Menu widget no longer closes while NectarLink loads your PCs.
-- **When you switch calls on the phone, the PC now shows the other caller's number and name.**
-
-- **Messages now shrinks large pictures you paste into a text**, just as it does when you pick a file.
-
-- **You still get a missed call alert if the PC couldn't decline the call and the caller hung up.**
-
-- **Starting a text from Contacts or search keeps your read messages marked as read.** A recipient
-  with a name instead of a number now appears in the new message too.
-
-- **A photo that stops copying to another drive no longer leaves a half saved file behind.**
-
-- **Folder Sync checks again before replacing a file or sending it to the Recycle Bin.** If you
-  edited it while the folder was syncing, the PC keeps your copy beside the phone's or skips the removal.
-
 - **The PC app no longer crashes now and then while a phone is connected.** Checking whether the PC's
   Wi-Fi and Bluetooth were on, for the phone's Deck, set Windows' COM up and took it down again each
   time. When that took down the last of it, the radios' cached connection to Windows pointed at code
@@ -1138,6 +1097,38 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **On Mac, sending a command to the running app no longer opens its main window.**
 - **On Mac, stopping the PC's sound no longer risks closing the app** when macOS stops the stream
   at the same moment.
+- **Folder Sync checks again before replacing a file or sending it to the Recycle Bin.** If you
+  edited a file while the folder was syncing, the PC keeps your copy beside the phone's, or skips
+  the removal.
+- **A photo that stops copying to another drive no longer leaves a half-saved file behind.**
+- **When you switch calls on the phone, the PC shows the other caller's number and name.**
+- **You still get a missed call alert if the PC couldn't decline a call and the caller hung up.**
+- **Starting a text from Contacts or search keeps your read messages marked as read.** A recipient
+  with a name instead of a number now shows up in the new message too.
+- **Messages shrinks large pictures you paste into a text,** as it does when you pick a file.
+- **Enter waits for the last letters you typed** before pressing Send on the phone
+  ([#1191](https://github.com/thtbee/nectarlink/issues/1191)).
+- **The Windows key works on its own** when you control a Windows or Linux PC.
+- **Pushing the mouse against the screen edge three times switches devices** even when Windows
+  reports slightly different positions past the edge.
+- **The pointer no longer jumps across the phone** as it leaves the edge of a Windows screen.
+- **Deck says why a switch won't work** when it runs a command and the PC has commands turned off.
+- **Recent calls keeps your place** when older calls load.
+- **Settings search leaves out options that only exist on another operating system.**
+- **Opening a search result in Settings no longer leaves a blank gap** at the bottom of the page.
+- **Long hints fit inside text fields.**
+- **The setup guide, Linux's Bluetooth call messages and the Deck tile action in automations show
+  in your language.**
+- **On Mac, starting NectarLink at login no longer opens its window,** and macOS can now ask for
+  permission when you lock your Mac from the phone.
+- **A Mac no longer sends copied text straight back** to the phone it came from.
+- **Two copies arriving together on Wayland no longer stop clipboard sharing.**
+- **On Linux, bringing the window forward no longer waits for the notification settings.**
+- **Linux tarball installs reopen after an update** even when the program file was already replaced.
+- **Windows setup can update the AI agent helper while an app is using it.**
+- **The USB only tile shows its saved setting** even before NectarLink starts.
+- **The Power Menu widget no longer closes** while NectarLink loads your PCs.
+- **Android shortcuts open the right PC screen** even when a chat is open.
 - **The PC app carries on when Windows won't start another thread.** Saving what you've read,
   making clipboard previews, media commands, update checks and a few other jobs each started a
   thread in a way that closed the whole app if Windows refused one, as it does when the PC is short
