@@ -279,7 +279,17 @@ fn pick<'a>(
     locals: &'a [PlayerView],
     hidden: &BTreeSet<String>,
 ) -> Option<&'a PlayerView> {
-    phones.iter().filter(|p| !hidden.contains(&p.player.id)).chain(locals).find(|p| p.player.playing)
+    phones
+        .iter()
+        .filter(|p| !hidden.contains(phone_app(&p.player.id)))
+        .chain(locals)
+        .find(|p| p.player.playing)
+}
+
+/// The app of a phone player ID: an app with more than one player sends the
+/// others as `package#2`, `package#3`; a package name never has a `#`.
+fn phone_app(player_id: &str) -> &str {
+    player_id.split('#').next().unwrap_or(player_id)
 }
 
 /// What the status shows: "Listening to" the Discord application's name,
@@ -675,6 +685,15 @@ mod tests {
         );
         assert!(pick(&phones, &[], &hidden).is_none(), "the paused one doesn't show");
         assert!(pick(&[], &[], &hidden).is_none());
+    }
+
+    #[test]
+    fn every_player_of_a_hidden_app_stays_hidden() {
+        let phones = [view(PHONE, player("com.secret#2", true)), view(PHONE, player("com.secret#3", true))];
+        let hidden: BTreeSet<String> = ["com.secret".to_owned()].into();
+        assert!(pick(&phones, &[], &hidden).is_none());
+        let other = [view(PHONE, player("com.other#2", true))];
+        assert_eq!(pick(&other, &[], &hidden).map(|p| p.player.id.as_str()), Some("com.other#2"));
     }
 
     #[test]
