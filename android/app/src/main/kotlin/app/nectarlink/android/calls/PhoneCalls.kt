@@ -217,6 +217,8 @@ internal class PhoneCalls(
                     current = tracked
                     report(tracked, CallPhase.RINGING)
                     ringSilence.start()
+                    // A screen turned off for PCs lights, so the call shows (#1424).
+                    (context.applicationContext as? app.nectarlink.android.NectarlinkApplication)?.core?.lightScreenForAlert()
                 }
                 // The same call again, now with its number.
                 call.number == null && number != null && !call.answered -> {

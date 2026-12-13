@@ -297,6 +297,14 @@ internal class PhonePlatform(
             }
         }
 
+    /**
+     * The phone's screen was lit on the phone (#1424): the mirror and app
+     * windows of [only] (every PC when null) stop turning it off, for the rest
+     * of their mirroring, until their PC asks again. The PCs it was off for.
+     */
+    fun screenLitHere(only: String?): Set<String> =
+        setOfNotNull(MirrorService.screenLitHere(only)) + appWindows.screenLitHere(only)
+
     override fun mirrorPowerRequested(pcId: String, stayAwake: Boolean, screenOff: Boolean) {
         MirrorService.setPower(pcId, stayAwake, screenOff)
         appWindows.setPower(pcId, stayAwake, screenOff)

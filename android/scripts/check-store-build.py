@@ -100,6 +100,9 @@ PLAY_FORBIDDEN_TEXT = STORE_FORBIDDEN_TEXT + [
     b"sn.nectarlink.services", b"Lapp/nectarlink/services/INectarlinkService;",
     # System apps (#762): the helper uses separate argv entries, not shell lines.
     b"ALLAPPS", b"pm disable-user", b"disable-user", b"pm clear", b"install-existing",
+    # The helper reading the phone's input devices to light a screen dark for a PC
+    # (#1424): Play Protect takes it for a keylogger.
+    b"/dev/input/", b"/sys/class/input",
 ]
 FDROID_FORBIDDEN_TEXT = STORE_FORBIDDEN_TEXT + [b"play.google.com", b"market://"]
 

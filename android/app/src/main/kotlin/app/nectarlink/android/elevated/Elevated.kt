@@ -1288,6 +1288,19 @@ object Elevated {
                         pointerReplies.offer(line)
                         return@forEach
                     }
+                    if (line == InputServer.PICKUP) {
+                        // Picking the phone up lights its screen, dark for a PC (#1424).
+                        // Never in the Play build, whose helper doesn't say it.
+                        if (!BuildConfig.PLAY) pickupSocket = local
+                        notifyChange()
+                        return@forEach
+                    }
+                    if (line == InputServer.LIT) {
+                        // Picked up, or put to sleep, while dark: the helper won't darken it again.
+                        screenOffRequested = false
+                        onScreenLitHere()
+                        return@forEach
+                    }
                     if (line == "BLOCKED") {
                         inputRefusal.blocked()
                         onInputBlocked()
@@ -1320,6 +1333,7 @@ object Elevated {
             if (socket === local) {
                 input = null
                 helper = null
+                pickupSocket = null
                 shizukuActive = false
                 clipReads.values.forEach { it.complete(ClipboardRead.Unavailable) }
                 runCatching { local.close() }
@@ -1549,6 +1563,26 @@ object Elevated {
 
     /** The phone refuses the helper's taps and keys (Xiaomi, until USB debugging (Security settings) is on). */
     @Volatile var onInputBlocked: () -> Unit = {}
+
+    /** Told when the phone was picked up while its screen was dark for a PC, and the helper lit it (#1424). */
+    @Volatile var onScreenLitHere: () -> Unit = {}
+
+    /** The helper's connection that said picking the phone up lights its screen ([InputServer.PICKUP]). */
+    @Volatile private var pickupSocket: java.net.Socket? = null
+
+    /**
+     * Whether touching the phone lights its screen while it's dark for a PC
+     * (#1424): the shell helper runs, connected, and can read the phone's
+     * touchscreen. Not through the system service, which doesn't watch for
+     * it, nor in the Play build ([HelperOffers.screenPickup]).
+     */
+    val watchesPickup: Boolean
+        get() = HelperOffers.screenPickup(
+            play = BuildConfig.PLAY,
+            connected = input != null,
+            helperSaid = pickupSocket.let { it != null && it === socket },
+            serviceDarkens = activeService(NectarlinkServiceContract.CAP_DISPLAY_POWER) != null,
+        )
 
     /** Whether it did, since the helper started. */
     private val inputRefusal = InputRefusal()

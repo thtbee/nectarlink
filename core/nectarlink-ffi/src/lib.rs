@@ -22,6 +22,27 @@ const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(3);
 
 // ---- Records and enums ----
 
+/// Why a phone lit its own screen, turned off while mirroring, on the phone
+/// (#1424): what the PC showing it is told (`mirror.notice`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum ScreenLit {
+    /// Someone touched the phone or pressed a volume key, or it went to
+    /// sleep while dark (its power button, say).
+    PickedUp,
+    /// A call rang or an alarm went off.
+    Alert,
+}
+
+impl ScreenLit {
+    /// The `mirror.notice` code that says so.
+    fn code(self) -> &'static str {
+        match self {
+            Self::PickedUp => core::MIRROR_NOTICE_SCREEN_LIT_HERE,
+            Self::Alert => core::MIRROR_NOTICE_SCREEN_LIT_ALERT,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum DeviceKind {
     Phone,
@@ -6017,6 +6038,18 @@ impl NectarlinkNode {
         self.run(async move {
             node.mirror_notice(id, session, core::MIRROR_NOTICE_INPUT_BLOCKED).await.map_err(Into::into)
         })
+        .await
+    }
+
+    /// This phone lit its own screen, which `pc_id` had turned off while it
+    /// mirrors it, on the phone (#1424): tells that PC why, so it shows the
+    /// screen on for the rest of this mirroring.
+    pub async fn mirror_screen_lit(&self, pc_id: String, why: ScreenLit) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(
+            async move { node.mirror_notice(id, core::MIRROR_SCREEN, why.code()).await.map_err(Into::into) },
+        )
         .await
     }
 

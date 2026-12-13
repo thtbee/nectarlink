@@ -26,6 +26,17 @@ internal object HelperOffers {
     fun appManage(play: Boolean, connected: Boolean, mainUser: Boolean): Boolean = !play && connected && mainUser
 
     /**
+     * Touching the phone lights its screen while it's dark for a PC (#1424):
+     * the helper is [connected] and said it can read the phone's touchscreen
+     * ([helperSaid]), and it's the helper that turns the screen off, not the
+     * system service ([serviceDarkens]). Never in the Play build, whose helper
+     * doesn't read the phone's input devices: Play Protect takes that for a
+     * keylogger.
+     */
+    fun screenPickup(play: Boolean, connected: Boolean, helperSaid: Boolean, serviceDarkens: Boolean): Boolean =
+        !play && connected && helperSaid && !serviceDarkens
+
+    /**
      * Whether [line] can go to the helper as one command. A line break would
      * split it, so it's refused, and that's not the helper going away.
      */

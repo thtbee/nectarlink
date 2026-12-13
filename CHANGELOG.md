@@ -1076,6 +1076,16 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   [@HowLinw](https://github.com/HowLinw)
   ([#1421](https://github.com/thtbee/nectarlink/issues/1421),
   [#1425](https://github.com/thtbee/nectarlink/issues/1425)).
+- **A phone whose screen is off while mirroring no longer gets stuck dark.** With `Elevated`,
+  touching the phone or pressing a volume key lights its screen, and it stays on until the mirror
+  and app windows close or you turn it off again from the PC. Pressing the power button puts the
+  phone to sleep as before, and now it wakes with its screen on. The phone also lights for a call
+  or an alarm, and when the connection to the PC drops. The toolbar's **Turn phone screen off**
+  button now lasts only while the windows are open: to start every mirroring with the screen off,
+  turn on **Keep phone screen off** in the phone's **Screen** settings on the PC, and the window
+  then says why the screen is dark. If the screen has been starting off since you clicked the
+  button, turn that setting off. Thanks to the person on Discord who reported it
+  ([#1424](https://github.com/thtbee/nectarlink/issues/1424)).
 - **The PC app no longer crashes now and then while a phone is connected.** Checking whether the PC's
   Wi-Fi and Bluetooth were on, for the phone's Deck, set Windows' COM up and took it down again each
   time. When that took down the last of it, the radios' cached connection to Windows pointed at code

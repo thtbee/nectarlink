@@ -77,10 +77,16 @@ class MirrorService : Service() {
     private var audioDeviceCallback: AudioDeviceCallback? = null
     @Volatile private var pcId: String? = null
     private var stayAwake: Boolean = false
-    private var screenOff: Boolean = false
+    @Volatile private var screenOff: Boolean = false
     private var soundOnly: Boolean = false
     /** With [soundOnly]: go without the sound rather than ask for it (#1061). */
     private var noPrompt: Boolean = false
+    /**
+     * This mirror's screen turned off ahead of its stream ([StreamPower]),
+     * until [applyPower] holds it, or the mirror stops. Its own, so a stop on
+     * any path puts the screen back on, and another mirror's never does (#1424).
+     */
+    private val aheadPower = "${StreamPower.SCREEN}-ahead-${System.identityHashCode(this)}"
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -234,45 +240,50 @@ class MirrorService : Service() {
         pcName: String,
         request: MirrorRequest,
     ) = scope.launch {
-        // The helper's socket: off the main thread, where Android refuses
-        // network calls (and the phone then asked for screen-capture consent).
-        val (initW, initH, initDpi) = ScreenEncoder.computeScreenSize(this@MirrorService, request.maxSize)
-        // With the screen off (phone in a pocket) there's nothing to show yet.
-        app.nectarlink.android.elevated.Elevated.wakeScreen()
-        // Straight off when it's meant to stay off, so it barely lights up.
-        if (request.screenOff) app.nectarlink.android.elevated.Elevated.setScreenOff(true)
-        val preferredCodec = core.mirrorCodecs(pc).firstOrNull() ?: "h264"
-        val codec = ScreenEncoder.selectCodec(preferredCodec)
-        val socket = app.nectarlink.android.elevated.Elevated.openScreen(
-            initW,
-            initH,
-            initDpi,
-            request.bitrate,
-            request.fps,
-            codec,
-        )
-        elevatedStarting = false
-        if (!elevatedStarting && (pcId != pc || current !== this@MirrorService)) {
-            runCatching { socket?.close() }
-            return@launch
-        }
-        if (socket == null) {
-            if (request.screenOff) StreamPower.restorePanel()
-            main.post {
-                if (pcId == pc && current === this@MirrorService) {
-                    stopSharing()
-                    MirrorRequests.show(this@MirrorService, request, pcName)
-                }
+        // Turned off below for a mirror that then never started, however it
+        // ended: back on unless another stream still wants it off (#1424).
+        var handedOver = false
+        try {
+            // The helper's socket: off the main thread, where Android refuses
+            // network calls (and the phone then asked for screen-capture consent).
+            val (initW, initH, initDpi) = ScreenEncoder.computeScreenSize(this@MirrorService, request.maxSize)
+            // With the screen off (phone in a pocket) there's nothing to show yet.
+            app.nectarlink.android.elevated.Elevated.wakeScreen()
+            // Straight off when it's meant to stay off, so it barely lights up.
+            if (request.screenOff) {
+                StreamPower.set(this@MirrorService, aheadPower, streaming = true, stayAwake = true, screenOff = true)
             }
-            return@launch
+            val preferredCodec = core.mirrorCodecs(pc).firstOrNull() ?: "h264"
+            val codec = ScreenEncoder.selectCodec(preferredCodec)
+            val socket = app.nectarlink.android.elevated.Elevated.openScreen(
+                initW,
+                initH,
+                initDpi,
+                request.bitrate,
+                request.fps,
+                codec,
+            )
+            elevatedStarting = false
+            if (pcId != pc || current !== this@MirrorService) {
+                runCatching { socket?.close() }
+                return@launch
+            }
+            if (socket == null) {
+                main.post {
+                    if (pcId == pc && current === this@MirrorService) {
+                        stopSharing()
+                        MirrorRequests.show(this@MirrorService, request, pcName)
+                    }
+                }
+                return@launch
+            }
+            elevatedSocket = socket
+            handedOver = true
+            main.post { watchDisplay(socket, request, initW, initH) }
+            streamElevated(core, pc, pcName, request, socket)
+        } finally {
+            if (!handedOver) StreamPower.set(this@MirrorService, aheadPower, streaming = false)
         }
-        if (pcId != pc || current !== this@MirrorService) {
-            runCatching { socket.close() }
-            return@launch
-        }
-        elevatedSocket = socket
-        main.post { watchDisplay(socket, request, initW, initH) }
-        streamElevated(core, pc, pcName, request, socket)
     }
 
     /** Resizes the helper's picture when the phone's screen turns. */
@@ -309,6 +320,8 @@ class MirrorService : Service() {
         elevatedDisplayListener = listener
         displays?.registerDisplayListener(listener, main)
         applyPower()
+        // The mirror's own power holds the screen now.
+        StreamPower.set(this, aheadPower, streaming = false)
     }
 
     /** The helper's packets to the PC, until either side ends; asks for consent if none came. */
@@ -579,6 +592,7 @@ class MirrorService : Service() {
         elevatedStarting = false
         _session.value = MirrorSession()
         StreamPower.set(this, StreamPower.SCREEN, streaming = false)
+        StreamPower.set(this, aheadPower, streaming = false)
         elevatedDisplayListener?.let {
             getSystemService(android.hardware.display.DisplayManager::class.java)?.unregisterDisplayListener(it)
         }
@@ -866,6 +880,25 @@ class MirrorService : Service() {
         fun rotate(pcId: String, landscape: Boolean) {
             val service = current ?: return
             service.main.post { if (service.pcId == pcId) service.holdRotation(landscape) }
+        }
+
+        /**
+         * The phone's screen was lit on the phone (#1424): the mirror to [only]
+         * (any PC when null) no longer turns it off, for the rest of this
+         * mirroring, until its PC asks again. The PC it was off for, if it was.
+         */
+        fun screenLitHere(only: String?): String? {
+            val service = current ?: return null
+            val pc = service.pcId ?: return null
+            if (!service.screenOff || (only != null && only != pc)) return null
+            service.screenOff = false
+            service.main.post {
+                if (service.pcId == pc) {
+                    _session.value = _session.value.copy(screenOff = false)
+                    service.applyPower()
+                }
+            }
+            return pc
         }
 
         fun setPower(pcId: String, stayAwake: Boolean, screenOff: Boolean) {

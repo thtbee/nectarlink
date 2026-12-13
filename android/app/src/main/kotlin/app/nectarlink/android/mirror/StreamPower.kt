@@ -43,6 +43,9 @@ object StreamPower {
     /** What Elevated was last told; the panel is on until something turns it off. */
     private var panelOff = false
 
+    /** Whether a stream has the phone's screen turned off now. */
+    val dark: Boolean @Synchronized get() = panelOff
+
     /**
      * [source] streams ([streaming]), and wants the phone kept awake or its
      * screen off, or needs the panel on ([needsPanelOn]) whatever the others want.
@@ -80,16 +83,6 @@ object StreamPower {
             panelOff = off
             Elevated.setScreenOff(off)
         }
-    }
-
-    /**
-     * Tells Elevated again what the panel should be: after it was turned off
-     * ahead of a stream that then didn't start, it goes back on unless another
-     * stream still wants it off.
-     */
-    @Synchronized
-    fun restorePanel() {
-        Elevated.setScreenOff(panelOff)
     }
 
     /** Holds [lock] (made with [make] the first time) while [on], releases it otherwise. */

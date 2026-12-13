@@ -72,6 +72,19 @@ object InputServer {
     internal const val STAY = "stay"
     /** The line on the app's connection that ends the helper, also one that [STAY]s. */
     internal const val QUIT = "QUIT"
+    /**
+     * Picking the phone up lights its screen while it's dark for the PC
+     * (#1424): never in the [play] build, where the phone's input devices
+     * aren't opened, listed or read at all, as Play Protect takes reading
+     * them for a keylogger; [read] lists them otherwise. Inline, so the Play
+     * build's code has no trace of it (android/scripts/check-store-build.py).
+     */
+    internal inline fun <T> pickupDevicesFor(play: Boolean, read: () -> List<T>): List<T> = if (play) emptyList() else read()
+
+    /** Told to the app: picking the phone up lights its screen, dark for the PC ([PhysicalInput]). */
+    internal const val PICKUP = "PICKUP"
+    /** Told to the app: the screen, dark for the PC, was picked up (lit) or went to sleep (lights when it wakes). */
+    internal const val LIT = "LIT"
     private const val MAX_CLIENTS = 16
     /** How often a helper that [STAY]s checks its APK is still installed. */
     private const val APK_CHECK_MS = 30_000L
@@ -109,6 +122,40 @@ object InputServer {
     @Volatile private var darkWay: ScreenDark.Way? = null
     /** The screen went dark a way that's watched and darkened again ([keepScreenDark]). */
     @Volatile private var heldDark = false
+    /**
+     * The app asked for the screen dark (`P 0`), and it hasn't been picked up
+     * since: picking it up lights it ([watchPickup], #1424). Not for a phone
+     * woken dark for app windows alone, which looks asleep as it was.
+     */
+    @Volatile private var screenOffAsked = false
+    /** Reading the phone's touchscreen and keys while it's dark for the PC; under [panelLock]. */
+    private var pickupWatch: PhysicalInput.Watch? = null
+    /**
+     * The phone's own touchscreens and keys ([PhysicalInput]). None in the
+     * Play build, whose helper never looks at the phone's input devices
+     * ([pickupDevicesFor]).
+     */
+    private val pickupDevices by lazy {
+        pickupDevicesFor(app.nectarlink.android.BuildConfig.PLAY) {
+            runCatching { PhysicalInput.devices() }.onFailure { System.err.println("can't list the phone's input devices: $it") }
+                .getOrDefault(emptyList())
+        }
+    }
+    /**
+     * Whether the helper may read the phone's touchscreen, so the app can say
+     * touching the phone lights it. Its keys alone don't make that true.
+     */
+    private val pickupReadable by lazy {
+        pickupDevices.any { it.kind == PhysicalInput.Kind.TOUCHSCREEN && File(it.node).canRead() }
+    }
+    /**
+     * The phone went to sleep while dark for the PC, which then stopped
+     * asking for it dark (#1424): input for its windows wakes it lit, as
+     * Android would, not dark as a phone woken for windows alone is.
+     */
+    @Volatile private var wakeLitForWindows = false
+    /** That the phone's input can't be read was logged, once. */
+    private val pickupUnreadableLogged = java.util.concurrent.atomic.AtomicBoolean()
     /** Turning the screen dark or back on, and keeping it dark, one at a time. */
     private val panelLock = Any()
     /** The thread keeping the screen dark, while there is one; under [panelLock]. */
@@ -524,6 +571,8 @@ object InputServer {
         if (backlightWritable && runCatching { backlight.restoreLeftover() }.getOrDefault(false)) {
             System.err.println("put back the backlight an earlier helper left off")
         }
+        // Or with the panel off, or the brightness at 0 (#1424).
+        runCatching { restoreDarkLeftover() }.onFailure { System.err.println("can't light what an earlier helper left dark: $it") }
         // A helper that stopped while the PC's mouse was here left the
         // pointer's acceleration off.
         PointerFlow.restoreAcceleration()
@@ -971,7 +1020,7 @@ object InputServer {
                 Thread.sleep(APK_CHECK_MS)
                 if (!apk.exists()) {
                     System.err.println("NectarLink's APK is gone: stopping")
-                    if (displayTurnedOff) runCatching { setDisplayPower(true) }
+                    if (displayTurnedOff || screenOffAsked) runCatching { askScreenPower(true) }
                     shutdown()
                 }
             }
@@ -1043,6 +1092,15 @@ object InputServer {
             val writer = java.io.OutputStreamWriter(client.getOutputStream(), Charsets.UTF_8)
             controlOut = writer
             blockedReported = false
+            // Picking the phone up lights its screen (#1424): the app tells PCs.
+            if (!app.nectarlink.android.BuildConfig.PLAY && pickupReadable) {
+                runCatching {
+                    synchronized(writer) {
+                        writer.write("$PICKUP\n")
+                        writer.flush()
+                    }
+                }
+            }
             var quit = false
             try {
                 var line: String? = if (first == "H") runCatching { reader.nextLine(MAX_LINE_CHARS) }.getOrNull() else first
@@ -1062,7 +1120,7 @@ object InputServer {
                 runCatching { injector.liftFingers(null) }
                 if (controlOut === writer) {
                     controlOut = null
-                    if (displayTurnedOff) runCatching { setDisplayPower(true) }
+                    if (displayTurnedOff || screenOffAsked) runCatching { askScreenPower(true) }
                     if (staysForApp && !quit) letGoOfApp() else shutdown()
                 }
             }
@@ -1226,14 +1284,7 @@ object InputServer {
      * off. Some phones ignore it (ColorOS 16, #1314). False when it couldn't be written.
      */
     private fun dimScreen(): Boolean {
-        if (savedBrightness == null) {
-            savedBrightness = runCatching {
-                val proc = Runtime.getRuntime().exec(arrayOf("settings", "get", "system", "screen_brightness"))
-                val out = proc.inputStream.bufferedReader().use { it.readText().trim().toIntOrNull() }
-                proc.waitFor()
-                out
-            }.getOrNull()
-        }
+        if (savedBrightness == null) savedBrightness = screenBrightnessSetting()
         return runCatching {
             Runtime.getRuntime().exec(arrayOf("settings", "put", "system", "screen_brightness", "0")).waitFor() == 0
         }.getOrDefault(false)
@@ -1309,12 +1360,15 @@ object InputServer {
     private fun setDisplayPower(on: Boolean, relight: Boolean = true): Unit = synchronized(panelLock) {
         val wasOff = displayTurnedOff
         displayTurnedOff = !on
-        if (on) return screenOn(relight && (wasOff || darkWay != null))
+        // Not dark: nothing to light. A phone that went to sleep dark is
+        // left alone, or its panel would light while it sleeps.
+        if (on) return if (wasOff || darkWay != null) screenOn(relight) else Unit
         val sdk = android.os.Build.VERSION.SDK_INT
         val shown = ScreenDark.screenShown(windows.size, screenMirrors.get())
         val current = darkWay
         if (current != null && ScreenDark.keeps(current, shown)) {
             darkenAgain(current)
+            if (screenOffAsked) watchPickup()
             return
         }
         if (current == ScreenDark.Way.DISPLAY) {
@@ -1336,9 +1390,152 @@ object InputServer {
         }
         darkWay = how
         System.err.println(if (how != null) "screen off through ${ScreenDark.label(how)}" else "can't turn the phone's screen off")
+        if (how != null) keepDarkRecord(how)
         heldDark = ScreenDark.watched(how, sdk)
         if (heldDark) keepScreenDark()
+        if (how != null && screenOffAsked) watchPickup()
     }
+
+    /**
+     * The app asks for the phone's screen dark or back on (`P`), for a mirror
+     * or app windows: a screen asked dark lights again when it's picked up.
+     */
+    private fun askScreenPower(on: Boolean) = synchronized(panelLock) {
+        screenOffAsked = !on
+        if (!on) wakeLitForWindows = false
+        setDisplayPower(on)
+    }
+
+    /**
+     * Lights the screen, dark for the PC, as soon as the phone is picked up
+     * (#1424): a touch on its touchscreen, or a volume key. It's read only
+     * while the screen is dark, and lets go once it's lit. Where the phone's
+     * input can't be read, it stays as it was: dark until the PC turns it back
+     * on, or its power button is pressed twice. Under [panelLock].
+     */
+    private fun watchPickup() {
+        if (app.nectarlink.android.BuildConfig.PLAY || pickupWatch != null) return
+        val watch = PhysicalInput.Watch(pickupDevices, PhysicalInput.eventSize(android.os.Process.is64Bit())) { how ->
+            pickedUp(how)
+        }
+        if (watch.start() == 0) {
+            watch.stop()
+            if (pickupUnreadableLogged.compareAndSet(false, true)) {
+                System.err.println("can't read the phone's touchscreen or keys: picking it up won't light its screen")
+            }
+            return
+        }
+        pickupWatch = watch
+    }
+
+    /** Stops reading the phone's input. Under [panelLock]. */
+    private fun stopPickupWatch() {
+        pickupWatch?.stop()
+        pickupWatch = null
+    }
+
+    /**
+     * The phone was picked up while its screen was dark for the PC: the
+     * screen lights the usual way ([screenOn], its brightness pushed again so
+     * a ColorOS panel doesn't stay black, #1314) and stays lit for the rest of
+     * this mirroring, and the app is told, to tell the PC. Not while the phone
+     * is asleep, which wakes by its power key as usual: false then, and the
+     * phone's input is still read.
+     */
+    private fun pickedUp(how: PhysicalInput.Pickup): Boolean {
+        synchronized(panelLock) {
+            if (!screenOffAsked || pickupWatch == null) return false
+            if (phoneInteractive?.invoke() == false) return false
+            screenOffAsked = false
+            stopPickupWatch()
+            System.err.println("the phone was picked up (${how.name.lowercase()}): its screen lights")
+            wokenForWindows = false
+            setDisplayPower(true)
+        }
+        tellApp(LIT)
+        return true
+    }
+
+    /** A line to the app, on its connection, if it's there. */
+    private fun tellApp(line: String) {
+        val out = controlOut ?: return
+        runCatching {
+            synchronized(out) {
+                out.write(line + "\n")
+                out.flush()
+            }
+        }
+    }
+
+    /** The boot this is, to tell a [ScreenDark.RECORD] of this boot from an older one. */
+    private fun bootId(): String? = runCatching { File(PanelProbe.BOOT_ID).readText().trim() }.getOrNull()
+
+    /** Keeps a [ScreenDark.RECORD] of the screen dark through [way], for a helper after this one. */
+    private fun keepDarkRecord(way: ScreenDark.Way) {
+        val boot = bootId()?.takeIf { it.isNotBlank() } ?: return
+        runCatching { File(ScreenDark.RECORD).writeText(ScreenDark.record(boot, way, savedBrightness)) }
+            .onFailure { System.err.println("can't keep how the screen went dark: $it") }
+    }
+
+    private fun dropDarkRecord() {
+        runCatching { File(ScreenDark.RECORD).delete() }
+    }
+
+    /**
+     * Lights what an earlier helper left dark and couldn't light again (it was
+     * killed, #1424): in this boot, the panel and the display through the
+     * usual way back ([screenOn]) on a phone that's awake; a phone asleep
+     * lights by itself when it wakes. A brightness left at 0 is put back,
+     * after a restart too, unless it was changed since. The record is read
+     * before the app can connect; the rest runs on its own thread, as the
+     * panel's first use may wait for [PanelProbe]. The record goes once that's
+     * done, so a helper killed halfway leaves it for the next one, and stays
+     * when the app has asked for the screen dark again meanwhile: it's that
+     * darkness's record then.
+     */
+    private fun restoreDarkLeftover() {
+        val file = File(ScreenDark.RECORD)
+        if (!file.exists()) return
+        val left = ScreenDark.parseRecord(runCatching { file.readText() }.getOrNull(), bootId())
+        if (left == null) {
+            dropDarkRecord()
+            return
+        }
+        thread(isDaemon = true, name = "dark-leftover") {
+            runCatching { lightLeftover(left) }.onFailure { System.err.println("can't light what an earlier helper left dark: $it") }
+        }
+    }
+
+    private fun lightLeftover(left: ScreenDark.Leftover) = synchronized(panelLock) {
+        if (darkWay != null || displayTurnedOff) return@synchronized
+        val plan = ScreenDark.restore(left, phoneInteractive?.invoke(), left.brightness?.let { screenBrightnessSetting() })
+        val brightness = plan.brightness
+        if (plan.light) {
+            System.err.println("an earlier helper left the screen dark through ${ScreenDark.label(left.way)}: lighting it")
+            darkWay = left.way
+            savedBrightness = brightness
+            if (plan.litBefore) backlightLitBefore = true
+            displayTurnedOff = true
+            // screenOn drops the record once the screen is back.
+            setDisplayPower(true)
+            return@synchronized
+        }
+        if (brightness != null) {
+            System.err.println("an earlier helper left the brightness at 0: putting it back")
+            runCatching {
+                Runtime.getRuntime().exec(arrayOf("settings", "put", "system", "screen_brightness", brightness.toString())).waitFor()
+            }
+        }
+        dropDarkRecord()
+    }
+
+    /** The screen brightness setting, 0 to 255; null when it can't be read. */
+    private fun screenBrightnessSetting(): Int? = runCatching {
+        val proc = Runtime.getRuntime().exec(arrayOf("settings", "get", "system", "screen_brightness"))
+        val out = proc.inputStream.bufferedReader().use { it.readText().trim().toIntOrNull() }
+        proc.waitFor()
+        out
+    }.getOrNull()
 
     /** The screen dark through [way]; false when that didn't work. Under [panelLock]. */
     private fun darken(way: ScreenDark.Way): Boolean = when (way) {
@@ -1382,6 +1579,7 @@ object InputServer {
         val current = darkWay
         darkWay = null
         heldDark = false
+        stopPickupWatch()
         val panel = setPanelPowerMode(true)
         val display = current == ScreenDark.Way.DISPLAY && requestDisplayPower(true)
         // Any node turned off is put back, whichever way the screen went dark.
@@ -1401,6 +1599,8 @@ object InputServer {
             else -> null
         }
         System.err.println(if (how != null) "screen on through ${ScreenDark.label(how)}" else "can't turn the phone's screen on")
+        // Back on: nothing left for a helper after this one to light.
+        dropDarkRecord()
         if (!relight) return
         if (phoneInteractive?.invoke() == false) {
             System.err.println("the phone isn't awake: its brightness is left as it is")
@@ -1548,6 +1748,7 @@ object InputServer {
             var wasAwake = false
             while (true) {
                 Thread.sleep(PanelPower.CHECK_MS)
+                var sleptForPc = false
                 val keep = synchronized(panelLock) {
                     val way = darkWay
                     if (!heldDark || way == null) {
@@ -1571,10 +1772,23 @@ object InputServer {
                             darkWay = null
                             heldDark = false
                             panelWatch = null
+                            // It lights as usual when it wakes: nothing left to light or to watch for.
+                            stopPickupWatch()
+                            dropDarkRecord()
+                            // Put to sleep while dark for the PC (its power button, a cover):
+                            // the PC stops asking for it dark this mirroring, and nothing
+                            // darkens it again when it wakes (#1424).
+                            if (ScreenDark.sleptForPc(step, interactive, screenOffAsked)) {
+                                screenOffAsked = false
+                                displayTurnedOff = false
+                                wakeLitForWindows = true
+                                sleptForPc = true
+                            }
                             false
                         }
                     }
                 }
+                if (sleptForPc) tellApp(LIT)
                 if (!keep) break
             }
         }
@@ -2158,6 +2372,8 @@ object InputServer {
                 runCatching { setDisplayPower(true) }
             }
             displayTurnedOff -> runCatching { setDisplayPower(false) }
+            // It went to sleep dark for the PC: it wakes lit, as it would by itself.
+            wasAsleep && wakeLitForWindows -> wakeLitForWindows = false
             wasAsleep -> {
                 wokenForWindows = true
                 runCatching { setDisplayPower(false) }
@@ -2314,7 +2530,7 @@ object InputServer {
                 "SD" -> if (display < 0 && !app.nectarlink.android.BuildConfig.PLAY) {
                     parseSmsDeleteRequest(rest)?.let { deleteSms(it.seq, it.thread, it.target) }
                 }
-                "P" -> if (display < 0) setDisplayPower(rest.trim() != "0")
+                "P" -> if (display < 0) askScreenPower(rest.trim() != "0")
                 "B" -> if (display < 0) {
                     setClipboard(rest)
                 } else {

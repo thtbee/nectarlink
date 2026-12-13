@@ -27,6 +27,7 @@ windows of their own (§6).
 | `mirror.apps.manage` | phone | Looks after its apps for a PC: App info, Force stop, Clear storage, Turn off and on (Elevated, the main user only; §6.1) |
 | `mirror.apps.all` | phone | With `mirror.apps.manage`: lists every app of its main user when asked (`all`), and removes (keeping the data or not) and restores them (§6.1) |
 | `mirror.touch.multi` | phone | Holds several of the PC's fingers down at once (`pointer` on `touch`, §4): Elevated through the shell helper, not the system service or Assist |
+| `mirror.screen.pickup` | phone | Lights its own screen, turned off while mirroring, when it's touched (or a volume key is pressed), and says so with `mirror.notice` `screen_lit_here`: Elevated through the shell helper, where it can read the phone's touchscreen |
 | `mirror.app_profiles` | phone and PC | Distinguishes owned secondary Android profile apps (`user_id`, `profile_kind`, and `app_user`) |
 | `mirror.listen` | PC | Plays a mirrored phone's sound |
 | `mirror.volume` | PC or phone | Plays the phone's sound at its own volume, and shares that volume both ways (`mirror.volume`) |
@@ -141,7 +142,16 @@ means 0, so PCs and phones that predate sessions work as before.
   sharing its screen, `pc_secure_screen` when Windows switches to its secure
   desktop (such as a UAC prompt or Ctrl+Alt+Del), `pc_locked` when the lock
   screen holds the secure desktop, and `pc_desktop_back` once the user's own
-  desktop returns. Viewers ignore unknown codes and send no reply.
+  desktop returns. A phone offering `mirror.screen.pickup` sends, for
+  session 0, `screen_lit_here` when its own screen, turned off for this
+  mirroring (`screen_off`), lit because someone touched the phone or pressed a
+  volume key, or went to sleep while dark (its power button) and so wakes lit;
+  and `screen_lit_alert` when it lit for a call or an alarm. The PC then shows
+  the screen on for the rest of that mirroring, sends `mirror.power` with
+  `screen_off: false` (an app window's `mirror.power` may have crossed the
+  notice), and sends no `screen_off: true` for it unless its user turns it off
+  again.
+  Viewers ignore unknown codes and send no reply.
 - `mirror.displays` (phone → PC): up to 16 screens available to this phone,
   default first. Only to a PC offering `mirror.displays` that shares its
   screen with this phone. The phone names one in `mirror.start`'s `display`

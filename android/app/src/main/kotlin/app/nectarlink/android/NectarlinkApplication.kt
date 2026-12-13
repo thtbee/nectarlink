@@ -89,6 +89,8 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         Elevated.onClipboardChanged = { text, html, timestampMs -> core.onElevatedClipboardChanged(text, html, timestampMs) }
         Elevated.onSensitiveCopied = { text, timestampMs -> core.onElevatedSensitiveCopied(text, timestampMs) }
         Elevated.onInputBlocked = { core.onElevatedInputBlocked() }
+        // The phone's screen, dark for PCs, lit again on the phone (#1424).
+        Elevated.onScreenLitHere = { core.screenLitHere(app.nectarlink.core.ScreenLit.PICKED_UP) }
 
         // A build the phone sees in a feed is passed on to its PCs.
         updater.onFeedSeen = { channel, version -> core.announceUpdate(channel, version) }

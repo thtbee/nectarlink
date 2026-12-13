@@ -79,6 +79,54 @@ internal object ScreenDark {
     }
 
     /**
+     * What a helper keeps while the screen is dark, for the next one if it was
+     * killed: an earlier helper's panel turned off stayed off, and a screen
+     * dimmed to 0 kept a brightness of 0 even after a restart.
+     */
+    const val RECORD = "/data/local/tmp/.nectarlink-dark"
+
+    /** The [RECORD] of a screen dark through [way] in boot [bootId], with the brightness a dim one gets back. */
+    fun record(bootId: String, way: Way, brightness: Int?): String = "$bootId ${way.name} ${brightness ?: -1}\n"
+
+    /** What an earlier helper left dark: how, the brightness to put back, and whether it was in this boot. */
+    data class Leftover(val way: Way, val brightness: Int?, val sameBoot: Boolean)
+
+    /**
+     * What a new helper does with a [left]over dark, on a phone [awake] or
+     * not (null: it can't say), whose brightness setting reads [brightness]
+     * now: [light] the screen the usual way, put back [brightness] (only one
+     * still at 0: one changed since is the user's), and count the backlight
+     * as [litBefore] it went dark, so a panel still black afterwards is
+     * cycled as #1314's are (only on a phone known awake).
+     */
+    data class Restore(val light: Boolean, val brightness: Int?, val litBefore: Boolean)
+
+    fun restore(left: Leftover, awake: Boolean?, brightness: Int?): Restore {
+        val putBack = left.brightness?.takeIf { brightness == 0 }
+        val light = left.sameBoot && awake != false
+        val litBefore = light && awake == true && (left.way == Way.BACKLIGHT || left.way == Way.PANEL)
+        return Restore(light, putBack, litBefore)
+    }
+
+    /**
+     * Whether a screen kept dark for the PC was let go ([PanelPower.Step.LET_GO])
+     * because the phone went to sleep ([interactive] false; null can't say),
+     * while the PC asked for it dark ([asked]): the PC then stops asking this
+     * mirroring, and nothing darkens it again when it wakes (#1424).
+     */
+    fun sleptForPc(step: PanelPower.Step, interactive: Boolean?, asked: Boolean): Boolean =
+        step == PanelPower.Step.LET_GO && interactive == false && asked
+
+    /** The leftover a [RECORD]'s [text] keeps, read in boot [bootId]; null when there's none or it can't be read. */
+    fun parseRecord(text: String?, bootId: String?): Leftover? {
+        val parts = text?.trim()?.split(' ')?.takeIf { it.size == 3 } ?: return null
+        val way = Way.entries.firstOrNull { it.name == parts[1] } ?: return null
+        val brightness = parts[2].toIntOrNull() ?: return null
+        val sameBoot = !bootId.isNullOrBlank() && parts[0] == bootId
+        return Leftover(way, brightness.takeIf { it >= 0 }, sameBoot)
+    }
+
+    /**
      * Whether a screen gone dark through [way] on Android [sdk] is watched and
      * darkened again: a panel on Android 16, which turns it back on by itself
      * ([PanelPower]), and the backlight on every release, which the phone's own

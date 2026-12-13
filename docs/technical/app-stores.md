@@ -18,6 +18,7 @@ their store allows and in who updates them.
 | Asks to run unrestricted in the background | Yes | No: opens the battery settings list | Yes |
 | Nectarlink Services (custom ROM add-on) | Yes | No | Yes |
 | A PC stopping, clearing or turning off phone apps (Elevated, #762) | Yes | No | Yes |
+| Touching the phone lights a screen turned off for mirroring (Elevated, #1424) | Yes | No: the PC's screen button, its power button, a call or an alarm | Yes |
 | Donation and GitHub links | Yes | No (a privacy page link instead) | Yes |
 | Disclosures before Android's permission prompts | No | Yes | No |
 | Anonymous daily count | On by default | On by default, first sent the day after installing | Off by default |
@@ -120,7 +121,12 @@ Play's policies, and the review of this build (owner decisions of 2026-11-24 and
   - still reads the clipboard in the background, so what's copied on the phone
     reaches the PC, and its disclosure says so;
   - doesn't let a PC stop, clear or turn off other apps (#762 isn't offered,
-    and the helper refuses it).
+    and the helper refuses it);
+  - never opens, lists or reads the phone's input devices (`/dev/input`,
+    `/sys/class/input`), which Play Protect takes for a keylogger: touching the
+    phone doesn't light a screen turned off for mirroring, and the phone
+    doesn't offer `mirror.screen.pickup`, so the PC's notice points to its
+    screen button instead (#1424).
 - **Uninstalling from a PC** opens Android's own uninstall dialog on the phone
   (with or without Elevated), never `pm uninstall`; the PC hears back once the
   app is gone. The phone offers `mirror.apps.uninstall.ask`, so a 0.1.7 PC says

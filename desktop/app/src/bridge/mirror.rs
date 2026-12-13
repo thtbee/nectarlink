@@ -444,6 +444,8 @@ impl qobject::Mirror {
                     "recordingStartedMs": mirror::recording_started_ms(&window),
                     "stayAwake": can_stay_awake && mirror::stay_awake(&window.device),
                     "screenOff": can_screen_off && mirror::screen_off(&window.device),
+                    // Keep phone screen off is on for it in Settings (#1424).
+                    "screenOffKept": crate::settings::keep_screen_off_phones().contains(&window.device.to_string()),
                     "canStayAwake": can_stay_awake,
                     "canScreenOff": can_screen_off,
                     "flexible": mirror::flexible(&window),

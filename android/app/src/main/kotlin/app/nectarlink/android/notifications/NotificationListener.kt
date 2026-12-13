@@ -80,6 +80,9 @@ class NotificationListener : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap?) {
         val key = sbn.key
+        // A call or an alarm, which Android would light an asleep screen for:
+        // a screen turned off for PCs lights too, so it shows (#1424).
+        if (sbn.notification.fullScreenIntent != null) core.lightScreenForAlert(key, sbn.notification.`when`)
         work {
             // A call in another app goes to PCs as a call, not a notification (#434).
             if (core.appCalls.isAppCall(sbn)) {

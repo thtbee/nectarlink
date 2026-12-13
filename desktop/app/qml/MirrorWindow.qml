@@ -1397,9 +1397,12 @@ Window {
                     visible: shown && !win.compactToolbar
                     iconPath: Icons.screenOff
                     iconColor: win.info.screenOff === true ? Theme.primary : "white"
+                    // Off for this mirroring only; Settings keeps it off every time (#1424).
                     label: win.info.screenOff === true
-                        ? qsTr("Turn phone screen back on")
-                        : qsTr("Turn phone screen off while mirroring")
+                        ? (win.info.screenOffKept === true
+                            ? qsTr("Turn phone screen back on for now. Keep phone screen off is on for this phone in Settings.")
+                            : qsTr("Turn phone screen back on"))
+                        : qsTr("Turn phone screen off while this mirror is open")
                     onClicked: Mirror.setScreenOff(win.mirrorKey, !(win.info.screenOff === true))
                 }
                 IconButton {

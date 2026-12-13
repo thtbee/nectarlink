@@ -10,6 +10,60 @@ import org.junit.Test
 
 class ScreenDarkTest {
     @Test
+    fun aScreenLeftDarkByAKilledHelperIsLitByTheNextOne() {
+        // #1424: the panel stayed off, or the brightness at 0, after the helper died.
+        val record = ScreenDark.record("boot-1", Way.DIM, 128)
+        assertEquals(ScreenDark.Leftover(Way.DIM, 128, sameBoot = true), ScreenDark.parseRecord(record, "boot-1"))
+        assertEquals(ScreenDark.Leftover(Way.DIM, 128, sameBoot = false), ScreenDark.parseRecord(record, "boot-2"))
+        assertEquals(
+            ScreenDark.Leftover(Way.PANEL, null, sameBoot = true),
+            ScreenDark.parseRecord(ScreenDark.record("boot-1", Way.PANEL, null), "boot-1"),
+        )
+        assertEquals(false, ScreenDark.parseRecord(record, null)?.sameBoot)
+        assertNull(ScreenDark.parseRecord(null, "boot-1"))
+        assertNull(ScreenDark.parseRecord("", "boot-1"))
+        assertNull(ScreenDark.parseRecord("boot-1 SIDEWAYS 3", "boot-1"))
+        assertNull(ScreenDark.parseRecord("boot-1 PANEL", "boot-1"))
+        assertNull(ScreenDark.parseRecord("boot-1 PANEL x", "boot-1"))
+    }
+
+    @Test
+    fun aLeftoverIsLitOnAnAwakePhoneAndItsBrightnessOnlyIfStillAt0() {
+        val panel = ScreenDark.Leftover(Way.PANEL, null, sameBoot = true)
+        // Awake: lit, and a panel still black afterwards is cycled (#1314).
+        assertEquals(ScreenDark.Restore(light = true, brightness = null, litBefore = true), ScreenDark.restore(panel, awake = true, brightness = null))
+        assertEquals(
+            ScreenDark.Restore(true, null, true),
+            ScreenDark.restore(ScreenDark.Leftover(Way.BACKLIGHT, null, true), awake = true, brightness = 90),
+        )
+        // Can't say: lit, but never a display cycled on a phone that may be asleep.
+        assertEquals(ScreenDark.Restore(true, null, false), ScreenDark.restore(panel, awake = null, brightness = null))
+        // Asleep: it lights by itself when it wakes.
+        assertEquals(ScreenDark.Restore(false, null, false), ScreenDark.restore(panel, awake = false, brightness = null))
+        // Another boot: the panel is fine; only a brightness left at 0 matters.
+        assertEquals(
+            ScreenDark.Restore(false, 128, false),
+            ScreenDark.restore(ScreenDark.Leftover(Way.DIM, 128, sameBoot = false), awake = true, brightness = 0),
+        )
+        // A brightness the user changed since stays theirs, in this boot too.
+        val dim = ScreenDark.Leftover(Way.DIM, 128, sameBoot = true)
+        assertEquals(ScreenDark.Restore(true, null, false), ScreenDark.restore(dim, awake = true, brightness = 60))
+        assertEquals(ScreenDark.Restore(true, 128, false), ScreenDark.restore(dim, awake = true, brightness = 0))
+        assertEquals(ScreenDark.Restore(true, null, false), ScreenDark.restore(dim, awake = true, brightness = null))
+    }
+
+    @Test
+    fun aPhoneThatSleptWhileDarkForThePcIsNoLongerHeldDark() {
+        // #1424: its power button, or a cover, put it to sleep; it wakes lit and the PC follows.
+        assertTrue(ScreenDark.sleptForPc(PanelPower.Step.LET_GO, interactive = false, asked = true))
+        // Dark for app windows alone, a phone that can't say, or nothing let go: as before.
+        assertFalse(ScreenDark.sleptForPc(PanelPower.Step.LET_GO, interactive = false, asked = false))
+        assertFalse(ScreenDark.sleptForPc(PanelPower.Step.LET_GO, interactive = null, asked = true))
+        assertFalse(ScreenDark.sleptForPc(PanelPower.Step.TURN_OFF, interactive = true, asked = true))
+        assertFalse(ScreenDark.sleptForPc(PanelPower.Step.WAIT, interactive = false, asked = true))
+    }
+
+    @Test
     fun aMirroredScreenNeverHasItsWholeDisplayTurnedOff() {
         // #1314: on ColorOS 16 the panel path failed and requestDisplayPower froze the mirror (#683).
         for (sdk in listOf(35, 36, 37)) {

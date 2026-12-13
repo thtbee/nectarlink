@@ -324,6 +324,25 @@ class AppWindows(
         }
     }
 
+    /** The PCs whose app windows have the phone's screen turned off (#1424). */
+    fun darkFor(): Set<String> = synchronized(powerLock) {
+        val open = windows.values.map { it.pc }.toSet()
+        power.filter { (pc, want) -> want.second && pc in open }.keys.toSet()
+    }
+
+    /**
+     * The phone's screen was lit on the phone (#1424): app windows of [only]
+     * (any PC when null) no longer turn it off, until their PC asks again.
+     * The PCs they turned it off for.
+     */
+    fun screenLitHere(only: String?): Set<String> = synchronized(powerLock) {
+        val lit = darkFor().filter { only == null || it == only }.toSet()
+        if (lit.isEmpty()) return@synchronized lit
+        for (pc in lit) power[pc]?.let { (awake, _) -> power[pc] = awake to false }
+        applyPower()
+        lit
+    }
+
     private fun applyPower() {
         val open = windows.values.map { it.pc }.toSet()
         power.keys.retainAll(open)

@@ -1798,6 +1798,22 @@ pub mod mirror {
     /// `mirror.notice`: the PC's own desktop is back after `pc_secure_screen`
     /// or `pc_locked`: the picture and input carry on.
     pub const NOTICE_PC_DESKTOP_BACK: &str = "pc_desktop_back";
+    /// `mirror.notice` for session 0: the phone's own screen, turned off for
+    /// this mirroring (`MirrorStart::screen_off`, `mirror.power`), lit again
+    /// because someone touched the phone or pressed a volume key. It stays
+    /// on for the rest of this mirroring unless the PC turns it off again
+    /// (#1424). The phone also sends it when it went to sleep while dark (its
+    /// power button, say): it lights as usual when it wakes. Only from phones
+    /// offering [`SCREEN_PICKUP`].
+    pub const NOTICE_SCREEN_LIT_HERE: &str = "screen_lit_here";
+    /// `mirror.notice` for session 0: as `screen_lit_here`, because a call
+    /// rang or an alarm went off on the phone.
+    pub const NOTICE_SCREEN_LIT_ALERT: &str = "screen_lit_alert";
+    /// Offered by phones whose screen, turned off while mirroring, lights
+    /// again when it's touched (or a volume key is pressed), and that say
+    /// so with `screen_lit_here` (#1424). A PC tells its user how to get the
+    /// phone back only when the phone offers it.
+    pub const SCREEN_PICKUP: &str = "mirror.screen.pickup";
     /// Offered by PCs that list their screens (`mirror.displays`) and share
     /// the one a phone picks (`MirrorStart::display`).
     pub const DISPLAYS: &str = "mirror.displays";
@@ -10489,6 +10505,14 @@ name"
         for code in
             [mirror::NOTICE_PC_SECURE_SCREEN, mirror::NOTICE_PC_LOCKED, mirror::NOTICE_PC_DESKTOP_BACK]
         {
+            let notice = MirrorNotice { session: mirror::SCREEN, code: code.into() };
+            assert!(notice.is_valid(), "{code}");
+            let env = crate::Envelope::new(types::MIRROR_NOTICE, &notice).unwrap();
+            let decoded: MirrorNotice = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+            assert_eq!(decoded, notice);
+        }
+        // The phone's screen lit again on the phone (#1424).
+        for code in [mirror::NOTICE_SCREEN_LIT_HERE, mirror::NOTICE_SCREEN_LIT_ALERT] {
             let notice = MirrorNotice { session: mirror::SCREEN, code: code.into() };
             assert!(notice.is_valid(), "{code}");
             let env = crate::Envelope::new(types::MIRROR_NOTICE, &notice).unwrap();

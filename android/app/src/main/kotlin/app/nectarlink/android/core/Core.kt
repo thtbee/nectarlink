@@ -2766,6 +2766,36 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
+    /**
+     * The phone's screen, turned off while PCs mirror it, was lit on the phone
+     * (#1424): it stays on for the rest of that mirroring, for [only] (every
+     * PC when null), and each PC it was off for is told [why].
+     */
+    fun screenLitHere(why: app.nectarlink.core.ScreenLit, only: String? = null) {
+        val pcs = platform.screenLitHere(only)
+        if (pcs.isEmpty()) return
+        Log.i(TAG, "the phone's screen was lit on the phone (${why.name.lowercase()}): on for the rest of this mirroring")
+        scope.launch(Dispatchers.IO) {
+            for (pc in pcs) {
+                runCatching { node?.mirrorScreenLit(pc, why) }
+                    .onFailure { Log.w(TAG, "can't tell the PC the phone's screen is on", it) }
+            }
+        }
+    }
+
+    private val screenAlerts = app.nectarlink.android.mirror.ScreenBack.Alerts()
+
+    /**
+     * A call rings or an alarm goes off (a full-screen notification, [key]
+     * posted for time [at], or the phone ringing when [key] is null): a screen
+     * turned off for PCs lights, so it shows (#1424).
+     */
+    fun lightScreenForAlert(key: String? = null, at: Long = 0L) {
+        if (!app.nectarlink.android.mirror.StreamPower.dark) return
+        if (key != null && !screenAlerts.firstTime(key, at)) return
+        screenLitHere(app.nectarlink.core.ScreenLit.ALERT)
+    }
+
     /** Elevated's taps are refused: tells the PC that sent the last ones what to turn on. */
     fun onElevatedInputBlocked() {
         // Assist takes the PC's input from now on (#1288), so the PC isn't told the phone ignores it.
@@ -3466,6 +3496,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             (if (Elevated.supportsMultiTouch) listOf("mirror.touch.multi") else emptyList()) +
             // The PC's mouse over the edge of its screen, with a pointer of the phone's own (#107).
             (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_POINTER_FLOW)) listOf("mirror.pointer") else emptyList()) +
+            // Picking the phone up lights its screen, turned off while mirroring (#1424).
+            (if (Elevated.watchesPickup) listOf("mirror.screen.pickup") else emptyList()) +
             // Asked for when a PC wants the sound, or streamed via Elevated helper.
             (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ||
                     Elevated.hasCapability(NectarlinkServiceContract.CAP_DEVICE_AUDIO)) {
