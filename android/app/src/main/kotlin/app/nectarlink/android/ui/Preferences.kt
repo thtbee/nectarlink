@@ -438,6 +438,9 @@ class Preferences(context: Context) {
                 .getSharedPreferences("appearance", Context.MODE_PRIVATE)
                 .getBoolean(BACKGROUND_SERVICE_ENABLED, true)
 
+        fun canReconnectInBackground(context: Context): Boolean =
+            isBackgroundServiceEnabled(context) && !isAppQuit(context) && !isUsbOnlyEnabled(context)
+
         fun isAppQuit(context: Context): Boolean =
             context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
                 .getBoolean(APP_QUIT, false)

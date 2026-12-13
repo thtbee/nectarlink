@@ -3499,12 +3499,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
      * CompanionDeviceService on BLE proximity beacon appearance).
      */
     fun reconnectNow() {
+        if (!app.nectarlink.android.ui.Preferences.canReconnectInBackground(context)) return
         start()
         // A PC at the edge of Bluetooth range can appear again and again.
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastReconnectNow < RECONNECT_CHECK_EVERY_MS) return
         lastReconnectNow = now
         scope.launch {
+            if (!app.nectarlink.android.ui.Preferences.canReconnectInBackground(context)) return@launch
             node?.networkChanged()
             if (!Elevated.running) Elevated.start()
         }
