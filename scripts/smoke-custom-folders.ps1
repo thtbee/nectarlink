@@ -199,6 +199,57 @@ Uninstall $folder
 if (Get-AppxPackage -Name 'Nectarlink.Desktop') { throw 'Package left registered' }
 Write-Host "PASS: $case"
 
+function Open-Folder($path) {
+    icacls.exe $path /inheritance:e | Out-Null
+    if ($LASTEXITCODE -or (Get-Acl -LiteralPath $path).AreAccessRulesProtected) { throw "Could not turn on inheritance for $path" }
+}
+
+$case = 'Uninstall from a folder that inherits again'
+Invoke-Setup $Setup "/ADMINONLY=0 /D=$folder"
+Check-Install $folder 0
+Open-Folder $folder
+$planted = Join-Path $folder 'extra.dll'
+Set-Content $planted 'planted'
+# Something still has a file open, as an AI client can with the agent.
+$held = Join-Path $folder 'nectarlink-agent.exe'
+if (!(Test-Path -LiteralPath $held)) { throw "$held isn't installed" }
+$handle = [IO.File]::Open($held, 'Open', 'Read', 'Read')
+try {
+    Invoke-Setup "$folder\uninstall.exe"
+} finally {
+    $handle.Dispose()
+}
+if (Test-Path $reg) { throw 'Installation still registered' }
+if (Test-Path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Nectarlink') { throw 'Still listed in installed apps' }
+if (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\NectarLink.lnk") { throw 'Start menu shortcut left' }
+if (Get-NetFirewallRule -DisplayName 'NectarLink phone connections' -ErrorAction SilentlyContinue) { throw 'Firewall rule left' }
+# Only what was in use waits for the next restart.
+$left = @(Get-ChildItem -LiteralPath $folder -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+if ($left | Where-Object { $_ -ne $held }) { throw "Left in ${folder}: $($left -join ', ')" }
+if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
+Write-Host "PASS: $case"
+
+$case = 'Folder not named Nectarlink that inherits again'
+$other = Join-Path $parent 'MyTools'
+Invoke-Setup $Setup "/ADMINONLY=0 /D=$other"
+Check-Install $other 0
+Open-Folder $other
+$keep = Join-Path $other 'keep.txt'
+Set-Content $keep 'keep'
+try {
+    Invoke-Setup $Setup -refusal 'Setup '
+    Invoke-Setup "$other\uninstall.exe" -refusal "Couldn't uninstall NectarLink"
+    Check-Install $other 0
+    if ((Get-Content $keep) -ne 'keep' -or !(Test-Path "$other\uninstall.exe")) { throw 'Files in the folder changed' }
+} finally {
+    # Locked again, it uninstalls the usual way, leaving what isn't ours.
+    icacls.exe $other /inheritance:r | Out-Null
+}
+Invoke-Setup "$other\uninstall.exe"
+if ((Test-Path $reg) -or (Get-Content $keep) -ne 'keep') { throw "Wrong uninstall from $other" }
+Remove-Item -LiteralPath $other -Recurse -Force
+Write-Host "PASS: $case"
+
 $case = 'Custom folder with a junction'
 Invoke-Setup $Setup "/ADMINONLY=0 /D=$folder"
 Check-Install $folder 0

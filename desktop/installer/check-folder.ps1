@@ -71,7 +71,8 @@ foreach ($dir in $parents) {
 if ($Existing) {
     Check-Tree $target
     # Entries can only come in from outside through the folder's own
-    # inheritance. Exit 3: setup locks the folder and replaces all it holds.
+    # inheritance. Exit 3: setup locks the folder, then an install replaces
+    # all it holds and an uninstall removes it.
     if ($null -ne $inherited) {
         if ($target.GetAccessControl().AreAccessRulesProtected) { throw $inherited }
         Write-Output $inherited

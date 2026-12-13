@@ -384,12 +384,20 @@ FunctionEnd
       Pop $0
     ${ElseIf} $0 == 3
       ; Others may have changed what's in it, so nothing in it runs: the app
-      ; is stopped by name, the folder locked like LockFolder does, and
-      ; everything in it deleted. Setup then installs a fresh copy.
-      nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM ${EXE}'
-      !insertmacro WaitForApp
-      nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /setowner *S-1-5-32-544'
-      Pop $0
+      ; is stopped by name and the folder locked like LockFolder does. Setup
+      ; then deletes everything in it and installs a fresh copy; the
+      ; uninstaller removes it as it always does. Only ever a folder of our
+      ; own (a silent install can be pointed anywhere with /D): anywhere
+      ; else nothing is changed or deleted.
+      ${GetFileName} "$INSTDIR" $0
+      ${If} $0 == "${APP}"
+        nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM ${EXE}'
+        !insertmacro WaitForApp
+        nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /setowner *S-1-5-32-544'
+        Pop $0
+      ${Else}
+        StrCpy $0 1
+      ${EndIf}
       ${If} $0 == 0
         nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX *S-1-15-2-1:(OI)(CI)RX'
         Pop $0
@@ -407,6 +415,12 @@ FunctionEnd
       ${If} $0 == 0
         !insertmacro RunFolderCheck "-Existing"
       ${EndIf}
+      !ifdef __UNINSTALL__
+      ; Nothing in it runs as administrator (--quit, --uninstall), and the
+      ; uninstaller's own removal deletes it, finishing what's in use at
+      ; the next restart.
+      StrCpy $AdminOnly 0
+      !else
       ${If} $0 == 0
         !insertmacro MoveAsideCameraFiles
         FindFirst $R3 $R4 "$INSTDIR\*.*"
@@ -435,6 +449,7 @@ FunctionEnd
         ${Loop}
         FindClose $R3
       ${EndIf}
+      !endif
     ${EndIf}
   !endif
   ${If} $0 != 0
