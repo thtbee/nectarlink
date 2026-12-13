@@ -2809,6 +2809,14 @@ impl qobject::AppController {
         // Also when the window comes back to the front: battery saver may
         // have changed meanwhile.
         self.as_mut().set_power_saver(platform::power_saver());
+        #[cfg(target_os = "linux")]
+        {
+            let qt = self.qt_thread();
+            platform::toast::refresh_enabled(move |enabled| {
+                let _ = qt.queue(move |object| object.set_toasts_enabled(enabled));
+            });
+        }
+        #[cfg(not(target_os = "linux"))]
         self.set_toasts_enabled(platform::toast::enabled());
         core_host::spawn(core_host::refresh_wake());
     }

@@ -243,13 +243,21 @@ static WORKER_TX: OnceLock<mpsc::Sender<WorkerCommand>> = OnceLock::new();
 static MONITOR_STARTED: OnceLock<()> = OnceLock::new();
 static DBUS_SESSION: OnceLock<Mutex<Option<zbus::blocking::Connection>>> = OnceLock::new();
 
+fn connect_session() -> Option<zbus::blocking::Connection> {
+    zbus::blocking::connection::Builder::session()
+        .ok()?
+        .method_timeout(Duration::from_secs(2))
+        .build()
+        .ok()
+}
+
 /// Returns the shared D-Bus session connection so `Notify`, `CloseNotification`,
 /// and `monitor_loop()` all share the same unique bus name (`:1.x`).
 fn dbus_session() -> Option<zbus::blocking::Connection> {
     let mutex = DBUS_SESSION.get_or_init(|| Mutex::new(None));
     let mut guard = mutex.lock().ok()?;
     if guard.is_none() {
-        *guard = zbus::blocking::Connection::session().ok();
+        *guard = connect_session();
     }
     guard.clone()
 }
@@ -257,7 +265,7 @@ fn dbus_session() -> Option<zbus::blocking::Connection> {
 fn reset_dbus_session() -> Option<zbus::blocking::Connection> {
     let mutex = DBUS_SESSION.get_or_init(|| Mutex::new(None));
     let mut guard = mutex.lock().ok()?;
-    *guard = zbus::blocking::Connection::session().ok();
+    *guard = connect_session();
     // A new connection may reach a different notification server.
     *CAPABILITIES.lock().unwrap_or_else(|e| e.into_inner()) = None;
     guard.clone()
@@ -337,22 +345,29 @@ where
 /// Checks whether desktop notifications are currently enabled (not inhibited via
 /// `org.freedesktop.Notifications` `Inhibited` property and not disabled in GNOME's
 /// `org.gnome.desktop.notifications` `show-banners`).
-pub fn enabled() -> bool {
+pub fn refresh_enabled(report: impl FnOnce(bool) + Send + 'static) {
     if cfg!(test) {
-        return true;
+        return report(true);
     }
-    // Asked each time the window comes to the front, on the GUI thread: keep
-    // the answer for a while instead of asking D-Bus and gsettings every time.
-    static CACHED: Mutex<Option<(std::time::Instant, bool)>> = Mutex::new(None);
+    // The controller keeps the last answer. Never queue a second probe
+    // behind a slow notification server or gsettings.
+    static BUSY: AtomicBool = AtomicBool::new(false);
+    static LAST: Mutex<Option<std::time::Instant>> = Mutex::new(None);
     const KEEP: Duration = Duration::from_secs(30);
-    if let Some((at, value)) = *CACHED.lock().unwrap_or_else(|e| e.into_inner())
-        && at.elapsed() < KEEP
+    if LAST.lock().unwrap_or_else(|e| e.into_inner()).is_some_and(|at| at.elapsed() < KEEP)
+        || BUSY.swap(true, Ordering::AcqRel)
     {
-        return value;
+        return;
     }
-    let value = query_enabled();
-    *CACHED.lock().unwrap_or_else(|e| e.into_inner()) = Some((std::time::Instant::now(), value));
-    value
+    let worker = nectarlink_core::threads::spawn("toast-settings", move || {
+        let value = query_enabled();
+        *LAST.lock().unwrap_or_else(|e| e.into_inner()) = Some(std::time::Instant::now());
+        BUSY.store(false, Ordering::Release);
+        report(value);
+    });
+    if worker.is_none() {
+        BUSY.store(false, Ordering::Release);
+    }
 }
 
 fn query_enabled() -> bool {
