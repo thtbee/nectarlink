@@ -599,19 +599,6 @@ private fun App(
             pendingHighlightTarget = target
         }
     }
-    // A PC asked to allow something here (perm.ask): go where it's allowed.
-    val permissionAsked by app.nectarlink.android.notifications.PermissionAsks.open.collectAsStateWithLifecycle()
-    LaunchedEffect(permissionAsked) {
-        permissionAsked?.let { ask ->
-            if (pairing) {
-                core.resetPairing()
-                pairing = false
-            }
-            featuresGuideOpen = false
-            showTarget(ask.target, ask.row, ask.pcId)
-            app.nectarlink.android.notifications.PermissionAsks.opened()
-        }
-    }
     var remotePcId by rememberSaveable { mutableStateOf<String?>(null) }
     var remoteInitialMode by rememberSaveable { mutableStateOf(RemoteMode.Touchpad) }
     var remoteInitialGamepad by rememberSaveable { mutableStateOf(false) }
@@ -625,9 +612,34 @@ private fun App(
     var recordPcId by rememberSaveable { mutableStateOf<String?>(null) }
     var webcamPcId by rememberSaveable { mutableStateOf<String?>(null) }
     var chatDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
+    fun clearSubScreens() {
+        if (pairing) {
+            core.resetPairing()
+            pairing = false
+        }
+        featuresGuideOpen = false
+        reportOpen = false
+        yourReports = null
+        remotePcId = null
+        deckPcId = null
+        deskPcId = null
+        recordPcId = null
+        webcamPcId = null
+        chatDeviceId = null
+    }
+    // A PC asked to allow something here (perm.ask): go where it's allowed.
+    val permissionAsked by app.nectarlink.android.notifications.PermissionAsks.open.collectAsStateWithLifecycle()
+    LaunchedEffect(permissionAsked) {
+        permissionAsked?.let { ask ->
+            clearSubScreens()
+            showTarget(ask.target, ask.row, ask.pcId)
+            app.nectarlink.android.notifications.PermissionAsks.opened()
+        }
+    }
     val chatAsked by app.nectarlink.android.chat.ChatNotifications.open.collectAsStateWithLifecycle()
     LaunchedEffect(chatAsked) {
         chatAsked?.let {
+            clearSubScreens()
             chatDeviceId = it
             app.nectarlink.android.chat.ChatNotifications.opened()
         }
@@ -636,6 +648,7 @@ private fun App(
     val appContext = LocalContext.current.applicationContext
     LaunchedEffect(proximityAsked) {
         proximityAsked?.let {
+            clearSubScreens()
             tab = Tab.Settings
             settingsLink = awayLinkFor(it)
             app.nectarlink.android.proximity.ProximitySettingsAsks.opened()
@@ -644,19 +657,7 @@ private fun App(
     }
     LaunchedEffect(requestedOpenUpdate) {
         if (requestedOpenUpdate) {
-            if (pairing) {
-                core.resetPairing()
-                pairing = false
-            }
-            featuresGuideOpen = false
-            reportOpen = false
-            yourReports = null
-            remotePcId = null
-            deckPcId = null
-            deskPcId = null
-            recordPcId = null
-            webcamPcId = null
-            chatDeviceId = null
+            clearSubScreens()
             tab = Tab.Settings
             settingsLink = updateLink()
             onOpenUpdateConsumed()
@@ -721,10 +722,7 @@ private fun App(
         val req = requestedRemotePc ?: return@LaunchedEffect
         val target = if (req == "first") state.devices.firstOrNull()?.id else state.device(req)?.id
         if (target != null) {
-            recordPcId = null
-            deckPcId = null
-            deskPcId = null
-            webcamPcId = null
+            clearSubScreens()
             remoteInitialMode = requestedRemoteMode
             remoteInitialGamepad = false
             remotePcId = target
@@ -736,10 +734,7 @@ private fun App(
         val req = requestedDeckPc ?: return@LaunchedEffect
         val target = if (req == "first") state.devices.firstOrNull()?.id else state.device(req)?.id
         if (target != null) {
-            remotePcId = null
-            recordPcId = null
-            deskPcId = null
-            webcamPcId = null
+            clearSubScreens()
             deckPcId = target
             onDeckConsumed()
         }
@@ -749,10 +744,7 @@ private fun App(
         val req = requestedRecordPc ?: return@LaunchedEffect
         val target = if (req == "first") state.devices.firstOrNull()?.id else state.device(req)?.id
         if (target != null) {
-            remotePcId = null
-            deckPcId = null
-            deskPcId = null
-            webcamPcId = null
+            clearSubScreens()
             recordPcId = target
             onRecordConsumed()
         }
@@ -762,10 +754,7 @@ private fun App(
         val req = requestedWebcamPc ?: return@LaunchedEffect
         val target = if (req == "first") state.devices.firstOrNull()?.id else state.device(req)?.id
         if (target != null) {
-            remotePcId = null
-            deckPcId = null
-            deskPcId = null
-            recordPcId = null
+            clearSubScreens()
             webcamAutoStart = requestedWebcamAutoStart
             webcamInitialHeight = requestedWebcamHeight
             webcamInitialCamera = requestedWebcamCamera
