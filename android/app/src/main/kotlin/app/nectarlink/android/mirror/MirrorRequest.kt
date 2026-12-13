@@ -172,11 +172,11 @@ class MirrorConsentActivity : ComponentActivity() {
         MirrorRequests.dismiss(this, asked.pcId)
         prompting = savedInstanceState?.getBoolean("prompting") == true
         if (prompting) return
-        if (asked.audio && !asked.soundOnly) {
+        if (asked.audio) {
             val name = intent.getStringExtra("pcName") ?: getString(R.string.your_pc)
             explanation = systemDialog()
-                .setTitle(getString(R.string.mirror_request_title_both, name))
-                .setMessage(R.string.mirror_request_text_both)
+                .setTitle(getString(if (asked.soundOnly) R.string.mirror_request_title_sound else R.string.mirror_request_title_both, name))
+                .setMessage(if (asked.soundOnly) R.string.mirror_request_explain_sound else R.string.mirror_request_text_both)
                 .setPositiveButton(R.string.disclosure_continue) { _, _ -> begin(asked) }
                 .setNegativeButton(R.string.action_cancel) { _, _ -> finishOverlay() }
                 .setOnCancelListener { finishOverlay() }

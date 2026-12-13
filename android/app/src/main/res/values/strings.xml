@@ -155,6 +155,7 @@
     <string name="mirror_request_text_both">The PC gets your screen and the sound playing on this phone, not your microphone. Tap Stop in the notification to end sharing.</string>
     <string name="mirror_request_title_sound">%1$s wants to play your phone\'s sound</string>
     <string name="mirror_request_text">Tap to share it. You can stop anytime.</string>
+    <string name="mirror_request_explain_sound">Android asks to share your screen. Only the sound playing on this phone goes to the PC, not your screen or microphone. Tap Stop in the notification to end sharing.</string>
     <string name="mirror_request_text_sound">Tap to share it. Android asks to share your screen; only the sound goes to the PC.</string>
     <string name="mirror_sharing">Sharing your screen with %1$s</string>
     <string name="mirror_sharing_sound">Sharing your phone\'s sound with %1$s</string>
