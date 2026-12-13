@@ -64,11 +64,9 @@ class InputService : AccessibilityService() {
     /** Drops what was typed into a password field once the screen goes off. */
     private var screenOff: BroadcastReceiver? = null
 
-    /** True while this service instance has set [SHOW_MODE_HIDDEN] (main thread only). */
-    private var keyboardHidden = false
-
     override fun onServiceConnected() {
         instance = this
+        restoreSoftKeyboard()
         listenForScreenOff()
         SoftKeyboardHider.onServiceConnected()
         (application as NectarlinkApplication).core.refreshNotificationAccess()
@@ -154,13 +152,13 @@ class InputService : AccessibilityService() {
 
     /** Restores `SHOW_MODE_AUTO` if this service hid the soft keyboard (main thread only). */
     private fun restoreSoftKeyboard() {
-        if (!keyboardHidden) return
-        keyboardHidden = false
-        runCatching {
+        if (!keyboardHidden || (instance != null && instance !== this)) return
+        val restored = runCatching {
             softKeyboardController.setShowMode(SHOW_MODE_AUTO)
         }.onFailure {
             Log.w(TAG, "couldn't restore the soft keyboard", it)
-        }
+        }.getOrDefault(false)
+        if (restored) keyboardHidden = false
     }
 
     private fun handle(input: MirrorInputEvent) {
@@ -583,6 +581,10 @@ class InputService : AccessibilityService() {
         private val FIELD_KEYS = setOf("backspace", "delete", "left", "right", "up", "down", "copy")
 
         @Volatile private var instance: InputService? = null
+
+        // A failed restore at unbind belongs to the next connection, even
+        // if Android creates a new service object (main thread only).
+        private var keyboardHidden = false
 
         /** Whether the user turned it on (and Android has it running). */
         val running: Boolean get() = instance != null
