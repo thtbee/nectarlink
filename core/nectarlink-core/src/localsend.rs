@@ -2427,6 +2427,7 @@ where
     // accepted: more could fill the disk, less is a broken file.
     if head.chunked {
         let mut buf = head.prefetched_body.clone();
+        let mut scratch = Vec::new();
         let mut written: u64 = 0;
         loop {
             while find_crlf(&buf).is_none() {
@@ -2479,10 +2480,13 @@ where
                     left_in_chunk -= take;
                     on_progress(take as u64);
                 } else {
-                    let mut tmp = vec![0u8; UPLOAD_CHUNK.min(left_in_chunk)];
+                    let want = UPLOAD_CHUNK.min(left_in_chunk);
+                    if scratch.len() < want {
+                        scratch.resize(want, 0u8);
+                    }
                     let n = tokio::select! {
                         _ = cancel.cancelled() => return Err(TransferState::Cancelled),
-                        r = tokio::time::timeout(IO_TIMEOUT, stream.read(&mut tmp)) => {
+                        r = tokio::time::timeout(IO_TIMEOUT, stream.read(&mut scratch[..want])) => {
                             match r {
                                 Ok(Ok(n)) => n,
                                 _ => return Err(TransferState::Failed(TransferFailure::Other("upload read error".into()))),
@@ -2492,7 +2496,7 @@ where
                     if n == 0 {
                         return Err(TransferState::Failed(TransferFailure::Other("unexpected EOF".into())));
                     }
-                    out.write_all(&tmp[..n])
+                    out.write_all(&scratch[..n])
                         .await
                         .map_err(|e| TransferState::Failed(TransferFailure::Other(e.to_string())))?;
                     left_in_chunk -= n;
@@ -3100,6 +3104,22 @@ mod tests {
         // A body that ends early fails.
         let (res, _) = stream_upload(upload_head(None, false), b"hel", 5).await;
         assert!(res.is_err());
+    }
+
+    #[tokio::test]
+    async fn chunked_upload_stops_each_read_at_the_current_chunk() {
+        let mut body = Vec::new();
+        let mut expected = Vec::new();
+        for (len, byte) in [(UPLOAD_CHUNK * 2 + 1, b'a'), (9500, b'b'), (UPLOAD_CHUNK + 13, b'c')] {
+            body.extend_from_slice(format!("{len:x}\r\n").as_bytes());
+            body.resize(body.len() + len, byte);
+            body.extend_from_slice(b"\r\n");
+            expected.resize(expected.len() + len, byte);
+        }
+        body.extend_from_slice(b"0\r\n\r\n");
+        let (result, saved) = stream_upload(upload_head(None, true), &body, expected.len() as u64).await;
+        assert!(result.is_ok());
+        assert_eq!(saved, expected);
     }
 
     #[tokio::test]
