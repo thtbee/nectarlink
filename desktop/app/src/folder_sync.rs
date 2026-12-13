@@ -939,12 +939,22 @@ fn still_as_listed(path: &Path, listed: Option<(u64, i64)>) -> std::io::Result<b
     }
 }
 
-fn place_pull(part: &Path, dest: &Path, listed: Option<(u64, i64)>) -> std::io::Result<bool> {
+fn place_pull(
+    part: &Path,
+    dest: &Path,
+    listed: Option<(u64, i64)>,
+    conflict: impl FnOnce() -> PathBuf,
+) -> std::io::Result<bool> {
     let placed = still_as_listed(dest, listed).and_then(|unchanged| {
         if unchanged {
             std::fs::rename(part, dest)?;
+        } else if std::fs::symlink_metadata(dest).is_ok_and(|m| m.is_file()) {
+            // In phone-to-PC mode even the next pass may replace the edit.
+            keep_both(part, dest, &conflict())?;
+        } else {
+            return Ok(false);
         }
-        Ok(unchanged)
+        Ok(true)
     });
     if !matches!(placed, Ok(true)) {
         let _ = std::fs::remove_file(part);
@@ -1118,6 +1128,10 @@ fn settle_conflict_hashing(
         }
         Err(error) => return Err(error),
     }
+    keep_both(part, dest, conflict_dst)
+}
+
+fn keep_both(part: &Path, dest: &Path, conflict_dst: &Path) -> std::io::Result<Settled> {
     if let Some(parent) = conflict_dst.parent() {
         std::fs::create_dir_all(parent)?;
     }
@@ -1270,7 +1284,18 @@ async fn copy(
             let dest = pc_dir.join(&pc_path);
             let fetched = fetch_phone_file(node, peer, remote, &dest).await?;
             tokio::task::spawn_blocking(move || {
-                if !place_pull(&fetched.part, &dest, listed).map_err(|e| e.to_string())? {
+                let conflict = || {
+                    let host = hostname::get()
+                        .ok()
+                        .and_then(|h| h.into_string().ok())
+                        .unwrap_or_else(|| "PC".into());
+                    dest.with_file_name(conflict_file_name(
+                        pc_path.rsplit('/').next().unwrap_or(&pc_path),
+                        &current_date_yyyymmdd(),
+                        &host,
+                    ))
+                };
+                if !place_pull(&fetched.part, &dest, listed, conflict).map_err(|e| e.to_string())? {
                     return Ok(None);
                 }
                 keep_phone_date(&dest, fetched.phone_ms);
@@ -2812,19 +2837,22 @@ mod tests {
     }
 
     #[test]
-    fn a_pc_edit_during_a_pull_stays_in_place() {
+    fn a_pc_edit_during_a_pull_gets_a_conflict_copy() {
         let dir = tempfile::tempdir().unwrap();
         let dest = dir.path().join("notes");
         let part = temp_part_path(&dest).unwrap();
         std::fs::write(&dest, b"old").unwrap();
         let listed = Some((3, mtime_ms(&std::fs::metadata(&dest).unwrap())));
         assert!(still_as_listed(&dest, listed).unwrap());
-        std::fs::write(&dest, b"edited").unwrap();
         for snapshot in [listed, None] {
+            std::fs::write(&dest, b"edited").unwrap();
             std::fs::write(&part, b"phone").unwrap();
-            assert!(!place_pull(&part, &dest, snapshot).unwrap());
+            let conflict = dir.path().join(if snapshot.is_some() { "changed" } else { "new" });
+            assert!(!still_as_listed(&dest, snapshot).unwrap());
+            assert!(place_pull(&part, &dest, snapshot, || conflict.clone()).unwrap());
             assert!(!part.exists());
-            assert_eq!(std::fs::read(&dest).unwrap(), b"edited");
+            assert_eq!(std::fs::read(&dest).unwrap(), b"phone");
+            assert_eq!(std::fs::read(&conflict).unwrap(), b"edited");
         }
     }
 

@@ -1105,7 +1105,7 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **A photo that stops copying to another drive no longer leaves a half saved file behind.**
 
 - **Folder Sync checks again before replacing a file or sending it to the Recycle Bin.** If you
-  edited it while the folder was syncing, the PC leaves it in place until the next sync.
+  edited it while the folder was syncing, the PC keeps your copy beside the phone's or skips the removal.
 
 - **The PC app no longer crashes now and then while a phone is connected.** Checking whether the PC's
   Wi-Fi and Bluetooth were on, for the phone's Deck, set Windows' COM up and took it down again each
