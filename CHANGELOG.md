@@ -1065,16 +1065,6 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 
 ### Fixed
 
-- **Stopping PC audio on Mac no longer risks closing the app** if macOS stops the stream at the same time.
-- **On Mac, sending a command to the running app no longer opens the main window first.**
-- **The PC app opens without waiting for a network drive** if you save received files there and the drive is offline.
-- **Photo backup now keeps your latest settings and progress** when a photo finishes copying as you change a setting.
-- **The window stays opaque on Windows 11 21H2.** It could turn black or show the desktop through
-  it because that version of Windows can't draw the backdrop NectarLink asks for.
-- **You can resize the window from any edge or corner on Windows 10.** Only the top edge and
-  top corners worked before.
-- **Keys no longer get stuck on Windows when you move the pointer to another device.** If you hold
-  Shift on the PC and let go over the phone, Windows now sees you let go.
 - **The PC app no longer crashes now and then while a phone is connected.** Checking whether the PC's
   Wi-Fi and Bluetooth were on, for the phone's Deck, set Windows' COM up and took it down again each
   time. When that took down the last of it, the radios' cached connection to Windows pointed at code
@@ -1093,6 +1083,19 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   crash reports also now capture the stack for heap corruption, user-callback crashes and Qt fatal
   aborts, and repeat crash reports with new stack frames are no longer dropped when an older issue
   is already open. Thanks to everyone who sent crash reports.
+- **Keys no longer get stuck on Windows when you move the pointer to another device.** If you hold
+  Shift on the PC and let go over the phone, Windows now sees you let go.
+- **You can resize the window from any edge or corner on Windows 10.** Only the top edge and
+  top corners worked before.
+- **The window stays opaque on Windows 11 21H2.** It could turn black or show the desktop through
+  it because that version of Windows can't draw the backdrop NectarLink asks for.
+- **The PC app opens without waiting for a network drive.** If received files go to a network
+  folder that's offline, the app no longer hangs at startup while the PC tries to reach it.
+- **Photo backup keeps your latest settings and progress.** Changing a setting just as a photo
+  finished copying could put back the older settings.
+- **On Mac, sending a command to the running app no longer opens its main window.**
+- **On Mac, stopping the PC's sound no longer risks closing the app** when macOS stops the stream
+  at the same moment.
 - **The PC app carries on when Windows won't start another thread.** Saving what you've read,
   making clipboard previews, media commands, update checks and a few other jobs each started a
   thread in a way that closed the whole app if Windows refused one, as it does when the PC is short
