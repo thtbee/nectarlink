@@ -218,9 +218,22 @@ impl Platform for DesktopPlatform {
     }
     fn set_clipboard_image(&self, mime: &str, bytes: &[u8]) -> Result<(), String> {
         #[cfg(windows)]
-        return platform::clipboard::write_received_image(mime, bytes);
+        return platform::clipboard::write_received_image(mime, bytes, false);
         #[cfg(not(windows))]
         platform::clipboard::write_image(mime, bytes)
+    }
+    #[cfg(windows)]
+    fn set_clipboard_image_no_history(&self, mime: &str, bytes: &[u8]) -> Result<(), String> {
+        platform::clipboard::write_received_image(mime, bytes, true)
+    }
+    #[cfg(windows)]
+    fn set_clipboard_no_history(
+        &self,
+        text: &str,
+        html: Option<&str>,
+        rtf: Option<&str>,
+    ) -> Result<(), String> {
+        platform::clipboard::write_without_history(text, html, rtf)
     }
     #[cfg(windows)]
     fn unlock_from_phone(

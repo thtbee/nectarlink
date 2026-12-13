@@ -3171,6 +3171,21 @@ async fn a_password_arrives_marked_private_and_leaves_no_record() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn history_excluded_text_requires_receiver_support() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut receiver = device_with("Receiver", DeviceKind::Server, &["clip.write"]).await;
+    pair_qr(&mut pc, &mut receiver).await;
+    let peer = receiver.node.device_id();
+    assert!(!pc.node.peer_offers(peer, "clip.no_history"));
+    let result = pc
+        .node
+        .send_clipboard_rich_with_options(peer, "live".into(), None, None, false, true)
+        .await;
+    assert!(matches!(result, Err(nectarlink_core::Error::Unsupported)));
+    assert!(pc.node.send_queue(Some(peer)).unwrap().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn history_excluded_clip_syncs_latest_without_recording_history() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
     let mut phone = device("Pixel", DeviceKind::Phone).await;
@@ -11158,6 +11173,20 @@ async fn queue_offline_fifo_clipboard_replacement_and_drain_on_reconnect() {
         _ => None,
     })
     .await;
+
+    assert!(
+        pc.node
+            .send_clipboard_rich_with_options(phone_id, "live".into(), None, None, false, true)
+            .await
+            .is_err()
+    );
+    assert!(
+        pc.node
+            .send_clipboard_image_with_options(phone_id, "image/png".into(), vec![1], false, true)
+            .await
+            .is_err()
+    );
+    assert!(pc.node.send_queue(Some(phone_id)).unwrap().is_empty());
 
     let src = tempfile::tempdir().unwrap();
     let file_id = pc

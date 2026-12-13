@@ -141,7 +141,7 @@ pub(crate) async fn send_image(
         return Err(Error::Denied);
     }
     let takes_images = shared.store.get_peer(&peer)?.is_some_and(|p| p.caps.contains(IMAGE_CAPABILITY));
-    if !takes_images {
+    if !takes_images || (no_history && !session.clip_no_history) {
         return Err(Error::Unsupported);
     }
     let exchange = async {
@@ -226,7 +226,11 @@ async fn take_image(
     let mime = image.mime;
     let no_history = image.no_history;
     let written = tokio::task::spawn_blocking(move || {
-        let res = platform.set_clipboard_image(&mime, &bytes);
+        let res = if no_history {
+            platform.set_clipboard_image_no_history(&mime, &bytes)
+        } else {
+            platform.set_clipboard_image(&mime, &bytes)
+        };
         res.map(|()| (mime, bytes))
     })
     .await;

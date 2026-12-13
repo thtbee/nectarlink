@@ -296,6 +296,8 @@ static NEXT_EPOCH: AtomicU64 = AtomicU64::new(1);
 
 pub(crate) struct Session {
     pub peer: DeviceId,
+    /// From this connection's hello, not a previous connection's saved capabilities.
+    pub clip_no_history: bool,
     /// This session's number: a session that replaces another, even on the
     /// same path with no "offline" between, has a different one
     /// ([`crate::Node::session_epoch`]).
@@ -382,6 +384,7 @@ impl Session {
         conn: Connection,
         dialer: DeviceId,
         (send, recv): (SendStream, RecvStream),
+        clip_no_history: bool,
         on_end: impl FnOnce(Arc<Session>) + Send + 'static,
     ) -> Arc<Session> {
         let peer = crate::device_id(&conn.remote_id());
@@ -396,6 +399,7 @@ impl Session {
         let (outbox, outbox_rx) = mpsc::channel(OUTBOX_CAPACITY);
         let session = Arc::new(Session {
             peer,
+            clip_no_history,
             epoch: NEXT_EPOCH.fetch_add(1, Ordering::Relaxed),
             dialer,
             conn,

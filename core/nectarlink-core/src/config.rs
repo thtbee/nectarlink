@@ -256,6 +256,11 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device has no clipboard".into())
     }
 
+    /// Put an image on the active clipboard without adding it to history.
+    fn set_clipboard_image_no_history(&self, mime: &str, bytes: &[u8]) -> Result<(), String> {
+        self.set_clipboard_image(mime, bytes)
+    }
+
     /// Requests a fresh biometric prompt for an already locked, signed-in
     /// session. `Err` says which check failed, for the phone to show.
     fn unlock_from_phone(&self, _phone: crate::DeviceId) -> Result<(), crate::unlock::FromPhoneRefusal> {

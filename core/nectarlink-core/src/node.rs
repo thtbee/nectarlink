@@ -103,6 +103,7 @@ const BASE_CAPABILITIES: &[&str] = &[
     "device.ring",
     "files.transfer",
     "clip.image",
+    "clip.no_history",
     "media.remote",
     "link.open",
     "task.notify",
@@ -2036,7 +2037,8 @@ impl Shared {
         // restarted).
         lock(&self.pens).remove_peer(&peer);
         let weak = Arc::downgrade(self);
-        let session = Session::spawn(self, conn, dialer, streams, move |ended| {
+        let no_history = caps.contains("clip.no_history");
+        let session = Session::spawn(self, conn, dialer, streams, no_history, move |ended| {
             if let Some(shared) = weak.upgrade() {
                 shared.on_session_end(&ended);
             }
@@ -4235,6 +4237,16 @@ impl Node {
             }
         });
         let rtf = rtf.filter(|s| !s.trim().is_empty()).filter(|s| used.saturating_add(s.len()) <= max);
+        if no_history {
+            let session = self.connected(&peer)?;
+            if !session.clip_no_history {
+                return Err(Error::Unsupported);
+            }
+            let env =
+                Envelope::new(types::CLIP_SET, &ClipSet { text, html, rtf, sensitive: false, no_history })?;
+            session.request(env, REQUEST_TIMEOUT).await?.expect(types::OK)?;
+            return Ok(());
+        }
         let has_queue = self.shared.store.has_active_messages_for_peer(&peer).unwrap_or(false);
         if !has_queue && self.shared.session(&peer).is_some() {
             let env = Envelope::new(
@@ -4368,7 +4380,7 @@ impl Node {
         if !peer_rec.caps.is_empty() && !peer_rec.caps.iter().any(|c| c == "clip.image") {
             return Err(Error::Unsupported);
         }
-        if !queue_if_offline {
+        if !queue_if_offline || no_history {
             let session = self.connected(&peer)?;
             return crate::clipboard::send_image(
                 &self.shared,
@@ -7589,6 +7601,8 @@ async fn deliver_queued_rpc(
     shared.emit(NodeEvent::QueueChanged);
 
     let outcome: Result<()> = match payload {
+        crate::QueuePayload::Clipboard { no_history: true, .. }
+        | crate::QueuePayload::ClipboardImage { no_history: true, .. } => Err(Error::Denied),
         crate::QueuePayload::Clipboard { text, html, rtf, skip_history, no_history } => {
             if !shared.toggle_on(&peer, crate::clipboard::TOGGLE) {
                 Err(Error::Denied)

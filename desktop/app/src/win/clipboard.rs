@@ -464,6 +464,20 @@ pub fn write_private(text: &str) -> Result<(), String> {
 }
 
 fn write_text(text: &str, html: Option<&str>, rtf: Option<&str>, private: bool) -> Result<(), String> {
+    write_text_with_history(text, html, rtf, private, false)
+}
+
+pub fn write_without_history(text: &str, html: Option<&str>, rtf: Option<&str>) -> Result<(), String> {
+    write_text_with_history(text, html, rtf, false, true)
+}
+
+fn write_text_with_history(
+    text: &str,
+    html: Option<&str>,
+    rtf: Option<&str>,
+    private: bool,
+    no_history: bool,
+) -> Result<(), String> {
     let owner = window().ok_or("the clipboard watcher isn't running")?;
     let mut html_owned = html.filter(|s| !s.trim().is_empty()).map(str::to_owned);
     let mut rtf_owned = rtf.filter(|s| !s.trim().is_empty()).map(str::to_owned);
@@ -504,6 +518,10 @@ fn write_text(text: &str, html: Option<&str>, rtf: Option<&str>, private: bool) 
         set_block(format("CanUploadToCloudClipboard"), &0u32.to_le_bytes())?;
         *LAST_WRITTEN_RICH.lock().unwrap_or_else(|e| e.into_inner()) = None;
     } else {
+        if no_history {
+            set_block(format("CanIncludeInClipboardHistory"), &0u32.to_le_bytes())?;
+            set_block(format("CanUploadToCloudClipboard"), &0u32.to_le_bytes())?;
+        }
         if let Some(ref h) = html_owned {
             let _ = set_block(format("HTML Format"), &encode_cf_html(h));
         }
@@ -527,21 +545,21 @@ fn write_text(text: &str, html: Option<&str>, rtf: Option<&str>, private: bool) 
 /// clipboard: as a bitmap with alpha, which every app pastes, and also as
 /// PNG when it is one, which keeps it exact for apps that read PNG.
 pub fn write_image(mime: &str, bytes: &[u8]) -> Result<(), String> {
-    write_clipboard_image(mime, bytes, false)
+    write_clipboard_image(mime, bytes, None)
 }
 
-/// Keeps images received from a peer in local Windows history.
-pub fn write_received_image(mime: &str, bytes: &[u8]) -> Result<(), String> {
-    write_clipboard_image(mime, bytes, true)
+/// Applies the sender's history choice to Windows clipboard history.
+pub fn write_received_image(mime: &str, bytes: &[u8], no_history: bool) -> Result<(), String> {
+    write_clipboard_image(mime, bytes, Some(!no_history))
 }
 
-fn write_clipboard_image(mime: &str, bytes: &[u8], received: bool) -> Result<(), String> {
+fn write_clipboard_image(mime: &str, bytes: &[u8], history: Option<bool>) -> Result<(), String> {
     let owner = window().ok_or("the clipboard watcher isn't running")?;
     let bitmap = super::image::decode(bytes).map_err(|e| e.to_string())?;
     let dib = super::image::dibv5(&bitmap);
     let png = if mime == "image/png" {
         Some(bytes.to_vec())
-    } else if received {
+    } else if history.is_some() {
         super::image::encode_png(&bitmap).ok()
     } else {
         None
@@ -555,8 +573,8 @@ fn write_clipboard_image(mime: &str, bytes: &[u8], received: bool) -> Result<(),
         blocks.push((format("PNG"), png));
     }
     blocks.push((CF_DIBV5, dib));
-    if received {
-        blocks.push((format("CanIncludeInClipboardHistory"), 1u32.to_le_bytes().to_vec()));
+    if let Some(include) = history {
+        blocks.push((format("CanIncludeInClipboardHistory"), u32::from(include).to_le_bytes().to_vec()));
         blocks.push((format("CanUploadToCloudClipboard"), 0u32.to_le_bytes().to_vec()));
     }
     let _open = Opened::open(Some(owner)).ok_or("the clipboard is busy")?;
