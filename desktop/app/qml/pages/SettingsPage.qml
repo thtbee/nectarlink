@@ -494,6 +494,7 @@ Item {
         case "mute_pc": return qsTr("Mute PC audio")
         case "unmute_pc": return qsTr("Unmute PC audio")
         case "run_command": return qsTr("Run command")
+        case "deck_tile": return qsTr("Run Deck tile")
         case "notify":
         case "show_toast": return qsTr("Show notification")
         default: return (a || "").replace(/_/g, " ")
