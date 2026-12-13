@@ -125,7 +125,7 @@ fn kde_shortcut(action: MagnifyAction) -> &'static str {
 }
 
 fn kde(action: MagnifyAction) -> bool {
-    let run = || -> zbus::Result<bool> {
+    kde_call(|| {
         let conn = zbus::blocking::Connection::session()?;
         let loaded: bool = conn
             .call_method(
@@ -148,8 +148,12 @@ fn kde(action: MagnifyAction) -> bool {
             &(kde_shortcut(action),),
         )?;
         Ok(true)
-    };
-    match run() {
+    })
+}
+
+// Automations can run a Deck shortcut directly on a Tokio worker.
+fn kde_call(run: impl FnOnce() -> zbus::Result<bool> + Send) -> bool {
+    match super::non_tokio(run) {
         Ok(done) => done,
         Err(e) => {
             tracing::info!(error = %e, "KWin's zoom didn't answer");
@@ -161,6 +165,14 @@ fn kde(action: MagnifyAction) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn kde_calls_leave_tokio_for_automations_and_remote_input() {
+        let probe = || kde_call(|| Ok(tokio::runtime::Handle::try_current().is_err()));
+        assert!(probe());
+        assert!(tokio::task::spawn_blocking(probe).await.unwrap());
+        assert!(!kde_call(|| Err(zbus::Error::Failure("no session bus".into()))));
+    }
 
     #[test]
     fn gnome_and_kde_are_known_by_any_of_their_names() {
