@@ -1165,10 +1165,17 @@ pub mod chat {
 }
 
 /// Body of `chat.message`: a note, by the ID its writer gave it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChatMessage {
     pub id: String,
     pub text: String,
+}
+
+/// Never prints the note's text (protocol v0 §11).
+impl std::fmt::Debug for ChatMessage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ChatMessage").field("id", &self.id).finish_non_exhaustive()
+    }
 }
 
 impl ChatMessage {
@@ -1178,10 +1185,17 @@ impl ChatMessage {
 }
 
 /// Body of `chat.edit`: a note's new text.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChatEdit {
     pub id: String,
     pub text: String,
+}
+
+/// Never prints the note's text (protocol v0 §11).
+impl std::fmt::Debug for ChatEdit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ChatEdit").field("id", &self.id).finish_non_exhaustive()
+    }
 }
 
 impl ChatEdit {
@@ -1233,9 +1247,16 @@ pub struct NotifyHold {
 }
 
 /// Body of `notify.removed` and `notify.dismiss`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NotifyKey {
     pub key: String,
+}
+
+/// Never prints the key, which names the app and its conversation (protocol v0 §11).
+impl std::fmt::Debug for NotifyKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NotifyKey").finish_non_exhaustive()
+    }
 }
 
 /// Body of `notify.action`.
@@ -1904,7 +1925,7 @@ pub fn is_app_key(key: &str) -> bool {
 }
 
 /// Body of `mirror.start`: show me your screen.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MirrorStart {
     /// The longer side, in pixels, at most (the phone scales down).
     pub max_size: u32,
@@ -1965,6 +1986,29 @@ pub struct MirrorStart {
     /// [`mirror::NOTIFICATION_LINK`]; others ignore it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notification_key: Option<String>,
+}
+
+/// Never prints the notification key (protocol v0 §11).
+impl std::fmt::Debug for MirrorStart {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MirrorStart")
+            .field("max_size", &self.max_size)
+            .field("fps", &self.fps)
+            .field("bitrate", &self.bitrate)
+            .field("audio", &self.audio)
+            .field("session", &self.session)
+            .field("app", &self.app)
+            .field("stay_awake", &self.stay_awake)
+            .field("screen_off", &self.screen_off)
+            .field("watch", &self.watch)
+            .field("sound_only", &self.sound_only)
+            .field("display", &self.display)
+            .field("app_user", &self.app_user)
+            .field("window", &self.window)
+            .field("no_prompt", &self.no_prompt)
+            .field("notification_key", &self.notification_key.is_some())
+            .finish()
+    }
 }
 
 impl MirrorStart {
@@ -2145,12 +2189,22 @@ impl MirrorDisplays {
 }
 
 /// A selectable window on a paired PC.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MirrorWindow {
     pub id: String,
     pub title: String,
     #[serde(default, with = "serde_bytes", skip_serializing_if = "Vec::is_empty")]
     pub preview: Vec<u8>,
+}
+
+/// Never prints the window's title or picture (protocol v0 §11).
+impl std::fmt::Debug for MirrorWindow {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MirrorWindow")
+            .field("id", &self.id)
+            .field("preview", &self.preview.len())
+            .finish_non_exhaustive()
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -2946,7 +3000,7 @@ pub struct CameraCaptureCancel {
 }
 
 /// `camera.capture.meta`: Header frame sent on a `camera` / `result` stream before the raw image bytes.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CameraCaptureResultMeta {
     pub request_id: String,
     pub mode: CameraCaptureMode,
@@ -2958,6 +3012,20 @@ pub struct CameraCaptureResultMeta {
     pub width: u32,
     #[serde(default)]
     pub height: u32,
+}
+
+/// Never prints the file name (protocol v0 §11).
+impl std::fmt::Debug for CameraCaptureResultMeta {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CameraCaptureResultMeta")
+            .field("request_id", &self.request_id)
+            .field("mode", &self.mode)
+            .field("mime", &self.mime)
+            .field("size", &self.size)
+            .field("width", &self.width)
+            .field("height", &self.height)
+            .finish_non_exhaustive()
+    }
 }
 
 // ---- Messages (docs/protocol/sms.md) ----
@@ -7331,6 +7399,49 @@ name"
         assert!(!MirrorVolume { level: 101 }.is_valid());
         let env = crate::Envelope::new(types::MIRROR_VOLUME, &MirrorVolume { level: 40 }).unwrap();
         assert_eq!(env.body::<MirrorVolume>().unwrap(), MirrorVolume { level: 40 });
+    }
+
+    #[test]
+    fn content_bearing_bodies_hide_text_and_keys_in_debug() {
+        let note = ChatMessage { id: "n1".into(), text: "meet at noon".into() };
+        assert!(!format!("{note:?}").contains("noon"));
+        let edit = ChatEdit { id: "n1".into(), text: "meet at one".into() };
+        assert!(!format!("{edit:?}").contains("meet"));
+        let key = NotifyKey { key: "0|com.example.chat|7|alice|1000".into() };
+        assert!(!format!("{key:?}").contains("alice"));
+        let window =
+            MirrorWindow { id: "1a2b".into(), title: "Bank statement.pdf".into(), preview: vec![9; 4] };
+        assert!(!format!("{window:?}").contains("Bank"));
+        let meta = CameraCaptureResultMeta {
+            request_id: "r1".into(),
+            mode: CameraCaptureMode::Photo,
+            file_name: "Passport scan.jpg".into(),
+            mime: "image/jpeg".into(),
+            size: 10,
+            width: 1,
+            height: 1,
+        };
+        assert!(!format!("{meta:?}").contains("Passport"));
+        let start = MirrorStart {
+            max_size: 0,
+            fps: 0,
+            bitrate: 0,
+            audio: false,
+            session: 2,
+            app: Some("com.example.chat".into()),
+            stay_awake: false,
+            screen_off: false,
+            watch: None,
+            sound_only: false,
+            display: None,
+            app_user: None,
+            window: None,
+            no_prompt: false,
+            notification_key: Some("0|com.example.chat|7|alice|1000".into()),
+        };
+        let printed = format!("{start:?}");
+        assert!(!printed.contains("alice"));
+        assert!(printed.contains("notification_key: true"));
     }
 
     #[test]
