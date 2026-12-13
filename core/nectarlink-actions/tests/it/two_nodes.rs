@@ -734,3 +734,71 @@ async fn transfer_control_and_transfer_accept_enforce_device_allowlist_and_files
     pc.shutdown().await;
     phone.shutdown().await;
 }
+
+/// A PC whose clipboard takes whatever arrives.
+struct PcClipboard;
+
+impl Platform for PcClipboard {
+    fn set_clipboard(&self, _text: &str) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn clipboard_history_shows_only_clips_from_devices_the_agent_may_use() {
+    let (phone_dir, pc_dir) = (TempDir::new().unwrap(), TempDir::new().unwrap());
+    let phone = Node::start(
+        config(&phone_dir, "Test Phone", DeviceKind::Phone),
+        Arc::new(nectarlink_core::NoopPlatform),
+    )
+    .await
+    .unwrap();
+    let pc =
+        Node::start(config(&pc_dir, "Test PC", DeviceKind::Desktop), Arc::new(PcClipboard)).await.unwrap();
+    let (mut phone_events, mut pc_events) = (phone.events(), pc.events());
+    let uri = pc.pairing_start_qr().await.unwrap();
+    phone.pairing_join(&uri.to_uri()).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(online(&mut phone_events, pc.device_id()), online(&mut pc_events, phone.device_id()));
+    })
+    .await
+    .expect("paired and connected");
+    phone.send_clipboard(pc.device_id(), "dinner at eight".into()).await.unwrap();
+    assert_eq!(pc.clipboard_history(None)[0].device_id, Some(phone.device_id()));
+
+    let store = Arc::new(Store::in_memory().unwrap());
+    let grants: BTreeSet<Grant> = [Grant::new(Scope::Clipboard, Access::Read)].into_iter().collect();
+    let (client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    let gw = Gateway::new(Arc::new(Host::new(pc_dir.path().to_path_buf())), store.clone());
+    gw.set_switches(Switches { enabled: true, read_only: false });
+    gw.set_node(Some(Arc::new(pc.clone())));
+    let caller = Caller { token, channel: "cli".into() };
+    let texts = || {
+        let (gw, caller) = (&gw, &caller);
+        async move {
+            let out = gw.invoke(caller, "clipboard.history", json!({})).await.unwrap();
+            out["entries"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|e| e["text"].as_str().unwrap().to_owned())
+                .collect::<Vec<_>>()
+        }
+    };
+    assert_eq!(texts().await, ["dinner at eight"]);
+
+    // The phone's clipboard switch off hides what it sent earlier.
+    pc.set_device_toggle(phone.device_id(), "clipboard", false).unwrap();
+    assert!(texts().await.is_empty());
+    pc.set_device_toggle(phone.device_id(), "clipboard", true).unwrap();
+    assert_eq!(texts().await, ["dinner at eight"]);
+
+    // So does limiting the agent to another device.
+    let mut limited = store.client(&client.id).unwrap().unwrap();
+    limited.devices = Some([DeviceId([8; 32]).to_string()].into_iter().collect());
+    store.update_client(&limited).unwrap();
+    assert!(texts().await.is_empty());
+
+    pc.shutdown().await;
+    phone.shutdown().await;
+}

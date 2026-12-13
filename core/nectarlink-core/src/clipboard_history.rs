@@ -15,6 +15,7 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+use nectarlink_protocol::DeviceId;
 use serde::{Deserialize, Serialize};
 
 use crate::{Error, identity::KeyProtector, otp};
@@ -62,6 +63,11 @@ pub struct ClipboardHistoryEntry {
     /// sent to (`Pixel, Galaxy Tab` when one copy went to each in turn).
     #[serde(default, alias = "peer_name")]
     pub device_name: String,
+    /// The paired device the clip came from, kept when this PC later sends
+    /// it on. `None` for clips copied on this PC and for clips stored before
+    /// devices were recorded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub device_id: Option<DeviceId>,
     /// `true` when received from a peer; `false` when sent from this device.
     #[serde(default)]
     pub incoming: bool,
@@ -227,6 +233,7 @@ fn parse_stored_state(plain: &[u8]) -> Option<StoredState> {
                     text,
                     mime,
                     device_name,
+                    device_id: None,
                     incoming,
                     timestamp,
                     pinned,
@@ -476,6 +483,27 @@ impl ClipboardHistoryStore {
         device_name: &str,
         incoming: bool,
     ) -> Option<(String, Vec<String>)> {
+        self.record_text_from(text, device_name, incoming, None)
+    }
+
+    /// Records a text clip received from `device` and returns
+    /// `(clip_id, evicted_ids)` if kept.
+    pub fn record_received_text(
+        &self,
+        text: &str,
+        device_name: &str,
+        device: DeviceId,
+    ) -> Option<(String, Vec<String>)> {
+        self.record_text_from(text, device_name, true, Some(device))
+    }
+
+    fn record_text_from(
+        &self,
+        text: &str,
+        device_name: &str,
+        incoming: bool,
+        device: Option<DeviceId>,
+    ) -> Option<(String, Vec<String>)> {
         if text.trim().is_empty() || otp::is_otp_clip(text) {
             return None;
         }
@@ -494,6 +522,9 @@ impl ClipboardHistoryStore {
             let id = s.items[pos].entry.id.clone();
             s.items[pos].entry.device_name =
                 merged_device_name(&s.items[pos].entry, device_name, incoming, now);
+            if incoming {
+                s.items[pos].entry.device_id = device;
+            }
             s.items[pos].entry.incoming = incoming;
             if move_to_top && !pinned {
                 let seq = alloc_seq(&mut s.next_seq);
@@ -514,6 +545,7 @@ impl ClipboardHistoryStore {
                 text: text.to_owned(),
                 mime: None,
                 device_name: device_name.to_owned(),
+                device_id: device,
                 incoming,
                 timestamp: now,
                 pinned: false,
@@ -543,6 +575,29 @@ impl ClipboardHistoryStore {
         device_name: &str,
         incoming: bool,
     ) -> Option<(String, Vec<String>)> {
+        self.record_image_from(mime, bytes, device_name, incoming, None)
+    }
+
+    /// Records an image clip received from `device` and returns
+    /// `(clip_id, evicted_ids)` if kept.
+    pub fn record_received_image(
+        &self,
+        mime: &str,
+        bytes: &[u8],
+        device_name: &str,
+        device: DeviceId,
+    ) -> Option<(String, Vec<String>)> {
+        self.record_image_from(mime, bytes, device_name, true, Some(device))
+    }
+
+    fn record_image_from(
+        &self,
+        mime: &str,
+        bytes: &[u8],
+        device_name: &str,
+        incoming: bool,
+        device: Option<DeviceId>,
+    ) -> Option<(String, Vec<String>)> {
         if bytes.is_empty() || bytes.len() > MAX_IMAGE_BYTES {
             return None;
         }
@@ -569,6 +624,9 @@ impl ClipboardHistoryStore {
             let pinned = s.items[pos].entry.pinned;
             s.items[pos].entry.device_name =
                 merged_device_name(&s.items[pos].entry, device_name, incoming, now);
+            if incoming {
+                s.items[pos].entry.device_id = device;
+            }
             s.items[pos].entry.incoming = incoming;
             if move_to_top && !pinned {
                 let seq = alloc_seq(&mut s.next_seq);
@@ -590,6 +648,7 @@ impl ClipboardHistoryStore {
                 text: String::new(),
                 mime: Some(mime.to_owned()),
                 device_name: device_name.to_owned(),
+                device_id: device,
                 incoming,
                 timestamp: now,
                 pinned: false,
@@ -1021,6 +1080,7 @@ mod tests {
             text: "hello".into(),
             mime: None,
             device_name: device_name.into(),
+            device_id: None,
             incoming: false,
             timestamp,
             pinned: false,
@@ -1080,6 +1140,39 @@ mod tests {
         assert!(store.record_text("copied on this PC", "Pixel", true));
         let text = store.list(None).into_iter().find(|entry| entry.kind == ClipboardItemKind::Text).unwrap();
         assert_eq!((text.device_name.as_str(), text.incoming), ("Pixel", true));
+    }
+
+    #[test]
+    fn a_received_clip_remembers_its_device() {
+        let dir = tempfile::tempdir().unwrap();
+        let pixel = DeviceId([7; 32]);
+        let tab = DeviceId([8; 32]);
+        {
+            let store = ClipboardHistoryStore::open(dir.path(), Arc::new(PlainKeyProtector));
+            assert!(store.record_text("copied on this PC", "Pixel", false));
+            assert!(store.record_received_text("from the phone", "Pixel", pixel).is_some());
+            assert!(store.record_received_image("image/png", b"photo", "Pixel", pixel).is_some());
+            // Sending it on from here still says where it came from.
+            assert!(store.record_text("from the phone", "Galaxy Tab", false));
+            // Received again from another device, it is that device's now.
+            assert!(store.record_received_image("image/png", b"photo", "Galaxy Tab", tab).is_some());
+        }
+        let store = ClipboardHistoryStore::open(dir.path(), Arc::new(PlainKeyProtector));
+        let device = |text: &str, kind: ClipboardItemKind| {
+            store.list(None).into_iter().find(|e| e.text == text && e.kind == kind).unwrap().device_id
+        };
+        assert_eq!(device("copied on this PC", ClipboardItemKind::Text), None);
+        assert_eq!(device("from the phone", ClipboardItemKind::Text), Some(pixel));
+        assert_eq!(device("", ClipboardItemKind::Image), Some(tab));
+    }
+
+    #[test]
+    fn clips_stored_before_devices_were_kept_still_load() {
+        let plain = br#"{"items":[{"id":"clip_00000001","text":"old note","device_name":"Pixel","incoming":true,"timestamp":1}]}"#;
+        let state = parse_stored_state(plain).unwrap();
+        assert_eq!(state.items.len(), 1);
+        assert_eq!(state.items[0].entry.device_id, None);
+        assert_eq!(state.items[0].entry.device_name, "Pixel");
     }
 
     #[test]

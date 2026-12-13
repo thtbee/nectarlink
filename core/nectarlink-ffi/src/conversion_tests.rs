@@ -469,6 +469,7 @@ fn records_for_the_app_keep_every_field() {
         text: String::new(),
         mime: Some("image/png".into()),
         device_name: "Desk".into(),
+        device_id: Some(id),
         incoming: true,
         timestamp: 1_700_000_000,
         pinned: true,

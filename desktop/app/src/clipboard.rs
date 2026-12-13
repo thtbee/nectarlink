@@ -632,6 +632,7 @@ mod tests {
             text: text.into(),
             mime: (kind == ClipboardItemKind::Image).then(|| "image/png".into()),
             device_name: "Pixel 9".into(),
+            device_id: None,
             incoming,
             timestamp: 1_700_000_000,
             pinned,
