@@ -406,8 +406,8 @@ private fun DeskContent(
     }
 
     // The tray slips away 6 s after the last touch, never while the volume or Lock PC is held.
-    LaunchedEffect(awake, lastTouch, holding, customizing) {
-        if (!awake || customizing) return@LaunchedEffect
+    LaunchedEffect(awake, lastTouch, holding, customizing, pointerDown) {
+        if (!awake || customizing || pointerDown) return@LaunchedEffect
         val wait = DeskTray.remaining(System.currentTimeMillis(), lastTouch, holding) ?: return@LaunchedEffect
         delay(wait)
         awake = false
