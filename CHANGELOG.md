@@ -2583,6 +2583,13 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **Listing a Windows PC's windows and screens to share no longer holds up the connection.** While
   the PC took their previews, up to two seconds, it read nothing else from the phone, and a network
   change then could close a working connection.
+- **Phone storage on Android 10 asks for a folder instead of a dead end.** Android 10 has no
+  all-files access to grant, so the button opened App info with nothing to turn on. It now opens
+  Android's folder picker, as the Google Play build already did.
+- **A mirror request from the PC opens on the phone when NectarLink is open, even with its
+  notifications off.** It used to wait for a notification the phone wasn't allowed to show.
+- **Replying to a problem report from its notification no longer freezes on a slow network.** The
+  reply keeps sending after the notification lets go.
 
 ## 0.1.6 (2026-12-02)
 
