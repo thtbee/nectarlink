@@ -1207,6 +1207,25 @@ pub fn drop_thumb(path: &str) {
     }
 }
 
+pub fn clear_thumbnails(device: Option<DeviceId>) {
+    if let Some(device) = device {
+        storage_thumbs::clear_device_cache(device);
+    } else {
+        storage_thumbs::clear_all();
+    }
+    if state(|s| {
+        if device.is_some() && device != s.device {
+            return false;
+        }
+        s.active_thumb_keys.clear();
+        s.thumbs.clear();
+        s.thumb_revision = s.thumb_revision.wrapping_add(1);
+        true
+    }) {
+        changed();
+    }
+}
+
 fn cancel_active_thumbs() {
     let keys: Vec<ThumbKey> = state(|s| s.active_thumb_keys.drain().map(|(_, k)| k).collect());
     for key in keys {

@@ -958,6 +958,7 @@ pub fn clear_cache_at(data_dir: &Path) {
 /// Immediately deletes all cached photo thumbnails and viewer files on disk
 /// and resets in-memory thumbnail state.
 pub fn clear_cache() {
+    crate::phone_files::clear_thumbnails(None);
     clear_cache_at(&core_host::host().data_dir);
     gallery_state(|s| {
         s.generation = s.generation.wrapping_add(1);
@@ -1055,6 +1056,7 @@ pub fn clear_offline_devices_cache() {
     let drag_dir = photos_drag_dir();
     let _ = std::thread::Builder::new().name("photos-clear-offline".into()).spawn(move || {
         for (idx, device) in offline.into_iter().enumerate() {
+            crate::phone_files::clear_thumbnails(Some(device));
             let clear_drag = (!any_online && idx == 0).then_some(drag_dir.as_path());
             clear_device_disk_cache_at(&cache_root, &images_dir, clear_drag, device);
         }
@@ -1066,8 +1068,9 @@ pub fn clear_offline_devices_cache() {
 pub fn cache_stats() -> (usize, u64) {
     let mut files = Vec::new();
     collect_cache_files(&photos_cache_root(), &mut files);
-    let mut count = files.len();
-    let mut bytes: u64 = files.iter().map(|(_, len, _)| *len).sum();
+    let (mut count, mut bytes) = crate::storage_thumbs::cache_stats();
+    count += files.len();
+    bytes += files.iter().map(|(_, len, _)| *len).sum::<u64>();
     if let Ok(entries) = std::fs::read_dir(crate::notifications::images_dir()) {
         for entry in entries.flatten() {
             let path = entry.path();

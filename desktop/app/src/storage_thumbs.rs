@@ -200,13 +200,10 @@ impl DiskThumbCache {
         });
     }
 
-    /// Removes all cached thumbnails for every device.
-    #[cfg(test)]
     pub fn total_bytes(&self) -> u64 {
         self.total_bytes
     }
 
-    #[cfg(test)]
     pub fn len(&self) -> usize {
         self.entries.len()
     }
@@ -367,6 +364,13 @@ struct Manager {
 }
 
 impl Manager {
+    fn clear_all(&mut self, data_dir: &Path) {
+        // Dropping the senders cancels outstanding requests. Reopen lazily
+        // so the next count also reflects any files the OS kept open.
+        *self = Self::new();
+        clear_cache_at(data_dir);
+    }
+
     fn new() -> Self {
         Self {
             cache: None,
@@ -399,6 +403,14 @@ fn cache_root_at(data_dir: &Path) -> PathBuf {
 /// when "Clear photo thumbnails on disconnect" is enabled).
 pub fn clear_cache_at(data_dir: &Path) {
     let _ = std::fs::remove_dir_all(cache_root_at(data_dir));
+}
+
+pub fn clear_all() {
+    manager(|m| m.clear_all(&core_host::host().data_dir));
+}
+
+pub fn cache_stats() -> (usize, u64) {
+    manager(|m| m.cache_mut().map_or((0, 0), |c| (c.len(), c.total_bytes())))
 }
 
 /// Cancels in-flight requests and removes cached thumbnails for `device`.
@@ -596,7 +608,7 @@ pub fn cancel_device(device: DeviceId) {
     }
 }
 
-fn spawn_fetch(key: ThumbKey, cancel_rx: oneshot::Receiver<()>) {
+fn spawn_fetch(key: ThumbKey, mut cancel_rx: oneshot::Receiver<()>) {
     let Some(node) = core_host::node() else {
         finish_fetch(key, None);
         return;
@@ -607,7 +619,7 @@ fn spawn_fetch(key: ThumbKey, cancel_rx: oneshot::Receiver<()>) {
             return;
         }
         let fetched = tokio::select! {
-            _ = cancel_rx => return,
+            _ = &mut cancel_rx => return,
             res = node.storage_thumb(key.device, key.path.clone()) => res,
         };
         let saved = match fetched {
@@ -625,12 +637,19 @@ fn spawn_fetch(key: ThumbKey, cancel_rx: oneshot::Receiver<()>) {
                     None
                 } else {
                     let key_for_put = key.clone();
-                    tokio::task::spawn_blocking(move || {
-                        manager(|m| m.cache_mut()?.put(&key_for_put, &bytes).ok())
+                    let result = tokio::task::spawn_blocking(move || {
+                        manager(|m| {
+                            // A clear can arrive after the RPC but before the disk write.
+                            if !matches!(cancel_rx.try_recv(), Err(oneshot::error::TryRecvError::Empty)) {
+                                return None;
+                            }
+                            Some(m.cache_mut().and_then(|c| c.put(&key_for_put, &bytes).ok()))
+                        })
                     })
                     .await
-                    .ok()
-                    .flatten()
+                    .unwrap_or(Some(None));
+                    let Some(path) = result else { return };
+                    path
                 }
             }
             Err(e) => {
@@ -685,6 +704,25 @@ mod tests {
         assert_ne!(base.digest(), key(1, "DCIM/IMG_1.jpg", 1001, 1700000000).digest());
         assert_ne!(base.digest(), key(1, "DCIM/IMG_1.jpg", 1000, 1700000001).digest());
         assert_eq!(base.digest(), key(1, "DCIM/IMG_1.jpg", 1000, 1700000000).digest());
+    }
+
+    #[test]
+    fn clearing_storage_thumbnails_resets_disk_and_accounting() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = cache_root_at(dir.path());
+        let mut m = Manager::new();
+        let cache = m.cache.insert(DiskThumbCache::open(root.clone(), 100));
+        let a = key(1, "a.jpg", 1, 1);
+        let b = key(2, "b.jpg", 1, 1);
+        let first = cache.put(&a, &[1; 10]).unwrap();
+        let second = cache.put(&b, &[2; 20]).unwrap();
+        cache.remove_device(a.device);
+        assert!(!first.exists() && second.exists());
+        assert_eq!((cache.len(), cache.total_bytes()), (1, 20));
+        m.clear_all(dir.path());
+        assert!(m.cache.is_none() && !second.exists());
+        let reopened = DiskThumbCache::open(root, 100);
+        assert_eq!((reopened.len(), reopened.total_bytes()), (0, 0));
     }
 
     #[test]
