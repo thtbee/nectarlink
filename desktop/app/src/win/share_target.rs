@@ -92,6 +92,7 @@ pub const REGISTER_ARG: &str = "--register-package";
 /// Windows creates `microsoft.system.package.metadata` in the install folder under
 /// Program Files. So when that's what stops it, this asks for admin rights, once
 /// per version of the app, so saying no isn't asked again until the next update.
+/// A folder setup locked goes straight to that helper ([`first_attempt`]).
 /// Leave earlier registrations alone if they already include the required capabilities.
 pub fn ensure_sparse_package(data_dir: PathBuf) {
     let Ok(exe) = std::env::current_exe() else { return };
@@ -104,18 +105,24 @@ pub fn ensure_sparse_package(data_dir: PathBuf) {
         if registered(&name) {
             return;
         }
-        let locked = locked_custom_folder(&dir);
-        match register(&dir) {
-            // Only administrators can turn inheritance off again; setup checks
-            // the folder and replaces what's in it on the next update.
-            Ok(()) if locked && inherits(&dir) != Some(false) => {
-                return tracing::warn!("sparse package registered, but the install folder inherits again");
+        match first_attempt(locked_custom_folder(&dir), developer_mode()) {
+            Attempt::AsUser => match register(&dir) {
+                Ok(()) => return tracing::info!("sparse package registered"),
+                Err(error) if !needs_admin(&error) => {
+                    return tracing::info!(%error, "sparse package not registered (an unsigned one needs Developer Mode)");
+                }
+                Err(error) => {
+                    tracing::info!(%error, "can't register the sparse package without admin rights")
+                }
+            },
+            Attempt::Elevated => {
+                tracing::info!("the install folder's permissions need the elevated helper to register")
             }
-            Ok(()) => return tracing::info!("sparse package registered"),
-            Err(error) if !needs_admin(&error) => {
-                return tracing::info!(%error, "sparse package not registered (an unsigned one needs Developer Mode)");
+            Attempt::Skip => {
+                return tracing::info!(
+                    "sparse package not registered (an unsigned one needs Developer Mode)"
+                );
             }
-            Err(error) => tracing::info!(%error, "can't register the sparse package without admin rights"),
         }
         let asked = data_dir.join("sparse-package-asked");
         let version = env!("CARGO_PKG_VERSION");
@@ -136,6 +143,40 @@ pub fn ensure_sparse_package(data_dir: PathBuf) {
             Err(error) => tracing::warn!(%error, "can't start the helper that registers the sparse package"),
         }
     });
+}
+
+/// How [`ensure_sparse_package`] first tries to register.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Attempt {
+    /// As this user, asking for admin rights only if Windows needs them.
+    AsUser,
+    /// Straight through the elevated helper, which keeps the folder locked.
+    Elevated,
+    /// Not at all: Windows would refuse whoever asks.
+    Skip,
+}
+
+/// Registering as this user turns a locked folder's inheritance back on, and
+/// only an administrator can turn it off again, so a locked folder goes to the
+/// elevated helper ([`register_keeping_lock`]). Without Developer Mode that
+/// would fail too (0x80073CFF), so it isn't asked for. Other folders go as
+/// before.
+fn first_attempt(locked: bool, developer_mode: bool) -> Attempt {
+    match (locked, developer_mode) {
+        (false, _) => Attempt::AsUser,
+        (true, true) => Attempt::Elevated,
+        (true, false) => Attempt::Skip,
+    }
+}
+
+/// Whether Developer Mode is on, which an unsigned package needs to register.
+fn developer_mode() -> bool {
+    use windows::Win32::System::Registry::HKEY_LOCAL_MACHINE;
+    super::reg_dword(
+        HKEY_LOCAL_MACHINE,
+        r"SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock",
+        "AllowDevelopmentWithoutDevLicense",
+    ) == Some(1)
 }
 
 /// The elevated helper ([`REGISTER_ARG`]): registers the package next to this exe.
@@ -585,6 +626,16 @@ mod tests {
              Windows developer license or a sideloading-enabled system."
         ));
         assert!(!needs_admin(""));
+    }
+
+    #[test]
+    fn a_locked_folder_registers_only_through_the_elevated_helper() {
+        assert_eq!(first_attempt(false, true), Attempt::AsUser);
+        // Unlocked folders keep trying as the user, which logs why it can't.
+        assert_eq!(first_attempt(false, false), Attempt::AsUser);
+        assert_eq!(first_attempt(true, true), Attempt::Elevated);
+        // No prompt for a registration Windows would refuse anyway.
+        assert_eq!(first_attempt(true, false), Attempt::Skip);
     }
 
     #[test]
