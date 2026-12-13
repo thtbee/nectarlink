@@ -346,8 +346,6 @@ object InputServer {
 
     private val smsReadLock = Any()
 
-    private val smsWriteMode = arrayOf("appops", "get", "com.android.shell", "WRITE_SMS")
-
     private val APP_OP_MODES = setOf("allow", "ignore", "deny", "default", "foreground")
 
     /**
@@ -2827,7 +2825,7 @@ object InputServer {
         private fun writeSms(build: (String) -> List<Array<String>>): Boolean = synchronized(smsReadLock) {
             // A mode that can't be read is put back as `default`, as it
             // is unless something changed it.
-            val previous = capture(smsWriteMode)?.let(::parseAppOpMode) ?: "default"
+            val previous = capture(arrayOf("appops", "get", "com.android.shell", "WRITE_SMS"))?.let(::parseAppOpMode) ?: "default"
             val commands = build(previous)
             var ran = true
             try {

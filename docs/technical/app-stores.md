@@ -217,11 +217,17 @@ Play's APK for `arm64-v8a`, `armeabi-v7a` and `x86_64`, and runs
 `android/scripts/check-store-build.py play` on each:
 
 - the merged manifest: the permissions and components Play leaves out are gone,
-  and what it needs is there;
+  none of the permissions Play reviews on their own that NectarLink doesn't use
+  came in with a library (advertising ID, location, exact alarms, receiving or
+  writing SMS, outgoing calls, device admin), what it needs is there, and the
+  app isn't debuggable;
+- Assist's accessibility service config doesn't set `isAccessibilityTool`;
 - the code: no update feed, release download, donation page or GitHub release
-  or issue addresses, and no self-updater classes;
-- every 64-bit native library: each LOAD segment aligned to 16 KB pages
-  (`llvm-readelf -l`), as Play requires, and stored on a 16 KB boundary in APKs.
+  or issue addresses, no self-updater classes, and no `WRITE_SMS` (the shell
+  writing the phone's messages);
+- the native libraries: `arm64-v8a` ones are there, and every 64-bit one has
+  each LOAD segment aligned to 16 KB pages (`llvm-readelf -l`), as Play
+  requires, and is stored on a 16 KB boundary in APKs.
 
 Pull requests and manual runs keep the files as the artifact
 `nectarlink-android-play` (the unsigned bundle, the one without banking pause,
