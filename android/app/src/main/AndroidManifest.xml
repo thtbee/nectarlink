@@ -492,6 +492,15 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <!-- The folder picker, for phone storage on the PC where All files access
+             isn't offered: the Play build, and Android 10's scoped storage. -->
+        <activity
+            android:name=".storage.PickFolderActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <receiver
             android:name=".mic.MicDeclineReceiver"
             android:exported="false" />

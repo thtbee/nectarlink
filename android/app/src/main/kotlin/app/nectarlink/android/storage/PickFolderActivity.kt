@@ -12,7 +12,8 @@ import app.nectarlink.android.NectarlinkApplication
  *
  * Where the GitHub build asks for All files access, the Google Play build
  * opens this instead: Play allows All files access to file managers only, and
- * picked folders already cover phone storage on the PC
+ * picked folders already cover phone storage on the PC. So does every build on
+ * Android 10, whose scoped storage leaves no All files access to ask for
  * ([PhoneStorage.allFilesAccessIntent]).
  */
 class PickFolderActivity : ComponentActivity() {

@@ -274,9 +274,11 @@ internal fun LazyListScope.homeStatusStack(
                         Button(onClick = {
                             onAllowStorage(pcId)
                             if (!state.storageAllFilesAccess && state.storageSafFolders.isEmpty()) {
-                                context.startActivity(
-                                    app.nectarlink.android.storage.PhoneStorage.allFilesAccessIntent(context),
-                                )
+                                runCatching {
+                                    context.startActivity(
+                                        app.nectarlink.android.storage.PhoneStorage.allFilesAccessIntent(context),
+                                    )
+                                }
                             }
                         }) { Text(stringResource(R.string.action_allow)) }
                         OutlinedButton(onClick = onDismissStorageRequest) {

@@ -853,9 +853,10 @@ class PhoneStorage(
 
         /** Whether full shared-storage access (`MANAGE_EXTERNAL_STORAGE` on Android 11+) is granted. */
         fun hasAllFilesAccess(context: Context): Boolean =
-            // The Play build never has it on Android 11 and later, even with an app-op left
-            // over from the GitHub build it was installed over.
-            if (BuildConfig.PLAY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // The Play build never has it, even with an app-op left over from the GitHub
+            // build it was installed over, or (Android 8 and 9) with the storage
+            // permission Photos brings along.
+            if (BuildConfig.PLAY) {
                 false
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 Environment.isExternalStorageManager()
@@ -881,14 +882,14 @@ class PhoneStorage(
             if (hasAnyAccess(context)) listOf("storage.read", "storage.write", "storage.thumb") else emptyList()
 
         /**
-         * Intent to open Android's "All files access" settings screen for NectarLink. The
-         * Play build can't have All files access (Play keeps it for file managers), so
-         * there it opens the folder picker instead (src/play: `PickFolderActivity`).
+         * Intent to open Android's "All files access" settings screen for NectarLink. Where
+         * All files access isn't offered ([offersAllFiles]: the Play build, which Play keeps
+         * from it, and Android 10's scoped storage) it opens the folder picker instead
+         * ([PickFolderActivity]).
          */
         fun allFilesAccessIntent(context: Context): Intent {
-            if (BuildConfig.PLAY) {
-                // The Play build's own activity (src/play), which only it declares.
-                return Intent().setClassName(context, "app.nectarlink.android.storage.PickFolderActivity")
+            if (!offersAllFiles()) {
+                return Intent(context, PickFolderActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

@@ -93,7 +93,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.core.BackgroundAccess
@@ -1146,8 +1145,8 @@ private fun PermissionsStepContent(
             id = "storage",
             titleRes = R.string.walkthrough_perm_storage_title,
             whatItDoesRes = R.string.walkthrough_perm_storage_does,
-            // The Play build has picked folders only, no All files access.
-            whatAndroidRequiresRes = if (BuildConfig.PLAY) R.string.walkthrough_perm_storage_requires_play else R.string.walkthrough_perm_storage_requires,
+            // The Play build, and Android 10, have picked folders only, no All files access.
+            whatAndroidRequiresRes = if (!PhoneStorage.offersAllFiles()) R.string.walkthrough_perm_storage_requires_play else R.string.walkthrough_perm_storage_requires,
             optional = true,
             granted = state.storageAllFilesAccess || state.storageSafFolders.isNotEmpty(),
             onGrant = {
