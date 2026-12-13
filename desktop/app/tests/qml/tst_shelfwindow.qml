@@ -523,6 +523,31 @@ Item {
             tryVerify(() => root.calls("closeShelf").length === 1, 1000)
         }
 
+        function test_focus_lost_during_native_drag_closes_after_drag() {
+            shelf.keepOpen = false
+            shelf.nativeDragActive = true
+            other.requestActivate()
+            tryVerify(() => other.active && !shelf.active)
+            compare(root.calls("closeShelf").length, 0)
+            shelf.nativeDragActive = false
+            tryVerify(() => root.calls("closeShelf").length === 1)
+        }
+
+        function test_cancelled_hover_drag_keeps_the_close_delay() {
+            const drag = Qt.createQmlObject('import QtQuick; Item { x: 30; y: 30; width: 5; height: 5 }',
+                                           shelf.contentItem)
+            shelf.keepOpen = false
+            shelf.autoCloseMs = 150
+            other.requestActivate()
+            tryVerify(() => shelf.autoClosePending)
+            drag.Drag.active = true
+            tryVerify(() => drag.Drag.target !== null)
+            wait(210)
+            verify(shelf.autoClosePending)
+            drag.Drag.cancel()
+            tryVerify(() => root.calls("closeShelf").length === 1, 1000)
+        }
+
         // A pinned Shelf ignores the auto-close delay, and pinning during a countdown cancels it (#1344).
         function test_pinned_shelf_ignores_auto_close_delay() {
             shelf.keepOpen = true

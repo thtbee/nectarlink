@@ -538,6 +538,11 @@ Window {
     onNativeDragActiveChanged: {
         if (nativeDragActive)
             cancelAutoClose()
+        else if (visible && wasActive && !active && !keepOpen)
+            Qt.callLater(() => {
+                if (visible && !active)
+                    pressedAway()
+            })
         AppController.styleShelfWindow()
     }
 
@@ -594,8 +599,13 @@ Window {
         interval: shelfWin.autoCloseMs
         repeat: false
         onTriggered: {
-            if (!shelfWin.closing && !shelfWin.keepOpen && !shelfWin.active
-                && !shelfWin.nativeDragActive && !shelfWin.heldAway && !shelfDropArea.containsDrag)
+            if (shelfWin.closing || shelfWin.keepOpen || shelfWin.active
+                || shelfWin.nativeDragActive || shelfWin.heldAway)
+                return
+            // Keep the countdown pending so a drop can still cancel it.
+            if (shelfDropArea.containsDrag)
+                restart()
+            else
                 shelfWin.dismiss()
         }
     }
