@@ -1951,6 +1951,9 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   reconnecting**, on the PC or on the phone, it could blame the router (AP isolation) for a phone
   that wasn't connecting. It now says which side has reconnecting off and where to turn it back on
   ([#964](https://github.com/thtbee/nectarlink/issues/964)).
+- **No camera question right after pairing.** As the phone's pairing screen closed after pairing by
+  link or nearby, it showed the code scanner for a moment, and the scanner asked for the camera. The
+  camera is now asked only when you scan a code.
 - **Pairing on Android 17 says when local network access is off.** Without Android 17's local network
   permission no PC can be reached, and pairing only said to check both were on the same network.
   It now explains why and offers **Allow**, and a phone's report says whether it's on
