@@ -166,12 +166,6 @@ Item {
         messageModel.sync(messageRows)
         msgSel.prune(messageOrder)
     }
-    // A conversation opens at its newest message, whatever was read before.
-    function resetMessages() {
-        messageModel.clear()
-        messageModel.sync(messageRows)
-        messageList.positionViewAtBeginning()
-    }
     // Conversations matching the search box. Names (the title and the last
     // sender) also match their pinyin (search.rs); the rest only as typed.
     readonly property string query: search.text.trim()
@@ -548,7 +542,9 @@ Item {
             page.switchDraft()
             page.dropPending(false)
             msgSel.clear()
-            page.resetMessages()
+            // The bridge sends the new messages first. Keep those delegates.
+            messageList.forceLayout()
+            messageList.positionViewAtBeginning()
             if (Messages.thread.length > 0) {
                 page.composing = false
                 page.composeRecipients = []
