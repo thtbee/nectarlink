@@ -31,7 +31,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.NectarlinkApplication
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
+import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.bluetooth.BluetoothLink
 import app.nectarlink.android.bluetooth.BluetoothLinkFix
 import app.nectarlink.android.bluetooth.BluetoothLinkStatus
@@ -174,6 +176,19 @@ private fun ClipboardPage(env: SettingsEnv) {
             value = stringResource(if (background) R.string.settings_background_sync_with_elevated else R.string.settings_needs_elevated),
             onClick = env::setUpPower,
         )
+        if (BuildConfig.PLAY && (Elevated.isSetUp() || PhoneClipboard.startupSync(context) != null)) {
+            var startup by remember { mutableStateOf(PhoneClipboard.startupSync(context) == true) }
+            SwitchRow(
+                key = SettingRow.CLIP_STARTUP.key,
+                title = stringResource(R.string.clipboard_startup_title),
+                hint = stringResource(R.string.clipboard_startup_text),
+                checked = startup,
+                onCheckedChange = {
+                    PhoneClipboard.setStartupSync(context, it)
+                    startup = it
+                },
+            )
+        }
         var syncPasswords by remember { mutableStateOf(PhoneClipboard.syncPasswords(context)) }
         SwitchRow(
             key = SettingRow.CLIP_PASSWORDS.key,

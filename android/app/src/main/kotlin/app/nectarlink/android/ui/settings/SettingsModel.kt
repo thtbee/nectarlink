@@ -211,6 +211,7 @@ internal enum class SettingRow(
 
     // Clipboard
     CLIP_BACKGROUND("clip.bg", sec(SettingsSection.CLIPBOARD), R.string.settings_background_sync, R.string.settings_background_sync_off),
+    CLIP_STARTUP("clip.startup", sec(SettingsSection.CLIPBOARD), R.string.clipboard_startup_title, R.string.clipboard_startup_text, gate = RowGate.PLAY),
     CLIP_PASSWORDS("clip.pw", sec(SettingsSection.CLIPBOARD), R.string.settings_clipboard_passwords, R.string.settings_clipboard_passwords_hint),
     CLIP_SCREENSHOTS("clip.shots", sec(SettingsSection.CLIPBOARD), R.string.settings_clipboard_screenshots, R.string.settings_clipboard_screenshots_hint),
     CLIP_SUGGEST("clip.suggest", sec(SettingsSection.CLIPBOARD), R.string.settings_clipboard_suggestions, R.string.settings_clipboard_suggestions_hint),

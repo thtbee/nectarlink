@@ -513,7 +513,9 @@ private fun searchContext(rows: RowContext, appearance: Appearance, allFiles: Bo
     val limits by app.nectarlink.android.notifications.BatteryLimits.flow(context).collectAsStateWithLifecycle()
     val hasBanks = BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY && rows.otherServices &&
         app.nectarlink.android.banking.BankingPause.apps(context).isNotEmpty()
-    return remember(rows, appearance, allFiles, limits.enabled, hasBanks) {
+    val startup = BuildConfig.PLAY && (app.nectarlink.android.elevated.Elevated.isSetUp() ||
+        app.nectarlink.android.clipboard.PhoneClipboard.startupSync(context) != null)
+    return remember(rows, appearance, allFiles, limits.enabled, hasBanks, startup) {
         val dynamic = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
         val wallpaper = dynamic && appearance.dynamicColor
         val bloom = appearance.theme == "bloom" || appearance.theme == "glass"
@@ -521,6 +523,7 @@ private fun searchContext(rows: RowContext, appearance: Appearance, allFiles: Bo
         val black = bloom && !wallpaper && appearance.seed == "black"
         rows.copy(hiddenRows = buildSet {
             if (!hasBanks) add(SettingRow.BANKING_SERVICES)
+            if (!startup) add(SettingRow.CLIP_STARTUP)
             if (allFiles) add(SettingRow.FOLDERS)
             if (!limits.enabled) addAll(listOf(SettingRow.LIMIT_UPPER, SettingRow.LIMIT_LOWER, SettingRow.LIMIT_SILENT, SettingRow.LIMIT_PC))
             if (!bloom || artwork || !dynamic) add(SettingRow.WALLPAPER_COLORS)
