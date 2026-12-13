@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.Display
 import android.view.Surface
@@ -50,6 +51,7 @@ internal class ScreenEncoder(
     /** Why it was stopped ([stop]), for the phone's log. */
     @Volatile private var stoppedFor: MirrorEndReason? = null
     @Volatile private var keyframeWanted = false
+    private val keyframeAsks = KeyframeAsks()
     @Volatile private var resizeWanted = false
     @Volatile private var size: Size = screenSize()
 
@@ -136,7 +138,7 @@ internal class ScreenEncoder(
         // start from any of them.
         var parameters = ByteArray(0)
         while (running && !resizeWanted) {
-            if (keyframeWanted) {
+            if (keyframeWanted && keyframeAsks.take(SystemClock.elapsedRealtime())) {
                 keyframeWanted = false
                 codec.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) })
             }
@@ -164,7 +166,8 @@ internal class ScreenEncoder(
                 // A video stream never drops without asking for a keyframe.
                 MirrorSendResult.NEED_KEYFRAME, MirrorSendResult.DROPPED -> keyframeWanted = true
                 MirrorSendResult.CLOSED -> return true
-                MirrorSendResult.QUEUED -> {}
+                // A keyframe got through: an ask still waiting on the interval is answered.
+                MirrorSendResult.QUEUED -> if (key) keyframeWanted = false
             }
         }
         return !running

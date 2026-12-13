@@ -2499,6 +2499,9 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **Turning the phone or resizing a shared app window while recording no longer spoils the
   recording.** The recording now stops there and saves what it has, so the file plays. Before, the
   saved file could not be played from the start.
+- **Mirroring the phone over a slow connection no longer fills it with full pictures after a
+  hiccup.** The phone asked for a fresh full picture for every frame that couldn't be sent, and some
+  phones then sent one after another. It now asks at most twice a second, like the PC does.
 
 ## 0.1.6 (2026-12-02)
 

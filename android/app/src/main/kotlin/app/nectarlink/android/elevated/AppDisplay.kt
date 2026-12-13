@@ -201,10 +201,13 @@ class AppDisplay(
     }
 
     @Volatile private var codecForKeyframes: MediaCodec? = null
+    private val keyframeAsks = app.nectarlink.android.mirror.KeyframeAsks()
 
     /** The PC's decoder lost its place: a keyframe next. */
     fun requestKeyframe() {
         val codec = codecForKeyframes ?: return
+        // Every frame dropped on a slow link asks again; the next one asked after the interval goes through.
+        if (!keyframeAsks.take(android.os.SystemClock.elapsedRealtime())) return
         runCatching {
             codec.setParameters(android.os.Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) })
         }
