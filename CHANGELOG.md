@@ -1078,6 +1078,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - Settings search leaves out options that only exist on another operating system.
 - Recent calls keeps your place when older calls load.
 - Filled buttons in Graphite show their shadow again in both Paper and Slate.
+- **Pushing the mouse against the screen edge three times** works even when Windows reports
+  slightly different positions past the edge.
 - **The pointer no longer jumps across the phone** as it leaves the edge of a Windows screen.
 - **The Windows key works on its own** when controlling a Windows or Linux PC.
 - **Enter waits for the last letters you typed** before pressing Send on the phone (#1191).

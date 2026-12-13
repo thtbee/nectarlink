@@ -104,7 +104,14 @@ impl EdgeWatch {
             return false;
         }
         let at_edge = from_edge <= 0;
-        let steady = self.last.is_some_and(|(lx, ly)| lx == x && (ly - y).abs() <= PUSH_DRIFT);
+        // A low-level hook can report a different overshoot on every push.
+        let steady = self.last.is_some_and(|(lx, ly)| {
+            let was_at_edge = match self.side {
+                Side::Left => lx <= bounds.left,
+                Side::Right => lx >= bounds.right - 1,
+            };
+            was_at_edge && (ly - y).abs() <= PUSH_DRIFT
+        });
         self.pushes = match (at_edge, steady) {
             (true, true) => self.pushes.saturating_add(1),
             (true, false) => 1,
@@ -833,6 +840,16 @@ mod tests {
         assert!(!watch.moved(-1920, 300, SCREEN));
         assert!(!watch.moved(-1920, 300, SCREEN));
         assert!(watch.moved(-1920, 300, SCREEN));
+    }
+
+    #[test]
+    fn three_steady_pushes_can_overshoot_by_different_amounts() {
+        for (side, [a, b, c]) in [(Side::Right, [2559, 2565, 2561]), (Side::Left, [-1925, -1920, -1923])] {
+            let mut watch = EdgeWatch::new(side);
+            assert!(!watch.moved(a, 300, SCREEN));
+            assert!(!watch.moved(b, 301, SCREEN));
+            assert!(watch.moved(c, 300, SCREEN));
+        }
     }
 
     #[test]
