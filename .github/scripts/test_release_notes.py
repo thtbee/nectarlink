@@ -105,6 +105,13 @@ class ChangelogNotes(unittest.TestCase):
         out = notes.changelog_notes("0.1.6", text)
         self.assertTrue(out.startswith("Toolbar layouts, screen swipes and fixes.\n\n<details>"))
 
+    def test_lead_paragraphs_stay_apart(self):
+        text = CHANGELOG.replace(
+            "## 0.1.6 (unreleased)\n\n", "## 0.1.6 (unreleased)\n\nToolbar layouts\nand fixes.\n\n**Mac users** need\nmacOS 14.4.\n\n"
+        )
+        out = notes.changelog_notes("0.1.6", text)
+        self.assertTrue(out.startswith("Toolbar layouts and fixes.\n\n**Mac users** need macOS 14.4.\n\n<details>"))
+
     def test_no_section(self):
         self.assertEqual(notes.changelog_notes("9.9.9", CHANGELOG), "")
 

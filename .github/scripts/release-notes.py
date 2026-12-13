@@ -231,7 +231,14 @@ def changelog_notes(version: str, changelog: str) -> str:
     if not any(line.strip() for line in section):
         return ""
     first = next((i for i, line in enumerate(section) if line.startswith("### ")), len(section))
-    lead = " ".join(line.strip() for line in section[:first] if line.strip())
+    # Paragraphs stay apart; the lines inside each are joined.
+    paragraphs: list[list[str]] = [[]]
+    for line in section[:first]:
+        if line.strip():
+            paragraphs[-1].append(line.strip())
+        elif paragraphs[-1]:
+            paragraphs.append([])
+    lead = "\n\n".join(" ".join(p) for p in paragraphs if p)
     body = unwrap(section[first:])
     while body and body[-1] == "":
         body.pop()
