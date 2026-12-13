@@ -255,7 +255,7 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   notifications. Settings live in `node.toml`. The `.deb` and `.rpm` include the `nectarlink`
   command with systemd units for it, and it comes as its own download for x86_64 and 64-bit ARM
   Linux with glibc 2.39 or newer, without the desktop app. See [NectarLink on a
-  Server](docs/guide/headless.md). Thanks to [@BraveMomo](https://github.com/BraveMomo) for asking
+  Server](https://github.com/thtbee/nectarlink/blob/main/docs/guide/headless.md). Thanks to [@BraveMomo](https://github.com/BraveMomo) for asking
   ([#731](https://github.com/thtbee/nectarlink/issues/731)), and to
   [@localzet](https://github.com/localzet) for the ARM64 download
   ([#853](https://github.com/thtbee/nectarlink/pull/853),
@@ -318,20 +318,23 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   F-Droid build ([#630](https://github.com/thtbee/nectarlink/pull/630),
   [#344](https://github.com/thtbee/nectarlink/issues/344)).
 - **NectarLink in French.** The phone and the PC apps speak French (Français). It's picked for you
-  on a phone or PC set to French, or under Settings › Appearance › Language. Thanks to
+  on a phone or PC set to French, or in Settings › General › Language on the PC and Settings ›
+  Appearance › Language on the phone. Thanks to
   [@Marigo001](https://github.com/Marigo001) for asking
   ([#1335](https://github.com/thtbee/nectarlink/issues/1335)).
 - **NectarLink in Traditional Chinese.** The phone and the PC apps speak Traditional Chinese
   (繁體中文), with Taiwan's terms. It's picked for you on a phone or PC set to Traditional
-  Chinese (Taiwan, Hong Kong or Macau), or under Settings › Appearance › Language. Thanks to
+  Chinese (Taiwan, Hong Kong or Macau), or in Settings › General › Language on the PC and
+  Settings › Appearance › Language on the phone. Thanks to
   [@GazCore](https://github.com/GazCore) for the whole translation
   ([#1097](https://github.com/thtbee/nectarlink/pull/1097)).
 - **NectarLink in Korean.** The phone and the PC apps speak Korean (한국어). It's picked for you on a
-  phone or PC set to Korean, or under Settings › Appearance › Language. Thanks to [@1awardjun](https://github.com/1awardjun)
+  phone or PC set to Korean, or in Settings › General › Language on the PC and Settings ›
+  Appearance › Language on the phone. Thanks to [@1awardjun](https://github.com/1awardjun)
   ([#1202](https://github.com/thtbee/nectarlink/pull/1202)).
 - **NectarLink in Arabic.** The phone and the PC apps speak Arabic (العربية), laid out right to
-  left. It's picked for you on a phone or PC set to Arabic, or under Settings › Appearance ›
-  Language. On the PC the sidebar sits on the right and the pages, Settings, lists, menus and
+  left. It's picked for you on a phone or PC set to Arabic, or in Settings › General › Language
+  on the PC and Settings › Appearance › Language on the phone. On the PC the sidebar sits on the right and the pages, Settings, lists, menus and
   prompts follow. The touchpad's mouse buttons, the arrow keys, media controls, progress bars and
   the phone's own screen keep their left-to-right order. Thanks to
   [@salahadoroobi](https://github.com/salahadoroobi)
@@ -902,7 +905,7 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   automatically now comes off the PC's clipboard after 45 seconds, unless anything was copied
   since; turn off **Clear copied codes** to keep it. On Linux that needs a Wayland desktop such
   as KDE Plasma or Sway. On Windows, turn on **Type latest code**
-  under **Shortcuts & Rules** (`Ctrl+Alt+O`, or keys of your own) and it types the newest code
+  under **Shortcuts and rules** (`Ctrl+Alt+O`, or keys of your own) and it types the newest code
   from the last 2 minutes into the field you're in, without the clipboard. Thanks to
   [@aihehye](https://github.com/aihehye) for the idea
   ([Discussion #744](https://github.com/thtbee/nectarlink/discussions/744)).
@@ -1008,9 +1011,9 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   count now carries a random ID made only for it. It isn't linked to the device or to you, goes
   nowhere else (never in a problem report), and reinstalling makes a new one. It's sent only while
   the count is on, and turning the count off deletes it. The report service keeps it only as a
-  keyed hash, for 30 days. See [Privacy and Security](docs/guide/privacy-and-security.md).
+  keyed hash, for 30 days. See [Privacy and Security](https://github.com/thtbee/nectarlink/blob/main/docs/guide/privacy-and-security.md).
 - **Help page for Wake when PC is nearby.** Added a dedicated guide page
-  ([Wake when PC is nearby](docs/guide/wake-when-nearby.md)) covering what the Android Companion
+  ([Wake when PC is nearby](https://github.com/thtbee/nectarlink/blob/main/docs/guide/wake-when-nearby.md)) covering what the Android Companion
   Device setting wakes, what the phone and PC need, battery and privacy details, how to turn it
   off, and troubleshooting, linked from the Settings reference and the guide. Thanks to
   [@jed84](https://github.com/jed84) for asking
