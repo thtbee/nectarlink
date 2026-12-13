@@ -1061,9 +1061,6 @@ fn reconfigure_active_stream() {
     }
 }
 
-/// Publishes a top-down BGRX frame into the virtual camera shared mapping
-/// (scaling down if larger than `MAX_WIDTH × MAX_HEIGHT`, mirroring horizontally
-/// if `mirror()` is on) and into the in-app preview `VideoView` when visible.
 thread_local! {
     /// The flipped or scaled copy of the last frame published on this thread,
     /// kept for the next one: a 1080p frame is 8 MB, and a new buffer each
@@ -1071,6 +1068,9 @@ thread_local! {
     static PUBLISH_SCRATCH: std::cell::RefCell<Vec<u8>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
+/// Publishes a top-down BGRX frame into the virtual camera shared mapping
+/// (scaling down if larger than `MAX_WIDTH × MAX_HEIGHT`, mirroring horizontally
+/// if `mirror()` is on) and into the in-app preview `VideoView` when visible.
 fn publish_bgrx_frame(label: &str, width: u32, height: u32, time_us: u64, bgrx: &[u8]) {
     PUBLISH_SCRATCH
         .with_borrow_mut(|scratch| publish_bgrx_frame_with(label, width, height, time_us, bgrx, scratch));

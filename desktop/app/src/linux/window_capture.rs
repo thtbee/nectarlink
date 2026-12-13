@@ -203,11 +203,8 @@ impl WindowCapture {
     }
 
     /// Capture `self.hwnd`, optionally cropped to `crop` (in window-relative coordinates),
-    /// and scale the result into `bgra` (`dst_w` x `dst_h`, tightly packed BGRA).
-    pub fn capture(&mut self, crop: RECT, dst_w: u32, dst_h: u32, bgra: &mut Vec<u8>) -> bool {
-        self.capture_until(crop, dst_w, dst_h, bgra, || false)
-    }
-
+    /// and scale the result into `bgra` (`dst_w` x `dst_h`, tightly packed BGRA). Gives up
+    /// when `stop` says so, so stopping a share doesn't wait for a slow grab.
     pub fn capture_until(
         &mut self,
         crop: RECT,
