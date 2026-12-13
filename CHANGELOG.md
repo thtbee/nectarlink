@@ -2514,6 +2514,9 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **On Linux, the PC's volume and mute say when they couldn't be changed.** Setting them from the
   phone reported success even when the sound system didn't take it, and the PC could then forget to
   unmute or restore its speakers later.
+- **The phone's media volume comes back after its sound played on the PC, even if Android refused
+  the first try.** The volume to give back was forgotten before it was put back, so one refusal left
+  the phone silent. It's now kept and tried again.
 
 ## 0.1.6 (2026-12-02)
 
