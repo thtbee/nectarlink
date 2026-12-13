@@ -7760,10 +7760,15 @@ async fn storage_thumb_round_trips_and_gates_by_capability_and_toggle() {
 
     // 2. A newer phone with `storage.read` + `storage.thumb` enforces the `storage` toggle and round-trips JPEGs.
     let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ, STORAGE_THUMB]).await;
-    let sample_jpeg = vec![0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, b'J', b'F', b'I', b'F', 0xFF, 0xD9];
+    let sample_jpeg = tiny_jpeg(b'S');
+    // Small in bytes, 6000x6000 in its header.
+    let huge_jpeg = vec![
+        0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x17, 0x70, 0x17, 0x70, 0x01, 0x01, 0x11, 0x00, 0xff, 0xd9,
+    ];
     {
         let mut thumbs = phone.platform.storage_thumbs.lock().unwrap();
         thumbs.insert("DCIM/IMG_1.jpg".into(), Ok(sample_jpeg.clone()));
+        thumbs.insert("DCIM/huge.jpg".into(), Ok(huge_jpeg));
         thumbs.insert("Documents/notes.txt".into(), Err(StorageError::Unsupported));
         thumbs.insert("DCIM/too_big.jpg".into(), Ok(vec![0xAA; STORAGE_MAX_THUMB_BYTES + 1]));
     }
@@ -7786,6 +7791,7 @@ async fn storage_thumb_round_trips_and_gates_by_capability_and_toggle() {
     assert!(matches!(pc.node.storage_thumb(phone_id, "Documents/notes.txt").await, Err(Error::Unsupported)));
     assert!(matches!(pc.node.storage_thumb(phone_id, "DCIM/missing.jpg").await, Err(Error::NotFound)));
     assert!(matches!(pc.node.storage_thumb(phone_id, "DCIM/too_big.jpg").await, Err(Error::NotFound)));
+    assert!(matches!(pc.node.storage_thumb(phone_id, "DCIM/huge.jpg").await, Err(Error::Protocol(_))));
 
     // Invalid paths fail client-side validation before hitting the wire.
     assert!(matches!(pc.node.storage_thumb(phone_id, "../escape.jpg").await, Err(Error::Protocol(_))));

@@ -6210,8 +6210,10 @@ impl std::fmt::Debug for StorageThumbData {
 }
 
 impl StorageThumbData {
+    /// A JPEG within the byte bound and [`storage::THUMB_PX`] a side, checked
+    /// from its header before anything decodes it.
     pub fn is_valid(&self) -> bool {
-        !self.data.is_empty() && self.data.len() <= storage::MAX_THUMB_BYTES
+        valid_jpeg_within(&self.data, storage::MAX_THUMB_BYTES, storage::THUMB_PX)
     }
 }
 
@@ -10642,13 +10644,40 @@ name"
             Envelope::from_cbor(&env.to_cbor()).unwrap().expect_body(types::STORAGE_THUMB).unwrap();
         assert_eq!(decoded, req);
 
-        let jpeg = vec![0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10];
-        let resp = StorageThumbData { data: jpeg.clone() };
+        let jpeg = |width: u16, height: u16| {
+            let mut out = vec![
+                0xff,
+                0xd8,
+                0xff,
+                0xc0,
+                0x00,
+                0x0b,
+                8,
+                (height >> 8) as u8,
+                height as u8,
+                (width >> 8) as u8,
+                width as u8,
+                1,
+                1,
+                0x11,
+                0,
+            ];
+            out.extend_from_slice(&[0xff, 0xd9]);
+            out
+        };
+        let resp = StorageThumbData { data: jpeg(256, 144) };
         assert!(resp.is_valid());
         assert!(!format!("{resp:?}").contains("255, 216"), "never prints thumbnail bytes");
         assert!(!StorageThumbData { data: Vec::new() }.is_valid());
-        assert!(StorageThumbData { data: vec![0u8; storage::MAX_THUMB_BYTES] }.is_valid());
-        assert!(!StorageThumbData { data: vec![0u8; storage::MAX_THUMB_BYTES + 1] }.is_valid());
+        assert!(StorageThumbData { data: jpeg(144, 256) }.is_valid());
+        assert!(!StorageThumbData { data: jpeg(257, 144) }.is_valid());
+        assert!(!StorageThumbData { data: jpeg(6000, 6000) }.is_valid(), "small bytes, huge picture");
+        assert!(!StorageThumbData { data: vec![0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10] }.is_valid());
+        let mut padded = jpeg(256, 256);
+        padded.resize(storage::MAX_THUMB_BYTES, 0);
+        assert!(StorageThumbData { data: padded.clone() }.is_valid());
+        padded.push(0);
+        assert!(!StorageThumbData { data: padded }.is_valid());
 
         let reply = Envelope::new(types::STORAGE_THUMB_DATA, &resp).unwrap().reply_to(Some(7));
         let back: StorageThumbData =
