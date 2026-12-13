@@ -50,6 +50,9 @@ pub struct DeviceFact {
     /// The phone turned this PC away the last time it dialed: reconnecting
     /// to this PC is off on the phone.
     pub declined_by_peer: bool,
+    /// It's this PC's router: the PC is on its hotspot, with no router in
+    /// between that could keep the two apart.
+    pub is_router: bool,
 }
 
 /// Whether this PC can reach phones on a USB cable.
@@ -107,6 +110,7 @@ pub fn gather() -> Facts {
                     dial_failures: diag.dial_failures,
                     reconnect: d.reconnect,
                     declined_by_peer: diag.declined_by_peer,
+                    is_router: diag.is_router,
                 }
             })
             .collect()
@@ -469,6 +473,25 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
                 ),
                 Some("reconnect"),
             ));
+        } else if ap_isolated && d.is_router {
+            // On the phone's own hotspot there's no router in between to keep
+            // them apart, so it isn't AP isolation. Something on this PC is in
+            // the way, often another adapter such as its own Mobile Hotspot (#1418).
+            let outcome =
+                if matches!(d.link, LinkState::Online { .. }) { Outcome::Warn } else { Outcome::Fail };
+            checks.push(check(
+                &format!("hotspot-unreachable{suffix}"),
+                outcome,
+                tr!("Doctor", "This PC is on %1's hotspot but can't reach it", name),
+                tr!(
+                    "Doctor",
+                    "%1 is this PC's router, so no router setting is keeping them apart. Another network \
+                     on this PC can get in the way, such as a hotspot this PC shares. Turn it off, or \
+                     connect with a USB cable.",
+                    name
+                ),
+                Some("reconnect"),
+            ));
         } else if ap_isolated {
             let ap_id = if i == 0 { "ap-isolation".to_owned() } else { format!("ap-isolation-{i}") };
             let outcome =
@@ -710,6 +733,7 @@ mod tests {
             dial_failures: 0,
             reconnect: true,
             declined_by_peer: false,
+            is_router: false,
         }
     }
 
@@ -812,6 +836,7 @@ mod tests {
             dial_failures: 2,
             reconnect: true,
             declined_by_peer: false,
+            is_router: false,
         }];
         let checks = diagnose(&f, 1_000);
         let ap = checks.iter().find(|c| c.id == "ap-isolation").expect("ap-isolation check present");
@@ -896,6 +921,49 @@ mod tests {
         assert!(diagnose(&f, 1_000).iter().any(|c| c.id == "reconnect-off-1"));
     }
 
+    /// A PC on the phone's own hotspot that can't reach it isn't AP
+    /// isolation: the phone is the router, and nothing sits between them.
+    /// Turning on the PC's own Mobile Hotspot showed it as AP isolation (#1418).
+    #[test]
+    fn a_phone_that_is_this_pcs_router_is_not_blamed_on_ap_isolation() {
+        let mut f = facts();
+        let mut phone = device_fact("V2437", LinkState::Offline { last_seen: Some(900) });
+        phone.mdns_seen_ago_secs = Some(10);
+        phone.mdns_addrs = vec!["192.168.43.1:4242".parse().unwrap()];
+        phone.dial_failures = 2;
+        f.devices = vec![device_fact("SM-J415F", LinkState::Offline { last_seen: None }), phone];
+        assert!(diagnose(&f, 1_000).iter().any(|c| c.id == "ap-isolation-1"), "the baseline is AP isolation");
+
+        f.devices[1].is_router = true;
+        let checks = diagnose(&f, 1_000);
+        assert!(!checks.iter().any(|c| c.id.starts_with("ap-isolation")), "{checks:?}");
+        let hotspot = checks
+            .iter()
+            .find(|c| c.id == "hotspot-unreachable-1")
+            .expect("hotspot-unreachable check present");
+        assert_eq!(hotspot.outcome, Outcome::Fail);
+        assert_eq!(hotspot.title, "This PC is on V2437's hotspot but can't reach it");
+        assert!(hotspot.detail.contains("a hotspot this PC shares"), "{}", hotspot.detail);
+        assert_eq!(hotspot.fix, Some("reconnect"));
+
+        // Over a relay it's a warning, as AP isolation was.
+        f.devices[1].link = LinkState::Online { path: ConnectionPath::Relay, rtt_ms: 48 };
+        let relay = diagnose(&f, 1_000);
+        let hotspot = relay.iter().find(|c| c.id == "hotspot-unreachable-1").expect("warns on relay");
+        assert_eq!(hotspot.outcome, Outcome::Warn);
+
+        // Connected directly: nothing to report.
+        f.devices[1].link = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 };
+        assert!(!diagnose(&f, 1_000).iter().any(|c| c.id.starts_with("hotspot-unreachable")));
+
+        // Reconnecting off still wins, as it does over AP isolation (#964).
+        f.devices[1].link = LinkState::Offline { last_seen: Some(900) };
+        f.devices[1].reconnect = false;
+        let checks = diagnose(&f, 1_000);
+        assert!(!checks.iter().any(|c| c.id.starts_with("hotspot-unreachable")), "{checks:?}");
+        assert!(checks.iter().any(|c| c.id == "reconnect-off-1"));
+    }
+
     #[test]
     fn oem_battery_guides_match_all_seven_manufacturers_individually() {
         let cases = [
@@ -924,6 +992,7 @@ mod tests {
                 dial_failures: 0,
                 reconnect: true,
                 declined_by_peer: false,
+                is_router: false,
             }];
             let checks = diagnose(&f, 600);
             let oem_checks: Vec<_> = checks.iter().filter(|c| c.id.starts_with("oem-battery-")).collect();

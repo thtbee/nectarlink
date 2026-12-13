@@ -1256,6 +1256,11 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   seconds when it reached the phone at its mobile data address, which on the phone's own hotspot
   still goes straight to the phone. A phone that is the PC's router now counts as on this network,
   whichever of its addresses is used ([#945](https://github.com/thtbee/nectarlink/issues/945)).
+- **The Connection Doctor no longer blames the router when the PC is on the phone's hotspot.** If the
+  PC couldn't reach a phone whose hotspot it was on, it said the router was blocking direct
+  connections (AP isolation), but there the phone is the router. It now says the PC is on the
+  phone's hotspot and points at what on the PC can get in the way, such as a hotspot the PC shares
+  itself. Thanks to the reporter of [#1418](https://github.com/thtbee/nectarlink/issues/1418).
 - **Home says Hotspot when the PC is on the phone's hotspot.** The link showed the phone's own
   mobile network, such as 5G, though the PC was connected directly over the phone's hotspot.
   Thanks to the person who asked in [#1351](https://github.com/thtbee/nectarlink/issues/1351).

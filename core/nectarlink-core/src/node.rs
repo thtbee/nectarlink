@@ -6795,7 +6795,10 @@ impl Node {
         };
         let dial_failures = lock(&self.shared.dial_failures).get(peer).copied().unwrap_or(0);
         let declined_by_peer = lock(&self.shared.declined_by_peer).contains(peer);
-        PeerDiagnostics { mdns_seen_ago_secs, mdns_addrs, dial_failures, declined_by_peer }
+        let gateways = self.shared.default_gateways();
+        let seen_at = lock(&self.shared.router_peers).get(peer).copied();
+        let is_router = crate::session::is_peer_router(&mdns_addrs, seen_at.as_ref(), &gateways);
+        PeerDiagnostics { mdns_seen_ago_secs, mdns_addrs, dial_failures, declined_by_peer, is_router }
     }
 
     /// Records a LAN discovery sighting for `peer` (e.g. from mDNS or LocalSend).
@@ -6825,6 +6828,10 @@ pub struct PeerDiagnostics {
     /// is off on it.
     #[serde(default)]
     pub declined_by_peer: bool,
+    /// The peer is this device's router right now: this device is on its
+    /// hotspot, so no router in between can be keeping them apart.
+    #[serde(default)]
+    pub is_router: bool,
 }
 
 /// Summary of locally stored history and cache counts for the Privacy & Data settings UI.

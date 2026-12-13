@@ -124,6 +124,20 @@ pub(crate) fn is_current_gateway(seen: &Gateway, gateways: &[Gateway]) -> bool {
     gateways.iter().any(|g| g.ip == seen.ip && (g.mac == seen.mac || g.mac == UNKNOWN || seen.mac == UNKNOWN))
 }
 
+/// Whether a peer is this device's router right now, so this device is on its
+/// hotspot with no router in between that could keep the two apart: it
+/// announced the address of one of `gateways` over mDNS (`announced`), or a
+/// connection found it at a gateway (`seen`) that's still the one in use
+/// (#1418).
+pub(crate) fn is_peer_router(
+    announced: &[std::net::SocketAddr],
+    seen: Option<&Gateway>,
+    gateways: &[Gateway],
+) -> bool {
+    announced.iter().any(|a| gateway_at(a.ip(), gateways).is_some())
+        || seen.is_some_and(|g| is_current_gateway(g, gateways))
+}
+
 /// What kind of address a path goes to, for logs, without the address itself.
 pub(crate) fn address_kind(ip: std::net::IpAddr) -> &'static str {
     match ip.to_canonical() {
@@ -1600,8 +1614,8 @@ fn received_bytes(session: &Session) -> u64 {
 mod tests {
     use super::{
         Gateway, address_kind, asks_when_unsure, bad_message_reply, encode_outgoing_into, gateway_at,
-        is_background_rpc, is_current_gateway, is_lan_ip, is_lan_peer_ip, is_on_own_link, is_private_lan_ip,
-        is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip, outgoing_frame, pcm_frame_ok,
+        is_background_rpc, is_current_gateway, is_lan_ip, is_lan_peer_ip, is_on_own_link, is_peer_router,
+        is_private_lan_ip, is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip, outgoing_frame, pcm_frame_ok,
     };
     use std::net::{IpAddr, Ipv6Addr, SocketAddr};
 
@@ -1822,6 +1836,31 @@ mod tests {
         // A link-layer address the OS didn't resolve compares by address alone.
         let unresolved = [Gateway { ip: ip("192.168.43.1"), mac: [0; 6] }];
         assert!(is_current_gateway(&seen, &unresolved));
+    }
+
+    /// The Connection Doctor doesn't blame a router for keeping a PC and a
+    /// phone apart when the phone is the PC's router (#1418).
+    #[test]
+    fn a_peer_announcing_the_gateway_address_is_this_devices_router() {
+        let ip = |s: &str| -> IpAddr { s.parse().unwrap() };
+        let addr = |s: &str| -> SocketAddr { s.parse().unwrap() };
+        let hotspot = [
+            Gateway { ip: ip("192.168.43.1"), mac: [0x2a, 1, 2, 3, 4, 5] },
+            Gateway { ip: ip("fe80::28:1ff:fe02:304"), mac: [0x2a, 1, 2, 3, 4, 5] },
+        ];
+        // The phone announces its hotspot address among its mobile ones.
+        let announced = [addr("[2409:4060:2e8a:51c4::1a]:4242"), addr("192.168.43.1:4242")];
+        assert!(is_peer_router(&announced, None, &hotspot));
+        // A phone on the same Wi-Fi as the PC, at another address: a router sits between them.
+        let home = [Gateway { ip: ip("192.168.1.1"), mac: [0x70, 9, 8, 7, 6, 5] }];
+        assert!(!is_peer_router(&[addr("192.168.1.55:4242")], None, &home));
+        // Announcing nothing that's a gateway, but found at the gateway in use by a connection.
+        let seen = Gateway { ip: ip("192.168.43.1"), mac: [0x2a, 1, 2, 3, 4, 5] };
+        assert!(is_peer_router(&[addr("192.0.0.4:4242")], Some(&seen), &hotspot));
+        // Found there once, but this PC has moved to another network since.
+        assert!(!is_peer_router(&[], Some(&seen), &home));
+        // The OS names no gateway: it can't be told, so it isn't.
+        assert!(!is_peer_router(&announced, Some(&seen), &[]));
     }
 
     #[test]
