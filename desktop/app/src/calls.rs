@@ -422,7 +422,7 @@ fn now_ms() -> i64 {
 
 /// The call in progress is over (or out of reach).
 fn finish(device: DeviceId) {
-    crate::call_audio::end(device);
+    crate::call_audio::call_over(device);
     notified(|n| n.remove(&device));
     if let Some(call) = in_progress(|c| c.remove(&device)) {
         toast::remove(TOAST_GROUP, &format!("{ACTIVE}{}", key(device, &call.id)));

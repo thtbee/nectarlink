@@ -38,6 +38,13 @@ pub mod qobject {
         #[qproperty(QString, number)]
         /// The caller's picture (a file URL), or empty.
         #[qproperty(QString, caller_photo, cxx_name = "callerPhoto")]
+        /// Voice chat list: "off" (the phone can't), "idle", "loading", "ready" or "failed".
+        #[qproperty(QString, voice_chat_status, cxx_name = "voiceChatStatus")]
+        /// Apps in a voice chat (JSON `[{ package, name }]`).
+        #[qproperty(QString, voice_chats, cxx_name = "voiceChats")]
+        /// The name of the picked voice chat on this PC, or empty.
+        #[qproperty(QString, voice_chat, cxx_name = "voiceChat")]
+        #[qproperty(bool, voice_chat_starting, cxx_name = "voiceChatStarting")]
         /// The app the call is in (WhatsApp...), empty for a phone call (#434).
         #[qproperty(QString, app)]
         /// When it was answered (Unix ms), or 0 when the phone didn't say.
@@ -151,6 +158,18 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "openBluetoothSettings"]
         fn open_bluetooth_settings(self: Pin<&mut PhoneCall>);
+        /// Asks the phone which apps are in a voice chat (into `voiceChats`).
+        #[qinvokable]
+        #[cxx_name = "findVoiceChats"]
+        fn find_voice_chats(self: Pin<&mut PhoneCall>);
+        /// Moves a listed app's voice chat (its `package`) to this PC.
+        #[qinvokable]
+        #[cxx_name = "moveVoiceChat"]
+        fn move_voice_chat(self: Pin<&mut PhoneCall>, package: &QString);
+        /// Gives the voice chat's sound back to the phone.
+        #[qinvokable]
+        #[cxx_name = "stopVoiceChat"]
+        fn stop_voice_chat(self: Pin<&mut PhoneCall>);
         /// Moves the call's sound to this PC (true) or back to the phone.
         #[qinvokable]
         #[cxx_name = "moveCallAudio"]
@@ -198,6 +217,10 @@ pub struct PhoneCallRust {
     number: QString,
     caller_photo: QString,
     app: QString,
+    voice_chat_status: QString,
+    voice_chats: QString,
+    voice_chat: QString,
+    voice_chat_starting: bool,
     since: f64,
     can_end: bool,
     controls: bool,
@@ -236,6 +259,8 @@ impl cxx_qt::Initialize for qobject::PhoneCall {
         self.as_mut().set_call_log(QString::from("[]"));
         self.as_mut().set_contacts_status(QString::from("idle"));
         self.as_mut().set_contacts(QString::from("[]"));
+        self.as_mut().set_voice_chat_status(QString::from("off"));
+        self.as_mut().set_voice_chats(QString::from("[]"));
         self.as_mut().set_sims(QString::from("[]"));
         self.as_mut().set_call_mics(QString::from("[]"));
         self.as_mut().set_call_audio_test(QString::from("{}"));
@@ -359,12 +384,19 @@ impl qobject::PhoneCall {
         self.as_mut().set_hfp_connected(hfp.connected);
         self.as_mut().set_hfp_detail(QString::from(&hfp.detail));
 
-        let here = call_device.is_some_and(|d| crate::call_audio::phase().device() == Some(d));
+        let here = call_device.is_some_and(crate::call_audio::call_here);
         self.as_mut().set_call_audio(here);
-        // App calls move too: a phone that can't take one's sound says so when asked.
+        // App calls move too, where the phone offers call.audio.app.
         self.as_mut().set_call_audio_available(
             !is_ringing && (here || call_device.is_some_and(crate::call_audio::available)),
         );
+
+        let (status, chats) = preferred_device.map_or(("off", "[]".into()), crate::call_audio::chats_view);
+        self.as_mut().set_voice_chat_status(QString::from(status));
+        self.as_mut().set_voice_chats(QString::from(&chats));
+        let picked = preferred_device.and_then(crate::call_audio::chat_here);
+        self.as_mut().set_voice_chat_starting(picked.as_ref().is_some_and(|(_, starting)| *starting));
+        self.as_mut().set_voice_chat(QString::from(&picked.map(|(name, _)| name).unwrap_or_default()));
 
         let view = calls::view();
         if self.rust().last_view.as_ref() != Some(&view) {
@@ -477,6 +509,27 @@ impl qobject::PhoneCall {
         if *self.call_audio_test() != view {
             self.as_mut().set_call_audio_test(view);
         }
+    }
+
+    pub fn find_voice_chats(mut self: Pin<&mut Self>) {
+        if let Some(device) = super::parse_device(&self.rust().device) {
+            crate::call_audio::find_chats(device);
+        }
+        self.as_mut().refresh_state();
+    }
+
+    pub fn move_voice_chat(mut self: Pin<&mut Self>, package: &QString) {
+        if let Some(device) = super::parse_device(&self.rust().device) {
+            crate::call_audio::start_chat(device, &String::from(package));
+        }
+        self.as_mut().refresh_state();
+    }
+
+    pub fn stop_voice_chat(mut self: Pin<&mut Self>) {
+        if let Some(device) = super::parse_device(&self.rust().device) {
+            crate::call_audio::stop(device);
+        }
+        self.as_mut().refresh_state();
     }
 
     pub fn move_call_audio(&self, here: bool) {

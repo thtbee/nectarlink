@@ -62,6 +62,8 @@ If Windows' default communications microphone is off or missing, NectarLink uses
 
 Whether your phone allows this is up to its maker: the phone's audio system must let apps reach the call (Android calls this call audio interception). It works on Google Pixel phones. NectarLink checks this when Elevated starts; on a phone that doesn't allow it, the PC shows no **On PC** button. Some phones say they allow it but cut the sound off once a real call runs; NectarLink then tries the other ways Android has to reach the call, and if none keeps working, the call's sound goes back to the phone and the PC tells you why. Details are in [`docs/research/hfp.md`](../research/hfp.md).
 
+A voice chat in another app (a game party, WhatsApp, Discord) can move to your PC too: on the **Calls** page, under **Voice chats**, click **Find voice chats** and then **On PC** beside the app. When an app shows a call, its call card has the same **On PC** button. The sound goes back to the phone when you leave the chat or click **Back to phone**. This needs `Elevated` on Android 13 or newer.
+
 On Linux, call audio goes to the PC over Bluetooth instead, as for a headset.
 
 ### Testing the sound without a call
