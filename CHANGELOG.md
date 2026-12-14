@@ -33,6 +33,12 @@ change things that need a step from you, and its notes say so.
   **Connected** on the phone's Home and widget. It now shows **On your hotspot**, as the PC's Home
   shows **Hotspot**. Thanks to the person who asked in
   [#1351](https://github.com/thtbee/nectarlink/issues/1351).
+- **Fewer sudden closes on Windows while sharing the PC's screen with NVIDIA graphics.** When
+  sharing stopped or the picture changed size, NectarLink shut down NVIDIA's video encoder while it
+  was still working on the last frames on its own, and that work could then crash the app. Now the
+  encoder finishes those frames first. Thanks to everyone who sent the crash reports
+  ([#1259](https://github.com/thtbee/nectarlink/issues/1259),
+  [#1449](https://github.com/thtbee/nectarlink/issues/1449)).
 
 ## 0.1.7 (2026-12-14)
 
