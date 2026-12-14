@@ -1,1 +1,1 @@
-First release on F-Droid: the same app as on GitHub, updated by F-Droid. Full notes: https://github.com/thtbee/nectarlink/blob/main/CHANGELOG.md
+First release on F-Droid. It's the GitHub app, updated by F-Droid instead of by itself, with the daily count off until you turn it on and without the backup of texts and calls. Full notes: https://github.com/thtbee/nectarlink/blob/main/CHANGELOG.md
