@@ -616,6 +616,19 @@ fn clip_visible(
     }
 }
 
+pub(crate) fn clip_visible_for_id(
+    node: &nectarlink_core::Node,
+    id: &str,
+    may_see: impl Fn(nectarlink_core::DeviceId) -> bool,
+) -> Result<bool, ActionError> {
+    let entries = node.clipboard_history(None);
+    let Some(entry) = entries.iter().find(|e| e.id == id) else {
+        return Ok(false);
+    };
+    let paired: Vec<_> = node.paired_devices()?.into_iter().map(|d| (d.id, d.info.name)).collect();
+    Ok(clip_visible(entry, &paired, may_see))
+}
+
 handler!(clipboard_history, QueryArgs, |ctx, a| {
     let query = search_query(a.query.as_deref());
     let node = ctx.node()?;
@@ -650,14 +663,22 @@ handler!(clipboard_set, ClipboardSetArgs, |ctx, a| {
 });
 
 handler!(clipboard_history_pin, HistoryPinArgs, |ctx, a| {
-    if !ctx.node()?.pin_clipboard_history(&a.id, a.pinned) {
+    let node = ctx.node()?;
+    if !clip_visible_for_id(node, &a.id, |device| ctx.may_see(device, crate::def::Scope::Clipboard))? {
+        return Err(ActionError::new(crate::error::Code::NotFound, "No clipboard entry with that id."));
+    }
+    if !node.pin_clipboard_history(&a.id, a.pinned) {
         return Err(ActionError::new(crate::error::Code::NotFound, "No clipboard entry with that id."));
     }
     Ok(ok())
 });
 
 handler!(clipboard_history_delete, IdArgs, |ctx, a| {
-    if !ctx.node()?.delete_clipboard_history(&a.id) {
+    let node = ctx.node()?;
+    if !clip_visible_for_id(node, &a.id, |device| ctx.may_see(device, crate::def::Scope::Clipboard))? {
+        return Err(ActionError::new(crate::error::Code::NotFound, "No clipboard entry with that id."));
+    }
+    if !node.delete_clipboard_history(&a.id) {
         return Err(ActionError::new(crate::error::Code::NotFound, "No clipboard entry with that id."));
     }
     Ok(ok())

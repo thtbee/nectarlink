@@ -39,18 +39,37 @@ change things that need a step from you, and its notes say so.
   encoder finishes those frames first. Thanks to everyone who sent the crash reports
   ([#1259](https://github.com/thtbee/nectarlink/issues/1259),
   [#1449](https://github.com/thtbee/nectarlink/issues/1449)).
-
 - **Type on phone no longer keeps the placeholder.** In Telegram and WhatsApp, typing from the PC
   into an empty message box left its placeholder in front of the text, so the box read
   "MessageHello". Some apps report the placeholder as the box's text, and NectarLink now spots
   that and starts from an empty box. Thanks to [@kedar284](https://github.com/kedar284) for
   reporting it in [#1454](https://github.com/thtbee/nectarlink/issues/1454).
+- **Open and Show in folder work for photos saved to your gallery folder.** When Photos moved a
+  received photo or video into the folder you picked for it, its row on Home still pointed at where
+  it first landed, so **Open** failed and **Show in folder** opened the Desktop. Home now follows
+  the file. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for reporting it in
+  [#1451](https://github.com/thtbee/nectarlink/issues/1451) and fixing it
+  ([#1456](https://github.com/thtbee/nectarlink/pull/1456)).
+- **AI agents can't pin or delete clips they aren't allowed to see.** An agent could pin or delete
+  clipboard history entries from devices it may not use, or with clipboard sharing off for that
+  device. Pinning and deleting now keep to the same devices as reading the history. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1457](https://github.com/thtbee/nectarlink/pull/1457)).
+- **Folder sync stays inside the synced folder.** A symbolic link or junction inside a synced
+  folder let a sync write, replace or delete files where it pointed, outside the folder, and in
+  two-way sync those files could then be removed from the phone. Folder sync now never goes through
+  a link. A subfolder that is a junction to another drive is skipped and no longer syncs; sync the
+  drive's own folder instead. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1458](https://github.com/thtbee/nectarlink/pull/1458)).
+- **Stopping a mirror with Elevated stays stopped.** Stopping it right as it started could make the
+  phone ask for screen-capture consent anyway, or end a new mirror that had just replaced it. Thanks
+  to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1459](https://github.com/thtbee/nectarlink/pull/1459)).
 - **Elevated connects again after pairing on Android 17.** Pairing with Wireless debugging said
   the code was right, but Elevated then never connected: wireless debugging refused the
   connection. On Android 17 the first pairing tried every candidate port at once, and each try
   could make a key of its own, so the phone remembered one key while NectarLink kept another.
   NectarLink now makes one key for all of them, and replaces a stored key that doesn't match its
-  certificate, which a phone that hit this may have. On such a phone, pair once more.
+  certificate, which a phone that hit this may have. On such a phone, pair once more. Thanks to
+  [@rootless-dev](https://github.com/rootless-dev) ([#1460](https://github.com/thtbee/nectarlink/pull/1460)).
 
 ## 0.1.7 (2026-12-14)
 
