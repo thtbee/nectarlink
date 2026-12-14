@@ -68,9 +68,16 @@ Item {
             pane.clearSelection()
         }
 
+        // A sheet stays over the list while it fades out (the name sheet an
+        // earlier test closed, say): the mouse waits for it to go.
+        function waitForTheList() {
+            tryVerify(() => !find(pane, "filesNameSheet").visible, 2000, "no sheet over the list")
+            waitForRendering(pane)
+        }
+
         // Presses `path`'s row and moves past the drag distance, the button held.
         function startRowDrag(path) {
-            waitForRendering(pane)
+            waitForTheList()
             const area = root.shownRow(pane, path)
             verify(area, path + " is listed")
             mousePress(area, 20, 20, Qt.LeftButton)
@@ -108,7 +115,7 @@ Item {
         }
 
         function test_the_selection_drags_together() {
-            waitForRendering(pane)
+            waitForTheList()
             mouseClick(root.shownRow(pane, "Download/IMG_1.jpg"), 20, 20)
             mouseClick(root.shownRow(pane, "Download/IMG_2.jpg"), 20, 20, Qt.LeftButton, Qt.ControlModifier)
             compare(pane.selectedPaths, ["Download/IMG_1.jpg", "Download/IMG_2.jpg"], "Ctrl+click picked both")
@@ -124,7 +131,7 @@ Item {
         }
 
         function test_a_click_still_picks_and_drags_nothing() {
-            waitForRendering(pane)
+            waitForTheList()
             const area = root.shownRow(pane, "Download/IMG_2.jpg")
             verify(area)
             mouseClick(area, 20, 20)
