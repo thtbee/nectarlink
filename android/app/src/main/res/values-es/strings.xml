@@ -38,6 +38,8 @@
     <string name="link_usb_rtt">En USB · %1$d ms</string>
     <string name="link_usb_network">Por red USB</string>
     <string name="link_usb_network_rtt">Por red USB · %1$d ms</string>
+    <string name="link_hotspot">En tu punto de acceso</string>
+    <string name="link_hotspot_rtt">En tu punto de acceso · %1$d ms</string>
     <string name="link_bluetooth">Por Bluetooth</string>
     <string name="link_away">Conectado mientras estás fuera</string>
     <string name="link_connecting">Conectando…</string>

@@ -66,6 +66,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -110,6 +111,7 @@ import app.nectarlink.android.contacts.PhoneContacts
 import app.nectarlink.android.core.BackgroundAccess
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.core.LocalLinks
 import app.nectarlink.android.core.PcFolder
 import app.nectarlink.android.core.LocalNetwork
 import app.nectarlink.android.core.WakeState
@@ -2637,8 +2639,17 @@ private fun TransferRow(
     }
 }
 
+/** Whether the phone serves its own hotspot and is on no other network ([CoreState.onOwnHotspot]), for [linkText]. */
+internal val LocalOnOwnHotspot = compositionLocalOf { false }
+
 @Composable
-internal fun linkText(link: Link): String = when (link) {
+internal fun linkText(link: Link): String {
+    val onOwnHotspot = LocalOnOwnHotspot.current
+    return linkText(link, onOwnHotspot)
+}
+
+@Composable
+private fun linkText(link: Link, onOwnHotspot: Boolean): String = when (link) {
     is Link.Online -> when {
         link.relayed -> stringResource(R.string.link_away)
         link.bluetooth -> stringResource(R.string.link_bluetooth)
@@ -2647,6 +2658,12 @@ internal fun linkText(link: Link): String = when (link) {
             stringResource(R.string.link_usb_network_rtt, link.rttMs.toInt())
         } else {
             stringResource(R.string.link_usb_network)
+        }
+        // The phone isn't on Wi-Fi, but the PC is on its hotspot (#1351).
+        LocalLinks.overOwnHotspot(link, onOwnHotspot) -> if (link.rttMs >= 1u) {
+            stringResource(R.string.link_hotspot_rtt, link.rttMs.toInt())
+        } else {
+            stringResource(R.string.link_hotspot)
         }
         link.rttMs >= 1u -> stringResource(R.string.link_online_rtt, link.rttMs.toInt())
         else -> stringResource(R.string.link_online)

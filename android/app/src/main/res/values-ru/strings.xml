@@ -34,6 +34,8 @@
     <string name="link_usb_rtt">По USB · %1$d мс</string>
     <string name="link_usb_network">По USB-сети</string>
     <string name="link_usb_network_rtt">По USB-сети · %1$d мс</string>
+    <string name="link_hotspot">Через вашу точку доступа</string>
+    <string name="link_hotspot_rtt">Через вашу точку доступа · %1$d мс</string>
     <string name="link_bluetooth">По Bluetooth</string>
     <string name="link_away">Подключено вне дома</string>
     <string name="link_connecting">Подключение…</string>

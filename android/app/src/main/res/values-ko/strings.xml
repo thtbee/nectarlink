@@ -42,6 +42,8 @@
     <string name="link_usb_rtt">USB 연결 · %1$d ms</string>
     <string name="link_usb_network">USB 네트워크 연결</string>
     <string name="link_usb_network_rtt">USB 네트워크 연결 · %1$d ms</string>
+    <string name="link_hotspot">핫스팟 연결</string>
+    <string name="link_hotspot_rtt">핫스팟 연결 · %1$d ms</string>
     <string name="link_bluetooth">Bluetooth 연결</string>
     <string name="link_away">외부에서 연결됨</string>
     <string name="link_connecting">연결 중…</string>

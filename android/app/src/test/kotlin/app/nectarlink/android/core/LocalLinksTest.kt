@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.core
 
+import app.nectarlink.core.Link
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -71,6 +72,60 @@ class LocalLinksTest {
             emptyList<String>(),
             LocalLinks.tetherAddresses(interfaces, setOf("vendor_ap7"), tethered = setOf("vendor_ap7")),
         )
+    }
+
+    private val mobileNetwork = LocalLinks.SystemNetwork(iface = "rmnet_data0", ipv4 = listOf("10.45.12.7"))
+    private val hotspot = nic("ap0", "192.168.188.84")
+
+    @Test
+    fun onlyTheHotspotItServesIsTheOwnHotspot() {
+        val links = LocalLinks.classify(listOf(mobileNetwork), listOf(loopback, mobileData, hotspot))
+        assertTrue(links.local)
+        assertFalse(links.wifi)
+        assertTrue("mobile data and the phone's hotspot (#1351)", links.onOwnHotspot)
+    }
+
+    @Test
+    fun aVpnOnMobileDataStillLeavesTheOwnHotspot() {
+        val vpn = LocalLinks.SystemNetwork(iface = "tun0", local = true, ipv4 = listOf("10.8.0.2"))
+        val links = LocalLinks.classify(listOf(mobileNetwork, vpn), listOf(mobileData, nic("tun0", "10.8.0.2"), hotspot))
+        assertTrue("a DNS filter running as a VPN", links.onOwnHotspot)
+    }
+
+    @Test
+    fun wifiEthernetOrNoHotspotIsNotTheOwnHotspot() {
+        val wifi = LocalLinks.SystemNetwork(iface = "wlan0", wifi = true, local = true, lan = true, ipv4 = listOf("192.168.1.20"))
+        val ethernet = LocalLinks.SystemNetwork(iface = "eth0", local = true, lan = true, ipv4 = listOf("192.168.1.21"))
+        val hotspotNic = nic("wlan1", "192.168.250.1")
+        assertFalse(
+            "sharing Wi-Fi: the PC may be on either",
+            LocalLinks.classify(listOf(wifi), listOf(nic("wlan0", "192.168.1.20"), hotspotNic)).onOwnHotspot,
+        )
+        assertFalse(LocalLinks.classify(listOf(ethernet), listOf(nic("eth0", "192.168.1.21"), hotspot)).onOwnHotspot)
+        assertFalse("mobile data alone", LocalLinks.classify(listOf(mobileNetwork), listOf(mobileData, clat)).onOwnHotspot)
+        assertFalse(LocalLinks.classify(listOf(wifi), listOf(nic("wlan0", "192.168.1.20"))).onOwnHotspot)
+        assertFalse("not checked yet", LocalLinks.UNKNOWN.onOwnHotspot)
+    }
+
+    @Test
+    fun anAndroid15HotspotListedAsALocalNetworkIsStillTheOwnHotspot() {
+        val listed = LocalLinks.SystemNetwork(iface = "ap0", localOnly = true, wifi = true, local = true, lan = true)
+        assertTrue(LocalLinks.classify(listOf(mobileNetwork, listed), listOf(mobileData, hotspot)).onOwnHotspot)
+    }
+
+    @Test
+    fun onlyADirectLinkRunsOverTheOwnHotspot() {
+        val direct = Link.Online(relayed = false, usb = false, rttMs = 8u)
+        assertTrue(LocalLinks.overOwnHotspot(direct, onOwnHotspot = true))
+        assertFalse("the phone is on other networks too", LocalLinks.overOwnHotspot(direct, onOwnHotspot = false))
+        listOf(
+            Link.Online(relayed = true, usb = false, rttMs = 80u),
+            Link.Online(relayed = false, usb = true, rttMs = 2u),
+            Link.Online(relayed = false, usb = false, usbNetwork = true, rttMs = 2u),
+            Link.Online(relayed = false, usb = false, bluetooth = true, rttMs = 60u),
+            Link.Connecting,
+            Link.Offline(null),
+        ).forEach { assertFalse(it.toString(), LocalLinks.overOwnHotspot(it, onOwnHotspot = true)) }
     }
 
     @Test
@@ -205,7 +260,7 @@ class LocalLinksTest {
 
         val links = LocalLinks.classify(networks, interfaces)
         assertEquals(
-            LocalLinks(local = true, mdnsAddresses = listOf("10.93.157.144"), wifi = false),
+            LocalLinks(local = true, mdnsAddresses = listOf("10.93.157.144"), wifi = false, onOwnHotspot = true),
             links,
         )
     }
@@ -227,7 +282,7 @@ class LocalLinksTest {
 
         val links = LocalLinks.classify(networks, interfaces)
         assertEquals(
-            LocalLinks(local = true, mdnsAddresses = listOf("10.93.157.144"), wifi = false),
+            LocalLinks(local = true, mdnsAddresses = listOf("10.93.157.144"), wifi = false, onOwnHotspot = true),
             links,
         )
     }
@@ -298,7 +353,12 @@ class LocalLinksTest {
 
         val links = LocalLinks.classify(networks, interfaces, tethered = setOf("vendor_ap7"))
         assertEquals(
-            LocalLinks(local = true, mdnsAddresses = listOf("172.20.10.1", "192.168.71.1"), wifi = false),
+            LocalLinks(
+                local = true,
+                mdnsAddresses = listOf("172.20.10.1", "192.168.71.1"),
+                wifi = false,
+                onOwnHotspot = true,
+            ),
             links,
         )
     }

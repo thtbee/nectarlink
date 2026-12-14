@@ -6,7 +6,7 @@ Four cards show only while something is going on: **Call**, **Webcam** (while th
 
 ## The phone card
 
-At **Medium** and **Large**, the phone card shows the phone's picture, its name, how it's connected and **Disconnect** (while it charges, the picture says how long until it's full), with Now playing on the right: what plays on the phone or this PC, with its controls, or "Nothing playing". When the card is too narrow for both side by side, Now playing goes under the phone. **Large** adds the battery, the signal and when the phone was paired.
+At **Medium** and **Large**, the phone card shows the phone's picture, its name, how it's connected (**Wi-Fi**, **Hotspot** when this PC is on the phone's own hotspot, **USB**, **Bluetooth** or **Away**) and **Disconnect** (while it charges, the picture says how long until it's full), with Now playing on the right: what plays on the phone or this PC, with its controls, or "Nothing playing". When the card is too narrow for both side by side, Now playing goes under the phone. **Large** adds the battery, the signal and when the phone was paired.
 
 At **Small**, the phone card is one row, and Now playing gets a card of its own, in the place it had before, with its own sizes and **Hide when nothing plays**.
 

@@ -36,6 +36,8 @@
 <string name="link_usb_rtt">Qua USB · %1$d ms</string>
 <string name="link_usb_network">Qua mạng USB</string>
 <string name="link_usb_network_rtt">Qua mạng USB · %1$d ms</string>
+<string name="link_hotspot">Qua hotspot của bạn</string>
+<string name="link_hotspot_rtt">Qua hotspot của bạn · %1$d ms</string>
     <string name="link_bluetooth">Qua Bluetooth</string>
 <string name="link_away">Đã kết nối từ xa</string>
 <string name="link_connecting">Đang kết nối…</string>

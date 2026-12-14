@@ -370,6 +370,29 @@ Item {
             verify(chip.width < chip.implicitWidth, "the long line is cut short: " + chip.width + " of " + chip.implicitWidth)
         }
 
+        function test_the_link_chip_names_how_the_phone_is_reached_data() {
+            return [
+                { tag: "Wi-Fi", path: "lan", rttMs: 12, wifiBars: 3, cellBars: 2, text: "Wi‑Fi · 12 ms" },
+                { tag: "hotspot", path: "lan", rttMs: 12, wifiBars: -1, cellBars: 3, text: "Hotspot · 12 ms" },
+                { tag: "hotspot, no round trip yet", path: "lan", rttMs: 0, wifiBars: -1, cellBars: 3, text: "Hotspot" },
+                { tag: "away on mobile data", path: "relay", rttMs: 80, wifiBars: -1, cellBars: 3, text: "Away · 80 ms" },
+                { tag: "USB on mobile data", path: "usb", rttMs: 2, wifiBars: -1, cellBars: 3, text: "USB · 2 ms" }
+            ]
+        }
+
+        // On the phone's own hotspot the phone isn't on Wi-Fi, but the chip
+        // says Hotspot, never its mobile network such as 5G (#1351).
+        function test_the_link_chip_names_how_the_phone_is_reached(data) {
+            addPhone(data.path, { rttMs: data.rttMs, wifiBars: data.wifiBars, cellBars: data.cellBars, cellType: "5G" })
+            const page = make()
+            const device = frames(page, {})["device"]
+            tryVerify(() => device.visible)
+            const chip = find(device, "linkChip")
+            verify(chip)
+            tryCompare(chip, "text", data.text)
+            verify(chip.text.indexOf("5G") < 0, "the phone's mobile network isn't the link")
+        }
+
         function rectOf(item, page) {
             const p = item.mapToItem(page, 0, 0)
             return { x: p.x, y: p.y, w: item.width, h: item.height }

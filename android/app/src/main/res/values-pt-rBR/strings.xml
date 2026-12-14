@@ -38,6 +38,8 @@
     <string name="link_usb_rtt">Via USB · %1$d ms</string>
     <string name="link_usb_network">Via rede USB</string>
     <string name="link_usb_network_rtt">Via rede USB · %1$d ms</string>
+    <string name="link_hotspot">Via seu hotspot</string>
+    <string name="link_hotspot_rtt">Via seu hotspot · %1$d ms</string>
     <string name="link_bluetooth">Por Bluetooth</string>
     <string name="link_away">Conectado à distância</string>
     <string name="link_connecting">Conectando…</string>

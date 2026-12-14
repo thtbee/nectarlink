@@ -85,6 +85,7 @@ import app.nectarlink.android.ui.deck.DeckScreen
 import app.nectarlink.android.ui.guide.FeaturesGuideScreen
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
 import app.nectarlink.android.ui.home.HomeScreen
+import app.nectarlink.android.ui.home.LocalOnOwnHotspot
 import app.nectarlink.android.ui.icons.NavTabIcon
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
@@ -555,7 +556,10 @@ private fun App(
     slideKeyTick: Int,
     requestedOpenUpdate: Boolean,
     onOpenUpdateConsumed: () -> Unit,
-) = CompositionLocalProvider(LocalHoldPermissionPrompts provides holdPermissionPrompts) {
+) = CompositionLocalProvider(
+    LocalHoldPermissionPrompts provides holdPermissionPrompts,
+    LocalOnOwnHotspot provides state.onOwnHotspot,
+) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     var pairing by rememberSaveable { mutableStateOf(false) }
     var manualWalkthroughOpen by rememberSaveable { mutableStateOf(false) }
