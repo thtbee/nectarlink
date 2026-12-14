@@ -803,6 +803,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("PhoneFiles", "Moved 1 item to %1."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "Moved 1 item to the phone's trash."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "New folder"), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Nothing could be brought over to drag."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "Nothing was saved."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "Nothing was sent."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "Saved %1 files to %2."), // desktop/app/src/phone_files.rs
@@ -812,12 +813,14 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("PhoneFiles", "Sent %1 to the phone."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "Sent 1 file to the phone."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "Some were left out: one Save takes up to %1 files, %2 folders deep."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Some were left out: one drag takes up to %1 files, %2 folders deep."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "That isn't a path on the phone. Try one like /DCIM/Camera."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "That's gone from the phone."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "The phone couldn't do that."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "The phone doesn't let this PC change its files."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "The phone doesn't share its files with this PC."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "The phone isn't connected."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "There isn't room on this PC to bring them over to drag: they need %1. Free up some space and drag again."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "There's already something called %1 here."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "There's no folder at %1 on the phone."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "This PC couldn't write the file."), // desktop/app/src/phone_files.rs
@@ -1114,15 +1117,19 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Updater", "Updates for this copy come from your package manager."), // desktop/app/src/updater.rs
     QT_TRANSLATE_NOOP("Updater", "Your phone reconnects on its own."), // desktop/app/src/updater.rs
     QT_TRANSLATE_NOOP("WebShare", "Choose files"), // desktop/app/src/web_share.rs
+    QT_TRANSLATE_NOOP("WebShare", "Copied"), // desktop/app/src/web_share.rs
+    QT_TRANSLATE_NOOP("WebShare", "Copy"), // desktop/app/src/web_share.rs
     QT_TRANSLATE_NOOP("WebShare", "Didn't go through"), // desktop/app/src/web_share.rs
     QT_TRANSLATE_NOOP("WebShare", "Download"), // desktop/app/src/web_share.rs
     QT_TRANSLATE_NOOP("WebShare", "Files"), // desktop/app/src/web_share.rs
     QT_TRANSLATE_NOOP("WebShare", "Files from %1"), // desktop/app/src/web_share.rs
     QT_TRANSLATE_NOOP("WebShare", "Not enough room on %1"), // desktop/app/src/web_share.rs
     QT_TRANSLATE_NOOP("WebShare", "Nothing to download yet."), // desktop/app/src/web_share.rs
+    QT_TRANSLATE_NOOP("WebShare", "Selected. Copy it from your browser's menu."), // desktop/app/src/web_share.rs
     QT_TRANSLATE_NOOP("WebShare", "Send files to %1"), // desktop/app/src/web_share.rs
     QT_TRANSLATE_NOOP("WebShare", "Sending…"), // desktop/app/src/web_share.rs
     QT_TRANSLATE_NOOP("WebShare", "Sent"), // desktop/app/src/web_share.rs
+    QT_TRANSLATE_NOOP("WebShare", "Text"), // desktop/app/src/web_share.rs
     QT_TRANSLATE_NOOP("WebShare", "This share has ended. Ask for a new QR code."), // desktop/app/src/web_share.rs
     QT_TRANSLATE_NOOP("WebShare", "or drop them here"), // desktop/app/src/web_share.rs
     QT_TRANSLATE_NOOP("Webcam", "%1 is away from this PC. Bring it closer to use its screen."), // desktop/app/src/webcam.rs

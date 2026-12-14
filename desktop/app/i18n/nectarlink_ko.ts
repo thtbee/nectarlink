@@ -9660,6 +9660,62 @@ What it needs
         <source>Can&apos;t tell if %1 is near</source>
         <translation>%1이(가) 근처에 있는지 알 수 없음</translation>
     </message>
+    <message>
+        <source>Phone screen</source>
+        <translation>휴대폰 화면</translation>
+    </message>
+    <message>
+        <source>Window: %1</source>
+        <translation>창: %1</translation>
+    </message>
+    <message>
+        <source>A window on this PC</source>
+        <translation>이 PC의 창</translation>
+    </message>
+    <message>
+        <source>Video: %1</source>
+        <translation>동영상: %1</translation>
+    </message>
+    <message>
+        <source>A video file</source>
+        <translation>동영상 파일</translation>
+    </message>
+    <message>
+        <source>Phone camera</source>
+        <translation>휴대폰 카메라</translation>
+    </message>
+    <message>
+        <source>A window on this PC…</source>
+        <translation>이 PC의 창…</translation>
+    </message>
+    <message>
+        <source>Choose a video file…</source>
+        <translation>동영상 파일 선택…</translation>
+    </message>
+    <message>
+        <source>Webcam settings</source>
+        <translation>웹캠 설정</translation>
+    </message>
+    <message>
+        <source>No open windows found</source>
+        <translation>열린 창이 없습니다</translation>
+    </message>
+    <message>
+        <source>Choose a video file</source>
+        <translation>동영상 파일 선택</translation>
+    </message>
+    <message>
+        <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
+        <translation>동영상 (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>모든 파일(*)</translation>
+    </message>
+    <message>
+        <source>Webcam source</source>
+        <translation>웹캠 소스</translation>
+    </message>
 </context>
 <context>
     <name>Hotspot</name>
@@ -13813,6 +13869,18 @@ What it needs
         <source>Type a name.</source>
         <translation>이름을 입력하세요.</translation>
     </message>
+    <message>
+        <source>Nothing could be brought over to drag.</source>
+        <translation>끌어올 항목을 가져올 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
+        <translation>일부 항목이 제외되었습니다. 한 번에 최대 파일 %1개, 폴더 %2단계까지 끌어올 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>There isn&apos;t room on this PC to bring them over to drag: they need %1. Free up some space and drag again.</source>
+        <translation>끌어오려면 이 PC에 공간이 부족합니다. %1이(가) 필요합니다. 공간을 확보한 뒤 다시 끌어오세요.</translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -14357,6 +14425,30 @@ What it needs
         <location filename="../qml/components/PhoneFilesPane.qml" line="1920"/>
         <source>Make folder</source>
         <translation>폴더 만들기</translation>
+    </message>
+    <message>
+        <source>Ready. Drag it to the desktop or a folder.</source>
+        <translation>준비되었습니다. 바탕 화면이나 폴더로 끌어다 놓으세요.</translation>
+    </message>
+    <message>
+        <source>Ready. Drag them to the desktop or a folder.</source>
+        <translation>준비되었습니다. 바탕 화면이나 폴더로 끌어다 놓으세요.</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>닫기</translation>
+    </message>
+    <message>
+        <source>Getting %1 ready to drag…</source>
+        <translation>%1을(를) 끌어올 준비 중…</translation>
+    </message>
+    <message>
+        <source>Getting %1 of %2 files ready to drag…</source>
+        <translation>파일 %2개 중 %1개를 끌어올 준비 중…</translation>
+    </message>
+    <message>
+        <source>Getting ready to drag…</source>
+        <translation>끌어올 준비 중…</translation>
     </message>
 </context>
 <context>
@@ -24021,6 +24113,22 @@ What it needs
         <source>or drop them here</source>
         <translation>또는 여기에 놓기</translation>
     </message>
+    <message>
+        <source>Copied</source>
+        <translation>복사됨</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>복사</translation>
+    </message>
+    <message>
+        <source>Selected. Copy it from your browser&apos;s menu.</source>
+        <translation>선택되었습니다. 브라우저 메뉴에서 복사하세요.</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>텍스트</translation>
+    </message>
 </context>
 <context>
     <name>WebShareSheet</name>
@@ -24225,6 +24333,72 @@ What it needs
         <location filename="../qml/components/WebShareSheet.qml" line="484"/>
         <source>Done</source>
         <translation>완료</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>텍스트</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files</source>
+        <translation>
+            <numerusform>파일 %n개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Choose a folder to share</source>
+        <translation>공유할 폴더 선택</translation>
+    </message>
+    <message>
+        <source>Add a folder to share</source>
+        <translation>공유할 폴더 추가</translation>
+    </message>
+    <message>
+        <source>A phone or computer on the same network scans the code and opens a page in its browser, with no app needed. It can download the files and folders you pick, copy text you write, and send files back to this PC.</source>
+        <translation>같은 네트워크의 휴대폰이나 컴퓨터가 코드를 스캔하면 앱 없이 브라우저에서 페이지가 열립니다. 선택한 파일과 폴더를 다운로드하고, 작성한 텍스트를 복사하고, 이 PC로 파일을 보낼 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>폴더</translation>
+    </message>
+    <message>
+        <source>Type or paste the text to share</source>
+        <translation>공유할 텍스트를 입력하거나 붙여넣기</translation>
+    </message>
+    <message>
+        <source>Text to share</source>
+        <translation>공유할 텍스트</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>뒤로</translation>
+    </message>
+    <message>
+        <source>Add text</source>
+        <translation>텍스트 추가</translation>
+    </message>
+    <message>
+        <source>Share text</source>
+        <translation>텍스트 공유</translation>
+    </message>
+    <message>
+        <source>Shared</source>
+        <translation>공유 중</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it holds more than %2 files and folders.</source>
+        <translation>%1은(는) 공유되지 않습니다. 파일과 폴더가 %2개를 넘습니다.</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it can&apos;t be read.</source>
+        <translation>%1은(는) 공유되지 않습니다. 읽을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>That&apos;s as much text as one share takes.</source>
+        <translation>한 번에 공유할 수 있는 텍스트는 여기까지입니다.</translation>
     </message>
 </context>
 <context>

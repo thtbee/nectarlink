@@ -2,7 +2,8 @@
 //! Share by QR code (#1229): this PC's side of
 //! [`nectarlink_core::web_share`]. A phone or computer on the same network,
 //! with no NectarLink on it, scans the code and takes the files picked here
-//! in its browser, or sends files back into the received-files folder.
+//! in its browser, or sends files back into the received-files folder. A
+//! folder goes as one ZIP file, and text shows on the page to copy (#1351).
 //!
 //! One share at a time. It runs while its sheet is open: closing the sheet
 //! stops it, and it ends by itself after ten minutes unless given more time.
@@ -19,7 +20,8 @@ use std::{
 };
 
 use nectarlink_core::web_share::{
-    Activity, ActivityState, Ended, PageText, StartError, Way, WebShare, WebShareConfig, WebShareStatus,
+    Activity, ActivityState, Ended, NotOffered, OfferedFile, OfferedKind, PageText, Rejected, StartError,
+    Way, WebShare, WebShareConfig, WebShareStatus,
 };
 use serde_json::{Value, json};
 
@@ -72,12 +74,16 @@ fn page_text() -> PageText {
         failed: tr!("WebShare", "Didn't go through"),
         no_room: tr!("WebShare", "Not enough room on %1", name),
         ended: tr!("WebShare", "This share has ended. Ask for a new QR code."),
+        text_heading: tr!("WebShare", "Text"),
+        copy: tr!("WebShare", "Copy"),
+        copied: tr!("WebShare", "Copied"),
+        select_to_copy: tr!("WebShare", "Selected. Copy it from your browser's menu."),
     }
 }
 
-/// Starts sharing `files` (and taking files sent back, when `receive`),
-/// replacing any share already running.
-pub fn start(files: Vec<PathBuf>, receive: bool) {
+/// Starts sharing `files` (files and folders) and `texts` (and taking files
+/// sent back, when `receive`), replacing any share already running.
+pub fn start(files: Vec<PathBuf>, texts: Vec<String>, receive: bool) {
     let receive_dir = receive.then(core_host::downloads_dir);
     let (generation, previous) = with_slot(|slot| {
         let previous = slot.share.take();
@@ -94,7 +100,7 @@ pub fn start(files: Vec<PathBuf>, receive: bool) {
     drop(previous);
     changed();
     let config =
-        WebShareConfig { files, receive_dir, staging_dir: staging_dir(), text: page_text(), port: 0 };
+        WebShareConfig { files, texts, receive_dir, staging_dir: staging_dir(), text: page_text(), port: 0 };
     core_host::spawn(async move {
         let (started, kept_out) = tokio::join!(
             WebShare::start(config, Arc::new(changed)),
@@ -168,23 +174,59 @@ fn kept_out(trusted: &[bool], firewall: Option<FirewallView>) -> bool {
     public || shut
 }
 
-/// Starts a new link with the files and choice of the one that ended.
+/// Files and folders, and texts, as `offered` has them.
+fn split_offered(offered: Vec<OfferedFile>) -> (Vec<PathBuf>, Vec<String>) {
+    let mut files = Vec::new();
+    let mut texts = Vec::new();
+    for item in offered {
+        match item.kind {
+            OfferedKind::Text(text) => texts.push(text),
+            OfferedKind::File | OfferedKind::Folder { .. } => files.push(item.path),
+        }
+    }
+    (files, texts)
+}
+
+/// Starts a new link with the files, folders, text and choice of the one
+/// that ended.
 pub fn restart() {
     let previous = with_slot(|slot| {
         let share = slot.share.as_ref()?;
-        let files = share.status().files.into_iter().map(|f| f.path).collect::<Vec<_>>();
-        Some((files, slot.receive_dir.is_some()))
+        Some((split_offered(share.status().files), slot.receive_dir.is_some()))
     });
-    if let Some((files, receive)) = previous {
-        start(files, receive);
+    if let Some(((files, texts), receive)) = previous {
+        start(files, texts, receive);
     }
 }
 
-/// Offers more files on the running share.
+/// Offers more files and folders on the running share. A folder is walked
+/// on a worker thread first.
 pub fn add_files(files: Vec<PathBuf>) {
+    if files.is_empty() {
+        return;
+    }
+    let generation = with_slot(|slot| slot.generation);
+    core_host::spawn(async move {
+        let Ok((scanned, rejected)) =
+            tokio::task::spawn_blocking(move || nectarlink_core::web_share::scan(&files)).await
+        else {
+            return;
+        };
+        with_slot(|slot| {
+            if slot.generation == generation
+                && let Some(share) = &slot.share
+            {
+                share.offer(scanned, rejected);
+            }
+        });
+    });
+}
+
+/// Offers text on the running share.
+pub fn add_text(text: &str) {
     with_slot(|slot| {
         if let Some(share) = &slot.share {
-            share.add_files(&files);
+            share.add_text(text);
         }
     });
 }
@@ -283,9 +325,9 @@ fn status_json(
         Some(Ended::Stopped) => "stopped",
         None => "",
     };
-    let files: Vec<Value> =
-        status.files.iter().map(|f| json!({ "id": f.id, "name": f.name, "size": f.size })).collect();
+    let files: Vec<Value> = status.files.iter().map(offered_json).collect();
     let activity: Vec<Value> = status.activity.iter().map(activity_json).collect();
+    let rejected: Vec<Value> = status.rejected.iter().map(rejected_json).collect();
     json!({
         "state": state,
         "problem": "",
@@ -301,6 +343,31 @@ fn status_json(
         "keptOut": kept_out,
         "files": files,
         "activity": activity,
+        "rejected": rejected,
+    })
+}
+
+/// One shared item: `kind` "file", "folder" (with `count`, its files) or "text".
+fn offered_json(f: &OfferedFile) -> Value {
+    let (kind, count) = match f.kind {
+        OfferedKind::File => ("file", 0),
+        OfferedKind::Folder { files } => ("folder", files),
+        OfferedKind::Text(_) => ("text", 0),
+    };
+    json!({ "id": f.id, "name": f.name, "size": f.size, "kind": kind, "count": count })
+}
+
+/// Something picked that isn't shared: `{ name, why }`, `why` "tooMany" or
+/// "unreadable".
+fn rejected_json(r: &Rejected) -> Value {
+    let name =
+        r.path.file_name().map_or_else(|| r.path.display().to_string(), |n| n.to_string_lossy().into_owned());
+    json!({
+        "name": name,
+        "why": match r.why {
+            NotOffered::TooMany => "tooMany",
+            NotOffered::Unreadable => "unreadable",
+        },
     })
 }
 
@@ -329,8 +396,6 @@ fn activity_json(a: &Activity) -> Value {
 mod tests {
     use std::time::Duration;
 
-    use nectarlink_core::web_share::OfferedFile;
-
     use super::*;
 
     #[test]
@@ -338,7 +403,29 @@ mod tests {
         let status = WebShareStatus {
             urls: vec!["http://192.168.1.2:5000/t/".into(), "http://10.0.0.4:5000/t/".into()],
             expires_at: UNIX_EPOCH + Duration::from_secs(1_000),
-            files: vec![OfferedFile { id: 3, name: "a.pdf".into(), size: 12, path: "a.pdf".into() }],
+            files: vec![
+                OfferedFile {
+                    id: 3,
+                    name: "a.pdf".into(),
+                    size: 12,
+                    path: "a.pdf".into(),
+                    kind: OfferedKind::File,
+                },
+                OfferedFile {
+                    id: 4,
+                    name: "Trip.zip".into(),
+                    size: 900,
+                    path: "Trip".into(),
+                    kind: OfferedKind::Folder { files: 7 },
+                },
+                OfferedFile {
+                    id: 5,
+                    name: "Door code".into(),
+                    size: 14,
+                    path: PathBuf::new(),
+                    kind: OfferedKind::Text("Door code 1234".into()),
+                },
+            ],
             accepts_uploads: true,
             activity: vec![Activity {
                 id: u64::MAX,
@@ -351,6 +438,10 @@ mod tests {
                 saved: None,
             }],
             ended: Some(Ended::Expired),
+            rejected: vec![Rejected {
+                path: PathBuf::from("/home/bee/Everything"),
+                why: NotOffered::TooMany,
+            }],
         };
         let v = status_json(
             &status,
@@ -366,6 +457,12 @@ mod tests {
         assert_eq!(v["url"], "http://10.0.0.4:5000/t/");
         assert_eq!(v["expiresAt"], 1_000_000.0);
         assert_eq!(v["files"][0]["name"], "a.pdf");
+        assert_eq!(v["files"][0]["kind"], "file");
+        assert_eq!(
+            (v["files"][1]["kind"].as_str(), v["files"][1]["count"].as_u64()),
+            (Some("folder"), Some(7))
+        );
+        assert_eq!(v["files"][2]["kind"], "text");
         assert_eq!(v["activity"][0]["id"], u64::MAX.to_string());
         assert_eq!(v["activity"][0]["way"], "in");
         assert_eq!(v["activity"][0]["state"], "running");
@@ -373,6 +470,38 @@ mod tests {
         assert_eq!(v["receiveDir"], "/home/bee/Downloads");
         assert_eq!(v["qrSize"], 21);
         assert_eq!(v["keptOut"], true);
+        assert_eq!(v["rejected"][0]["name"], "Everything");
+        assert_eq!(v["rejected"][0]["why"], "tooMany");
+    }
+
+    #[test]
+    fn share_again_keeps_files_folders_and_text() {
+        let offered = vec![
+            OfferedFile {
+                id: 1,
+                name: "a.pdf".into(),
+                size: 1,
+                path: "a.pdf".into(),
+                kind: OfferedKind::File,
+            },
+            OfferedFile {
+                id: 2,
+                name: "x".into(),
+                size: 1,
+                path: PathBuf::new(),
+                kind: OfferedKind::Text("x".into()),
+            },
+            OfferedFile {
+                id: 3,
+                name: "Trip.zip".into(),
+                size: 1,
+                path: "Trip".into(),
+                kind: OfferedKind::Folder { files: 1 },
+            },
+        ];
+        let (files, texts) = split_offered(offered);
+        assert_eq!(files, [PathBuf::from("a.pdf"), PathBuf::from("Trip")]);
+        assert_eq!(texts, ["x"]);
     }
 
     #[test]

@@ -964,22 +964,32 @@ void trim_memory_caches()
 #endif
 }
 
+namespace {
+// QDrag::exec runs a nested OS event loop; one drag at a time, whichever
+// function started it, so a second drag cannot tear down Qt's active
+// QDragManager (#1143).
+bool &externalDragActive()
+{
+    static bool active = false;
+    return active;
+}
+
+struct ExternalDragGuard {
+    bool &flag;
+    ~ExternalDragGuard() { flag = false; }
+};
+} // namespace
+
 bool start_external_drag(rust::Str file_path, rust::Str text_fallback)
 {
     QGuiApplication *app = qobject_cast<QGuiApplication *>(QCoreApplication::instance());
     if (!app || QThread::currentThread() != app->thread())
         return false;
-    // QDrag::exec runs a nested OS event loop; refuse re-entrant calls so a
-    // second drag cannot tear down Qt's active QDragManager (#1143).
-    static bool inDrag = false;
+    bool &inDrag = externalDragActive();
     if (inDrag)
         return false;
-    struct DragGuard {
-        bool &flag;
-        ~DragGuard() { flag = false; }
-    };
     inDrag = true;
-    DragGuard guard { inDrag };
+    ExternalDragGuard guard { inDrag };
 
     const QString path = QString::fromUtf8(file_path.data(), static_cast<qsizetype>(file_path.size())).trimmed();
     const QString text = QString::fromUtf8(text_fallback.data(), static_cast<qsizetype>(text_fallback.size()));
@@ -1051,6 +1061,35 @@ bool start_external_drag(rust::Str file_path, rust::Str text_fallback)
         ? Qt::CopyAction
         : (Qt::CopyAction | Qt::MoveAction);
     return drag->exec(actions, Qt::CopyAction) != Qt::IgnoreAction;
+}
+
+bool start_external_drag_files(rust::Slice<const rust::String> paths)
+{
+    QGuiApplication *app = qobject_cast<QGuiApplication *>(QCoreApplication::instance());
+    if (!app || QThread::currentThread() != app->thread())
+        return false;
+    bool &inDrag = externalDragActive();
+    if (inDrag)
+        return false;
+    QList<QUrl> urls;
+    for (const rust::String &p : paths) {
+        const QString path = QString::fromUtf8(p.data(), static_cast<qsizetype>(p.size())).trimmed();
+        if (!path.isEmpty() && QFileInfo::exists(path))
+            urls.append(QUrl::fromLocalFile(path));
+    }
+    if (urls.isEmpty())
+        return false;
+    inDrag = true;
+    ExternalDragGuard guard { inDrag };
+
+    auto *mime = new QMimeData();
+    mime->setUrls(urls);
+    // Owned by the application, as in start_external_drag: a window can
+    // close during exec's nested event loop.
+    auto *drag = new QDrag(app);
+    drag->setMimeData(mime);
+    // Copy only, as for one file, so Explorer never moves them out of place.
+    return drag->exec(Qt::CopyAction, Qt::CopyAction) != Qt::IgnoreAction;
 }
 
 namespace {

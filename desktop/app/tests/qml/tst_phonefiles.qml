@@ -6,6 +6,7 @@ import app.nectarlink
 // The phone's files in the Photos page (#761, #734): the Files view lists
 // a folder, picks rows by click and by keyboard, asks before deleting (to
 // the trash or for good, as the rows say), renames and says what's locked.
+// Rows drag out onto the PC once their copies are here (#1389).
 Item {
     id: root
     width: 1100
@@ -29,6 +30,16 @@ Item {
                 return found
         }
         return null
+    }
+
+    // A row's mouse area as the list shows it now. The list keeps rows it
+    // took off screen to reuse (culled, so still "visible"), and one can
+    // still carry an old row's name, so the row comes from its index.
+    function shownRow(item, path) {
+        const list = find(item, "filesList")
+        const index = pane.rows.findIndex(r => r.path === path)
+        const row = index >= 0 ? list.itemAtIndex(index) : null
+        return row ? find(row, "filesRow:" + path) : null
     }
 
     function listDownload() {
@@ -55,6 +66,117 @@ Item {
             pane.active = true
             root.listDownload()
             pane.clearSelection()
+        }
+
+        // A sheet stays over the list while it fades out (the name sheet an
+        // earlier test closed, say): the mouse waits for it to go.
+        function waitForTheList() {
+            tryVerify(() => !find(pane, "filesNameSheet").visible, 2000, "no sheet over the list")
+            waitForRendering(pane)
+        }
+
+        // Presses `path`'s row and takes the pointer out of the list (onto the
+        // places beside it), the button held.
+        function startRowDrag(path) {
+            waitForTheList()
+            const area = root.shownRow(pane, path)
+            verify(area, path + " is listed")
+            mousePress(area, 20, 20, Qt.LeftButton)
+            mouseMove(area, 10, 22, -1, Qt.LeftButton)
+            mouseMove(area, -40, 24, -1, Qt.LeftButton)
+            return area
+        }
+
+        function test_a_row_dragged_comes_over_then_drags_while_held() {
+            const area = startRowDrag("Download/IMG_1.jpg")
+            compare(PhoneFiles.prepared.length, 1)
+            compare(PhoneFiles.prepared[0], ["Download/IMG_1.jpg"])
+            compare(pane.selectedPaths, ["Download/IMG_1.jpg"], "the row dragged is picked")
+            compare(PhoneFiles.drags.length, 0, "nothing to drag until it's here")
+            PhoneFiles.dragReady = JSON.stringify(["Download/IMG_1.jpg"])
+            tryVerify(() => PhoneFiles.drags.length === 1, 1000, "the drag starts under the pointer")
+            compare(PhoneFiles.drags[0], ["Download/IMG_1.jpg"])
+            verify(!pane.draggingOut)
+            mouseRelease(area, -40, 24, Qt.LeftButton)
+            verify(!find(pane, "filesDragReady").visible)
+        }
+
+        function test_let_go_before_it_came_it_waits_for_the_next_drag() {
+            const area = startRowDrag("Download/report.pdf")
+            mouseRelease(area, -40, 24, Qt.LeftButton)
+            PhoneFiles.dragReady = JSON.stringify(["Download/report.pdf"])
+            verify(find(pane, "filesDragReady").visible, "it says it's ready")
+            wait(50)
+            compare(PhoneFiles.drags.length, 0, "no drag without the button held")
+            startRowDrag("Download/report.pdf")
+            tryVerify(() => PhoneFiles.drags.length === 1, 1000, "here already: it drags at once")
+            compare(PhoneFiles.prepared.length, 1, "not brought over twice")
+            mouseRelease(root.shownRow(pane, "Download/report.pdf"), -40, 24, Qt.LeftButton)
+            verify(!find(pane, "filesDragReady").visible)
+        }
+
+        function test_the_selection_drags_together() {
+            waitForTheList()
+            mouseClick(root.shownRow(pane, "Download/IMG_1.jpg"), 20, 20)
+            mouseClick(root.shownRow(pane, "Download/IMG_2.jpg"), 20, 20, Qt.LeftButton, Qt.ControlModifier)
+            compare(pane.selectedPaths, ["Download/IMG_1.jpg", "Download/IMG_2.jpg"], "Ctrl+click picked both")
+            verify(pane.canRead, "the list can bring files over")
+            // Past the double-click time, so the press below starts a drag.
+            wait(Qt.styleHints.mouseDoubleClickInterval + 50)
+            const area = startRowDrag("Download/IMG_2.jpg")
+            verify(area.pressed, "the row has the press")
+            verify(area.dragWanted, "the move went past the drag distance")
+            compare(PhoneFiles.prepared[0], ["Download/IMG_1.jpg", "Download/IMG_2.jpg"])
+            mouseRelease(area, -40, 24, Qt.LeftButton)
+            compare(pane.selectedCount, 2, "letting go doesn't pick only the row")
+        }
+
+        function test_a_press_that_stays_in_the_list_brings_nothing_over() {
+            waitForTheList()
+            const area = root.shownRow(pane, "Download/IMG_1.jpg")
+            mousePress(area, 20, 20, Qt.LeftButton)
+            mouseMove(area, 80, 22, -1, Qt.LeftButton)
+            mouseMove(area, 200, 70, -1, Qt.LeftButton)
+            compare(PhoneFiles.prepared.length, 0, "moved within the list")
+            mouseRelease(area, 200, 70, Qt.LeftButton)
+            compare(PhoneFiles.prepared.length, 0)
+        }
+
+        function test_let_go_as_they_arrive_drops_nothing() {
+            const area = startRowDrag("Download/IMG_1.jpg")
+            compare(PhoneFiles.prepared.length, 1)
+            // They arrive and the drag is queued; the button comes up before it runs.
+            PhoneFiles.dragReady = JSON.stringify(["Download/IMG_1.jpg"])
+            mouseRelease(area, -40, 24, Qt.LeftButton)
+            wait(50)
+            compare(PhoneFiles.drags.length, 0, "no drag without the button held")
+            verify(find(pane, "filesDragReady").visible, "they wait for the next drag")
+        }
+
+        function test_a_click_still_picks_and_drags_nothing() {
+            waitForTheList()
+            const area = root.shownRow(pane, "Download/IMG_2.jpg")
+            verify(area)
+            mouseClick(area, 20, 20)
+            compare(pane.selectedPaths, ["Download/IMG_2.jpg"])
+            compare(PhoneFiles.prepared.length, 0)
+        }
+
+        function test_nothing_comes_over_while_another_job_runs() {
+            PhoneFiles.job = "save"
+            const area = startRowDrag("Download/IMG_1.jpg")
+            compare(PhoneFiles.prepared.length, 0)
+            mouseRelease(area, -40, 24, Qt.LeftButton)
+        }
+
+        function test_bringing_files_over_to_drag_shows_with_stop() {
+            PhoneFiles.job = "drag"
+            PhoneFiles.jobName = "IMG_1.jpg"
+            PhoneFiles.jobBytes = 4096
+            PhoneFiles.jobBytesDone = 1024
+            const text = find(pane, "filesJobText")
+            verify(text.text.indexOf("IMG_1.jpg") >= 0 && text.text.indexOf("drag") >= 0, text.text)
+            verify(find(pane, "filesJob").stoppable)
         }
 
         function test_it_lists_the_phone_when_shown_and_lets_go_when_hidden() {

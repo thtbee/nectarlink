@@ -837,6 +837,137 @@ Item {
         function pickFiles() { page.pickers.open(filePicker, "send_files", filePickerQt) }
         function pickFolder() { page.pickers.open(folderPicker, "send_folder", folderPickerQt) }
 
+        // ---- The webcam: start it, stop it and switch its source here (#1351) ----
+        // Settings › Camera stays the full place; this is the quick one.
+        // It streams from here: this phone's camera or screen, or a window
+        // or video file on this PC, which belongs to no phone.
+        readonly property bool webcamOn: (Webcam.phase === "streaming" || Webcam.phase === "asking")
+            && (Webcam.activeDevice === home.deviceId || Webcam.activeSource === "pc_window" || Webcam.activeSource === "file")
+        function webcamUsesPhone(source) { return source === "camera" || source === "screen" }
+        function webcamSourceLabel(source) {
+            switch (source) {
+            case "screen": return qsTr("Phone screen")
+            case "pc_window": return Webcam.pcWindowTitle.length > 0 ? qsTr("Window: %1").arg(Webcam.pcWindowTitle)
+                                                                      : qsTr("A window on this PC")
+            case "file": return Webcam.videoFileName.length > 0 ? qsTr("Video: %1").arg(Webcam.videoFileName)
+                                                                : qsTr("A video file")
+            default: return qsTr("Phone camera")
+            }
+        }
+        // Streams `source`, switching from what streams now; a phone's source
+        // comes from this phone. A window or file just picked while its kind
+        // streams has already restarted with it.
+        function useWebcamSource(source) {
+            const phone = webcamUsesPhone(source)
+            if (webcamOn && Webcam.activeSource === source && (!phone || Webcam.activeDevice === home.deviceId))
+                return
+            if (phone)
+                Webcam.selectPhone(home.deviceId)
+            Webcam.selectSource(source)
+            Webcam.start(phone ? home.deviceId : "")
+        }
+        // Whether `source` can start from this phone's Home: its screen when
+        // this phone can share it as a webcam, a window or file once one is picked.
+        function webcamReady(source) {
+            switch (source) {
+            case "camera": return true
+            case "screen": return home.feature("camera.webcam_screen").state === "available"
+            case "pc_window": return Webcam.pcWindowId.length > 0
+            case "file": return Webcam.videoFile.length > 0
+            }
+            return false
+        }
+        // What the tile starts: the source chosen last, or this phone's camera
+        // when that can't start from here.
+        function webcamNext() { return webcamReady(Webcam.source) ? Webcam.source : "camera" }
+        function startWebcam() {
+            if (webcamReady(Webcam.source)) {
+                useWebcamSource(Webcam.source)
+                return
+            }
+            // This phone's camera, the source chosen in Settings kept as it is.
+            Webcam.selectPhone(home.deviceId)
+            Webcam.start(home.deviceId)
+        }
+        function webcamEntries(withMore) {
+            const on = webcamOn ? Webcam.activeSource : ""
+            const out = [{ key: "source:camera", label: qsTr("Phone camera"), icon: Icons.camera, checked: on === "camera" }]
+            // This phone's screen: Webcam.phoneScreenSupported is for the phone Settings picked.
+            if (home.feature("camera.webcam_screen").state === "available")
+                out.push({ key: "source:screen", label: qsTr("Phone screen"), icon: Icons.phone, checked: on === "screen" })
+            if (Webcam.pcWindowSupported)
+                out.push({ key: "windows", label: on === "pc_window" ? webcamSourceLabel("pc_window") : qsTr("A window on this PC…"),
+                           icon: Icons.window, checked: on === "pc_window" })
+            if (Webcam.videoFileSupported) {
+                if (Webcam.videoFileName.length > 0)
+                    out.push({ key: "source:file", label: webcamSourceLabel("file"), icon: Icons.video, checked: on === "file" })
+                out.push({ key: "chooseVideo", label: qsTr("Choose a video file…"), icon: Icons.file })
+            }
+            out.push({ separator: true })
+            if (withMore && !(webcamOn && !webcamUsesPhone(Webcam.activeSource)))
+                out.push({ key: "window", label: qsTr("Open in a window"), icon: Icons.popOut })
+            out.push({ key: "settings", label: qsTr("Webcam settings"), icon: Icons.settings })
+            return out
+        }
+        function webcamWindowEntries() {
+            let list = []
+            try { list = JSON.parse(Webcam.pcWindows) } catch (e) { list = [] }
+            if (!Array.isArray(list) || list.length === 0)
+                return [{ key: "none", label: qsTr("No open windows found"), enabled: false }]
+            const on = webcamOn && Webcam.activeSource === "pc_window"
+            return list.map(w => ({ key: "window:" + w.id, label: w.title, icon: Icons.window,
+                                    checked: on && w.id === Webcam.pcWindowId }))
+        }
+        // Opens the source menu at (x, y) in `source`; `withMore` adds Open
+        // in a window. The window list is read again for the window entry.
+        // Opened from the keyboard (`fromKeyboard`: the button had Tab's focus),
+        // the first entry takes focus, and it goes back to the button when the
+        // menu closes.
+        function openWebcamMenu(source, x, y, withMore, fromKeyboard) {
+            if (Webcam.pcWindowSupported)
+                Webcam.refreshPcWindows()
+            webcamMenu.home = home
+            webcamMenu.from = source
+            webcamMenu.at = Qt.point(x, y)
+            webcamMenu.fromKeyboard = fromKeyboard === true
+            webcamMenu.openAt(source, x, y, webcamEntries(withMore), webcamMenu.fromKeyboard)
+        }
+        function pickWebcam(key) {
+            if (key.indexOf("source:") === 0) {
+                useWebcamSource(key.slice(7))
+            } else if (key === "windows") {
+                const from = webcamMenu.from
+                const at = webcamMenu.at
+                Qt.callLater(() => webcamMenu.openAt(from, at.x, at.y, home.webcamWindowEntries(), webcamMenu.fromKeyboard))
+            } else if (key.indexOf("window:") === 0) {
+                const id = key.slice(7)
+                let list = []
+                try { list = JSON.parse(Webcam.pcWindows) } catch (e) { list = [] }
+                const picked = Array.isArray(list) ? list.find(w => w.id === id) : undefined
+                Webcam.selectPcWindow(id, picked ? picked.title : "")
+                useWebcamSource("pc_window")
+            } else if (key === "chooseVideo") {
+                page.pickers.open(webcamVideoPicker, "webcam_video", null)
+            } else if (key === "window") {
+                Webcam.openWindow(home.deviceId)
+            } else if (key === "settings") {
+                AppController.triggerHighlight("settings:camera")
+            }
+        }
+        FileDialog {
+            id: webcamVideoPicker
+            title: qsTr("Choose a video file")
+            fileMode: FileDialog.OpenFile
+            nameFilters: [
+                qsTr("Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)"),
+                qsTr("All files (*)")
+            ]
+            onAccepted: {
+                Webcam.chooseVideoFile(selectedFile.toString())
+                home.useWebcamSource("file")
+            }
+        }
+
         // ---- Arranging ----
         HomeEditBar {
             width: parent.width
@@ -889,8 +1020,7 @@ Item {
                 cardId: "webcam"
                 controller: arrange
                 ownHeader: true
-                readonly property bool isThisPhone: (Webcam.phase === "streaming" || Webcam.phase === "asking")
-                                                    && Webcam.activeDevice === home.deviceId
+                readonly property bool isThisPhone: home.webcamOn
                 available: isThisPhone
                 restingNote: qsTr("Shows while the phone is this PC's webcam")
                 // Scrolled out of sight, or Small, it asks for no pictures.
@@ -952,12 +1082,15 @@ Item {
                                 }
                             }
                         }
-                        // The same picture in a window of its own (Discussion 941).
+                        // The same picture in a window of its own (Discussion 941):
+                        // the window is a phone's, so not for a window or video file.
                         IconButton {
                             id: webcamWindowBtn
                             anchors.right: webcamStopBtn.left
                             anchors.rightMargin: 4
                             anchors.verticalCenter: parent.verticalCenter
+                            visible: home.webcamUsesPhone(Webcam.activeSource)
+                            width: visible ? implicitWidth : 0
                             iconPath: Icons.popOut
                             label: qsTr("Open in a window")
                             onClicked: Webcam.openWindow(home.deviceId)
@@ -990,6 +1123,18 @@ Item {
                     Flow {
                         width: parent.width
                         spacing: 6
+                        // What streams: switched here without going to Settings (#1351).
+                        Button {
+                            id: webcamSourceBtn
+                            objectName: "webcamSourceButton"
+                            variant: "outline"
+                            size: "sm"
+                            iconPath: Icons.switchCamera
+                            text: home.webcamSourceLabel(Webcam.activeSource)
+                            Accessible.description: qsTr("Webcam source")
+                            onClicked: home.openWebcamMenu(webcamSourceBtn, 0, webcamSourceBtn.height + 4, false,
+                                                           Theme.focusVisible(webcamSourceBtn))
+                        }
                         Segmented {
                             visible: Webcam.activeSource === "camera"
                             options: [
@@ -1938,8 +2083,7 @@ Item {
                 // As many 150 px tiles as fit, at least two.
                 readonly property int tileColumns: Math.max(2, Math.min(shownItems.length,
                     Math.floor((width - padding * 2 + 12) / (150 + 12))))
-                readonly property bool webcamHere: (Webcam.phase === "streaming" || Webcam.phase === "asking")
-                                                   && Webcam.activeDevice === home.deviceId
+                readonly property bool webcamHere: home.webcamOn
 
                 function tileTitle(item) {
                     switch (item) {
@@ -1984,7 +2128,8 @@ Item {
                     if (item === "continuity")
                         return AppController.continuityCameraBusy ? AppController.continuityCameraStatus : ""
                     if (item === "webcam")
-                        return webcamHere ? (Webcam.statusText.length > 0 ? Webcam.statusText : qsTr("Streaming")) : ""
+                        return webcamHere ? (Webcam.statusText.length > 0 ? Webcam.statusText : qsTr("Streaming"))
+                                          : home.webcamSourceLabel(home.webcamNext())
                     return ""
                 }
                 function tileActive(item) {
@@ -2016,9 +2161,8 @@ Item {
                     case "sendFiles": return Icons.folder
                     case "sendClipboard": return Preferences.clipboardHistory ? Icons.clipboardList : ""
                     case "continuity": return AppController.continuityCameraBusy ? Icons.close : Icons.scan
-                    // The camera in a window of its own (Discussion 941),
-                    // started if it isn't streaming yet.
-                    case "webcam": return Icons.popOut
+                    // What it streams, Open in a window and Settings (#1351).
+                    case "webcam": return Icons.switchCamera
                     }
                     return ""
                 }
@@ -2028,7 +2172,7 @@ Item {
                     case "sendFiles": return qsTr("Send a folder")
                     case "sendClipboard": return qsTr("Clipboard history")
                     case "continuity": return AppController.continuityCameraBusy ? qsTr("Cancel") : qsTr("Scan document")
-                    case "webcam": return qsTr("Open in a window")
+                    case "webcam": return qsTr("Webcam source")
                     }
                     return ""
                 }
@@ -2052,12 +2196,13 @@ Item {
                         if (webcamHere)
                             Webcam.stop()
                         else
-                            Webcam.start(home.deviceId)
+                            home.startWebcam()
                         break
                     case "openApp": appsSheet.openFor(home.deviceId, home.name); break
                     }
                 }
-                function runSide(item) {
+                // `tile`: the tile whose corner was clicked, for a menu under it.
+                function runSide(item, tile) {
                     switch (item) {
                     case "mirror": appsSheet.openFor(home.deviceId, home.name); break
                     case "sendFiles": home.pickFolder(); break
@@ -2071,7 +2216,10 @@ Item {
                         else
                             AppController.startContinuityCamera("scan")
                         break
-                    case "webcam": Webcam.openWindow(home.deviceId); break
+                    case "webcam":
+                        home.openWebcamMenu(tile.sideButton, 0, tile.sideButton.height + 4, true,
+                                            Theme.focusVisible(tile.sideButton))
+                        break
                     }
                 }
 
@@ -2088,6 +2236,7 @@ Item {
                         Repeater {
                             model: quickFrame.size !== "s" ? quickFrame.shownItems : []
                             delegate: ActionTile {
+                                id: quickTile
                                 required property string modelData
                                 width: quickTiles.tileWidth
                                 deviceOnline: home.online
@@ -2103,7 +2252,7 @@ Item {
                                 sideLabel: quickFrame.sideLabel(modelData)
                                 sideAlwaysAvailable: modelData === "sendClipboard"
                                 onClicked: quickFrame.run(modelData)
-                                onSideClicked: quickFrame.runSide(modelData)
+                                onSideClicked: quickFrame.runSide(modelData, quickTile)
                             }
                         }
                     }
@@ -3617,6 +3766,8 @@ Item {
         property bool queueableWhenOffline: false
         signal clicked
         signal sideClicked
+        // The corner button, for a menu under it.
+        readonly property Item sideButton: sideBtn
 
         readonly property bool available: (feature.state === "available"
                                            || feature.state === "partial"
@@ -3707,6 +3858,7 @@ Item {
         // On the tile's padding, level with the icon box, and never larger
         // than the tile's own icon.
         IconButton {
+            id: sideBtn
             objectName: "actionTileSide"
             anchors.right: parent.right
             anchors.top: parent.top
@@ -4055,6 +4207,29 @@ Item {
         }
         onOpenedChanged: if (!opened && page.menuController) page.menuController.menuCard = ""
     }
+    // The webcam's source, from a phone's Home (#1351).
+    ContextMenu {
+        id: webcamMenu
+        objectName: "homeWebcamMenu"
+        // The phone's Home it opened from, and where, for the window list.
+        property var home: null
+        property Item from: null
+        property point at: Qt.point(0, 0)
+        property bool fromKeyboard: false
+        onChosen: (key) => {
+            if (!home)
+                return
+            home.pickWebcam(key)
+            // From the keyboard, focus goes back to the button (the window
+            // list opens in its place instead).
+            if (fromKeyboard && key !== "windows") {
+                Qt.callLater(() => {
+                    if (!webcamMenu.opened && webcamMenu.from && webcamMenu.from.visible)
+                        webcamMenu.from.forceActiveFocus(Qt.TabFocusReason)
+                })
+            }
+        }
+    }
     Toast {
         id: homeToast
         onActionTriggered: {
@@ -4079,7 +4254,7 @@ Item {
         })
     }
 
-    readonly property bool homeOverlayOpen: cardMenu.opened || gallerySheet.opened || chooseSheet.opened
+    readonly property bool homeOverlayOpen: cardMenu.opened || webcamMenu.opened || gallerySheet.opened || chooseSheet.opened
     Shortcut {
         sequence: "Ctrl+E"
         enabled: page.active && page.canCustomize && !page.homeOverlayOpen
