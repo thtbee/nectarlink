@@ -802,7 +802,7 @@ fn read_pc_entries_inner(
 /// junction component along the path, non-directory parents, and any existing
 /// ancestor whose canonical path escapes `pc_dir`.
 fn resolve_inside_pc_dir(pc_dir: &Path, rel_path: &str) -> std::io::Result<PathBuf> {
-    let canon_root = std::fs::canonicalize(pc_dir)?;
+    let canon_root = std::fs::canonicalize(pc_dir).ok();
     let mut parts = Vec::new();
     for component in Path::new(rel_path).components() {
         match component {
@@ -851,11 +851,21 @@ fn resolve_inside_pc_dir(pc_dir: &Path, rel_path: &str) -> std::io::Result<PathB
         }
     }
 
-    let canon_existing = std::fs::canonicalize(&deepest_existing)?;
-    if !canon_existing.starts_with(&canon_root) {
+    if canonical_escape(canon_root.as_deref(), &deepest_existing) {
         return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "path escapes synced folder"));
     }
     Ok(cur)
+}
+
+/// A second check after the walk above, which already refuses every link along
+/// the path. Some virtual drives (RAM disks and the like) can't be canonicalized
+/// at all, so a failed canonicalize doesn't stop the sync; only a canonical path
+/// that lands outside the synced folder does.
+fn canonical_escape(canon_root: Option<&Path>, path: &Path) -> bool {
+    match (canon_root, std::fs::canonicalize(path)) {
+        (Some(root), Ok(canon)) => !canon.starts_with(root),
+        _ => false,
+    }
 }
 
 /// Ensures every parent directory of `rel_path` exists inside `pc_dir` without
@@ -863,7 +873,7 @@ fn resolve_inside_pc_dir(pc_dir: &Path, rel_path: &str) -> std::io::Result<PathB
 /// path is not a symlink.
 fn ensure_parent_dirs_inside_pc_dir(pc_dir: &Path, rel_path: &str) -> std::io::Result<PathBuf> {
     let dest = resolve_inside_pc_dir(pc_dir, rel_path)?;
-    let canon_root = std::fs::canonicalize(pc_dir)?;
+    let canon_root = std::fs::canonicalize(pc_dir).ok();
     let parts: Vec<_> = Path::new(rel_path)
         .components()
         .filter_map(|c| match c {
@@ -900,7 +910,7 @@ fn ensure_parent_dirs_inside_pc_dir(pc_dir: &Path, rel_path: &str) -> std::io::R
             Err(e) => return Err(e),
         }
     }
-    if !std::fs::canonicalize(&cur)?.starts_with(&canon_root) {
+    if canonical_escape(canon_root.as_deref(), &cur) {
         return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "parent escapes synced folder"));
     }
     if let Ok(meta) = std::fs::symlink_metadata(&dest)
@@ -919,7 +929,7 @@ fn ensure_parent_dirs_inside_pc_dir(pc_dir: &Path, rel_path: &str) -> std::io::R
 fn safe_remove_part(pc_dir: &Path, pc_path: &str, part: &Path) {
     let parent_ok = match pc_path.rsplit_once('/') {
         Some((parent_rel, _)) => resolve_inside_pc_dir(pc_dir, parent_rel).is_ok(),
-        None => std::fs::canonicalize(pc_dir).is_ok(),
+        None => pc_dir.is_dir(),
     };
     if parent_ok && std::fs::symlink_metadata(part).is_ok_and(|m| m.is_file()) {
         let _ = std::fs::remove_file(part);
@@ -1152,7 +1162,11 @@ async fn fetch_phone_file(
 ) -> Result<Fetched, String> {
     use tokio::io::AsyncWriteExt;
 
-    let _ = resolve_inside_pc_dir(pc_dir, pc_path).map_err(|e| e.to_string())?;
+    let (check_dir, check_path) = (pc_dir.to_path_buf(), pc_path.to_owned());
+    tokio::task::spawn_blocking(move || resolve_inside_pc_dir(&check_dir, &check_path))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
     let (meta, mut recv) =
         node.storage_read_stream(peer, remote, 0, None).await.map_err(|e| e.to_string())?;
     if meta.length != meta.size {
@@ -1160,20 +1174,24 @@ async fn fetch_phone_file(
     }
     let pc_dir_owned = pc_dir.to_path_buf();
     let pc_path_owned = pc_path.to_owned();
-    let dest =
-        tokio::task::spawn_blocking(move || ensure_parent_dirs_inside_pc_dir(&pc_dir_owned, &pc_path_owned))
-            .await
-            .map_err(|e| e.to_string())?
-            .map_err(|e| e.to_string())?;
-    let part_path = temp_part_path(&dest).ok_or("no file name")?;
-    match std::fs::symlink_metadata(&part_path) {
-        Ok(m) if m.is_file() => {
-            let _ = std::fs::remove_file(&part_path);
+    // The folder walk and the leftover part file are plain file calls, so they
+    // run off the async runtime.
+    let part_path = tokio::task::spawn_blocking(move || -> Result<PathBuf, String> {
+        let dest =
+            ensure_parent_dirs_inside_pc_dir(&pc_dir_owned, &pc_path_owned).map_err(|e| e.to_string())?;
+        let part_path = temp_part_path(&dest).ok_or("no file name")?;
+        match std::fs::symlink_metadata(&part_path) {
+            Ok(m) if m.is_file() => {
+                let _ = std::fs::remove_file(&part_path);
+            }
+            Ok(_) => return Err("refusing to follow symlink or non-file for part file".into()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e.to_string()),
         }
-        Ok(_) => return Err("refusing to follow symlink or non-file for part file".into()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-        Err(e) => return Err(e.to_string()),
-    }
+        Ok(part_path)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
 
     let mut file = tokio::fs::OpenOptions::new()
         .write(true)
