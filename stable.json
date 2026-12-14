@@ -1,70 +1,114 @@
 {
   "schema": 1,
   "channel": "stable",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "name": "Pollen",
-  "published": "2026-12-01T20:27:57Z",
-  "notes": "https://github.com/thtbee/nectarlink/releases/tag/v0.1.6",
+  "published": "2026-12-14T07:40:56Z",
+  "notes": "https://github.com/thtbee/nectarlink/releases/tag/v0.1.7",
   "files": [
     {
-      "name": "Nectarlink-0.1.6-android.apk",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-android.apk",
-      "sha256": "d1ac61018bb4c105ac68341259f308c7d40690b8e9e339aa7f12fcb43a8f6843",
-      "size": 50044559
+      "name": "Nectarlink-0.1.7-aarch64.AppImage",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-aarch64.AppImage",
+      "sha256": "7459f8d87b048bd652b7dea357188721a7942342b7ae27bc9ea5148bf9ba97c4",
+      "size": 64682504
     },
     {
-      "name": "Nectarlink-0.1.6-arm64-setup.exe",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-arm64-setup.exe",
-      "sha256": "200ea01e5707f167d621ee0e35111c622c1f538918223bd9ce1cbe3bae8a39ce",
-      "size": 43335111
+      "name": "Nectarlink-0.1.7-aarch64.AppImage.zsync",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-aarch64.AppImage.zsync",
+      "sha256": "82451a5649573d0425bd76b0b041cf1d6bbaae7475e661c34c575aeafb1c1605",
+      "size": 221325
     },
     {
-      "name": "Nectarlink-0.1.6-linux-x86_64.tar.gz",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-linux-x86_64.tar.gz",
-      "sha256": "8a77f7c0ac0e50f297c041aa49fb172c13c993d2231f0a1ec6cf197d3d366b9c",
-      "size": 78037304
+      "name": "Nectarlink-0.1.7-android.apk",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-android.apk",
+      "sha256": "d5d7b35702892f0f2b93381ac818a57e6149e9d3920bd8a0ed493d156de21bce",
+      "size": 57786225
     },
     {
-      "name": "Nectarlink-0.1.6-macos-arm64.dmg",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-macos-arm64.dmg",
-      "sha256": "d39fa41878fd69a1112afdfc95e1544926c043cda1f621de1ef45d15edc80315",
-      "size": 91153110
+      "name": "Nectarlink-0.1.7-arm64-setup.exe",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-arm64-setup.exe",
+      "sha256": "12c06584d41593359c7c86f15d1dddf3c7c32c3a4444805724a67fef9db79cf9",
+      "size": 29040481
     },
     {
-      "name": "Nectarlink-0.1.6-x64-setup.exe",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-x64-setup.exe",
-      "sha256": "9251b13534eaae1cbc1b8e8bf900e786be587f334f52fb42518932bc1366a81b",
-      "size": 47240305
+      "name": "Nectarlink-0.1.7-linux-aarch64-cli.tar.xz",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-linux-aarch64-cli.tar.xz",
+      "sha256": "e1730fb3199ef509c9b3f644aa0f092de6a9134ecb05e54f5b35119da9d31d5b",
+      "size": 8328172
     },
     {
-      "name": "Nectarlink-0.1.6-x86_64.AppImage",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-x86_64.AppImage",
-      "sha256": "37df29b5a90e21ee219d84956b88cb17ab53a930b71bdf6a0daf5b10977bfc74",
-      "size": 69487096
+      "name": "Nectarlink-0.1.7-linux-aarch64.tar.gz",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-linux-aarch64.tar.gz",
+      "sha256": "d4b0b087fbfaa1addb2f798a0172483c39009ce0715fa2388bf37db2564886ae",
+      "size": 71292349
     },
     {
-      "name": "Nectarlink-0.1.6-x86_64.AppImage.zsync",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-x86_64.AppImage.zsync",
-      "sha256": "8d573131fee38e80b3429d13d2bb267cfc7191fb204f3f797d9c2cba4dc9a5aa",
-      "size": 237745
+      "name": "Nectarlink-0.1.7-linux-x86_64-cli.tar.xz",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-linux-x86_64-cli.tar.xz",
+      "sha256": "3789c5e95715d74416f23033d7dbad883ea63f9e89742df0e9c2be3c823ac843",
+      "size": 9650940
+    },
+    {
+      "name": "Nectarlink-0.1.7-linux-x86_64.tar.gz",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-linux-x86_64.tar.gz",
+      "sha256": "1a965ced7421efe2783a6ee17b95fb293d8e375b558902b1f26fa9f3bf5f79fc",
+      "size": 73885690
+    },
+    {
+      "name": "Nectarlink-0.1.7-macos-universal.dmg",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-macos-universal.dmg",
+      "sha256": "535dd254b9982cb4315e3d497ebb3c9397bc4d175979e98ffcb06d1f4bca2c7a",
+      "size": 73569112
+    },
+    {
+      "name": "Nectarlink-0.1.7-x64-setup.exe",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-x64-setup.exe",
+      "sha256": "099213ad4d6e3cafce48e3088c439e3ce17ecc478dded81e546bf52f86f06617",
+      "size": 34175023
+    },
+    {
+      "name": "Nectarlink-0.1.7-x86_64.AppImage",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-x86_64.AppImage",
+      "sha256": "17ce5dfd28354d9db40bcb5849a337aac648c712800b0fb1cd0bc83f2b213342",
+      "size": 67181048
+    },
+    {
+      "name": "Nectarlink-0.1.7-x86_64.AppImage.zsync",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-x86_64.AppImage.zsync",
+      "sha256": "7182d9895914dfc77c641c31006d1cbb25834586aad547aed0102e65f2e6adc8",
+      "size": 229863
     },
     {
       "name": "install.sh",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.6/install.sh",
-      "sha256": "9c327aa6c7c5d81d037ce0ad2466791d947d01f54c9f7466710977bd4b41c5a8",
-      "size": 23903
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7/install.sh",
+      "sha256": "a7c7f014746411809eab67dc7a1a529bb928f342b7b55bfb4b70097a2e1e12b4",
+      "size": 26644
     },
     {
-      "name": "nectarlink-0.1.6-1.x86_64.rpm",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.6/nectarlink-0.1.6-1.x86_64.rpm",
-      "sha256": "66b139f83a5eb73539b9dad4d8ddd5f567afe783f6b80a1d429348f0f6fa29c4",
-      "size": 76272653
+      "name": "nectarlink-0.1.7-1.aarch64.rpm",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7/nectarlink-0.1.7-1.aarch64.rpm",
+      "sha256": "7c617fb3920f68793c6680dca56207497a15886df97467072eb12efcd859d2b7",
+      "size": 52407065
     },
     {
-      "name": "nectarlink_0.1.6_amd64.deb",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.6/nectarlink_0.1.6_amd64.deb",
-      "sha256": "f734f3460d8fe70c494ea1e5095c148ca53e15b565bca0014b4a254c7a2fa760",
-      "size": 55727320
+      "name": "nectarlink-0.1.7-1.x86_64.rpm",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7/nectarlink-0.1.7-1.x86_64.rpm",
+      "sha256": "207ee4fe96a89f2a11eb344bccfe3b63b3093be4010c37473aa2260f30589fa7",
+      "size": 57383897
+    },
+    {
+      "name": "nectarlink_0.1.7_amd64.deb",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7/nectarlink_0.1.7_amd64.deb",
+      "sha256": "0a5c497ee6cc27dc45257f858167150fa6410af3142a4afdd02f496bcc538940",
+      "size": 57369940
+    },
+    {
+      "name": "nectarlink_0.1.7_arm64.deb",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7/nectarlink_0.1.7_arm64.deb",
+      "sha256": "60556e804ce6debd1a73f1a30c6c2fea6cfc8d36d4781dede14d54cf6607290b",
+      "size": 52396444
     }
-  ]
+  ],
+  "seq": 1797234143,
+  "signed_at": 1797234143
 }
