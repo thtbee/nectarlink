@@ -13276,21 +13276,28 @@ async fn a_bluetooth_link_carries_light_messages_only() {
         return;
     }
 
+    // The session can still move to the direct path at any point below, and then
+    // a heavy message rightly goes through. A check only counts while the phone
+    // is still on Bluetooth.
+    let moved_direct = || {
+        pc.node
+            .paired_devices()
+            .ok()
+            .and_then(|d| d.into_iter().find(|d| d.id == phone_id))
+            .is_some_and(|d| matches!(d.link, LinkState::Online { path: ConnectionPath::Lan, .. }))
+    };
+
     with_timeout("ring over Bluetooth", pc.node.ring(phone_id, true)).await.expect("a ring is light");
+    let listed = with_timeout("list storage", phone.node.storage_list(pc_id, "")).await;
     assert!(
-        matches!(
-            with_timeout("list storage", phone.node.storage_list(pc_id, "")).await,
-            Err(Error::Unsupported)
-        ),
+        matches!(listed, Err(Error::Unsupported)) || moved_direct(),
         "listing storage isn't sent over Bluetooth"
     );
     // The PC's sound neither as a datagram nor queued on the control stream.
     pc.node.set_device_toggle(phone_id, "media", true).unwrap();
+    let sound = pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, vec![0; 480]).await;
     assert!(
-        matches!(
-            pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, vec![0; 480]).await,
-            Err(Error::Unsupported)
-        ),
+        matches!(sound, Err(Error::Unsupported)) || moved_direct(),
         "the PC's sound isn't sent over Bluetooth"
     );
 
