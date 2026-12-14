@@ -32,6 +32,22 @@ Item {
         return null
     }
 
+    // A row's mouse area as shown: the list keeps hidden rows to reuse,
+    // which can still carry an old row's name.
+    function shownRow(item, path) {
+        if (!item.visible)
+            return null
+        if (item.objectName === "filesRow:" + path)
+            return item
+        const kids = item.children
+        for (let i = 0; i < kids.length; i++) {
+            const found = shownRow(kids[i], path)
+            if (found)
+                return found
+        }
+        return null
+    }
+
     function listDownload() {
         PhoneFiles.folder = "Download"
         PhoneFiles.fill("Download", [
@@ -60,9 +76,9 @@ Item {
 
         // Presses `path`'s row and moves past the drag distance, the button held.
         function startRowDrag(path) {
-            const area = find(pane, "filesRow:" + path)
-            verify(area, path + " is listed")
             waitForRendering(pane)
+            const area = root.shownRow(pane, path)
+            verify(area, path + " is listed")
             mousePress(area, 20, 20, Qt.LeftButton)
             mouseMove(area, 30, 22, -1, Qt.LeftButton)
             mouseMove(area, 60, 26, -1, Qt.LeftButton)
@@ -93,7 +109,7 @@ Item {
             startRowDrag("Download/report.pdf")
             tryVerify(() => PhoneFiles.drags.length === 1, 1000, "here already: it drags at once")
             compare(PhoneFiles.prepared.length, 1, "not brought over twice")
-            mouseRelease(find(pane, "filesRow:Download/report.pdf"), 60, 26, Qt.LeftButton)
+            mouseRelease(root.shownRow(pane, "Download/report.pdf"), 60, 26, Qt.LeftButton)
             verify(!find(pane, "filesDragReady").visible)
         }
 
@@ -107,8 +123,9 @@ Item {
         }
 
         function test_a_click_still_picks_and_drags_nothing() {
-            const area = find(pane, "filesRow:Download/IMG_2.jpg")
             waitForRendering(pane)
+            const area = root.shownRow(pane, "Download/IMG_2.jpg")
+            verify(area)
             mouseClick(area, 20, 20)
             compare(pane.selectedPaths, ["Download/IMG_2.jpg"])
             compare(PhoneFiles.prepared.length, 0)
