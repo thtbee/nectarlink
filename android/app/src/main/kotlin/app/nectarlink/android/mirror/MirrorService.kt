@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @androidx.compose.runtime.Immutable
 data class MirrorSession(
@@ -243,6 +244,7 @@ class MirrorService : Service() {
         // Turned off below for a mirror that then never started, however it
         // ended: back on unless another stream still wants it off (#1424).
         var handedOver = false
+        var acquiredSocket: ElevatedDisplayStream? = null
         try {
             // The helper's socket: off the main thread, where Android refuses
             // network calls (and the phone then asked for screen-capture consent).
@@ -263,26 +265,36 @@ class MirrorService : Service() {
                 request.fps,
                 codec,
             )
-            elevatedStarting = false
-            if (pcId != pc || current !== this@MirrorService) {
-                runCatching { socket?.close() }
-                return@launch
-            }
-            if (socket == null) {
-                main.post {
-                    if (pcId == pc && current === this@MirrorService) {
-                        stopSharing()
+            acquiredSocket = socket
+            // Hand off on the main thread so a concurrent stopSharing() cannot interleave
+            // between checking session ownership and installing elevatedSocket / watchDisplay.
+            val accepted = withContext(Dispatchers.Main.immediate) {
+                elevatedStarting = false
+                if (pcId != pc || current !== this@MirrorService || stoppedFor != null) {
+                    false
+                } else if (socket == null) {
+                    val replaced = pendingElevated != null
+                    stopSharing()
+                    if (!replaced) {
                         MirrorRequests.show(this@MirrorService, request, pcName)
                     }
+                    false
+                } else {
+                    elevatedSocket = socket
+                    handedOver = true
+                    watchDisplay(socket, request, initW, initH)
+                    true
                 }
+            }
+            if (!accepted) {
                 return@launch
             }
-            elevatedSocket = socket
-            handedOver = true
-            main.post { watchDisplay(socket, request, initW, initH) }
-            streamElevated(core, pc, pcName, request, socket)
+            streamElevated(core, pc, pcName, request, socket!!)
         } finally {
-            if (!handedOver) StreamPower.set(this@MirrorService, aheadPower, streaming = false)
+            if (!handedOver) {
+                runCatching { acquiredSocket?.close() }
+                StreamPower.set(this@MirrorService, aheadPower, streaming = false)
+            }
         }
     }
 
@@ -334,7 +346,9 @@ class MirrorService : Service() {
     ) {
         val stream = runCatching { core.mirrorOpen(pc) }.getOrElse {
             Log.w(TAG, "can't stream to the PC", it)
-            main.post { stopSharing() }
+            main.post {
+                if (elevatedSocket === socket && pcId == pc && current === this@MirrorService) stopSharing()
+            }
             return
         }
         if (request.audio && SoundCapture.canCapture(this@MirrorService)) startSound(core, pc)
@@ -394,14 +408,30 @@ class MirrorService : Service() {
             Log.d(TAG, "Elevated screen mirror ended", e)
             seen = MirrorEndReason.CAPTURE_FAILED
         } finally {
-            val reason = elevatedEndReason(closedHere = elevatedSocket !== socket, stoppedFor = stoppedFor, seen = seen)
+            val closedHere = elevatedSocket !== socket || stoppedFor != null
+            val reason = elevatedEndReason(closedHere = closedHere, stoppedFor = stoppedFor, seen = seen)
             Log.i(TAG, "Elevated screen mirror ended: ${if (streamClosed) "the stream to the PC closed" else reason.name}")
             stream.endBecause(reason)
-            val shouldFallback = !gotConfig && pcId == pc
-            main.post {
-                stopSharing()
-                if (shouldFallback) {
-                    MirrorRequests.show(this@MirrorService, request, pcName)
+            val fallbackCandidate = shouldFallbackToConsent(
+                closedHere = closedHere,
+                gotConfig = gotConfig,
+                streamClosed = streamClosed,
+                samePc = pcId == pc,
+            )
+            if (!closedHere) {
+                main.post {
+                    if (elevatedSocket !== socket || pcId != pc || current !== this@MirrorService) return@post
+                    val fallback = fallbackCandidate && shouldFallbackToConsent(
+                        closedHere = stoppedFor != null,
+                        gotConfig = gotConfig,
+                        streamClosed = streamClosed,
+                        samePc = pcId == pc,
+                        hasPendingReplacement = pendingElevated != null,
+                    )
+                    stopSharing()
+                    if (fallback) {
+                        MirrorRequests.show(this@MirrorService, request, pcName)
+                    }
                 }
             }
         }
@@ -583,6 +613,12 @@ class MirrorService : Service() {
     private fun stopSharing(reason: MirrorEndReason = MirrorEndReason.STOPPED) {
         if (stoppedFor == null) stoppedFor = reason
         val stoppedPc = pcId
+        // Cleared and closed before the slow cleanup below, so the reader knows at
+        // once the end came from here. pcId and current stay set until the end:
+        // a start that arrives meanwhile still queues behind this session (#893).
+        val socket = elevatedSocket
+        elevatedSocket = null
+        socket?.let { runCatching { it.close() } }
         stoppedPc?.let { SoftKeyboardHider.onSessionEnded(it) }
         releaseRotation()
         stayAwake = false
@@ -601,10 +637,6 @@ class MirrorService : Service() {
         resizeJob = null
         resizeChannel?.close()
         resizeChannel = null
-        // Cleared before it's closed: the reader then knows the end came from here.
-        val socket = elevatedSocket
-        elevatedSocket = null
-        socket?.let { runCatching { it.close() } }
         encoder?.stop(stoppedFor ?: reason)
         encoder = null
         sound?.stop()
@@ -811,6 +843,20 @@ class MirrorService : Service() {
             seen: MirrorEndReason?,
         ): MirrorEndReason =
             if (closedHere) stoppedFor ?: MirrorEndReason.STOPPED else seen ?: MirrorEndReason.STOPPED
+
+        /**
+         * Whether an elevated screen stream that ended before producing a
+         * frame should fall back to Android's screen-capture consent flow.
+         * Never falls back after a deliberate stop here or once the PC closed
+         * its stream.
+         */
+        internal fun shouldFallbackToConsent(
+            closedHere: Boolean,
+            gotConfig: Boolean,
+            streamClosed: Boolean,
+            samePc: Boolean,
+            hasPendingReplacement: Boolean = false,
+        ): Boolean = !closedHere && !gotConfig && !streamClosed && samePc && !hasPendingReplacement
 
         /** The PC needs a keyframe. */
         fun keyframe(pcId: String) {

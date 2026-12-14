@@ -3,6 +3,8 @@ package app.nectarlink.android.mirror
 
 import app.nectarlink.core.MirrorEndReason
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The phone's log says why its screen stopped going to the PC (#1113). */
@@ -43,6 +45,78 @@ class MirrorEndReasonTest {
         assertEquals(
             MirrorEndReason.STOPPED,
             MirrorService.elevatedEndReason(closedHere = false, stoppedFor = null, seen = null),
+        )
+    }
+
+    @Test
+    fun deliberateStopOrPcCloseNeverFallsBackToConsent() {
+        for (reason in listOf(
+            MirrorEndReason.BANKING_PAUSE,
+            MirrorEndReason.STOPPED_HERE,
+            MirrorEndReason.STOPPED_BY_VIEWER,
+            MirrorEndReason.REPLACED,
+        )) {
+            assertEquals(
+                reason,
+                MirrorService.elevatedEndReason(
+                    closedHere = true,
+                    stoppedFor = reason,
+                    seen = MirrorEndReason.CAPTURE_FAILED,
+                ),
+            )
+            assertFalse(
+                MirrorService.shouldFallbackToConsent(
+                    closedHere = true,
+                    gotConfig = false,
+                    streamClosed = false,
+                    samePc = true,
+                ),
+            )
+        }
+        assertFalse(
+            MirrorService.shouldFallbackToConsent(
+                closedHere = false,
+                gotConfig = false,
+                streamClosed = true,
+                samePc = true,
+            ),
+        )
+        assertFalse(
+            MirrorService.shouldFallbackToConsent(
+                closedHere = false,
+                gotConfig = true,
+                streamClosed = false,
+                samePc = true,
+            ),
+        )
+        assertFalse(
+            MirrorService.shouldFallbackToConsent(
+                closedHere = false,
+                gotConfig = false,
+                streamClosed = false,
+                samePc = false,
+            ),
+        )
+        assertFalse(
+            MirrorService.shouldFallbackToConsent(
+                closedHere = false,
+                gotConfig = false,
+                streamClosed = false,
+                samePc = true,
+                hasPendingReplacement = true,
+            ),
+        )
+    }
+
+    @Test
+    fun helperFailureBeforeConfigFallsBackToConsentForActivePc() {
+        assertTrue(
+            MirrorService.shouldFallbackToConsent(
+                closedHere = false,
+                gotConfig = false,
+                streamClosed = false,
+                samePc = true,
+            ),
         )
     }
 }
