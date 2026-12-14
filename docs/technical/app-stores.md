@@ -20,6 +20,8 @@ their store allows and in who updates them.
 | A PC stopping, clearing or turning off phone apps (Elevated, #762) | Yes | No | Yes |
 | Backing up texts and calls on a PC (#755) | Yes | No | No |
 | Touching the phone lights a screen turned off for mirroring (Elevated, #1424) | Yes | No: the PC's screen button, its power button, a call or an alarm | Yes |
+| Elevated sharing the screen without Android's prompt on Android 13 and older | Yes | Only when Elevated started with root: otherwise Android asks each time | Yes |
+| The phone's wallpaper on the PC's Home on Android 13 and later (#1120) | Yes, with All files access | No | Yes, with All files access |
 | Donation and GitHub links | Yes | No (a privacy page link instead) | Yes |
 | Disclosures before Android's permission prompts | No | Yes | No |
 | Daily count | On by default | Off until the user says yes when the app first asks, first sent a day after that | Off by default |
@@ -107,8 +109,10 @@ Play's policies, and the review of this build (owner decisions of 2026-11-24 and
     doesn't offer `notify.sensitive` from Android 15 on;
   - never lets the screen be shared without Android's own prompt (`PROJECT_MEDIA`
     isn't allowed): its helper shares the screen through a display of its own,
-    and a fallback to MediaProjection asks Android. It puts the app-op back to
-    Android's rule as its helper starts, in case a GitHub build allowed it;
+    and a fallback to MediaProjection asks Android. On Android 13 and older the
+    shell can't capture the screen, so unless Elevated started with root, every
+    screen share there takes the fallback and Android asks. It puts the app-op
+    back to Android's rule as its helper starts, in case a GitHub build allowed it;
   - gives itself WRITE_SECURE_SETTINGS only when the user turns on something
     that writes secure settings (Wireless debugging back on, Assist on demand,
     Pause for banking apps), and gives it back at the helper's next start once
