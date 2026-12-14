@@ -37,11 +37,12 @@ NectarLink 源于我自己的烦恼。我一直同时开着 Phone Link 看通知
 
 | | 下载 | 需要 |
 |---|---|---|
-| **Windows (x64)** | [安装程序 (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-x64-setup.exe) | Windows 10 (2004+) 或 11，64 位 Intel 或 AMD |
-| **Windows (ARM64)** | [安装程序 (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-arm64-setup.exe) | Windows 11 on ARM（Snapdragon） |
-| **Mac（预览版）** | [磁盘镜像 (.dmg)](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-macos-arm64.dmg) | macOS 14 或更新，Apple 芯片。尚未由 Apple 签名：首次打开请看[入门指南](docs/guide/getting-started.md) |
-| **Linux (x86_64)** | [一条命令](#on-linux)，或 [.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/nectarlink_0.1.6_amd64.deb)、[.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/nectarlink-0.1.6-1.x86_64.rpm)、[AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-x86_64.AppImage) 或 [.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-linux-x86_64.tar.gz) | Ubuntu 24.04 或更新、Debian 13、Fedora 40 或更新，64 位 Intel 或 AMD |
-| **Android** | [应用 (.apk)](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-android.apk) | Android 8.0 或更新 |
+| **Windows (x64)** | [安装程序 (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-x64-setup.exe) | Windows 10 (2004+) 或 11，64 位 Intel 或 AMD |
+| **Windows (ARM64)** | [安装程序 (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-arm64-setup.exe) | Windows 11 on ARM（Snapdragon） |
+| **Mac（预览版）** | [磁盘镜像 (.dmg)](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-macos-universal.dmg) | macOS 14.4 或更新，Apple 芯片或 Intel。尚未由 Apple 签名：首次打开请看[入门指南](docs/guide/getting-started.md) |
+| **Linux (x86_64)** | [一条命令](#on-linux)，或 [.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/nectarlink_0.1.7_amd64.deb)、[.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/nectarlink-0.1.7-1.x86_64.rpm)、[AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-x86_64.AppImage) 或 [.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-linux-x86_64.tar.gz) | Ubuntu 24.04 或更新、Debian 13、Fedora 40 或更新，64 位 Intel 或 AMD |
+| **Linux (ARM64)** | [一条命令](#on-linux)，或 [.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/nectarlink_0.1.7_arm64.deb)、[.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/nectarlink-0.1.7-1.aarch64.rpm)、[AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-aarch64.AppImage) 或 [.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-linux-aarch64.tar.gz) | Ubuntu 24.04 或更新、Debian 13、Fedora 40 或更新，64 位 ARM |
+| **Android** | [应用 (.apk)](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-android.apk) | Android 8.0 或更新 |
 
 应用会从 GitHub Releases 自动更新，并且每个下载都会对照其 SHA-256 校验。Mac 版暂时还不会自动更新：请直接用新版本覆盖安装。
 
@@ -277,7 +278,7 @@ nix run .#cli                     # 运行 CLI 客户端
 nix develop                       # 进入开发环境
 ```
 
-x86_64 Linux 的稳定版和近期 Nightly 会预构建并放在 [`nectarlink` Cachix 缓存](https://nectarlink.cachix.org)里，Nix 会直接下载，而不是本地构建那约二十分钟。按标签运行发布版，例如 `nix run github:thtbee/nectarlink/v0.1.6`；使用缓存有两种方式：
+x86_64 Linux 的稳定版和近期 Nightly 会预构建并放在 [`nectarlink` Cachix 缓存](https://nectarlink.cachix.org)里，Nix 会直接下载，而不是本地构建那约二十分钟。按标签运行发布版，例如 `nix run github:thtbee/nectarlink/v0.1.7`；使用缓存有两种方式：
 
 - **Nix 询问时点“是”。** flake 在 `nixConfig` 里声明了这个缓存，Nix 会问一次是否信任它。你的用户需要在 `trusted-users` 里，或者传 `--accept-flake-config`。
 - **或者永久添加**：用 [Cachix](https://docs.cachix.org/installation) 执行 `cachix use nectarlink`。没有 Cachix，就自己把它加进 `/etc/nix/nix.conf`（或 NixOS 的 `nix.settings`）：
