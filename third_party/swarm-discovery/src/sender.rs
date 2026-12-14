@@ -1,7 +1,7 @@
 use crate::{
     guardian,
     socket::{Mode, Sockets},
-    updater, Discoverer, Peer,
+    updater, AnnounceFilter, Discoverer, Peer,
 };
 use acto::{AcTokioRuntime, ActoCell, ActoInput, ActoRef};
 use hickory_proto::{
@@ -12,7 +12,12 @@ use hickory_proto::{
     },
 };
 use rand::{rng, RngExt};
-use std::{collections::BTreeMap, net::IpAddr, str::FromStr, time::Duration};
+use std::{
+    collections::{BTreeMap, HashMap},
+    net::{IpAddr, Ipv4Addr},
+    str::FromStr,
+    time::Duration,
+};
 
 const RESPONSE_DELAY: Duration = Duration::from_millis(100);
 
@@ -147,7 +152,23 @@ pub async fn sender(
                     }
                     MdnsMsg::Timeout(count) if count == timeout_count => {
                         if let Some(response) = &response {
-                            sockets.send_msg(response, mode).await;
+                            // NectarLink patch: a response of its own for each interface.
+                            let filtered = discoverer.announce_filter.as_ref().map(|filter| {
+                                per_interface_responses(
+                                    &discoverer,
+                                    &service_name,
+                                    filter,
+                                    &sockets.get_all_interface_addresses_v4(),
+                                )
+                            });
+                            match filtered {
+                                Some((per_interface, main)) => {
+                                    sockets
+                                        .send_msg_per_interface(&per_interface, main.as_ref(), mode)
+                                        .await
+                                }
+                                None => sockets.send_msg(response, mode).await,
+                            }
                             has_responded = true;
                         }
                         break;
@@ -179,7 +200,37 @@ fn make_query(service_name: &Name) -> Message {
     msg
 }
 
+/// The response for each of `interfaces` and for the sockets the OS picks the
+/// interface for, each with only the addresses `filter` accepts there
+/// (NectarLink patch).
+fn per_interface_responses(
+    discoverer: &Discoverer,
+    service_name: &Name,
+    filter: &AnnounceFilter,
+    interfaces: &[Ipv4Addr],
+) -> (HashMap<Ipv4Addr, Message>, Option<Message>) {
+    let per_interface = interfaces
+        .iter()
+        .filter_map(|&on| {
+            make_response_keeping(discoverer, service_name, &|ip| filter(Some(on), ip))
+                .map(|msg| (on, msg))
+        })
+        .collect();
+    let main = make_response_keeping(discoverer, service_name, &|ip| filter(None, ip));
+    (per_interface, main)
+}
+
 fn make_response(discoverer: &Discoverer, service_name: &Name) -> Option<Message> {
+    make_response_keeping(discoverer, service_name, &|_| true)
+}
+
+/// The response with only the addresses `keep` accepts, or none when it leaves
+/// out every address there was (NectarLink patch).
+fn make_response_keeping(
+    discoverer: &Discoverer,
+    service_name: &Name,
+    keep: &dyn Fn(IpAddr) -> bool,
+) -> Option<Message> {
     if let Some(peer) = discoverer.peers.get(&discoverer.peer_id) {
         let mut msg = Message::new(0, MessageType::Response, OpCode::Query);
         msg.metadata.authoritative = true;
@@ -207,8 +258,11 @@ fn make_response(discoverer: &Discoverer, service_name: &Name) -> Option<Message
         ));
 
         let mut srv_map = BTreeMap::new();
-        for (ip, port) in &peer.addrs {
+        for (ip, port) in peer.addrs.iter().filter(|(ip, _)| keep(*ip)) {
             srv_map.entry(*port).or_insert_with(Vec::new).push(*ip);
+        }
+        if srv_map.is_empty() && !peer.addrs.is_empty() {
+            return None;
         }
 
         for (port, addrs) in srv_map {

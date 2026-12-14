@@ -467,13 +467,7 @@ impl Sockets {
     }
 
     pub async fn send_msg(&self, msg: &Message, mode: Mode) {
-        let bytes = match msg.to_vec() {
-            Ok(b) => b,
-            Err(e) => {
-                tracing::warn!("error serializing mDNS: {}", e);
-                return;
-            }
-        };
+        let Some(bytes) = encode(msg) else { return };
 
         // Use multi-interface mode only for IPv4 when interface sockets are available
         let use_multi_interface = !self.interface_sockets_v4.read().unwrap().is_empty()
@@ -488,44 +482,96 @@ impl Sockets {
 
             // If mode is Any, also send on IPv6 if available
             if matches!(mode, Mode::Any) {
-                if let Some(v6) = &self.v6 {
-                    if let Err(e) = v6.send_to(&bytes, (MDNS_IPV6, MDNS_PORT)).await {
-                        tracing::warn!("error sending mDNS on IPv6: {}", e);
-                    } else {
-                        tracing::debug!(
-                            q = msg.queries.len(),
-                            an = msg.answers.len(),
-                            ad = msg.additionals.len(),
-                            "sent {} bytes on IPv6",
-                            bytes.len()
-                        );
-                    }
-                }
+                self.send_v6(&bytes, msg).await;
             }
         } else {
-            // Single interface mode or IPv6-only
-            let (socket, addr) = match mode {
-                Mode::V4 => (self.v4.as_ref().unwrap(), IpAddr::from(MDNS_IPV4)),
-                Mode::V6 => (self.v6.as_ref().unwrap(), IpAddr::from(MDNS_IPV6)),
-                Mode::Any => {
-                    if let Some(v4) = &self.v4 {
-                        (v4, IpAddr::from(MDNS_IPV4))
-                    } else {
-                        (self.v6.as_ref().unwrap(), IpAddr::from(MDNS_IPV6))
-                    }
+            self.send_main(&bytes, msg, mode).await;
+        }
+    }
+
+    /// Sends a message made for each socket (NectarLink patch): on each IPv4
+    /// interface socket its own from `per_interface`, and nothing on one that
+    /// has none there; `main` wherever [`Self::send_msg`] would use the
+    /// sockets the OS picks the interface for.
+    pub async fn send_msg_per_interface(
+        &self,
+        per_interface: &HashMap<Ipv4Addr, Message>,
+        main: Option<&Message>,
+        mode: Mode,
+    ) {
+        let interfaces = self.interface_sockets_v4.read().unwrap().clone();
+        if interfaces.is_empty() || !matches!(mode, Mode::V4 | Mode::Any) {
+            if let Some(main) = main {
+                if let Some(bytes) = encode(main) {
+                    self.send_main(&bytes, main, mode).await;
                 }
+            }
+            return;
+        }
+        let (mut tried, mut sent) = (0, 0);
+        for (addr, socket) in interfaces.iter() {
+            let Some(msg) = per_interface.get(addr) else {
+                tracing::debug!("nothing to announce on interface {}", addr);
+                continue;
             };
-            if let Err(e) = socket.send_to(&bytes, (addr, MDNS_PORT)).await {
-                tracing::warn!("error sending mDNS: {}", e);
+            let Some(bytes) = encode(msg) else { continue };
+            tried += 1;
+            if self.send_on_interface_v4(*addr, socket, &bytes, msg).await {
+                sent += 1;
+            }
+        }
+        if tried > 0 && sent == 0 {
+            tracing::error!("failed to send mDNS on any IPv4 interface in multi-interface mode");
+        }
+        if matches!(mode, Mode::Any) {
+            if let Some(main) = main {
+                if let Some(bytes) = encode(main) {
+                    self.send_v6(&bytes, main).await;
+                }
+            }
+        }
+    }
+
+    /// Sends on the IPv6 socket, if there is one.
+    async fn send_v6(&self, bytes: &[u8], msg: &Message) {
+        if let Some(v6) = &self.v6 {
+            if let Err(e) = v6.send_to(bytes, (MDNS_IPV6, MDNS_PORT)).await {
+                tracing::warn!("error sending mDNS on IPv6: {}", e);
             } else {
                 tracing::debug!(
                     q = msg.queries.len(),
                     an = msg.answers.len(),
                     ad = msg.additionals.len(),
-                    "sent {} bytes",
+                    "sent {} bytes on IPv6",
                     bytes.len()
                 );
             }
+        }
+    }
+
+    /// Sends on the main socket for `mode`: single interface mode or IPv6-only.
+    async fn send_main(&self, bytes: &[u8], msg: &Message, mode: Mode) {
+        let (socket, addr) = match mode {
+            Mode::V4 => (self.v4.as_ref().unwrap(), IpAddr::from(MDNS_IPV4)),
+            Mode::V6 => (self.v6.as_ref().unwrap(), IpAddr::from(MDNS_IPV6)),
+            Mode::Any => {
+                if let Some(v4) = &self.v4 {
+                    (v4, IpAddr::from(MDNS_IPV4))
+                } else {
+                    (self.v6.as_ref().unwrap(), IpAddr::from(MDNS_IPV6))
+                }
+            }
+        };
+        if let Err(e) = socket.send_to(bytes, (addr, MDNS_PORT)).await {
+            tracing::warn!("error sending mDNS: {}", e);
+        } else {
+            tracing::debug!(
+                q = msg.queries.len(),
+                an = msg.answers.len(),
+                ad = msg.additionals.len(),
+                "sent {} bytes",
+                bytes.len()
+            );
         }
     }
 
@@ -535,34 +581,58 @@ impl Sockets {
         // Send on all IPv4 interface-specific sockets
         let interfaces = self.interface_sockets_v4.read().unwrap().clone();
         for (addr, socket) in interfaces.iter() {
-            if let Err(e) = socket.send_to(bytes, (MDNS_IPV4, MDNS_PORT)).await {
-                if self.send_failures_v4.failed(*addr, &e) {
-                    tracing::error!(
-                        "error sending mDNS on interface {}: {} (not repeated while it persists)",
-                        addr,
-                        e
-                    );
-                } else {
-                    tracing::debug!("error sending mDNS on interface {}: {}", addr, e);
-                }
-            } else {
-                if self.send_failures_v4.succeeded(*addr) {
-                    tracing::info!("sending mDNS on interface {} works again", addr);
-                }
-                tracing::debug!(
-                    addr = %addr,
-                    q = msg.queries.len(),
-                    an = msg.answers.len(),
-                    ad = msg.additionals.len(),
-                    "sent {} bytes on interface",
-                    bytes.len()
-                );
+            if self.send_on_interface_v4(*addr, socket, bytes, msg).await {
                 sent_count += 1;
             }
         }
 
         if sent_count == 0 {
             tracing::error!("failed to send mDNS on any IPv4 interface in multi-interface mode");
+        }
+    }
+
+    /// Sends on one IPv4 interface socket; returns whether it went out.
+    async fn send_on_interface_v4(
+        &self,
+        addr: Ipv4Addr,
+        socket: &UdpSocket,
+        bytes: &[u8],
+        msg: &Message,
+    ) -> bool {
+        if let Err(e) = socket.send_to(bytes, (MDNS_IPV4, MDNS_PORT)).await {
+            if self.send_failures_v4.failed(addr, &e) {
+                tracing::error!(
+                    "error sending mDNS on interface {}: {} (not repeated while it persists)",
+                    addr,
+                    e
+                );
+            } else {
+                tracing::debug!("error sending mDNS on interface {}: {}", addr, e);
+            }
+            false
+        } else {
+            if self.send_failures_v4.succeeded(addr) {
+                tracing::info!("sending mDNS on interface {} works again", addr);
+            }
+            tracing::debug!(
+                addr = %addr,
+                q = msg.queries.len(),
+                an = msg.answers.len(),
+                ad = msg.additionals.len(),
+                "sent {} bytes on interface",
+                bytes.len()
+            );
+            true
+        }
+    }
+}
+
+fn encode(msg: &Message) -> Option<Vec<u8>> {
+    match msg.to_vec() {
+        Ok(bytes) => Some(bytes),
+        Err(e) => {
+            tracing::warn!("error serializing mDNS: {}", e);
+            None
         }
     }
 }

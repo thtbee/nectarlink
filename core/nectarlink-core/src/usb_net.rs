@@ -40,6 +40,11 @@ pub(crate) struct LocalNet {
     pub index: u32,
     /// The interface is a USB network adapter.
     pub usb: bool,
+    /// The interface leads beyond this device: the default route goes out on
+    /// it, or it has a gateway. One that doesn't is a network this device
+    /// serves, such as its own hotspot or a virtual machine network.
+    #[cfg_attr(target_os = "android", allow(dead_code))]
+    pub upstream: bool,
 }
 
 /// One reading of this device's interfaces that are up, loopback left out.
@@ -104,10 +109,10 @@ fn read() -> Reading {
             gateways.extend(ips.map(|ip| crate::session::Gateway { ip: ip.to_canonical(), mac }));
         }
         let usb = is_usb_network_adapter(&nic);
-        let index = nic.index;
+        let (index, upstream) = (nic.index, nic.default || nic.gateway.is_some());
         let v4 = nic.ipv4.into_iter().map(IpNet::V4);
         let v6 = nic.ipv6.into_iter().map(IpNet::V6);
-        nets.extend(v4.chain(v6).map(|net| LocalNet { net, index, usb }));
+        nets.extend(v4.chain(v6).map(|net| LocalNet { net, index, usb, upstream }));
     }
     let ips = nets.iter().map(|n| n.net).collect();
     Reading { nets, ips, gateways }
@@ -128,6 +133,43 @@ pub(crate) fn on_usb_network(addr: SocketAddr, nets: &[LocalNet]) -> bool {
         return v6.scope_id() != 0 && nets.iter().any(|n| n.usb && n.index == v6.scope_id());
     }
     nets.iter().filter(|n| n.net.contains(&ip)).max_by_key(|n| n.net.prefix_len()).is_some_and(|n| n.usb)
+}
+
+/// Whether mDNS names this device's address `addr` on the interface at `on`,
+/// or with `None` on the sockets the OS picks the interface for (IPv6) (#1418).
+///
+/// A network this device serves (an interface with no gateway that isn't on
+/// the default route: its own hotspot, the side Windows shares its connection
+/// to, 192.168.137.1 or whatever that adapter has) hears only the addresses
+/// in its own subnet, and its address is left out everywhere else. So a phone
+/// on the PC's Wi-Fi isn't told the PC's hotspot address, nor a phone on the
+/// hotspot the Wi-Fi one: with connection sharing on, Windows forwards and
+/// translates between the two, and a path to the other side's address goes
+/// the wrong way. Every other interface, and IPv6, names the same addresses,
+/// so a phone that hears both announcements sees one set. Whatever the
+/// interfaces can't place is still named, as before: IPv6, tailnet and
+/// link-local addresses, an address or interface the reading doesn't have,
+/// and everything when no interface leads beyond this device.
+#[cfg(not(target_os = "android"))]
+pub(crate) fn announced_on(nets: &[LocalNet], on: Option<std::net::Ipv4Addr>, addr: IpAddr) -> bool {
+    let IpAddr::V4(v4) = addr.to_canonical() else { return true };
+    if v4.is_link_local() || crate::session::is_tailnet_ip(IpAddr::V4(v4)) {
+        return true;
+    }
+    let ours = || {
+        nets.iter().filter_map(|n| match n.net {
+            IpNet::V4(net) => Some((net, n.upstream)),
+            IpNet::V6(_) => None,
+        })
+    };
+    if !ours().any(|(_, upstream)| upstream) || !ours().any(|(net, _)| net.addr() == v4) {
+        return true;
+    }
+    match on.map(|on| ours().find(|(net, _)| net.addr() == on)) {
+        Some(None) => true,
+        Some(Some((link, false))) => link.contains(&v4),
+        None | Some(Some((_, true))) => ours().any(|(net, upstream)| upstream && net.contains(&v4)),
+    }
 }
 
 fn is_usb_network_adapter(nic: &netdev::Interface) -> bool {
@@ -188,7 +230,7 @@ mod tests {
     use super::*;
 
     fn net(cidr: &str, index: u32, usb: bool) -> LocalNet {
-        LocalNet { net: cidr.parse().unwrap(), index, usb }
+        LocalNet { net: cidr.parse().unwrap(), index, usb, upstream: false }
     }
 
     fn addr(s: &str) -> SocketAddr {
@@ -255,6 +297,131 @@ mod tests {
         assert!(!windows_description_is_usb_network("Intel(R) Wi-Fi 6E AX211 160MHz"));
         assert!(!windows_description_is_usb_network("Realtek USB GbE Family Controller"));
         assert!(!windows_description_is_usb_network("Hyper-V Virtual Ethernet Adapter"));
+    }
+
+    /// An interface with a gateway.
+    #[cfg(not(target_os = "android"))]
+    fn upstream(cidr: &str, index: u32) -> LocalNet {
+        LocalNet { upstream: true, ..net(cidr, index, false) }
+    }
+
+    #[cfg(not(target_os = "android"))]
+    fn v4(s: &str) -> std::net::Ipv4Addr {
+        s.parse().unwrap()
+    }
+
+    #[cfg(not(target_os = "android"))]
+    fn ip(s: &str) -> IpAddr {
+        s.parse().unwrap()
+    }
+
+    /// #1418: a laptop on a phone's hotspot over Wi-Fi, sharing it to a second
+    /// phone through its own Windows Mobile Hotspot over Bluetooth.
+    #[cfg(not(target_os = "android"))]
+    fn laptop_sharing_a_hotspot() -> Vec<LocalNet> {
+        vec![
+            upstream("10.111.193.110/24", 21),
+            upstream("2409:4060:2e8a:51c4::5/64", 21),
+            net("192.168.138.1/24", 10, false),
+        ]
+    }
+
+    /// The addresses among `addrs` mDNS names on `on`.
+    #[cfg(not(target_os = "android"))]
+    fn named<'a>(nets: &[LocalNet], on: Option<&str>, addrs: &[&'a str]) -> Vec<&'a str> {
+        addrs.iter().copied().filter(|a| announced_on(nets, on.map(v4), ip(a))).collect()
+    }
+
+    #[test]
+    #[cfg(not(target_os = "android"))]
+    fn each_side_of_a_shared_hotspot_hears_only_its_own_address() {
+        let nets = laptop_sharing_a_hotspot();
+        let addrs = ["10.111.193.110", "192.168.138.1", "2409:4060:2e8a:51c4::5"];
+        assert_eq!(
+            named(&nets, Some("10.111.193.110"), &addrs),
+            ["10.111.193.110", "2409:4060:2e8a:51c4::5"]
+        );
+        assert_eq!(named(&nets, Some("192.168.138.1"), &addrs), ["192.168.138.1", "2409:4060:2e8a:51c4::5"]);
+        assert_eq!(named(&nets, None, &addrs), ["10.111.193.110", "2409:4060:2e8a:51c4::5"]);
+        assert!(!announced_on(&nets, Some(v4("10.111.193.110")), ip("::ffff:192.168.138.1")));
+    }
+
+    #[test]
+    #[cfg(not(target_os = "android"))]
+    fn the_hotspot_address_stays_off_the_other_networks() {
+        // Windows' own default (192.168.137.1 on the Wi-Fi Direct adapter) and a
+        // changed sharing range alike: it's the adapter that counts, not the number.
+        for hotspot in ["192.168.137.1/24", "172.20.10.1/28"] {
+            let host = hotspot.split('/').next().unwrap();
+            let nets = vec![upstream("192.168.1.20/24", 4), net(hotspot, 17, false)];
+            let addrs = ["192.168.1.20", host];
+            assert_eq!(named(&nets, Some("192.168.1.20"), &addrs), ["192.168.1.20"], "{hotspot}");
+            assert_eq!(named(&nets, None, &addrs), ["192.168.1.20"], "{hotspot}");
+            assert_eq!(named(&nets, Some(host), &addrs), [host], "{hotspot}");
+        }
+    }
+
+    #[test]
+    #[cfg(not(target_os = "android"))]
+    fn without_a_served_network_everything_is_named_as_before() {
+        let one = vec![upstream("192.168.1.20/24", 3), upstream("2001:db8:1::20/64", 3)];
+        let addrs = ["192.168.1.20", "2001:db8:1::20"];
+        for on in [Some("192.168.1.20"), None] {
+            assert_eq!(named(&one, on, &addrs), addrs, "{on:?}");
+        }
+        // Ethernet and Wi-Fi on two networks, a full-tunnel VPN on the default
+        // route, and Ethernet and Wi-Fi on one LAN where only one shows a gateway.
+        let setups = [
+            vec![upstream("192.168.1.20/24", 3), upstream("10.0.0.5/24", 7)],
+            vec![upstream("192.168.1.20/24", 3), upstream("10.8.0.2/24", 40)],
+            vec![upstream("192.168.1.20/24", 3), net("192.168.1.21/24", 7, false)],
+        ];
+        for nets in &setups {
+            let addrs: Vec<String> = nets.iter().map(|n| n.net.addr().to_string()).collect();
+            let addrs: Vec<&str> = addrs.iter().map(String::as_str).collect();
+            for on in addrs.iter().copied().map(Some).chain([None]) {
+                assert_eq!(named(nets, on, &addrs), addrs, "{on:?} in {nets:?}");
+            }
+        }
+    }
+
+    #[test]
+    #[cfg(not(target_os = "android"))]
+    fn every_network_but_a_served_one_names_the_same_addresses_as_ipv6() {
+        // A phone on the Wi-Fi may hear both the IPv4 and the IPv6 announcement;
+        // they agree, so its record of the PC doesn't flip between them.
+        let mut nets = laptop_sharing_a_hotspot();
+        nets.push(upstream("192.168.1.20/24", 3));
+        nets.push(net("172.28.80.1/20", 50, false));
+        let addrs =
+            ["10.111.193.110", "192.168.138.1", "192.168.1.20", "172.28.80.1", "2409:4060:2e8a:51c4::5"];
+        let ipv6 = named(&nets, None, &addrs);
+        assert_eq!(ipv6, ["10.111.193.110", "192.168.1.20", "2409:4060:2e8a:51c4::5"]);
+        for on in ["10.111.193.110", "192.168.1.20"] {
+            assert_eq!(named(&nets, Some(on), &addrs), ipv6, "{on}");
+        }
+        assert_eq!(named(&nets, Some("172.28.80.1"), &addrs), ["172.28.80.1", "2409:4060:2e8a:51c4::5"]);
+    }
+
+    #[test]
+    #[cfg(not(target_os = "android"))]
+    fn what_the_interfaces_cant_place_is_still_named() {
+        let mut nets = laptop_sharing_a_hotspot();
+        nets.push(net("100.101.102.103/32", 30, false));
+        nets.push(net("169.254.7.9/16", 31, false));
+        let hotspot = Some(v4("192.168.138.1"));
+        assert!(announced_on(&nets, hotspot, ip("100.101.102.103")), "a tailnet reaches across networks");
+        assert!(announced_on(&nets, hotspot, ip("169.254.7.9")), "link-local, as before");
+        assert!(announced_on(&nets, hotspot, ip("203.0.113.5")), "on no interface of ours");
+        // An interface the last reading doesn't have yet (it just came up).
+        assert!(announced_on(&nets, Some(v4("192.168.50.1")), ip("192.168.138.1")));
+        assert!(announced_on(&[], hotspot, ip("10.111.193.110")));
+        // No interface with a gateway: nothing to tell apart, so all of it, as before.
+        let nets = vec![net("192.168.1.20/24", 3, false), net("172.28.80.1/20", 50, false)];
+        for on in [Some(v4("192.168.1.20")), Some(v4("172.28.80.1")), None] {
+            assert!(announced_on(&nets, on, ip("192.168.1.20")), "{on:?}");
+            assert!(announced_on(&nets, on, ip("172.28.80.1")), "{on:?}");
+        }
     }
 
     #[test]

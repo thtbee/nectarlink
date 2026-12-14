@@ -75,7 +75,7 @@ use n0_future::{
     time::{self, Duration},
 };
 use n0_watcher::{Watchable, Watcher as _};
-use swarm_discovery::{Discoverer, DropGuard, IpClass, Peer};
+use swarm_discovery::{AnnounceFilter, Discoverer, DropGuard, IpClass, Peer};
 use tokio::sync::mpsc::{self, error::TrySendError};
 use tracing::{Instrument, debug, error, info_span, trace, warn};
 
@@ -166,6 +166,7 @@ pub struct MdnsAddressLookupBuilder {
     filter: AddrFilter,
     cadence: Duration,
     multicast_interfaces: Option<InterfaceFilter>,
+    announce_filter: Option<AnnounceFilter>,
 }
 
 impl std::fmt::Debug for MdnsAddressLookupBuilder {
@@ -176,6 +177,7 @@ impl std::fmt::Debug for MdnsAddressLookupBuilder {
             .field("filter", &self.filter)
             .field("cadence", &self.cadence)
             .field("multicast_interfaces", &self.multicast_interfaces.is_some())
+            .field("announce_filter", &self.announce_filter.is_some())
             .finish()
     }
 }
@@ -189,6 +191,7 @@ impl MdnsAddressLookupBuilder {
             filter: AddrFilter::default(),
             cadence: Duration::from_millis(700),
             multicast_interfaces: None,
+            announce_filter: None,
         }
     }
 
@@ -257,6 +260,21 @@ impl MdnsAddressLookupBuilder {
         self
     }
 
+    /// Announces on each interface only the addresses `keep` accepts there
+    /// (NectarLink patch).
+    ///
+    /// `keep(Some(interface), addr)` decides for the IPv4 interface socket on
+    /// `interface` (see [`Self::multicast_interfaces`]), `keep(None, addr)` for
+    /// the sockets the OS picks the interface for: IPv6, and IPv4 without
+    /// interface sockets. Without it, every address goes out everywhere.
+    pub fn announce_filter(
+        mut self,
+        keep: impl Fn(Option<Ipv4Addr>, IpAddr) -> bool + Send + Sync + 'static,
+    ) -> Self {
+        self.announce_filter = Some(Arc::new(keep));
+        self
+    }
+
     /// Builds an [`MdnsAddressLookup`] instance with the configured settings.
     ///
     /// # Errors
@@ -275,6 +293,7 @@ impl MdnsAddressLookupBuilder {
             self.filter,
             self.cadence,
             self.multicast_interfaces,
+            self.announce_filter,
         )
     }
 }
@@ -342,6 +361,7 @@ impl MdnsAddressLookup {
         filter: AddrFilter,
         cadence: Duration,
         multicast_interfaces: Option<InterfaceFilter>,
+        announce_filter: Option<AnnounceFilter>,
     ) -> Result<Self, AddressLookupBuilderError> {
         debug!("Creating new Mdns service");
         let lookup_duration = lookup_duration(cadence);
@@ -355,6 +375,7 @@ impl MdnsAddressLookup {
             BTreeSet::new(),
             service_name,
             cadence,
+            announce_filter,
             &rt,
         )?;
 
@@ -559,6 +580,7 @@ impl MdnsAddressLookup {
         socketaddrs: BTreeSet<SocketAddr>,
         service_name: String,
         cadence: Duration,
+        announce_filter: Option<AnnounceFilter>,
         rt: &tokio::runtime::Handle,
     ) -> Result<DropGuard, AddressLookupBuilderError> {
         let spawn_rt = rt.clone();
@@ -587,6 +609,9 @@ impl MdnsAddressLookup {
             for addr in addrs {
                 discoverer = discoverer.with_addrs(addr.0, addr.1);
             }
+        }
+        if let Some(filter) = announce_filter {
+            discoverer = discoverer.with_announce_filter(filter);
         }
         discoverer
             .spawn(rt)

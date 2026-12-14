@@ -7266,9 +7266,17 @@ fn apply_mdns_cadence(shared: &Arc<Shared>, clear_discovered: bool) -> Result<()
 fn install_mdns_locked(shared: &Arc<Shared>, cadence: Duration, clear_discovered: bool) -> Result<()> {
     let builder = MdnsAddressLookup::builder().service_name("nectarlink").discovery_cadence(cadence);
     // Every LAN interface, not just the one the OS picks for multicast, which
-    // on a PC is often a Hyper-V, WSL or VPN adapter (#148).
+    // on a PC is often a Hyper-V, WSL or VPN adapter (#148). A network the PC
+    // serves, such as its own hotspot, hears only the PC's address on it, and
+    // the others don't hear that one (#1418). Not on a phone, whose own hotspot
+    // and tethering are what mDNS is for there.
     #[cfg(not(target_os = "android"))]
-    let builder = builder.multicast_interfaces(is_mdns_interface);
+    let builder = {
+        let nets = shared.local_nets.clone();
+        builder.multicast_interfaces(is_mdns_interface).announce_filter(move |on, addr| {
+            crate::usb_net::announced_on(&nets.get(crate::usb_net::LIVE_FRESH).nets, on, addr)
+        })
+    };
     // A phone only uses the addresses the app names: while it shares mobile
     // data through its hotspot or tethering, the OS would pick mobile data,
     // where mDNS only wakes the radio and no PC hears it. Otherwise the app

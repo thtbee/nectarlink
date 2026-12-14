@@ -15,12 +15,18 @@ use std::{
     fmt::Display,
     net::{IpAddr, Ipv4Addr},
     str::FromStr,
+    sync::Arc,
     time::{Duration, Instant},
 };
 use thiserror::Error;
 use tokio::runtime::Handle;
 
 type Callback = Box<dyn FnMut(&str, &Peer) + Send + 'static>;
+
+/// Which of the local peer's addresses go out where (NectarLink patch): called with
+/// the IPv4 interface a response goes out on, or `None` for the socket the OS picks
+/// the interface for (IPv6, or IPv4 without interface sockets), and an address.
+pub type AnnounceFilter = Arc<dyn Fn(Option<Ipv4Addr>, IpAddr) -> bool + Send + Sync>;
 
 pub(crate) type TxtData = BTreeMap<String, Option<String>>;
 
@@ -103,6 +109,7 @@ pub struct Discoverer {
     phi: f32,
     class: IpClass,
     multicast_interfaces: Vec<Ipv4Addr>,
+    announce_filter: Option<AnnounceFilter>,
 }
 
 /// A peer discovered by the swarm discovery service.
@@ -239,6 +246,7 @@ impl Discoverer {
             phi: 1.0,
             class: IpClass::default(),
             multicast_interfaces: Vec::new(),
+            announce_filter: None,
         }
     }
 
@@ -369,6 +377,17 @@ impl Discoverer {
     /// default interface.
     pub fn with_multicast_interfaces_v4(mut self, interfaces: Vec<Ipv4Addr>) -> Self {
         self.multicast_interfaces = interfaces;
+        self
+    }
+
+    /// Announces on each interface only the addresses `filter` accepts there
+    /// (NectarLink patch).
+    ///
+    /// By default every response carries all of the local peer's addresses, on
+    /// every interface. With a filter, each interface socket gets a response of
+    /// its own, and an interface left with no address gets none.
+    pub fn with_announce_filter(mut self, filter: AnnounceFilter) -> Self {
+        self.announce_filter = Some(filter);
         self
     }
 

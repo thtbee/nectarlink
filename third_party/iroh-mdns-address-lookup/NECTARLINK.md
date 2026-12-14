@@ -2,7 +2,7 @@
 
 This is [iroh-mdns-address-lookup](https://crates.io/crates/iroh-mdns-address-lookup)
 0.6.1 by the n0 team (MIT OR Apache-2.0, see `LICENSE-MIT` and
-`LICENSE-APACHE`), with four small changes, marked "NectarLink patch" in `src/lib.rs`.
+`LICENSE-APACHE`), with five small changes, marked "NectarLink patch" in `src/lib.rs`.
 
 ## The changes
 
@@ -36,13 +36,20 @@ This is [iroh-mdns-address-lookup](https://crates.io/crates/iroh-mdns-address-lo
    every finished timer stayed in the set for as long as the service ran. Finished
    ones are now let go before the next is added.
 
+5. `MdnsAddressLookupBuilder::announce_filter(keep)` passes `keep` to the patched
+   swarm-discovery (`third_party/swarm-discovery/NECTARLINK.md`), which then
+   announces on each interface only the addresses `keep` accepts there. A PC uses
+   it to keep the address of a network it serves, such as its own hotspot, to that
+   network (thtbee/nectarlink#1418).
+
 The tests in `src/lib.rs` are upstream's and need its dev-dependencies, so
 they aren't built here.
 
 ## Dropping it
 
 Upstream is working on the same problem
-(n0-computer/iroh-address-lookups#7 and #26). Once a release has it, remove
-this folder and the `[patch.crates-io]` entry in the workspace `Cargo.toml`,
-and switch `install_mdns` in `core/nectarlink-core/src/node.rs` to the
-upstream option.
+(n0-computer/iroh-address-lookups#7 and #26). Once a release has it and a way
+to announce different addresses per interface, remove this folder and the
+`[patch.crates-io]` entry in the workspace `Cargo.toml`, and switch
+`install_mdns_locked` in `core/nectarlink-core/src/node.rs` to the upstream
+options.
