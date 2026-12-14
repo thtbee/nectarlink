@@ -8,7 +8,7 @@ use crate::i18n::tr;
 use std::{
     collections::{HashMap, HashSet},
     hash::{DefaultHasher, Hash, Hasher},
-    path::{Path, PathBuf},
+    path::{Component, Path, PathBuf},
     sync::{
         Mutex, OnceLock,
         atomic::{AtomicBool, Ordering},
@@ -482,6 +482,45 @@ fn filter_removed_actions(
         .collect()
 }
 
+fn under_skipped_symlink(rel_path: &str, skipped_symlinks: &[String]) -> bool {
+    if skipped_symlinks.is_empty() {
+        return false;
+    }
+    let key = sync_key(rel_path);
+    skipped_symlinks
+        .iter()
+        .any(|s| key == *s || key.strip_prefix(s.as_str()).is_some_and(|rest| rest.starts_with('/')))
+}
+
+fn filter_symlink_actions(actions: Vec<SyncAction>, skipped_symlinks: &[String]) -> Vec<SyncAction> {
+    if skipped_symlinks.is_empty() {
+        return actions;
+    }
+    actions
+        .into_iter()
+        .filter(|action| match action {
+            SyncAction::PullToPc { pc_path, .. } | SyncAction::PushToPhone { pc_path, .. } => {
+                !under_skipped_symlink(pc_path, skipped_symlinks)
+            }
+            SyncAction::ConflictRenamePcAndPull { pc_path, conflict_rel_path, .. } => {
+                !under_skipped_symlink(pc_path, skipped_symlinks)
+                    && !under_skipped_symlink(conflict_rel_path, skipped_symlinks)
+            }
+        })
+        .collect()
+}
+
+fn filter_symlink_baseline(last_synced: &Baseline, skipped_symlinks: &[String]) -> Baseline {
+    if skipped_symlinks.is_empty() {
+        return last_synced.clone();
+    }
+    last_synced
+        .iter()
+        .filter(|(key, _)| !under_skipped_symlink(key, skipped_symlinks))
+        .map(|(key, synced)| (key.clone(), *synced))
+        .collect()
+}
+
 /// Prunes baseline entries gone from both sides and records files currently in
 /// sync across phone and PC. A file whose copies don't look alike keeps what
 /// was recorded: its dates may differ for good (see [`Synced`]). An
@@ -704,13 +743,24 @@ pub const MAX_SUBFOLDER_DEPTH: usize = 3;
 const STREAM_CHUNK_SIZE: usize = 64 * 1024;
 
 fn read_pc_entries(dir: &Path) -> Vec<SyncEntry> {
-    let mut out = Vec::new();
-    read_pc_entries_inner(dir, "", 0, &mut out);
-    out.sort_by(|a, b| a.rel_path.cmp(&b.rel_path));
-    out
+    read_pc_entries_with_symlinks(dir).0
 }
 
-fn read_pc_entries_inner(dir: &Path, prefix: &str, depth: usize, out: &mut Vec<SyncEntry>) {
+fn read_pc_entries_with_symlinks(dir: &Path) -> (Vec<SyncEntry>, Vec<String>) {
+    let mut out = Vec::new();
+    let mut skipped_symlinks = Vec::new();
+    read_pc_entries_inner(dir, "", 0, &mut out, &mut skipped_symlinks);
+    out.sort_by(|a, b| a.rel_path.cmp(&b.rel_path));
+    (out, skipped_symlinks)
+}
+
+fn read_pc_entries_inner(
+    dir: &Path,
+    prefix: &str,
+    depth: usize,
+    out: &mut Vec<SyncEntry>,
+    skipped_symlinks: &mut Vec<String>,
+) {
     let Ok(rd) = std::fs::read_dir(dir) else {
         return;
     };
@@ -724,7 +774,9 @@ fn read_pc_entries_inner(dir: &Path, prefix: &str, depth: usize, out: &mut Vec<S
         let Ok(ft) = item.file_type() else {
             continue;
         };
+        let rel_path = if prefix.is_empty() { name.clone() } else { format!("{prefix}/{name}") };
         if ft.is_symlink() {
+            skipped_symlinks.push(sync_key(&rel_path));
             continue;
         }
         let Ok(meta) = item.metadata() else {
@@ -733,10 +785,9 @@ fn read_pc_entries_inner(dir: &Path, prefix: &str, depth: usize, out: &mut Vec<S
         if hidden_by_windows(&meta) {
             continue;
         }
-        let rel_path = if prefix.is_empty() { name.clone() } else { format!("{prefix}/{name}") };
         if ft.is_dir() {
             if depth < MAX_SUBFOLDER_DEPTH {
-                read_pc_entries_inner(&item.path(), &rel_path, depth + 1, out);
+                read_pc_entries_inner(&item.path(), &rel_path, depth + 1, out, skipped_symlinks);
             }
             continue;
         }
@@ -744,6 +795,144 @@ fn read_pc_entries_inner(dir: &Path, prefix: &str, depth: usize, out: &mut Vec<S
             continue;
         }
         out.push(SyncEntry { rel_path, size: meta.len(), modified_ms: mtime_ms(&meta) });
+    }
+}
+
+/// Resolves `rel_path` inside `pc_dir`, refusing path traversal, any symlink or
+/// junction component along the path, non-directory parents, and any existing
+/// ancestor whose canonical path escapes `pc_dir`.
+fn resolve_inside_pc_dir(pc_dir: &Path, rel_path: &str) -> std::io::Result<PathBuf> {
+    let canon_root = std::fs::canonicalize(pc_dir).ok();
+    let mut parts = Vec::new();
+    for component in Path::new(rel_path).components() {
+        match component {
+            Component::Normal(part) => parts.push(part),
+            _ => {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidInput,
+                    "path must stay relative inside the synced folder",
+                ));
+            }
+        }
+    }
+    if parts.is_empty() {
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "empty relative path"));
+    }
+
+    let mut cur = pc_dir.to_path_buf();
+    let mut deepest_existing = pc_dir.to_path_buf();
+    let mut missing_seen = false;
+    for (idx, part) in parts.iter().enumerate() {
+        let is_last = idx + 1 == parts.len();
+        cur.push(part);
+        if missing_seen {
+            continue;
+        }
+        match std::fs::symlink_metadata(&cur) {
+            Ok(meta) => {
+                if meta.file_type().is_symlink() {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidInput,
+                        "refusing to follow symlink inside synced folder",
+                    ));
+                }
+                if !is_last && !meta.is_dir() {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidInput,
+                        "parent inside synced folder is not a directory",
+                    ));
+                }
+                deepest_existing = cur.clone();
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                missing_seen = true;
+            }
+            Err(e) => return Err(e),
+        }
+    }
+
+    if canonical_escape(canon_root.as_deref(), &deepest_existing) {
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "path escapes synced folder"));
+    }
+    Ok(cur)
+}
+
+/// A second check after the walk above, which already refuses every link along
+/// the path. Some virtual drives (RAM disks and the like) can't be canonicalized
+/// at all, so a failed canonicalize doesn't stop the sync; only a canonical path
+/// that lands outside the synced folder does.
+fn canonical_escape(canon_root: Option<&Path>, path: &Path) -> bool {
+    match (canon_root, std::fs::canonicalize(path)) {
+        (Some(root), Ok(canon)) => !canon.starts_with(root),
+        _ => false,
+    }
+}
+
+/// Ensures every parent directory of `rel_path` exists inside `pc_dir` without
+/// traversing or creating through any symlink/junction, and verifies the final
+/// path is not a symlink.
+fn ensure_parent_dirs_inside_pc_dir(pc_dir: &Path, rel_path: &str) -> std::io::Result<PathBuf> {
+    let dest = resolve_inside_pc_dir(pc_dir, rel_path)?;
+    let canon_root = std::fs::canonicalize(pc_dir).ok();
+    let parts: Vec<_> = Path::new(rel_path)
+        .components()
+        .filter_map(|c| match c {
+            Component::Normal(part) => Some(part),
+            _ => None,
+        })
+        .collect();
+    let mut cur = pc_dir.to_path_buf();
+    for part in parts.iter().take(parts.len().saturating_sub(1)) {
+        cur.push(part);
+        match std::fs::symlink_metadata(&cur) {
+            Ok(meta) => {
+                if meta.file_type().is_symlink() || !meta.is_dir() {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidInput,
+                        "parent inside synced folder is a symlink or non-directory",
+                    ));
+                }
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                if let Err(create_err) = std::fs::create_dir(&cur)
+                    && create_err.kind() != std::io::ErrorKind::AlreadyExists
+                {
+                    return Err(create_err);
+                }
+                let meta = std::fs::symlink_metadata(&cur)?;
+                if meta.file_type().is_symlink() || !meta.is_dir() {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidInput,
+                        "parent inside synced folder is a symlink or non-directory",
+                    ));
+                }
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    if canonical_escape(canon_root.as_deref(), &cur) {
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "parent escapes synced folder"));
+    }
+    if let Ok(meta) = std::fs::symlink_metadata(&dest)
+        && meta.file_type().is_symlink()
+    {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "refusing to follow symlink inside synced folder",
+        ));
+    }
+    Ok(dest)
+}
+
+/// Removes a `.nectarlink.part` file only if its parent directory still stays
+/// inside `pc_dir` without symlinks and the part path itself is a regular file.
+fn safe_remove_part(pc_dir: &Path, pc_path: &str, part: &Path) {
+    let parent_ok = match pc_path.rsplit_once('/') {
+        Some((parent_rel, _)) => resolve_inside_pc_dir(pc_dir, parent_rel).is_ok(),
+        None => pc_dir.is_dir(),
+    };
+    if parent_ok && std::fs::symlink_metadata(part).is_ok_and(|m| m.is_file()) {
+        let _ = std::fs::remove_file(part);
     }
 }
 
@@ -968,21 +1157,48 @@ async fn fetch_phone_file(
     node: &Node,
     peer: DeviceId,
     remote: String,
-    dest: &Path,
+    pc_dir: &Path,
+    pc_path: &str,
 ) -> Result<Fetched, String> {
     use tokio::io::AsyncWriteExt;
 
+    let (check_dir, check_path) = (pc_dir.to_path_buf(), pc_path.to_owned());
+    tokio::task::spawn_blocking(move || resolve_inside_pc_dir(&check_dir, &check_path))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
     let (meta, mut recv) =
         node.storage_read_stream(peer, remote, 0, None).await.map_err(|e| e.to_string())?;
     if meta.length != meta.size {
         return Err("the phone sent part of the file".into());
     }
-    let part_path = temp_part_path(dest).ok_or("no file name")?;
-    if let Some(parent) = dest.parent() {
-        tokio::fs::create_dir_all(parent).await.map_err(|e| e.to_string())?;
-    }
+    let pc_dir_owned = pc_dir.to_path_buf();
+    let pc_path_owned = pc_path.to_owned();
+    // The folder walk and the leftover part file are plain file calls, so they
+    // run off the async runtime.
+    let part_path = tokio::task::spawn_blocking(move || -> Result<PathBuf, String> {
+        let dest =
+            ensure_parent_dirs_inside_pc_dir(&pc_dir_owned, &pc_path_owned).map_err(|e| e.to_string())?;
+        let part_path = temp_part_path(&dest).ok_or("no file name")?;
+        match std::fs::symlink_metadata(&part_path) {
+            Ok(m) if m.is_file() => {
+                let _ = std::fs::remove_file(&part_path);
+            }
+            Ok(_) => return Err("refusing to follow symlink or non-file for part file".into()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e.to_string()),
+        }
+        Ok(part_path)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
 
-    let mut file = tokio::fs::File::create(&part_path).await.map_err(|e| e.to_string())?;
+    let mut file = tokio::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&part_path)
+        .await
+        .map_err(|e| e.to_string())?;
     let mut stream_hasher = blake3::Hasher::new();
     let mut written = 0u64;
 
@@ -1009,7 +1225,7 @@ async fn fetch_phone_file(
 
     drop(file);
     if ok.is_none() {
-        let _ = tokio::fs::remove_file(&part_path).await;
+        safe_remove_part(pc_dir, pc_path, &part_path);
         return Err("the copy from the phone didn't finish".into());
     }
 
@@ -1027,11 +1243,11 @@ async fn fetch_phone_file(
     .flatten();
 
     let Some((disk_len, disk_hash)) = verified else {
-        let _ = tokio::fs::remove_file(&part_path).await;
+        safe_remove_part(pc_dir, pc_path, &part_path);
         return Err("can't read the copy back".into());
     };
     if disk_len != meta.length || disk_hash != streamed_hash {
-        let _ = tokio::fs::remove_file(&part_path).await;
+        safe_remove_part(pc_dir, pc_path, &part_path);
         return Err("the copy on disk doesn't match what the phone sent".into());
     }
     Ok(Fetched { part: part_path, size: meta.size, phone_ms: meta.modified, hash: disk_hash })
@@ -1083,7 +1299,7 @@ enum Settled {
 
 /// A PC file's size and date, to tell whether it changed while it was read.
 fn file_state(path: &Path) -> Option<(u64, Option<SystemTime>)> {
-    std::fs::metadata(path).ok().map(|m| (m.len(), m.modified().ok()))
+    std::fs::symlink_metadata(path).ok().filter(|m| m.is_file()).map(|m| (m.len(), m.modified().ok()))
 }
 
 /// Puts the phone's copy (`part`, already read and checked) at `dest`. The
@@ -1106,7 +1322,13 @@ fn settle_conflict_hashing(
     conflict_dst: &Path,
     hash: impl Fn(&Path) -> std::io::Result<blake3::Hash>,
 ) -> std::io::Result<Settled> {
-    match std::fs::metadata(dest) {
+    match std::fs::symlink_metadata(dest) {
+        Ok(before) if !before.is_file() => {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "refusing to replace non-file or symlink in synced folder",
+            ));
+        }
         Ok(before) if before.len() == std::fs::metadata(part)?.len() => {
             let alike = hash(dest)? == phone_hash;
             // An edit while it was read: neither these bytes nor this date
@@ -1275,15 +1497,22 @@ async fn copy(
     let pc_ms = listed.map(|(_, ms)| ms);
     let pulled = |size: u64, phone_ms: i64, dest: &Path| {
         // The date the PC really kept: FAT drives round it, for one.
-        let pc_ms = std::fs::metadata(dest).map_or(phone_ms, |m| mtime_ms(&m));
+        let pc_ms = std::fs::symlink_metadata(dest).map_or(phone_ms, |m| mtime_ms(&m));
         Some(Copied { synced: Synced::new(size, phone_ms, pc_ms), unsure: None })
     };
     match action {
         SyncAction::PullToPc { phone_path, pc_path } => {
             let remote = join_phone_path(&rule.phone_folder, &phone_path);
-            let dest = pc_dir.join(&pc_path);
-            let fetched = fetch_phone_file(node, peer, remote, &dest).await?;
+            let fetched = fetch_phone_file(node, peer, remote, pc_dir, &pc_path).await?;
+            let pc_dir = pc_dir.to_path_buf();
             tokio::task::spawn_blocking(move || {
+                let dest = match resolve_inside_pc_dir(&pc_dir, &pc_path) {
+                    Ok(dest) => dest,
+                    Err(e) => {
+                        safe_remove_part(&pc_dir, &pc_path, &fetched.part);
+                        return Err(e.to_string());
+                    }
+                };
                 let conflict = || {
                     let host = hostname::get()
                         .ok()
@@ -1305,41 +1534,50 @@ async fn copy(
             .map_err(|e| e.to_string())?
         }
         SyncAction::PushToPhone { pc_path, phone_path } => {
+            let src = resolve_inside_pc_dir(pc_dir, &pc_path).map_err(|e| e.to_string())?;
+            if !std::fs::symlink_metadata(&src).is_ok_and(|m| m.is_file()) {
+                return Err("refusing to push non-file or symlink from synced folder".into());
+            }
             if let Some((parent_rel, _)) = phone_path.rsplit_once('/') {
                 let remote_parent = join_phone_path(&rule.phone_folder, parent_rel);
                 let _ = node.storage_mkdir(peer, remote_parent).await;
             }
             let remote = join_phone_path(&rule.phone_folder, &phone_path);
-            let src = pc_dir.join(&pc_path);
             let from_ms = now_ms();
             let done = node.storage_write(peer, remote, &src).await.map_err(|e| e.to_string())?;
             Ok(Some(pushed(&done, pc_ms, WriteWindow { from_ms, to_ms: now_ms() })))
         }
         SyncAction::ConflictRenamePcAndPull { phone_path, pc_path, conflict_rel_path } => {
-            let dest = pc_dir.join(&pc_path);
+            let _ = resolve_inside_pc_dir(pc_dir, &conflict_rel_path).map_err(|e| e.to_string())?;
             let remote = join_phone_path(&rule.phone_folder, &phone_path);
-            let fetched = fetch_phone_file(node, peer, remote, &dest).await?;
+            let fetched = fetch_phone_file(node, peer, remote, pc_dir, &pc_path).await?;
+            let pc_dir_owned = pc_dir.to_path_buf();
+            let pc_path_for_cleanup = pc_path.clone();
             let settled = tokio::task::spawn_blocking({
-                let (part, dest) = (fetched.part.clone(), dest.clone());
-                let conflict_dst = pc_dir.join(&conflict_rel_path);
-                move || settle_conflict(&part, fetched.hash, &dest, &conflict_dst)
+                let part = fetched.part.clone();
+                move || {
+                    let dest = resolve_inside_pc_dir(&pc_dir_owned, &pc_path)?;
+                    let conflict_dst = resolve_inside_pc_dir(&pc_dir_owned, &conflict_rel_path)?;
+                    let settled = settle_conflict(&part, fetched.hash, &dest, &conflict_dst)?;
+                    Ok::<_, std::io::Error>((dest, settled))
+                }
             })
             .await
             .map_err(|e| e.to_string())
             .and_then(|settled| settled.map_err(|e| e.to_string()));
             match settled {
-                Ok(Settled::Placed(_)) => {
+                Ok((dest, Settled::Placed(_))) => {
                     keep_phone_date(&dest, fetched.phone_ms);
                     Ok(pulled(fetched.size, fetched.phone_ms, &dest))
                 }
                 // What was compared, not a fresh look: an edit since is still an edit.
-                Ok(Settled::Alike { pc_ms }) => Ok(Some(Copied {
+                Ok((_, Settled::Alike { pc_ms })) => Ok(Some(Copied {
                     synced: Synced::new(fetched.size, fetched.phone_ms, pc_ms),
                     unsure: None,
                 })),
-                Ok(Settled::Changed) => Ok(None),
+                Ok((_, Settled::Changed)) => Ok(None),
                 Err(error) => {
-                    let _ = tokio::fs::remove_file(&fetched.part).await;
+                    safe_remove_part(pc_dir, &pc_path_for_cleanup, &fetched.part);
                     Err(error)
                 }
             }
@@ -1407,11 +1645,11 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
                 continue;
             }
         };
-        let Ok((pc_files, last_synced)) = tokio::task::spawn_blocking({
+        let Ok(((pc_files, skipped_symlinks), last_synced)) = tokio::task::spawn_blocking({
             let pc_dir = pc_dir.clone();
             let id = rule.id.clone();
             move || {
-                let files = read_pc_entries(&pc_dir);
+                let files = read_pc_entries_with_symlinks(&pc_dir);
                 let last = baselines()
                     .lock()
                     .unwrap_or_else(|e| e.into_inner())
@@ -1428,14 +1666,17 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
         };
 
         let actions = plan_two_way_sync(&phone_files, &pc_files, &last_synced, &rule.mode, &pc_hostname);
+        // Skipped symlinks aren't deletions on the PC and must neither cause
+        // phone deletions nor inflate the `too_many_removals` safety threshold.
+        let removal_baseline = filter_symlink_baseline(&last_synced, &skipped_symlinks);
         // A subfolder that couldn't be read would look like its files were removed.
         let (removals, phone_removals) = if !rule.remove_deleted || !listed_all {
             (Vec::new(), Vec::new())
         } else if rule.mode == MODE_TWO_WAY {
-            plan_two_way_removals(&phone_files, &pc_files, &last_synced)
+            plan_two_way_removals(&phone_files, &pc_files, &removal_baseline)
         } else if rule.mode == MODE_PHONE_TO_PC {
-            let removals = plan_removals(&phone_files, &pc_files, &last_synced);
-            if too_many_removals(removals.len(), last_synced.len()) {
+            let removals = plan_removals(&phone_files, &pc_files, &removal_baseline);
+            if too_many_removals(removals.len(), removal_baseline.len()) {
                 (Vec::new(), Vec::new())
             } else {
                 (removals, Vec::new())
@@ -1444,7 +1685,10 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
             (Vec::new(), Vec::new())
         };
         // What's being removed isn't copied back from the side it's leaving.
-        let actions = filter_removed_actions(actions, &removals, &phone_removals);
+        let actions = filter_symlink_actions(
+            filter_removed_actions(actions, &removals, &phone_removals),
+            &skipped_symlinks,
+        );
         let mut updated_baseline = reconcile_baseline(last_synced, &phone_files, &pc_files);
 
         let ambiguous = ambiguous_keys(&phone_files, &pc_files);
@@ -1514,10 +1758,13 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
         }
 
         for rel_path in removals {
-            let path = pc_dir.join(&rel_path);
             let Some(entry) = pc_map.get(&sync_key(&rel_path)) else { continue };
             let listed = (entry.size, entry.modified_ms);
+            let pc_dir_for_remove = pc_dir.clone();
+            let rel_for_remove = rel_path.clone();
             let recycled = tokio::task::spawn_blocking(move || {
+                let path =
+                    resolve_inside_pc_dir(&pc_dir_for_remove, &rel_for_remove).map_err(|e| e.to_string())?;
                 if !still_as_listed(&path, Some(listed)).map_err(|e| e.to_string())? {
                     return Ok(false);
                 }
@@ -2997,5 +3244,125 @@ mod tests {
             paths,
             vec!["Rock/song.mp3".to_owned(), "hid by me.mp3".to_owned(), "song.mp3".to_owned()]
         );
+    }
+
+    fn make_dir_link(link: &Path, target: &Path) -> bool {
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(target, link).is_ok()
+        }
+        #[cfg(windows)]
+        {
+            // Always test NTFS junctions on Windows (no Developer Mode or admin needed).
+            std::process::Command::new("cmd")
+                .args(["/C", "mklink", "/J"])
+                .arg(link)
+                .arg(target)
+                .status()
+                .is_ok_and(|s| s.success())
+        }
+    }
+
+    fn make_file_link(link: &Path, target: &Path) -> bool {
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(target, link).is_ok()
+        }
+        #[cfg(windows)]
+        {
+            std::os::windows::fs::symlink_file(target, link).is_ok()
+        }
+    }
+
+    #[test]
+    fn resolve_inside_pc_dir_rejects_traversal_and_symlinks() {
+        let root = tempfile::tempdir().unwrap();
+        let pc_dir = root.path().join("synced");
+        let outside = root.path().join("outside");
+        std::fs::create_dir_all(&pc_dir).unwrap();
+        std::fs::create_dir_all(&outside).unwrap();
+        let victim = outside.join("victim.txt");
+        std::fs::write(&victim, b"keep").unwrap();
+
+        assert!(resolve_inside_pc_dir(&pc_dir, "nested/new.txt").is_ok());
+        assert!(ensure_parent_dirs_inside_pc_dir(&pc_dir, "nested/new.txt").is_ok());
+        assert!(pc_dir.join("nested").is_dir());
+        assert!(resolve_inside_pc_dir(&pc_dir, "../outside/victim.txt").is_err());
+        assert!(resolve_inside_pc_dir(&pc_dir, "").is_err());
+
+        let link = pc_dir.join("sub");
+        assert!(make_dir_link(&link, &outside), "creating test directory symlink/junction failed");
+        assert!(resolve_inside_pc_dir(&pc_dir, "sub/victim.txt").is_err());
+        assert!(resolve_inside_pc_dir(&pc_dir, "sub/new.txt").is_err());
+        assert!(ensure_parent_dirs_inside_pc_dir(&pc_dir, "sub/deeper/new.txt").is_err());
+        assert!(!outside.join("deeper").exists());
+        assert_eq!(std::fs::read(&victim).unwrap(), b"keep");
+
+        // Error-path cleanup must never delete files outside `pc_dir` through a dir symlink.
+        let outside_part = outside.join(".victim.txt.nectarlink.part");
+        std::fs::write(&outside_part, b"outside").unwrap();
+        safe_remove_part(&pc_dir, "sub/victim.txt", &link.join(".victim.txt.nectarlink.part"));
+        assert!(outside_part.exists());
+
+        // File symlinks (live and dangling) are also rejected by resolve & settle_conflict_hashing.
+        let file_link = pc_dir.join("linked.txt");
+        let dangling_link = pc_dir.join("dangling.txt");
+        if make_file_link(&file_link, &victim) {
+            assert!(resolve_inside_pc_dir(&pc_dir, "linked.txt").is_err());
+            let part = pc_dir.join(".linked.txt.nectarlink.part");
+            std::fs::write(&part, b"phone").unwrap();
+            let conflict_dst = pc_dir.join("linked (conflict-20260101-PC).txt");
+            assert!(
+                settle_conflict_hashing(&part, blake3::hash(b"phone"), &file_link, &conflict_dst, hash_file)
+                    .is_err()
+            );
+            assert_eq!(std::fs::read(&victim).unwrap(), b"keep");
+            if make_file_link(&dangling_link, &outside.join("missing.txt")) {
+                assert!(resolve_inside_pc_dir(&pc_dir, "dangling.txt").is_err());
+            }
+        }
+    }
+
+    #[test]
+    fn skipped_symlinks_block_pulls_and_two_way_phone_deletions_without_tripping_threshold() {
+        let root = tempfile::tempdir().unwrap();
+        let pc_dir = root.path().join("synced");
+        let outside = root.path().join("outside");
+        std::fs::create_dir_all(&pc_dir).unwrap();
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(pc_dir.join("keep.txt"), b"ok").unwrap();
+        let link = pc_dir.join("Docs");
+        assert!(make_dir_link(&link, &outside), "creating test directory symlink/junction failed");
+
+        let (pc_files, skipped_symlinks) = read_pc_entries_with_symlinks(&pc_dir);
+        assert_eq!(pc_files.len(), 1);
+        assert!(under_skipped_symlink("Docs/report.txt", &skipped_symlinks));
+        assert!(under_skipped_symlink("docs/report.txt", &skipped_symlinks));
+        assert!(!under_skipped_symlink("Docs2/report.txt", &skipped_symlinks));
+
+        // More than MANY_REMOVALS (10) files under the skipped symlink must not trip
+        // `too_many_removals` and cancel the genuine deletion of `gone.txt`.
+        let mut phone_files = vec![entry("keep.txt", 2, 1000), entry("gone.txt", 5, 1000)];
+        let mut last_synced = baseline([("keep.txt", 2, 1000), ("gone.txt", 5, 1000)]);
+        for i in 0..12 {
+            let rel = format!("Docs/file_{i}.txt");
+            phone_files.push(entry(&rel, 10, 1000));
+            last_synced.insert(sync_key(&rel), same(10, 1000));
+        }
+
+        let removal_baseline = filter_symlink_baseline(&last_synced, &skipped_symlinks);
+        let (_pc_removals, phone_removals) =
+            plan_two_way_removals(&phone_files, &pc_files, &removal_baseline);
+        assert_eq!(phone_removals, vec!["gone.txt".to_owned()]);
+
+        let actions = filter_symlink_actions(
+            vec![
+                pull("Docs/report.txt"),
+                pull("other.txt"),
+                conflict("Docs/report.txt", "Docs/report (conflict-20260101-PC).txt"),
+            ],
+            &skipped_symlinks,
+        );
+        assert_eq!(actions, vec![pull("other.txt")]);
     }
 }
