@@ -119,6 +119,8 @@ strip = "symbols"
 inherits = "release"
 strip = "debuginfo"
 
-# iroh's mDNS with one fix, until upstream has it: third_party/iroh-mdns-address-lookup/NECTARLINK.md.
+# iroh's mDNS and the swarm-discovery under it, with fixes until upstream has them:
+# third_party/iroh-mdns-address-lookup/NECTARLINK.md, third_party/swarm-discovery/NECTARLINK.md.
 [patch.crates-io]
 iroh-mdns-address-lookup = { path = "third_party/iroh-mdns-address-lookup" }
+swarm-discovery = { path = "third_party/swarm-discovery" }
