@@ -716,7 +716,7 @@
     <!-- Data & storage -->
     <string name="data_action_clear">Löschen</string>
     <string name="data_notifications_title">Benachrichtigungsverlauf</string>
-    <string name="data_notifications_subtitle">Live auf gekoppelte PCs gespiegelt · nicht auf diesem Gerät gespeichert (PCs behalten verworfene Benachrichtigungen für bis zu 24 Stunden / 300 Einträge)</string>
+    <string name="data_notifications_subtitle">Live auf gekoppelte PCs gespiegelt · nicht auf diesem Gerät gespeichert (jeder PC behält verworfene Benachrichtigungen einen Tag lang, auf Wunsch bis zu 30 Tage)</string>
     <string name="data_clipboard_title">Zwischenablageverlauf</string>
     <string name="data_clipboard_subtitle">Auf dem Gerät verschlüsselt (ohne Passwörter und Einmalcodes) · für 7 Tage gespeichert, bis zu 50 Einträge / 128 MB</string>
     <plurals name="data_clipboard_count">

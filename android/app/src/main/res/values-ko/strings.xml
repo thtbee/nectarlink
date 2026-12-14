@@ -714,7 +714,7 @@
     <!-- Data & storage -->
     <string name="data_action_clear">지우기</string>
     <string name="data_notifications_title">알림 기록</string>
-    <string name="data_notifications_subtitle">페어링된 PC에 실시간으로 미러링 · 이 휴대폰에는 저장되지 않음(PC는 닫은 알림을 최대 24시간/300개까지 보관)</string>
+    <string name="data_notifications_subtitle">페어링된 PC에 실시간으로 미러링 · 이 휴대폰에는 저장되지 않음(각 PC는 닫은 알림을 하루 동안, 원하면 최대 30일까지 보관)</string>
     <string name="data_clipboard_title">클립보드 기록</string>
     <string name="data_clipboard_subtitle">기기에서 암호화됨(비밀번호 및 OTP 제외) · 7일간 보관, 최대 50개 클립/128 MB</string>
     <plurals name="data_clipboard_count">

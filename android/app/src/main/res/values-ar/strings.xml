@@ -713,7 +713,7 @@
     <string name="timeline_yesterday">أمس</string>
     <string name="data_action_clear">مسح</string>
     <string name="data_notifications_title">سجل الإشعارات</string>
-    <string name="data_notifications_subtitle">تُعرض مباشرة على أجهزة الكمبيوتر المقترنة · لا تُخزَّن على هذا الهاتف (تحتفظ أجهزة الكمبيوتر بالإشعارات التي تم تجاهلها لمدة تصل إلى 24 ساعة / 300 عنصر)</string>
+    <string name="data_notifications_subtitle">تُعرض مباشرة على أجهزة الكمبيوتر المقترنة · لا تُخزَّن على هذا الهاتف (يحتفظ كل كمبيوتر بالإشعارات التي تم تجاهلها لمدة يوم، أو حتى 30 يومًا إذا اخترت ذلك)</string>
     <string name="data_clipboard_title">سجل الحافظة</string>
     <string name="data_clipboard_subtitle">مشفّر على الجهاز (باستثناء كلمات المرور ورموز التحقق لمرة واحدة) · يُحتفظ به لمدة 7 أيام، بحد أقصى 50 عنصرًا / 128 ميغابايت</string>
     <plurals name="data_clipboard_count">

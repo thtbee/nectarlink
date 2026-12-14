@@ -717,7 +717,7 @@
     <!-- Data & storage -->
     <string name="data_action_clear">Limpar</string>
     <string name="data_notifications_title">Histórico de notificações</string>
-    <string name="data_notifications_subtitle">Espelhadas em tempo real nos PCs pareados · não ficam salvas neste celular (os PCs mantêm as notificações dispensadas por até 24 horas / 300 itens)</string>
+    <string name="data_notifications_subtitle">Espelhadas em tempo real nos PCs pareados · não ficam salvas neste celular (cada PC mantém as notificações dispensadas por um dia, ou até 30 dias se você escolher)</string>
     <string name="data_clipboard_title">Histórico da área de transferência</string>
     <string name="data_clipboard_subtitle">Criptografado neste celular (senhas e códigos de uso único não são salvos) · mantido por 7 dias, até 50 itens copiados / 128 MB</string>
     <plurals name="data_clipboard_count">

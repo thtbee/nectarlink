@@ -664,7 +664,7 @@
     <string name="timeline_yesterday">Hier</string>
     <string name="data_action_clear">Effacer</string>
     <string name="data_notifications_title">Historique des notifications</string>
-    <string name="data_notifications_subtitle">Recopié en direct vers les PC associés · non stocké sur ce téléphone (les PC gardent les notifications effacées jusqu\'à 24 heures / 300 éléments)</string>
+    <string name="data_notifications_subtitle">Recopié en direct vers les PC associés · non stocké sur ce téléphone (chaque PC garde les notifications effacées un jour, ou jusqu\'à 30 jours si vous le choisissez)</string>
     <string name="data_clipboard_title">Historique du presse-papiers</string>
     <string name="data_clipboard_subtitle">Chiffré sur l\'appareil (mots de passe et codes à usage unique exclus) · conservé 7 jours, jusqu\'à 50 éléments / 128 Mo</string>
     <string name="data_timeline_title">Timeline</string>

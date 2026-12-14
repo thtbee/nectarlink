@@ -732,7 +732,7 @@
     <!-- Data & storage -->
     <string name="data_action_clear">Clear</string>
     <string name="data_notifications_title">Notification history</string>
-    <string name="data_notifications_subtitle">Mirrored live to paired PCs · not stored on this phone (PCs keep dismissed notifications for up to 24 hours / 300 items)</string>
+    <string name="data_notifications_subtitle">Mirrored live to paired PCs · not stored on this phone (each PC keeps dismissed notifications for a day, or up to 30 days if you choose)</string>
     <string name="data_clipboard_title">Clipboard history</string>
     <string name="data_clipboard_subtitle">Encrypted on device (passwords and OTPs excluded) · kept for 7 days, up to 50 clips / 128 MB</string>
     <plurals name="data_clipboard_count">

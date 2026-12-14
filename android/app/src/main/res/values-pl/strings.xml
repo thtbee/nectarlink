@@ -728,7 +728,7 @@
     <!-- Data & storage -->
     <string name="data_action_clear">Wyczyść</string>
     <string name="data_notifications_title">Historia powiadomień</string>
-    <string name="data_notifications_subtitle">Przesyłane na bieżąco do sparowanych komputerów · nie są zapisywane na tym telefonie (komputery przechowują usunięte powiadomienia przez maksymalnie 24 godziny, do 300 pozycji)</string>
+    <string name="data_notifications_subtitle">Przesyłane na bieżąco do sparowanych komputerów · nie są zapisywane na tym telefonie (każdy komputer przechowuje usunięte powiadomienia przez dzień, a jeśli wybierzesz, do 30 dni)</string>
     <string name="data_clipboard_title">Historia schowka</string>
     <string name="data_clipboard_subtitle">Szyfrowana na urządzeniu (bez haseł i kodów jednorazowych) · przechowywana przez 7 dni, do 50 wycinków / 128 MB</string>
     <plurals name="data_clipboard_count">

@@ -689,7 +689,7 @@
     <string name="timeline_yesterday">昨天</string>
     <string name="data_action_clear">清除</string>
     <string name="data_notifications_title">通知歷史紀錄</string>
-    <string name="data_notifications_subtitle">即時同步到已配對的電腦 · 不儲存在此手機上（電腦最多保留已清除的通知 24 小時 / 300 筆）</string>
+    <string name="data_notifications_subtitle">即時同步到已配對的電腦 · 不儲存在此手機上（每台電腦會保留已清除的通知一天，也可設為最多 30 天）</string>
     <string name="data_clipboard_title">剪貼簿歷史紀錄</string>
     <string name="data_clipboard_subtitle">在裝置上加密（不含密碼和一次性驗證碼）· 保留 7 天，最多 50 筆 / 128 MB</string>
     <plurals name="data_clipboard_count">

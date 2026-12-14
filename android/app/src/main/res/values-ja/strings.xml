@@ -710,7 +710,7 @@
     <!-- Data & storage -->
     <string name="data_action_clear">クリア</string>
     <string name="data_notifications_title">通知履歴</string>
-    <string name="data_notifications_subtitle">ペアリング済みのPCにライブミラーリング · この端末には保存されません（PCは消去した通知を最大24時間／300件まで保持します）</string>
+    <string name="data_notifications_subtitle">ペアリング済みのPCにライブミラーリング · この端末には保存されません（各PCは消去した通知を1日間、設定すれば最大30日間保持します）</string>
     <string name="data_clipboard_title">クリップボード履歴</string>
     <string name="data_clipboard_subtitle">デバイス上で暗号化（パスワードとOTPを除く） · 7日間保存、最大50クリップ / 128 MB</string>
     <plurals name="data_clipboard_count">

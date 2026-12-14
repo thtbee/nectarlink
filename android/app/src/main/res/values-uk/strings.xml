@@ -728,7 +728,7 @@
     <!-- Data & storage -->
     <string name="data_action_clear">Очистити</string>
     <string name="data_notifications_title">Історія сповіщень</string>
-    <string name="data_notifications_subtitle">Дублюється наживо на спарені ПК · не зберігається на цьому телефоні (ПК зберігають закриті сповіщення до 24 годин / 300 записів)</string>
+    <string name="data_notifications_subtitle">Дублюється наживо на спарені ПК · не зберігається на цьому телефоні (кожен ПК зберігає закриті сповіщення один день або, якщо ви оберете, до 30 днів)</string>
     <string name="data_clipboard_title">Історія буфера обміну</string>
     <string name="data_clipboard_subtitle">Зашифровано на пристрої (без паролів і одноразових кодів) · зберігається 7 днів, до 50 фрагментів / 128 МБ</string>
     <plurals name="data_clipboard_count">

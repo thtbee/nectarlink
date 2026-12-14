@@ -724,7 +724,7 @@
     <!-- Data & storage -->
     <string name="data_action_clear">Borrar</string>
     <string name="data_notifications_title">Historial de notificaciones</string>
-    <string name="data_notifications_subtitle">Se muestran en tiempo real en los PC emparejados · no se almacenan en este teléfono (los PC conservan las notificaciones descartadas hasta 24 horas o 300 elementos)</string>
+    <string name="data_notifications_subtitle">Se muestran en tiempo real en los PC emparejados · no se almacenan en este teléfono (cada PC conserva las notificaciones descartadas un día, o hasta 30 días si lo eliges)</string>
     <string name="data_clipboard_title">Historial del portapapeles</string>
     <string name="data_clipboard_subtitle">Cifrado en el dispositivo (contraseñas y OTP excluidas) · conservado durante 7 días, hasta 50 elementos / 128 MB</string>
     <plurals name="data_clipboard_count">

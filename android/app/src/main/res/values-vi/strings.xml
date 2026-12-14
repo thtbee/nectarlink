@@ -704,7 +704,7 @@
 <!-- Data & storage -->
 <string name="data_action_clear">Xóa</string>
 <string name="data_notifications_title">Lịch sử thông báo</string>
-<string name="data_notifications_subtitle">Đồng bộ trực tiếp tới các PC đã ghép nối · không lưu trên điện thoại này (PC lưu thông báo đã vuốt bỏ tối đa 24 giờ / 300 mục)</string>
+<string name="data_notifications_subtitle">Đồng bộ trực tiếp tới các PC đã ghép nối · không lưu trên điện thoại này (mỗi PC lưu thông báo đã vuốt bỏ trong một ngày, hoặc tối đa 30 ngày nếu bạn chọn)</string>
 <string name="data_clipboard_title">Lịch sử bảng nhớ tạm</string>
 <string name="data_clipboard_subtitle">Mã hóa trên thiết bị (mật khẩu và OTP bị loại trừ) · lưu trong 7 ngày, tối đa 50 clip / 128 MB</string>
 <plurals name="data_clipboard_count">

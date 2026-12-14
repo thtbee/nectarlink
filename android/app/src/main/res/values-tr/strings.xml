@@ -716,7 +716,7 @@
     <!-- Data & storage -->
     <string name="data_action_clear">Temizle</string>
     <string name="data_notifications_title">Bildirim geçmişi</string>
-    <string name="data_notifications_subtitle">Eşleştirilmiş bilgisayarlara canlı yansıtılır · bu telefonda saklanmaz (bilgisayarlar kapatılan bildirimleri en fazla 24 saat / 300 öğe saklar)</string>
+    <string name="data_notifications_subtitle">Eşleştirilmiş bilgisayarlara canlı yansıtılır · bu telefonda saklanmaz (her bilgisayar kapatılan bildirimleri bir gün, isterseniz 30 güne kadar saklar)</string>
     <string name="data_clipboard_title">Pano geçmişi</string>
     <string name="data_clipboard_subtitle">Cihazda şifreli (parolalar ve tek kullanımlık kodlar hariç) · 7 gün, en fazla 50 öğe / 128 MB saklanır</string>
     <plurals name="data_clipboard_count">

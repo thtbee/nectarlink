@@ -998,7 +998,7 @@
     <!-- Data and storage -->
     <string name="data_action_clear">Hapus</string>
     <string name="data_notifications_title">Riwayat notifikasi</string>
-    <string name="data_notifications_subtitle">Dicerminkan langsung ke PC yang dipasangkan · tidak disimpan di ponsel ini (PC menyimpan notifikasi yang ditutup hingga 24 jam / 300 item)</string>
+    <string name="data_notifications_subtitle">Dicerminkan langsung ke PC yang dipasangkan · tidak disimpan di ponsel ini (setiap PC menyimpan notifikasi yang ditutup selama sehari, atau hingga 30 hari jika Anda memilihnya)</string>
     <string name="data_clipboard_title">Riwayat papan klip</string>
     <string name="data_clipboard_subtitle">Dienkripsi di perangkat (kata sandi dan OTP dikecualikan) · disimpan 7 hari, hingga 50 klip / 128 MB</string>
     <plurals name="data_clipboard_count">

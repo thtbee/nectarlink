@@ -689,7 +689,7 @@
     <string name="timeline_yesterday">昨天</string>
     <string name="data_action_clear">清除</string>
     <string name="data_notifications_title">通知历史记录</string>
-    <string name="data_notifications_subtitle">实时镜像到已配对的电脑 · 不存储在此手机上（电脑最多保留已清除的通知 24 小时 / 300 条）</string>
+    <string name="data_notifications_subtitle">实时镜像到已配对的电脑 · 不存储在此手机上（每台电脑会保留已清除的通知一天，也可设为最多 30 天）</string>
     <string name="data_clipboard_title">剪贴板历史记录</string>
     <string name="data_clipboard_subtitle">在设备上加密（不含密码和一次性验证码）· 保留 7 天，最多 50 条 / 128 MB</string>
     <plurals name="data_clipboard_count">

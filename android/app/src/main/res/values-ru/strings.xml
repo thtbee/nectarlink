@@ -702,7 +702,7 @@
     <string name="timeline_yesterday">Вчера</string>
     <string name="data_action_clear">Очистить</string>
     <string name="data_notifications_title">История уведомлений</string>
-    <string name="data_notifications_subtitle">Передаются на связанные ПК в реальном времени · не хранятся на этом телефоне (ПК хранят скрытые уведомления до 24 часов / 300 штук)</string>
+    <string name="data_notifications_subtitle">Передаются на связанные ПК в реальном времени · не хранятся на этом телефоне (каждый ПК хранит скрытые уведомления один день или, если вы выберете, до 30 дней)</string>
     <string name="data_clipboard_title">История буфера обмена</string>
     <string name="data_clipboard_subtitle">Зашифрована на устройстве (без паролей и одноразовых кодов) · хранится 7 дней, до 50 фрагментов / 128 МБ</string>
     <plurals name="data_clipboard_count">
