@@ -43,7 +43,7 @@ NectarLink 源于我自己的烦恼。我一直同时开着 Phone Link 看通知
 | **Linux (x86_64)** | [一条命令](#on-linux)，或 [.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/nectarlink_0.1.6_amd64.deb)、[.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/nectarlink-0.1.6-1.x86_64.rpm)、[AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-x86_64.AppImage) 或 [.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-linux-x86_64.tar.gz) | Ubuntu 24.04 或更新、Debian 13、Fedora 40 或更新，64 位 Intel 或 AMD |
 | **Android** | [应用 (.apk)](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-android.apk) | Android 8.0 或更新 |
 
-应用会从 GitHub Releases 自动更新，并且每个下载都会对照其 SHA-256 校验。
+应用会从 GitHub Releases 自动更新，并且每个下载都会对照其 SHA-256 校验。Mac 版暂时还不会自动更新：请直接用新版本覆盖安装。
 
 <a id="on-linux"></a>
 
@@ -85,7 +85,7 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
 
 **在设备之间搬运东西**
 - **剪贴板**：一端复制、另一端粘贴，可开启加密历史。密码管理器复制的密码默认不传输，除非你打开 **同步复制的密码**；一次性验证码绝不进入历史。
-- **文件和文件夹**：Wi-Fi 速度双向传输，断线可续传，支持资源管理器里的 **发送到**，手机存储也能出现在资源管理器中。它还能与 LocalSend 设备互通，无需配对。
+- **文件和文件夹**：Wi-Fi 速度双向传输，断线可续传，支持资源管理器里的 **发送到**，手机存储也能出现在资源管理器中。它还能与 LocalSend 设备互通，无需配对，并能通过二维码与附近任何手机或电脑分享文件。
 - **同步文件夹**：让手机上的文件夹和电脑上的文件夹保持同步，单向或双向皆支持，两边都改过的文件会保留副本。
 - **照片**：在电脑上浏览手机相册、截图和相机胶卷；还有 **照片备份**，按年月把新照片复制到电脑的一个文件夹里，绝不删除任何东西。
 - **接力（Handoff）**：链接、地图和视频（同一时间戳）在另一台设备上继续打开。
@@ -110,7 +110,7 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
 - 手机作为**麦克风**，供 Discord、Zoom、OBS 或 Teams 使用，通过 VB-CABLE 等虚拟声卡。
 - **在手机上播放**：把电脑正在播放的视频无缝搬到手机上继续看。
 
-**以及更多**：双向媒体控制、电量提醒、找我的设备、所有传输的可搜索 **Timeline**、**命令面板**（`Ctrl+Alt+Space`）、滑出式 **Shelf**、主屏幕小组件，以及能找出并修复连接问题的 **连接医生（Connection Doctor）**。可选的 **Nectar Island** 浮在屏幕顶部，显示来电、音乐和传输进度。五种主题：**Hive**、**Bloom**、**Glass**、**Graphite** 和 **Fluent**，各有浅色和深色。用户界面支持英语、德语、土耳其语、简体中文、繁体中文、巴西葡萄牙语、越南语、西班牙语、俄语、日语、波兰语、乌克兰语、印尼语、韩语、阿拉伯语和法语。
+**以及更多**：双向媒体控制、电量提醒、找我的设备、所有传输的可搜索 **Timeline**、**命令面板**（`Ctrl+Alt+Space`）、带剪贴板历史的滑出式 **Shelf**、主屏幕小组件，以及能找出并修复连接问题的 **连接医生（Connection Doctor）**。可选的 **Nectar Island** 浮在屏幕顶部，显示来电、音乐和传输进度。五种主题：**Hive**、**Bloom**、**Glass**、**Graphite** 和 **Fluent**，各有浅色和深色。用户界面支持英语、德语、土耳其语、简体中文、繁体中文、巴西葡萄牙语、越南语、西班牙语、俄语、日语、波兰语、乌克兰语、印尼语、韩语、阿拉伯语和法语。
 
 ### 平台支持
 

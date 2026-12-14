@@ -54,7 +54,8 @@ of new features I wanted that I think you'll enjoy having too.
 | **Android** | [App (.apk)](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-android.apk) | Android 8.0 or newer |
 
 The apps update themselves from GitHub Releases and check every download
-against its SHA-256 sums.
+against its SHA-256 sums. The Mac app doesn't yet: install a new release over
+the old one.
 
 ### On Linux
 
