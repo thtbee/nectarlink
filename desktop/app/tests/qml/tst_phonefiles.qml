@@ -32,20 +32,14 @@ Item {
         return null
     }
 
-    // A row's mouse area as shown: the list keeps hidden rows to reuse,
-    // which can still carry an old row's name.
+    // A row's mouse area as the list shows it now. The list keeps rows it
+    // took off screen to reuse (culled, so still "visible"), and one can
+    // still carry an old row's name, so the row comes from its index.
     function shownRow(item, path) {
-        if (!item.visible)
-            return null
-        if (item.objectName === "filesRow:" + path)
-            return item
-        const kids = item.children
-        for (let i = 0; i < kids.length; i++) {
-            const found = shownRow(kids[i], path)
-            if (found)
-                return found
-        }
-        return null
+        const list = find(item, "filesList")
+        const index = pane.rows.findIndex(r => r.path === path)
+        const row = index >= 0 ? list.itemAtIndex(index) : null
+        return row ? find(row, "filesRow:" + path) : null
     }
 
     function listDownload() {
