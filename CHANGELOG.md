@@ -4,6 +4,28 @@ All notable changes to NectarLink. Versions follow
 [semantic versioning](https://semver.org); before 1.0, a minor version may
 change things that need a step from you, and its notes say so.
 
+## 0.1.8 (unreleased)
+
+### New
+
+- **Start the webcam and switch its source from Home.** The **Phone as webcam** tile in the quick
+  actions starts the source you chose last and says which one it is. Its corner button picks
+  another and starts it: the phone's camera or screen, a window on this PC, or a video file. While
+  the webcam runs, the **Webcam** card on Home has the same menu on its source button, and a window
+  or video file shows there too. **Settings › Camera** keeps every option. Thanks to
+  [@pawanwashudev-official](https://github.com/pawanwashudev-official) for asking
+  ([#1351](https://github.com/thtbee/nectarlink/issues/1351)).
+- **Share folders and text by QR code.** Next to **Choose files**, **Folder** shares a whole folder,
+  which the other device downloads as one ZIP file, and **Text** shares what you type or paste,
+  shown on the page with **Copy**. The other device still needs only a browser on the same network,
+  and the link keeps its code, its time limit and the local network. Thanks to
+  [@pawanwashudev-official](https://github.com/pawanwashudev-official) for asking
+  ([#1351](https://github.com/thtbee/nectarlink/issues/1351)).
+- **Drag files and folders out of the phone's Files view.** Drag them from the Files view of the
+  Photos page to the desktop or any folder. NectarLink brings them over first, with a progress bar
+  and **Stop**, and the drag goes on as soon as they're here. Thanks to the reporter of
+  [#1389](https://github.com/thtbee/nectarlink/issues/1389).
+
 ## 0.1.7 (2026-12-14)
 
 The Shelf is now your clipboard history, with pins, search and Incognito, and you can arrange Home

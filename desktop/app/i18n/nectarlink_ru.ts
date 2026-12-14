@@ -9914,6 +9914,62 @@ What it needs
         <source>Can&apos;t tell if %1 is near</source>
         <translation>Не определить, рядом ли %1</translation>
     </message>
+    <message>
+        <source>Phone screen</source>
+        <translation>Экран телефона</translation>
+    </message>
+    <message>
+        <source>Window: %1</source>
+        <translation>Окно: %1</translation>
+    </message>
+    <message>
+        <source>A window on this PC</source>
+        <translation>Окно на этом ПК</translation>
+    </message>
+    <message>
+        <source>Video: %1</source>
+        <translation>Видео: %1</translation>
+    </message>
+    <message>
+        <source>A video file</source>
+        <translation>Видеофайл</translation>
+    </message>
+    <message>
+        <source>Phone camera</source>
+        <translation>Камера телефона</translation>
+    </message>
+    <message>
+        <source>A window on this PC…</source>
+        <translation>Окно на этом ПК…</translation>
+    </message>
+    <message>
+        <source>Choose a video file…</source>
+        <translation>Выбрать видеофайл…</translation>
+    </message>
+    <message>
+        <source>Webcam settings</source>
+        <translation>Настройки веб-камеры</translation>
+    </message>
+    <message>
+        <source>No open windows found</source>
+        <translation>Открытые окна не найдены</translation>
+    </message>
+    <message>
+        <source>Choose a video file</source>
+        <translation>Выберите видеофайл</translation>
+    </message>
+    <message>
+        <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
+        <translation>Видео (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Все файлы (*)</translation>
+    </message>
+    <message>
+        <source>Webcam source</source>
+        <translation>Источник веб-камеры</translation>
+    </message>
 </context>
 <context>
     <name>Hotspot</name>
@@ -14147,6 +14203,14 @@ What it needs
         <source>Type a name.</source>
         <translation>Введите имя.</translation>
     </message>
+    <message>
+        <source>Nothing could be brought over to drag.</source>
+        <translation>Не удалось перенести ничего для перетаскивания.</translation>
+    </message>
+    <message>
+        <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
+        <translation>Часть пропущена: за одно перетаскивание — до %1 файлов и до %2 уровней вложенности папок.</translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -14691,6 +14755,30 @@ What it needs
         <location filename="../qml/components/PhoneFilesPane.qml" line="1920"/>
         <source>Make folder</source>
         <translation>Создать папку</translation>
+    </message>
+    <message>
+        <source>Ready. Drag it to the desktop or a folder.</source>
+        <translation>Готово. Перетащите на рабочий стол или в папку.</translation>
+    </message>
+    <message>
+        <source>Ready. Drag them to the desktop or a folder.</source>
+        <translation>Готово. Перетащите их на рабочий стол или в папку.</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <source>Getting %1 ready to drag…</source>
+        <translation>Подготовка %1 к перетаскиванию…</translation>
+    </message>
+    <message>
+        <source>Getting %1 of %2 files ready to drag…</source>
+        <translation>Подготовка файлов к перетаскиванию: %1 из %2…</translation>
+    </message>
+    <message>
+        <source>Getting ready to drag…</source>
+        <translation>Подготовка к перетаскиванию…</translation>
     </message>
 </context>
 <context>
@@ -24618,6 +24706,22 @@ What it needs
         <source>or drop them here</source>
         <translation>или перетащите их сюда</translation>
     </message>
+    <message>
+        <source>Copied</source>
+        <translation>Скопировано</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Копировать</translation>
+    </message>
+    <message>
+        <source>Selected. Copy it from your browser&apos;s menu.</source>
+        <translation>Выделено. Скопируйте через меню браузера.</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Текст</translation>
+    </message>
 </context>
 <context>
     <name>WebShareSheet</name>
@@ -24824,6 +24928,62 @@ What it needs
         <location filename="../qml/components/WebShareSheet.qml" line="484"/>
         <source>Done</source>
         <translation>Готово</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Текст</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files</source>
+        <translation>
+            <numerusform>%n файл</numerusform>
+            <numerusform>%n файла</numerusform>
+            <numerusform>%n файлов</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Choose a folder to share</source>
+        <translation>Выберите папку</translation>
+    </message>
+    <message>
+        <source>Add a folder to share</source>
+        <translation>Добавить папку</translation>
+    </message>
+    <message>
+        <source>A phone or computer on the same network scans the code and opens a page in its browser, with no app needed. It can download the files and folders you pick, copy text you write, and send files back to this PC.</source>
+        <translation>Телефон или компьютер в той же сети сканирует код и открывает страницу в браузере, без приложения. Он может скачать выбранные файлы и папки, скопировать написанный текст и отправить файлы на этот ПК.</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>Папка</translation>
+    </message>
+    <message>
+        <source>Type or paste the text to share</source>
+        <translation>Введите или вставьте текст</translation>
+    </message>
+    <message>
+        <source>Text to share</source>
+        <translation>Текст для отправки</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>Add text</source>
+        <translation>Добавить текст</translation>
+    </message>
+    <message>
+        <source>Share text</source>
+        <translation>Поделиться текстом</translation>
+    </message>
+    <message>
+        <source>Shared</source>
+        <translation>Общий доступ</translation>
     </message>
 </context>
 <context>

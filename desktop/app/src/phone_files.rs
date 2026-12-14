@@ -12,6 +12,12 @@
 //! folder shown. One of those runs at a time, with its progress and a way to
 //! stop it. Rename, New folder and Delete go straight to the phone.
 //!
+//! Files and folders drag out of the list onto the desktop or any folder
+//! (#1389). A drag carries files that are on this PC, so the ones picked are
+//! brought to a staging folder first, as a job with its progress and Stop,
+//! and the system drag starts once they're here: at once while the button is
+//! still held, or on the next drag. Nothing waits on the phone meanwhile.
+//!
 //! A path typed or pasted in the path bar is checked by listing it first, so
 //! a wrong one leaves the folder shown and says so. **Move to** moves entries
 //! to the folder shown with `storage.rename`, which the phone does within its
@@ -49,6 +55,9 @@ pub(crate) const MOST_FILES: usize = 10_000;
 const DEEPEST: usize = 16;
 /// How often a running job's progress is shown.
 const PROGRESS_EVERY: Duration = Duration::from_millis(120);
+/// How long files brought over for a drag stay for the app they were dropped
+/// on to read.
+const KEEP_DRAGGED: Duration = Duration::from_secs(60 * 60);
 /// Folders at the root kept out of sight unless hidden files are shown:
 /// Android's own, and where it puts what a disk check recovers.
 const SYSTEM_FOLDERS: [&str; 2] = ["Android", "LOST.DIR"];
@@ -498,6 +507,8 @@ pub enum JobKind {
     Rename,
     NewFolder,
     Move,
+    /// Brings files and folders over to drag them onto the PC.
+    Drag,
 }
 
 impl JobKind {
@@ -510,6 +521,7 @@ impl JobKind {
             JobKind::Rename => "rename",
             JobKind::NewFolder => "newFolder",
             JobKind::Move => "move",
+            JobKind::Drag => "drag",
         }
     }
 }
@@ -526,6 +538,16 @@ struct Job {
     bytes_done: u64,
     stop: Arc<AtomicBool>,
     shown_at: Instant,
+}
+
+/// Files and folders brought over to drag onto the PC.
+#[derive(Debug, Clone, PartialEq)]
+struct Dragged {
+    device: DeviceId,
+    /// The phone's paths, each with its size and date when it came, sorted.
+    picked: Vec<(String, u64, i64)>,
+    /// What the drag carries: their copies here.
+    copies: Vec<PathBuf>,
 }
 
 #[derive(Debug, Default)]
@@ -560,6 +582,8 @@ struct State {
     thumbs: HashMap<String, (u64, i64, String)>,
     /// Bumped whenever `thumbs` changes, so delegates update without resetting the list.
     thumb_revision: u64,
+    /// What's here to drag out, for the phone shown.
+    dragged: Option<Dragged>,
     /// Rows currently visible in the Files view that still want a thumbnail.
     wanted_thumbs: HashMap<String, ThumbKey>,
     /// Disk lookups not yet registered with the phone scheduler.
@@ -652,6 +676,24 @@ impl State {
         false
     }
 
+    /// The copies to drag for `paths` (in the folder shown), when they're
+    /// here and the phone's files haven't changed since they came.
+    fn drag_copies(&self, paths: &[String], exists: impl Fn(&Path) -> bool) -> Option<Vec<PathBuf>> {
+        let dragged = self.dragged.as_ref().filter(|d| Some(d.device) == self.device)?;
+        let mut wanted: Vec<&str> = paths.iter().map(String::as_str).collect();
+        wanted.sort_unstable();
+        wanted.dedup();
+        let same = wanted.len() == dragged.picked.len()
+            && wanted.iter().zip(&dragged.picked).all(|(path, (was, size, modified))| {
+                *path == was
+                    && self.find(path).is_some_and(|e| {
+                        e.size == *size && storage_thumbs::normalize_mtime(e.modified) == *modified
+                    })
+            });
+        (same && !dragged.copies.is_empty() && dragged.copies.iter().all(|c| exists(c.as_path())))
+            .then(|| dragged.copies.clone())
+    }
+
     /// Ends job `token`: whether it was the one running.
     fn finish_job(&mut self, token: u64) -> bool {
         if self.job.as_ref().is_some_and(|j| j.token == token) {
@@ -668,8 +710,26 @@ fn state<T>(f: impl FnOnce(&mut State) -> T) -> T {
     f(STATE.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default())
 }
 
+/// A system drag out of the list is under way (its own event loop runs):
+/// the list hears of changes when it ends, so no row it started from goes
+/// meanwhile.
+static DRAGGING: AtomicBool = AtomicBool::new(false);
+static MISSED: AtomicBool = AtomicBool::new(false);
+
 fn changed() {
+    if DRAGGING.load(Ordering::Acquire) {
+        MISSED.store(true, Ordering::Release);
+        return;
+    }
     core_host::host().hub.changed(Changes::PHONE_FILES);
+}
+
+/// A system drag out of the list started (`true`) or ended.
+pub fn set_dragging(on: bool) {
+    DRAGGING.store(on, Ordering::Release);
+    if !on && MISSED.swap(false, Ordering::AcqRel) {
+        changed();
+    }
 }
 
 fn show_message(text: String) {
@@ -704,6 +764,8 @@ pub struct View {
     pub untrashable: usize,
     pub path_problem: String,
     pub thumb_revision: u64,
+    /// The phone's paths whose copies are here to drag out.
+    pub drag_ready: Vec<String>,
 }
 
 pub fn view() -> View {
@@ -738,6 +800,12 @@ pub fn view() -> View {
         untrashable: s.untrashable.len(),
         path_problem: s.path_problem.clone(),
         thumb_revision: s.thumb_revision,
+        drag_ready: s
+            .dragged
+            .as_ref()
+            .filter(|d| Some(d.device) == s.device)
+            .map(|d| d.picked.iter().map(|(path, _, _)| path.clone()).collect())
+            .unwrap_or_default(),
     })
 }
 
@@ -1507,11 +1575,131 @@ pub fn open_file(path: String) {
     });
 }
 
-/// Removes Open's copies (when the app quits; one still open in its app stays).
+/// Removes Open's copies and the files brought over to drag (when the app
+/// quits; one still open in its app stays).
 pub fn clean_up() {
     if let Some(host) = core_host::try_host() {
         let _ = std::fs::remove_dir_all(host.data_dir.join("cache").join("phone-files"));
+        let _ = std::fs::remove_dir_all(drag_root_at(&host.data_dir));
     }
+}
+
+// ---- Dragging out ----
+
+/// Where files brought over for a drag wait: a folder per drag.
+fn drag_dir() -> PathBuf {
+    drag_root_at(&core_host::host().data_dir)
+}
+
+/// [`drag_dir`] for the app's data folder `data_dir`.
+pub(crate) fn drag_root_at(data_dir: &Path) -> PathBuf {
+    data_dir.join("cache").join("phone-drag")
+}
+
+/// Removes drags' folders in `root` older than [`KEEP_DRAGGED`], but `keep`.
+fn sweep_dragged(root: &Path, keep: Option<&Path>) {
+    let Ok(entries) = std::fs::read_dir(root) else { return };
+    for entry in entries.flatten() {
+        let old = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .is_ok_and(|t| t.elapsed().unwrap_or_default() > KEEP_DRAGGED);
+        let path = entry.path();
+        let kept = keep.is_some_and(|k| k.starts_with(&path));
+        if old && !kept && entry.file_type().is_ok_and(|t| t.is_dir()) {
+            let _ = std::fs::remove_dir_all(path);
+        }
+    }
+}
+
+/// The copies to drag for `paths` (in the folder shown), when they're here.
+pub fn drag_copies(paths: &[String]) -> Option<Vec<PathBuf>> {
+    state(|s| s.drag_copies(paths, Path::exists))
+}
+
+/// Brings the files and folders at `paths` (in the folder shown) over, so
+/// they can be dragged onto the PC; nothing when they're here already.
+pub fn prepare_drag(paths: Vec<String>) {
+    if drag_copies(&paths).is_some() {
+        return;
+    }
+    let picked: Vec<(String, StorageEntry)> =
+        state(|s| paths.iter().filter_map(|p| s.find(p).map(|e| (p.clone(), e.clone()))).collect());
+    if picked.is_empty() {
+        return;
+    }
+    let name = if picked.len() == 1 { picked[0].1.name.clone() } else { String::new() };
+    let Some((device, node, token, stop)) = begin(JobKind::Drag, name) else { return };
+    core_host::spawn(async move {
+        let root = drag_dir();
+        let dest = root.join(token.to_string());
+        let previous = state(|s| s.dragged.as_ref().and_then(|d| d.copies.first().cloned()));
+        {
+            let root = root.clone();
+            let _ = tokio::task::spawn_blocking(move || sweep_dragged(&root, previous.as_deref())).await;
+        }
+        let mut sums: Vec<(String, u64, i64)> = picked
+            .iter()
+            .map(|(path, e)| (path.clone(), e.size, storage_thumbs::normalize_mtime(e.modified)))
+            .collect();
+        sums.sort_by(|a, b| a.0.cmp(&b.0));
+        sums.dedup_by(|a, b| a.0 == b.0);
+        let result = save(&node, device, token, &stop, picked, &dest).await;
+        let copies = if result.is_ok() { top_level(&dest).await } else { Vec::new() };
+        if copies.is_empty() {
+            let _ = tokio::fs::remove_dir_all(&dest).await;
+        } else {
+            state(|s| {
+                if s.device == Some(device) {
+                    s.dragged = Some(Dragged { device, picked: sums, copies });
+                }
+            });
+        }
+        finish(token);
+        match result {
+            Ok(report) => {
+                if let Some(text) = drag_message(&report) {
+                    show_message(text);
+                }
+            }
+            Err(Failed::Stopped) => {}
+            Err(Failed::Error(e)) => {
+                tracing::debug!(error = %e, "can't bring phone files over to drag them");
+                show_message(why(&e));
+            }
+        }
+    });
+}
+
+/// What a drag's files and folders are, in its folder.
+async fn top_level(dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    if let Ok(mut entries) = tokio::fs::read_dir(dir).await {
+        while let Ok(Some(entry)) = entries.next_entry().await {
+            out.push(entry.path());
+        }
+    }
+    out.sort();
+    out
+}
+
+/// What to say when bringing files over to drag didn't all go well.
+fn drag_message(report: &SaveReport) -> Option<String> {
+    let mut parts = Vec::new();
+    if report.saved == 0 && report.failed > 0 {
+        parts.push(tr!("PhoneFiles", "Nothing could be brought over to drag."));
+    } else if report.failed > 0 {
+        parts.push(tr!("PhoneFiles", "%1 couldn't be brought over.", report.failed));
+    }
+    if report.left_out {
+        parts.push(tr!(
+            "PhoneFiles",
+            "Some were left out: one drag takes up to %1 files, %2 folders deep.",
+            MOST_FILES,
+            DEEPEST
+        ));
+    }
+    (!parts.is_empty()).then(|| parts.join(" "))
 }
 
 // ---- Save ----
@@ -2194,6 +2382,73 @@ mod tests {
 
     fn names(entries: Vec<&StorageEntry>) -> Vec<&str> {
         entries.into_iter().map(|e| e.name.as_str()).collect()
+    }
+
+    #[test]
+    fn copies_drag_only_for_the_same_files_unchanged() {
+        let device = DeviceId([2; 32]);
+        let mut s = State { device: Some(device), ..State::default() };
+        s.folder.path = "DCIM".into();
+        s.folder.entries = vec![file("a.jpg", 10, 1_700_000_000_000), dir("Trip")];
+        let copies = vec![PathBuf::from("drag/1/a.jpg"), PathBuf::from("drag/1/Trip")];
+        let mtime = storage_thumbs::normalize_mtime(1_700_000_000_000);
+        s.dragged = Some(Dragged {
+            device,
+            picked: vec![
+                ("DCIM/Trip".into(), 0, storage_thumbs::normalize_mtime(1)),
+                ("DCIM/a.jpg".into(), 10, mtime),
+            ],
+            copies: copies.clone(),
+        });
+        let here = |_: &Path| true;
+        let paths = |list: &[&str]| list.iter().map(|p| (*p).to_owned()).collect::<Vec<_>>();
+        assert_eq!(s.drag_copies(&paths(&["DCIM/a.jpg", "DCIM/Trip"]), here), Some(copies.clone()));
+        assert_eq!(s.drag_copies(&paths(&["DCIM/Trip", "DCIM/a.jpg", "DCIM/a.jpg"]), here), Some(copies));
+        assert_eq!(s.drag_copies(&paths(&["DCIM/a.jpg"]), here), None, "another pick");
+        assert_eq!(
+            s.drag_copies(&paths(&["DCIM/a.jpg", "DCIM/Trip"]), |_: &Path| false),
+            None,
+            "copies gone"
+        );
+
+        s.folder.entries[0].size = 11;
+        assert_eq!(s.drag_copies(&paths(&["DCIM/a.jpg", "DCIM/Trip"]), here), None, "changed on the phone");
+        s.folder.entries[0].size = 10;
+        s.device = Some(DeviceId([3; 32]));
+        assert_eq!(s.drag_copies(&paths(&["DCIM/a.jpg", "DCIM/Trip"]), here), None, "another phone");
+    }
+
+    #[test]
+    fn a_drag_says_only_what_went_wrong() {
+        assert_eq!(drag_message(&SaveReport { saved: 3, ..SaveReport::default() }), None);
+        let failed = drag_message(&SaveReport { saved: 2, failed: 1, ..SaveReport::default() }).unwrap();
+        assert!(failed.contains('1'), "{failed}");
+        assert!(drag_message(&SaveReport { saved: 0, failed: 2, ..SaveReport::default() }).is_some());
+        assert!(drag_message(&SaveReport { saved: 1, left_out: true, ..SaveReport::default() }).is_some());
+    }
+
+    #[test]
+    fn old_drags_are_swept_but_the_one_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let old = dir.path().join("1");
+        let kept = dir.path().join("2");
+        let fresh = dir.path().join("3");
+        for d in [&old, &kept, &fresh] {
+            std::fs::create_dir_all(d).unwrap();
+        }
+        let long_ago = std::time::SystemTime::now() - KEEP_DRAGGED - Duration::from_secs(60);
+        for d in [&old, &kept] {
+            std::fs::File::open(d).and_then(|f| f.set_modified(long_ago)).ok();
+        }
+        // Not every system lets a folder's time be set: only check when it took.
+        let aged = std::fs::metadata(&old).and_then(|m| m.modified()).is_ok_and(|t| t <= long_ago);
+        sweep_dragged(dir.path(), Some(&kept.join("a.jpg")));
+        if aged {
+            assert!(!old.exists(), "an old drag goes");
+        }
+        assert!(kept.exists(), "the one that can still be dragged stays");
+        assert!(fresh.exists(), "a recent one stays");
+        sweep_dragged(&dir.path().join("missing"), None);
     }
 
     #[test]

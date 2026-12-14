@@ -31,6 +31,8 @@ QtObject {
     property int untrashable: 0
     property string pathProblem: ""
     property int thumbRevision: 0
+    // The paths whose copies are here to drag out, as JSON.
+    property string dragReady: "[]"
 
     // What was asked.
     property var opened: []
@@ -52,6 +54,10 @@ QtObject {
     property var thumbs: ({})
     property var neededThumbs: []
     property var droppedThumbs: []
+    property var prepared: []
+    property var drags: []
+    // What startDrag answers: whether they were dropped somewhere.
+    property bool dropReply: true
     // What rename and newFolder answer ("" goes ahead).
     property string nameReply: ""
     // What goToPath answers ("" goes ahead).
@@ -64,6 +70,7 @@ QtObject {
         job = ""; jobName = ""; jobFiles = 0; jobFilesDone = 0; jobBytes = 0; jobBytesDone = 0; untrashable = 0
         pathProblem = ""; paths = []; moved = []; pathProblemsCleared = 0; pathReply = ""
         thumbRevision = 0; thumbs = ({}); neededThumbs = []; droppedThumbs = []
+        dragReady = "[]"; prepared = []; drags = []; dropReply = true
         opened = []; hides = 0; folders = []; files = []; saved = []; uploaded = []; deleted = []
         deletedForGood = false; renamed = []; madeFolders = []; sorts = []; stops = 0; refreshes = 0; nameReply = ""
     }
@@ -133,6 +140,11 @@ QtObject {
         return ""
     }
     function dropThumb(path) { droppedThumbs = droppedThumbs.concat([path]) }
+    function prepareDrag(paths) { prepared = prepared.concat([paths]) }
+    function startDrag(paths) {
+        drags = drags.concat([paths])
+        return dropReply
+    }
     function giveThumb(path, url) {
         const next = Object.assign({}, thumbs)
         next[path] = url

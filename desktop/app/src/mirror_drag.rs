@@ -869,13 +869,16 @@ fn staging_root_at(data_dir: &Path) -> PathBuf {
 
 /// Whether `path` is a file a mirror window offers to drag onto the PC: one
 /// staged here for the drag, or one a phone just shared (its **Just shared**
-/// tiles and chip). The screen-edge drop (#754) leaves these alone, so a file
+/// tiles and chip), or one the phone's Files view brought over to drag
+/// (#1389). The screen-edge drop (#754) leaves these alone, so a file
 /// dragged out of a mirror window and let go over its pill isn't sent
 /// straight back to the phone it came from.
 #[cfg(windows)]
 pub fn is_offered(path: &Path) -> bool {
-    core_host::try_host().is_some_and(|host| is_staged_under(&staging_root_at(&host.data_dir), path))
-        || state(|s| s.is_shared(path))
+    core_host::try_host().is_some_and(|host| {
+        is_staged_under(&staging_root_at(&host.data_dir), path)
+            || is_staged_under(&crate::phone_files::drag_root_at(&host.data_dir), path)
+    }) || state(|s| s.is_shared(path))
 }
 
 /// `p` as paths are compared here. On Windows, without case and with either

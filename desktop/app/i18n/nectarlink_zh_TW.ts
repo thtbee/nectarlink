@@ -9913,6 +9913,62 @@ What it needs
         <source>Can&apos;t tell if %1 is near</source>
         <translation>無法判斷 %1 是否在附近</translation>
     </message>
+    <message>
+        <source>Phone screen</source>
+        <translation>手機畫面</translation>
+    </message>
+    <message>
+        <source>Window: %1</source>
+        <translation>視窗：%1</translation>
+    </message>
+    <message>
+        <source>A window on this PC</source>
+        <translation>這台電腦上的視窗</translation>
+    </message>
+    <message>
+        <source>Video: %1</source>
+        <translation>影片：%1</translation>
+    </message>
+    <message>
+        <source>A video file</source>
+        <translation>影片檔案</translation>
+    </message>
+    <message>
+        <source>Phone camera</source>
+        <translation>手機相機</translation>
+    </message>
+    <message>
+        <source>A window on this PC…</source>
+        <translation>這台電腦上的視窗…</translation>
+    </message>
+    <message>
+        <source>Choose a video file…</source>
+        <translation>選擇影片檔案…</translation>
+    </message>
+    <message>
+        <source>Webcam settings</source>
+        <translation>攝影機設定</translation>
+    </message>
+    <message>
+        <source>No open windows found</source>
+        <translation>找不到開啟的視窗</translation>
+    </message>
+    <message>
+        <source>Choose a video file</source>
+        <translation>選擇影片檔案</translation>
+    </message>
+    <message>
+        <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
+        <translation>影片 (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>所有檔案 (*)</translation>
+    </message>
+    <message>
+        <source>Webcam source</source>
+        <translation>攝影機來源</translation>
+    </message>
 </context>
 <context>
     <name>Hotspot</name>
@@ -14130,6 +14186,14 @@ What it needs
         <source>Type a name.</source>
         <translation>請輸入名稱。</translation>
     </message>
+    <message>
+        <source>Nothing could be brought over to drag.</source>
+        <translation>無法取回任何可拖曳的內容。</translation>
+    </message>
+    <message>
+        <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
+        <translation>部分項目未包含：每次拖曳最多 %1 個檔案、%2 層資料夾。</translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -14674,6 +14738,30 @@ What it needs
         <location filename="../qml/components/PhoneFilesPane.qml" line="1920"/>
         <source>Make folder</source>
         <translation>建立</translation>
+    </message>
+    <message>
+        <source>Ready. Drag it to the desktop or a folder.</source>
+        <translation>已就緒。將它拖到桌面或資料夾中。</translation>
+    </message>
+    <message>
+        <source>Ready. Drag them to the desktop or a folder.</source>
+        <translation>已就緒。將它們拖到桌面或資料夾中。</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>關閉</translation>
+    </message>
+    <message>
+        <source>Getting %1 ready to drag…</source>
+        <translation>正在準備拖曳 %1…</translation>
+    </message>
+    <message>
+        <source>Getting %1 of %2 files ready to drag…</source>
+        <translation>正在準備拖曳第 %1 個檔案，共 %2 個…</translation>
+    </message>
+    <message>
+        <source>Getting ready to drag…</source>
+        <translation>正在準備拖曳…</translation>
     </message>
 </context>
 <context>
@@ -24619,6 +24707,22 @@ What it needs
         <source>or drop them here</source>
         <translation>或拖放到這裡</translation>
     </message>
+    <message>
+        <source>Copied</source>
+        <translation>已複製</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>複製</translation>
+    </message>
+    <message>
+        <source>Selected. Copy it from your browser&apos;s menu.</source>
+        <translation>已選取。請透過瀏覽器選單複製。</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>文字</translation>
+    </message>
 </context>
 <context>
     <name>WebShareSheet</name>
@@ -24823,6 +24927,60 @@ What it needs
         <location filename="../qml/components/WebShareSheet.qml" line="484"/>
         <source>Done</source>
         <translation>完成</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>文字</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files</source>
+        <translation>
+            <numerusform>%n 個檔案</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Choose a folder to share</source>
+        <translation>選擇要分享的資料夾</translation>
+    </message>
+    <message>
+        <source>Add a folder to share</source>
+        <translation>新增要分享的資料夾</translation>
+    </message>
+    <message>
+        <source>A phone or computer on the same network scans the code and opens a page in its browser, with no app needed. It can download the files and folders you pick, copy text you write, and send files back to this PC.</source>
+        <translation>同一網路中的手機或電腦掃描 QR 碼後，會在瀏覽器中開啟一個頁面，不需要安裝應用程式。對方可以下載你選擇的檔案和資料夾，複製你寫的文字，也可以傳送檔案到這台電腦。</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>資料夾</translation>
+    </message>
+    <message>
+        <source>Type or paste the text to share</source>
+        <translation>輸入或貼上要分享的文字</translation>
+    </message>
+    <message>
+        <source>Text to share</source>
+        <translation>要分享的文字</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>返回</translation>
+    </message>
+    <message>
+        <source>Add text</source>
+        <translation>新增文字</translation>
+    </message>
+    <message>
+        <source>Share text</source>
+        <translation>分享文字</translation>
+    </message>
+    <message>
+        <source>Shared</source>
+        <translation>已分享</translation>
     </message>
 </context>
 <context>

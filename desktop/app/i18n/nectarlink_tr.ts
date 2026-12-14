@@ -9913,6 +9913,62 @@ Neler gerekir
         <source>Can&apos;t tell if %1 is near</source>
         <translation>%1 cihazının yakında olup olmadığı anlaşılamıyor</translation>
     </message>
+    <message>
+        <source>Phone screen</source>
+        <translation>Telefon ekranı</translation>
+    </message>
+    <message>
+        <source>Window: %1</source>
+        <translation>Pencere: %1</translation>
+    </message>
+    <message>
+        <source>A window on this PC</source>
+        <translation>Bu bilgisayardaki bir pencere</translation>
+    </message>
+    <message>
+        <source>Video: %1</source>
+        <translation>Video: %1</translation>
+    </message>
+    <message>
+        <source>A video file</source>
+        <translation>Bir video dosyası</translation>
+    </message>
+    <message>
+        <source>Phone camera</source>
+        <translation>Telefon kamerası</translation>
+    </message>
+    <message>
+        <source>A window on this PC…</source>
+        <translation>Bu bilgisayardaki bir pencere…</translation>
+    </message>
+    <message>
+        <source>Choose a video file…</source>
+        <translation>Video dosyası seç…</translation>
+    </message>
+    <message>
+        <source>Webcam settings</source>
+        <translation>Web kamerası ayarları</translation>
+    </message>
+    <message>
+        <source>No open windows found</source>
+        <translation>Açık pencere bulunamadı</translation>
+    </message>
+    <message>
+        <source>Choose a video file</source>
+        <translation>Bir video dosyası seçin</translation>
+    </message>
+    <message>
+        <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
+        <translation>Videolar (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Tüm dosyalar (*)</translation>
+    </message>
+    <message>
+        <source>Webcam source</source>
+        <translation>Web kamerası kaynağı</translation>
+    </message>
 </context>
 <context>
     <name>Hotspot</name>
@@ -14126,6 +14182,14 @@ Neler gerekir
         <source>Type a name.</source>
         <translation>Bir ad yazın.</translation>
     </message>
+    <message>
+        <source>Nothing could be brought over to drag.</source>
+        <translation>Sürüklemek için hiçbir şey aktarılamadı.</translation>
+    </message>
+    <message>
+        <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
+        <translation>Bazıları dahil edilmedi: tek bir sürükleme en fazla %1 dosya ve %2 klasör derinliği alır.</translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -14670,6 +14734,30 @@ Neler gerekir
         <location filename="../qml/components/PhoneFilesPane.qml" line="1920"/>
         <source>Make folder</source>
         <translation>Klasör oluştur</translation>
+    </message>
+    <message>
+        <source>Ready. Drag it to the desktop or a folder.</source>
+        <translation>Hazır. Masaüstüne veya bir klasöre sürükleyin.</translation>
+    </message>
+    <message>
+        <source>Ready. Drag them to the desktop or a folder.</source>
+        <translation>Hazır. Masaüstüne veya bir klasöre sürükleyin.</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Kapat</translation>
+    </message>
+    <message>
+        <source>Getting %1 ready to drag…</source>
+        <translation>%1 sürüklemeye hazırlanıyor…</translation>
+    </message>
+    <message>
+        <source>Getting %1 of %2 files ready to drag…</source>
+        <translation>%1 / %2 dosya sürüklemeye hazırlanıyor…</translation>
+    </message>
+    <message>
+        <source>Getting ready to drag…</source>
+        <translation>Sürüklemeye hazırlanılıyor…</translation>
     </message>
 </context>
 <context>
@@ -24611,6 +24699,22 @@ Neler gerekir
         <source>or drop them here</source>
         <translation>veya buraya bırakın</translation>
     </message>
+    <message>
+        <source>Copied</source>
+        <translation>Kopyalandı</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopyala</translation>
+    </message>
+    <message>
+        <source>Selected. Copy it from your browser&apos;s menu.</source>
+        <translation>Seçildi. Tarayıcınızın menüsünden kopyalayın.</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Metin</translation>
+    </message>
 </context>
 <context>
     <name>WebShareSheet</name>
@@ -24815,6 +24919,60 @@ Neler gerekir
         <location filename="../qml/components/WebShareSheet.qml" line="484"/>
         <source>Done</source>
         <translation>Bitti</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Metin</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files</source>
+        <translation>
+            <numerusform>%n dosya</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Choose a folder to share</source>
+        <translation>Paylaşılacak klasörü seçin</translation>
+    </message>
+    <message>
+        <source>Add a folder to share</source>
+        <translation>Paylaşılacak klasör ekleyin</translation>
+    </message>
+    <message>
+        <source>A phone or computer on the same network scans the code and opens a page in its browser, with no app needed. It can download the files and folders you pick, copy text you write, and send files back to this PC.</source>
+        <translation>Aynı ağdaki bir telefon veya bilgisayar kodu tarar ve tarayıcısında bir sayfa açar, uygulama gerekmez. Seçtiğiniz dosya ve klasörleri indirebilir, yazdığınız metni kopyalayabilir ve bu bilgisayara dosya gönderebilir.</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>Klasör</translation>
+    </message>
+    <message>
+        <source>Type or paste the text to share</source>
+        <translation>Paylaşılacak metni yazın veya yapıştırın</translation>
+    </message>
+    <message>
+        <source>Text to share</source>
+        <translation>Paylaşılacak metin</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Geri</translation>
+    </message>
+    <message>
+        <source>Add text</source>
+        <translation>Metni ekle</translation>
+    </message>
+    <message>
+        <source>Share text</source>
+        <translation>Metni paylaş</translation>
+    </message>
+    <message>
+        <source>Shared</source>
+        <translation>Paylaşılanlar</translation>
     </message>
 </context>
 <context>

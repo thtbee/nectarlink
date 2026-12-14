@@ -9893,6 +9893,62 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>Can&apos;t tell if %1 is near</source>
         <translation>%1 が近くにあるか判定できません</translation>
     </message>
+    <message>
+        <source>Phone screen</source>
+        <translation>スマートフォンの画面</translation>
+    </message>
+    <message>
+        <source>Window: %1</source>
+        <translation>ウィンドウ: %1</translation>
+    </message>
+    <message>
+        <source>A window on this PC</source>
+        <translation>このPCのウィンドウ</translation>
+    </message>
+    <message>
+        <source>Video: %1</source>
+        <translation>動画: %1</translation>
+    </message>
+    <message>
+        <source>A video file</source>
+        <translation>動画ファイル</translation>
+    </message>
+    <message>
+        <source>Phone camera</source>
+        <translation>スマートフォンのカメラ</translation>
+    </message>
+    <message>
+        <source>A window on this PC…</source>
+        <translation>このPCのウィンドウ…</translation>
+    </message>
+    <message>
+        <source>Choose a video file…</source>
+        <translation>動画ファイルを選択…</translation>
+    </message>
+    <message>
+        <source>Webcam settings</source>
+        <translation>ウェブカメラの設定</translation>
+    </message>
+    <message>
+        <source>No open windows found</source>
+        <translation>開いているウィンドウが見つかりません</translation>
+    </message>
+    <message>
+        <source>Choose a video file</source>
+        <translation>動画ファイルを選択</translation>
+    </message>
+    <message>
+        <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
+        <translation>動画 (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>すべてのファイル (*)</translation>
+    </message>
+    <message>
+        <source>Webcam source</source>
+        <translation>ウェブカメラのソース</translation>
+    </message>
 </context>
 <context>
     <name>Hotspot</name>
@@ -14086,6 +14142,14 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>Type a name.</source>
         <translation>名前を入力してください。</translation>
     </message>
+    <message>
+        <source>Nothing could be brought over to drag.</source>
+        <translation>ドラッグするものを取り込めませんでした。</translation>
+    </message>
+    <message>
+        <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
+        <translation>一部は含まれていません。1 回のドラッグで扱えるのは最大 %1 個のファイル、%2 階層のフォルダーまでです。</translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -14630,6 +14694,30 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/components/PhoneFilesPane.qml" line="1920"/>
         <source>Make folder</source>
         <translation>フォルダーを作成</translation>
+    </message>
+    <message>
+        <source>Ready. Drag it to the desktop or a folder.</source>
+        <translation>準備できました。デスクトップかフォルダーにドラッグしてください。</translation>
+    </message>
+    <message>
+        <source>Ready. Drag them to the desktop or a folder.</source>
+        <translation>準備できました。デスクトップかフォルダーにドラッグしてください。</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <source>Getting %1 ready to drag…</source>
+        <translation>%1 をドラッグできるよう準備しています…</translation>
+    </message>
+    <message>
+        <source>Getting %1 of %2 files ready to drag…</source>
+        <translation>%2 個中 %1 個のファイルをドラッグできるよう準備しています…</translation>
+    </message>
+    <message>
+        <source>Getting ready to drag…</source>
+        <translation>ドラッグの準備をしています…</translation>
     </message>
 </context>
 <context>
@@ -24539,6 +24627,22 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>or drop them here</source>
         <translation>またはここにドロップ</translation>
     </message>
+    <message>
+        <source>Copied</source>
+        <translation>コピーしました</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>コピー</translation>
+    </message>
+    <message>
+        <source>Selected. Copy it from your browser&apos;s menu.</source>
+        <translation>選択しました。ブラウザーのメニューからコピーしてください。</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>テキスト</translation>
+    </message>
 </context>
 <context>
     <name>WebShareSheet</name>
@@ -24743,6 +24847,60 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/components/WebShareSheet.qml" line="484"/>
         <source>Done</source>
         <translation>完了</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>テキスト</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files</source>
+        <translation>
+            <numerusform>%n 個のファイル</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Choose a folder to share</source>
+        <translation>共有するフォルダーを選択</translation>
+    </message>
+    <message>
+        <source>Add a folder to share</source>
+        <translation>共有するフォルダーを追加</translation>
+    </message>
+    <message>
+        <source>A phone or computer on the same network scans the code and opens a page in its browser, with no app needed. It can download the files and folders you pick, copy text you write, and send files back to this PC.</source>
+        <translation>同じネットワーク上のスマートフォンやコンピューターでコードを読み取ると、アプリなしでブラウザーにページが開きます。選んだファイルやフォルダーのダウンロード、書いたテキストのコピー、このPCへのファイル送信ができます。</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>フォルダー</translation>
+    </message>
+    <message>
+        <source>Type or paste the text to share</source>
+        <translation>共有するテキストを入力または貼り付け</translation>
+    </message>
+    <message>
+        <source>Text to share</source>
+        <translation>共有するテキスト</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>戻る</translation>
+    </message>
+    <message>
+        <source>Add text</source>
+        <translation>テキストを追加</translation>
+    </message>
+    <message>
+        <source>Share text</source>
+        <translation>テキストを共有</translation>
+    </message>
+    <message>
+        <source>Shared</source>
+        <translation>共有中</translation>
     </message>
 </context>
 <context>

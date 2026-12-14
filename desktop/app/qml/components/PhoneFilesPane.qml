@@ -206,6 +206,64 @@ Item {
         return best
     }
 
+    // ---- Dragging out onto the PC (#1389) ----
+    // A drag carries files that are on this PC: the ones picked come over
+    // first (a job, with its progress and Stop), and the system drag starts
+    // once they're here, at once while the button is still held.
+    readonly property var readyToDrag: {
+        try { return JSON.parse(PhoneFiles.dragReady) } catch (e) { return [] }
+    }
+    // What the last drag picked, while it comes over or waits to be dragged.
+    property var dragPaths: []
+    // The mouse still holds the drag that asked for them.
+    property bool dragHeld: false
+    // A system drag from here is under way: the list takes no drop meanwhile,
+    // so files let go over it aren't sent back to the phone.
+    property bool draggingOut: false
+    // They came after the button was let go: say they're ready.
+    property bool dragHint: false
+    function sameSet(a, b) {
+        if (a.length !== b.length) return false
+        const x = a.slice().sort()
+        const y = b.slice().sort()
+        return x.every((v, i) => v === y[i])
+    }
+    function isReady(paths) { return paths.length > 0 && sameSet(paths, readyToDrag) }
+    // The row at `index` was pressed and moved past the drag distance: it
+    // drags with the rest of the selection when it's picked, else alone.
+    function dragFrom(index) {
+        const row = rows[index]
+        if (!row) return
+        if (!isSelected(row.path)) selectOnly(index)
+        const paths = selectedPaths.slice()
+        dragHint = false
+        if (isReady(paths)) {
+            dragPaths = paths
+            dragHeld = true
+            Qt.callLater(dragOut, paths)
+        } else if (canRead) {
+            dragPaths = paths
+            dragHeld = true
+            PhoneFiles.prepareDrag(paths)
+        }
+    }
+    function dragOut(paths) {
+        if (draggingOut || !isReady(paths)) return
+        draggingOut = true
+        dragHeld = false
+        dragHint = false
+        const dropped = PhoneFiles.startDrag(paths)
+        draggingOut = false
+        if (dropped) dragPaths = []
+    }
+    // Let go before they came: they wait for the next drag.
+    function releaseDrag() { dragHeld = false }
+    onReadyToDragChanged: {
+        if (!isReady(dragPaths)) return
+        if (dragHeld) Qt.callLater(dragOut, dragPaths)
+        else dragHint = true
+    }
+
     // ---- Selection: path -> true, and the paths in the order picked ----
     property var selectedMap: ({})
     property var selectedPaths: []
@@ -368,6 +426,8 @@ Item {
         function onRowsChanged() { pane.syncRows() }
         function onFolderChanged() {
             pane.clearSelection()
+            pane.dragHint = false
+            pane.dragPaths = []
             searchField.text = ""
             pane.searchOpen = false
             pane.editingPath = false
@@ -1136,11 +1196,45 @@ Item {
             }
         }
 
+        // Files that came over after the button was let go: drag them again.
+        Rectangle {
+            id: dragHintBar
+            objectName: "filesDragReady"
+            anchors.top: pathProblemBar.bottom
+            width: parent.width
+            height: visible ? 36 : 0
+            visible: pane.dragHint && pane.isReady(pane.dragPaths)
+            color: Theme.surfaceContainerHigh
+            Txt {
+                anchors.left: parent.left
+                anchors.leftMargin: 20
+                anchors.right: dragHintClose.left
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                elide: Text.ElideRight
+                role: "bodySmall"
+                text: pane.dragPaths.length === 1
+                    ? qsTr("Ready. Drag it to the desktop or a folder.")
+                    : qsTr("Ready. Drag them to the desktop or a folder.")
+                Accessible.role: Accessible.AlertMessage
+            }
+            IconButton {
+                id: dragHintClose
+                anchors.right: parent.right
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                compact: true
+                iconPath: Icons.close
+                label: qsTr("Close")
+                onClicked: pane.dragHint = false
+            }
+        }
+
         // Moving: open the folder they go to, then Move here.
         Rectangle {
             id: movingBar
             objectName: "filesMoving"
-            anchors.top: pathProblemBar.bottom
+            anchors.top: dragHintBar.bottom
             width: parent.width
             height: visible ? 48 : 0
             visible: pane.moving && pane.available
@@ -1407,9 +1501,13 @@ Item {
                     ListView.onPooled: {
                         releaseThumb()
                         thumbUrl = ""
+                        if (rowMouse.dragWanted) pane.releaseDrag()
                     }
                     ListView.onReused: syncThumb()
-                    Component.onDestruction: releaseThumb()
+                    Component.onDestruction: {
+                        releaseThumb()
+                        if (rowMouse.dragWanted && rowMouse.pressed) pane.releaseDrag()
+                    }
 
                     Connections {
                         target: PhoneFiles
@@ -1503,12 +1601,32 @@ Item {
                     }
                     MouseArea {
                         id: rowMouse
+                        objectName: "filesRow:" + fileRow.path
                         anchors.fill: parent
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Theme.controlCursor
-                        onPressed: fileList.forceActiveFocus(Qt.MouseFocusReason)
+                        property point pressPos: Qt.point(0, 0)
+                        // Pressed and moved past the drag distance: a drag onto the PC.
+                        property bool dragWanted: false
+                        onPressed: (mouse) => {
+                            fileList.forceActiveFocus(Qt.MouseFocusReason)
+                            pressPos = Qt.point(mouse.x, mouse.y)
+                            dragWanted = false
+                            // A mouse drags rows out; a finger still scrolls the list.
+                            preventStealing = mouse.button === Qt.LeftButton && mouse.source === Qt.MouseEventNotSynthesized
+                        }
+                        onPositionChanged: (mouse) => {
+                            if (pressed && !dragWanted && preventStealing && (pressedButtons & Qt.LeftButton)
+                                && Math.hypot(mouse.x - pressPos.x, mouse.y - pressPos.y) > Qt.styleHints.startDragDistance) {
+                                dragWanted = true
+                                pane.dragFrom(fileRow.index)
+                            }
+                        }
+                        onReleased: if (dragWanted) pane.releaseDrag()
+                        onCanceled: if (dragWanted) pane.releaseDrag()
                         onClicked: (mouse) => {
+                            if (dragWanted) return
                             fileList.keyed = false
                             fileList.currentIndex = fileRow.index
                             if (mouse.button === Qt.RightButton) {
@@ -1575,7 +1693,7 @@ Item {
             DropArea {
                 id: dropArea
                 anchors.fill: parent
-                enabled: pane.canChange
+                enabled: pane.canChange && !pane.draggingOut
                 function localUrls(drag) {
                     return drag.hasUrls && (drag.supportedActions & Qt.CopyAction) ? pane.urlStrings(drag.urls) : []
                 }
@@ -1642,7 +1760,7 @@ Item {
             Behavior on height { NumberAnimation { duration: Theme.reduceMotion ? 0 : Theme.fadeNormal; easing.type: Easing.OutCubic } }
             readonly property real progress: PhoneFiles.jobBytes > 0 ? Math.min(1, PhoneFiles.jobBytesDone / PhoneFiles.jobBytes)
                 : PhoneFiles.jobFiles > 0 ? Math.min(1, PhoneFiles.jobFilesDone / PhoneFiles.jobFiles) : -1
-            readonly property bool stoppable: ["open", "save", "upload", "delete", "move"].indexOf(PhoneFiles.job) >= 0
+            readonly property bool stoppable: ["open", "save", "upload", "delete", "move", "drag"].indexOf(PhoneFiles.job) >= 0
             readonly property string text: {
                 const name = PhoneFiles.jobName
                 const many = PhoneFiles.jobFiles > 0
@@ -1659,6 +1777,9 @@ Item {
                     : qsTr("Moving %1 of %2 items…").arg(PhoneFiles.jobFilesDone).arg(PhoneFiles.jobFiles)
                 case "rename": return qsTr("Renaming…")
                 case "newFolder": return qsTr("Making the folder…")
+                case "drag": return name.length > 0 ? qsTr("Getting %1 ready to drag…").arg(name)
+                    : many ? qsTr("Getting %1 of %2 files ready to drag…").arg(PhoneFiles.jobFilesDone).arg(PhoneFiles.jobFiles)
+                    : qsTr("Getting ready to drag…")
                 default: return ""
                 }
             }

@@ -237,6 +237,107 @@ Item {
             TransferList.active = 0
         }
 
+        // A phone's Home, the one with the webcam's controls on it.
+        function deviceHome(item) {
+            if (!item)
+                return null
+            if (typeof item.pickWebcam === "function")
+                return item
+            const kids = item.children
+            for (let i = 0; i < kids.length; i++) {
+                const found = deviceHome(kids[i])
+                if (found)
+                    return found
+            }
+            return null
+        }
+
+        // #1351: the webcam starts, stops and switches source from Home.
+        function test_the_webcam_switches_source_from_home() {
+            addPhone()
+            AppController.featureStates = ({ "camera.webcam_screen": { state: "available" } })
+            AppController.capsRevision += 1
+            const page = make()
+            tryCompare(page, "currentDeviceId", "phone-1")
+            const home = deviceHome(page)
+            verify(home, "the phone's Home has the webcam's controls")
+            Webcam.reset()
+            Webcam.phase = "idle"
+            verify(!home.webcamOn)
+
+            const keys = home.webcamEntries(true).filter(e => !e.separator).map(e => e.key)
+            compare(keys, ["source:camera", "source:screen", "windows", "chooseVideo", "window", "settings"])
+
+            home.pickWebcam("source:screen")
+            compare(Webcam.sourceSelects, ["screen"])
+            compare(Webcam.selectedPhones, ["phone-1"])
+            compare(Webcam.starts, ["phone-1"], "a phone's source comes from this phone")
+
+            Webcam.pcWindows = JSON.stringify([{ id: "w1", title: "Slides" }])
+            compare(home.webcamWindowEntries().map(e => e.key), ["window:w1"])
+            home.pickWebcam("window:w1")
+            compare(Webcam.selectedPcWindows[0].id, "w1")
+            compare(Webcam.starts, ["phone-1", ""], "a window on this PC belongs to no phone")
+
+            Webcam.phase = "streaming"
+            Webcam.activeSource = "pc_window"
+            Webcam.activeDevice = ""
+            verify(home.webcamOn, "a window streaming shows on the phone's Home")
+            home.pickWebcam("window:w1")
+            compare(Webcam.starts.length, 2, "the same source again doesn't start it again")
+            verify(home.webcamEntries(true).every(e => e.key !== "window"), "no camera window for a PC window")
+            compare(home.webcamSourceLabel("pc_window"), "Window: Slides")
+
+            home.pickWebcam("settings")
+            compare(AppController.highlightTarget, "settings:camera")
+            AppController.highlightTarget = ""
+            Webcam.reset()
+        }
+
+        function test_the_webcam_tile_starts_the_source_chosen_last() {
+            addPhone()
+            const page = make()
+            tryCompare(page, "currentDeviceId", "phone-1")
+            const home = deviceHome(page)
+            Webcam.reset()
+            Webcam.phase = "idle"
+            Webcam.source = "pc_window"
+            home.startWebcam()
+            compare(Webcam.sourceSelects, ["camera"], "no window picked yet: this phone's camera")
+            compare(Webcam.starts, ["phone-1"])
+
+            Webcam.reset()
+            Webcam.phase = "idle"
+            Webcam.source = "pc_window"
+            Webcam.pcWindowId = "w1"
+            home.startWebcam()
+            compare(Webcam.sourceSelects, ["pc_window"])
+            compare(Webcam.starts, [""])
+            Webcam.reset()
+        }
+
+        function test_the_webcam_menu_opens_the_window_list() {
+            addPhone()
+            const page = make()
+            tryCompare(page, "currentDeviceId", "phone-1")
+            const home = deviceHome(page)
+            Webcam.reset()
+            Webcam.phase = "idle"
+            Webcam.pcWindows = JSON.stringify([{ id: "w1", title: "Slides" }, { id: "w2", title: "Notes" }])
+            const menu = find(page, "homeWebcamMenu")
+            verify(menu)
+            const refreshes = Webcam.refreshWindowsCalls
+            home.openWebcamMenu(home, 10, 10, true)
+            verify(menu.opened)
+            compare(Webcam.refreshWindowsCalls, refreshes + 1, "the windows are listed again")
+            menu.chosen("windows")
+            tryVerify(() => menu.opened && menu.entries.length === 2 && menu.entries[1].label === "Notes")
+            menu.close()
+            Webcam.pcWindows = "[]"
+            compare(home.webcamWindowEntries()[0].enabled, false, "none open: said so")
+            Webcam.reset()
+        }
+
         // Nightly 6 on Windows 11: Send files on Home opened nothing and
         // logged nothing (#1328). Every press opens a picker through
         // PickerOpener, which logs it, and a second press while Qt still

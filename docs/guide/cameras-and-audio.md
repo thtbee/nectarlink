@@ -38,7 +38,7 @@ On a Mac, the add-on is the **NectarLink Webcam** camera extension inside Nectar
 
 1. Start the webcam from either side:
    - **From your phone**: Tap **Webcam** on the Android Home screen and tap **Start webcam**.
-   - **From your PC**: Open **Settings › Camera** (or click the webcam control on Home) and click **Start webcam**. For your privacy, **starting the webcam from the PC posts a confirmation request on your phone** (`<PC> wants to use your camera`) so your phone's camera never opens without your consent on the phone. To skip the tap for a PC you trust, turn on **Start the camera and microphone without asking** on that PC's page in the phone's **Settings › Your devices** (`Elevated`; off by default). Its webcam and microphone requests then start right away, even with the phone locked, and the **Stop** notification and Android's camera dot still show.
+   - **From your PC**: Click **Phone as webcam** in the quick actions on the phone's Home, or open **Settings › Camera** and click **Start webcam**. The tile starts the source you chose last; its corner button (**Webcam source**) picks another and starts it, from the phone's camera or screen, a window on this PC, or a video file (see [Switching the source from Home](#switching-the-source-from-home)). For your privacy, **starting the webcam from the PC posts a confirmation request on your phone** (`<PC> wants to use your camera`) so your phone's camera never opens without your consent on the phone. To skip the tap for a PC you trust, turn on **Start the camera and microphone without asking** on that PC's page in the phone's **Settings › Your devices** (`Elevated`; off by default). Its webcam and microphone requests then start right away, even with the phone locked, and the **Stop** notification and Android's camera dot still show.
 2. While streaming, you can adjust the webcam from either your phone or your PC:
    - **Source** (`Settings › Camera` on PC): Choose what feeds **NectarLink Webcam**:
      - **Camera**: Your phone's back or front camera (default).
@@ -52,9 +52,18 @@ On a Mac, the add-on is the **NectarLink Webcam** camera extension inside Nectar
    - **Mirror image**: Horizontally flip the video feed in PC **Settings › Camera**.
 3. Open your video conferencing app and select **NectarLink Webcam** as your camera.
 
+#### Switching the Source from Home
+
+Home has the quick controls; **Settings › Camera** keeps all of them.
+
+- The **Phone as webcam** tile in the quick actions starts and stops the webcam. While it's off, the tile says which source it starts: the one you chose last (**Phone camera**, **Phone screen**, **Window: *title*** or **Video: *file***). If you chose a window or a video file but none is picked yet, it starts the phone's camera.
+- The tile's corner button, **Webcam source**, opens a menu: **Phone camera**, **Phone screen** (when the phone can share its screen as a webcam), **A window on this PC…** (Windows, and Linux under X11), which lists the windows open now, and **Choose a video file…** (Windows), with the file you picked last above it. Picking one starts the webcam on it, or switches to it while the webcam runs. The menu also has **Open in a window** and **Webcam settings**.
+- While the webcam runs, the **Webcam** card on Home shows it, with the same menu on its source button (such as **Phone camera**), next to **Back**/**Front**, the resolution and **Mirror**. A window or video file shows on the Home of every phone, since it belongs to none of them.
+- A phone's camera or screen picked on a phone's Home comes from that phone.
+
 #### The Camera in Its Own Window
 
-To see the camera bigger than the preview on Home, click **Open in a window** (the small window icon) on the **Phone as webcam** tile or on the webcam card on Home. The window shows the same picture apps get from **NectarLink Webcam**, so a video call keeps its camera while the window is open.
+To see the camera bigger than the preview on Home, click **Open in a window** (the small window icon) on the webcam card on Home, or choose it from the **Phone as webcam** tile's **Webcam source** menu. It's for the phone's camera or screen; with a window or video file streaming, the card doesn't offer it. The window shows the same picture apps get from **NectarLink Webcam**, so a video call keeps its camera while the window is open.
 
 - Drag the picture to move the window, and drag its edges to resize it. It keeps the picture's shape.
 - Point at the window to show its buttons: switch between the front and back cameras, turn the picture a quarter (`Ctrl+R`; only the window turns, not what apps see), keep it on top (on by default), minimize it, and close it. On macOS there's no minimize button.

@@ -9098,6 +9098,62 @@ What it needs
         <source>Can&apos;t tell if %1 is near</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Phone screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Window: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A window on this PC</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Video: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A video file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone camera</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A window on this PC…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose a video file…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Webcam settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No open windows found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose a video file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Webcam source</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>Hotspot</name>
@@ -13233,6 +13289,14 @@ What it needs
         <source>Type a name.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Nothing could be brought over to drag.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -13764,6 +13828,30 @@ What it needs
     <message>
         <location filename="../../qml/components/PhoneFilesPane.qml" line="1920"/>
         <source>Make folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ready. Drag it to the desktop or a folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ready. Drag them to the desktop or a folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Getting %1 ready to drag…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Getting %1 of %2 files ready to drag…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Getting ready to drag…</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -23335,6 +23423,22 @@ What it needs
         <source>or drop them here</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Copied</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selected. Copy it from your browser&apos;s menu.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>WebShareSheet</name>
@@ -23538,6 +23642,60 @@ What it needs
     <message>
         <location filename="../../qml/components/WebShareSheet.qml" line="484"/>
         <source>Done</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Choose a folder to share</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add a folder to share</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A phone or computer on the same network scans the code and opens a page in its browser, with no app needed. It can download the files and folders you pick, copy text you write, and send files back to this PC.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type or paste the text to share</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Text to share</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shared</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

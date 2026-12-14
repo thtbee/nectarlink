@@ -3,9 +3,9 @@ import QtQuick
 import QtTest
 import app.nectarlink
 
-// Share by QR code (#1229): the sheet asks what to share, shows the link
-// while it works, can't be clicked away mid-share, and stops the share when
-// it closes.
+// Share by QR code (#1229): the sheet asks what to share (files, a folder
+// or text, #1351), shows the link while it works, can't be clicked away
+// mid-share, and stops the share when it closes.
 Item {
     id: root
     width: 900
@@ -19,7 +19,11 @@ Item {
             urls: ["http://192.168.1.20:5000/abc/", "http://10.0.0.4:5000/abc/"], address: 0,
             qrPath: "M0 0h1v1h-1z", qrSize: 21, expiresAt: Date.now() + 9.5 * 60000, ended: "",
             accepts: true, receiveDir: "C:/Users/me/Downloads/Nectarlink",
-            files: [{ id: 1, name: "notes.pdf", size: 2048 }],
+            files: [
+                { id: 1, name: "notes.pdf", size: 2048, kind: "file", count: 0 },
+                { id: 2, name: "Trip.zip", size: 4096, kind: "folder", count: 3 },
+                { id: 3, name: "Door code", size: 14, kind: "text", count: 0 }
+            ],
             activity: [
                 { id: "7", way: "in", name: "photo.jpg", peer: "192.168.1.9", done: 10, total: 10, state: "done", saved: true },
                 { id: "6", way: "out", name: "notes.pdf", peer: "192.168.1.9", done: 1024, total: 2048, state: "running", saved: false }
@@ -62,7 +66,58 @@ Item {
             verify(shown("webShareIntro"))
             verify(!shown("webShareLink"))
             verify(shown("webShareChoose"))
+            verify(shown("webShareChooseFolder"))
+            verify(shown("webShareWriteText"))
+            verify(!shown("webShareComposer"))
             verify(!shown("webShareProblem"))
+        }
+
+        function test_text_written_starts_a_share_with_it() {
+            sheet.open()
+            click("webShareWriteText")
+            verify(shown("webShareComposer"))
+            verify(!shown("webShareChoose"), "the choices step aside while writing")
+            const share = findChild(sheet, "webShareShareText")
+            verify(!share.enabled, "nothing to share yet")
+            findChild(sheet, "webShareTextBox").text = "Door code 1234"
+            verify(share.enabled)
+            compare(share.text, "Share text")
+            click("webShareShareText")
+            compare(WebShare.calls, ["start:0:1:false"])
+            verify(!shown("webShareComposer"))
+            compare(findChild(sheet, "webShareTextBox").text, "")
+        }
+
+        function test_a_live_share_takes_more_text_and_folders() {
+            sheet.open()
+            WebShare.state = root.liveState({})
+            verify(shown("webShareAddFolder"))
+            click("webShareAddText")
+            verify(shown("webShareComposer"))
+            findChild(sheet, "webShareTextBox").text = "hello"
+            compare(findChild(sheet, "webShareShareText").text, "Add text")
+            click("webShareShareText")
+            compare(WebShare.calls, ["text:hello"])
+            verify(!shown("webShareComposer"))
+        }
+
+        function test_writing_ends_when_the_sheet_closes() {
+            sheet.open()
+            click("webShareWriteText")
+            findChild(sheet, "webShareTextBox").text = "draft"
+            sheet.close()
+            sheet.open()
+            verify(!sheet.writing)
+            compare(findChild(sheet, "webShareTextBox").text, "")
+        }
+
+        function test_rows_say_what_each_item_is() {
+            compare(sheet.itemText({ kind: "file", size: 2048 }), "2 KB")
+            compare(sheet.itemText({ kind: "folder", count: 3, size: 2048 }), "3 files · 2 KB")
+            compare(sheet.itemText({ kind: "text", size: 12 }), "Text")
+            compare(sheet.itemIcon("folder"), Icons.folder)
+            compare(sheet.itemIcon("text"), Icons.text)
+            compare(sheet.itemIcon("file"), Icons.file)
         }
 
         function test_receiving_is_off_until_turned_on_each_time() {
@@ -80,7 +135,7 @@ Item {
             sheet.open()
             sheet.receive = true
             click("webShareReceiveOnly")
-            compare(WebShare.calls, ["start:0:true"])
+            compare(WebShare.calls, ["start:0:0:true"])
             sheet.receive = false
             verify(!shown("webShareReceiveOnly"))
         }

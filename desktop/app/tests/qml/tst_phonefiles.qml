@@ -6,6 +6,7 @@ import app.nectarlink
 // The phone's files in the Photos page (#761, #734): the Files view lists
 // a folder, picks rows by click and by keyboard, asks before deleting (to
 // the trash or for good, as the rows say), renames and says what's locked.
+// Rows drag out onto the PC once their copies are here (#1389).
 Item {
     id: root
     width: 1100
@@ -55,6 +56,79 @@ Item {
             pane.active = true
             root.listDownload()
             pane.clearSelection()
+        }
+
+        // Presses `path`'s row and moves past the drag distance, the button held.
+        function startRowDrag(path) {
+            const area = find(pane, "filesRow:" + path)
+            verify(area, path + " is listed")
+            waitForRendering(pane)
+            mousePress(area, 20, 20, Qt.LeftButton)
+            mouseMove(area, 30, 22, -1, Qt.LeftButton)
+            mouseMove(area, 60, 26, -1, Qt.LeftButton)
+            return area
+        }
+
+        function test_a_row_dragged_comes_over_then_drags_while_held() {
+            const area = startRowDrag("Download/IMG_1.jpg")
+            compare(PhoneFiles.prepared.length, 1)
+            compare(PhoneFiles.prepared[0], ["Download/IMG_1.jpg"])
+            compare(pane.selectedPaths, ["Download/IMG_1.jpg"], "the row dragged is picked")
+            compare(PhoneFiles.drags.length, 0, "nothing to drag until it's here")
+            PhoneFiles.dragReady = JSON.stringify(["Download/IMG_1.jpg"])
+            tryVerify(() => PhoneFiles.drags.length === 1, 1000, "the drag starts under the pointer")
+            compare(PhoneFiles.drags[0], ["Download/IMG_1.jpg"])
+            verify(!pane.draggingOut)
+            mouseRelease(area, 60, 26, Qt.LeftButton)
+            verify(!find(pane, "filesDragReady").visible)
+        }
+
+        function test_let_go_before_it_came_it_waits_for_the_next_drag() {
+            const area = startRowDrag("Download/report.pdf")
+            mouseRelease(area, 60, 26, Qt.LeftButton)
+            PhoneFiles.dragReady = JSON.stringify(["Download/report.pdf"])
+            verify(find(pane, "filesDragReady").visible, "it says it's ready")
+            wait(50)
+            compare(PhoneFiles.drags.length, 0, "no drag without the button held")
+            startRowDrag("Download/report.pdf")
+            tryVerify(() => PhoneFiles.drags.length === 1, 1000, "here already: it drags at once")
+            compare(PhoneFiles.prepared.length, 1, "not brought over twice")
+            mouseRelease(find(pane, "filesRow:Download/report.pdf"), 60, 26, Qt.LeftButton)
+            verify(!find(pane, "filesDragReady").visible)
+        }
+
+        function test_the_selection_drags_together() {
+            pane.selectOnly(1)
+            pane.toggleAt(2)
+            const area = startRowDrag("Download/IMG_2.jpg")
+            compare(PhoneFiles.prepared[0], ["Download/IMG_1.jpg", "Download/IMG_2.jpg"])
+            mouseRelease(area, 60, 26, Qt.LeftButton)
+            compare(pane.selectedCount, 2, "letting go doesn't pick only the row")
+        }
+
+        function test_a_click_still_picks_and_drags_nothing() {
+            const area = find(pane, "filesRow:Download/IMG_2.jpg")
+            waitForRendering(pane)
+            mouseClick(area, 20, 20)
+            compare(pane.selectedPaths, ["Download/IMG_2.jpg"])
+            compare(PhoneFiles.prepared.length, 0)
+        }
+
+        function test_nothing_comes_over_while_another_job_runs() {
+            PhoneFiles.job = "save"
+            const area = startRowDrag("Download/IMG_1.jpg")
+            compare(PhoneFiles.prepared.length, 0)
+            mouseRelease(area, 60, 26, Qt.LeftButton)
+        }
+
+        function test_bringing_files_over_to_drag_shows_with_stop() {
+            PhoneFiles.job = "drag"
+            PhoneFiles.jobName = "IMG_1.jpg"
+            PhoneFiles.jobBytes = 4096
+            PhoneFiles.jobBytesDone = 1024
+            const text = find(pane, "filesJobText")
+            verify(text.text.indexOf("IMG_1.jpg") >= 0 && text.text.indexOf("drag") >= 0, text.text)
+            verify(find(pane, "filesJob").stoppable)
         }
 
         function test_it_lists_the_phone_when_shown_and_lets_go_when_hidden() {

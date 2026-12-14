@@ -5,7 +5,8 @@ import app.nectarlink
 
 // Share by QR code (#1229): a phone or computer on the same network, with
 // no NectarLink on it, scans the code and opens a page this PC serves. It
-// can download the files picked here and send files back. Nothing leaves
+// can download the files picked here and send files back. A folder goes as
+// one ZIP file, and text shows on the page to copy (#1351). Nothing leaves
 // the local network. Sharing runs while this sheet is open; Stop sharing
 // (or closing the sheet once the link has ended) ends it.
 Sheet {
@@ -26,15 +27,21 @@ Sheet {
     // and off until someone turns it on (each time the sheet opens).
     property bool receive: false
     property real now: Date.now()
+    // Text being written to share: before a link (it starts one) or while
+    // one runs (it's added).
+    property bool writing: false
 
     // While the link works, only Stop sharing ends it: a stray click
     // outside shouldn't cut off someone's download.
     dismissable: !live && phase !== "starting"
     onOpenedChanged: {
-        if (opened)
+        if (opened) {
             receive = false
-        else
+            writing = false
+            textBox.text = ""
+        } else {
             WebShare.stop()
+        }
     }
 
     function bytesText(bytes) {
@@ -59,6 +66,32 @@ Sheet {
     function urlsOf(dialog) {
         return dialog.selectedFiles.map(url => url.toString())
     }
+    // What a shared item's row says under its name.
+    function itemText(item) {
+        if (item.kind === "text")
+            return qsTr("Text")
+        if (item.kind === "folder")
+            return qsTr("%1 · %2").arg(qsTr("%n files", "", item.count || 0)).arg(bytesText(item.size))
+        return bytesText(item.size)
+    }
+    function itemIcon(kind) {
+        return kind === "folder" ? Icons.folder : kind === "text" ? Icons.text : Icons.file
+    }
+    function startWriting() {
+        writing = true
+        Qt.callLater(() => textBox.forceActiveFocus())
+    }
+    function shareText() {
+        const text = textBox.text
+        if (text.trim().length === 0)
+            return
+        if (live)
+            WebShare.addText(text)
+        else
+            WebShare.start([], [text], receive)
+        textBox.text = ""
+        writing = false
+    }
 
     Timer {
         interval: 1000
@@ -72,13 +105,23 @@ Sheet {
         id: startPicker
         title: qsTr("Choose files to share")
         fileMode: FileDialog.OpenFiles
-        onAccepted: WebShare.start(sheet.urlsOf(startPicker), sheet.receive)
+        onAccepted: WebShare.start(sheet.urlsOf(startPicker), [], sheet.receive)
     }
     FileDialog {
         id: addPicker
         title: qsTr("Add files to share")
         fileMode: FileDialog.OpenFiles
         onAccepted: WebShare.addFiles(sheet.urlsOf(addPicker))
+    }
+    FolderDialog {
+        id: startFolderPicker
+        title: qsTr("Choose a folder to share")
+        onAccepted: WebShare.start([selectedFolder.toString()], [], sheet.receive)
+    }
+    FolderDialog {
+        id: addFolderPicker
+        title: qsTr("Add a folder to share")
+        onAccepted: WebShare.addFiles([selectedFolder.toString()])
     }
 
     Column {
@@ -104,7 +147,7 @@ Sheet {
                 role: "body"
                 muted: true
                 wrapMode: Text.Wrap
-                text: qsTr("A phone or computer on the same network scans the code and opens a page in its browser, with no app needed. It can download the files you pick, and send files back to this PC.")
+                text: qsTr("A phone or computer on the same network scans the code and opens a page in its browser, with no app needed. It can download the files and folders you pick, copy text you write, and send files back to this PC.")
             }
             Item {
                 width: parent.width
@@ -139,17 +182,34 @@ Sheet {
                       ? qsTr("This PC isn't on a network another device could reach. Connect it to Wi-Fi or a network cable, then try again.")
                       : qsTr("Couldn't start sharing. Try again.")
             }
-            Row {
-                anchors.right: parent.right
+            // From the right: what to share first, then the rest; it
+            // folds onto a second line when the words are long.
+            Flow {
+                width: parent.width
                 spacing: 8
-                Spinner {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: sheet.phase === "starting"
+                layoutDirection: Qt.RightToLeft
+                visible: !sheet.writing
+                Button {
+                    objectName: "webShareChoose"
+                    enabled: sheet.phase !== "starting"
+                    text: qsTr("Choose files")
+                    onClicked: startPicker.open()
                 }
                 Button {
-                    variant: "text"
-                    text: qsTr("Cancel")
-                    onClicked: sheet.close()
+                    objectName: "webShareChooseFolder"
+                    variant: "tonal"
+                    enabled: sheet.phase !== "starting"
+                    iconPath: Icons.folder
+                    text: qsTr("Folder")
+                    onClicked: startFolderPicker.open()
+                }
+                Button {
+                    objectName: "webShareWriteText"
+                    variant: "tonal"
+                    enabled: sheet.phase !== "starting"
+                    iconPath: Icons.text
+                    text: qsTr("Text")
+                    onClicked: sheet.startWriting()
                 }
                 Button {
                     objectName: "webShareReceiveOnly"
@@ -157,13 +217,87 @@ Sheet {
                     visible: sheet.receive
                     enabled: sheet.phase !== "starting"
                     text: qsTr("Only receive")
-                    onClicked: WebShare.start([], true)
+                    onClicked: WebShare.start([], [], true)
                 }
                 Button {
-                    objectName: "webShareChoose"
-                    enabled: sheet.phase !== "starting"
-                    text: qsTr("Choose files")
-                    onClicked: startPicker.open()
+                    variant: "text"
+                    text: qsTr("Cancel")
+                    onClicked: sheet.close()
+                }
+                Spinner {
+                    visible: sheet.phase === "starting"
+                }
+            }
+        }
+
+        // ---- Text to share: the page shows it with a Copy button ----
+        Column {
+            objectName: "webShareComposer"
+            width: parent.width
+            spacing: 10
+            visible: sheet.writing && (sheet.live || !sheet.shown)
+
+            Rectangle {
+                width: parent.width
+                height: 120
+                radius: Theme.radiusMd
+                color: Theme.surfaceContainerHighest
+                border.width: textBox.activeFocus ? 2 : 1
+                border.color: textBox.activeFocus ? Theme.primary : Theme.outlineVariant
+                Flickable {
+                    id: textScroll
+                    anchors.fill: parent
+                    anchors.margins: 10
+                    contentWidth: width
+                    contentHeight: textBox.contentHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    Txt {
+                        width: parent.width
+                        text: qsTr("Type or paste the text to share")
+                        muted: true
+                        wrapMode: Text.WordWrap
+                        visible: Theme.hintShown(textBox)
+                    }
+                    TextEdit {
+                        id: textBox
+                        objectName: "webShareTextBox"
+                        width: textScroll.width
+                        color: Theme.surfaceContent
+                        font.family: Theme.fontUi
+                        font.variableAxes: Theme.fieldAxes
+                        font.pixelSize: Theme.textPx(14)
+                        renderType: Theme.textRenderType
+                        wrapMode: TextEdit.Wrap
+                        selectByMouse: true
+                        Accessible.name: qsTr("Text to share")
+                        // As much as the page takes (64 KB).
+                        onTextChanged: if (text.length > 20000) remove(20000, text.length)
+                        onCursorRectangleChanged: {
+                            if (cursorRectangle.y < textScroll.contentY)
+                                textScroll.contentY = cursorRectangle.y
+                            else if (cursorRectangle.y + cursorRectangle.height > textScroll.contentY + textScroll.height)
+                                textScroll.contentY = cursorRectangle.y + cursorRectangle.height - textScroll.height
+                        }
+                    }
+                }
+            }
+            Row {
+                anchors.right: parent.right
+                spacing: 8
+                Button {
+                    variant: "text"
+                    text: qsTr("Back")
+                    onClicked: {
+                        sheet.writing = false
+                        textBox.text = ""
+                    }
+                }
+                Button {
+                    objectName: "webShareShareText"
+                    enabled: textBox.text.trim().length > 0 && sheet.phase !== "starting"
+                    text: sheet.live ? qsTr("Add text") : qsTr("Share text")
+                    onClicked: sheet.shareText()
                 }
             }
         }
@@ -310,26 +444,49 @@ Sheet {
 
                 Item {
                     width: parent.width
-                    height: Math.max(filesTitle.height, addButton.height)
+                    height: Math.max(filesTitle.height, addButtons.height)
                     Txt {
                         id: filesTitle
                         anchors.left: parent.left
+                        anchors.right: addButtons.left
+                        anchors.rightMargin: 8
                         anchors.verticalCenter: parent.verticalCenter
                         role: "title"
                         size: 14
-                        text: qsTr("Shared files")
+                        elide: Text.ElideRight
+                        text: qsTr("Shared")
                     }
-                    Button {
-                        id: addButton
-                        objectName: "webShareAdd"
+                    Row {
+                        id: addButtons
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
                         visible: sheet.live
-                        variant: "text"
-                        size: "sm"
-                        iconPath: Icons.plus
-                        text: qsTr("Add files")
-                        onClicked: addPicker.open()
+                        Button {
+                            objectName: "webShareAdd"
+                            variant: "text"
+                            size: "sm"
+                            iconPath: Icons.plus
+                            text: qsTr("Add files")
+                            onClicked: addPicker.open()
+                        }
+                        Button {
+                            objectName: "webShareAddFolder"
+                            variant: "text"
+                            size: "sm"
+                            iconPath: Icons.folder
+                            text: qsTr("Folder")
+                            onClicked: addFolderPicker.open()
+                        }
+                        Button {
+                            objectName: "webShareAddText"
+                            variant: "text"
+                            size: "sm"
+                            iconPath: Icons.text
+                            text: qsTr("Text")
+                            enabled: !sheet.writing
+                            onClicked: sheet.startWriting()
+                        }
                     }
                 }
                 Txt {
@@ -352,7 +509,7 @@ Sheet {
                             anchors.left: parent.left
                             anchors.leftMargin: 4
                             anchors.verticalCenter: parent.verticalCenter
-                            name: Icons.file
+                            name: sheet.itemIcon(fileRow.modelData.kind)
                             color: Theme.surfaceContentVariant
                         }
                         Txt {
@@ -371,7 +528,7 @@ Sheet {
                             anchors.verticalCenter: parent.verticalCenter
                             role: "bodySmall"
                             muted: true
-                            text: sheet.bytesText(fileRow.modelData.size)
+                            text: sheet.itemText(fileRow.modelData)
                         }
                         IconButton {
                             id: removeFile

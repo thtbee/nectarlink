@@ -16,6 +16,10 @@
 //! taken when the drive has room for them (with a margin), and one share
 //! takes at most [`MAX_RECEIVED`] in all.
 //!
+//! Besides files, a share can offer whole folders, each downloaded as one
+//! ZIP file made as it's sent (`zip.rs`), and plain text, shown on the page
+//! with a Copy button (#1351).
+//!
 //! The page is plain HTTP: browsers won't trust a self-signed certificate
 //! without a warning a visitor can't judge. The token keeps strangers out,
 //! but someone who can watch the network's traffic could see the files, so
@@ -46,6 +50,8 @@ use tokio_util::sync::CancellationToken;
 
 use crate::transfer::{SPACE_MARGIN, free_space, safe_file_name, save_received, storable_name};
 
+mod zip;
+
 /// How long a link works after it's made (or after [`WebShare::extend`]).
 pub const LIFETIME: Duration = Duration::from_secs(10 * 60);
 
@@ -68,6 +74,10 @@ pub const MAX_RECEIVED: u64 = 64 * 1024 * 1024 * 1024;
 /// A partial upload in the staging folder untouched this long is a leftover
 /// (the app closed mid-upload) and is removed when a share starts.
 const STALE_PART: Duration = Duration::from_secs(60);
+/// The most text one item offers, in bytes; longer text is cut there.
+pub const MAX_TEXT_BYTES: usize = 64 * 1024;
+/// How much of a text its name shows, in characters.
+const TEXT_NAME_CHARS: usize = 60;
 
 const PAGE: &str = include_str!("web_share/page.html");
 
@@ -91,6 +101,12 @@ pub struct PageText {
     pub no_room: String,
     /// Shown when the link no longer answers.
     pub ended: String,
+    /// The heading over text shared, such as "Text".
+    pub text_heading: String,
+    pub copy: String,
+    pub copied: String,
+    /// Shown when the browser won't copy: the text is selected instead.
+    pub select_to_copy: String,
 }
 
 impl Default for PageText {
@@ -108,6 +124,10 @@ impl Default for PageText {
             failed: "Didn't go through".into(),
             no_room: "Not enough room on this computer".into(),
             ended: "This share has ended. Ask for a new QR code.".into(),
+            text_heading: "Text".into(),
+            copy: "Copy".into(),
+            copied: "Copied".into(),
+            select_to_copy: "Selected. Copy it from your browser's menu.".into(),
         }
     }
 }
@@ -115,8 +135,11 @@ impl Default for PageText {
 /// What to share.
 #[derive(Debug, Clone)]
 pub struct WebShareConfig {
-    /// Files a browser can download. More can be added later.
+    /// Files and folders a browser can download (a folder as a ZIP file).
+    /// More can be added later.
     pub files: Vec<PathBuf>,
+    /// Text the page shows to copy.
+    pub texts: Vec<String>,
     /// Where files sent from a browser are saved; `None` doesn't take any.
     pub receive_dir: Option<PathBuf>,
     /// Where files sent from a browser are written until they're complete:
@@ -128,13 +151,41 @@ pub struct WebShareConfig {
     pub port: u16,
 }
 
-/// A file a browser can download.
+/// What an offered item is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OfferedKind {
+    File,
+    /// A folder, downloaded as one ZIP file; `files` is how many files it
+    /// held when it was offered.
+    Folder {
+        files: u64,
+    },
+    /// Text the page shows to read and copy.
+    Text(String),
+}
+
+/// Something a browser can take: a file, a folder or text.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OfferedFile {
     pub id: u32,
+    /// The file's name; a folder's with `.zip` after it, as it downloads; a
+    /// text's start.
     pub name: String,
+    /// Bytes: a folder's files together when it was offered, a text's in UTF-8.
     pub size: u64,
+    /// The file or folder (empty for text).
     pub path: PathBuf,
+    pub kind: OfferedKind,
+}
+
+/// A file or folder looked at before it's offered ([`scan`]), so the walk
+/// through a big folder happens away from the app's UI thread.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Scanned {
+    path: PathBuf,
+    name: String,
+    size: u64,
+    kind: OfferedKind,
 }
 
 /// Which way a transfer goes.
@@ -303,10 +354,15 @@ impl WebShare {
             let staging = config.staging_dir.clone();
             let _ = tokio::task::spawn_blocking(move || sweep_staging(&staging)).await;
         }
+        let files = config.files;
+        let scanned = tokio::task::spawn_blocking(move || scan(&files)).await.unwrap_or_default();
         let token = data_encoding::HEXLOWER.encode(&rand::random::<[u8; 16]>());
         let urls = listeners.iter().map(|(ip, _)| format!("http://{ip}:{port}/{token}/")).collect();
         let mut state = State::new(urls, Instant::now() + LIFETIME);
-        add_files(&mut state, &config.files);
+        offer(&mut state, scanned);
+        for text in &config.texts {
+            add_text(&mut state, text);
+        }
         let inner = Arc::new(Inner {
             token,
             text: config.text,
@@ -341,13 +397,27 @@ impl WebShare {
         }
     }
 
-    /// Offers more files. Folders and files that can't be read are skipped.
+    /// Offers more files and folders; what can't be read is skipped. A big
+    /// folder takes a while to walk: off the UI thread, [`scan`] them first
+    /// and [`offer`](Self::offer) what it found.
     pub fn add_files(&self, paths: &[PathBuf]) {
-        add_files(&mut self.inner.lock(), paths);
+        self.offer(scan(paths));
+    }
+
+    /// Offers files and folders [`scan`] looked at.
+    pub fn offer(&self, scanned: Vec<Scanned>) {
+        offer(&mut self.inner.lock(), scanned);
         self.inner.changed(true);
     }
 
-    /// Stops offering a file. A download already running finishes.
+    /// Offers text for the page to show; blank text is skipped, and text past
+    /// [`MAX_TEXT_BYTES`] is cut there.
+    pub fn add_text(&self, text: &str) {
+        add_text(&mut self.inner.lock(), text);
+        self.inner.changed(true);
+    }
+
+    /// Stops offering a file, folder or text. A download already running finishes.
     pub fn remove_file(&self, id: u32) {
         self.inner.lock().files.retain(|f| f.id != id);
         self.inner.changed(true);
@@ -601,22 +671,91 @@ fn sweep_staging(dir: &Path) {
     }
 }
 
-fn add_files(state: &mut State, paths: &[PathBuf]) {
+/// Looks at files and folders before they're offered: a file's size, and
+/// how many files a folder holds and their size. What can't be read, and a
+/// folder past [`zip::MAX_ENTRIES`], is left out. Blocking: a big folder
+/// takes a while.
+pub fn scan(paths: &[PathBuf]) -> Vec<Scanned> {
+    let mut out = Vec::new();
     for path in paths {
         let Ok(meta) = std::fs::metadata(path) else { continue };
-        if !meta.is_file() || state.files.iter().any(|f| f.path == *path) {
+        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        if meta.is_file() {
+            let name = safe_file_name(&name);
+            out.push(Scanned { path: path.clone(), name, size: meta.len(), kind: OfferedKind::File });
+        } else if meta.is_dir() {
+            match zip::plan(path, &name, false) {
+                Ok(plan) => {
+                    let (files, size) = plan.totals();
+                    let name = zip_name(&name);
+                    out.push(Scanned { path: path.clone(), name, size, kind: OfferedKind::Folder { files } });
+                }
+                Err(e) => tracing::info!(error = ?e, "can't share a folder by QR code"),
+            }
+        }
+    }
+    out
+}
+
+/// What a folder downloads as: its name, made safe, with `.zip` after it.
+fn zip_name(folder: &str) -> String {
+    let name = if folder.trim().is_empty() { "folder".to_owned() } else { safe_file_name(folder) };
+    format!("{name}.zip")
+}
+
+/// The folder a ZIP's entries sit in: its download name without `.zip`.
+fn zip_top(name: &str) -> &str {
+    name.strip_suffix(".zip").unwrap_or(name)
+}
+
+fn offer(state: &mut State, scanned: Vec<Scanned>) {
+    for item in scanned {
+        if state.files.iter().any(|f| f.path == item.path) {
             continue;
         }
-        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         let id = state.next_file;
         state.next_file += 1;
         state.files.push(OfferedFile {
             id,
-            name: safe_file_name(&name),
-            size: meta.len(),
-            path: path.clone(),
+            name: item.name,
+            size: item.size,
+            path: item.path,
+            kind: item.kind,
         });
     }
+}
+
+fn add_text(state: &mut State, text: &str) {
+    let text = cut_text(text);
+    if text.trim().is_empty() || state.files.iter().any(|f| f.kind == OfferedKind::Text(text.clone())) {
+        return;
+    }
+    let id = state.next_file;
+    state.next_file += 1;
+    let name = text_name(&text);
+    let size = text.len() as u64;
+    state.files.push(OfferedFile { id, name, size, path: PathBuf::new(), kind: OfferedKind::Text(text) });
+}
+
+/// `text` up to [`MAX_TEXT_BYTES`], cut between characters, with Windows'
+/// line ends made plain ones.
+fn cut_text(text: &str) -> String {
+    let text = text.replace("\r\n", "\n");
+    let mut end = text.len().min(MAX_TEXT_BYTES);
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    text[..end].to_owned()
+}
+
+/// A text's name: its first line that has something on it, shortened.
+fn text_name(text: &str) -> String {
+    let line = text.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or_default();
+    let mut name: String = line.chars().take(TEXT_NAME_CHARS).collect();
+    if line.chars().count() > TEXT_NAME_CHARS {
+        name.push('…');
+    }
+    name
 }
 
 fn to_system_time(at: Instant) -> SystemTime {
@@ -859,8 +998,14 @@ async fn serve(inner: &Inner, mut stream: TcpStream, peer: IpAddr) {
             respond(&mut stream, 200, "OK", "application/json", &[], body.as_bytes(), head_only).await
         }
         Route::File(id) => match inner.file(id) {
-            Some(file) => send_file(inner, &mut stream, peer, &file, head_only).await,
-            None => respond(&mut stream, 404, "Not Found", "text/plain", &[], b"", head_only).await,
+            Some(file) if file.kind == OfferedKind::File => {
+                send_file(inner, &mut stream, peer, &file, head_only).await
+            }
+            Some(folder) if matches!(folder.kind, OfferedKind::Folder { .. }) => {
+                send_folder(inner, &mut stream, peer, &folder, head_only).await
+            }
+            // Text is on the page itself.
+            _ => respond(&mut stream, 404, "Not Found", "text/plain", &[], b"", head_only).await,
         },
         Route::Upload(name) => receive_file(inner, &mut stream, peer, &head, &name).await,
         Route::NotFound => respond(&mut stream, 404, "Not Found", "text/plain", &[], b"", head_only).await,
@@ -894,11 +1039,23 @@ fn script_hash(page: &str) -> String {
 
 fn list_json(inner: &Inner) -> serde_json::Value {
     let state = inner.lock();
-    let files: Vec<_> =
-        state.files.iter().map(|f| json!({ "id": f.id, "name": f.name, "size": f.size })).collect();
+    let mut files = Vec::new();
+    let mut texts = Vec::new();
+    for f in &state.files {
+        match &f.kind {
+            OfferedKind::File | OfferedKind::Folder { .. } => files.push(json!({
+                "id": f.id,
+                "name": f.name,
+                "size": f.size,
+                "folder": f.kind != OfferedKind::File,
+            })),
+            OfferedKind::Text(text) => texts.push(json!({ "id": f.id, "text": text })),
+        }
+    }
     json!({
         "text": inner.text,
         "files": files,
+        "texts": texts,
         "upload": inner.receive_dir.is_some(),
     })
 }
@@ -994,12 +1151,69 @@ async fn send_file(
     sent
 }
 
+/// Sends a folder as one ZIP file, laid out first so its length is known.
+async fn send_folder(
+    inner: &Inner,
+    stream: &mut TcpStream,
+    peer: IpAddr,
+    folder: &OfferedFile,
+    head_only: bool,
+) -> std::io::Result<()> {
+    let (path, top) = (folder.path.clone(), zip_top(&folder.name).to_owned());
+    let planned = tokio::task::spawn_blocking(move || zip::plan(&path, &top, true))
+        .await
+        .map_err(|e| std::io::Error::other(e.to_string()))?;
+    let plan = match planned {
+        Ok(plan) => plan,
+        Err(zip::PlanError::Gone) => {
+            return respond(stream, 410, "Gone", "text/plain", &[], b"", head_only).await;
+        }
+        Err(zip::PlanError::TooMany) => {
+            return respond(stream, 413, "Content Too Large", "text/plain", &[], b"", head_only).await;
+        }
+    };
+    let disposition = content_disposition(&folder.name);
+    let head = response_head(
+        200,
+        "OK",
+        "application/zip",
+        plan.len,
+        &[("Content-Disposition", disposition.as_str())],
+    );
+    tokio::time::timeout(STALL_TIMEOUT, stream.write_all(head.as_bytes()))
+        .await
+        .map_err(|_| std::io::Error::from(ErrorKind::TimedOut))??;
+    if head_only {
+        return Ok(());
+    }
+    let id = inner.begin(Way::ToBrowser, &folder.name, peer, plan.len);
+    let mut out = tokio::io::BufWriter::with_capacity(64 * 1024, &mut *stream);
+    let sent = zip::send(&plan, &mut out, |done| inner.progress(id, done)).await;
+    inner.finish(id, sent.is_ok(), None);
+    sent
+}
+
 /// Copies exactly `len` bytes, giving up if either side stalls; reports the
 /// running count after every chunk.
 async fn copy_counted<R, W>(
     from: &mut R,
     to: &mut W,
     len: u64,
+    on_progress: impl FnMut(u64),
+) -> std::io::Result<()>
+where
+    R: AsyncRead + Unpin,
+    W: AsyncWrite + Unpin,
+{
+    copy_inspected(from, to, len, |_| {}, on_progress).await
+}
+
+/// [`copy_counted`], showing `inspect` each chunk on its way.
+async fn copy_inspected<R, W>(
+    from: &mut R,
+    to: &mut W,
+    len: u64,
+    mut inspect: impl FnMut(&[u8]),
     mut on_progress: impl FnMut(u64),
 ) -> std::io::Result<()>
 where
@@ -1016,6 +1230,7 @@ where
         if n == 0 {
             return Err(ErrorKind::UnexpectedEof.into());
         }
+        inspect(&buf[..n]);
         tokio::time::timeout(STALL_TIMEOUT, to.write_all(&buf[..n]))
             .await
             .map_err(|_| std::io::Error::from(ErrorKind::TimedOut))??;
@@ -1288,7 +1503,7 @@ mod tests {
             counter.fetch_add(1, Ordering::Relaxed);
         });
         let inner = Arc::new(test_inner(Some(received_dir(dir)), staging_dir(dir), Vec::new(), notify));
-        add_files(&mut inner.lock(), &files);
+        offer(&mut inner.lock(), scan(&files));
         (WebShare { inner }, calls)
     }
 
@@ -1303,6 +1518,10 @@ mod tests {
     }
 
     async fn exchange(share: &WebShare, request: Vec<u8>) -> String {
+        String::from_utf8_lossy(&exchange_bytes(share, request).await).into_owned()
+    }
+
+    async fn exchange_bytes(share: &WebShare, request: Vec<u8>) -> Vec<u8> {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
         let addr = listener.local_addr().unwrap();
         let client = tokio::spawn(async move {
@@ -1314,7 +1533,7 @@ mod tests {
         });
         let (stream, _) = listener.accept().await.unwrap();
         serve(&share.inner, stream, "192.168.1.9".parse().unwrap()).await;
-        String::from_utf8_lossy(&client.await.unwrap()).into_owned()
+        client.await.unwrap()
     }
 
     #[tokio::test]
@@ -1322,8 +1541,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("notes.txt");
         std::fs::write(&path, b"hello there").unwrap();
-        let (share, _) = share(dir.path(), vec![path.clone(), dir.path().to_path_buf()]);
-        assert_eq!(share.status().files.len(), 1, "folders aren't offered");
+        let (share, _) = share(dir.path(), vec![path.clone(), dir.path().join("missing.txt")]);
+        assert_eq!(share.status().files.len(), 1, "what can't be read isn't offered");
 
         let list =
             exchange(&share, format!("GET /{TOKEN}/list HTTP/1.1\r\nHost: h\r\n\r\n").into_bytes()).await;
@@ -1342,6 +1561,100 @@ mod tests {
         let gone =
             exchange(&share, format!("GET /{TOKEN}/f/1 HTTP/1.1\r\nHost: h\r\n\r\n").into_bytes()).await;
         assert!(gone.starts_with("HTTP/1.1 404"));
+    }
+
+    fn get(path: &str) -> Vec<u8> {
+        format!("GET /{TOKEN}/{path} HTTP/1.1\r\nHost: h\r\n\r\n").into_bytes()
+    }
+
+    #[tokio::test]
+    async fn a_folder_downloads_as_one_zip() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("Holiday photos");
+        std::fs::create_dir_all(folder.join("day 2")).unwrap();
+        std::fs::write(folder.join("a.jpg"), b"first").unwrap();
+        std::fs::write(folder.join("day 2/b.jpg"), b"second!").unwrap();
+        let (share, _) = share(dir.path(), vec![folder.clone()]);
+        let offered = share.status().files;
+        assert_eq!(offered.len(), 1);
+        assert_eq!(offered[0].name, "Holiday photos.zip");
+        assert_eq!((offered[0].size, offered[0].kind.clone()), (12, OfferedKind::Folder { files: 2 }));
+
+        let list = exchange(&share, get("list")).await;
+        assert!(
+            list.contains("\"name\":\"Holiday photos.zip\"") && list.contains("\"folder\":true"),
+            "{list}"
+        );
+
+        let raw = exchange_bytes(&share, get("f/1")).await;
+        let split = raw.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        let head = String::from_utf8_lossy(&raw[..split]).into_owned();
+        assert!(head.starts_with("HTTP/1.1 200"), "{head}");
+        assert!(head.contains("Content-Type: application/zip\r\n"));
+        assert!(head.contains("filename*=UTF-8''Holiday%20photos.zip"));
+        let length: usize = head
+            .lines()
+            .find_map(|l| l.strip_prefix("Content-Length: "))
+            .and_then(|n| n.trim().parse().ok())
+            .unwrap();
+        let body = &raw[split + 4..];
+        assert_eq!(body.len(), length, "the length told is the length sent");
+        assert_eq!(&body[..4], b"PK\x03\x04");
+        let text = String::from_utf8_lossy(body);
+        assert!(text.contains("Holiday photos/day 2/b.jpg") && text.contains("second!"));
+        let activity = &share.status().activity[0];
+        let length = length as u64;
+        assert_eq!((activity.state, activity.done, activity.total), (ActivityState::Done, length, length));
+
+        std::fs::remove_dir_all(&folder).unwrap();
+        let gone = exchange(&share, get("f/1")).await;
+        assert!(gone.starts_with("HTTP/1.1 410"), "{gone}");
+    }
+
+    #[tokio::test]
+    async fn text_shows_on_the_page_and_isnt_a_download() {
+        let dir = tempfile::tempdir().unwrap();
+        let (share, _) = share(dir.path(), Vec::new());
+        share.add_text("  \n ");
+        assert!(share.status().files.is_empty(), "blank text isn't offered");
+        share.add_text("Wi-Fi: \"Home\"\r\npassword <b>hunter2</b>");
+        share.add_text("Wi-Fi: \"Home\"\npassword <b>hunter2</b>");
+        let offered = share.status().files;
+        assert_eq!(offered.len(), 1, "the same text once");
+        assert_eq!(offered[0].name, "Wi-Fi: \"Home\"");
+        assert_eq!(offered[0].kind, OfferedKind::Text("Wi-Fi: \"Home\"\npassword <b>hunter2</b>".into()));
+
+        let list = exchange(&share, get("list")).await;
+        let body: serde_json::Value =
+            serde_json::from_str(&list[list.find("\r\n\r\n").unwrap() + 4..]).unwrap();
+        assert_eq!(body["texts"][0]["text"], "Wi-Fi: \"Home\"\npassword <b>hunter2</b>");
+        assert_eq!(body["files"].as_array().unwrap().len(), 0);
+        assert_eq!(body["text"]["copy"], "Copy");
+
+        let id = offered[0].id;
+        let file = exchange(&share, get(&format!("f/{id}"))).await;
+        assert!(file.starts_with("HTTP/1.1 404"));
+        share.remove_file(id);
+        assert!(share.status().files.is_empty());
+    }
+
+    #[test]
+    fn long_text_is_cut_between_characters_and_named_by_its_first_line() {
+        let long = "é".repeat(MAX_TEXT_BYTES);
+        let cut = cut_text(&long);
+        assert!(cut.len() <= MAX_TEXT_BYTES && cut.len() > MAX_TEXT_BYTES - 2);
+        assert!(cut.chars().all(|c| c == 'é'));
+        assert_eq!(text_name("\n\n  first line \nsecond"), "first line");
+        let name = text_name(&"a".repeat(100));
+        assert_eq!(name.chars().count(), TEXT_NAME_CHARS + 1);
+        assert!(name.ends_with('…'));
+    }
+
+    #[test]
+    fn folders_download_under_their_own_name() {
+        assert_eq!(zip_name("Trip"), "Trip.zip");
+        assert_eq!(zip_name(""), "folder.zip");
+        assert_eq!(zip_top("Trip.zip"), "Trip");
     }
 
     #[tokio::test]

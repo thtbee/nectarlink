@@ -9825,6 +9825,62 @@ Kebutuhannya
         <source>Can&apos;t tell if %1 is near</source>
         <translation>Tidak dapat diketahui apakah %1 dekat</translation>
     </message>
+    <message>
+        <source>Phone screen</source>
+        <translation>Layar ponsel</translation>
+    </message>
+    <message>
+        <source>Window: %1</source>
+        <translation>Jendela: %1</translation>
+    </message>
+    <message>
+        <source>A window on this PC</source>
+        <translation>Jendela di PC ini</translation>
+    </message>
+    <message>
+        <source>Video: %1</source>
+        <translation>Video: %1</translation>
+    </message>
+    <message>
+        <source>A video file</source>
+        <translation>Berkas video</translation>
+    </message>
+    <message>
+        <source>Phone camera</source>
+        <translation>Kamera ponsel</translation>
+    </message>
+    <message>
+        <source>A window on this PC…</source>
+        <translation>Jendela di PC ini…</translation>
+    </message>
+    <message>
+        <source>Choose a video file…</source>
+        <translation>Pilih berkas video…</translation>
+    </message>
+    <message>
+        <source>Webcam settings</source>
+        <translation>Pengaturan webcam</translation>
+    </message>
+    <message>
+        <source>No open windows found</source>
+        <translation>Tidak ada jendela terbuka</translation>
+    </message>
+    <message>
+        <source>Choose a video file</source>
+        <translation>Pilih berkas video</translation>
+    </message>
+    <message>
+        <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
+        <translation>Video (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Semua berkas (*)</translation>
+    </message>
+    <message>
+        <source>Webcam source</source>
+        <translation>Sumber webcam</translation>
+    </message>
 </context>
 <context>
     <name>Hotspot</name>
@@ -14018,6 +14074,14 @@ Kebutuhannya
         <source>Type a name.</source>
         <translation>Ketik nama.</translation>
     </message>
+    <message>
+        <source>Nothing could be brought over to drag.</source>
+        <translation>Tidak ada yang dapat diambil untuk diseret.</translation>
+    </message>
+    <message>
+        <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
+        <translation>Sebagian dilewati: sekali seret mencakup hingga %1 berkas, sedalam %2 folder.</translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -14562,6 +14626,30 @@ Kebutuhannya
         <location filename="../qml/components/PhoneFilesPane.qml" line="1920"/>
         <source>Make folder</source>
         <translation>Buat folder</translation>
+    </message>
+    <message>
+        <source>Ready. Drag it to the desktop or a folder.</source>
+        <translation>Siap. Seret ke desktop atau ke folder.</translation>
+    </message>
+    <message>
+        <source>Ready. Drag them to the desktop or a folder.</source>
+        <translation>Siap. Seret ke desktop atau ke folder.</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Tutup</translation>
+    </message>
+    <message>
+        <source>Getting %1 ready to drag…</source>
+        <translation>Menyiapkan %1 untuk diseret…</translation>
+    </message>
+    <message>
+        <source>Getting %1 of %2 files ready to drag…</source>
+        <translation>Menyiapkan %1 dari %2 berkas untuk diseret…</translation>
+    </message>
+    <message>
+        <source>Getting ready to drag…</source>
+        <translation>Bersiap untuk diseret…</translation>
     </message>
 </context>
 <context>
@@ -24451,6 +24539,22 @@ Kebutuhannya
         <source>or drop them here</source>
         <translation>atau letakkan di sini</translation>
     </message>
+    <message>
+        <source>Copied</source>
+        <translation>Disalin</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Salin</translation>
+    </message>
+    <message>
+        <source>Selected. Copy it from your browser&apos;s menu.</source>
+        <translation>Dipilih. Salin dari menu browser Anda.</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Teks</translation>
+    </message>
 </context>
 <context>
     <name>WebShareSheet</name>
@@ -24655,6 +24759,60 @@ Kebutuhannya
         <location filename="../qml/components/WebShareSheet.qml" line="484"/>
         <source>Done</source>
         <translation>Selesai</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Teks</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files</source>
+        <translation>
+            <numerusform>%n berkas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Choose a folder to share</source>
+        <translation>Pilih folder untuk dibagikan</translation>
+    </message>
+    <message>
+        <source>Add a folder to share</source>
+        <translation>Tambah folder untuk dibagikan</translation>
+    </message>
+    <message>
+        <source>A phone or computer on the same network scans the code and opens a page in its browser, with no app needed. It can download the files and folders you pick, copy text you write, and send files back to this PC.</source>
+        <translation>Ponsel atau komputer di jaringan yang sama memindai kode dan membuka halaman di browsernya, tanpa aplikasi. Perangkat itu dapat mengunduh berkas dan folder yang Anda pilih, menyalin teks yang Anda tulis, dan mengirim berkas ke PC ini.</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>Folder</translation>
+    </message>
+    <message>
+        <source>Type or paste the text to share</source>
+        <translation>Ketik atau tempel teks yang ingin dibagikan</translation>
+    </message>
+    <message>
+        <source>Text to share</source>
+        <translation>Teks yang dibagikan</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Kembali</translation>
+    </message>
+    <message>
+        <source>Add text</source>
+        <translation>Tambah teks</translation>
+    </message>
+    <message>
+        <source>Share text</source>
+        <translation>Bagikan teks</translation>
+    </message>
+    <message>
+        <source>Shared</source>
+        <translation>Dibagikan</translation>
     </message>
 </context>
 <context>
