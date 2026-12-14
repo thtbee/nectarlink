@@ -63,6 +63,13 @@ change things that need a step from you, and its notes say so.
 - **Stopping a mirror with Elevated stays stopped.** Stopping it right as it started could make the
   phone ask for screen-capture consent anyway, or end a new mirror that had just replaced it. Thanks
   to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1459](https://github.com/thtbee/nectarlink/pull/1459)).
+- **Elevated connects again after pairing on Android 17.** Pairing with Wireless debugging said
+  the code was right, but Elevated then never connected: wireless debugging refused the
+  connection. On Android 17 the first pairing tried every candidate port at once, and each try
+  could make a key of its own, so the phone remembered one key while NectarLink kept another.
+  NectarLink now makes one key for all of them, and replaces a stored key that doesn't match its
+  certificate, which a phone that hit this may have. On such a phone, pair once more. Thanks to
+  [@rootless-dev](https://github.com/rootless-dev) ([#1460](https://github.com/thtbee/nectarlink/pull/1460)).
 
 ## 0.1.7 (2026-12-14)
 

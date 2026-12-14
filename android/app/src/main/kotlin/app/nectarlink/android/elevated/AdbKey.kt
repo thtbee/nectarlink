@@ -12,6 +12,8 @@ import java.security.SecureRandom
 import java.security.Signature
 import java.security.cert.Certificate
 import java.security.cert.CertificateFactory
+import java.security.interfaces.RSAPrivateKey
+import java.security.interfaces.RSAPublicKey
 import java.security.spec.PKCS8EncodedKeySpec
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -29,7 +31,13 @@ internal class AdbKey private constructor(val privateKey: PrivateKey, val certif
         private const val KEY_FILE = "adb.key"
         private const val CERT_FILE = "adb.crt"
 
-        /** The stored key, or a new one. */
+        /**
+         * The stored key, or a new one. One load at a time: pairing loads it
+         * on every candidate port at once, and loads that each made a key of
+         * their own would pair with one key and leave another on disk, which
+         * adbd then refuses.
+         */
+        @Synchronized
         fun load(dir: File): AdbKey {
             val keyFile = File(dir, KEY_FILE)
             val certFile = File(dir, CERT_FILE)
@@ -37,7 +45,8 @@ internal class AdbKey private constructor(val privateKey: PrivateKey, val certif
                 runCatching {
                     val key = KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(keyFile.readBytes()))
                     val cert = CertificateFactory.getInstance("X.509").generateCertificate(certFile.inputStream())
-                    return AdbKey(key, cert)
+                    // A key and a certificate of different keys never connect: make a new pair.
+                    if (matches(key, cert)) return AdbKey(key, cert)
                 }
             }
             val pair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048, SecureRandom()) }.generateKeyPair()
@@ -50,9 +59,17 @@ internal class AdbKey private constructor(val privateKey: PrivateKey, val certif
         }
 
         /** Forgets the key (unpaired: a new one is made next time). */
+        @Synchronized
         fun delete(dir: File) {
             File(dir, KEY_FILE).delete()
             File(dir, CERT_FILE).delete()
+        }
+
+        /** Whether [cert] is for [key]: the same RSA modulus. */
+        private fun matches(key: PrivateKey, cert: Certificate): Boolean {
+            val private = key as? RSAPrivateKey ?: return false
+            val public = cert.publicKey as? RSAPublicKey ?: return false
+            return private.modulus == public.modulus
         }
 
         /**

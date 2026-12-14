@@ -38,4 +38,52 @@ class AdbKeyTest {
         val fresh = AdbKey.load(dir)
         assert(!fresh.privateKey.encoded.contentEquals(first.privateKey.encoded))
     }
+
+    /**
+     * Pairing on Android 17 tries every candidate port at once, each with a
+     * connection of its own, so the first pairing loads the key from several
+     * threads while none exists yet. They must all get the one key that is
+     * then kept, or adbd remembers a key the next connection doesn't use.
+     */
+    @Test
+    fun loadsAtOnceShareOneKey() {
+        val dir = folder.newFolder()
+        val start = java.util.concurrent.CountDownLatch(1)
+        val loads = (1..8).map {
+            java.util.concurrent.CompletableFuture.supplyAsync {
+                start.await()
+                AdbKey.load(dir)
+            }
+        }
+        start.countDown()
+        val keys = loads.map { it.get() }
+        val kept = AdbKey.load(dir)
+        for (key in keys) {
+            assertArrayEquals(kept.privateKey.encoded, key.privateKey.encoded)
+            assertArrayEquals(kept.certificate.encoded, key.certificate.encoded)
+        }
+        assertArrayEquals(kept.certificate.publicKey.encoded, publicOf(kept))
+    }
+
+    /**
+     * A key and a certificate of different keys (left by loads racing before
+     * that was fixed) can never connect: a matching pair replaces them.
+     */
+    @Test
+    fun aKeyAndCertificateThatDontMatchAreReplaced() {
+        val dir = folder.newFolder()
+        val first = AdbKey.load(dir)
+        val other = folder.newFolder().let { AdbKey.load(it) }
+        java.io.File(dir, "adb.crt").writeBytes(other.certificate.encoded)
+        val loaded = AdbKey.load(dir)
+        assertArrayEquals(loaded.certificate.publicKey.encoded, publicOf(loaded))
+        assert(!loaded.privateKey.encoded.contentEquals(first.privateKey.encoded))
+        assertArrayEquals(loaded.certificate.encoded, AdbKey.load(dir).certificate.encoded)
+    }
+
+    private fun publicOf(key: AdbKey): ByteArray {
+        val rsa = key.privateKey as java.security.interfaces.RSAPrivateCrtKey
+        val spec = java.security.spec.RSAPublicKeySpec(rsa.modulus, rsa.publicExponent)
+        return java.security.KeyFactory.getInstance("RSA").generatePublic(spec).encoded
+    }
 }
