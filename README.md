@@ -121,7 +121,8 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
   turn on **Sync copied passwords**, and one-time codes are never kept in the history.
 - **Files and folders** both ways at Wi-Fi speed, with resume after a dropped
   connection, **Send to** in File Explorer, and the phone's storage in File
-  Explorer. It also works with LocalSend devices, without pairing.
+  Explorer. It also works with LocalSend devices, without pairing, and shares
+  files by QR code with any phone or computer nearby.
 - **Synced folders**: keep a phone folder and a PC folder in step, one way or
   both ways, with a copy kept when a file changed on both sides.
 - **Photos**: the phone's camera roll, screenshots and albums on the PC, and
@@ -159,7 +160,7 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
 
 **And more**: media controls both ways, battery alerts, Find my device, a
 searchable **Timeline** of everything that moved, a **Command Palette**
-(`Ctrl+Alt+Space`), a slide-out **Shelf**, a home-screen widget, and a
+(`Ctrl+Alt+Space`), a slide-out **Shelf** with your clipboard history, home-screen widgets, and a
 **Connection Doctor** that finds and fixes what keeps devices from connecting.
 An optional **Nectar Island** at the top of the screen shows calls, music and
 transfers. Five themes, **Hive**, **Bloom**, **Glass**, **Graphite** and **Fluent**, each
