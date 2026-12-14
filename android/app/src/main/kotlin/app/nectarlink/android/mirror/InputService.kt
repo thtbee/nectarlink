@@ -368,7 +368,7 @@ class InputService : AccessibilityService() {
                     return
                 }
                 runCatching { node.refresh() }
-                val shown = if (node.isShowingHintText) 0 else node.text?.length ?: 0
+                val shown = node.fieldText().length
                 // A password field may show no length: select what Assist typed there.
                 val known = if (node.isPassword) secret.selectAll(node, SystemClock.uptimeMillis()) else null
                 if (known == null) {
@@ -425,11 +425,10 @@ class InputService : AccessibilityService() {
             return false
         }
         runCatching { node.refresh() }
-        val showingHint = node.isShowingHintText
-        if (node.isPassword) return editSecret(node, showingHint, change)
+        val rawText = node.fieldText()
+        if (node.isPassword) return editSecret(node, rawText.length, change)
         // Focus left the password field.
         forgetSecret()
-        val rawText = if (showingHint) "" else node.text?.toString().orEmpty()
         val now = SystemClock.uptimeMillis()
         val lagging = typing.lagging(node, rawText, now)
         val usePending = lagging != null
@@ -459,9 +458,8 @@ class InputService : AccessibilityService() {
      * runs on what Assist typed there itself ([SecretField]). Never writes the
      * field's shown text back, and logs nothing of what's typed.
      */
-    private fun editSecret(node: AccessibilityNodeInfo, showingHint: Boolean, change: (String, Int, Int) -> Edit?): Boolean {
+    private fun editSecret(node: AccessibilityNodeInfo, shown: Int, change: (String, Int, Int) -> Edit?): Boolean {
         typing.clear()
-        val shown = if (showingHint) 0 else node.text?.length ?: 0
         val decided = secret.edit(node, shown, node.textSelectionStart, node.textSelectionEnd, SystemClock.uptimeMillis()) { text, start, end ->
             change(text, start, end)?.let { SecretField.Typed(it.text, it.cursor) }
         }

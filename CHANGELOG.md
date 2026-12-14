@@ -40,6 +40,12 @@ change things that need a step from you, and its notes say so.
   ([#1259](https://github.com/thtbee/nectarlink/issues/1259),
   [#1449](https://github.com/thtbee/nectarlink/issues/1449)).
 
+- **Type on phone no longer keeps the placeholder.** In Telegram and WhatsApp, typing from the PC
+  into an empty message box left its placeholder in front of the text, so the box read
+  "MessageHello". Some apps report the placeholder as the box's text, and NectarLink now spots
+  that and starts from an empty box. Thanks to [@kedar284](https://github.com/kedar284) for
+  reporting it in [#1454](https://github.com/thtbee/nectarlink/issues/1454).
+
 ## 0.1.7 (2026-12-14)
 
 The Shelf is now your clipboard history, with pins, search and Incognito, and you can arrange Home
