@@ -88,7 +88,7 @@
     <string name="action_send_files">파일 보내기</string>
     <string name="action_send_folder">폴더 보내기</string>
     <string name="input_service_label">NectarLink: PC에서 제어</string>
-    <string name="input_service_description">페어링된 PC와 화면을 공유하는 동안 PC의 마우스와 키보드로 이 휴대폰에서 탭, 스와이프, 입력을 할 수 있게 합니다. 그 밖의 내용은 읽지 않습니다.</string>
+    <string name="input_service_description">페어링된 PC와 화면을 공유하거나 PC에서 입력하는 동안 PC의 마우스와 키보드로 이 휴대폰을 탭하고, 스와이프하고, 입력할 수 있게 합니다. 그 밖의 내용은 읽지 않습니다.</string>
     <string name="control_title">PC의 마우스와 키보드 사용</string>
     <string name="control_off">PC에 이 화면이 표시되는 동안 PC에서 탭, 스와이프, 입력을 할 수 있습니다. 접근성에서 NectarLink를 켜세요.</string>
     <string name="control_harmony_blocked">HarmonyOS에서는 사용할 수 없습니다. HarmonyOS는 Android 앱이 화면을 제어하도록 허용하지 않습니다.</string>
@@ -2096,9 +2096,9 @@
     <string name="disclosure_apps_title">PC에서 내 앱</string>
     <string name="disclosure_apps_text">NectarLink는 이 휴대폰에 있는 앱의 이름과 아이콘을 페어링된 PC로 보냅니다. 따라서 알림이 어느 앱에서 왔는지 확인하고, PC에서 앱을 열거나 제거할 수 있습니다. Elevated를 사용하면 업무용 프로필과 복제된 프로필의 앱도 포함됩니다.</string>
     <string name="disclosure_control_title">PC에서 이 휴대폰 제어</string>
-    <string name="disclosure_control_text">NectarLink는 페어링된 PC에서 이 휴대폰을 제어할 수 있도록 Android의 접근성 서비스를 사용합니다. PC의 마우스와 키보드로 탭, 스와이프, 스크롤, 입력을 하고, 입력 중인 텍스트 필드를 읽어 텍스트를 넣고 보내기를 누릅니다. PC에서 사용자가 한 동작에만 반응하고 스스로 동작하지 않으며, 화면에 있는 내용을 수집하거나 공유하지 않습니다.</string>
-    <string name="disclosure_elevated_text">Elevated는 NectarLink에 일반 앱에는 없는 기능을 부여합니다. 이 휴대폰 자체의 무선 디버깅을 사용하거나, 선택한 경우 Shizuku 또는 Root를 사용하며, 이 휴대폰에서만 실행됩니다. 이를 통해 NectarLink는 매번 묻지 않고 화면과 소리를 공유하고, PC의 포인터를 표시하고, PC에서 앱을 별도의 창으로 열고, 통화 소리를 PC로 전달하고(녹음하지 않음), 통화를 제어하고, Wi-Fi, Bluetooth, 핫스팟, 위치를 켜거나 끄고, 밝기와 화면 회전을 설정할 수 있습니다. 또한 방해 금지 및 시스템 설정 변경 권한을 스스로 부여합니다. NectarLink가 백그라운드에 있는 동안에도 이 휴대폰에서 복사한 내용을 읽어 PC로 보낼 수 있습니다. 다시 시작한 후에는 설정에서 해당 옵션을 켠 경우에만 무선 디버깅을 다시 켭니다. Elevated는 사용자가 직접 켜며, 설정에서 언제든지 끌 수 있습니다.</string>
-    <string name="disclosure_elevated_pause">필요할 때만 Assist 또는 금융 앱에서 일시 중지를 켜면, 어떤 앱이 열려 있는지 확인하기 위해 사용 정보 접근 권한을 스스로 부여하고, 해당 앱에서는 자체 접근성 서비스를 껐다가 다시 켭니다. 사용자가 끈 서비스는 절대 켜지 않습니다.</string>
+    <string name="disclosure_control_text">NectarLink는 페어링된 PC에서 이 휴대폰을 제어할 수 있도록 Android의 접근성 서비스를 사용합니다. PC의 마우스와 키보드로 탭, 스와이프, 스크롤, 입력을 하고, 입력 중인 텍스트 필드를 읽어 텍스트를 넣고 보내기를 누릅니다. PC에서 사용자가 한 동작에만 반응하고 스스로 동작하지 않으며, 화면에 있는 내용을 수집하거나 공유하지 않습니다. 또한 PC에서 입력하는 동안 이 휴대폰의 키보드를 숨깁니다. 설정에서 끌 수 있습니다.</string>
+    <string name="disclosure_elevated_text">Elevated는 NectarLink에 일반 앱에는 없는 기능을 부여합니다. 이 휴대폰 자체의 무선 디버깅을 사용하거나, 선택한 경우 Shizuku 또는 Root를 사용하며, 이 휴대폰에서만 실행됩니다. 이를 통해 NectarLink는 매번 묻지 않고 화면과 소리를 공유하고, PC의 포인터를 표시하고, PC에서 앱을 별도의 창으로 열고, 통화 소리를 PC로 전달하고(녹음하지 않음), 통화를 제어하고, Wi-Fi, Bluetooth, 핫스팟, 위치를 켜거나 끄고, 밝기와 화면 회전을 설정할 수 있습니다. 또한 방해 금지 및 시스템 설정 변경 권한을 스스로 부여합니다. NectarLink가 백그라운드에 있는 동안에도 이 휴대폰에서 복사한 내용을 읽어 PC로 보낼 수 있습니다. 다시 시작한 후에는 설정에서 해당 옵션을 켠 경우에만 무선 디버깅을 다시 켭니다. Elevated는 사용자가 직접 켜며, 설정에서 언제든지 끌 수 있습니다. Android 13 이하에서는 Elevated가 루트를 사용하지 않는 한 화면을 공유할 때마다 Android가 묻습니다.</string>
+    <string name="disclosure_elevated_pause">‘PC에서 휴대폰을 사용할 때만 Assist 사용’ 또는 금융 앱에서 일시 중지를 켜면, 어떤 앱이 열려 있는지 확인하기 위해 사용 정보 접근 권한을 스스로 부여하고, 해당 앱에서는 자체 접근성 서비스를 껐다가 다시 켭니다. 사용자가 끈 서비스는 절대 켜지 않습니다.</string>
     <string name="disclosure_usage_title">열려 있는 앱</string>
     <string name="disclosure_usage_text">금융 앱이 열려 있는 동안 일시 중지하려면 NectarLink가 어떤 앱이 화면 앞에 있는지 확인해야 합니다. 이 확인은 휴대폰에서만 이루어지며 어디에도 전송되지 않습니다.</string>
     <string name="disclosure_private">사용자의 페어링된 기기에만 종단 간 암호화되어 전송되며, 저희에게는 절대 전송되지 않습니다.</string>

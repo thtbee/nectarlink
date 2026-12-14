@@ -78,7 +78,7 @@
     <string name="action_send_files">傳送檔案</string>
     <string name="action_send_folder">傳送資料夾</string>
     <string name="input_service_label">NectarLink：從電腦控制</string>
-    <string name="input_service_description">在你將本手機螢幕分享給已配對電腦時，允許電腦的滑鼠和鍵盤在本手機上輕觸、滑動和輸入。它不會讀取其他內容。</string>
+    <string name="input_service_description">在你與已配對的電腦分享這支手機的螢幕或從電腦向其輸入時，讓電腦的滑鼠和鍵盤在這支手機上輕觸、滑動和輸入。不會讀取其他任何內容。</string>
     <string name="control_title">使用電腦的滑鼠和鍵盤</string>
     <string name="control_off">在電腦顯示本手機螢幕時，從電腦上輕觸、滑動和輸入。請在無障礙設定中啟用 NectarLink。</string>
     <string name="control_harmony_blocked">在 HarmonyOS 上不可用。HarmonyOS 不允許 Android 應用程式控制螢幕。</string>
@@ -1964,8 +1964,8 @@
     <string name="disclosure_apps_title">電腦上的應用程式</string>
     <string name="disclosure_apps_text">NectarLink 會把此手機上應用程式的名稱和圖示傳送到已配對的電腦，讓你看到通知來自哪個應用程式，在電腦上開啟應用程式以及解除安裝應用程式。使用 Elevated 時，也包括工作資料和應用程式分身中的應用程式。</string>
     <string name="disclosure_control_title">從電腦控制此手機</string>
-    <string name="disclosure_control_text">NectarLink 使用 Android 的無障礙服務，讓已配對的電腦可以控制此手機：用電腦的滑鼠和鍵盤輕觸、滑動、捲動和輸入，並讀取你正在輸入的文字欄位，以便填入文字並輕觸傳送。它只回應你在電腦上的操作，絕不會自行操作，也不會收集或分享你螢幕上的內容。</string>
-    <string name="disclosure_elevated_text">Elevated 讓 NectarLink 擁有普通應用程式沒有的能力。它使用此手機內建的無線除錯，或你選擇的 Shizuku 或 root，並且只在此手機上執行。有了它，NectarLink 可以分享螢幕和聲音而無需每次詢問、顯示電腦的指標、在電腦上以獨立視窗開啟應用程式、把通話聲音傳到電腦（絕不錄音）、控制通話、開關 Wi-Fi、藍牙、熱點和位置資訊，以及設定亮度和螢幕旋轉。它還會為自己授予勿擾模式和修改系統設定的權限。它可以在 NectarLink 位於背景時讀取你在此手機上複製的內容，以便傳送到你的電腦。只有當你在設定中開啟相應選項時，它才會在重新啟動後重新開啟無線除錯。Elevated 由你自己開啟，你可以隨時在設定中關閉它。</string>
+    <string name="disclosure_control_text">NectarLink 使用 Android 的無障礙服務，讓已配對的電腦可以控制此手機：用電腦的滑鼠和鍵盤輕觸、滑動、捲動和輸入，並讀取你正在輸入的文字欄位，以便填入文字並輕觸傳送。它只回應你在電腦上的操作，絕不會自行操作，也不會收集或分享你螢幕上的內容。在你從電腦輸入時，它也會隱藏這支手機的鍵盤，除非你在設定中關閉此功能。</string>
+    <string name="disclosure_elevated_text">Elevated 讓 NectarLink 擁有普通應用程式沒有的能力。它使用此手機內建的無線除錯，或你選擇的 Shizuku 或 root，並且只在此手機上執行。有了它，NectarLink 可以分享螢幕和聲音而無需每次詢問、顯示電腦的指標、在電腦上以獨立視窗開啟應用程式、把通話聲音傳到電腦（絕不錄音）、控制通話、開關 Wi-Fi、藍牙、熱點和位置資訊，以及設定亮度和螢幕旋轉。它還會為自己授予勿擾模式和修改系統設定的權限。它可以在 NectarLink 位於背景時讀取你在此手機上複製的內容，以便傳送到你的電腦。只有當你在設定中開啟相應選項時，它才會在重新啟動後重新開啟無線除錯。Elevated 由你自己開啟，你可以隨時在設定中關閉它。在 Android 13 及更早版本上，除非 Elevated 使用 root，否則每次分享螢幕前 Android 仍會詢問。</string>
     <string name="disclosure_elevated_pause">如果你開啟「僅在電腦使用手機時開啟 Assist」或「為銀行應用程式暫停」，它會為自己授予使用情況存取權限以查看哪個應用程式處於開啟狀態，並為此關閉再重新開啟它自己的無障礙服務。它絕不會開啟你已關閉的服務。</string>
     <string name="disclosure_usage_title">哪個應用程式處於開啟狀態</string>
     <string name="disclosure_usage_text">為了在銀行應用程式開啟時暫停，NectarLink 需要知道哪個應用程式在前景。它只在手機上檢查，絕不會傳送到任何地方。</string>
