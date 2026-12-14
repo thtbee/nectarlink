@@ -180,6 +180,24 @@ Per paired device:
 | **Make copied photos smaller for apps that only take PNG** *(Linux)* | **Off** | Shrinks only the `image/png` copy of large copied photos to at most 2048 px on the longest side. Apps that take JPEG still get the original photo. |
 | **Apps kept out of clipboard history** *(Windows)* | Empty list | Lets you list apps whose copies stay out of clipboard history. Each app can be set to **Excluded** (neither saved to history nor sent to other devices) or **History only** (kept out of history on both devices while still syncing the latest copy). Add from currently running windowed apps or browse for a `.exe` file; matches by executable file name (case-insensitive). New apps start as **Excluded**. What a password manager marks private is never saved to history and never syncs as a normal copy, even from a **History only** app. |
 
+**Clipboard history**, its limits on this PC (with history off in Storage and privacy, they wait for it):
+
+| Setting | Default | What It Does |
+| :--- | :--- | :--- |
+| **Incognito mode** | **Off** | Stops this PC saving new clips to its history. Clips still sync. The Shelf's header has the same switch. |
+| **Move a copied item to the top** | **On** | Copying something already in history moves it to the top of recent clips. Pinned clips stay where they are. |
+| **Maximum saved clips** | `50` (`25`, `50`, `100`, `250`, `500`) | The oldest clips go first. Pinned clips don't count. |
+| **Keep clipboard history for** | `1 week` (`1 hour`, `1 day`, `1 week`, `30 days`, `Forever`) | How long unpinned clips stay. |
+
+**Shelf**, how it opens and closes:
+
+| Setting | Default | What It Does |
+| :--- | :--- | :--- |
+| **Close Shelf after copying** | **Off** | Hides the Shelf after you copy a clip from it. A pinned Shelf stays open. |
+| **Close Shelf after leaving it** | `Immediately` (`5 seconds` up to `15 minutes`) | How long an unpinned Shelf waits before closing when you click away. Coming back cancels the countdown. |
+| **Show which device each clip came from** | **On** | Lists the device name under each clip in the Shelf. |
+| **Open Shelf at screen edge** *(Windows)* | **Off** | Opens the Shelf when the pointer reaches the edge of the main screen. It waits while a full-screen app or game is in front. When on: **Screen edge** (`Left`, `Right`, default `Right`), **Trigger position** (`Top`, `Center`, `Bottom`, default `Center`), **Trigger height** (`15%`, `25%`, `50%`, default `25%`), **Trigger thickness** (`2 px`, `4 px`, `8 px`, default `4 px`) and **Edge indicator** (`Off`, `Neutral`, `Accent`, default `Off`). |
+
 ---
 
 ### 10. Screen
@@ -247,6 +265,8 @@ Per paired device:
 | **Plain Now playing** | **Off** | Now playing on Home and in the tray flyout keeps the app's own colors, with no glow from the artwork behind it. In the flyout the card takes a calm surface with a touch of your accent color. Graphite already looks this way. |
 | **Player order** *(Windows and Linux)* | **Automatic** | The order of this PC's player buttons on the **Now playing** card: as Windows or Linux lists them (**Automatic**), by name (**A to Z**), or your own (**Custom**). With **Custom**, drag a button on the card to move it, or focus it and press `Ctrl` with the left or right arrow; NectarLink remembers the order, and players it hasn't seen yet go at the end. |
 | **Now playing layout** | **Compact** | Choose **Compact**, **Controls** or **Full** for Now playing on Home and in the tray flyout. |
+| **Active player at bottom** | **Off** | In the all-players list, puts the active player below the others, so its buttons sit closer to a taskbar at the bottom. |
+| **Show Open app button** | **On** | Keeps the open-app button in Now playing's header. Clicking the cover or title still opens the app. |
 | **Show what's playing in Discord** | **Off** | Shows what's playing on your phone or this PC as your Discord status: "Listening to", the title, the artist (or the app) and the time. It goes through the Discord app on this PC and appears once Discord is running. Discord shows it to people who can see your status. It clears when playback pauses or stops, and nothing shows for apps set to **Hide** under **Notifications** or while the PC is locked. |
 | **Stream PC audio to phone** | **Off** (default) | Streams real-time Windows system audio (uncompressed 16-bit stereo) to your connected phone so you can listen through your phone's speakers or headphones. |
 | **Mute this PC while a phone plays its sound** *(Windows and Linux)* | **On** | Mutes this PC's speakers while a phone plays its sound, so you don't hear it twice: with **Stream PC audio to phone**, **Play on phone** or **Sound on phone** on Windows, and with **Play on phone** or **Sound on phone** on Linux. They come back as they were when the sound stops, the phone disconnects or NectarLink quits, and at the next start after a crash. Speakers you muted yourself stay muted, and if you unmute them meanwhile, they stay on. |
@@ -344,9 +364,11 @@ Language, startup, the tray and Nectar Island.
 | **Island edge** *(Windows, macOS, Linux X11 and Wayland with layer-shell, shown when the pill is on)* | **Top** | Places `Nectar Island` along the **Top** of the screen, or at the **Bottom** just above the taskbar, Dock or panel. On Wayland without layer-shell, such as GNOME, drag the pill instead. |
 | **Island position** *(Windows, macOS, Linux X11 and Wayland with layer-shell, shown when the pill is on)* | **Center** | Where the pill sits along that edge: **Left**, **Center** or **Right**. |
 | **Keep out of the way** *(Windows, shown when Nectar Island is On)* | **On** | With a window under it, the pill gets small and clicks go through to the window; rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls. |
+| **Island look** *(shown when Nectar Island is On)* | **Dark** | **Dark** keeps the Island dark always; **Like the app** makes it light or dark with the app. |
 | **Island size** *(shown when Nectar Island is On)* | `Small`, `Normal` (default), `Large` | How big the Island is, on top of App size. |
 | **Island shows** *(shown when the pill is on)* | **While something's on** | **Always** keeps the pill up with nothing on, showing your phone's name; a click opens NectarLink. **While something's on** shows it during a call, a transfer, a song or a notification. **Briefly** shows it for a few seconds when something starts or ends, then hides it until the next thing; calls stay shown all through. To never show it, turn off **Nectar Island**. |
 | **Small pill** *(shown when the pill is on)* | **Off** | Keeps the Island small on any system, showing only what's on (the album art, a transfer's progress, a call's time) without words or buttons. Point at it to open it whole. A new song, call, transfer or notification shows it whole for a few seconds. |
+| **This PC's players too** *(Windows and Linux, shown when Island triggers › Media is On)* | **Off** | Also shows music and videos playing on this PC. With more than one, a button switches between them. |
 
 **Quit NectarLink** sits in its own card at the foot of **General**. It asks first only when quitting would stop something, such as a file still sending, a call or screen sharing, and says what. `Ctrl+Q` (`Cmd+Q` on a Mac), the tray menu, a right-click on Nectar Island and the Command Palette quit the same way.
 
@@ -381,7 +403,7 @@ History, caches and what leaves this PC.
 | :--- | :--- | :--- |
 | **Hide from screen sharing** | **Off** | Keeps NectarLink windows, mirrored screens and pop-ups out of screen shares and screenshots. |
 | **Send a daily count** | **On** | Once a day sends the app's version, the platform and how often each feature worked or failed, with a random ID made only for counting installs. Off, nothing goes and that ID is deleted. See [Privacy and Security](privacy-and-security.md). |
-| **Clipboard history** | **On** (default) / up to 50 clips / 128 MB / kept 7 days | Toggles the Windows DPAPI encrypted local clipboard history (`clipboard_history.enc` and `clipboard_images/<id>.enc`) and provides a **Clear** button. |
+| **Clipboard history** | **On** (default) / up to 50 clips, kept 7 days (both set in Clipboard) / 128 MB of images | Toggles the Windows DPAPI encrypted local clipboard history (`clipboard_history.enc` and `clipboard_images/<id>.enc`) and provides a **Clear** button. |
 | **Notification history** | **On** (default) / up to 300 alerts a day, at most 3,000 | Keeps dismissed phone notifications (`notification-history.json`) and cached notification images on this PC, with a **Clear** button. |
 | **Keep notification history for** | **1 day** (default), 3 days, 1 week or 30 days | How long notification history is kept before it's removed. Cached images stay a day longer. |
 | **Cross-device timeline** | `30d`, `90d` (default), `1y`, `All` (max 5,000 items) | Sets how long `Timeline` activity entries are kept before auto-purging, with **Open** and **Clear** buttons. |
@@ -608,7 +630,7 @@ Each paired device keeps its own Home layout. The PC card comes first, with the 
 | :--- | :--- | :--- |
 | **History › Notification history** | | Notifications go to your PCs live and aren't kept a second time on the phone. |
 | **History › Clipboard history** | **On**, with **Clear** | The encrypted history on this phone (Android Keystore, AES-256-GCM; 50 items, 7 days, 128 MB) and a way to clear it. |
-| **History › Keep the Timeline for** | **90 days** (30 days, 90 days, 1 year, Always), with **Clear** | How long the cross-device Timeline keeps things on this phone (up to 5,000 items). |
+| **History › Timeline** | **90 days** (30 days, 90 days, 1 year, Always), with **Clear** | How long the cross-device Timeline keeps things on this phone (up to 5,000 items). |
 | **Caches › Message cache** | **Clear** | Temporary MMS files, cleared by themselves after 5 minutes. |
 | **Caches › Photo thumbnails & camera cache** | **Clear** | Temporary Continuity Camera captures, cleared by themselves within 24 hours. |
 | **Caches › Received-file history** | **Clear** | The transfer list, not the files in `Download/Nectarlink`. |
