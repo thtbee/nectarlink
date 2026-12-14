@@ -611,14 +611,7 @@ fn continue_gallery_save(job: GalleryDownload) {
 
 fn already_in_folder(src: &Path, dir: &Path, canonical_dir: Option<&Path>) -> bool {
     src.parent().is_some_and(|parent| {
-        if parent == dir {
-            return true;
-        }
-        #[cfg(windows)]
-        if parent.to_string_lossy().eq_ignore_ascii_case(&dir.to_string_lossy()) {
-            return true;
-        }
-        canonical_dir.is_some_and(|target| parent.canonicalize().is_ok_and(|p| p == target))
+        parent == dir || canonical_dir.is_some_and(|target| parent.canonicalize().is_ok_and(|p| p == target))
     })
 }
 
