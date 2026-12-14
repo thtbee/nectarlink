@@ -30,5 +30,8 @@ the issue publicly.
 
 ## Supported versions
 
-Security fixes go into the latest release. Both apps update themselves from
-GitHub Releases, so keeping **Check for updates** on is the way to get them.
+Security fixes go into the latest release. The apps from GitHub Releases update
+themselves, so keeping **Check for updates** on (**Check for updates
+automatically** on the phone) is the way to get them. The Mac app doesn't update
+itself yet: install each new release over the old one. F-Droid updates its own
+build of the phone app.
