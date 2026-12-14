@@ -108,9 +108,16 @@ Item {
         }
 
         function test_the_selection_drags_together() {
-            pane.selectOnly(1)
-            pane.toggleAt(2)
+            waitForRendering(pane)
+            mouseClick(root.shownRow(pane, "Download/IMG_1.jpg"), 20, 20)
+            mouseClick(root.shownRow(pane, "Download/IMG_2.jpg"), 20, 20, Qt.LeftButton, Qt.ControlModifier)
+            compare(pane.selectedPaths, ["Download/IMG_1.jpg", "Download/IMG_2.jpg"], "Ctrl+click picked both")
+            verify(pane.canRead, "the list can bring files over")
+            // Past the double-click time, so the press below starts a drag.
+            wait(Qt.styleHints.mouseDoubleClickInterval + 50)
             const area = startRowDrag("Download/IMG_2.jpg")
+            verify(area.pressed, "the row has the press")
+            verify(area.dragWanted, "the move went past the drag distance")
             compare(PhoneFiles.prepared[0], ["Download/IMG_1.jpg", "Download/IMG_2.jpg"])
             mouseRelease(area, 60, 26, Qt.LeftButton)
             compare(pane.selectedCount, 2, "letting go doesn't pick only the row")
