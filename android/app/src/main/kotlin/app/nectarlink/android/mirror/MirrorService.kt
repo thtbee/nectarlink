@@ -613,12 +613,11 @@ class MirrorService : Service() {
     private fun stopSharing(reason: MirrorEndReason = MirrorEndReason.STOPPED) {
         if (stoppedFor == null) stoppedFor = reason
         val stoppedPc = pcId
-        // Cleared before slow cleanup and before closing the socket so the reader
-        // immediately sees the stop came from here and never misclassifies it as a failure.
+        // Cleared and closed before the slow cleanup below, so the reader knows at
+        // once the end came from here. pcId and current stay set until the end:
+        // a start that arrives meanwhile still queues behind this session (#893).
         val socket = elevatedSocket
         elevatedSocket = null
-        pcId = null
-        if (current === this) current = null
         socket?.let { runCatching { it.close() } }
         stoppedPc?.let { SoftKeyboardHider.onSessionEnded(it) }
         releaseRotation()
@@ -647,6 +646,8 @@ class MirrorService : Service() {
         PcSoundVolume.stop()
         projection?.let { runCatching { it.stop() } }
         projection = null
+        pcId = null
+        if (current === this) current = null
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
         // The same PC asked for a new session while this one was still on (#893).
