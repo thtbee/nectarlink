@@ -920,15 +920,16 @@ Item {
         }
         // Opens the source menu at (x, y) in `source`; `withMore` adds Open
         // in a window. The window list is read again for the window entry.
-        // Opened from the keyboard (the button had Tab's focus), the first entry
-        // takes focus, and it goes back to the button when the menu closes.
-        function openWebcamMenu(source, x, y, withMore) {
+        // Opened from the keyboard (`fromKeyboard`: the button had Tab's focus),
+        // the first entry takes focus, and it goes back to the button when the
+        // menu closes.
+        function openWebcamMenu(source, x, y, withMore, fromKeyboard) {
             if (Webcam.pcWindowSupported)
                 Webcam.refreshPcWindows()
             webcamMenu.home = home
             webcamMenu.from = source
             webcamMenu.at = Qt.point(x, y)
-            webcamMenu.fromKeyboard = Theme.focusVisible(source)
+            webcamMenu.fromKeyboard = fromKeyboard === true
             webcamMenu.openAt(source, x, y, webcamEntries(withMore), webcamMenu.fromKeyboard)
         }
         function pickWebcam(key) {
@@ -1131,7 +1132,8 @@ Item {
                             iconPath: Icons.switchCamera
                             text: home.webcamSourceLabel(Webcam.activeSource)
                             Accessible.description: qsTr("Webcam source")
-                            onClicked: home.openWebcamMenu(webcamSourceBtn, 0, webcamSourceBtn.height + 4, false)
+                            onClicked: home.openWebcamMenu(webcamSourceBtn, 0, webcamSourceBtn.height + 4, false,
+                                                           Theme.focusVisible(webcamSourceBtn))
                         }
                         Segmented {
                             visible: Webcam.activeSource === "camera"
@@ -2214,7 +2216,10 @@ Item {
                         else
                             AppController.startContinuityCamera("scan")
                         break
-                    case "webcam": home.openWebcamMenu(tile.sideButton, 0, tile.sideButton.height + 4, true); break
+                    case "webcam":
+                        home.openWebcamMenu(tile.sideButton, 0, tile.sideButton.height + 4, true,
+                                            Theme.focusVisible(tile.sideButton))
+                        break
                     }
                 }
 

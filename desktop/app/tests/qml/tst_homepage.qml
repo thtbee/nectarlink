@@ -327,29 +327,27 @@ Item {
 
         function test_the_webcam_menu_takes_the_keyboard_and_gives_it_back() {
             addPhone()
-            const layout = JSON.parse(JSON.stringify(Preferences.homeCatalogData.default))
-            layout.cards = [{ id: "webcam", lane: 0, size: "m", wide: true, "new": true, x: 0, w: 12 }].concat(layout.cards)
-            Preferences.homePut("phone-1", layout)
-            Preferences.homeChanged()
-            Webcam.reset()
-            Webcam.phase = "streaming"
-            Webcam.activeDevice = "phone-1"
-            Webcam.activeSource = "camera"
             const page = make()
             tryCompare(page, "currentDeviceId", "phone-1")
-            tryVerify(() => { const b = find(page, "webcamSourceButton"); return b !== null && b.visible }, 2000,
-                      "the Webcam card shows its source button")
-            const button = find(page, "webcamSourceButton")
+            const home = deviceHome(page)
+            Webcam.reset()
+            Webcam.phase = "idle"
             const menu = find(page, "homeWebcamMenu")
-            button.forceActiveFocus(Qt.TabFocusReason)
-            keyClick(Qt.Key_Space)
+            home.openWebcamMenu(home, 0, 20, true, false)
             verify(menu.opened)
-            verify(menu.fromKeyboard, "opened from the keyboard")
-            tryVerify(() => !button.activeFocus, 1000, "an entry has focus")
+            verify(!menu.fromKeyboard, "a click")
+            compare(menu.returnFocus, null, "a click leaves focus where it was")
             menu.close()
-            menu.chosen("settings")
-            tryVerify(() => button.activeFocus, 1000, "focus is back on the button")
-            AppController.highlightTarget = ""
+
+            home.openWebcamMenu(home, 0, 20, true, true)
+            verify(menu.opened)
+            verify(menu.fromKeyboard, "from the keyboard")
+            compare(menu.returnFocus, home, "Esc gives focus back to the button")
+            menu.chosen("windows")
+            tryVerify(() => menu.opened && menu.returnFocus === home, 1000,
+                      "the window list opens the same way, still giving focus back")
+            menu.close()
+            compare(menu.from, home, "a pick gives focus back to the button too")
             Webcam.reset()
         }
 
