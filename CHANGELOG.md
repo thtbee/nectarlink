@@ -343,6 +343,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   ([#1192](https://github.com/thtbee/nectarlink/pull/1192)), and to
   [@kh2000629kh-oss](https://github.com/kh2000629kh-oss) for the clear report
   ([#1251](https://github.com/thtbee/nectarlink/issues/1251)).
+- **A Simplified Chinese README.** Thanks to [@godmid](https://github.com/godmid)
+  ([#1385](https://github.com/thtbee/nectarlink/pull/1385)).
 - **Limits while your phone is away from the PC.** On the phone, under **Settings › Your devices**,
   pick a PC and choose what it gets only while the phone is near: its notifications, mirroring and
   control, and clipboard sync. Near means in the same room (by the PC's Bluetooth signal), on the
@@ -401,11 +403,11 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   or zoom. Pinch now always zooms the picture. Thanks to
   [@yiriyangguang](https://github.com/yiriyangguang) for the detailed ideas
   ([#775](https://github.com/thtbee/nectarlink/issues/775)).
-- **Customize Screen controls and pin Deck actions on Android.** In **Control PC › Screen**, tap
-  the edit button to rearrange or hide built-in controls, pin Deck actions, and optionally hide the
+- **Customize Screen controls and pin Deck actions on Android.** In **Control PC › Screen**, tap the
+  edit button to rearrange or hide built-in controls, pin Deck actions, and optionally hide the
   touchpad, with separate per-PC layouts for normal and fullscreen views and a one-tap reset to
-  defaults. Desktop Deck tiles now migrate to stable IDs so pinned actions stay linked even if
-  tiles are added or removed. Thanks to [@vladikchi](https://github.com/vladikchi)
+  defaults. Pinned actions stay linked to their Deck tiles even when tiles are added or removed.
+  Thanks to [@vladikchi](https://github.com/vladikchi)
   ([#1145](https://github.com/thtbee/nectarlink/pull/1145),
   [#1144](https://github.com/thtbee/nectarlink/issues/1144)).
 - **A scroll wheel beside the touchpad.** In **Control PC**, the Touchpad and Air mouse pads have a
@@ -585,7 +587,7 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   together. Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#867](https://github.com/thtbee/nectarlink/issues/867)).
 - **Plain Now playing.** Turn on **Plain Now playing** in **Settings › Sound and media** for a calm
-  card on Home and in the tray flyout: no glow from the artwork, just the app's own colors, with a
+  card on Home and in the tray flyout: no glow from the artwork, only the app's own colors, with a
   touch of your accent color in the flyout. It's off by default. Thanks to
   [@jed84](https://github.com/jed84) for the idea
   ([#909](https://github.com/thtbee/nectarlink/issues/909)).
@@ -963,17 +965,16 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   [#785](https://github.com/thtbee/nectarlink/issues/785)), and to the NectarLink community on
   Discord for the reports.
 - **Pick Fluent's backdrop.** The Fluent theme can show Mica, Mica Alt (more of your wallpaper's
-  color), Acrylic or no backdrop, under Settings, Appearance, as Windows 11 draws them for its own
+  color), Acrylic or no backdrop, in **Settings › Appearance**, as Windows 11 draws them for its own
   apps. Mica stays the default.
 - **Pure black for Hive.** In Dark mode, Hive now offers **Pure black (AMOLED)** in
   **Settings › Appearance** on both apps, with its own warm blacks under the honey. Cards get a
   thin honey edge, the comb is quieter and nothing glows. Hive Dark and Wax look as before.
-- **Richer optical Glass theme.** Glass now separates the airy frosted sidebar and title bar from
-  an elevated glass content sheet with crisp specular bevels, outer contact keylines and curved
-  overhead reflections across cards, segmented pills, buttons, toggles, sidebar navigation,
-  dialogs and toasts, using only lightweight scene-graph layers and the existing textureless rim
-  shader with no extra blur buffers. The other themes build none of these layers, and a switch
-  that's off sits in a darker well so it stays easy to see on light Glass cards.
+- **A richer Glass theme.** Glass now sets its frosted sidebar and title bar apart from a raised
+  glass sheet for the content, with crisp edges and soft reflections on cards, pills, buttons,
+  switches, the sidebar, dialogs and toasts. It adds no extra blur, so it stays light to draw, and
+  the other themes draw none of it. A switch that's off sits in a darker well, so it stands out on
+  light Glass cards.
 - **Sharper tray icon, and icons on one size scale on the PC.** The app keeps the icons you
   know, on Home and everywhere else, and each size has its own place on one scale. A few
   controls that are newer than those icons (undo, redo and moving cards while you arrange Home,
@@ -1000,15 +1001,12 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   It takes about five seconds, and leaves out the speed through a relay so it doesn't use mobile
   data. `nectarlink link-test` does the same from the command line
   ([#726](https://github.com/thtbee/nectarlink/issues/726)).
-- **Battery alerts between paired phones and tablets.** Android now sends low-battery and
-  fully-charged notifications for paired phones and tablets as well as laptops, under the **Device
-  battery** notification channel. Thanks to [@jed84](https://github.com/jed84)
+- **Battery alerts on the phone for your other devices.** When a paired laptop, phone or tablet
+  drops to 15% unplugged, the phone shows a notification, the way the PC already does for the
+  phone's battery, and again when one is fully charged. Each is said once, and again only after the
+  battery has moved on. Turn them off with the **Device battery** notification category in Android's
+  settings. Thanks to Ari Knight on Discord for asking, and to [@jed84](https://github.com/jed84)
   ([#1098](https://github.com/thtbee/nectarlink/issues/1098)).
-- **The phone says when your laptop's battery is low.** When a connected laptop drops to 15%
-  unplugged, the phone shows a notification, the way the PC already does for the phone's
-  battery. It's said once, and again only after the laptop was plugged in or charged back up.
-  Turn it off with the **PC battery** notification category in Android's settings. Thanks to
-  Ari Knight on Discord for asking.
 - **The daily count tells installs apart.** So we can see how many installs there are, the daily
   count now carries a random ID made only for it. It isn't linked to the device or to you, goes
   nowhere else (never in a problem report), and reinstalling makes a new one. It's sent only while
@@ -1074,8 +1072,6 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **The phone's Connected notification shows after the first setup.** The phone pairs before
   it asks to show notifications, so Android dropped the notification and it only appeared after
   the app restarted. It now shows as soon as notifications are allowed.
-- **Agent access respects each device's clipboard switch in clipboard history.** An agent only sees
-  clips from devices it may use whose clipboard sharing is on.
 - **Two fingers scroll the PC again on the phone's view of its screen.** Dragging two fingers on
   the picture, in full screen or not, in Touch or Mouse mode, now scrolls the PC under the pointer.
   It was taken for a pinch every time, so nothing scrolled. Spreading or pinching still zooms the
@@ -1100,24 +1096,24 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   then says why the screen is dark. If the screen has been starting off since you clicked the
   button, turn that setting off. Thanks to the person on Discord who reported it
   ([#1424](https://github.com/thtbee/nectarlink/issues/1424)).
-- **The PC app no longer crashes now and then while a phone is connected.** Checking whether the PC's
-  Wi-Fi and Bluetooth were on, for the phone's Deck, set Windows' COM up and took it down again each
-  time. When that took down the last of it, the radios' cached connection to Windows pointed at code
-  that was gone, and the next check crashed the app. COM now stays up for as long as the app runs.
+- **The PC app no longer crashes now and then while a phone is connected.** Checking whether the
+  PC's Wi-Fi and Bluetooth were on, for the phone's Deck, started a part of Windows and stopped it
+  again each time. When that stopped it altogether, the radios' link to Windows pointed at code that
+  was gone, and the next check crashed the app. It now stays started for as long as the app runs.
   The crash reports with the new details made this one findable. Thanks to everyone who sent them
-  ([#1099](https://github.com/thtbee/nectarlink/issues/1099), [#1221](https://github.com/thtbee/nectarlink/issues/1221)).
-- **Fewer sudden closes on Windows when closing to the tray, resizing a mirror, or dragging out of the Shelf.**
-  Trimming memory after closing to the tray now compacts only the default process heap instead of
-  walking every private heap in the process, which could corrupt memory or fault inside Windows'
-  own code ([#1178](https://github.com/thtbee/nectarlink/issues/1178),
-  [#1259](https://github.com/thtbee/nectarlink/issues/1259)). Mirror windows now guard texture
-  creation, resize events and teardown against missing textures or closing handles
-  ([#1050](https://github.com/thtbee/nectarlink/issues/1050)). Dragging items out of the Shelf now
-  waits until the pointer handler finishes before starting the system drag loop, matching Photos
-  and the mirror drag tray ([#1354](https://github.com/thtbee/nectarlink/issues/1354)). Windows
-  crash reports also now capture the stack for heap corruption, user-callback crashes and Qt fatal
-  aborts, and repeat crash reports with new stack frames are no longer dropped when an older issue
-  is already open. Thanks to everyone who sent crash reports.
+  ([#1099](https://github.com/thtbee/nectarlink/issues/1099),
+  [#1221](https://github.com/thtbee/nectarlink/issues/1221)).
+- **Fewer sudden closes on Windows when closing to the tray, resizing a mirror, or dragging out of
+  the Shelf.** Freeing memory after closing to the tray now trims only the app's main memory pool
+  instead of going through every one, which could damage memory or crash inside Windows
+  ([#1178](https://github.com/thtbee/nectarlink/issues/1178),
+  [#1259](https://github.com/thtbee/nectarlink/issues/1259)). Mirror windows no longer crash when
+  resized or closed while their picture is missing or going away
+  ([#1050](https://github.com/thtbee/nectarlink/issues/1050)). Dragging a clip out of the Shelf now
+  waits for the click to finish before the drag starts, as Photos and the mirror's drag tray do
+  ([#1354](https://github.com/thtbee/nectarlink/issues/1354)). Crash reports from Windows also catch
+  more kinds of crash, and a new report for a crash already reported is no longer dropped when it
+  shows more of where it happened. Thanks to everyone who sent crash reports.
 - **Turning Elevated off gives back what it granted.** Its helper gave NectarLink permissions,
   such as changing secure settings, reading the clipboard in the background and sharing the screen
   without Android's prompt, and they stayed after you turned Elevated off. Now they go back to
@@ -1160,7 +1156,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   in your language.**
 - **On Mac, starting NectarLink at login no longer opens its window,** and macOS can now ask for
   permission when you lock your Mac from the phone.
-- **A Mac no longer sends copied text straight back** to the phone it came from.
+- **A Mac no longer sends copied text straight back** to the phone it came from, also when you focus
+  a phone window.
 - **Two copies arriving together on Wayland no longer stop clipboard sharing.**
 - **On Linux, bringing the window forward no longer waits for the notification settings.**
 - **Linux tarball installs reopen after an update** even when the program file was already replaced.
@@ -1204,35 +1201,28 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   longer waits for it forever, and a crash like this now notes how many threads and how much memory
   the app held, so the report shows whether NectarLink or the PC ran short
   ([#1222](https://github.com/thtbee/nectarlink/issues/1222)).
-- **Fewer foreground-service timeout crashes on phones with battery optimization or battery saver
-  on.** Background reconnects no longer fall back to `startForegroundService` when Android refuses
-  a plain background start, reserving that fallback for explicit wakes (boot, updates, Companion
-  Device presence, and the Quick Settings tile). Screen mirroring, call audio, microphone, voice
-  recorder, and webcam services also start as ordinary services before promoting to the foreground
-  where Android allows it, and the webcam service now enters the foreground before querying camera
-  capabilities. If a foreground-service timeout still happens without an app stack frame, the crash
-  record now names which NectarLink service missed it. Thanks to whoever sent the reports
-  ([#1111](https://github.com/thtbee/nectarlink/issues/1111),
-  [#1364](https://github.com/thtbee/nectarlink/issues/1364)).
-- **The phone app no longer closes when it reconnects in the background.** Started without the
-  app open, its connection service asked Android for a foreground start, which ends the app if
-  the service isn't in the foreground within a few seconds. On a busy phone it sometimes wasn't.
-  Where Android allows it, the service now starts the ordinary way and then enters the
-  foreground, so there's no such deadline. Thanks to whoever sent the report
-  ([#1350](https://github.com/thtbee/nectarlink/issues/1350)).
-- **The phone app no longer crashes when handling a received clipboard suggestion or notification
-  event.** Clip-suggestion and mirrored-notification posting now guard platform-null
-  `PendingIntent` and `NotificationManager` calls, and background event tasks in `Core.handle`
-  record unexpected exceptions under their event name instead of closing the app. Thanks to whoever
-  sent the report ([#1116](https://github.com/thtbee/nectarlink/issues/1116)).
-- **Mirroring, the microphone and the webcam no longer crash the phone app when Android won't
-  start them.** Android 12 and later can refuse to start their service while NectarLink is in
-  the background. The phone now says when mirroring can't start, and the PC hears that the
-  microphone or webcam didn't, instead of the app stopping. Thanks to
+- **The phone app no longer closes when it starts in the background.** Started without the app open,
+  to reconnect for one, its connection service asked Android for a foreground start, which ends the
+  app if the service isn't in the foreground within a few seconds. On a busy phone, or with battery
+  optimization or battery saver on, it sometimes wasn't. Where Android allows it, that service and
+  the ones for mirroring, call audio, the microphone, the voice recorder and the webcam now start
+  the ordinary way and then enter the foreground, so there's no such deadline. Only wakes that need
+  it still ask for a foreground start: the phone starting up, an update, a paired PC coming near and
+  the Quick Settings tile. If one still runs out of time, the crash report names the service. Thanks
+  to whoever sent the reports ([#1111](https://github.com/thtbee/nectarlink/issues/1111),
+  [#1364](https://github.com/thtbee/nectarlink/issues/1364),
+  [#1350](https://github.com/thtbee/nectarlink/issues/1350)).
+- **The phone app no longer crashes on a clipboard suggestion or a notification from the PC.** Where
+  Android gave back nothing in place of a notification service or a tap action, the app closed. It
+  now carries on, and a background job that fails is noted in the log under its name instead of
+  closing the app. Thanks to whoever sent the report
+  ([#1116](https://github.com/thtbee/nectarlink/issues/1116)).
+- **Mirroring, the microphone and the webcam no longer crash the phone app when Android won't start
+  them.** Android 12 and later can refuse to start their service while NectarLink is in the
+  background. The phone now says when mirroring can't start, and the PC hears that the microphone or
+  webcam didn't, instead of the app stopping. You can then try again, and Android turning down a
+  pause, resume or stop no longer closes the app either. Thanks to
   [@aihehye](https://github.com/aihehye) ([#793](https://github.com/thtbee/nectarlink/pull/793)).
-- **Camera and microphone starts on Android.** If Android refuses to start the webcam, mic
-  or recorder, you can try again without a second background launch. Android refusing a
-  pause, resume or stop request no longer closes the app.
 - **The phone app no longer crashes when Android gives it notification access back in the
   background.** It could close with an error when Android reconnected notification access after
   stopping the app, or when a PC woke it over USB after **Quit**. Thanks to
@@ -1257,14 +1247,13 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   [#918](https://github.com/thtbee/nectarlink/issues/918),
   [#1262](https://github.com/thtbee/nectarlink/issues/1262),
   [#1345](https://github.com/thtbee/nectarlink/issues/1345)).
-- **Dragging a photo out of Photos no longer crashes on the first try.** Starting an external file
-  drag now unwinds the tile's pointer handler first, guards against re-entrant drags, and decodes
-  only a small drag thumbnail instead of loading the full camera photo on the UI thread
-  ([#1143](https://github.com/thtbee/nectarlink/issues/1143)).
-- **Linux startup no longer hangs when a media player has cover art ready.** On Linux, NectarLink
-  now registers the main thread with Qt before starting background workers, so a worker decoding
-  MPRIS cover art early can no longer claim Qt's main thread and leave the window stuck closed on
-  Wayland. Thanks to [@vladikchi](https://github.com/vladikchi)
+- **Dragging a photo out of Photos no longer crashes on the first try.** The drag now starts once
+  the click is done, can't start twice, and carries a small thumbnail instead of loading the full
+  photo first ([#1143](https://github.com/thtbee/nectarlink/issues/1143)).
+- **Linux startup no longer hangs when a media player has cover art ready.** A background job
+  reading a player's cover art as NectarLink started could take the place of the app's main thread
+  and leave the window stuck closed on Wayland. The main thread is now set up first. Thanks to
+  [@vladikchi](https://github.com/vladikchi)
   ([#1142](https://github.com/thtbee/nectarlink/pull/1142)).
 - **Linux: no crash when screen sharing ends.** Stopping a share of the PC's screen to the phone
   on Wayland could crash part of the app as it let go of the screen sharing session
@@ -1275,9 +1264,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   to add the **Media Feature Pack**, which mirroring, screen sharing, recordings and the phone
   webcam need ([#883](https://github.com/thtbee/nectarlink/issues/883)).
 - **The phone app no longer crashes drawing the air mouse pad when it's very small.** In split screen or on the first layout, its aim dot was kept in an empty range, which threw. Thanks to whoever sent the report ([#1244](https://github.com/thtbee/nectarlink/issues/1244)).
-- **No crash on Android when `NotificationManager` is unavailable.** Pairing notifications now
-  check for a missing system notification service instead of throwing a null-pointer exception.
-  Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird)
+- **No crash on Android when the phone's notification service is missing.** Pairing notifications
+  now check for it first. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird)
   ([#1134](https://github.com/thtbee/nectarlink/pull/1134),
   [#1127](https://github.com/thtbee/nectarlink/issues/1127)).
 - **The PC looks for the phone again when Wi-Fi keeps failing.** After waking from hibernate,
@@ -1395,16 +1383,14 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   is open. Pairing nearby works as before, with the pairing screen open on both devices; a device
   without its pairing screen open no longer shows in the other's list of nearby devices, since it
   couldn't be paired with anyway.
-- **A call that ended on the phone doesn't stay on the PC.** If the phone missed the end of a
-  call, pressing **Hang up** or reconnecting now clears it. When the phone really can't hang up,
-  the PC says to end the call on the phone. Tapping call twice no longer dials twice. Thanks to
-  the person who reported it in #1405.
-- **A call that ended while the phone was out of reach doesn't stay on the PC.** If the phone and
-  PC lost their link during a call and got it back, Home and Nectar Island could keep showing the
-  call, and Hang up did nothing. The phone now tells the PC it has no call when they reconnect, so
-  the call clears, and hanging up a call the phone no longer has clears it too. A call still going
-  on keeps working as before. Thanks to [@yibanm](https://github.com/yibanm) for telling us
-  ([#1348](https://github.com/thtbee/nectarlink/issues/1348)).
+- **A call that ended doesn't stay on the PC.** If the phone missed the end of a call, or the phone
+  and PC lost their link during one and got it back, Home and Nectar Island could keep showing the
+  call, and **Hang up** did nothing. The phone now tells the PC it has no call when they reconnect,
+  and **Hang up** clears a call the phone no longer has. When the phone really can't hang up, the PC
+  says to end the call on the phone. A call still going on keeps working as before, and tapping call
+  twice no longer dials twice. Thanks to [@yibanm](https://github.com/yibanm) for telling us
+  ([#1348](https://github.com/thtbee/nectarlink/issues/1348)), and to the person who reported
+  [#1405](https://github.com/thtbee/nectarlink/issues/1405).
 - **A call whose sound moved to a PC comes back to the phone as soon as the link drops.** It
   stayed silent for about 15 seconds before. The phone now takes the call sound back the moment the
   PC goes offline, or when the PC's microphone stops arriving. Thanks to
@@ -1461,9 +1447,9 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   centre now send them a few at a time. Thanks to [@csustjohnny](https://github.com/csustjohnny)
   ([#1209](https://github.com/thtbee/nectarlink/issues/1209)).
 - **Silent notification updates no longer pop up again on the PC.** When an app such as Telegram
-  silently updates an existing `ONLY_ALERT_ONCE` notification, the PC and Nectar Island no longer
-  re-alert it, and Android keeps the notification's own `when` timestamp instead of replacing it
-  with the refresh time. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird)
+  quietly updates a notification it set to alert only once, the PC and Nectar Island no longer alert
+  again, and the phone keeps the notification's own time instead of the time of the update. Thanks
+  to [@TheFootlessBird](https://github.com/TheFootlessBird)
   ([#1136](https://github.com/thtbee/nectarlink/pull/1136),
   [#1124](https://github.com/thtbee/nectarlink/issues/1124)).
 - **WeChat notifications reach the PC.** WeChat marks its notifications as not for other devices,
@@ -1493,9 +1479,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   ([#1198](https://github.com/thtbee/nectarlink/issues/1198)).
 - **Messages stays responsive while a large photo is prepared for MMS.** You can keep typing
   while it gets the photo ready.
-- **Same-millisecond MMS sends stay separate on Android.** Outgoing MMS temporary files now include
-  a unique ID alongside the timestamp so two sends in the same millisecond no longer collide.
-  Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird)
+- **Two picture messages sent at the same moment stay separate on Android.** Each now gets a file of
+  its own on the phone. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird)
   ([#1129](https://github.com/thtbee/nectarlink/pull/1129)).
 - **The phone app posts its notifications again only when they change.** The connection
   notification was posted again whenever anything about the connection changed, even when it
@@ -1581,14 +1566,11 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **Sharing an HDR screen looks right on the phone.** With Windows HDR on, sharing the PC screen
   no longer looks too bright on the phone. Thanks to the person on Discord who reported it.
 - **Control PC › Screen works in Game Mode.** On Bazzite and other Gamescope sessions (Steam's Game
-  Mode), the phone showed a black screen with only the cursor. The PC now shares what Gamescope
-  shows, straight from PipeWire. Desktop Mode is as before. Thanks to Salme Bale on Discord for the
-  report.
-- **Control PC › Screen takes input in Game Mode.** In a Gamescope session the picture had no
-  pointer, and taps and moves on it did nothing on the PC. They now go through a virtual pointer
-  Gamescope reads like a real mouse, and the PC draws its pointer into the picture while it moves.
-  It needs access to `/dev/uinput`, as the touchpad already does. Thanks to Salme Bale on Discord
-  for the report.
+  Mode), the phone showed a black screen with only the cursor, and taps on it did nothing on the PC.
+  The PC now shares what Gamescope shows, straight from PipeWire, and taps and moves go through a
+  virtual pointer Gamescope reads like a real mouse, with the PC's pointer drawn into the picture
+  while it moves. Input needs access to `/dev/uinput`, as the touchpad already does. Desktop Mode is
+  as before. Thanks to Salme Bale on Discord for the reports.
 - **Portrait monitors stream upright to Android.** Sharing a rotated Windows monitor with the phone
   no longer shows it sideways and squeezed, and the pointer lines up in both views. Thanks to
   [@w-rakeeb](https://github.com/w-rakeeb) ([#906](https://github.com/thtbee/nectarlink/pull/906),
@@ -1751,10 +1733,11 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   microphone. While it's live into speakers, Settings now says a cable such as VB-CABLE is what
   apps need, and the guide walks through it
   ([#1215](https://github.com/thtbee/nectarlink/issues/1215)).
-- **Sharing several pictures or files to the PC sends all of them.** The share screen closed
-  while the files were still opening, and Android took back NectarLink's access to the rest with
-  it, so a share of three pictures could arrive as two. It now waits until they're open. Thanks
-  to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+- **Sharing several pictures or files to the PC sends all of them.** The share screen closed while
+  the files were still opening, and Android took back NectarLink's access to the rest with it, so a
+  share of three pictures could arrive as two. It now waits until they're open. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1252](https://github.com/thtbee/nectarlink/pull/1252)).
 - **Sharing to NectarLink when it isn't running no longer says no PC is connected.** From the
   Share sheet, Direct Share or a map link, the share read the list of PCs before the app had
   loaded it. It now waits for the app to start first. Thanks to
@@ -1784,7 +1767,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   came from. A clip now names every device one copy went to, and the Shelf says **From** or
   **Sent to** before the name, as Home and the phone already do. Thanks to
   [@jed84](https://github.com/jed84) ([#1280](https://github.com/thtbee/nectarlink/issues/1280)).
-- Clipboard history retries a failed read instead of replacing your saved clips and pins.
+- **Clipboard history no longer replaces your saved clips and pins after a failed read.** It tries
+  the read again.
 - **Pasting a copied phone photo on Linux sends far less data.** Copy on the Photos page turned a
   JPEG photo into a full-size PNG, often tens of megabytes, and some apps froze pulling it through
   the clipboard. The clipboard now also offers the original JPEG, so apps that take JPEG get the
@@ -1831,16 +1815,15 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   a file deleted while it was still open no longer comes back when it's closed. Needs 0.1.7 on
   the phone too. Thanks to [@EMAXD178](https://github.com/EMAXD178)
   ([#948](https://github.com/thtbee/nectarlink/issues/948)).
-- **Mounted phone folders on Linux handle partial writes and non-empty `rmdir` properly.** Writing
-  into part of an existing phone file now loads the remote bytes first instead of zeroing
-  untouched bytes, and removing a non-empty folder returns `ENOTEMPTY` instead of deleting its
-  contents. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird)
+- **Phone folders mounted on Linux keep the rest of a file you write part of.** Writing into part of
+  a file on the phone no longer blanks what was around it, and removing a folder that isn't empty
+  now fails, as on a disk, instead of deleting what's in it. Thanks to
+  [@TheFootlessBird](https://github.com/TheFootlessBird)
   ([#1138](https://github.com/thtbee/nectarlink/pull/1138),
   [#1130](https://github.com/thtbee/nectarlink/pull/1130)).
-- **Moving phone files across folders works with Storage Access Framework.** When browsing folders
-  granted through Android's folder picker, moving a file or folder into another directory now moves
-  it across folders instead of only renaming in place. Thanks to
-  [@TheFootlessBird](https://github.com/TheFootlessBird)
+- **Moving phone files to another folder works in folders picked on the phone.** In folders shared
+  through Android's folder picker, moving a file or folder into another one now moves it, instead of
+  only renaming it where it was. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird)
   ([#1131](https://github.com/thtbee/nectarlink/pull/1131)).
 - **Folder sync finds a phone folder typed from the storage root.** A phone folder typed the way
   Android file managers show it, such as `/storage/emulated/0/Download` or `/sdcard/Download`, was
@@ -1954,15 +1937,11 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   state in sync. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1119](https://github.com/thtbee/nectarlink/pull/1119)).
 - **The PC's lock screen says why it can't reach NectarLink.** The unlock tile said "NectarLink
-  isn't running for this account" for every problem. It now says when NectarLink is busy, runs
-  under another account, or isn't the installed copy, and writes the failing step to the
-  Application event log under **NectarLink Unlock**. A busy connection is tried again instead of
-  failing at once. Thanks to [@DDOneApps](https://github.com/DDOneApps) for the report
-  ([#1357](https://github.com/thtbee/nectarlink/issues/1357)).
-- **Event Viewer shows NectarLink Unlock entries cleanly.** `nectarlink_credprov.dll` now carries
-  an event message table for Event ID 1000 and the Windows installer registers the
-  **NectarLink Unlock** event source with it (and removes it on uninstall), so Event Viewer shows
-  each line directly instead of the "description cannot be found" prefix. Thanks to
+  isn't running for this account" for every problem. It now says when NectarLink is busy, runs under
+  another account, or isn't the installed copy, and writes the failing step to the Application event
+  log under **NectarLink Unlock**. A busy connection is tried again instead of failing at once.
+  Event Viewer now shows those entries cleanly, without the "description cannot be found" text in
+  front, and uninstalling removes their registration. Thanks to
   [@DDOneApps](https://github.com/DDOneApps) for the report
   ([#1357](https://github.com/thtbee/nectarlink/issues/1357)).
 - **Locking the PC from the phone says when it didn't work.** The phone used to show the PC as
@@ -2162,25 +2141,23 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   Hidden, which also stay out of the events they wait for. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1318](https://github.com/thtbee/nectarlink/pull/1318)).
-- **Agents no longer see or act on chats and notifications from apps set to Hidden.** Reading
-  chats, replying, and dismissing or acting on notifications all skipped the Hidden rule, and
-  events still passed those apps along. Chats also follow the phone's notifications toggle now,
-  as they do in the app. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
-  ([#1330](https://github.com/thtbee/nectarlink/pull/1330)).
+- **Agents no longer see or act on chats and notifications from apps set to Hidden.** Reading chats,
+  replying, and dismissing or acting on notifications all skipped the Hidden rule, and events still
+  passed those apps along. Chats also follow the phone's notifications toggle now, as they do in the
+  app. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1330](https://github.com/thtbee/nectarlink/pull/1330),
+  [#1214](https://github.com/thtbee/nectarlink/pull/1214)).
 - **AI agents don't see one-time codes written with a dash, on their own, or several in one message.**
   Codes like 482-913, a copied code on its own, a second code in the same message and codes in long
   text are hidden from agents now, while balances, dates, prices and phone or order numbers beside
   them stay. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1210](https://github.com/thtbee/nectarlink/pull/1210)).
-- **AI agents' access limits also cover transfers, Timeline search and waiting for events.** An
-  agent limited to some devices can only control their transfers, and Timeline search only matches
-  chat notes when the agent may read messages. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1212](https://github.com/thtbee/nectarlink/pull/1212)).
-- **AI agents don't see notifications from apps you set to Hidden.** Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
-  ([#1214](https://github.com/thtbee/nectarlink/pull/1214)).
-- **Agent `devices.list` and `transfers.list` respect device allowlists and the Files toggle.**
-  Agents restricted to specific devices or devices with **Files** turned off no longer see other
-  paired devices or their file transfers through `devices.list` or `transfers.list`. Thanks to
+- **AI agents limited to some devices stay within them.** The device list, transfers, Timeline
+  search, clipboard history and the events agents wait for now keep to the devices an agent may use
+  and to what each allows: transfers only with **Files** on, clips only with clipboard sharing on,
+  and chat notes in Timeline search only when the agent may read messages. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
-  ([#1148](https://github.com/thtbee/nectarlink/pull/1148)).
+  ([#1212](https://github.com/thtbee/nectarlink/pull/1212),
+  [#1148](https://github.com/thtbee/nectarlink/pull/1148)).
 - **What you change for an AI agent while it waits for your OK counts.** Pausing it, giving it a
   new key, taking a permission away or turning on read-only while its approval window is open
   now stops the action, even if you then approve it. Thanks to
@@ -2231,10 +2208,10 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   widget on the Home screen, which XOS leaves running, and the button opens Phone Master's
   auto-start list when the phone has it. Thanks to [@Pejoll](https://github.com/Pejoll)
   ([#1317](https://github.com/thtbee/nectarlink/issues/1317)).
-- **Battery settings on the phone falls back reliably on Android 11+ and restricted OEM screens.**
-  Tapping **Battery settings** now tries each OEM screen directly and falls through to the next
-  candidate or App info if a screen isn't visible or isn't exported, instead of skipping working
-  screens or doing nothing. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+- **Battery settings on the phone opens a screen that works.** Tapping **Battery settings** now
+  tries each phone maker's battery screen in turn and moves on to the next, or to App info, when one
+  can't be opened, instead of skipping screens that work or doing nothing. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1121](https://github.com/thtbee/nectarlink/pull/1121)).
 - **Every app on the phone has its icon in the PC's list of phone apps.** On a phone with a few
   hundred apps, the ones at the end of the list (all the apps with Chinese names, for one) came
@@ -2247,17 +2224,15 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   turn on **Control from your PC**. The phone's Settings say the same, and problem reports note
   which HarmonyOS the phone runs. Thanks to [@g1331](https://github.com/g1331) for the report
   ([#541](https://github.com/thtbee/nectarlink/issues/541)).
-- **Screen sharing and other Android prompts no longer leave a blank card in Recents.** Translucent
-  and standalone-task helper screens (`MirrorConsentActivity`, `MicStartActivity`,
-  `PcStartActivity`, `OpenWithPauseActivity`, `PairingCodeActivity`, `WidgetMenuActivity`,
-  `RingActivity` and `UnlockPromptActivity`) now exclude themselves from Recents when launched and
-  call `finishAndRemoveTask()` when closing as the root of their task. Thanks to
+- **Screen sharing and other Android prompts no longer leave a blank card in Recents.** The phone's
+  small screens for allowing screen sharing, starting the microphone or a PC's request, opening an
+  app with Pause for banking apps, pairing codes, the widget menu, ringing and the unlock prompt now
+  stay out of Recents and leave nothing behind when they close. Thanks to
   [@HenryTaoTao](https://github.com/HenryTaoTao) for reporting
   ([#1170](https://github.com/thtbee/nectarlink/issues/1170)).
 - **Tapping Send clipboard on Android no longer flashes or leaves a blank card in Recents.** Home
-  now reads and sends the clipboard directly without opening `SendActivity` in a new task, and
-  launches from the Quick Settings tile, notification, or widget now exclude the task from Recents
-  and call `finishAndRemoveTask()` when done. Thanks to
+  now sends the clipboard without opening another screen, and sending from the Quick Settings tile,
+  a notification or a widget leaves nothing in Recents. Thanks to
   [@HenryTaoTao](https://github.com/HenryTaoTao) for reporting
   ([#1146](https://github.com/thtbee/nectarlink/issues/1146)).
 - **The Send clipboard tile opens NectarLink on a long press and says when no PC is connected.**
@@ -2279,7 +2254,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   more lines instead of being cut off in a narrow window. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1312](https://github.com/thtbee/nectarlink/issues/1312)).
-- Large requests for messages, contacts, call history and backups no longer pile up on the phone.
+- **Large requests for messages, contacts, call history and backups no longer pile up on the
+  phone.**
 - **Switching pages on the PC is quicker and smoother.** A page you've opened stays ready while
   the window is open, so going back to it is instant and it keeps your place. The switch fades
   from one page to the next instead of popping in, and Settings and Home get ready in the
@@ -2367,24 +2343,23 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   letter spacing ([#857](https://github.com/thtbee/nectarlink/issues/857)).
 - **More of the PC app in your language.** The Command Palette's labels and page commands, the
   taskbar Jump List, the mirror window's notices, some Messages and Calls errors, the installer's
-  steps, Continuity Camera's messages and a few others were still in English
-  ([#803](https://github.com/thtbee/nectarlink/issues/803), [#856](https://github.com/thtbee/nectarlink/issues/856)).
-- Transfer labels, queue errors and Deck messages now follow the app language.
+  steps, Continuity Camera's messages, transfer labels, queue errors, Deck messages and a few others
+  were still in English ([#803](https://github.com/thtbee/nectarlink/issues/803),
+  [#856](https://github.com/thtbee/nectarlink/issues/856)).
 - **Better keyboard navigation and screen-reader labels on desktop.** Added screen-reader labels and
   actions to Nectar Island's call and media buttons, the phone nickname and Local API port fields,
   and the Now Playing source dots (which now also work from the keyboard). Pressing `Tab` or
   `Shift+Tab` in the Camera window wakes and focuses its auto-hiding toolbar, custom buttons and
   tabs in the Features Guide are keyboard-focusable and operable, and app icons in the excluded
   clipboard apps dialog load asynchronously.
-- **Tab** and **Shift+Tab** stay in the open dialog. Closing it returns focus to the control
-  you used to open it.
-- **Home** loads cards only for the selected device. **Notifications** filters by phone and
-  search before drawing the list.
-- **Deck** keeps the tile you're dragging in place when the volume or playback state changes.
-- **Continuity Camera** keeps your photo, crop and scan settings when you turn the phone.
-- On **Linux**, screenshot and remote control prompts time out. Large album covers and slow
-  video thumbnails no longer hold up other previews indefinitely.
-- On **macOS**, focusing a phone window no longer sends copied text back to the phone.
+- **Tab and Shift+Tab stay in the open dialog.** Closing it returns focus to the control you used to
+  open it.
+- **Home loads cards only for the selected device,** and Notifications filters by phone and search
+  before drawing the list.
+- **Deck keeps the tile you're dragging in place** when the volume or playback state changes.
+- **Continuity Camera keeps your photo, crop and scan settings** when you turn the phone.
+- **On Linux, screenshot and remote control prompts time out,** and large album covers and slow
+  video thumbnails no longer hold up other previews.
 - **The Paired banner in PC setup follows your theme** instead of always turning green.
 - **The phone picture on Home draws a round front camera on more phones.** Some phones report
   their camera hole as a plain box, and the picture drew that box as a tall rectangle. It now
@@ -2400,18 +2375,17 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   readable.** An unfolded foldable or a landscape tablet drew a picture so wide that it squeezed
   the name and details beside it. Thanks to [@jed84](https://github.com/jed84)
   ([#917](https://github.com/thtbee/nectarlink/issues/917)).
-- **Phone mockup on Home follows the PC's chosen theme, and Monochrome on Android sends neutral
-  monochrome instead of amber.** Picking Monochrome (or any other color preset) on the PC now
-  colors the Home phone mockup to match the PC theme instead of overriding it with the phone's
-  accent, and turning off Wallpaper colors with Monochrome selected on Android now reports the
-  monochrome seed instead of falling back to Honey amber.
-- **Windows 11 backdrops in Fluent, Glass, Graphite and Bloom, plus Glass with AMOLED.** Turning
-  on AMOLED with the Monochrome seed no longer leaks into Fluent or turns off Fluent's **Mica**,
-  **Mica Alt** and **Acrylic** backdrops, and Fluent's page area no longer draws an extra tinted
-  layer over its WinUI backdrop layer. **Glass** always keeps its translucent Desktop Acrylic
-  backdrop, also when AMOLED mode deepens its dark tint, so the **Mica backdrop** switch is hidden
-  while Glass is the theme. **Graphite** and **Bloom** let Mica show more clearly across both the
-  title bar and content area while dimming the switch when pure-black AMOLED overrides it.
+- **The phone picture on Home follows the PC's theme, and Monochrome on Android sends grey instead
+  of amber.** Picking Monochrome, or any other color preset, on the PC now colors the phone picture
+  on Home to match the PC's theme instead of the phone's accent, and on Android, Monochrome with
+  Wallpaper colors off now sends the PC its grey instead of falling back to honey amber.
+- **Windows 11 backdrops in Fluent, Glass, Graphite and Bloom, plus Glass with AMOLED.** Turning on
+  AMOLED with the Monochrome seed no longer leaks into Fluent or turns off Fluent's **Mica**, **Mica
+  Alt** and **Acrylic** backdrops, and Fluent's page area no longer draws an extra tinted layer over
+  its backdrop. **Glass** always keeps its translucent Desktop Acrylic backdrop, also when AMOLED
+  mode deepens its dark tint, so the **Mica backdrop** switch is hidden while Glass is the theme.
+  **Graphite** and **Bloom** let Mica show more clearly across both the title bar and content area
+  while dimming the switch when pure-black AMOLED overrides it.
 - **Shortcuts can use punctuation keys.** Settings ignored a punctuation key when you pressed it for
   a shortcut, and the PC couldn't have taken it anyway, so `` Ctrl+` `` couldn't open the Shelf. The
   Shelf, Command palette, Take photo, Scan document and Type latest code shortcuts now take
@@ -2436,27 +2410,34 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   openSUSE, zypper skips the signature check for the NectarLink package alone, not for the
   packages it brings in with it.
 - **The main window moves by its title bar again on Linux.** Since 0.1.6, dragging the top bar
-  didn't move the window, and its top edge didn't resize it, on Wayland desktops such as GNOME
-  (and on X11 too). Holding Super and dragging still worked. Thanks to
-  [@doodoobug-dot](https://github.com/doodoobug-dot) ([#757](https://github.com/thtbee/nectarlink/issues/757)),
-  and to whoever sent the report on Ubuntu 24.04 ([#1263](https://github.com/thtbee/nectarlink/issues/1263)).
+  didn't move the window, and its top edge didn't resize it, on Wayland desktops such as GNOME (and
+  on X11 too). Holding Super and dragging still worked. Thanks to
+  [@doodoobug-dot](https://github.com/doodoobug-dot)
+  ([#757](https://github.com/thtbee/nectarlink/issues/757)) and
+  [@canersin](https://github.com/canersin)
+  ([#1094](https://github.com/thtbee/nectarlink/issues/1094)), and to whoever sent the report on
+  Ubuntu 24.04 ([#1263](https://github.com/thtbee/nectarlink/issues/1263)).
 - **The laser pointer no longer opens a stray window on Linux with Wayland.** Wayland doesn't let
   an app put a window at a given spot, so the dot opened wherever the desktop placed it (tiled, on
   Hyprland) and never followed the phone. It stays off on Wayland for now; starting NectarLink with
   `QT_QPA_PLATFORM=xcb` shows it. Thanks to [@fadlullah07](https://github.com/fadlullah07) for
   working out why and confirming the workaround
   ([#1051](https://github.com/thtbee/nectarlink/issues/1051)).
-- **Nectar Island on a Mac stays out of the menu bar.** The pill sits under the menu bar and the
-  camera housing, even with the menu bar set to hide, and never over a menu. With **Alerts** on, a
-  new phone notification shows in the pill or as a banner, not both. **This PC's players too** is
-  gone from the Mac's Settings, where it did nothing.
+- **The floating Nectar Island on a Mac stays out of the menu bar.** With **Island style** on
+  **Floating**, the pill sits under the menu bar and the camera housing, even with the menu bar set
+  to hide, and never over a menu. With **Alerts** on, a new phone notification shows in the pill or
+  as a banner, not both. **This PC's players too** is gone from the Mac's Settings, where it did
+  nothing.
 - **Finding settings.** The guides and phone prompts now point to the sections where the
   switches live. The desk clock directions take you to the phone instead of the PC's Deck.
 - **Mac controls.** Deck shows which actions you can test locally. Settings no longer offers
   global shortcuts, phone control of the Mac or pausing Mac players when a call comes in.
-- An older PC app keeps Deck pages, tiles and notification rules it doesn't recognize. Those tiles stay inactive. Apps with an unknown rule use **Quiet** so you can still see their notifications in the feed.
-- On Windows, **Send with NectarLink** handles selections too long for the command line. The sign-in screen skips accounts it can't read and keeps looking for yours.
-- Uninstalling on Windows removes shared registrations without clearing other users' data.
+- **An older PC app keeps Deck pages, tiles and notification rules it doesn't recognize.** Those
+  tiles stay inactive. Apps with an unknown rule use **Quiet** so you can still see their
+  notifications in the feed.
+- **On Windows, Send with NectarLink handles selections too long for the command line.** The sign-in
+  screen skips accounts it can't read and keeps looking for yours.
+- **Uninstalling on Windows removes shared registrations without clearing other users' data.**
 - **Setup says why it can't update or remove NectarLink in a custom folder.** On Windows, when
   something in a custom installation folder stops an update or uninstall, setup now says so
   instead of waiting and failing without a reason. A chosen folder now stays locked after setup
@@ -2477,34 +2458,33 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   presentation laser clears right away when its phone goes offline without disturbing another
   presenter (and no longer wakes media or agent refreshes while moving). Mirror refreshes also skip
   rebuilding unchanged phone app lists.
-- **Linux and macOS reliability fixes.** On Linux, Wayland clipboard sync falls back cleanly if the
-  compositor clipboard connection drops, clipboard and updater helper commands are bounded and
-  reaped on error or timeout, the Linux virtual camera skips copying unchanged cached frames, X11
-  input fallback closes the display when XTEST is unavailable, and pending Bluetooth link forwards
-  cancel promptly on startup failure. On macOS, detached helper commands are reaped off the UI
-  thread and rare first-launch Keychain races fail instead of sealing data with an unsaved key.
-- **Core sync reliability, backup safety, and PowerToys clipboard fix.** Incoming control requests
-  whose bodies fail to decode now reply with a bad-message error instead of stalling the caller,
-  clipboard image replies time out cleanly, offline send-queue completion retries database writes
-  without re-sending items, duplicate-peer cleanup rolls back on failure, text backup vaults
-  validate their schema version before writing and initialize atomically, and per-session artwork
-  tracking is bounded. Saving phone files through agent actions streams asynchronously, and large
-  folder listings and clipboard/notification sync avoid extra copies. The PowerToys Run extension
-  now fails instead of overwriting the clipboard with empty text when reading from the Local API
-  fails.
-- **Chat image thumbnails on Android 8 and 9, and smoother phone playback, webcam, and QR scanning.**
-  Chat image attachments now show thumbnails on Android 8 and 9 instead of failing the initial size
-  check. Opening the phone app no longer probes 4K webcam encoders on the main thread, zooming the
-  webcam avoids rebuilding the notification and preview outline on every step, and the webcam GL
-  pipeline cleans up objects with an active context. Play on phone detaches the video player
-  synchronously when its surface is destroyed on rotation, Voice Recorder prepares playback off the
-  main thread and releases the player on errors, screen-mirror sound capture stops promptly during
-  retries, and storage folder watchers stop when no PC is connected. Banking Pause settings load
-  chosen app icons off the main thread and the QR scanner reuses its frame buffer per scan session.
-- **Brazilian Portuguese selection and Android crash pruning handle regional locale tags.** Android
-  now recognizes Brazilian Portuguese locale tags with calendar or numbering extensions (such as
-  `pt-BR-u-ca-gregory`), and crash logs are named with ASCII digits and pruned numerically so
-  switching locales cannot delete newer crash records first.
+- **Linux and macOS reliability fixes.** On Linux, clipboard sync on Wayland recovers when the
+  desktop's clipboard connection drops, the clipboard and the updater no longer leave helper
+  programs stuck when they fail or take too long, the virtual camera skips copying frames that
+  didn't change, typing through X11 lets go of the display when its input extension is missing, and
+  a Bluetooth link that fails to start stops waiting at once. On macOS, helper programs are cleaned
+  up without holding up the window, and a rare race at first launch fails instead of saving data
+  with a Keychain key that was never stored.
+- **Steadier syncing, safer backups, and a PowerToys clipboard fix.** A request the other device
+  can't read now gets an answer at once instead of leaving the sender waiting, copied pictures that
+  don't arrive time out, the send queue no longer sends an item again when saving that it went
+  fails, removing a device paired twice is undone if it fails, and a texts and calls backup checks
+  its format before writing and is set up in one step. Saving phone files through AI agent actions,
+  big folder lists, and clipboard and notification sync use less memory, and the artwork kept for
+  each player has a limit. The PowerToys Run extension no longer empties the clipboard when it can't
+  read from the local API.
+- **Chat image thumbnails on Android 8 and 9, and smoother phone playback, webcam and QR scanning.**
+  Chat pictures show thumbnails on Android 8 and 9 instead of failing a size check. Opening the
+  phone app no longer tries 4K webcam encoders while the screen waits, zooming the webcam no longer
+  rebuilds its notification and preview frame on every step, and the webcam cleans up its video
+  drawing properly. Play on phone lets go of its video at once when the phone turns, Voice Recorder
+  gets playback ready in the background and lets go of the player on errors, the mirror's sound
+  capture stops promptly while it retries, and the phone stops watching storage folders when no PC
+  is connected. Pause for banking apps loads the chosen apps' icons in the background, and the QR
+  scanner reuses its picture memory while it scans.
+- **Brazilian Portuguese is picked on every Brazilian Portuguese phone.** A phone set to Portuguese
+  (Brazil) with its own calendar or number style now gets it too, and switching languages can no
+  longer make the phone app delete its newest crash records first.
 - **Tighter media and SMS validation.** Photos, photo thumbnails and notification pictures check
   JPEG pixel dimensions before decoding, Android downsamples large contact and caller photos before
   allocating a bitmap, and SMS recipients reject control characters. Thanks to
@@ -2512,11 +2492,10 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   ([#1133](https://github.com/thtbee/nectarlink/pull/1133),
   [#1137](https://github.com/thtbee/nectarlink/pull/1137),
   [#1128](https://github.com/thtbee/nectarlink/pull/1128)).
-- **Android URI checks strip user-id authority prefixes and never coerce blocked clipboard URIs.**
-  Authorities such as `0@sms` or `0@app.nectarlink.files` are now normalized before checking the
-  share, clipboard, and notification URI blocklists, and blocked clipboard URIs no longer fall back
-  to `coerceToText()`. Thanks to
-  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+- **File links with a user number in front can't get past the phone's blocked list.** A link such as
+  `0@sms` or `0@app.nectarlink.files` is now checked like the plain one before it's shared, copied
+  or shown from a notification, and a blocked link on the clipboard is no longer sent on as text.
+  Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1149](https://github.com/thtbee/nectarlink/pull/1149)).
 - **The Linux and Mac downloads carry their licenses.** The .deb, .rpm, AppImage, tarball and Mac
   app now include NectarLink's license and the notices for everything they bundle (Qt, ICU, the
@@ -2576,9 +2555,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   inside a `file://` link got past the log's path hiding. Thanks to
   [@nmnhut0208](https://github.com/nmnhut0208)
   ([#1321](https://github.com/thtbee/nectarlink/pull/1321)).
-- **Hardened Android native tombstone parser against corrupt protobuf lengths and symbol names.**
-  Malformed tombstones can no longer trigger an infinite loop in the varint length check or throw
-  uncaught integer-overflow and trailing-delimiter errors while demangling symbols. Thanks to
+- **A damaged crash record can't hang or crash the phone app.** Reading a broken record of a native
+  crash could loop forever, or fail while naming the code that crashed. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1150](https://github.com/thtbee/nectarlink/pull/1150)).
 - **Nix flake builds and runtime audio tools on recent `nixos-unstable`.** `flake.nix` now includes
@@ -2586,10 +2564,10 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   `PATH` so `pactl` is available on PipeWire NixOS systems. Thanks to
   [@Konakonai](https://github.com/Konakonai)
   ([#1181](https://github.com/thtbee/nectarlink/pull/1181)).
-- **Lower Linux idle CPU and power draw from the virtual camera and Deck.** On Linux, the virtual
-  camera worker now pauses idle `v4l2loopback` placeholder writes when no app has the device open,
-  and Deck live-state refreshes only run when local media playback actually transitions instead of
-  on every metadata or position update. Thanks to [@Konakonai](https://github.com/Konakonai)
+- **Lower idle CPU and power use on Linux from the virtual camera and Deck.** The virtual camera
+  stops writing its placeholder picture while no app has it open, and the Deck refreshes only when
+  playback on the PC starts, pauses or stops, not on every track or position update. Thanks to
+  [@Konakonai](https://github.com/Konakonai)
   ([#1171](https://github.com/thtbee/nectarlink/pull/1171)).
 - **macOS mirror log tells the truth about hardware decoding, and big phone screens convert on
   several cores.** The log said `gpu=false` on every Mac because it was written before VideoToolbox
