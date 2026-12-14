@@ -327,15 +327,22 @@ Item {
 
         function test_the_webcam_menu_takes_the_keyboard_and_gives_it_back() {
             addPhone()
+            const layout = JSON.parse(JSON.stringify(Preferences.homeCatalogData.default))
+            layout.cards = [{ id: "webcam", lane: 0, size: "m", wide: true, "new": true, x: 0, w: 12 }].concat(layout.cards)
+            Preferences.homePut("phone-1", layout)
+            Preferences.homeChanged()
+            Webcam.reset()
+            Webcam.phase = "streaming"
+            Webcam.activeDevice = "phone-1"
+            Webcam.activeSource = "camera"
             const page = make()
             tryCompare(page, "currentDeviceId", "phone-1")
-            const home = deviceHome(page)
-            Webcam.reset()
-            Webcam.phase = "idle"
+            tryVerify(() => { const b = find(page, "webcamSourceButton"); return b !== null && b.visible }, 2000,
+                      "the Webcam card shows its source button")
+            const button = find(page, "webcamSourceButton")
             const menu = find(page, "homeWebcamMenu")
-            const button = Qt.createQmlObject("import QtQuick; Item { width: 20; height: 20; activeFocusOnTab: true }", page)
             button.forceActiveFocus(Qt.TabFocusReason)
-            home.openWebcamMenu(button, 0, 20, true)
+            keyClick(Qt.Key_Space)
             verify(menu.opened)
             verify(menu.fromKeyboard, "opened from the keyboard")
             tryVerify(() => !button.activeFocus, 1000, "an entry has focus")
@@ -343,7 +350,6 @@ Item {
             menu.chosen("settings")
             tryVerify(() => button.activeFocus, 1000, "focus is back on the button")
             AppController.highlightTarget = ""
-            button.destroy()
             Webcam.reset()
         }
 
