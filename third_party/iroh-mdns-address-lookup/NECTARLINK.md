@@ -36,9 +36,10 @@ This is [iroh-mdns-address-lookup](https://crates.io/crates/iroh-mdns-address-lo
    every finished timer stayed in the set for as long as the service ran. Finished
    ones are now let go before the next is added.
 
-5. `MdnsAddressLookupBuilder::announce_filter(keep)` passes `keep` to the patched
-   swarm-discovery (`third_party/swarm-discovery/NECTARLINK.md`), which then
-   announces on each interface only the addresses `keep` accepts there. A PC uses
+5. `MdnsAddressLookupBuilder::announce_filter(plan)` passes `plan` to the patched
+   swarm-discovery (`third_party/swarm-discovery/NECTARLINK.md`), which then makes
+   an `Announcement` for each response and announces on each interface only the
+   addresses it accepts there, with IPv6 out the interface it names. A PC uses
    it to keep the address of a network it serves, such as its own hotspot, to that
    network (thtbee/nectarlink#1418).
 

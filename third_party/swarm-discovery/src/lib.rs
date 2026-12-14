@@ -23,10 +23,20 @@ use tokio::runtime::Handle;
 
 type Callback = Box<dyn FnMut(&str, &Peer) + Send + 'static>;
 
-/// Which of the local peer's addresses go out where (NectarLink patch): called with
-/// the IPv4 interface a response goes out on, or `None` for the socket the OS picks
-/// the interface for (IPv6, or IPv4 without interface sockets), and an address.
-pub type AnnounceFilter = Arc<dyn Fn(Option<Ipv4Addr>, IpAddr) -> bool + Send + Sync>;
+/// Which of the local peer's addresses one response announces where (NectarLink
+/// patch).
+pub struct Announcement {
+    /// Called with the IPv4 interface a response goes out on, or `None` for the
+    /// main sockets (IPv6, and IPv4 without interface sockets), and an address.
+    pub keep: Box<dyn Fn(Option<Ipv4Addr>, IpAddr) -> bool + Send>,
+    /// The index of the interface IPv6 multicast goes out on, or `None` for the
+    /// one the OS picks.
+    pub ipv6_interface: Option<u32>,
+}
+
+/// Makes the [`Announcement`] for each response, once per response (NectarLink
+/// patch).
+pub type AnnounceFilter = Arc<dyn Fn() -> Announcement + Send + Sync>;
 
 pub(crate) type TxtData = BTreeMap<String, Option<String>>;
 
@@ -380,12 +390,13 @@ impl Discoverer {
         self
     }
 
-    /// Announces on each interface only the addresses `filter` accepts there
-    /// (NectarLink patch).
+    /// Announces on each interface only the addresses the [`Announcement`]
+    /// `filter` makes for each response accepts there (NectarLink patch).
     ///
     /// By default every response carries all of the local peer's addresses, on
     /// every interface. With a filter, each interface socket gets a response of
-    /// its own, and an interface left with no address gets none.
+    /// its own, an interface left with no address gets none, and IPv6 goes out
+    /// the interface the announcement names.
     pub fn with_announce_filter(mut self, filter: AnnounceFilter) -> Self {
         self.announce_filter = Some(filter);
         self

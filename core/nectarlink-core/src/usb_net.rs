@@ -15,7 +15,7 @@
 
 use std::{
     net::{IpAddr, SocketAddr},
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, atomic::AtomicBool},
     time::{Duration, Instant},
 };
 
@@ -65,7 +65,24 @@ pub(crate) struct Reading {
 /// say how they're connected, so most calls cost a lock and an `Arc` clone.
 #[derive(Debug, Default)]
 pub(crate) struct LocalNetworks {
-    cached: Mutex<Option<(Instant, Arc<Reading>)>>,
+    cached: Mutex<Option<Cached>>,
+    /// A reading is being taken on a thread of its own ([`cached_reading`]).
+    #[cfg_attr(target_os = "android", allow(dead_code))]
+    refreshing: AtomicBool,
+}
+
+#[derive(Debug)]
+struct Cached {
+    at: Instant,
+    reading: Arc<Reading>,
+    /// The platform said the network changed since: read the OS again.
+    forgotten: bool,
+}
+
+impl Cached {
+    fn usable(&self, fresh: Duration) -> bool {
+        !self.forgotten && self.at.elapsed() < fresh
+    }
 }
 
 impl LocalNetworks {
@@ -73,20 +90,28 @@ impl LocalNetworks {
     /// `fresh`.
     pub(crate) fn get(&self, fresh: Duration) -> Arc<Reading> {
         let mut cached = self.cached.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some((at, reading)) = cached.as_ref()
-            && at.elapsed() < fresh
+        if let Some(c) = cached.as_ref()
+            && c.usable(fresh)
         {
-            return reading.clone();
+            return c.reading.clone();
         }
         let reading = Arc::new(read());
-        *cached = Some((Instant::now(), reading.clone()));
+        *cached = Some(Cached { at: Instant::now(), reading: reading.clone(), forgotten: false });
         reading
     }
 
-    /// Drops the reading, so the next caller reads the OS: the platform said
-    /// the network changed (`Node::network_changed`).
+    /// Marks the reading as out of date, so the next caller reads the OS: the
+    /// platform said the network changed (`Node::network_changed`).
     pub(crate) fn forget(&self) {
-        *self.cached.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        if let Some(c) = self.cached.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+            c.forgotten = true;
+        }
+    }
+
+    #[cfg_attr(target_os = "android", allow(dead_code))]
+    fn store(&self, reading: Arc<Reading>) {
+        *self.cached.lock().unwrap_or_else(|e| e.into_inner()) =
+            Some(Cached { at: Instant::now(), reading, forgotten: false });
     }
 
     /// Whether `addr`, a direct path's remote address, is reached through
@@ -94,6 +119,33 @@ impl LocalNetworks {
     pub(crate) fn on_usb_network(&self, addr: SocketAddr) -> bool {
         on_usb_network(addr, &self.get(LIVE_FRESH).nets)
     }
+}
+
+/// The last reading, without waiting on the OS: reading the interfaces can take
+/// seconds on Windows, too long for mDNS's sender (#1418). One older than
+/// `fresh`, or from before a network change, is still returned, and a new one
+/// is taken on a thread of its own for the next caller. `None` before the
+/// first reading.
+#[cfg(not(target_os = "android"))]
+pub(crate) fn cached_reading(nets: &Arc<LocalNetworks>, fresh: Duration) -> Option<Arc<Reading>> {
+    let (reading, usable) = match nets.cached.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+        Some(c) => (Some(c.reading.clone()), c.usable(fresh)),
+        None => (None, false),
+    };
+    if !usable && !nets.refreshing.swap(true, std::sync::atomic::Ordering::AcqRel) {
+        let spawned = std::thread::Builder::new().name("local networks".into()).spawn({
+            let nets = Arc::clone(nets);
+            move || {
+                nets.store(Arc::new(read()));
+                nets.refreshing.store(false, std::sync::atomic::Ordering::Release);
+            }
+        });
+        if let Err(e) = spawned {
+            tracing::debug!(error = %e, "can't read the interfaces in the background");
+            nets.refreshing.store(false, std::sync::atomic::Ordering::Release);
+        }
+    }
+    reading
 }
 
 fn read() -> Reading {
@@ -150,6 +202,11 @@ pub(crate) fn on_usb_network(addr: SocketAddr, nets: &[LocalNet]) -> bool {
 /// interfaces can't place is still named, as before: IPv6, tailnet and
 /// link-local addresses, an address or interface the reading doesn't have,
 /// and everything when no interface leads beyond this device.
+///
+/// The reading can trail the interfaces by up to [`LIVE_FRESH`] (more while a
+/// new one is taken in the background): for about 5 s after a hotspot comes
+/// up, its adapter isn't in it, so its address counts as on no interface and
+/// is named everywhere, as before this check, until the next reading has it.
 #[cfg(not(target_os = "android"))]
 pub(crate) fn announced_on(nets: &[LocalNet], on: Option<std::net::Ipv4Addr>, addr: IpAddr) -> bool {
     let IpAddr::V4(v4) = addr.to_canonical() else { return true };
@@ -170,6 +227,32 @@ pub(crate) fn announced_on(nets: &[LocalNet], on: Option<std::net::Ipv4Addr>, ad
         Some(Some((link, false))) => link.contains(&v4),
         None | Some(Some((_, true))) => ours().any(|(net, upstream)| upstream && net.contains(&v4)),
     }
+}
+
+/// What mDNS's next response announces where, from one reading of the
+/// interfaces (#1418): [`announced_on`] for each address, and IPv6 sent out
+/// [`ipv6_announce_interface`]. Without a reading, everything everywhere, as
+/// before.
+#[cfg(not(target_os = "android"))]
+pub(crate) fn announcement(reading: Option<Arc<Reading>>) -> iroh_mdns_address_lookup::Announcement {
+    let ipv6_interface = reading.as_deref().and_then(|r| ipv6_announce_interface(&r.nets));
+    iroh_mdns_address_lookup::Announcement {
+        keep: Box::new(move |on, addr| reading.as_deref().is_none_or(|r| announced_on(&r.nets, on, addr))),
+        ipv6_interface,
+    }
+}
+
+/// The interface the IPv6 announcement goes out on while this device serves a
+/// network: one that leads beyond it, preferably one with IPv6, so the OS
+/// doesn't send it out the hotspot, which on Windows often ranks first, and
+/// tell the phones there the upstream addresses. `None` (the OS picks, as
+/// before) when it serves none, or nothing leads beyond it.
+#[cfg(not(target_os = "android"))]
+pub(crate) fn ipv6_announce_interface(nets: &[LocalNet]) -> Option<u32> {
+    let v4 = |upstream: bool| nets.iter().filter(move |n| n.net.addr().is_ipv4() && n.upstream == upstream);
+    v4(false).next()?;
+    let has_v6 = |index: u32| nets.iter().any(|n| n.index == index && n.net.addr().is_ipv6());
+    v4(true).find(|n| has_v6(n.index)).or_else(|| v4(true).next()).map(|n| n.index)
 }
 
 fn is_usb_network_adapter(nic: &netdev::Interface) -> bool {
@@ -422,6 +505,58 @@ mod tests {
             assert!(announced_on(&nets, on, ip("192.168.1.20")), "{on:?}");
             assert!(announced_on(&nets, on, ip("172.28.80.1")), "{on:?}");
         }
+    }
+
+    #[test]
+    #[cfg(not(target_os = "android"))]
+    fn ipv6_goes_out_an_upstream_interface_while_a_hotspot_is_served() {
+        let mut nets = laptop_sharing_a_hotspot();
+        assert_eq!(ipv6_announce_interface(&nets), Some(21));
+        // An upstream interface with IPv6 before one without.
+        nets.insert(0, upstream("192.168.1.20/24", 3));
+        assert_eq!(ipv6_announce_interface(&nets), Some(21));
+        nets.retain(|n| n.index != 21);
+        assert_eq!(ipv6_announce_interface(&nets), Some(3));
+        // Serving nothing, or with nothing upstream, the OS picks, as before.
+        let one = vec![upstream("192.168.1.20/24", 3), upstream("2001:db8:1::20/64", 3)];
+        assert_eq!(ipv6_announce_interface(&one), None);
+        assert_eq!(ipv6_announce_interface(&[net("192.168.138.1/24", 10, false)]), None);
+    }
+
+    #[test]
+    #[cfg(not(target_os = "android"))]
+    fn without_a_reading_everything_is_announced_and_ipv6_is_left_to_the_os() {
+        let plan = announcement(None);
+        assert_eq!(plan.ipv6_interface, None);
+        assert!((plan.keep)(Some(v4("192.168.1.20")), ip("192.168.138.1")));
+        let reading =
+            Arc::new(Reading { nets: laptop_sharing_a_hotspot(), ips: Arc::new([]), gateways: Vec::new() });
+        let plan = announcement(Some(reading));
+        assert_eq!(plan.ipv6_interface, Some(21));
+        assert!(!(plan.keep)(Some(v4("10.111.193.110")), ip("192.168.138.1")));
+        assert!(!(plan.keep)(None, ip("192.168.138.1")));
+    }
+
+    #[test]
+    #[cfg(not(target_os = "android"))]
+    fn the_cached_reading_never_waits_and_survives_a_network_change() {
+        let nets = Arc::new(LocalNetworks::default());
+        // Nothing read yet: none now, and one taken in the background.
+        assert!(cached_reading(&nets, LIVE_FRESH).is_none());
+        let deadline = Instant::now() + Duration::from_secs(30);
+        let first = loop {
+            if let Some(reading) = cached_reading(&nets, LIVE_FRESH) {
+                break reading;
+            }
+            assert!(Instant::now() < deadline, "no reading in the background");
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        // A network change keeps the old one for mDNS while `get` reads again.
+        nets.forget();
+        let kept = cached_reading(&nets, LIVE_FRESH).expect("the old reading");
+        assert!(Arc::ptr_eq(&kept, &first));
+        let fresh = nets.get(LIVE_FRESH);
+        assert!(!Arc::ptr_eq(&fresh, &first), "forget makes the next get read the OS");
     }
 
     #[test]

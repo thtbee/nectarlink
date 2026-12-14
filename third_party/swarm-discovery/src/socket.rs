@@ -491,14 +491,18 @@ impl Sockets {
 
     /// Sends a message made for each socket (NectarLink patch): on each IPv4
     /// interface socket its own from `per_interface`, and nothing on one that
-    /// has none there; `main` wherever [`Self::send_msg`] would use the
-    /// sockets the OS picks the interface for.
+    /// has none there; `main` wherever [`Self::send_msg`] would use the main
+    /// sockets, with IPv6 multicast pointed at `ipv6_interface` (the OS's pick
+    /// with `None`). If the IPv6 socket won't take it, nothing goes out on IPv6.
     pub async fn send_msg_per_interface(
         &self,
         per_interface: &HashMap<Ipv4Addr, Message>,
         main: Option<&Message>,
+        ipv6_interface: Option<u32>,
         mode: Mode,
     ) {
+        let v6_ready = self.point_v6(ipv6_interface);
+        let main = main.filter(|_| v6_ready || !self.main_is_v6(&mode));
         let interfaces = self.interface_sockets_v4.read().unwrap().clone();
         if interfaces.is_empty() || !matches!(mode, Mode::V4 | Mode::Any) {
             if let Some(main) = main {
@@ -523,12 +527,35 @@ impl Sockets {
         if tried > 0 && sent == 0 {
             tracing::error!("failed to send mDNS on any IPv4 interface in multi-interface mode");
         }
-        if matches!(mode, Mode::Any) {
+        if matches!(mode, Mode::Any) && v6_ready {
             if let Some(main) = main {
                 if let Some(bytes) = encode(main) {
                     self.send_v6(&bytes, main).await;
                 }
             }
+        }
+    }
+
+    /// Points IPv6 multicast at the interface with this index, or back at the
+    /// OS's pick with `None` (NectarLink patch). Returns whether the IPv6
+    /// socket, if there is one, took it.
+    fn point_v6(&self, interface: Option<u32>) -> bool {
+        let Some(v6) = &self.v6 else { return true };
+        match socket2::SockRef::from(&**v6).set_multicast_if_v6(interface.unwrap_or(0)) {
+            Ok(()) => true,
+            Err(e) => {
+                tracing::warn!("can't send IPv6 mDNS on interface {:?}: {}", interface, e);
+                false
+            }
+        }
+    }
+
+    /// Whether [`Self::send_main`] uses the IPv6 socket in `mode`.
+    fn main_is_v6(&self, mode: &Mode) -> bool {
+        match mode {
+            Mode::V4 => false,
+            Mode::V6 => true,
+            Mode::Any => self.v4.is_none(),
         }
     }
 

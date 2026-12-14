@@ -75,6 +75,7 @@ use n0_future::{
     time::{self, Duration},
 };
 use n0_watcher::{Watchable, Watcher as _};
+pub use swarm_discovery::Announcement;
 use swarm_discovery::{AnnounceFilter, Discoverer, DropGuard, IpClass, Peer};
 use tokio::sync::mpsc::{self, error::TrySendError};
 use tracing::{Instrument, debug, error, info_span, trace, warn};
@@ -260,18 +261,19 @@ impl MdnsAddressLookupBuilder {
         self
     }
 
-    /// Announces on each interface only the addresses `keep` accepts there
-    /// (NectarLink patch).
+    /// Announces on each interface only the addresses an [`Announcement`]
+    /// accepts there, made by `plan` once for each response (NectarLink patch).
     ///
-    /// `keep(Some(interface), addr)` decides for the IPv4 interface socket on
-    /// `interface` (see [`Self::multicast_interfaces`]), `keep(None, addr)` for
-    /// the sockets the OS picks the interface for: IPv6, and IPv4 without
-    /// interface sockets. Without it, every address goes out everywhere.
+    /// Its `keep(Some(interface), addr)` decides for the IPv4 interface socket
+    /// on `interface` (see [`Self::multicast_interfaces`]), `keep(None, addr)`
+    /// for the main sockets: IPv6, and IPv4 without interface sockets. IPv6
+    /// goes out the interface it names. Without it, every address goes out
+    /// everywhere.
     pub fn announce_filter(
         mut self,
-        keep: impl Fn(Option<Ipv4Addr>, IpAddr) -> bool + Send + Sync + 'static,
+        plan: impl Fn() -> Announcement + Send + Sync + 'static,
     ) -> Self {
-        self.announce_filter = Some(Arc::new(keep));
+        self.announce_filter = Some(Arc::new(plan));
         self
     }
 

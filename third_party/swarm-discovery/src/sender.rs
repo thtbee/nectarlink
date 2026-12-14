@@ -1,7 +1,7 @@
 use crate::{
     guardian,
     socket::{Mode, Sockets},
-    updater, AnnounceFilter, Discoverer, Peer,
+    updater, Discoverer, Peer,
 };
 use acto::{AcTokioRuntime, ActoCell, ActoInput, ActoRef};
 use hickory_proto::{
@@ -154,17 +154,24 @@ pub async fn sender(
                         if let Some(response) = &response {
                             // NectarLink patch: a response of its own for each interface.
                             let filtered = discoverer.announce_filter.as_ref().map(|filter| {
-                                per_interface_responses(
+                                let announcement = filter();
+                                let (per_interface, main) = per_interface_responses(
                                     &discoverer,
                                     &service_name,
-                                    filter,
+                                    &*announcement.keep,
                                     &sockets.get_all_interface_addresses_v4(),
-                                )
+                                );
+                                (per_interface, main, announcement.ipv6_interface)
                             });
                             match filtered {
-                                Some((per_interface, main)) => {
+                                Some((per_interface, main, ipv6_interface)) => {
                                     sockets
-                                        .send_msg_per_interface(&per_interface, main.as_ref(), mode)
+                                        .send_msg_per_interface(
+                                            &per_interface,
+                                            main.as_ref(),
+                                            ipv6_interface,
+                                            mode,
+                                        )
                                         .await
                                 }
                                 None => sockets.send_msg(response, mode).await,
@@ -200,23 +207,22 @@ fn make_query(service_name: &Name) -> Message {
     msg
 }
 
-/// The response for each of `interfaces` and for the sockets the OS picks the
-/// interface for, each with only the addresses `filter` accepts there
-/// (NectarLink patch).
+/// The response for each of `interfaces` and for the main sockets, each with
+/// only the addresses `keep` accepts there (NectarLink patch).
 fn per_interface_responses(
     discoverer: &Discoverer,
     service_name: &Name,
-    filter: &AnnounceFilter,
+    keep: &dyn Fn(Option<Ipv4Addr>, IpAddr) -> bool,
     interfaces: &[Ipv4Addr],
 ) -> (HashMap<Ipv4Addr, Message>, Option<Message>) {
     let per_interface = interfaces
         .iter()
         .filter_map(|&on| {
-            make_response_keeping(discoverer, service_name, &|ip| filter(Some(on), ip))
+            make_response_keeping(discoverer, service_name, &|ip| keep(Some(on), ip))
                 .map(|msg| (on, msg))
         })
         .collect();
-    let main = make_response_keeping(discoverer, service_name, &|ip| filter(None, ip));
+    let main = make_response_keeping(discoverer, service_name, &|ip| keep(None, ip));
     (per_interface, main)
 }
 
@@ -376,5 +382,59 @@ fn update_response(
             // Interface changes don't affect the response content
             None
         }
+    }
+}
+
+/// NectarLink patch. Not built by the workspace's CI, which leaves
+/// third_party out: `cargo test --lib --manifest-path third_party/swarm-discovery/Cargo.toml`.
+#[cfg(test)]
+mod nectarlink_tests {
+    use super::*;
+
+    fn addrs_in(msg: &Message) -> Vec<IpAddr> {
+        msg.additionals
+            .iter()
+            .filter_map(|r| match &r.data {
+                RData::A(a) => Some(IpAddr::V4(a.0)),
+                RData::AAAA(a) => Some(IpAddr::V6(a.0)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn each_interface_gets_only_the_addresses_kept_there() {
+        let wifi: Ipv4Addr = "10.111.193.110".parse().unwrap();
+        let hotspot: Ipv4Addr = "192.168.138.1".parse().unwrap();
+        let v6: IpAddr = "2409:4060:2e8a:51c4::5".parse().unwrap();
+        let discoverer = Discoverer::new("test".to_owned(), "peer".to_owned())
+            .with_addrs(4242, [IpAddr::V4(wifi), IpAddr::V4(hotspot), v6]);
+        let service_name = Name::from_str("_test._udp.local.").unwrap();
+        let keep = |on: Option<Ipv4Addr>, ip: IpAddr| match ip {
+            IpAddr::V4(v4) => v4 == on.unwrap_or(wifi),
+            IpAddr::V6(_) => true,
+        };
+
+        let (per_interface, main) =
+            per_interface_responses(&discoverer, &service_name, &keep, &[wifi, hotspot]);
+        assert_eq!(addrs_in(&per_interface[&wifi]), [IpAddr::V4(wifi), v6]);
+        assert_eq!(addrs_in(&per_interface[&hotspot]), [IpAddr::V4(hotspot), v6]);
+        assert_eq!(addrs_in(&main.unwrap()), [IpAddr::V4(wifi), v6]);
+
+        // Without a filter, every address everywhere, as upstream.
+        let all = make_response(&discoverer, &service_name).unwrap();
+        assert_eq!(addrs_in(&all), [IpAddr::V4(wifi), IpAddr::V4(hotspot), v6]);
+    }
+
+    #[test]
+    fn an_interface_left_with_no_address_gets_no_response() {
+        let wifi: Ipv4Addr = "10.111.193.110".parse().unwrap();
+        let discoverer = Discoverer::new("test".to_owned(), "peer".to_owned())
+            .with_addrs(4242, [IpAddr::V4(wifi)]);
+        let service_name = Name::from_str("_test._udp.local.").unwrap();
+        let (per_interface, main) =
+            per_interface_responses(&discoverer, &service_name, &|_, _| false, &[wifi]);
+        assert!(per_interface.is_empty());
+        assert!(main.is_none());
     }
 }

@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# #1418: reproduces a PC sharing a phone's hotspot to a second phone, with
+# network namespaces and three headless nodes, for main and for this branch
+# (.github/scripts/hotspot-1418-rig.sh). Only on this branch; not for main.
+name: "#1418 hotspot rig"
+
+on:
+  push:
+    branches: [fix/hotspot-ics-1418]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hotspot-1418-rig-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  swarm-discovery:
+    name: third_party/swarm-discovery tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install the pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      # Outside the workspace (it excludes third_party), so it resolves on its own.
+      - name: Tests
+        run: cargo test --lib --manifest-path third_party/swarm-discovery/Cargo.toml
+
+  rig:
+    name: Rig (${{ matrix.build }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [main, branch]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: rig
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ matrix.build == 'main' && 'main' || github.sha }}
+          path: src
+      - name: Check the rig script
+        run: shellcheck rig/.github/scripts/hotspot-1418-rig.sh
+      - name: Install the pinned Rust toolchain
+        working-directory: src
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src
+          shared-key: hotspot-1418-rig-${{ matrix.build }}
+          save-if: false
+      - name: Build the CLI
+        working-directory: src
+        run: |
+          echo "building ${{ matrix.build }} at $(git rev-parse HEAD)"
+          cargo build --locked -p nectarlink-cli
+      - name: Run the rig
+        run: |
+          sudo env BIN="$PWD/src/target/debug/nectarlink" LABEL="${{ matrix.build }} $(git -C src rev-parse --short HEAD)" \
+            WATCH=120 LOGS="$PWD/logs" bash rig/.github/scripts/hotspot-1418-rig.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: hotspot-1418-rig-${{ matrix.build }}
+          path: logs/
+          if-no-files-found: ignore

@@ -12,13 +12,12 @@ change things that need a step from you, and its notes say so.
   **Connected** on the phone's Home and widget. It now shows **On your hotspot**, as the PC's Home
   shows **Hotspot**. Thanks to the person who asked in
   [#1351](https://github.com/thtbee/nectarlink/issues/1351).
-- **The PC keeps its hotspot address to its hotspot.** With the PC on a phone's hotspot and
-  sharing it to a second phone through its own Mobile Hotspot, NectarLink told each phone the PC's
-  address on the other network too. With Windows' connection sharing on, that could knock the first
-  phone off as soon as the second one linked. A hotspot the PC shares now hears only the PC's
-  address on it, and the other network no longer hears that one. A PC without a hotspot announces
-  itself as before. Thanks to the person who reported it in
-  [#1418](https://github.com/thtbee/nectarlink/issues/1418).
+- **The PC no longer announces its hotspot address on its other networks.** A PC sharing its
+  connection through its own Mobile Hotspot told phones on its Wi-Fi its hotspot address, and
+  phones on the hotspot its Wi-Fi address, though neither can use it. Now each side hears only the
+  PC's addresses on that side. The same goes for WSL and Hyper-V addresses, which a phone on the
+  Wi-Fi can't reach either. A PC without such a network announces itself as before. Thanks to the
+  person who reported it in [#1418](https://github.com/thtbee/nectarlink/issues/1418).
 
 ## 0.1.7 (2026-12-14)
 

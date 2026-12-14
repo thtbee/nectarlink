@@ -7273,8 +7273,8 @@ fn install_mdns_locked(shared: &Arc<Shared>, cadence: Duration, clear_discovered
     #[cfg(not(target_os = "android"))]
     let builder = {
         let nets = shared.local_nets.clone();
-        builder.multicast_interfaces(is_mdns_interface).announce_filter(move |on, addr| {
-            crate::usb_net::announced_on(&nets.get(crate::usb_net::LIVE_FRESH).nets, on, addr)
+        builder.multicast_interfaces(is_mdns_interface).announce_filter(move || {
+            crate::usb_net::announcement(crate::usb_net::cached_reading(&nets, crate::usb_net::LIVE_FRESH))
         })
     };
     // A phone only uses the addresses the app names: while it shares mobile
