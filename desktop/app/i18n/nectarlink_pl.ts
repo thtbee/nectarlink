@@ -9933,6 +9933,62 @@ Wymagania
         <source>Can&apos;t tell if %1 is near</source>
         <translation>Nie wiadomo, czy %1 jest w pobliżu</translation>
     </message>
+    <message>
+        <source>Phone screen</source>
+        <translation>Ekran telefonu</translation>
+    </message>
+    <message>
+        <source>Window: %1</source>
+        <translation>Okno: %1</translation>
+    </message>
+    <message>
+        <source>A window on this PC</source>
+        <translation>Okno na tym komputerze</translation>
+    </message>
+    <message>
+        <source>Video: %1</source>
+        <translation>Wideo: %1</translation>
+    </message>
+    <message>
+        <source>A video file</source>
+        <translation>Plik wideo</translation>
+    </message>
+    <message>
+        <source>Phone camera</source>
+        <translation>Aparat telefonu</translation>
+    </message>
+    <message>
+        <source>A window on this PC…</source>
+        <translation>Okno na tym komputerze…</translation>
+    </message>
+    <message>
+        <source>Choose a video file…</source>
+        <translation>Wybierz plik wideo…</translation>
+    </message>
+    <message>
+        <source>Webcam settings</source>
+        <translation>Ustawienia kamery</translation>
+    </message>
+    <message>
+        <source>No open windows found</source>
+        <translation>Nie znaleziono otwartych okien</translation>
+    </message>
+    <message>
+        <source>Choose a video file</source>
+        <translation>Wybierz plik wideo</translation>
+    </message>
+    <message>
+        <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
+        <translation>Wideo (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Wszystkie pliki (*)</translation>
+    </message>
+    <message>
+        <source>Webcam source</source>
+        <translation>Źródło kamery</translation>
+    </message>
 </context>
 <context>
     <name>Hotspot</name>
@@ -14182,6 +14238,18 @@ Wymagania
         <source>Type a name.</source>
         <translation>Wpisz nazwę.</translation>
     </message>
+    <message>
+        <source>Nothing could be brought over to drag.</source>
+        <translation>Nie udało się skopiować niczego do przeciągnięcia.</translation>
+    </message>
+    <message>
+        <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
+        <translation>Część pominięto: jedno przeciągnięcie obejmuje do %1 plików i %2 poziomów folderów.</translation>
+    </message>
+    <message>
+        <source>There isn&apos;t room on this PC to bring them over to drag: they need %1. Free up some space and drag again.</source>
+        <translation>Na tym komputerze brakuje miejsca, by je skopiować do przeciągnięcia: potrzeba %1. Zwolnij trochę miejsca i przeciągnij ponownie.</translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -14726,6 +14794,30 @@ Wymagania
         <location filename="../qml/components/PhoneFilesPane.qml" line="1920"/>
         <source>Make folder</source>
         <translation>Utwórz folder</translation>
+    </message>
+    <message>
+        <source>Ready. Drag it to the desktop or a folder.</source>
+        <translation>Gotowe. Przeciągnij na pulpit lub do folderu.</translation>
+    </message>
+    <message>
+        <source>Ready. Drag them to the desktop or a folder.</source>
+        <translation>Gotowe. Przeciągnij je na pulpit lub do folderu.</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Zamknij</translation>
+    </message>
+    <message>
+        <source>Getting %1 ready to drag…</source>
+        <translation>Przygotowywanie %1 do przeciągnięcia…</translation>
+    </message>
+    <message>
+        <source>Getting %1 of %2 files ready to drag…</source>
+        <translation>Przygotowywanie %1 z %2 plików do przeciągnięcia…</translation>
+    </message>
+    <message>
+        <source>Getting ready to drag…</source>
+        <translation>Przygotowywanie do przeciągnięcia…</translation>
     </message>
 </context>
 <context>
@@ -24681,6 +24773,22 @@ Wymagania
         <source>or drop them here</source>
         <translation>lub upuść je tutaj</translation>
     </message>
+    <message>
+        <source>Copied</source>
+        <translation>Skopiowano</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopiuj</translation>
+    </message>
+    <message>
+        <source>Selected. Copy it from your browser&apos;s menu.</source>
+        <translation>Zaznaczono. Skopiuj z menu przeglądarki.</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Tekst</translation>
+    </message>
 </context>
 <context>
     <name>WebShareSheet</name>
@@ -24887,6 +24995,74 @@ Wymagania
         <location filename="../qml/components/WebShareSheet.qml" line="484"/>
         <source>Done</source>
         <translation>Gotowe</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Tekst</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files</source>
+        <translation>
+            <numerusform>%n plik</numerusform>
+            <numerusform>%n pliki</numerusform>
+            <numerusform>%n plików</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Choose a folder to share</source>
+        <translation>Wybierz folder do udostępnienia</translation>
+    </message>
+    <message>
+        <source>Add a folder to share</source>
+        <translation>Dodaj folder do udostępnienia</translation>
+    </message>
+    <message>
+        <source>A phone or computer on the same network scans the code and opens a page in its browser, with no app needed. It can download the files and folders you pick, copy text you write, and send files back to this PC.</source>
+        <translation>Telefon lub komputer w tej samej sieci skanuje kod i otwiera stronę w przeglądarce, bez żadnej aplikacji. Może pobrać wybrane pliki i foldery, skopiować napisany tekst i wysłać pliki do tego komputera.</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>Folder</translation>
+    </message>
+    <message>
+        <source>Type or paste the text to share</source>
+        <translation>Wpisz lub wklej tekst do udostępnienia</translation>
+    </message>
+    <message>
+        <source>Text to share</source>
+        <translation>Tekst do udostępnienia</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Wstecz</translation>
+    </message>
+    <message>
+        <source>Add text</source>
+        <translation>Dodaj tekst</translation>
+    </message>
+    <message>
+        <source>Share text</source>
+        <translation>Udostępnij tekst</translation>
+    </message>
+    <message>
+        <source>Shared</source>
+        <translation>Udostępnione</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it holds more than %2 files and folders.</source>
+        <translation>%1 nie jest udostępniany: zawiera ponad %2 plików i folderów.</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it can&apos;t be read.</source>
+        <translation>%1 nie jest udostępniany: nie można go odczytać.</translation>
+    </message>
+    <message>
+        <source>That&apos;s as much text as one share takes.</source>
+        <translation>To cały tekst, jaki mieści jedno udostępnienie.</translation>
     </message>
 </context>
 <context>

@@ -105,19 +105,25 @@ QtObject {
         openedFor = ""
         closeCalls = 0
         lastPlace = null
+        activeDevice = ""
+        starts = []
+        selectedPhones = []
     }
 
     // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
     property string activeDevice: ""
     property int height: 1080
     property bool mirror: false
-    function selectPhone(device) {}
+    // What Home started (the phone's ID, or "" for a window or video file) and picked.
+    property var starts: []
+    property var selectedPhones: []
+    function selectPhone(device) { selectedPhones.push(device) }
     property string selectedPhone: ""
     property string selectedPhoneName: ""
     function setMirrorImage(on) {}
     function setResolution(height) {}
     function setTorchOnStart(on) {}
-    function start(device) {}
+    function start(device) { starts.push(device) }
     function stop() {}
     property bool torch: false
     property bool uhd: false

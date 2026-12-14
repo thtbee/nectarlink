@@ -9894,6 +9894,62 @@ Nó cần gì
         <source>Can&apos;t tell if %1 is near</source>
         <translation>Không xác định được %1 có ở gần không</translation>
     </message>
+    <message>
+        <source>Phone screen</source>
+        <translation>Màn hình điện thoại</translation>
+    </message>
+    <message>
+        <source>Window: %1</source>
+        <translation>Cửa sổ: %1</translation>
+    </message>
+    <message>
+        <source>A window on this PC</source>
+        <translation>Một cửa sổ trên PC này</translation>
+    </message>
+    <message>
+        <source>Video: %1</source>
+        <translation>Video: %1</translation>
+    </message>
+    <message>
+        <source>A video file</source>
+        <translation>Một tệp video</translation>
+    </message>
+    <message>
+        <source>Phone camera</source>
+        <translation>Camera điện thoại</translation>
+    </message>
+    <message>
+        <source>A window on this PC…</source>
+        <translation>Một cửa sổ trên PC này…</translation>
+    </message>
+    <message>
+        <source>Choose a video file…</source>
+        <translation>Chọn tệp video…</translation>
+    </message>
+    <message>
+        <source>Webcam settings</source>
+        <translation>Cài đặt webcam</translation>
+    </message>
+    <message>
+        <source>No open windows found</source>
+        <translation>Không tìm thấy cửa sổ nào đang mở</translation>
+    </message>
+    <message>
+        <source>Choose a video file</source>
+        <translation>Chọn tệp video</translation>
+    </message>
+    <message>
+        <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
+        <translation>Video (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Tất cả tệp (*)</translation>
+    </message>
+    <message>
+        <source>Webcam source</source>
+        <translation>Nguồn webcam</translation>
+    </message>
 </context>
 <context>
     <name>Hotspot</name>
@@ -14095,6 +14151,18 @@ Nó cần gì
         <source>Type a name.</source>
         <translation>Hãy nhập tên.</translation>
     </message>
+    <message>
+        <source>Nothing could be brought over to drag.</source>
+        <translation>Không thể chuyển gì sang đây để kéo.</translation>
+    </message>
+    <message>
+        <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
+        <translation>Một số mục đã bị bỏ qua: mỗi lần kéo tối đa %1 tệp, sâu %2 cấp thư mục.</translation>
+    </message>
+    <message>
+        <source>There isn&apos;t room on this PC to bring them over to drag: they need %1. Free up some space and drag again.</source>
+        <translation>PC này không đủ chỗ để chuyển chúng sang đây để kéo: cần %1. Hãy giải phóng bớt dung lượng rồi kéo lại.</translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -14639,6 +14707,30 @@ Nó cần gì
         <location filename="../qml/components/PhoneFilesPane.qml" line="1920"/>
         <source>Make folder</source>
         <translation>Tạo thư mục</translation>
+    </message>
+    <message>
+        <source>Ready. Drag it to the desktop or a folder.</source>
+        <translation>Đã sẵn sàng. Kéo vào màn hình nền hoặc một thư mục.</translation>
+    </message>
+    <message>
+        <source>Ready. Drag them to the desktop or a folder.</source>
+        <translation>Đã sẵn sàng. Kéo chúng vào màn hình nền hoặc một thư mục.</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Đóng</translation>
+    </message>
+    <message>
+        <source>Getting %1 ready to drag…</source>
+        <translation>Đang chuẩn bị %1 để kéo…</translation>
+    </message>
+    <message>
+        <source>Getting %1 of %2 files ready to drag…</source>
+        <translation>Đang chuẩn bị %1 trên %2 tệp để kéo…</translation>
+    </message>
+    <message>
+        <source>Getting ready to drag…</source>
+        <translation>Đang chuẩn bị để kéo…</translation>
     </message>
 </context>
 <context>
@@ -24556,6 +24648,22 @@ Nó cần gì
         <source>or drop them here</source>
         <translation>hoặc thả vào đây</translation>
     </message>
+    <message>
+        <source>Copied</source>
+        <translation>Đã sao chép</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Sao chép</translation>
+    </message>
+    <message>
+        <source>Selected. Copy it from your browser&apos;s menu.</source>
+        <translation>Đã chọn. Hãy sao chép từ menu của trình duyệt.</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Văn bản</translation>
+    </message>
 </context>
 <context>
     <name>WebShareSheet</name>
@@ -24760,6 +24868,72 @@ Nó cần gì
         <location filename="../qml/components/WebShareSheet.qml" line="484"/>
         <source>Done</source>
         <translation>Xong</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Văn bản</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files</source>
+        <translation>
+            <numerusform>%n tệp</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Choose a folder to share</source>
+        <translation>Chọn thư mục để chia sẻ</translation>
+    </message>
+    <message>
+        <source>Add a folder to share</source>
+        <translation>Thêm thư mục để chia sẻ</translation>
+    </message>
+    <message>
+        <source>A phone or computer on the same network scans the code and opens a page in its browser, with no app needed. It can download the files and folders you pick, copy text you write, and send files back to this PC.</source>
+        <translation>Điện thoại hoặc máy tính trong cùng mạng quét mã và mở một trang trong trình duyệt, không cần ứng dụng. Thiết bị đó có thể tải các tệp và thư mục bạn chọn, sao chép văn bản bạn viết và gửi tệp tới PC này.</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>Thư mục</translation>
+    </message>
+    <message>
+        <source>Type or paste the text to share</source>
+        <translation>Nhập hoặc dán văn bản để chia sẻ</translation>
+    </message>
+    <message>
+        <source>Text to share</source>
+        <translation>Văn bản để chia sẻ</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Quay lại</translation>
+    </message>
+    <message>
+        <source>Add text</source>
+        <translation>Thêm văn bản</translation>
+    </message>
+    <message>
+        <source>Share text</source>
+        <translation>Chia sẻ văn bản</translation>
+    </message>
+    <message>
+        <source>Shared</source>
+        <translation>Đã chia sẻ</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it holds more than %2 files and folders.</source>
+        <translation>%1 không được chia sẻ: có hơn %2 tệp và thư mục.</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it can&apos;t be read.</source>
+        <translation>%1 không được chia sẻ: không đọc được.</translation>
+    </message>
+    <message>
+        <source>That&apos;s as much text as one share takes.</source>
+        <translation>Đây là lượng văn bản tối đa cho một lần chia sẻ.</translation>
     </message>
 </context>
 <context>

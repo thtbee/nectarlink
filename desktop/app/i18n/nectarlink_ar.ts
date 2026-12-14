@@ -9701,6 +9701,62 @@ What it needs
         <source>Can&apos;t tell if %1 is near</source>
         <translation>تعذّر تحديد ما إذا كان %1 قريبًا</translation>
     </message>
+    <message>
+        <source>Phone screen</source>
+        <translation>شاشة الهاتف</translation>
+    </message>
+    <message>
+        <source>Window: %1</source>
+        <translation>النافذة: %1</translation>
+    </message>
+    <message>
+        <source>A window on this PC</source>
+        <translation>نافذة على هذا الكمبيوتر</translation>
+    </message>
+    <message>
+        <source>Video: %1</source>
+        <translation>فيديو: %1</translation>
+    </message>
+    <message>
+        <source>A video file</source>
+        <translation>ملف فيديو</translation>
+    </message>
+    <message>
+        <source>Phone camera</source>
+        <translation>كاميرا الهاتف</translation>
+    </message>
+    <message>
+        <source>A window on this PC…</source>
+        <translation>نافذة على هذا الكمبيوتر…</translation>
+    </message>
+    <message>
+        <source>Choose a video file…</source>
+        <translation>اختر ملف فيديو…</translation>
+    </message>
+    <message>
+        <source>Webcam settings</source>
+        <translation>إعدادات كاميرا الويب</translation>
+    </message>
+    <message>
+        <source>No open windows found</source>
+        <translation>لم يُعثر على نوافذ مفتوحة</translation>
+    </message>
+    <message>
+        <source>Choose a video file</source>
+        <translation>اختر ملف فيديو</translation>
+    </message>
+    <message>
+        <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
+        <translation>مقاطع الفيديو (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>كل الملفات (*)</translation>
+    </message>
+    <message>
+        <source>Webcam source</source>
+        <translation>مصدر كاميرا الويب</translation>
+    </message>
 </context>
 <context>
     <name>Hotspot</name>
@@ -13934,6 +13990,18 @@ What it needs
         <source>Type a name.</source>
         <translation>اكتب اسمًا.</translation>
     </message>
+    <message>
+        <source>Nothing could be brought over to drag.</source>
+        <translation>تعذّر نقل أي شيء إلى هنا لسحبه.</translation>
+    </message>
+    <message>
+        <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
+        <translation>تم استبعاد بعضها: يأخذ السحب الواحد حتى %1 من الملفات، وبعمق مجلدات أقصاه %2.</translation>
+    </message>
+    <message>
+        <source>There isn&apos;t room on this PC to bring them over to drag: they need %1. Free up some space and drag again.</source>
+        <translation>لا توجد مساحة كافية على هذا الكمبيوتر لنقلها إلى هنا وسحبها: تحتاج إلى %1. أفرغ بعض المساحة واسحبها مرة أخرى.</translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -14478,6 +14546,30 @@ What it needs
         <location filename="../qml/components/PhoneFilesPane.qml" line="1920"/>
         <source>Make folder</source>
         <translation>إنشاء مجلد</translation>
+    </message>
+    <message>
+        <source>Ready. Drag it to the desktop or a folder.</source>
+        <translation>جاهز. اسحبه إلى سطح المكتب أو إلى مجلد.</translation>
+    </message>
+    <message>
+        <source>Ready. Drag them to the desktop or a folder.</source>
+        <translation>جاهزة. اسحبها إلى سطح المكتب أو إلى مجلد.</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>إغلاق</translation>
+    </message>
+    <message>
+        <source>Getting %1 ready to drag…</source>
+        <translation>جارٍ تجهيز %1 للسحب…</translation>
+    </message>
+    <message>
+        <source>Getting %1 of %2 files ready to drag…</source>
+        <translation>جارٍ تجهيز الملف %1 من %2 للسحب…</translation>
+    </message>
+    <message>
+        <source>Getting ready to drag…</source>
+        <translation>جارٍ الاستعداد للسحب…</translation>
     </message>
 </context>
 <context>
@@ -24163,6 +24255,22 @@ What it needs
         <source>or drop them here</source>
         <translation>أو أفلتها هنا</translation>
     </message>
+    <message>
+        <source>Copied</source>
+        <translation>تم النسخ</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>نسخ</translation>
+    </message>
+    <message>
+        <source>Selected. Copy it from your browser&apos;s menu.</source>
+        <translation>تم التحديد. انسخه من قائمة المتصفح.</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>نص</translation>
+    </message>
 </context>
 <context>
     <name>WebShareSheet</name>
@@ -24372,6 +24480,77 @@ What it needs
         <location filename="../qml/components/WebShareSheet.qml" line="484"/>
         <source>Done</source>
         <translation>تم</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>نص</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files</source>
+        <translation>
+            <numerusform>لا ملفات</numerusform>
+            <numerusform>ملف واحد</numerusform>
+            <numerusform>ملفان</numerusform>
+            <numerusform>%n ملفات</numerusform>
+            <numerusform>%n ملفًا</numerusform>
+            <numerusform>%n ملف</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Choose a folder to share</source>
+        <translation>اختيار مجلد لمشاركته</translation>
+    </message>
+    <message>
+        <source>Add a folder to share</source>
+        <translation>إضافة مجلد للمشاركة</translation>
+    </message>
+    <message>
+        <source>A phone or computer on the same network scans the code and opens a page in its browser, with no app needed. It can download the files and folders you pick, copy text you write, and send files back to this PC.</source>
+        <translation>يمسح هاتف أو كمبيوتر على الشبكة نفسها الرمز ويفتح صفحة في متصفحه، دون حاجة إلى تطبيق. يمكنه تنزيل الملفات والمجلدات التي تختارها، ونسخ النص الذي تكتبه، وإرسال ملفات إلى هذا الكمبيوتر.</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>مجلد</translation>
+    </message>
+    <message>
+        <source>Type or paste the text to share</source>
+        <translation>اكتب النص الذي تريد مشاركته أو الصقه</translation>
+    </message>
+    <message>
+        <source>Text to share</source>
+        <translation>النص المراد مشاركته</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>رجوع</translation>
+    </message>
+    <message>
+        <source>Add text</source>
+        <translation>إضافة نص</translation>
+    </message>
+    <message>
+        <source>Share text</source>
+        <translation>مشاركة النص</translation>
+    </message>
+    <message>
+        <source>Shared</source>
+        <translation>المشترك</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it holds more than %2 files and folders.</source>
+        <translation>لم تتم مشاركة %1: يحتوي على أكثر من %2 من الملفات والمجلدات.</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it can&apos;t be read.</source>
+        <translation>لم تتم مشاركة %1: تتعذّر قراءته.</translation>
+    </message>
+    <message>
+        <source>That&apos;s as much text as one share takes.</source>
+        <translation>هذا أقصى ما تتسع له المشاركة الواحدة من النص.</translation>
     </message>
 </context>
 <context>

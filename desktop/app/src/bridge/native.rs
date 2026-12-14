@@ -100,6 +100,8 @@ pub mod ffi {
         fn register_qml_app_engine(engine: Pin<&mut QQmlApplicationEngine>);
         /// Starts a native OS drag-and-drop operation for a local file or text.
         fn start_external_drag(file_path: &str, text_fallback: &str) -> bool;
+        /// The same for several local files and folders at once, to copy.
+        fn start_external_drag_files(paths: &[String]) -> bool;
         /// Whether this OS build supports excluding NectarLink windows from screen capture.
         fn hide_from_screen_capture_supported() -> bool;
         /// Excludes (or restores) all top-level NectarLink windows from screen sharing and screenshots.
