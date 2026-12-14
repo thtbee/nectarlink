@@ -17,6 +17,11 @@
 //! its first keyframe to a stream change, and keep frames' textures after
 //! letting go of their samples, as vendor encoders have been seen to.
 //!
+//! A late output is worked on on its own thread, as NVIDIA's encoders work
+//! on a frame on a Media Foundation work queue thread, and being shut down
+//! or released while that work is still going is noted too (#1449). A
+//! drain completes only once it's all done.
+//!
 //! None of it needs a GPU, so the encoder driver in `pc_mirror` can be
 //! tested against the behaviour of hardware this PC doesn't have.
 
@@ -25,7 +30,10 @@
 use std::{
     collections::VecDeque,
     mem::ManuallyDrop,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU32, Ordering},
+    },
     time::{Duration, Instant},
 };
 
@@ -40,13 +48,15 @@ use windows::{
             IMFAsyncCallback, IMFAsyncResult, IMFAttributes, IMFDXGIBuffer, IMFMediaBuffer, IMFMediaEvent,
             IMFMediaEventGenerator, IMFMediaEventGenerator_Impl, IMFMediaEventQueue, IMFMediaType, IMFSample,
             IMFShutdown, IMFShutdown_Impl, IMFTransform, IMFTransform_Impl,
-            MEDIA_EVENT_GENERATOR_GET_EVENT_FLAGS, MEError, METransformHaveOutput, METransformNeedInput,
-            MF_E_INVALIDSTREAMNUMBER, MF_E_NO_MORE_TYPES, MF_E_NOTACCEPTING, MF_E_SHUTDOWN,
-            MF_E_TRANSFORM_ASYNC_LOCKED, MF_E_TRANSFORM_STREAM_CHANGE, MF_E_TRANSFORM_TYPE_NOT_SET,
-            MF_MT_FRAME_SIZE, MF_MT_MAJOR_TYPE, MF_MT_MPEG_SEQUENCE_HEADER, MF_MT_SUBTYPE, MF_SA_D3D11_AWARE,
-            MF_TRANSFORM_ASYNC, MF_TRANSFORM_ASYNC_UNLOCK, MFCreateAttributes, MFCreateEventQueue,
-            MFCreateMediaType, MFCreateMemoryBuffer, MFCreateSample, MFMediaType_Video, MFSHUTDOWN_COMPLETED,
-            MFSHUTDOWN_STATUS, MFSampleExtension_CleanPoint, MFT_INPUT_STREAM_INFO,
+            MEDIA_EVENT_GENERATOR_GET_EVENT_FLAGS, MEError, METransformDrainComplete, METransformHaveOutput,
+            METransformNeedInput, MF_E_INVALIDSTREAMNUMBER, MF_E_NO_MORE_TYPES, MF_E_NOTACCEPTING,
+            MF_E_SHUTDOWN, MF_E_TRANSFORM_ASYNC_LOCKED, MF_E_TRANSFORM_STREAM_CHANGE,
+            MF_E_TRANSFORM_TYPE_NOT_SET, MF_MT_FRAME_SIZE, MF_MT_MAJOR_TYPE, MF_MT_MPEG_SEQUENCE_HEADER,
+            MF_MT_SUBTYPE, MF_SA_D3D11_AWARE, MF_TRANSFORM_ASYNC, MF_TRANSFORM_ASYNC_UNLOCK,
+            MFCreateAttributes, MFCreateEventQueue, MFCreateMediaType, MFCreateMemoryBuffer, MFCreateSample,
+            MFMediaType_Video, MFSHUTDOWN_COMPLETED, MFSHUTDOWN_STATUS, MFSampleExtension_CleanPoint,
+            MFT_INPUT_STREAM_INFO, MFT_MESSAGE_COMMAND_DRAIN, MFT_MESSAGE_COMMAND_FLUSH,
+            MFT_MESSAGE_NOTIFY_END_OF_STREAM, MFT_MESSAGE_NOTIFY_END_STREAMING,
             MFT_MESSAGE_NOTIFY_START_OF_STREAM, MFT_MESSAGE_TYPE, MFT_OUTPUT_DATA_BUFFER,
             MFT_OUTPUT_DATA_BUFFER_FORMAT_CHANGE, MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES,
             MFT_OUTPUT_STREAM_INFO, MFT_OUTPUT_STREAM_PROVIDES_SAMPLES, MFVideoFormat_H264,
@@ -142,7 +152,9 @@ impl Default for FakeConfig {
 #[derive(Debug, Default)]
 pub struct FakeLog {
     /// Calls in order: `SetOutputType`, `SetInputType`, `codecapi:<name>`,
-    /// `shutdown`, and `stream_change` when it answered with one.
+    /// the messages `end_of_stream`, `drain`, `flush` and `end_streaming`,
+    /// `drain_complete` when it sent that, `shutdown`, `released` when the
+    /// last reference went, and `stream_change` when it answered with one.
     pub calls: Vec<String>,
     /// Broken async MFT rules.
     pub violations: Vec<&'static str>,
@@ -164,6 +176,8 @@ pub struct FakeLog {
     pub keyframes: u32,
     /// The frame the stream changed at.
     pub changed_at: Option<u64>,
+    /// The thread its last reference was released on.
+    pub released_on: Option<std::thread::ThreadId>,
 }
 
 struct State {
@@ -173,6 +187,8 @@ struct State {
     buffered: u32,
     changed: bool,
     shut_down: bool,
+    /// Since `MFT_MESSAGE_NOTIFY_END_OF_STREAM`, until the next start.
+    ended: bool,
     frame: u64,
     output_type: Option<IMFMediaType>,
     input_type: Option<IMFMediaType>,
@@ -199,6 +215,8 @@ pub struct FakeEncoder {
     state: Mutex<State>,
     queue: IMFMediaEventQueue,
     attributes: IMFAttributes,
+    /// Late outputs still being worked on on their own threads.
+    in_flight: Arc<AtomicU32>,
 }
 
 // SAFETY: windows 0.100+ no longer marks COM interfaces `Send` or `Sync`.
@@ -247,6 +265,7 @@ impl FakeEncoder {
                 buffered: 0,
                 changed: false,
                 shut_down: false,
+                ended: false,
                 frame: 0,
                 output_type: None,
                 input_type: None,
@@ -259,6 +278,7 @@ impl FakeEncoder {
             }),
             queue,
             attributes,
+            in_flight: Arc::default(),
         };
         (fake.into(), log)
     }
@@ -283,7 +303,7 @@ impl FakeEncoder {
     }
 
     fn send(&self, state: &mut State, kind: u32) {
-        if state.shut_down {
+        if state.shut_down || (state.ended && kind == METransformNeedInput.0 as u32) {
             return;
         }
         // SAFETY: queues an event with no value on a live event queue.
@@ -312,6 +332,8 @@ impl FakeEncoder {
         let queue = QueueRef(self.queue.clone());
         let log = Arc::clone(&self.log);
         let delay = self.config.output_delay;
+        let in_flight = Arc::clone(&self.in_flight);
+        in_flight.fetch_add(1, Ordering::SeqCst);
         std::thread::spawn(move || {
             std::thread::sleep(delay);
             let queue = queue;
@@ -327,7 +349,51 @@ impl FakeEncoder {
             if queued.is_ok() {
                 log.lock().unwrap_or_else(|e| e.into_inner()).have_outputs_sent += 1;
             }
+            // The work goes on a moment after its event, as a vendor
+            // encoder's work item does.
+            std::thread::sleep(Duration::from_millis(5));
+            in_flight.fetch_sub(1, Ordering::SeqCst);
         });
+    }
+
+    /// Announces what it still holds, then `METransformDrainComplete` once
+    /// the work on its own threads is done.
+    fn drain(&self, state: &mut State) {
+        for _ in 0..std::mem::take(&mut state.buffered) {
+            self.send_output(state);
+        }
+        if state.shut_down {
+            return;
+        }
+        let queue = QueueRef(self.queue.clone());
+        let log = Arc::clone(&self.log);
+        let in_flight = Arc::clone(&self.in_flight);
+        std::thread::spawn(move || {
+            let queue = queue;
+            let until = Instant::now() + Duration::from_secs(5);
+            while in_flight.load(Ordering::SeqCst) > 0 && Instant::now() < until {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            // SAFETY: queues an event with no value; fails harmlessly once shut down.
+            let queued = unsafe {
+                queue.0.QueueEventParamVar(
+                    METransformDrainComplete.0 as u32,
+                    &GUID::zeroed(),
+                    HRESULT(0),
+                    std::ptr::null(),
+                )
+            };
+            if queued.is_ok() {
+                log.lock().unwrap_or_else(|e| e.into_inner()).calls.push("drain_complete".into());
+            }
+        });
+    }
+
+    /// Notes being shut down or released while its own threads still work.
+    fn check_idle(&self, violation: &'static str) {
+        if self.in_flight.load(Ordering::SeqCst) > 0 {
+            self.log().violations.push(violation);
+        }
     }
 
     /// The texture behind a GPU frame, if it is one.
@@ -532,11 +598,32 @@ impl IMFTransform_Impl for FakeEncoder_Impl {
 
     fn ProcessMessage(&self, message: MFT_MESSAGE_TYPE, _: usize) -> windows::core::Result<()> {
         self.unlocked()?;
+        let mut state = self.state();
         if message == MFT_MESSAGE_NOTIFY_START_OF_STREAM {
-            let mut state = self.state();
+            state.ended = false;
             for _ in 0..self.config.need_burst.max(1) {
                 self.send(&mut state, METransformNeedInput.0 as u32);
             }
+            return Ok(());
+        }
+        let name = match message {
+            MFT_MESSAGE_NOTIFY_END_OF_STREAM => {
+                state.ended = true;
+                state.need_input_credits = 0;
+                "end_of_stream"
+            }
+            MFT_MESSAGE_COMMAND_DRAIN => "drain",
+            MFT_MESSAGE_COMMAND_FLUSH => {
+                state.buffered = 0;
+                state.held.clear();
+                "flush"
+            }
+            MFT_MESSAGE_NOTIFY_END_STREAMING => "end_streaming",
+            _ => return Ok(()),
+        };
+        self.log().calls.push(name.into());
+        if message == MFT_MESSAGE_COMMAND_DRAIN {
+            self.drain(&mut state);
         }
         Ok(())
     }
@@ -751,6 +838,7 @@ impl IMFMediaEventGenerator_Impl for FakeEncoder_Impl {
 
 impl IMFShutdown_Impl for FakeEncoder_Impl {
     fn Shutdown(&self) -> windows::core::Result<()> {
+        self.check_idle("shut down while its own thread works on a frame");
         let mut state = self.state();
         {
             let mut log = self.log();
@@ -770,6 +858,15 @@ impl IMFShutdown_Impl for FakeEncoder_Impl {
 
     fn GetShutdownStatus(&self) -> windows::core::Result<MFSHUTDOWN_STATUS> {
         if self.state().shut_down { Ok(MFSHUTDOWN_COMPLETED) } else { Err(MF_E_SHUTDOWN.into()) }
+    }
+}
+
+impl Drop for FakeEncoder {
+    fn drop(&mut self) {
+        self.check_idle("released while its own thread works on a frame");
+        let mut log = self.log();
+        log.calls.push("released".into());
+        log.released_on = Some(std::thread::current().id());
     }
 }
 

@@ -38,10 +38,10 @@ mod imp {
             CODECAPI_AVEncVideoForceKeyFrame, CODECAPI_AVLowLatencyMode, ICodecAPI, IMF2DBuffer,
             IMF2DBuffer2, IMFActivate, IMFAsyncCallback, IMFAsyncCallback_Impl, IMFAsyncResult,
             IMFAttributes, IMFDXGIDeviceManager, IMFMediaBuffer, IMFMediaEventGenerator, IMFMediaType,
-            IMFSample, IMFShutdown, IMFTransform, MEError, METransformHaveOutput, METransformNeedInput,
-            MF_E_NOTACCEPTING, MF_E_OPERATION_CANCELLED, MF_E_SHUTDOWN, MF_E_TRANSFORM_NEED_MORE_INPUT,
-            MF_E_TRANSFORM_STREAM_CHANGE, MF_LOW_LATENCY, MF_MT_AVG_BITRATE, MF_MT_DEFAULT_STRIDE,
-            MF_MT_FRAME_RATE, MF_MT_FRAME_SIZE, MF_MT_INTERLACE_MODE, MF_MT_MAJOR_TYPE,
+            IMFSample, IMFShutdown, IMFTransform, MEError, METransformDrainComplete, METransformHaveOutput,
+            METransformNeedInput, MF_E_NOTACCEPTING, MF_E_OPERATION_CANCELLED, MF_E_SHUTDOWN,
+            MF_E_TRANSFORM_NEED_MORE_INPUT, MF_E_TRANSFORM_STREAM_CHANGE, MF_LOW_LATENCY, MF_MT_AVG_BITRATE,
+            MF_MT_DEFAULT_STRIDE, MF_MT_FRAME_RATE, MF_MT_FRAME_SIZE, MF_MT_INTERLACE_MODE, MF_MT_MAJOR_TYPE,
             MF_MT_MPEG_SEQUENCE_HEADER, MF_MT_PIXEL_ASPECT_RATIO, MF_MT_SUBTYPE, MF_SA_D3D11_AWARE,
             MF_TRANSFORM_ASYNC, MF_TRANSFORM_ASYNC_UNLOCK, MF2DBuffer_LockFlags_Write, MFCreate2DMediaBuffer,
             MFCreateAlignedMemoryBuffer, MFCreateAttributes, MFCreateDXGIDeviceManager,
@@ -49,13 +49,13 @@ mod imp {
             MFCreateTrackedSample, MFMediaType_Video, MFSampleExtension_CleanPoint,
             MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_ADAPTER_LUID, MFT_ENUM_FLAG_ASYNCMFT,
             MFT_ENUM_FLAG_HARDWARE, MFT_ENUM_FLAG_LOCALMFT, MFT_ENUM_FLAG_SORTANDFILTER,
-            MFT_ENUM_FLAG_SYNCMFT, MFT_FRIENDLY_NAME_Attribute, MFT_MESSAGE_COMMAND_FLUSH,
-            MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, MFT_MESSAGE_NOTIFY_END_STREAMING,
-            MFT_MESSAGE_NOTIFY_START_OF_STREAM, MFT_MESSAGE_SET_D3D_MANAGER, MFT_OUTPUT_DATA_BUFFER,
-            MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES, MFT_OUTPUT_STREAM_PROVIDES_SAMPLES,
-            MFT_REGISTER_TYPE_INFO, MFT_TRANSFORM_CLSID_Attribute, MFTEnum2, MFVideoFormat_H264,
-            MFVideoFormat_HEVC, MFVideoFormat_NV12, MFVideoInterlace_Progressive,
-            eAVEncCommonRateControlMode_LowDelayVBR,
+            MFT_ENUM_FLAG_SYNCMFT, MFT_FRIENDLY_NAME_Attribute, MFT_MESSAGE_COMMAND_DRAIN,
+            MFT_MESSAGE_COMMAND_FLUSH, MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, MFT_MESSAGE_NOTIFY_END_OF_STREAM,
+            MFT_MESSAGE_NOTIFY_END_STREAMING, MFT_MESSAGE_NOTIFY_START_OF_STREAM,
+            MFT_MESSAGE_SET_D3D_MANAGER, MFT_OUTPUT_DATA_BUFFER, MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES,
+            MFT_OUTPUT_STREAM_PROVIDES_SAMPLES, MFT_REGISTER_TYPE_INFO, MFT_TRANSFORM_CLSID_Attribute,
+            MFTEnum2, MFVideoFormat_H264, MFVideoFormat_HEVC, MFVideoFormat_NV12,
+            MFVideoInterlace_Progressive, eAVEncCommonRateControlMode_LowDelayVBR,
         },
         System::{Com::CoTaskMemFree, Variant::VARIANT},
         UI::WindowsAndMessaging::{
@@ -69,7 +69,7 @@ mod imp {
     #[cfg(windows)]
     use crate::platform::{
         encoder_memory::{self, Adapter, EncoderKey, Skip, Surface},
-        encoder_pump::{Event, Pump, Stage, output_wait},
+        encoder_pump::{Event, Pump, Stage, TEARDOWN_DRAIN, TEARDOWN_EVENT, output_wait},
         h264::{ensure_mf_started, video_adapters},
         screen_capture::{DxgiScreenCapture, GpuFrameConverter, PooledFrame, cursor_hotspot},
     };
@@ -1140,6 +1140,17 @@ mod imp {
             self.arm()?;
             Ok(Some(kind))
         }
+
+        /// Waits up to `timeout` for the request still out to come back, as
+        /// it does once the encoder is shut down. Its callback then has left
+        /// the encoder and let go of it, so the encoder isn't called from a
+        /// work queue thread while it's released here (#1449).
+        fn settle(&mut self, timeout: Duration) {
+            if self.pending {
+                let _ = self.receiver.recv_timeout(timeout);
+                self.pending = false;
+            }
+        }
     }
 
     #[cfg(windows)]
@@ -1182,6 +1193,14 @@ mod imp {
     #[cfg(windows)]
     impl Drop for ScreenEncoder {
         fn drop(&mut self) {
+            // An asynchronous encoder first finishes the frames its own
+            // thread works on (#1449).
+            if !self.finish_async() {
+                tracing::debug!(
+                    backend = self.info.name,
+                    "video encoder didn't finish its frames before shutdown"
+                );
+            }
             // SAFETY: flushes, ends streaming and shuts down the MFT once, before
             // its interfaces are released. A hardware encoder keeps its GPU
             // session and the events asked for until it's shut down.
@@ -1190,6 +1209,9 @@ mod imp {
                 let _ = self.transform.ProcessMessage(MFT_MESSAGE_NOTIFY_END_STREAMING, 0);
                 if let Ok(shutdown) = self.transform.cast::<IMFShutdown>() {
                     let _ = shutdown.Shutdown();
+                }
+                if let Some(events) = self.async_events.as_mut() {
+                    events.settle(TEARDOWN_EVENT);
                 }
                 if let Some(activation) = self.activation.take() {
                     let _ = activation.ShutdownObject();
@@ -1732,6 +1754,47 @@ mod imp {
                 }
             }
             Ok(())
+        }
+
+        /// Lets an asynchronous encoder that's going away finish the frames
+        /// it has in hand: the end of the stream, a drain, and each output it
+        /// then announces taken, until it says the drain is complete. Its own
+        /// work queue thread works on those frames, and shutting it down and
+        /// releasing it under that work crashed inside NVIDIA's (#1449).
+        /// False if it didn't finish within `TEARDOWN_DRAIN`.
+        fn finish_async(&mut self) -> bool {
+            if self.async_events.is_none() {
+                return true;
+            }
+            // SAFETY: messages an asynchronous MFT takes at any time; after the
+            // first it asks for no more frames.
+            let asked = unsafe {
+                self.transform.ProcessMessage(MFT_MESSAGE_NOTIFY_END_OF_STREAM, 0).is_ok()
+                    && self.transform.ProcessMessage(MFT_MESSAGE_COMMAND_DRAIN, 0).is_ok()
+            };
+            if !asked {
+                return false;
+            }
+            let deadline = Instant::now() + TEARDOWN_DRAIN;
+            let mut discarded = Vec::new();
+            loop {
+                // SAFETY: one ProcessOutput per HaveOutput event.
+                if unsafe { self.serve_outputs(&mut discarded) }.is_err() {
+                    return false;
+                }
+                discarded.clear();
+                let Some(events) = self.async_events.as_mut() else {
+                    return false;
+                };
+                match events.receive(deadline.saturating_duration_since(Instant::now())) {
+                    Ok(Some(kind)) if kind == METransformDrainComplete.0 as u32 => return true,
+                    Ok(Some(kind)) if kind == METransformHaveOutput.0 as u32 => {
+                        self.pump.on_event(Event::HaveOutput)
+                    }
+                    Ok(Some(_)) => {}
+                    Ok(None) | Err(_) => return false,
+                }
+            }
         }
 
         /// A synchronous encoder (Microsoft's software one): feed, then drain
@@ -5815,6 +5878,36 @@ mod imp {
             let packets = feed_until(&mut encoder, 10).unwrap();
             assert_eq!(packets.len(), 10);
             assert!(log.lock().unwrap().violations.is_empty());
+        }
+
+        /// An encoder going away first finishes the frames its own thread
+        /// still works on, is shut down only then, and is released here,
+        /// not on a work queue thread (#1449).
+        #[cfg(windows)]
+        #[test]
+        fn an_encoder_finishes_its_work_before_it_is_shut_down() {
+            use crate::platform::fake_encoder_mft::FakeConfig;
+            // Each frame is still being worked on after its tick, which waits
+            // 25 ms for its output at 30 fps.
+            let (mut encoder, log) =
+                fake_encoder(FakeConfig { output_delay: Duration::from_millis(45), ..FakeConfig::default() });
+            let nv12 = vec![128u8; 320 * 240 * 3 / 2];
+            let stop = AtomicBool::new(false);
+            let mut tick = 0i64;
+            while encoder.pump.counts().inputs < 3 {
+                assert!(tick < 40, "only {} frames went in", encoder.pump.counts().inputs);
+                encoder.encode(&nv12, tick * 333_333, 333_333, &stop).unwrap();
+                tick += 1;
+            }
+            drop(encoder);
+            let log = log.lock().unwrap();
+            assert!(log.violations.is_empty(), "{:?}", log.violations);
+            let at = |name: &str| log.calls.iter().position(|c| c == name).unwrap_or(usize::MAX);
+            assert!(at("end_of_stream") < at("drain"), "{:?}", log.calls);
+            assert!(at("drain") < at("drain_complete"), "{:?}", log.calls);
+            assert!(at("drain_complete") < at("shutdown"), "{:?}", log.calls);
+            assert!(at("shutdown") < at("released"), "{:?}", log.calls);
+            assert_eq!(log.released_on, Some(std::thread::current().id()));
         }
 
         /// An error the encoder reports as an event stops it, at that step.
