@@ -37,6 +37,7 @@ T=$(mktemp -d /tmp/nl-1418.XXXX)
 PC=$T/pc; VIVO=$T/vivo; PH2=$T/ph2; H=$T/home
 mkdir -p "$PC" "$VIVO" "$PH2" "$H" "$LOGS"
 PIDS=()
+# shellcheck disable=SC2329 # run by the trap below
 cleanup() {
   for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null; done
   sleep 2
