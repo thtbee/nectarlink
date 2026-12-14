@@ -104,14 +104,7 @@ impl Ctx {
     /// `scope`: the client may use the device, and the device's own
     /// permission for it is on. For actions that list across devices.
     pub fn may_see(&self, device: DeviceId, scope: Scope) -> bool {
-        if self.devices.as_ref().is_some_and(|set| !set.contains(&device.to_string())) {
-            return false;
-        }
-        let (Some(node), Some(toggle)) = (self.node.as_ref(), scope.device_toggle()) else { return true };
-        match node.device_toggles(device) {
-            Ok(toggles) => !toggles.iter().any(|(name, on)| *name == toggle && !*on),
-            Err(_) => false,
-        }
+        device_visible(self.node.as_deref(), self.devices.as_ref(), device, scope)
     }
 
     pub fn node(&self) -> Result<&Arc<Node>, ActionError> {
@@ -414,6 +407,19 @@ impl Gateway {
                 if node.chat_thread(id, thread).is_none_or(|t| self.host.is_app_hidden(&t.app)) {
                     return Err(ActionError::new(Code::NotFound, "No chat thread with that id."));
                 }
+            }
+            return Ok(None);
+        }
+        if def.id == "clipboard.history_delete" {
+            let node =
+                node.ok_or_else(|| ActionError::new(Code::AppNotReady, "NectarLink is still starting."))?;
+            let Some(id) = args.get("id").and_then(Value::as_str) else {
+                return Err(ActionError::invalid("Invalid arguments: missing or non-string id."));
+            };
+            if !crate::handlers::clip_visible_for_id(node, id, |d| {
+                device_visible(Some(node), client.devices.as_ref(), d, Scope::Clipboard)
+            })? {
+                return Err(ActionError::new(Code::NotFound, "No clipboard entry with that id."));
             }
             return Ok(None);
         }
@@ -731,6 +737,22 @@ fn check_toggle(node: &Node, device: DeviceId, scope: Scope) -> Result<(), Actio
         .user_action(format!("Turn on {toggle} for this device in NectarLink's device permissions.")));
     }
     Ok(())
+}
+
+fn device_visible(
+    node: Option<&Node>,
+    devices: Option<&BTreeSet<String>>,
+    device: DeviceId,
+    scope: Scope,
+) -> bool {
+    if devices.is_some_and(|set| !set.contains(&device.to_string())) {
+        return false;
+    }
+    let (Some(node), Some(toggle)) = (node, scope.device_toggle()) else { return true };
+    match node.device_toggles(device) {
+        Ok(toggles) => !toggles.iter().any(|(name, on)| *name == toggle && !*on),
+        Err(_) => false,
+    }
 }
 
 /// Whether the device permission `toggle` is on for at least one paired

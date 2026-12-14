@@ -100,6 +100,7 @@ struct Host {
     history: Mutex<Vec<(DeviceId, Notification)>>,
     hidden_apps: Mutex<BTreeSet<String>>,
     hidden_keys: Mutex<BTreeSet<(DeviceId, String)>>,
+    confirm_delay: Mutex<Duration>,
 }
 
 impl Host {
@@ -112,6 +113,7 @@ impl Host {
             history: Mutex::new(Vec::new()),
             hidden_apps: Mutex::new(BTreeSet::new()),
             hidden_keys: Mutex::new(BTreeSet::new()),
+            confirm_delay: Mutex::new(Duration::ZERO),
         }
     }
 }
@@ -119,8 +121,14 @@ impl Host {
 impl ActionHost for Host {
     fn confirm(&self, request: ConfirmRequest, _expires_s: u64) -> BoxFuture<Decision> {
         self.asked.lock().unwrap().push(request);
+        let delay = *self.confirm_delay.lock().unwrap();
         // "Always allow" where it's offered, to show when it isn't kept.
-        Box::pin(async { Decision::AllowAlways })
+        Box::pin(async move {
+            if !delay.is_zero() {
+                tokio::time::sleep(delay).await;
+            }
+            Decision::AllowAlways
+        })
     }
     fn notifications(&self) -> Vec<(DeviceId, Notification)> {
         Vec::new()
@@ -798,6 +806,153 @@ async fn clipboard_history_shows_only_clips_from_devices_the_agent_may_use() {
     limited.devices = Some([DeviceId([8; 32]).to_string()].into_iter().collect());
     store.update_client(&limited).unwrap();
     assert!(texts().await.is_empty());
+
+    pc.shutdown().await;
+    phone.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn clipboard_history_mutations_enforce_device_allowlist_and_clipboard_toggle() {
+    let (phone_dir, pc_dir) = (TempDir::new().unwrap(), TempDir::new().unwrap());
+    let phone = Node::start(config(&phone_dir, "Test Phone", DeviceKind::Phone), Arc::new(PcClipboard))
+        .await
+        .unwrap();
+    let pc =
+        Node::start(config(&pc_dir, "Test PC", DeviceKind::Desktop), Arc::new(PcClipboard)).await.unwrap();
+    let (mut phone_events, mut pc_events) = (phone.events(), pc.events());
+    let uri = pc.pairing_start_qr().await.unwrap();
+    phone.pairing_join(&uri.to_uri()).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(online(&mut phone_events, pc.device_id()), online(&mut pc_events, phone.device_id()));
+    })
+    .await
+    .expect("paired and connected");
+    phone.send_clipboard(pc.device_id(), "phone secret".into()).await.unwrap();
+    pc.send_clipboard(phone.device_id(), "pc note".into()).await.unwrap();
+    let history = pc.clipboard_history(None);
+    let phone_clip_id = history
+        .iter()
+        .find(|e| e.device_id == Some(phone.device_id()))
+        .expect("phone clip recorded")
+        .id
+        .clone();
+    let pc_clip_id =
+        history.iter().find(|e| e.device_id.is_none() && !e.incoming).expect("pc clip recorded").id.clone();
+
+    let store = Arc::new(Store::in_memory().unwrap());
+    let grants: BTreeSet<Grant> = [Grant::new(Scope::Clipboard, Access::Write)].into_iter().collect();
+    let (client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    let host = Arc::new(Host::new(pc_dir.path().to_path_buf()));
+    let gw = Gateway::new(host.clone(), store.clone());
+    gw.set_switches(Switches { enabled: true, read_only: false });
+    gw.set_node(Some(Arc::new(pc.clone())));
+    let caller = Caller { token, channel: "cli".into() };
+
+    // Nonexistent and malformed ids fail before asking for confirmation.
+    assert_eq!(
+        gw.invoke(&caller, "clipboard.history_pin", json!({ "id": "clip_missing", "pinned": true }))
+            .await
+            .unwrap_err()
+            .code,
+        Code::NotFound
+    );
+    assert_eq!(
+        gw.invoke(&caller, "clipboard.history_delete", json!({ "id": "clip_missing" }))
+            .await
+            .unwrap_err()
+            .code,
+        Code::NotFound
+    );
+    assert_eq!(
+        gw.invoke(&caller, "clipboard.history_delete", json!({ "id": 123 })).await.unwrap_err().code,
+        Code::InvalidArguments
+    );
+    assert!(host.asked.lock().unwrap().is_empty());
+
+    // Clipboard toggle off hides the phone clip from pin and delete without prompting.
+    pc.set_device_toggle(phone.device_id(), "clipboard", false).unwrap();
+    assert_eq!(
+        gw.invoke(&caller, "clipboard.history_pin", json!({ "id": phone_clip_id, "pinned": true }))
+            .await
+            .unwrap_err()
+            .code,
+        Code::NotFound
+    );
+    assert_eq!(
+        gw.invoke(&caller, "clipboard.history_delete", json!({ "id": phone_clip_id }))
+            .await
+            .unwrap_err()
+            .code,
+        Code::NotFound
+    );
+    assert!(host.asked.lock().unwrap().is_empty(), "hidden clip must not ask for confirmation");
+    assert!(
+        pc.clipboard_history(None).iter().any(|e| e.id == phone_clip_id && !e.pinned),
+        "hidden phone clip must stay unpinned and intact"
+    );
+
+    // Re-enabling clipboard while restricting `client.devices` to another device still blocks the phone clip,
+    // while allowing this PC's own clip.
+    pc.set_device_toggle(phone.device_id(), "clipboard", true).unwrap();
+    let mut limited = store.client(&client.id).unwrap().unwrap();
+    limited.devices = Some([DeviceId([8; 32]).to_string()].into_iter().collect());
+    store.update_client(&limited).unwrap();
+    assert_eq!(
+        gw.invoke(&caller, "clipboard.history_pin", json!({ "id": phone_clip_id, "pinned": true }))
+            .await
+            .unwrap_err()
+            .code,
+        Code::NotFound
+    );
+    assert_eq!(
+        gw.invoke(&caller, "clipboard.history_delete", json!({ "id": phone_clip_id }))
+            .await
+            .unwrap_err()
+            .code,
+        Code::NotFound
+    );
+    assert!(host.asked.lock().unwrap().is_empty());
+
+    // This PC's own clip remains accessible for both pin and delete even when restricted to another device.
+    gw.invoke(&caller, "clipboard.history_pin", json!({ "id": pc_clip_id, "pinned": true })).await.unwrap();
+    assert!(pc.clipboard_history(None).iter().any(|e| e.id == pc_clip_id && e.pinned));
+    gw.invoke(&caller, "clipboard.history_delete", json!({ "id": pc_clip_id })).await.unwrap();
+    assert_eq!(host.asked.lock().unwrap().len(), 1);
+    assert!(pc.clipboard_history(None).iter().all(|e| e.id != pc_clip_id));
+
+    // Allowing the phone unlocks pin, and revoking its clipboard toggle while delete confirmation is open
+    // still blocks deletion after approval.
+    limited.devices = Some([phone.device_id().to_string()].into_iter().collect());
+    store.update_client(&limited).unwrap();
+    gw.invoke(&caller, "clipboard.history_pin", json!({ "id": phone_clip_id, "pinned": true }))
+        .await
+        .unwrap();
+    assert!(pc.clipboard_history(None).iter().any(|e| e.id == phone_clip_id && e.pinned));
+
+    *host.confirm_delay.lock().unwrap() = Duration::from_millis(250);
+    let delete_call = gw.invoke(&caller, "clipboard.history_delete", json!({ "id": phone_clip_id }));
+    let revoke_while_asking = async {
+        for _ in 0..200 {
+            if host.asked.lock().unwrap().len() >= 2 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        assert_eq!(host.asked.lock().unwrap().len(), 2, "delete confirmation should be open");
+        pc.set_device_toggle(phone.device_id(), "clipboard", false).unwrap();
+    };
+    let (revoked_res, ()) = tokio::join!(delete_call, revoke_while_asking);
+    assert_eq!(revoked_res.unwrap_err().code, Code::NotFound);
+    assert!(
+        pc.clipboard_history(None).iter().any(|e| e.id == phone_clip_id),
+        "clip must remain when clipboard toggle was turned off during confirmation"
+    );
+
+    *host.confirm_delay.lock().unwrap() = Duration::ZERO;
+    pc.set_device_toggle(phone.device_id(), "clipboard", true).unwrap();
+    gw.invoke(&caller, "clipboard.history_delete", json!({ "id": phone_clip_id })).await.unwrap();
+    assert_eq!(host.asked.lock().unwrap().len(), 3);
+    assert!(pc.clipboard_history(None).iter().all(|e| e.id != phone_clip_id));
 
     pc.shutdown().await;
     phone.shutdown().await;
