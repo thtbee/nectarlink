@@ -4,7 +4,7 @@ All notable changes to NectarLink. Versions follow
 [semantic versioning](https://semver.org); before 1.0, a minor version may
 change things that need a step from you, and its notes say so.
 
-## 0.1.7 (unreleased)
+## 0.1.7 (2026-12-14)
 
 The Shelf is now your clipboard history, with pins, search and Incognito, and you can arrange Home
 on the PC and on the phone. Your phone's stylus draws on a Windows or Linux PC, a Windows PC can
