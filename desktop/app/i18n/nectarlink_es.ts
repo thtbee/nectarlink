@@ -14185,6 +14185,10 @@ Qué necesitas
         <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
         <translation>Algunos se han quedado fuera: cada arrastre admite hasta %1 archivos y %2 niveles de carpetas.</translation>
     </message>
+    <message>
+        <source>There isn&apos;t room on this PC to bring them over to drag: they need %1. Free up some space and drag again.</source>
+        <translation>No hay espacio en este PC para traerlos y arrastrarlos: necesitan %1. Libera algo de espacio y vuelve a arrastrarlos.</translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -24951,6 +24955,18 @@ Qué necesitas
     <message>
         <source>Shared</source>
         <translation>Compartido</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it holds more than %2 files and folders.</source>
+        <translation>No se comparte %1: contiene más de %2 archivos y carpetas.</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it can&apos;t be read.</source>
+        <translation>No se comparte %1: no se puede leer.</translation>
+    </message>
+    <message>
+        <source>That&apos;s as much text as one share takes.</source>
+        <translation>Es todo el texto que admite un solo envío.</translation>
     </message>
 </context>
 <context>

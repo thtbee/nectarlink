@@ -23,6 +23,12 @@ Sheet {
     readonly property var files: share.files || []
     readonly property var activity: share.activity || []
     readonly property var urls: share.urls || []
+    // What the last files and folders picked left out, and why.
+    readonly property var rejected: share.rejected || []
+    // As much text as one share takes, in UTF-8 bytes (the page's limit).
+    readonly property int maxTextBytes: 64 * 1024
+    // The text box is full: what's typed or pasted past it doesn't go in.
+    property bool textFull: false
     // Whether a browser may send files back; asked before the link is made,
     // and off until someone turns it on (each time the sheet opens).
     property bool receive: false
@@ -39,6 +45,7 @@ Sheet {
             receive = false
             writing = false
             textBox.text = ""
+            textFull = false
         } else {
             WebShare.stop()
         }
@@ -73,6 +80,36 @@ Sheet {
         if (item.kind === "folder")
             return qsTr("%1 · %2").arg(qsTr("%n files", "", item.count || 0)).arg(bytesText(item.size))
         return bytesText(item.size)
+    }
+    function rejectedText(item) {
+        return item.why === "tooMany"
+            ? qsTr("%1 isn't shared: it holds more than %2 files and folders.").arg(item.name).arg(Qt.locale().toString(100000, "f", 0))
+            : qsTr("%1 isn't shared: it can't be read.").arg(item.name)
+    }
+    // How many bytes `text` takes in UTF-8, as the page counts it.
+    function utf8Bytes(text) {
+        let bytes = 0
+        for (let i = 0; i < text.length; i++) {
+            const c = text.charCodeAt(i)
+            if (c < 0x80) bytes += 1
+            else if (c < 0x800) bytes += 2
+            else if (c >= 0xD800 && c <= 0xDBFF && i + 1 < text.length) { bytes += 4; i++ }
+            else bytes += 3
+        }
+        return bytes
+    }
+    // Where `text` passes `max` UTF-8 bytes, between characters.
+    function utf8Cut(text, max) {
+        let bytes = 0
+        for (let i = 0; i < text.length; i++) {
+            const c = text.charCodeAt(i)
+            const pair = c >= 0xD800 && c <= 0xDBFF && i + 1 < text.length
+            const size = c < 0x80 ? 1 : c < 0x800 ? 2 : pair ? 4 : 3
+            if (bytes + size > max) return i
+            bytes += size
+            if (pair) i++
+        }
+        return text.length
     }
     function itemIcon(kind) {
         return kind === "folder" ? Icons.folder : kind === "text" ? Icons.text : Icons.file
@@ -271,8 +308,16 @@ Sheet {
                         wrapMode: TextEdit.Wrap
                         selectByMouse: true
                         Accessible.name: qsTr("Text to share")
-                        // As much as the page takes (64 KB).
-                        onTextChanged: if (text.length > 20000) remove(20000, text.length)
+                        // As much as the page takes, in UTF-8 bytes; it says so when full.
+                        onTextChanged: {
+                            const bytes = sheet.utf8Bytes(text)
+                            if (bytes > sheet.maxTextBytes) {
+                                remove(sheet.utf8Cut(text, sheet.maxTextBytes), text.length)
+                                sheet.textFull = true
+                                return
+                            }
+                            sheet.textFull = bytes > sheet.maxTextBytes - 4
+                        }
                         onCursorRectangleChanged: {
                             if (cursorRectangle.y < textScroll.contentY)
                                 textScroll.contentY = cursorRectangle.y
@@ -281,6 +326,15 @@ Sheet {
                         }
                     }
                 }
+            }
+            Txt {
+                objectName: "webShareTextFull"
+                width: parent.width
+                visible: sheet.textFull
+                role: "bodySmall"
+                muted: true
+                wrapMode: Text.Wrap
+                text: qsTr("That's as much text as one share takes.")
             }
             Row {
                 anchors.right: parent.right
@@ -425,6 +479,17 @@ Sheet {
                 text: qsTr("Connection Doctor")
                 onClicked: AppController.runDoctor()
             }
+        }
+
+        // A folder too big to walk, or something that can't be read, isn't shared.
+        Txt {
+            objectName: "webShareRejected"
+            width: parent.width
+            visible: sheet.shown && sheet.rejected.length > 0
+            role: "bodySmall"
+            color: Theme.error
+            wrapMode: Text.Wrap
+            text: sheet.rejected.map(item => sheet.rejectedText(item)).join("\n")
         }
 
         // ---- Files and transfers ----

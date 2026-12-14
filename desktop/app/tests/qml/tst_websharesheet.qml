@@ -111,6 +111,34 @@ Item {
             compare(findChild(sheet, "webShareTextBox").text, "")
         }
 
+        function test_what_isnt_shared_is_said() {
+            sheet.open()
+            WebShare.state = root.liveState({})
+            verify(!shown("webShareRejected"))
+            WebShare.state = root.liveState({ rejected: [{ name: "Everything", why: "tooMany" }, { name: "locked.db", why: "unreadable" }] })
+            verify(shown("webShareRejected"))
+            const text = findChild(sheet, "webShareRejected").text
+            verify(text.indexOf("Everything isn't shared") >= 0 && text.indexOf("100,000") >= 0, text)
+            verify(text.indexOf("locked.db isn't shared: it can't be read.") >= 0, text)
+        }
+
+        function test_text_stops_at_what_the_page_takes_and_says_so() {
+            compare(sheet.utf8Bytes("aé€😀"), 1 + 2 + 3 + 4)
+            compare(sheet.utf8Cut("aé€😀", 6), 3, "the euro sign fits, the emoji doesn't")
+            compare(sheet.utf8Cut("😀😀", 5), 2, "a pair isn't split")
+            sheet.open()
+            click("webShareWriteText")
+            const box = findChild(sheet, "webShareTextBox")
+            verify(!shown("webShareTextFull"))
+            // Chinese takes 3 bytes a character: 64 KB is 21,845 of them.
+            box.text = "字".repeat(30000)
+            compare(box.text.length, 21845)
+            verify(sheet.utf8Bytes(box.text) <= sheet.maxTextBytes)
+            verify(shown("webShareTextFull"), "it says it's full")
+            box.text = "short"
+            verify(!shown("webShareTextFull"))
+        }
+
         function test_rows_say_what_each_item_is() {
             compare(sheet.itemText({ kind: "file", size: 2048 }), "2 KB")
             compare(sheet.itemText({ kind: "folder", count: 3, size: 2048 }), "3 files · 2 KB")

@@ -14150,6 +14150,10 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
         <translation>一部は含まれていません。1 回のドラッグで扱えるのは最大 %1 個のファイル、%2 階層のフォルダーまでです。</translation>
     </message>
+    <message>
+        <source>There isn&apos;t room on this PC to bring them over to drag: they need %1. Free up some space and drag again.</source>
+        <translation>ドラッグするために取り込むだけの空き容量がこのPCにありません。必要な容量: %1。空き容量を増やしてから、もう一度ドラッグしてください。</translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -24901,6 +24905,18 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <source>Shared</source>
         <translation>共有中</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it holds more than %2 files and folders.</source>
+        <translation>%1 は共有されません: ファイルとフォルダーが %2 個を超えています。</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it can&apos;t be read.</source>
+        <translation>%1 は共有されません: 読み取れません。</translation>
+    </message>
+    <message>
+        <source>That&apos;s as much text as one share takes.</source>
+        <translation>1 回の共有で送れるテキストはここまでです。</translation>
     </message>
 </context>
 <context>

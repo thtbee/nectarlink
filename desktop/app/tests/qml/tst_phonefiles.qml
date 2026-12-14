@@ -75,14 +75,15 @@ Item {
             waitForRendering(pane)
         }
 
-        // Presses `path`'s row and moves past the drag distance, the button held.
+        // Presses `path`'s row and takes the pointer out of the list (onto the
+        // places beside it), the button held.
         function startRowDrag(path) {
             waitForTheList()
             const area = root.shownRow(pane, path)
             verify(area, path + " is listed")
             mousePress(area, 20, 20, Qt.LeftButton)
-            mouseMove(area, 30, 22, -1, Qt.LeftButton)
-            mouseMove(area, 60, 26, -1, Qt.LeftButton)
+            mouseMove(area, 10, 22, -1, Qt.LeftButton)
+            mouseMove(area, -40, 24, -1, Qt.LeftButton)
             return area
         }
 
@@ -96,13 +97,13 @@ Item {
             tryVerify(() => PhoneFiles.drags.length === 1, 1000, "the drag starts under the pointer")
             compare(PhoneFiles.drags[0], ["Download/IMG_1.jpg"])
             verify(!pane.draggingOut)
-            mouseRelease(area, 60, 26, Qt.LeftButton)
+            mouseRelease(area, -40, 24, Qt.LeftButton)
             verify(!find(pane, "filesDragReady").visible)
         }
 
         function test_let_go_before_it_came_it_waits_for_the_next_drag() {
             const area = startRowDrag("Download/report.pdf")
-            mouseRelease(area, 60, 26, Qt.LeftButton)
+            mouseRelease(area, -40, 24, Qt.LeftButton)
             PhoneFiles.dragReady = JSON.stringify(["Download/report.pdf"])
             verify(find(pane, "filesDragReady").visible, "it says it's ready")
             wait(50)
@@ -110,7 +111,7 @@ Item {
             startRowDrag("Download/report.pdf")
             tryVerify(() => PhoneFiles.drags.length === 1, 1000, "here already: it drags at once")
             compare(PhoneFiles.prepared.length, 1, "not brought over twice")
-            mouseRelease(root.shownRow(pane, "Download/report.pdf"), 60, 26, Qt.LeftButton)
+            mouseRelease(root.shownRow(pane, "Download/report.pdf"), -40, 24, Qt.LeftButton)
             verify(!find(pane, "filesDragReady").visible)
         }
 
@@ -126,8 +127,30 @@ Item {
             verify(area.pressed, "the row has the press")
             verify(area.dragWanted, "the move went past the drag distance")
             compare(PhoneFiles.prepared[0], ["Download/IMG_1.jpg", "Download/IMG_2.jpg"])
-            mouseRelease(area, 60, 26, Qt.LeftButton)
+            mouseRelease(area, -40, 24, Qt.LeftButton)
             compare(pane.selectedCount, 2, "letting go doesn't pick only the row")
+        }
+
+        function test_a_press_that_stays_in_the_list_brings_nothing_over() {
+            waitForTheList()
+            const area = root.shownRow(pane, "Download/IMG_1.jpg")
+            mousePress(area, 20, 20, Qt.LeftButton)
+            mouseMove(area, 80, 22, -1, Qt.LeftButton)
+            mouseMove(area, 200, 70, -1, Qt.LeftButton)
+            compare(PhoneFiles.prepared.length, 0, "moved within the list")
+            mouseRelease(area, 200, 70, Qt.LeftButton)
+            compare(PhoneFiles.prepared.length, 0)
+        }
+
+        function test_let_go_as_they_arrive_drops_nothing() {
+            const area = startRowDrag("Download/IMG_1.jpg")
+            compare(PhoneFiles.prepared.length, 1)
+            // They arrive and the drag is queued; the button comes up before it runs.
+            PhoneFiles.dragReady = JSON.stringify(["Download/IMG_1.jpg"])
+            mouseRelease(area, -40, 24, Qt.LeftButton)
+            wait(50)
+            compare(PhoneFiles.drags.length, 0, "no drag without the button held")
+            verify(find(pane, "filesDragReady").visible, "they wait for the next drag")
         }
 
         function test_a_click_still_picks_and_drags_nothing() {
@@ -143,7 +166,7 @@ Item {
             PhoneFiles.job = "save"
             const area = startRowDrag("Download/IMG_1.jpg")
             compare(PhoneFiles.prepared.length, 0)
-            mouseRelease(area, 60, 26, Qt.LeftButton)
+            mouseRelease(area, -40, 24, Qt.LeftButton)
         }
 
         function test_bringing_files_over_to_drag_shows_with_stop() {

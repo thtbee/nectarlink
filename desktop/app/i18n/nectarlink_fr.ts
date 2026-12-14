@@ -13866,6 +13866,10 @@ Ce qu&apos;il vous faut
         <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
         <translation>Certains ont été ignorés : un glisser prend jusqu&apos;à %1 fichiers et %2 niveaux de dossiers.</translation>
     </message>
+    <message>
+        <source>There isn&apos;t room on this PC to bring them over to drag: they need %1. Free up some space and drag again.</source>
+        <translation>Pas assez de place sur ce PC pour les récupérer et les glisser : il faut %1. Libérez de l&apos;espace et glissez-les à nouveau.</translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -24294,6 +24298,18 @@ Ce qu&apos;il vous faut
     <message>
         <source>Shared</source>
         <translation>Partagé</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it holds more than %2 files and folders.</source>
+        <translation>%1 n&apos;est pas partagé : il contient plus de %2 fichiers et dossiers.</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it can&apos;t be read.</source>
+        <translation>%1 n&apos;est pas partagé : il est illisible.</translation>
+    </message>
+    <message>
+        <source>That&apos;s as much text as one share takes.</source>
+        <translation>C&apos;est tout le texte qu&apos;un partage peut contenir.</translation>
     </message>
 </context>
 <context>

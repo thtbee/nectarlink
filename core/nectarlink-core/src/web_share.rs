@@ -78,6 +78,9 @@ const STALE_PART: Duration = Duration::from_secs(60);
 pub const MAX_TEXT_BYTES: usize = 64 * 1024;
 /// How much of a text its name shows, in characters.
 const TEXT_NAME_CHARS: usize = 60;
+/// How long a folder's ZIP, as laid out, serves the next request for it
+/// (a GET after a HEAD) while nothing in the folder changed.
+const ZIP_PLAN_KEPT: Duration = Duration::from_secs(120);
 
 const PAGE: &str = include_str!("web_share/page.html");
 
@@ -188,6 +191,25 @@ pub struct Scanned {
     kind: OfferedKind,
 }
 
+/// Why something picked to share isn't offered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NotOffered {
+    /// A folder with more than [`MAX_FOLDER_ENTRIES`] files and folders in it.
+    TooMany,
+    /// It's gone, or can't be read.
+    Unreadable,
+}
+
+/// The most files and folders a shared folder may hold.
+pub const MAX_FOLDER_ENTRIES: usize = zip::MAX_ENTRIES;
+
+/// Something picked to share that isn't offered, and why.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rejected {
+    pub path: PathBuf,
+    pub why: NotOffered,
+}
+
 /// Which way a transfer goes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Way {
@@ -238,6 +260,8 @@ pub struct WebShareStatus {
     /// Newest first.
     pub activity: Vec<Activity>,
     pub ended: Option<Ended>,
+    /// What the last files and folders offered left out, and why.
+    pub rejected: Vec<Rejected>,
 }
 
 /// Why a share couldn't start.
@@ -276,6 +300,7 @@ impl fmt::Debug for WebShareStatus {
             .field("accepts_uploads", &self.accepts_uploads)
             .field("activity", &self.activity.len())
             .field("ended", &self.ended)
+            .field("rejected", &self.rejected.len())
             .finish()
     }
 }
@@ -301,6 +326,16 @@ struct Inner {
     /// Ends new requests (expiry); running transfers go on.
     closed: CancellationToken,
     next_activity: AtomicU64,
+    /// The ZIP laid out last, for the next request for the same folder.
+    zip_cache: Mutex<Option<ZipCache>>,
+}
+
+/// A folder's ZIP as laid out, and the folder as it was then.
+struct ZipCache {
+    folder: PathBuf,
+    walk: zip::Walk,
+    made: Instant,
+    plan: Arc<zip::Plan>,
 }
 
 struct State {
@@ -314,6 +349,8 @@ struct State {
     in_flight: u64,
     /// Bytes of uploads saved so far, counted against [`MAX_RECEIVED`].
     received: u64,
+    /// What the last offer left out.
+    rejected: Vec<Rejected>,
 }
 
 impl State {
@@ -327,6 +364,7 @@ impl State {
             ended: None,
             in_flight: 0,
             received: 0,
+            rejected: Vec::new(),
         }
     }
 }
@@ -355,11 +393,11 @@ impl WebShare {
             let _ = tokio::task::spawn_blocking(move || sweep_staging(&staging)).await;
         }
         let files = config.files;
-        let scanned = tokio::task::spawn_blocking(move || scan(&files)).await.unwrap_or_default();
+        let (scanned, rejected) = tokio::task::spawn_blocking(move || scan(&files)).await.unwrap_or_default();
         let token = data_encoding::HEXLOWER.encode(&rand::random::<[u8; 16]>());
         let urls = listeners.iter().map(|(ip, _)| format!("http://{ip}:{port}/{token}/")).collect();
         let mut state = State::new(urls, Instant::now() + LIFETIME);
-        offer(&mut state, scanned);
+        offer(&mut state, scanned, rejected);
         for text in &config.texts {
             add_text(&mut state, text);
         }
@@ -375,6 +413,7 @@ impl WebShare {
             stop: CancellationToken::new(),
             closed: CancellationToken::new(),
             next_activity: AtomicU64::new(1),
+            zip_cache: Mutex::new(None),
         });
         let slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));
         for (_, listener) in listeners {
@@ -394,6 +433,7 @@ impl WebShare {
             accepts_uploads: self.inner.receive_dir.is_some(),
             activity: state.activity.iter().cloned().collect(),
             ended: state.ended,
+            rejected: state.rejected.clone(),
         }
     }
 
@@ -401,12 +441,14 @@ impl WebShare {
     /// folder takes a while to walk: off the UI thread, [`scan`] them first
     /// and [`offer`](Self::offer) what it found.
     pub fn add_files(&self, paths: &[PathBuf]) {
-        self.offer(scan(paths));
+        let (scanned, rejected) = scan(paths);
+        self.offer(scanned, rejected);
     }
 
-    /// Offers files and folders [`scan`] looked at.
-    pub fn offer(&self, scanned: Vec<Scanned>) {
-        offer(&mut self.inner.lock(), scanned);
+    /// Offers files and folders [`scan`] looked at; `rejected`, what it left
+    /// out, shows in [`WebShareStatus::rejected`] until the next offer.
+    pub fn offer(&self, scanned: Vec<Scanned>, rejected: Vec<Rejected>) {
+        offer(&mut self.inner.lock(), scanned, rejected);
         self.inner.changed(true);
     }
 
@@ -525,6 +567,37 @@ impl Inner {
             }
         }
         self.changed(true);
+    }
+
+    /// The ZIP for `folder`, with its entries under `top/`: the one laid out
+    /// for it lately when nothing in it changed since (so a GET after a HEAD
+    /// doesn't read the folder twice), else a new one.
+    async fn zip_plan(&self, folder: &Path, top: &str) -> Result<Arc<zip::Plan>, zip::PlanError> {
+        let (path, top) = (folder.to_path_buf(), top.to_owned());
+        let walk = tokio::task::spawn_blocking(move || zip::walk(&path, &top))
+            .await
+            .map_err(|_| zip::PlanError::Gone)??;
+        if let Some(plan) = self.cached_zip(folder, &walk) {
+            return Ok(plan);
+        }
+        let kept = walk.clone();
+        let plan =
+            tokio::task::spawn_blocking(move || zip::plan(walk)).await.map_err(|_| zip::PlanError::Gone)?;
+        let plan = Arc::new(plan);
+        *self.zip_cache.lock().unwrap_or_else(|e| e.into_inner()) = Some(ZipCache {
+            folder: folder.to_path_buf(),
+            walk: kept,
+            made: Instant::now(),
+            plan: plan.clone(),
+        });
+        Ok(plan)
+    }
+
+    fn cached_zip(&self, folder: &Path, walk: &zip::Walk) -> Option<Arc<zip::Plan>> {
+        let cache = self.zip_cache.lock().unwrap_or_else(|e| e.into_inner());
+        let cached = cache.as_ref()?;
+        (cached.folder == folder && cached.made.elapsed() < ZIP_PLAN_KEPT && cached.walk == *walk)
+            .then(|| cached.plan.clone())
     }
 
     fn file(&self, id: u32) -> Option<OfferedFile> {
@@ -673,28 +746,37 @@ fn sweep_staging(dir: &Path) {
 
 /// Looks at files and folders before they're offered: a file's size, and
 /// how many files a folder holds and their size. What can't be read, and a
-/// folder past [`zip::MAX_ENTRIES`], is left out. Blocking: a big folder
-/// takes a while.
-pub fn scan(paths: &[PathBuf]) -> Vec<Scanned> {
+/// folder past [`MAX_FOLDER_ENTRIES`], is left out and said so. Blocking: a
+/// big folder takes a while.
+pub fn scan(paths: &[PathBuf]) -> (Vec<Scanned>, Vec<Rejected>) {
     let mut out = Vec::new();
+    let mut rejected = Vec::new();
     for path in paths {
-        let Ok(meta) = std::fs::metadata(path) else { continue };
+        let reject = |why| Rejected { path: path.clone(), why };
+        let meta = match std::fs::metadata(path) {
+            Ok(meta) if meta.is_file() || meta.is_dir() => meta,
+            _ => {
+                rejected.push(reject(NotOffered::Unreadable));
+                continue;
+            }
+        };
         let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         if meta.is_file() {
             let name = safe_file_name(&name);
             out.push(Scanned { path: path.clone(), name, size: meta.len(), kind: OfferedKind::File });
-        } else if meta.is_dir() {
-            match zip::plan(path, &name, false) {
-                Ok(plan) => {
-                    let (files, size) = plan.totals();
-                    let name = zip_name(&name);
-                    out.push(Scanned { path: path.clone(), name, size, kind: OfferedKind::Folder { files } });
-                }
-                Err(e) => tracing::info!(error = ?e, "can't share a folder by QR code"),
+            continue;
+        }
+        match zip::walk(path, &name) {
+            Ok(walk) => {
+                let (files, size) = walk.totals();
+                let name = zip_name(&name);
+                out.push(Scanned { path: path.clone(), name, size, kind: OfferedKind::Folder { files } });
             }
+            Err(zip::PlanError::TooMany) => rejected.push(reject(NotOffered::TooMany)),
+            Err(zip::PlanError::Gone) => rejected.push(reject(NotOffered::Unreadable)),
         }
     }
-    out
+    (out, rejected)
 }
 
 /// What a folder downloads as: its name, made safe, with `.zip` after it.
@@ -708,7 +790,8 @@ fn zip_top(name: &str) -> &str {
     name.strip_suffix(".zip").unwrap_or(name)
 }
 
-fn offer(state: &mut State, scanned: Vec<Scanned>) {
+fn offer(state: &mut State, scanned: Vec<Scanned>, rejected: Vec<Rejected>) {
+    state.rejected = rejected;
     for item in scanned {
         if state.files.iter().any(|f| f.path == item.path) {
             continue;
@@ -1159,11 +1242,7 @@ async fn send_folder(
     folder: &OfferedFile,
     head_only: bool,
 ) -> std::io::Result<()> {
-    let (path, top) = (folder.path.clone(), zip_top(&folder.name).to_owned());
-    let planned = tokio::task::spawn_blocking(move || zip::plan(&path, &top, true))
-        .await
-        .map_err(|e| std::io::Error::other(e.to_string()))?;
-    let plan = match planned {
+    let plan = match inner.zip_plan(&folder.path, zip_top(&folder.name)).await {
         Ok(plan) => plan,
         Err(zip::PlanError::Gone) => {
             return respond(stream, 410, "Gone", "text/plain", &[], b"", head_only).await;
@@ -1472,6 +1551,7 @@ mod tests {
             stop: CancellationToken::new(),
             closed: CancellationToken::new(),
             next_activity: AtomicU64::new(1),
+            zip_cache: Mutex::new(None),
         }
     }
 
@@ -1503,7 +1583,8 @@ mod tests {
             counter.fetch_add(1, Ordering::Relaxed);
         });
         let inner = Arc::new(test_inner(Some(received_dir(dir)), staging_dir(dir), Vec::new(), notify));
-        offer(&mut inner.lock(), scan(&files));
+        let (scanned, rejected) = scan(&files);
+        offer(&mut inner.lock(), scanned, rejected);
         (WebShare { inner }, calls)
     }
 
@@ -1543,6 +1624,11 @@ mod tests {
         std::fs::write(&path, b"hello there").unwrap();
         let (share, _) = share(dir.path(), vec![path.clone(), dir.path().join("missing.txt")]);
         assert_eq!(share.status().files.len(), 1, "what can't be read isn't offered");
+        assert_eq!(
+            share.status().rejected,
+            [Rejected { path: dir.path().join("missing.txt"), why: NotOffered::Unreadable }],
+            "and it's said"
+        );
 
         let list =
             exchange(&share, format!("GET /{TOKEN}/list HTTP/1.1\r\nHost: h\r\n\r\n").into_bytes()).await;
@@ -1606,6 +1692,12 @@ mod tests {
         let length = length as u64;
         assert_eq!((activity.state, activity.done, activity.total), (ActivityState::Done, length, length));
 
+        let head =
+            exchange(&share, format!("HEAD /{TOKEN}/f/1 HTTP/1.1\r\nHost: h\r\n\r\n").into_bytes()).await;
+        assert!(
+            head.contains(&format!("Content-Length: {length}\r\n")),
+            "HEAD tells the same length: {head}"
+        );
         std::fs::remove_dir_all(&folder).unwrap();
         let gone = exchange(&share, get("f/1")).await;
         assert!(gone.starts_with("HTTP/1.1 410"), "{gone}");
@@ -1648,6 +1740,30 @@ mod tests {
         let name = text_name(&"a".repeat(100));
         assert_eq!(name.chars().count(), TEXT_NAME_CHARS + 1);
         assert!(name.ends_with('…'));
+    }
+
+    #[tokio::test]
+    async fn a_get_after_a_head_reuses_the_zip_while_nothing_changed() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("Trip");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("a.jpg"), b"first").unwrap();
+        let (share, _) = share(dir.path(), vec![folder.clone()]);
+        let first = share.inner.zip_plan(&folder, "Trip").await.unwrap();
+        let again = share.inner.zip_plan(&folder, "Trip").await.unwrap();
+        assert!(Arc::ptr_eq(&first, &again), "laid out once");
+        std::fs::write(folder.join("a.jpg"), b"first, then more").unwrap();
+        let changed = share.inner.zip_plan(&folder, "Trip").await.unwrap();
+        assert!(!Arc::ptr_eq(&first, &changed), "a file changed: laid out again");
+        assert_ne!(first.len, changed.len);
+    }
+
+    #[test]
+    fn folders_too_big_to_walk_are_said_so() {
+        let dir = tempfile::tempdir().unwrap();
+        let (scanned, rejected) = scan(&[dir.path().join("nowhere")]);
+        assert!(scanned.is_empty());
+        assert_eq!(rejected[0].why, NotOffered::Unreadable);
     }
 
     #[test]

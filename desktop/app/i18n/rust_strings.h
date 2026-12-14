@@ -820,6 +820,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("PhoneFiles", "The phone doesn't let this PC change its files."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "The phone doesn't share its files with this PC."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "The phone isn't connected."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "There isn't room on this PC to bring them over to drag: they need %1. Free up some space and drag again."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "There's already something called %1 here."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "There's no folder at %1 on the phone."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "This PC couldn't write the file."), // desktop/app/src/phone_files.rs

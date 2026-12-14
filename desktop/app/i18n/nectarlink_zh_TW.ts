@@ -14194,6 +14194,10 @@ What it needs
         <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
         <translation>部分項目未包含：每次拖曳最多 %1 個檔案、%2 層資料夾。</translation>
     </message>
+    <message>
+        <source>There isn&apos;t room on this PC to bring them over to drag: they need %1. Free up some space and drag again.</source>
+        <translation>這台電腦沒有足夠空間取回它們以便拖曳：需要 %1。請釋放一些空間後再拖曳。</translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -24981,6 +24985,18 @@ What it needs
     <message>
         <source>Shared</source>
         <translation>已分享</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it holds more than %2 files and folders.</source>
+        <translation>%1 未分享：其中的檔案和資料夾超過 %2 個。</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it can&apos;t be read.</source>
+        <translation>%1 未分享：無法讀取。</translation>
+    </message>
+    <message>
+        <source>That&apos;s as much text as one share takes.</source>
+        <translation>一次分享最多只能包含這麼多文字。</translation>
     </message>
 </context>
 <context>

@@ -14134,6 +14134,10 @@ What it needs
         <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
         <translation>Дещо пропущено: одне перетягування охоплює до %1 файлів і до %2 рівнів вкладених папок.</translation>
     </message>
+    <message>
+        <source>There isn&apos;t room on this PC to bring them over to drag: they need %1. Free up some space and drag again.</source>
+        <translation>На цьому ПК бракує місця, щоб перенести їх для перетягування: потрібно %1. Звільніть місце й перетягніть знову.</translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -24879,6 +24883,18 @@ What it needs
     <message>
         <source>Shared</source>
         <translation>Спільний доступ</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it holds more than %2 files and folders.</source>
+        <translation>%1 не поширено: у ньому понад %2 файлів і папок.</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it can&apos;t be read.</source>
+        <translation>%1 не поширено: його не вдається прочитати.</translation>
+    </message>
+    <message>
+        <source>That&apos;s as much text as one share takes.</source>
+        <translation>Більше тексту за один раз не поділитися.</translation>
     </message>
 </context>
 <context>

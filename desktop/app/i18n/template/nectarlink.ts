@@ -13297,6 +13297,10 @@ What it needs
         <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>There isn&apos;t room on this PC to bring them over to drag: they need %1. Free up some space and drag again.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -23696,6 +23700,18 @@ What it needs
     </message>
     <message>
         <source>Shared</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it holds more than %2 files and folders.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it can&apos;t be read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>That&apos;s as much text as one share takes.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

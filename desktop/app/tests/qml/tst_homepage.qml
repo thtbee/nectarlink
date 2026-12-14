@@ -302,8 +302,17 @@ Item {
             Webcam.reset()
             Webcam.phase = "idle"
             Webcam.source = "pc_window"
+            compare(home.webcamNext(), "camera")
             home.startWebcam()
-            compare(Webcam.sourceSelects, ["camera"], "no window picked yet: this phone's camera")
+            compare(Webcam.sourceSelects, [], "no window picked yet: this phone's camera, the setting kept")
+            compare(Webcam.starts, ["phone-1"])
+
+            Webcam.reset()
+            Webcam.phase = "idle"
+            Webcam.source = "screen"
+            compare(home.webcamNext(), "camera", "this phone can't share its screen as a webcam")
+            home.startWebcam()
+            compare(Webcam.sourceSelects, [], "Phone screen stays chosen for the phones that can")
             compare(Webcam.starts, ["phone-1"])
 
             Webcam.reset()
@@ -313,6 +322,28 @@ Item {
             home.startWebcam()
             compare(Webcam.sourceSelects, ["pc_window"])
             compare(Webcam.starts, [""])
+            Webcam.reset()
+        }
+
+        function test_the_webcam_menu_takes_the_keyboard_and_gives_it_back() {
+            addPhone()
+            const page = make()
+            tryCompare(page, "currentDeviceId", "phone-1")
+            const home = deviceHome(page)
+            Webcam.reset()
+            Webcam.phase = "idle"
+            const menu = find(page, "homeWebcamMenu")
+            const button = Qt.createQmlObject("import QtQuick; Item { width: 20; height: 20; activeFocusOnTab: true }", page)
+            button.forceActiveFocus(Qt.TabFocusReason)
+            home.openWebcamMenu(button, 0, 20, true)
+            verify(menu.opened)
+            verify(menu.fromKeyboard, "opened from the keyboard")
+            tryVerify(() => !button.activeFocus, 1000, "an entry has focus")
+            menu.close()
+            menu.chosen("settings")
+            tryVerify(() => button.activeFocus, 1000, "focus is back on the button")
+            AppController.highlightTarget = ""
+            button.destroy()
             Webcam.reset()
         }
 

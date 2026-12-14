@@ -20,8 +20,8 @@ use std::{
 };
 
 use nectarlink_core::web_share::{
-    Activity, ActivityState, Ended, OfferedFile, OfferedKind, PageText, StartError, Way, WebShare,
-    WebShareConfig, WebShareStatus,
+    Activity, ActivityState, Ended, NotOffered, OfferedFile, OfferedKind, PageText, Rejected, StartError,
+    Way, WebShare, WebShareConfig, WebShareStatus,
 };
 use serde_json::{Value, json};
 
@@ -207,7 +207,8 @@ pub fn add_files(files: Vec<PathBuf>) {
     }
     let generation = with_slot(|slot| slot.generation);
     core_host::spawn(async move {
-        let Ok(scanned) = tokio::task::spawn_blocking(move || nectarlink_core::web_share::scan(&files)).await
+        let Ok((scanned, rejected)) =
+            tokio::task::spawn_blocking(move || nectarlink_core::web_share::scan(&files)).await
         else {
             return;
         };
@@ -215,7 +216,7 @@ pub fn add_files(files: Vec<PathBuf>) {
             if slot.generation == generation
                 && let Some(share) = &slot.share
             {
-                share.offer(scanned);
+                share.offer(scanned, rejected);
             }
         });
     });
@@ -326,6 +327,7 @@ fn status_json(
     };
     let files: Vec<Value> = status.files.iter().map(offered_json).collect();
     let activity: Vec<Value> = status.activity.iter().map(activity_json).collect();
+    let rejected: Vec<Value> = status.rejected.iter().map(rejected_json).collect();
     json!({
         "state": state,
         "problem": "",
@@ -341,6 +343,7 @@ fn status_json(
         "keptOut": kept_out,
         "files": files,
         "activity": activity,
+        "rejected": rejected,
     })
 }
 
@@ -352,6 +355,20 @@ fn offered_json(f: &OfferedFile) -> Value {
         OfferedKind::Text(_) => ("text", 0),
     };
     json!({ "id": f.id, "name": f.name, "size": f.size, "kind": kind, "count": count })
+}
+
+/// Something picked that isn't shared: `{ name, why }`, `why` "tooMany" or
+/// "unreadable".
+fn rejected_json(r: &Rejected) -> Value {
+    let name =
+        r.path.file_name().map_or_else(|| r.path.display().to_string(), |n| n.to_string_lossy().into_owned());
+    json!({
+        "name": name,
+        "why": match r.why {
+            NotOffered::TooMany => "tooMany",
+            NotOffered::Unreadable => "unreadable",
+        },
+    })
 }
 
 fn activity_json(a: &Activity) -> Value {
@@ -421,6 +438,10 @@ mod tests {
                 saved: None,
             }],
             ended: Some(Ended::Expired),
+            rejected: vec![Rejected {
+                path: PathBuf::from("/home/bee/Everything"),
+                why: NotOffered::TooMany,
+            }],
         };
         let v = status_json(
             &status,
@@ -449,6 +470,8 @@ mod tests {
         assert_eq!(v["receiveDir"], "/home/bee/Downloads");
         assert_eq!(v["qrSize"], 21);
         assert_eq!(v["keptOut"], true);
+        assert_eq!(v["rejected"][0]["name"], "Everything");
+        assert_eq!(v["rejected"][0]["why"], "tooMany");
     }
 
     #[test]

@@ -14082,6 +14082,10 @@ Kebutuhannya
         <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
         <translation>Sebagian dilewati: sekali seret mencakup hingga %1 berkas, sedalam %2 folder.</translation>
     </message>
+    <message>
+        <source>There isn&apos;t room on this PC to bring them over to drag: they need %1. Free up some space and drag again.</source>
+        <translation>Ruang di PC ini tidak cukup untuk mengambilnya agar bisa diseret: perlu %1. Kosongkan sebagian ruang lalu seret lagi.</translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -24813,6 +24817,18 @@ Kebutuhannya
     <message>
         <source>Shared</source>
         <translation>Dibagikan</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it holds more than %2 files and folders.</source>
+        <translation>%1 tidak dibagikan: isinya lebih dari %2 berkas dan folder.</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it can&apos;t be read.</source>
+        <translation>%1 tidak dibagikan: tidak dapat dibaca.</translation>
+    </message>
+    <message>
+        <source>That&apos;s as much text as one share takes.</source>
+        <translation>Itu batas teks untuk sekali berbagi.</translation>
     </message>
 </context>
 <context>

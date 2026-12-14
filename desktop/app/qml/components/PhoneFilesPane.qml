@@ -229,8 +229,8 @@ Item {
         return x.every((v, i) => v === y[i])
     }
     function isReady(paths) { return paths.length > 0 && sameSet(paths, readyToDrag) }
-    // The row at `index` was pressed and moved past the drag distance: it
-    // drags with the rest of the selection when it's picked, else alone.
+    // The row at `index` was pressed and the pointer left the list with it:
+    // it drags with the rest of the selection when it's picked, else alone.
     function dragFrom(index) {
         const row = rows[index]
         if (!row) return
@@ -240,7 +240,7 @@ Item {
         if (isReady(paths)) {
             dragPaths = paths
             dragHeld = true
-            Qt.callLater(dragOut, paths)
+            Qt.callLater(dragOutIfHeld, paths)
         } else if (canRead) {
             dragPaths = paths
             dragHeld = true
@@ -256,11 +256,18 @@ Item {
         draggingOut = false
         if (dropped) dragPaths = []
     }
+    // Queued, so the system drag starts outside the pointer's delivery: by
+    // then the button may be up, and a drag started without it would drop
+    // wherever the pointer is.
+    function dragOutIfHeld(paths) {
+        if (dragHeld) dragOut(paths)
+        else if (isReady(paths)) dragHint = true
+    }
     // Let go before they came: they wait for the next drag.
     function releaseDrag() { dragHeld = false }
     onReadyToDragChanged: {
         if (!isReady(dragPaths)) return
-        if (dragHeld) Qt.callLater(dragOut, dragPaths)
+        if (dragHeld) Qt.callLater(dragOutIfHeld, dragPaths)
         else dragHint = true
     }
 
@@ -1607,7 +1614,9 @@ Item {
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Theme.controlCursor
                         property point pressPos: Qt.point(0, 0)
-                        // Pressed and moved past the drag distance: a drag onto the PC.
+                        // Pressed and taken out of the list: a drag onto the PC. Only
+                        // then do the files come over, so a row nudged in place, or a
+                        // press that wanders within the list, copies nothing.
                         property bool dragWanted: false
                         onPressed: (mouse) => {
                             fileList.forceActiveFocus(Qt.MouseFocusReason)
@@ -1617,8 +1626,10 @@ Item {
                             preventStealing = mouse.button === Qt.LeftButton && mouse.source === Qt.MouseEventNotSynthesized
                         }
                         onPositionChanged: (mouse) => {
-                            if (pressed && !dragWanted && preventStealing && (pressedButtons & Qt.LeftButton)
-                                && Math.hypot(mouse.x - pressPos.x, mouse.y - pressPos.y) > Qt.styleHints.startDragDistance) {
+                            if (!pressed || dragWanted || !preventStealing || !(pressedButtons & Qt.LeftButton))
+                                return
+                            const at = mapToItem(fileList, mouse.x, mouse.y)
+                            if (at.x < 0 || at.y < 0 || at.x > fileList.width || at.y > fileList.height) {
                                 dragWanted = true
                                 pane.dragFrom(fileRow.index)
                             }

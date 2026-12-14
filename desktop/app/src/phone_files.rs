@@ -58,6 +58,9 @@ const PROGRESS_EVERY: Duration = Duration::from_millis(120);
 /// How long files brought over for a drag stay for the app they were dropped
 /// on to read.
 const KEEP_DRAGGED: Duration = Duration::from_secs(60 * 60);
+/// What the drive keeps free when files come over to drag, as for files a
+/// browser sends by QR code.
+const DRAG_SPACE_MARGIN: u64 = 64 * 1024 * 1024;
 /// Folders at the root kept out of sight unless hidden files are shown:
 /// Android's own, and where it puts what a disk check recovers.
 const SYSTEM_FOLDERS: [&str; 2] = ["Android", "LOST.DIR"];
@@ -1596,20 +1599,78 @@ pub(crate) fn drag_root_at(data_dir: &Path) -> PathBuf {
     data_dir.join("cache").join("phone-drag")
 }
 
-/// Removes drags' folders in `root` older than [`KEEP_DRAGGED`], but `keep`.
-fn sweep_dragged(root: &Path, keep: Option<&Path>) {
+/// A new drag's own folder name: never one an earlier run (or a crash) left
+/// behind, so nothing of another drag is in it.
+fn drag_folder_name() -> String {
+    format!("{:016x}", rand::random::<u64>())
+}
+
+/// Removes drags' folders in `root` older than [`KEEP_DRAGGED`].
+fn sweep_dragged(root: &Path) {
     let Ok(entries) = std::fs::read_dir(root) else { return };
     for entry in entries.flatten() {
         let old = entry
             .metadata()
             .and_then(|m| m.modified())
             .is_ok_and(|t| t.elapsed().unwrap_or_default() > KEEP_DRAGGED);
-        let path = entry.path();
-        let kept = keep.is_some_and(|k| k.starts_with(&path));
-        if old && !kept && entry.file_type().is_ok_and(|t| t.is_dir()) {
-            let _ = std::fs::remove_dir_all(path);
+        if old && entry.file_type().is_ok_and(|t| t.is_dir()) {
+            let _ = std::fs::remove_dir_all(entry.path());
         }
     }
+}
+
+/// Sweeps `root` once the files a drag just brought over are an hour old
+/// (the rest go at quit, see [`clean_up`]).
+fn sweep_later(root: PathBuf) {
+    core_host::spawn(async move {
+        tokio::time::sleep(KEEP_DRAGGED + Duration::from_secs(60)).await;
+        let _ = tokio::task::spawn_blocking(move || sweep_dragged(&root)).await;
+    });
+}
+
+/// Whether a drive with `free` bytes free (`None`: can't tell) takes `bytes`
+/// more and keeps [`DRAG_SPACE_MARGIN`].
+fn has_room(free: Option<u64>, bytes: u64) -> bool {
+    free.is_none_or(|free| free >= bytes.saturating_add(DRAG_SPACE_MARGIN))
+}
+
+/// What a drag carries: the files and folders it brought over to their place
+/// in its folder (`top`, one for each picked), the ones that came.
+fn present(top: &[PathBuf], exists: impl Fn(&Path) -> bool) -> Vec<PathBuf> {
+    top.iter().filter(|p| exists(p.as_path())).cloned().collect()
+}
+
+/// How bringing files over to drag went.
+#[derive(Debug)]
+enum Staged {
+    /// What came, and the copies to drag.
+    Done(SaveReport, Vec<PathBuf>),
+    /// The drive under `root` hasn't room for these bytes.
+    NoRoom(u64),
+}
+
+/// Brings `picked` over to `dest`, a new folder in `root`, once the drive has
+/// room for all of it.
+async fn stage_drag(
+    node: &Node,
+    device: DeviceId,
+    token: u64,
+    stop: &AtomicBool,
+    picked: Vec<(String, StorageEntry)>,
+    root: &Path,
+    dest: &Path,
+) -> Result<Staged, Failed> {
+    tokio::fs::create_dir_all(dest).await?;
+    let single = (picked.len() == 1 && !picked[0].1.is_dir).then(|| picked[0].1.name.clone());
+    let plan = plan_download(node, device, stop, picked, dest).await?;
+    let bytes: u64 = plan.files.iter().map(|f| f.size).sum();
+    let at = root.to_path_buf();
+    let free = tokio::task::spawn_blocking(move || crate::platform::free_space(&at)).await.ok().flatten();
+    if !has_room(free, bytes) {
+        return Ok(Staged::NoRoom(bytes));
+    }
+    let report = download_planned(node, device, token, stop, &plan, single).await?;
+    Ok(Staged::Done(report, present(&plan.top, Path::exists)))
 }
 
 /// The copies to drag for `paths` (in the folder shown), when they're here.
@@ -1632,11 +1693,10 @@ pub fn prepare_drag(paths: Vec<String>) {
     let Some((device, node, token, stop)) = begin(JobKind::Drag, name) else { return };
     core_host::spawn(async move {
         let root = drag_dir();
-        let dest = root.join(token.to_string());
-        let previous = state(|s| s.dragged.as_ref().and_then(|d| d.copies.first().cloned()));
+        let dest = root.join(drag_folder_name());
         {
             let root = root.clone();
-            let _ = tokio::task::spawn_blocking(move || sweep_dragged(&root, previous.as_deref())).await;
+            let _ = tokio::task::spawn_blocking(move || sweep_dragged(&root)).await;
         }
         let mut sums: Vec<(String, u64, i64)> = picked
             .iter()
@@ -1644,8 +1704,11 @@ pub fn prepare_drag(paths: Vec<String>) {
             .collect();
         sums.sort_by(|a, b| a.0.cmp(&b.0));
         sums.dedup_by(|a, b| a.0 == b.0);
-        let result = save(&node, device, token, &stop, picked, &dest).await;
-        let copies = if result.is_ok() { top_level(&dest).await } else { Vec::new() };
+        let result = stage_drag(&node, device, token, &stop, picked, &root, &dest).await;
+        let copies = match &result {
+            Ok(Staged::Done(_, copies)) => copies.clone(),
+            _ => Vec::new(),
+        };
         if copies.is_empty() {
             let _ = tokio::fs::remove_dir_all(&dest).await;
         } else {
@@ -1654,14 +1717,20 @@ pub fn prepare_drag(paths: Vec<String>) {
                     s.dragged = Some(Dragged { device, picked: sums, copies });
                 }
             });
+            sweep_later(root);
         }
         finish(token);
         match result {
-            Ok(report) => {
+            Ok(Staged::Done(report, _)) => {
                 if let Some(text) = drag_message(&report) {
                     show_message(text);
                 }
             }
+            Ok(Staged::NoRoom(bytes)) => show_message(tr!(
+                "PhoneFiles",
+                "There isn't room on this PC to bring them over to drag: they need %1. Free up some space and drag again.",
+                size_text(bytes)
+            )),
             Err(Failed::Stopped) => {}
             Err(Failed::Error(e)) => {
                 tracing::debug!(error = %e, "can't bring phone files over to drag them");
@@ -1669,18 +1738,6 @@ pub fn prepare_drag(paths: Vec<String>) {
             }
         }
     });
-}
-
-/// What a drag's files and folders are, in its folder.
-async fn top_level(dir: &Path) -> Vec<PathBuf> {
-    let mut out = Vec::new();
-    if let Ok(mut entries) = tokio::fs::read_dir(dir).await {
-        while let Ok(Some(entry)) = entries.next_entry().await {
-            out.push(entry.path());
-        }
-    }
-    out.sort();
-    out
 }
 
 /// What to say when bringing files over to drag didn't all go well.
@@ -1714,6 +1771,8 @@ struct Download {
 
 #[derive(Debug, Default)]
 struct DownloadPlan {
+    /// Where each picked file or folder goes, in the order picked.
+    top: Vec<PathBuf>,
     dirs: Vec<PathBuf>,
     files: Vec<Download>,
     /// Files left out past [`MOST_FILES`] or [`DEEPEST`].
@@ -1744,6 +1803,7 @@ async fn plan_download(
     let mut taken = HashSet::new();
     for (path, entry) in picked {
         let local = reserve(dest, &entry.name, &mut taken);
+        plan.top.push(local.clone());
         if !entry.is_dir {
             plan.files.push(Download { remote: path, local, size: entry.size });
             continue;
@@ -1849,6 +1909,18 @@ async fn save(
     tokio::fs::create_dir_all(dest).await?;
     let single = (picked.len() == 1 && !picked[0].1.is_dir).then(|| picked[0].1.name.clone());
     let plan = plan_download(node, device, stop, picked, dest).await?;
+    download_planned(node, device, token, stop, &plan, single).await
+}
+
+/// Brings over what `plan` lists; `single` is the file's name when it's one.
+async fn download_planned(
+    node: &Node,
+    device: DeviceId,
+    token: u64,
+    stop: &AtomicBool,
+    plan: &DownloadPlan,
+    single: Option<String>,
+) -> Result<SaveReport, Failed> {
     set_totals(token, plan.files.len(), plan.files.iter().map(|f| f.size).sum());
     for dir in &plan.dirs {
         tokio::fs::create_dir_all(dir).await?;
@@ -2428,11 +2500,11 @@ mod tests {
     }
 
     #[test]
-    fn old_drags_are_swept_but_the_one_kept() {
+    fn old_drags_are_swept() {
         let dir = tempfile::tempdir().unwrap();
-        let old = dir.path().join("1");
-        let kept = dir.path().join("2");
-        let fresh = dir.path().join("3");
+        let old = dir.path().join("0011223344556677");
+        let kept = dir.path().join("8899aabbccddeeff");
+        let fresh = dir.path().join("0123456789abcdef");
         for d in [&old, &kept, &fresh] {
             std::fs::create_dir_all(d).unwrap();
         }
@@ -2442,13 +2514,38 @@ mod tests {
         }
         // Not every system lets a folder's time be set: only check when it took.
         let aged = std::fs::metadata(&old).and_then(|m| m.modified()).is_ok_and(|t| t <= long_ago);
-        sweep_dragged(dir.path(), Some(&kept.join("a.jpg")));
+        sweep_dragged(dir.path());
         if aged {
-            assert!(!old.exists(), "an old drag goes");
+            assert!(!old.exists() && !kept.exists(), "old drags go, the latest one too");
         }
-        assert!(kept.exists(), "the one that can still be dragged stays");
         assert!(fresh.exists(), "a recent one stays");
-        sweep_dragged(&dir.path().join("missing"), None);
+        sweep_dragged(&dir.path().join("missing"));
+    }
+
+    #[test]
+    fn a_drag_carries_only_what_it_brought_over() {
+        // A folder a crash left behind, with a file of the same name in it.
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("a.jpg"), b"another session's").unwrap();
+        std::fs::write(dir.path().join("a (2).jpg"), b"this drag's").unwrap();
+        std::fs::create_dir(dir.path().join("Trip")).unwrap();
+        let top = [dir.path().join("a (2).jpg"), dir.path().join("Trip"), dir.path().join("failed.mp4")];
+        assert_eq!(
+            present(&top, Path::exists),
+            vec![dir.path().join("a (2).jpg"), dir.path().join("Trip")],
+            "the stale file stays out, and so does one that didn't come"
+        );
+        let names: HashSet<String> = (0..64).map(|_| drag_folder_name()).collect();
+        assert_eq!(names.len(), 64, "each drag gets a folder of its own");
+        assert!(names.iter().all(|n| n.len() == 16 && n.chars().all(|c| c.is_ascii_hexdigit())));
+    }
+
+    #[test]
+    fn a_drag_needs_room_for_all_of_it_and_a_margin() {
+        let gib = 1024 * 1024 * 1024;
+        assert!(has_room(Some(10 * gib), gib));
+        assert!(!has_room(Some(gib), gib), "the margin stays free");
+        assert!(has_room(None, 100 * gib), "unknown free space doesn't refuse");
     }
 
     #[test]

@@ -13998,6 +13998,10 @@ What it needs
         <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
         <translation>تم استبعاد بعضها: يأخذ السحب الواحد حتى %1 من الملفات، وبعمق مجلدات أقصاه %2.</translation>
     </message>
+    <message>
+        <source>There isn&apos;t room on this PC to bring them over to drag: they need %1. Free up some space and drag again.</source>
+        <translation>لا توجد مساحة كافية على هذا الكمبيوتر لنقلها إلى هنا وسحبها: تحتاج إلى %1. أفرغ بعض المساحة واسحبها مرة أخرى.</translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -24535,6 +24539,18 @@ What it needs
     <message>
         <source>Shared</source>
         <translation>المشترك</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it holds more than %2 files and folders.</source>
+        <translation>لم تتم مشاركة %1: يحتوي على أكثر من %2 من الملفات والمجلدات.</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it can&apos;t be read.</source>
+        <translation>لم تتم مشاركة %1: تتعذّر قراءته.</translation>
+    </message>
+    <message>
+        <source>That&apos;s as much text as one share takes.</source>
+        <translation>هذا أقصى ما تتسع له المشاركة الواحدة من النص.</translation>
     </message>
 </context>
 <context>

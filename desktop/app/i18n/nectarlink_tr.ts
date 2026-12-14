@@ -14190,6 +14190,10 @@ Neler gerekir
         <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
         <translation>Bazıları dahil edilmedi: tek bir sürükleme en fazla %1 dosya ve %2 klasör derinliği alır.</translation>
     </message>
+    <message>
+        <source>There isn&apos;t room on this PC to bring them over to drag: they need %1. Free up some space and drag again.</source>
+        <translation>Sürüklemek için bunları aktaracak yer bu bilgisayarda yok: %1 gerekiyor. Biraz yer açın ve yeniden sürükleyin.</translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -24973,6 +24977,18 @@ Neler gerekir
     <message>
         <source>Shared</source>
         <translation>Paylaşılanlar</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it holds more than %2 files and folders.</source>
+        <translation>%1 paylaşılmadı: %2 taneden fazla dosya ve klasör içeriyor.</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it can&apos;t be read.</source>
+        <translation>%1 paylaşılmadı: okunamıyor.</translation>
+    </message>
+    <message>
+        <source>That&apos;s as much text as one share takes.</source>
+        <translation>Tek bir paylaşımın alabileceği metin bu kadar.</translation>
     </message>
 </context>
 <context>

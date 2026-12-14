@@ -14159,6 +14159,10 @@ Nó cần gì
         <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
         <translation>Một số mục đã bị bỏ qua: mỗi lần kéo tối đa %1 tệp, sâu %2 cấp thư mục.</translation>
     </message>
+    <message>
+        <source>There isn&apos;t room on this PC to bring them over to drag: they need %1. Free up some space and drag again.</source>
+        <translation>PC này không đủ chỗ để chuyển chúng sang đây để kéo: cần %1. Hãy giải phóng bớt dung lượng rồi kéo lại.</translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -24918,6 +24922,18 @@ Nó cần gì
     <message>
         <source>Shared</source>
         <translation>Đã chia sẻ</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it holds more than %2 files and folders.</source>
+        <translation>%1 không được chia sẻ: có hơn %2 tệp và thư mục.</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it can&apos;t be read.</source>
+        <translation>%1 không được chia sẻ: không đọc được.</translation>
+    </message>
+    <message>
+        <source>That&apos;s as much text as one share takes.</source>
+        <translation>Đây là lượng văn bản tối đa cho một lần chia sẻ.</translation>
     </message>
 </context>
 <context>

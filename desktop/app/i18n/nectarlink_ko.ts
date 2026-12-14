@@ -13877,6 +13877,10 @@ What it needs
         <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
         <translation>일부 항목이 제외되었습니다. 한 번에 최대 파일 %1개, 폴더 %2단계까지 끌어올 수 있습니다.</translation>
     </message>
+    <message>
+        <source>There isn&apos;t room on this PC to bring them over to drag: they need %1. Free up some space and drag again.</source>
+        <translation>끌어오려면 이 PC에 공간이 부족합니다. %1이(가) 필요합니다. 공간을 확보한 뒤 다시 끌어오세요.</translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -24383,6 +24387,18 @@ What it needs
     <message>
         <source>Shared</source>
         <translation>공유 중</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it holds more than %2 files and folders.</source>
+        <translation>%1은(는) 공유되지 않습니다. 파일과 폴더가 %2개를 넘습니다.</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it can&apos;t be read.</source>
+        <translation>%1은(는) 공유되지 않습니다. 읽을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>That&apos;s as much text as one share takes.</source>
+        <translation>한 번에 공유할 수 있는 텍스트는 여기까지입니다.</translation>
     </message>
 </context>
 <context>

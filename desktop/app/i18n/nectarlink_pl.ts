@@ -14246,6 +14246,10 @@ Wymagania
         <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
         <translation>Część pominięto: jedno przeciągnięcie obejmuje do %1 plików i %2 poziomów folderów.</translation>
     </message>
+    <message>
+        <source>There isn&apos;t room on this PC to bring them over to drag: they need %1. Free up some space and drag again.</source>
+        <translation>Na tym komputerze brakuje miejsca, by je skopiować do przeciągnięcia: potrzeba %1. Zwolnij trochę miejsca i przeciągnij ponownie.</translation>
+    </message>
 </context>
 <context>
     <name>PhoneFilesPane</name>
@@ -25047,6 +25051,18 @@ Wymagania
     <message>
         <source>Shared</source>
         <translation>Udostępnione</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it holds more than %2 files and folders.</source>
+        <translation>%1 nie jest udostępniany: zawiera ponad %2 plików i folderów.</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t shared: it can&apos;t be read.</source>
+        <translation>%1 nie jest udostępniany: nie można go odczytać.</translation>
+    </message>
+    <message>
+        <source>That&apos;s as much text as one share takes.</source>
+        <translation>To cały tekst, jaki mieści jedno udostępnienie.</translation>
     </message>
 </context>
 <context>

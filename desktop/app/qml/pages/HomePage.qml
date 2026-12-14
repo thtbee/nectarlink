@@ -866,14 +866,28 @@ Item {
             Webcam.selectSource(source)
             Webcam.start(phone ? home.deviceId : "")
         }
-        // The tile: the source chosen last, or this phone's camera when a
-        // window or file was chosen but none is picked yet.
+        // Whether `source` can start from this phone's Home: its screen when
+        // this phone can share it as a webcam, a window or file once one is picked.
+        function webcamReady(source) {
+            switch (source) {
+            case "camera": return true
+            case "screen": return home.feature("camera.webcam_screen").state === "available"
+            case "pc_window": return Webcam.pcWindowId.length > 0
+            case "file": return Webcam.videoFile.length > 0
+            }
+            return false
+        }
+        // What the tile starts: the source chosen last, or this phone's camera
+        // when that can't start from here.
+        function webcamNext() { return webcamReady(Webcam.source) ? Webcam.source : "camera" }
         function startWebcam() {
-            const source = Webcam.source
-            const ready = webcamUsesPhone(source)
-                || (source === "pc_window" && Webcam.pcWindowId.length > 0)
-                || (source === "file" && Webcam.videoFile.length > 0)
-            useWebcamSource(ready ? source : "camera")
+            if (webcamReady(Webcam.source)) {
+                useWebcamSource(Webcam.source)
+                return
+            }
+            // This phone's camera, the source chosen in Settings kept as it is.
+            Webcam.selectPhone(home.deviceId)
+            Webcam.start(home.deviceId)
         }
         function webcamEntries(withMore) {
             const on = webcamOn ? Webcam.activeSource : ""
@@ -906,13 +920,16 @@ Item {
         }
         // Opens the source menu at (x, y) in `source`; `withMore` adds Open
         // in a window. The window list is read again for the window entry.
+        // Opened from the keyboard (the button had Tab's focus), the first entry
+        // takes focus, and it goes back to the button when the menu closes.
         function openWebcamMenu(source, x, y, withMore) {
             if (Webcam.pcWindowSupported)
                 Webcam.refreshPcWindows()
             webcamMenu.home = home
             webcamMenu.from = source
             webcamMenu.at = Qt.point(x, y)
-            webcamMenu.openAt(source, x, y, webcamEntries(withMore))
+            webcamMenu.fromKeyboard = Theme.focusVisible(source)
+            webcamMenu.openAt(source, x, y, webcamEntries(withMore), webcamMenu.fromKeyboard)
         }
         function pickWebcam(key) {
             if (key.indexOf("source:") === 0) {
@@ -920,7 +937,7 @@ Item {
             } else if (key === "windows") {
                 const from = webcamMenu.from
                 const at = webcamMenu.at
-                Qt.callLater(() => webcamMenu.openAt(from, at.x, at.y, home.webcamWindowEntries()))
+                Qt.callLater(() => webcamMenu.openAt(from, at.x, at.y, home.webcamWindowEntries(), webcamMenu.fromKeyboard))
             } else if (key.indexOf("window:") === 0) {
                 const id = key.slice(7)
                 let list = []
@@ -2110,7 +2127,7 @@ Item {
                         return AppController.continuityCameraBusy ? AppController.continuityCameraStatus : ""
                     if (item === "webcam")
                         return webcamHere ? (Webcam.statusText.length > 0 ? Webcam.statusText : qsTr("Streaming"))
-                                          : home.webcamSourceLabel(Webcam.source)
+                                          : home.webcamSourceLabel(home.webcamNext())
                     return ""
                 }
                 function tileActive(item) {
@@ -2197,7 +2214,7 @@ Item {
                         else
                             AppController.startContinuityCamera("scan")
                         break
-                    case "webcam": home.openWebcamMenu(tile, tile.width - 16, 48, true); break
+                    case "webcam": home.openWebcamMenu(tile.sideButton, 0, tile.sideButton.height + 4, true); break
                     }
                 }
 
@@ -3744,6 +3761,8 @@ Item {
         property bool queueableWhenOffline: false
         signal clicked
         signal sideClicked
+        // The corner button, for a menu under it.
+        readonly property Item sideButton: sideBtn
 
         readonly property bool available: (feature.state === "available"
                                            || feature.state === "partial"
@@ -3834,6 +3853,7 @@ Item {
         // On the tile's padding, level with the icon box, and never larger
         // than the tile's own icon.
         IconButton {
+            id: sideBtn
             objectName: "actionTileSide"
             anchors.right: parent.right
             anchors.top: parent.top
@@ -4190,9 +4210,19 @@ Item {
         property var home: null
         property Item from: null
         property point at: Qt.point(0, 0)
+        property bool fromKeyboard: false
         onChosen: (key) => {
-            if (home)
-                home.pickWebcam(key)
+            if (!home)
+                return
+            home.pickWebcam(key)
+            // From the keyboard, focus goes back to the button (the window
+            // list opens in its place instead).
+            if (fromKeyboard && key !== "windows") {
+                Qt.callLater(() => {
+                    if (!webcamMenu.opened && webcamMenu.from && webcamMenu.from.visible)
+                        webcamMenu.from.forceActiveFocus(Qt.TabFocusReason)
+                })
+            }
         }
     }
     Toast {

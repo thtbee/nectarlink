@@ -18,7 +18,8 @@ change things that need a step from you, and its notes say so.
 - **Share folders and text by QR code.** Next to **Choose files**, **Folder** shares a whole folder,
   which the other device downloads as one ZIP file, and **Text** shares what you type or paste,
   shown on the page with **Copy**. The other device still needs only a browser on the same network,
-  and the link keeps its code, its time limit and the local network. Thanks to
+  and the link keeps its code, its time limit and the local network. If a file in a shared folder
+  changes or goes while its ZIP downloads, the download fails and has to be started again. Thanks to
   [@pawanwashudev-official](https://github.com/pawanwashudev-official) for asking
   ([#1351](https://github.com/thtbee/nectarlink/issues/1351)).
 - **Drag files and folders out of the phone's Files view.** Drag them from the Files view of the
