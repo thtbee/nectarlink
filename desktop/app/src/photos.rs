@@ -521,9 +521,7 @@ fn complete_gallery_batch(
             let target = dir.canonicalize().ok();
             for src in saved {
                 // An item already received in the chosen folder has its final name.
-                if let (Some(parent), Some(target)) = (src.parent(), &target)
-                    && (parent == dir || parent.canonicalize().is_ok_and(|path| path == *target))
-                {
+                if already_in_folder(src, dir, target.as_deref()) {
                     final_paths.push(src.clone());
                     placed_paths.push(src.clone());
                     continue;
@@ -546,6 +544,7 @@ fn complete_gallery_batch(
             received_label.clone()
         }
     };
+    core_host::host().hub.update(|s| s.update_transfer_saved(transfer_id, final_paths.clone()));
     if let Some(node) = core_host::node() {
         let target =
             final_paths.iter().map(|p| p.to_string_lossy().into_owned()).collect::<Vec<_>>().join("\n");
@@ -608,6 +607,19 @@ fn continue_gallery_save(job: GalleryDownload) {
         };
         finish_gallery_download(&job, false, None, message);
     }
+}
+
+fn already_in_folder(src: &Path, dir: &Path, canonical_dir: Option<&Path>) -> bool {
+    src.parent().is_some_and(|parent| {
+        if parent == dir {
+            return true;
+        }
+        #[cfg(windows)]
+        if parent.to_string_lossy().eq_ignore_ascii_case(&dir.to_string_lossy()) {
+            return true;
+        }
+        canonical_dir.is_some_and(|target| parent.canonicalize().is_ok_and(|p| p == target))
+    })
 }
 
 fn sync_photo(path: &Path) -> std::io::Result<()> {
@@ -3131,6 +3143,27 @@ mod tests {
 
         let second = free_path(dir.path(), "IMG_1.jpg");
         assert_eq!(second, dir.path().join("IMG_1 (2).jpg"));
+    }
+
+    #[test]
+    fn already_in_folder_recognises_direct_and_canonical_matches() {
+        let dir = tempfile::tempdir().unwrap();
+        let sub = dir.path().join("sub");
+        std::fs::create_dir(&sub).unwrap();
+        let file = dir.path().join("video.mp4");
+        std::fs::write(&file, b"v").unwrap();
+        let canonical = dir.path().canonicalize().ok();
+        assert!(already_in_folder(&file, dir.path(), canonical.as_deref()));
+        assert!(already_in_folder(&file, dir.path(), None));
+
+        // Lexically different parent (`dir/sub/..`) forces the canonical path branch.
+        let via_parent = sub.join("..").join("video.mp4");
+        assert!(!already_in_folder(&via_parent, dir.path(), None));
+        assert!(already_in_folder(&via_parent, dir.path(), canonical.as_deref()));
+
+        let other = tempfile::tempdir().unwrap();
+        let other_canonical = other.path().canonicalize().ok();
+        assert!(!already_in_folder(&file, other.path(), other_canonical.as_deref()));
     }
 
     #[test]

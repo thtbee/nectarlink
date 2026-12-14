@@ -886,6 +886,31 @@ impl AppState {
         if self.transfers.len() == before { Changes::NONE } else { Changes::TRANSFERS }
     }
 
+    /// Updates a finished transfer's saved paths (and file names) after its files
+    /// are moved to their final folder, so Home's Open and Show in folder stay valid.
+    pub fn update_transfer_saved(&mut self, id: &str, saved: Vec<PathBuf>) -> Changes {
+        if saved.is_empty() {
+            return Changes::NONE;
+        }
+        let Some(view) = self.transfers.iter_mut().find(|t| t.transfer.id == id) else {
+            return Changes::NONE;
+        };
+        let TransferState::Done { saved: existing } = &view.transfer.state else {
+            return Changes::NONE;
+        };
+        let names: Vec<String> =
+            saved.iter().filter_map(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())).collect();
+        let names_changed = names.len() == saved.len() && view.transfer.names != names;
+        if *existing == saved && !names_changed {
+            return Changes::NONE;
+        }
+        if names_changed {
+            view.transfer.names = names;
+        }
+        view.transfer.state = TransferState::Done { saved };
+        Changes::TRANSFERS
+    }
+
     /// Forgets finished transfers.
     pub fn clear_finished_transfers(&mut self) -> Changes {
         let before = self.transfers.len();
@@ -1834,6 +1859,27 @@ mod tests {
             s.update_transfer(transfer(&i.to_string(), 1000, TransferState::Done { saved: Vec::new() }), t0);
         }
         assert_eq!(s.transfers.len(), MAX_FINISHED_TRANSFERS + 1);
+    }
+
+    #[test]
+    fn update_transfer_saved_rewrites_done_paths_and_names() {
+        let mut s = AppState::default();
+        let t0 = Instant::now();
+        let initial = PathBuf::from("/downloads/video.mp4");
+        let moved = PathBuf::from("/pictures/video (2).mp4");
+        s.update_transfer(transfer("running", 100, TransferState::Running), t0);
+        s.update_transfer(transfer("done", 1000, TransferState::Done { saved: vec![initial] }), t0);
+
+        assert_eq!(s.update_transfer_saved("missing", vec![moved.clone()]), Changes::NONE);
+        assert_eq!(s.update_transfer_saved("running", vec![moved.clone()]), Changes::NONE);
+        assert_eq!(s.update_transfer_saved("done", Vec::new()), Changes::NONE);
+
+        assert_eq!(s.update_transfer_saved("done", vec![moved.clone()]), Changes::TRANSFERS);
+        let row = s.transfers.iter().find(|t| t.transfer.id == "done").unwrap();
+        assert_eq!(row.transfer.state, TransferState::Done { saved: vec![moved.clone()] });
+        assert_eq!(row.transfer.names, vec!["video (2).mp4"]);
+
+        assert_eq!(s.update_transfer_saved("done", vec![moved]), Changes::NONE);
     }
 
     #[test]
