@@ -45,6 +45,12 @@ change things that need a step from you, and its notes say so.
   "MessageHello". Some apps report the placeholder as the box's text, and NectarLink now spots
   that and starts from an empty box. Thanks to [@kedar284](https://github.com/kedar284) for
   reporting it in [#1454](https://github.com/thtbee/nectarlink/issues/1454).
+- **Elevated connects again after pairing on Android 17.** Pairing with Wireless debugging said
+  the code was right, but Elevated then never connected: wireless debugging refused the
+  connection. On Android 17 the first pairing tried every candidate port at once, and each try
+  could make a key of its own, so the phone remembered one key while NectarLink kept another.
+  NectarLink now makes one key for all of them, and replaces a stored key that doesn't match its
+  certificate, which a phone that hit this may have. On such a phone, pair once more.
 
 ## 0.1.7 (2026-12-14)
 
