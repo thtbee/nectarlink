@@ -2307,7 +2307,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             reconnect.unknownNetwork(id) -> DialingPause.UnknownNetwork
             else -> null
         }
-        _state.update { it.copy(hasNetwork = local, dialingPause = pause) }
+        _state.update { it.copy(hasNetwork = local, onOwnHotspot = current.onOwnHotspot, dialingPause = pause) }
         reviewDialing()
         return recheck
     }

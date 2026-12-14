@@ -37,6 +37,8 @@
     <string name="link_usb_rtt">على USB · %1$d ملّي ثانية</string>
     <string name="link_usb_network">على شبكة USB</string>
     <string name="link_usb_network_rtt">على شبكة USB · %1$d ملّي ثانية</string>
+    <string name="link_hotspot">على نقطة اتصالك</string>
+    <string name="link_hotspot_rtt">على نقطة اتصالك · %1$d ملّي ثانية</string>
     <string name="link_bluetooth">على Bluetooth</string>
     <string name="link_away">متصل عن بُعد</string>
     <string name="link_connecting">جارٍ الاتصال…</string>

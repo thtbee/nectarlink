@@ -15,6 +15,7 @@ import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.ui.Preferences
 import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.core.LocalLinks
 import app.nectarlink.android.core.WakeState
 import app.nectarlink.core.Link
 import app.nectarlink.core.MediaAction
@@ -71,7 +72,7 @@ class PcWidgetProvider : BloomWidget() {
         views.setViewVisibility(R.id.widget_pc_status, if (pc.online) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.widget_pc_status_off, if (pc.online) View.GONE else View.VISIBLE)
         views.setTextViewText(if (pc.online) R.id.widget_pc_status else R.id.widget_pc_status_off, context.getString(pill))
-        views.setTextViewText(R.id.widget_pc_subtitle, subtitle(context, pc))
+        views.setTextViewText(R.id.widget_pc_subtitle, subtitle(context, pc, state?.onOwnHotspot == true))
 
         val wake = !pc.online && pc.canWake && !waking
         // A short widget has no room for the "Seen" line and a whole Wake button.
@@ -89,7 +90,7 @@ class PcWidgetProvider : BloomWidget() {
     }
 
     /** The battery while connected (how it connects without one), or when it was last seen. */
-    private fun subtitle(context: Context, pc: Device): String = when (val link = pc.link) {
+    private fun subtitle(context: Context, pc: Device, onOwnHotspot: Boolean): String = when (val link = pc.link) {
         is Link.Online -> {
             val battery = pc.battery
             when {
@@ -100,6 +101,7 @@ class PcWidgetProvider : BloomWidget() {
                 link.bluetooth -> context.getString(R.string.link_bluetooth)
                 link.usb -> context.getString(R.string.link_usb)
                 link.usbNetwork -> context.getString(R.string.link_usb_network)
+                LocalLinks.overOwnHotspot(link, onOwnHotspot) -> context.getString(R.string.link_hotspot)
                 else -> context.getString(R.string.widget_link_lan)
             }
         }

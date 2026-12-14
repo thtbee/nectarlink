@@ -38,6 +38,8 @@
     <string name="link_usb_rtt">Через USB · %1$d мс</string>
     <string name="link_usb_network">Через USB-мережу</string>
     <string name="link_usb_network_rtt">Через USB-мережу · %1$d мс</string>
+    <string name="link_hotspot">Через вашу точку доступу</string>
+    <string name="link_hotspot_rtt">Через вашу точку доступу · %1$d мс</string>
     <string name="link_away">Підключено поза домом</string>
     <string name="link_connecting">Підключення…</string>
     <string name="link_offline_seen">Не в мережі · востаннє %1$s</string>

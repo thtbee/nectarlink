@@ -4,6 +4,15 @@ All notable changes to NectarLink. Versions follow
 [semantic versioning](https://semver.org); before 1.0, a minor version may
 change things that need a step from you, and its notes say so.
 
+## 0.1.8 (unreleased)
+
+### Fixed
+
+- **The phone says when the PC is on its hotspot.** A PC on the phone's own hotspot showed as just
+  **Connected** on the phone's Home and widget. It now shows **On your hotspot**, as the PC's Home
+  shows **Hotspot**. Thanks to the person who asked in
+  [#1351](https://github.com/thtbee/nectarlink/issues/1351).
+
 ## 0.1.7 (2026-12-14)
 
 The Shelf is now your clipboard history, with pins, search and Incognito, and you can arrange Home

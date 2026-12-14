@@ -34,6 +34,8 @@
     <string name="link_usb_rtt">USB 連線 · %1$d 毫秒</string>
     <string name="link_usb_network">USB 網路連線</string>
     <string name="link_usb_network_rtt">USB 網路連線 · %1$d 毫秒</string>
+    <string name="link_hotspot">熱點連線</string>
+    <string name="link_hotspot_rtt">熱點連線 · %1$d 毫秒</string>
     <string name="link_bluetooth">透過藍牙</string>
     <string name="link_away">遠端已連線</string>
     <string name="link_connecting">正在連線…</string>
