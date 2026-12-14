@@ -244,6 +244,7 @@ class MirrorService : Service() {
         // Turned off below for a mirror that then never started, however it
         // ended: back on unless another stream still wants it off (#1424).
         var handedOver = false
+        var acquiredSocket: ElevatedDisplayStream? = null
         try {
             // The helper's socket: off the main thread, where Android refuses
             // network calls (and the phone then asked for screen-capture consent).
@@ -264,6 +265,7 @@ class MirrorService : Service() {
                 request.fps,
                 codec,
             )
+            acquiredSocket = socket
             // Hand off on the main thread so a concurrent stopSharing() cannot interleave
             // between checking session ownership and installing elevatedSocket / watchDisplay.
             val accepted = withContext(Dispatchers.Main.immediate) {
@@ -285,12 +287,14 @@ class MirrorService : Service() {
                 }
             }
             if (!accepted) {
-                runCatching { socket?.close() }
                 return@launch
             }
             streamElevated(core, pc, pcName, request, socket!!)
         } finally {
-            if (!handedOver) StreamPower.set(this@MirrorService, aheadPower, streaming = false)
+            if (!handedOver) {
+                runCatching { acquiredSocket?.close() }
+                StreamPower.set(this@MirrorService, aheadPower, streaming = false)
+            }
         }
     }
 
