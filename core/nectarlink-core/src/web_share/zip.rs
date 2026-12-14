@@ -82,7 +82,9 @@ impl Entry {
 }
 
 /// A folder as walked, before anything in it is read: its entries, and each
-/// one's date to the nanosecond, to tell later whether anything changed.
+/// file's date to the nanosecond, to tell later whether anything changed. A
+/// folder's own date isn't kept: Windows can report it differently from one
+/// look to the next, and its entries already show what came or went.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Walk {
     entries: Vec<Entry>,
@@ -148,7 +150,7 @@ pub(super) fn walk(folder: &Path, top: &str) -> Result<Walk, PlanError> {
     let (time, date) = dos_time(meta.modified().ok());
     let mut walk = Walk {
         entries: vec![Entry { name: format!("{top}/"), path: None, size: 0, time, date, crc: 0 }],
-        stamps: vec![meta.modified().ok()],
+        stamps: vec![None],
     };
     let mut pending = vec![(folder.to_path_buf(), format!("{top}/"))];
     let mut first = true;
@@ -188,7 +190,7 @@ pub(super) fn walk(folder: &Path, top: &str) -> Result<Walk, PlanError> {
                     date,
                     crc: 0,
                 });
-                walk.stamps.push(stamp);
+                walk.stamps.push(None);
                 pending.push((child.path(), format!("{inside}/")));
             } else if kind.is_file() {
                 let entry =
