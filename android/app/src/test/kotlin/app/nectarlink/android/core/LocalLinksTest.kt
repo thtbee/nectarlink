@@ -260,7 +260,7 @@ class LocalLinksTest {
 
         val links = LocalLinks.classify(networks, interfaces)
         assertEquals(
-            LocalLinks(local = true, mdnsAddresses = listOf("10.93.157.144"), wifi = false),
+            LocalLinks(local = true, mdnsAddresses = listOf("10.93.157.144"), wifi = false, onOwnHotspot = true),
             links,
         )
     }
@@ -282,7 +282,7 @@ class LocalLinksTest {
 
         val links = LocalLinks.classify(networks, interfaces)
         assertEquals(
-            LocalLinks(local = true, mdnsAddresses = listOf("10.93.157.144"), wifi = false),
+            LocalLinks(local = true, mdnsAddresses = listOf("10.93.157.144"), wifi = false, onOwnHotspot = true),
             links,
         )
     }
@@ -353,7 +353,12 @@ class LocalLinksTest {
 
         val links = LocalLinks.classify(networks, interfaces, tethered = setOf("vendor_ap7"))
         assertEquals(
-            LocalLinks(local = true, mdnsAddresses = listOf("172.20.10.1", "192.168.71.1"), wifi = false),
+            LocalLinks(
+                local = true,
+                mdnsAddresses = listOf("172.20.10.1", "192.168.71.1"),
+                wifi = false,
+                onOwnHotspot = true,
+            ),
             links,
         )
     }
