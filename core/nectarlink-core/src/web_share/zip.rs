@@ -177,7 +177,7 @@ pub(super) async fn send<W: AsyncWrite + Unpin>(
             continue;
         };
         let mut file = tokio::fs::File::open(path).await?;
-        let mut crc = Crc32::new();
+        let mut crc = Crc32::start();
         let base = done;
         copy_inspected(&mut file, out, entry.size, |chunk| crc.update(chunk), |n| on_progress(base + n))
             .await?;
@@ -413,7 +413,7 @@ const CRC_TABLE: [u32; 256] = {
 pub(super) struct Crc32(u32);
 
 impl Crc32 {
-    pub(super) fn new() -> Self {
+    pub(super) fn start() -> Self {
         Self(!0)
     }
 
@@ -437,7 +437,7 @@ mod tests {
     use super::*;
 
     fn crc_of(bytes: &[u8]) -> u32 {
-        let mut crc = Crc32::new();
+        let mut crc = Crc32::start();
         crc.update(bytes);
         crc.finish()
     }
@@ -497,7 +497,7 @@ mod tests {
     fn the_checksum_is_zips() {
         assert_eq!(crc_of(b"123456789"), 0xCBF4_3926);
         assert_eq!(crc_of(b""), 0);
-        let mut split = Crc32::new();
+        let mut split = Crc32::start();
         split.update(b"1234");
         split.update(b"56789");
         assert_eq!(split.finish(), 0xCBF4_3926, "in pieces as in one go");

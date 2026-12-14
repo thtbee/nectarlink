@@ -2438,7 +2438,7 @@ mod tests {
         }
         let long_ago = std::time::SystemTime::now() - KEEP_DRAGGED - Duration::from_secs(60);
         for d in [&old, &kept] {
-            std::fs::File::open(d).and_then(|f| f.set_modified(long_ago)).ok();
+            let _ = std::fs::File::open(d).and_then(|f| f.set_modified(long_ago));
         }
         // Not every system lets a folder's time be set: only check when it took.
         let aged = std::fs::metadata(&old).and_then(|m| m.modified()).is_ok_and(|t| t <= long_ago);
