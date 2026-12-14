@@ -913,24 +913,32 @@ async fn clipboard_history_mutations_enforce_device_allowlist_and_clipboard_togg
     );
     assert!(host.asked.lock().unwrap().is_empty());
 
+    // Use a fresh client for the allowed/post-confirmation deletions so each client
+    // stays within the 5/min sensitive rate-limit budget.
+    let (client2, token2) = store.create_client("e2e-2", "E2E 2", "cli", &grants).unwrap();
+    let mut limited2 = store.client(&client2.id).unwrap().unwrap();
+    limited2.devices = Some([DeviceId([8; 32]).to_string()].into_iter().collect());
+    store.update_client(&limited2).unwrap();
+    let caller2 = Caller { token: token2, channel: "cli".into() };
+
     // This PC's own clip remains accessible for both pin and delete even when restricted to another device.
-    gw.invoke(&caller, "clipboard.history_pin", json!({ "id": pc_clip_id, "pinned": true })).await.unwrap();
+    gw.invoke(&caller2, "clipboard.history_pin", json!({ "id": pc_clip_id, "pinned": true })).await.unwrap();
     assert!(pc.clipboard_history(None).iter().any(|e| e.id == pc_clip_id && e.pinned));
-    gw.invoke(&caller, "clipboard.history_delete", json!({ "id": pc_clip_id })).await.unwrap();
+    gw.invoke(&caller2, "clipboard.history_delete", json!({ "id": pc_clip_id })).await.unwrap();
     assert_eq!(host.asked.lock().unwrap().len(), 1);
     assert!(pc.clipboard_history(None).iter().all(|e| e.id != pc_clip_id));
 
     // Allowing the phone unlocks pin, and revoking its clipboard toggle while delete confirmation is open
     // still blocks deletion after approval.
-    limited.devices = Some([phone.device_id().to_string()].into_iter().collect());
-    store.update_client(&limited).unwrap();
-    gw.invoke(&caller, "clipboard.history_pin", json!({ "id": phone_clip_id, "pinned": true }))
+    limited2.devices = Some([phone.device_id().to_string()].into_iter().collect());
+    store.update_client(&limited2).unwrap();
+    gw.invoke(&caller2, "clipboard.history_pin", json!({ "id": phone_clip_id, "pinned": true }))
         .await
         .unwrap();
     assert!(pc.clipboard_history(None).iter().any(|e| e.id == phone_clip_id && e.pinned));
 
     *host.confirm_delay.lock().unwrap() = Duration::from_millis(250);
-    let delete_call = gw.invoke(&caller, "clipboard.history_delete", json!({ "id": phone_clip_id }));
+    let delete_call = gw.invoke(&caller2, "clipboard.history_delete", json!({ "id": phone_clip_id }));
     let revoke_while_asking = async {
         for _ in 0..200 {
             if host.asked.lock().unwrap().len() >= 2 {
@@ -950,7 +958,7 @@ async fn clipboard_history_mutations_enforce_device_allowlist_and_clipboard_togg
 
     *host.confirm_delay.lock().unwrap() = Duration::ZERO;
     pc.set_device_toggle(phone.device_id(), "clipboard", true).unwrap();
-    gw.invoke(&caller, "clipboard.history_delete", json!({ "id": phone_clip_id })).await.unwrap();
+    gw.invoke(&caller2, "clipboard.history_delete", json!({ "id": phone_clip_id })).await.unwrap();
     assert_eq!(host.asked.lock().unwrap().len(), 3);
     assert!(pc.clipboard_history(None).iter().all(|e| e.id != phone_clip_id));
 
